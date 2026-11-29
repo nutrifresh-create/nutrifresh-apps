@@ -1664,6 +1664,401 @@
             color: #64748b;
         }
     </style>
+    <style id="nfPosBrandProV154">
+        /* ==============================================================
+           NUTRIFRESH POS v154.3 — BRAND ANCHOR PRO (APK MOBILE & WINDOWS EXE)
+           - Full-bleed Solid Green Brand Header (#4f8a2b -> #3f7420)
+           - Clean Desktop Sidebar (w-60) without sliding-lens jitter (.exe)
+           - Docked Full-Width Bottom Navigation Bar on Mobile (.apk)
+           - Full-Screen Modals on Mobile + Centered Dialogs on Desktop (.exe)
+           ============================================================== */
+        :root {
+            --nf-pos-brand: #4f8a2b;
+            --nf-pos-brand-dark: #3f7420;
+            --nf-pos-soft: #eef6e7;
+        }
+
+        html[data-theme="natural"] body {
+            background-color: #f1f5f3 !important;
+            background-image: none !important;
+        }
+        html[data-theme="dark"] body {
+            background-color: #0b1120 !important;
+            background-image: none !important;
+        }
+
+        /* 1. SOLID BRAND ANCHOR TOPBAR (MENYATU TEPI-KE-TEPI DI WINDOWS .EXE & ANDROID .APK) */
+        html body #adminTopHeader,
+        html[data-theme="natural"] body #adminTopHeader,
+        html.nf-svg-refract body #adminTopHeader {
+            position: relative !important;
+            top: auto !important;
+            left: auto !important;
+            right: auto !important;
+            z-index: 40 !important;
+            padding: 0 !important;
+            pointer-events: auto !important;
+            background: linear-gradient(135deg, #4f8a2b 0%, #3f7420 100%) !important;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.10) !important;
+            box-shadow: 0 3px 12px -4px rgba(34, 72, 16, 0.28) !important;
+            -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
+        }
+        html[data-theme="dark"] body #adminTopHeader {
+            background: linear-gradient(135deg, #16301f 0%, #0f2217 100%) !important;
+            border-bottom: 1px solid rgba(132, 204, 22, 0.24) !important;
+            box-shadow: 0 4px 14px -4px rgba(0, 0, 0, 0.55) !important;
+        }
+        html body #adminTopHeader > div,
+        html[data-theme="natural"] body #adminTopHeader > div,
+        html body #adminTopHeader > div.nf-on-dark,
+        html[data-theme="natural"] body #adminTopHeader > div.nf-on-dark,
+        html[data-theme="dark"] body #adminTopHeader > div {
+            max-width: 100% !important;
+            border-radius: 0 !important;
+            border: none !important;
+            background: transparent !important;
+            box-shadow: none !important;
+            padding: 8px 14px !important;
+            min-height: 54px !important;
+            -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
+        }
+        /* Logo pill putih crisp di atas hijau solid */
+        html body #adminTopHeader > div > div:first-child,
+        html[data-theme="natural"] body #adminTopHeader > div > div:first-child {
+            background: #ffffff !important;
+            border: none !important;
+            border-radius: 10px !important;
+            height: 36px !important;
+            padding: 0 10px !important;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12) !important;
+            gap: 8px !important;
+        }
+        html body #adminTopHeader #posHeaderBranchBadge {
+            background: #eef6e7 !important;
+            color: #3f7221 !important;
+            border: 1px solid #cde5be !important;
+            border-radius: 8px !important;
+            font-weight: 800 !important;
+        }
+        /* Tombol aksi kanan seragam (translucent white chips — bebas pelangi!) */
+        html body #adminTopHeader > div > div:last-child button,
+        html body #adminTopHeader > div > div:last-child a,
+        html[data-theme="dark"] body #adminTopHeader > div > div:last-child button,
+        html[data-theme="dark"] body #adminTopHeader > div > div:last-child a {
+            height: 34px !important;
+            border-radius: 10px !important;
+            padding: 0 11px !important;
+            background: rgba(255, 255, 255, 0.15) !important;
+            color: #ffffff !important;
+            border: 1px solid rgba(255, 255, 255, 0.24) !important;
+            font-weight: 700 !important;
+            box-shadow: none !important;
+        }
+        html body #adminTopHeader > div > div:last-child button i,
+        html body #adminTopHeader > div > div:last-child a i {
+            color: #ffffff !important;
+        }
+        html body #adminTopHeader > div > div:last-child button:hover,
+        html body #adminTopHeader > div > div:last-child a:hover {
+            background: rgba(255, 255, 255, 0.25) !important;
+            color: #ffffff !important;
+        }
+        html body #adminTopHeader > div > div:last-child button[onclick*="logout"],
+        html[data-theme="dark"] body #adminTopHeader > div > div:last-child button[onclick*="logout"] {
+            background: rgba(220, 38, 38, 0.28) !important;
+            border-color: rgba(254, 202, 202, 0.40) !important;
+            color: #ffffff !important;
+        }
+        html body #adminTopHeader > div > div:last-child button[onclick*="logout"]:hover {
+            background: rgba(220, 38, 38, 0.45) !important;
+        }
+        @media (max-width: 639px) {
+            html body #adminTopHeader > div {
+                padding: 7px 10px !important;
+                min-height: 50px !important;
+            }
+            html body #adminTopHeader > div > div:last-child button,
+            html body #adminTopHeader > div > div:last-child a {
+                padding: 0 9px !important;
+            }
+            html body #adminTopHeader > div > div:last-child #btnSyncCloudNow,
+            html body #adminTopHeader > div > div:last-child #btnPosNotifyBell,
+            html body #adminTopHeader > div > div:last-child #btnPosCheckUpdate,
+            html body #adminTopHeader > div > div:last-child button[onclick*="logout"] {
+                width: 34px !important;
+                padding: 0 !important;
+            }
+        }
+
+        /* 2. LAYOUT DESKTOP (.EXE WINDOWS) & TABLET LANDSCAPE: PRESISI TANPA CELAH ATAS */
+        @media (min-width: 768px) {
+            html body #adminView {
+                height: 100% !important;
+                padding-top: 0 !important;
+            }
+            html body #adminView > div:first-child {
+                width: 240px !important;
+                padding-top: 0 !important;
+                background: #ffffff !important;
+                border-right: 1px solid #e2e8f0 !important;
+                box-shadow: none !important;
+                -webkit-backdrop-filter: none !important;
+                backdrop-filter: none !important;
+            }
+            html[data-theme="dark"] body #adminView > div:first-child {
+                background: #0f172a !important;
+                border-right-color: #1e293b !important;
+            }
+            html body #adminContentArea {
+                padding-top: 14px !important;
+                padding-left: 16px !important;
+                padding-right: 16px !important;
+                padding-bottom: 16px !important;
+            }
+            /* Hilangkan sliding lens di sidebar desktop agar klik cepat 0ms tanpa meleset */
+            html body #adminView > div:first-child nav .nf-slide-lens {
+                display: none !important;
+            }
+            html body #adminView > div:first-child nav {
+                padding: 10px 8px !important;
+                background: transparent !important;
+                border: none !important;
+                border-radius: 0 !important;
+                box-shadow: none !important;
+                gap: 4px !important;
+            }
+            html body #adminView > div:first-child nav .admin-tab {
+                border-radius: 11px !important;
+                padding: 9px 12px !important;
+                font-size: 12.5px !important;
+                font-weight: 600 !important;
+                color: #475569 !important;
+                border-left: 3px solid transparent !important;
+                justify-content: flex-start !important;
+                gap: 8px !important;
+            }
+            html body #adminView > div:first-child nav .admin-tab:hover {
+                background: #f4f7f5 !important;
+                color: #0f172a !important;
+            }
+            html body #adminView > div:first-child nav .admin-tab.bg-nutri-light,
+            html body #adminView > div:first-child nav .admin-tab.text-nutri-green {
+                background: #eef6e7 !important;
+                color: #3f7221 !important;
+                font-weight: 800 !important;
+                border-left: 3px solid #4f8a2b !important;
+            }
+            html body #adminView > div:first-child nav .admin-tab.bg-nutri-light i,
+            html body #adminView > div:first-child nav .admin-tab.text-nutri-green i {
+                color: #4f8a2b !important;
+            }
+            html[data-theme="dark"] body #adminView > div:first-child nav .admin-tab {
+                color: #94a3b8 !important;
+            }
+            html[data-theme="dark"] body #adminView > div:first-child nav .admin-tab:hover {
+                background: #1e293b !important;
+                color: #f8fafc !important;
+            }
+            html[data-theme="dark"] body #adminView > div:first-child nav .admin-tab.bg-nutri-light,
+            html[data-theme="dark"] body #adminView > div:first-child nav .admin-tab.text-nutri-green {
+                background: rgba(132, 204, 22, 0.16) !important;
+                color: #bef264 !important;
+                border-left: 3px solid #84cc16 !important;
+            }
+            html[data-theme="dark"] body #adminView > div:first-child nav .admin-tab.bg-nutri-light i,
+            html[data-theme="dark"] body #adminView > div:first-child nav .admin-tab.text-nutri-green i {
+                color: #a3e635 !important;
+            }
+        }
+
+        /* 3. DOCKED FULL-WIDTH BOTTOM BAR DI MOBILE (.APK ANDROID — SERAGAM KATALOG & STAFF!) */
+        @media (max-width: 767px) {
+            html body #adminView {
+                padding-top: 8px !important;
+            }
+            html body #adminView > div:first-child {
+                width: calc(100% - 20px) !important;
+                max-width: calc(100% - 20px) !important;
+                margin: 0 10px 4px !important;
+                border-radius: 16px !important;
+                background: #ffffff !important;
+                border: 1px solid #e2e8f0 !important;
+                box-shadow: 0 2px 8px -4px rgba(15, 23, 42, 0.08) !important;
+            }
+            html[data-theme="dark"] body #adminView > div:first-child {
+                background: #111827 !important;
+                border-color: #1f2937 !important;
+            }
+            html body #adminView > div:first-child nav,
+            html[data-theme="natural"] body #adminView > div:first-child nav,
+            html.nf-svg-refract body #adminView > div:first-child nav,
+            html body #adminView > div:first-child nav.nf-dock-on-dark {
+                position: fixed !important;
+                left: 0 !important;
+                right: 0 !important;
+                bottom: 0 !important;
+                border-radius: 0 !important;
+                background: #ffffff !important;
+                border: none !important;
+                border-top: 1px solid #e2e8f0 !important;
+                box-shadow: 0 -4px 16px -6px rgba(15, 23, 42, 0.10) !important;
+                padding: 4px 6px max(6px, env(safe-area-inset-bottom)) !important;
+                -webkit-backdrop-filter: none !important;
+                backdrop-filter: none !important;
+            }
+            html[data-theme="dark"] body #adminView > div:first-child nav,
+            html[data-theme="dark"] body #adminView > div:first-child nav.nf-dock-on-dark {
+                background: #0f172a !important;
+                border-top-color: #1e293b !important;
+                box-shadow: 0 -4px 16px -6px rgba(0, 0, 0, 0.45) !important;
+            }
+            html body #adminView > div:first-child nav .nf-slide-lens {
+                display: none !important;
+            }
+            html body #adminView > div:first-child nav .admin-tab {
+                border-radius: 10px !important;
+                height: 48px !important;
+                min-width: 58px !important;
+                padding: 0 8px !important;
+            }
+            html body #adminView > div:first-child nav .admin-tab.bg-nutri-light,
+            html body #adminView > div:first-child nav .admin-tab.text-nutri-green {
+                background: #eef6e7 !important;
+                color: #3f7221 !important;
+                font-weight: 800 !important;
+            }
+            html body #adminView > div:first-child nav .admin-tab.bg-nutri-light i,
+            html body #adminView > div:first-child nav .admin-tab.text-nutri-green i,
+            html body #adminView > div:first-child nav .admin-tab.bg-nutri-light span:not(#navPoBadgeCount),
+            html body #adminView > div:first-child nav .admin-tab.text-nutri-green span:not(#navPoBadgeCount) {
+                color: #3f7221 !important;
+            }
+            html[data-theme="dark"] body #adminView > div:first-child nav .admin-tab.bg-nutri-light,
+            html[data-theme="dark"] body #adminView > div:first-child nav .admin-tab.text-nutri-green {
+                background: rgba(132, 204, 22, 0.16) !important;
+                color: #a3e635 !important;
+            }
+            html[data-theme="dark"] body #adminView > div:first-child nav .admin-tab.bg-nutri-light i,
+            html[data-theme="dark"] body #adminView > div:first-child nav .admin-tab.text-nutri-green i,
+            html[data-theme="dark"] body #adminView > div:first-child nav .admin-tab.bg-nutri-light span:not(#navPoBadgeCount),
+            html[data-theme="dark"] body #adminView > div:first-child nav .admin-tab.text-nutri-green span:not(#navPoBadgeCount) {
+                color: #a3e635 !important;
+            }
+            html body #adminContentArea {
+                padding-bottom: calc(74px + env(safe-area-inset-bottom)) !important;
+            }
+        }
+
+        /* 4. LAYAR KASIR POS: RAPIKAN TOOLBAR SEARCH, KARTU BUAH & TOMBOL BAYAR */
+        html body #posLeftProductsPane > div:first-child {
+            border-radius: 14px !important;
+            padding: 8px !important;
+            background: #ffffff !important;
+            border: 1px solid #e2e8f0 !important;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+        }
+        html[data-theme="dark"] body #posLeftProductsPane > div:first-child {
+            background: #111827 !important;
+            border-color: #1f2937 !important;
+        }
+        html body #posSearch {
+            border-radius: 10px !important;
+            background: #f8fafc !important;
+            border: 1px solid #dbe3e0 !important;
+            height: 36px !important;
+        }
+        html[data-theme="dark"] body #posSearch {
+            background: #0f172a !important;
+            border-color: #334155 !important;
+            color: #f8fafc !important;
+        }
+        html body #posRightCartPane {
+            border-top: 3px solid #4f8a2b !important;
+            border-radius: 16px !important;
+        }
+        html body #posRightCartPane > div:first-child button {
+            border-radius: 9px !important;
+            font-weight: 700 !important;
+        }
+        html body #btnPay {
+            background: linear-gradient(135deg, #4f8a2b 0%, #3f7420 100%) !important;
+            border-radius: 12px !important;
+            min-height: 46px !important;
+            box-shadow: 0 6px 16px -6px rgba(63, 116, 32, 0.50) !important;
+        }
+        html body #btnPay:hover {
+            filter: brightness(1.05);
+        }
+
+        /* 5. FULL-SCREEN MODALS DI HP APK + DIALOG DESKTOP PROPORSIONAL DI WINDOWS EXE */
+        @media (max-width: 639px) {
+            html body #onlineOrdersModal,
+            html body #posParcelOrderModal,
+            html body #batchLabelModal,
+            html body #stockCardModal,
+            html body #paymentModal,
+            html body #posItemInputModal {
+                padding: 0 !important;
+            }
+            html body #onlineOrdersModal > div,
+            html body #posParcelOrderModal > div,
+            html body #batchLabelModal > div,
+            html body #stockCardModal > div {
+                width: 100% !important;
+                max-width: 100% !important;
+                height: 100% !important;
+                max-height: 100% !important;
+                border-radius: 0 !important;
+                border: none !important;
+            }
+            html body #paymentModal > div,
+            html body #posItemInputModal > div {
+                width: 100% !important;
+                max-width: 100% !important;
+                border-radius: 22px 22px 0 0 !important;
+                align-self: flex-end !important;
+                margin-top: auto !important;
+            }
+        }
+        /* Solid Brand Header pada modal utama POS agar konsisten */
+        html body #onlineOrdersModal > div > div:first-child,
+        html body #posParcelOrderModal > div > div:first-child,
+        html body #posItemInputModal > div > div:first-child,
+        html body #digitalReceiptModal > div > div:first-child,
+        html body #posFullChatModal > div > div:first-child {
+            background: linear-gradient(135deg, #4f8a2b 0%, #3f7420 100%) !important;
+            color: #ffffff !important;
+            border-bottom: none !important;
+        }
+        html[data-theme="dark"] body #onlineOrdersModal > div > div:first-child,
+        html[data-theme="dark"] body #posParcelOrderModal > div > div:first-child,
+        html[data-theme="dark"] body #posItemInputModal > div > div:first-child,
+        html[data-theme="dark"] body #digitalReceiptModal > div > div:first-child,
+        html[data-theme="dark"] body #posFullChatModal > div > div:first-child {
+            background: linear-gradient(135deg, #16301f 0%, #0f2217 100%) !important;
+            border-bottom: 1px solid rgba(132, 204, 22, 0.24) !important;
+        }
+        html body #onlineOrdersModal > div > div:first-child p,
+        html body #digitalReceiptModal > div > div:first-child p,
+        html body #posFullChatModal > div > div:first-child p {
+            color: rgba(255, 255, 255, 0.85) !important;
+        }
+        html body #onlineOrdersModal > div > div:first-child button:has(.fa-xmark),
+        html body #posParcelOrderModal > div > div:first-child button:has(.fa-xmark),
+        html body #posItemInputModal > div > div:first-child button:has(.fa-xmark),
+        html body #digitalReceiptModal > div > div:first-child button:has(.fa-xmark),
+        html body #posFullChatModal > div > div:first-child button:has(.fa-xmark) {
+            background: rgba(255, 255, 255, 0.18) !important;
+            color: #ffffff !important;
+            border: none !important;
+        }
+        /* Margin login screen pas tanpa header mengambang */
+        html body #adminLogin {
+            margin-top: 32px !important;
+        }
+    </style>
 </head>
 <body class="text-gray-800 h-screen flex flex-col overflow-hidden">
     
@@ -1987,7 +2382,7 @@
                             <span id="posShiftAlertText" class="font-bold">Kasir belum dibuka!</span>
                         </div>
                         <button type="button" id="posShiftAlertBtn" onclick="app.openShiftModal('open')" class="bg-nutri-green hover:bg-nutri-dark text-white font-extrabold px-3 py-1 rounded-xl text-[11px] shadow-sm">
-                            🔓 Buka Kasir Sekarang
+                            <i class="fa-solid fa-lock-open mr-1"></i> Buka Kasir
                         </button>
                     </div>
 
@@ -1997,7 +2392,7 @@
                             <span id="posOfflineQueueText" class="font-bold">0 transaksi menunggu sinkronisasi ke server.</span>
                         </div>
                         <button type="button" id="btnFlushOfflineQueue" onclick="app.flushOfflinePosQueue(true)" class="bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold px-3 py-1 rounded-xl text-[11px] shadow-sm transition">
-                            🔄 Sinkronkan Sekarang
+                            <i class="fa-solid fa-rotate mr-1"></i> Sinkronkan
                         </button>
                     </div>
 
@@ -3379,8 +3774,8 @@
                 </div>
 
                 <div class="grid grid-cols-2 bg-gray-100 p-1 rounded-xl">
-                    <button type="button" id="btnPosModalModeQty" onclick="app.setPosModalInputMode('qty')" class="py-1.5 rounded-lg text-xs font-extrabold bg-white text-nutri-dark shadow-sm transition">⚖️ Berat / Jumlah</button>
-                    <button type="button" id="btnPosModalModeNom" onclick="app.setPosModalInputMode('nominal')" class="py-1.5 rounded-lg text-xs font-bold text-gray-600 transition">💵 Beli Nominal (Rp)</button>
+                    <button type="button" id="btnPosModalModeQty" onclick="app.setPosModalInputMode('qty')" class="py-1.5 rounded-lg text-xs font-extrabold bg-white text-nutri-dark shadow-sm transition"><i class="fa-solid fa-scale-balanced mr-1"></i> Berat / Jumlah</button>
+                    <button type="button" id="btnPosModalModeNom" onclick="app.setPosModalInputMode('nominal')" class="py-1.5 rounded-lg text-xs font-bold text-gray-600 transition"><i class="fa-solid fa-money-bill-wave mr-1"></i> Beli Nominal (Rp)</button>
                 </div>
 
                 <div id="posModalQtySection" class="space-y-2.5">
@@ -13343,7 +13738,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v154.2';
+        window.__NF_APP_VERSION = 'v154.3';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;

@@ -786,7 +786,7 @@
         if (isElVisible(document.getElementById("staffPhotoLightboxModal"))) depth++;
         if (isElVisible(document.getElementById("staffFullChatModal"))) depth++;
         if (isElVisible(document.getElementById("staffDeliveryDetailPage"))) depth++;
-        if (isElVisible(document.getElementById("staffProfilSub-theme"))) depth++;
+        if (isElVisible(document.getElementById("staffProfilSub-theme")) || isElVisible(document.getElementById("staffProfilSub-reminder"))) depth++;
 
         // 3. Standard app modals + inner sub-pages
         const realApp = getReadyApp();
@@ -866,9 +866,13 @@
             return true;
         }
         const stfThemeSub = document.getElementById("staffProfilSub-theme");
-        if (isElVisible(stfThemeSub)) {
+        const stfRemindSub = document.getElementById("staffProfilSub-reminder");
+        if (isElVisible(stfThemeSub) || isElVisible(stfRemindSub)) {
             if (window.staffApp && typeof window.staffApp.openStaffProfileSub === "function") window.staffApp.openStaffProfileSub("");
-            else stfThemeSub.classList.add("hidden");
+            else {
+                if (stfThemeSub) stfThemeSub.classList.add("hidden");
+                if (stfRemindSub) stfRemindSub.classList.add("hidden");
+            }
             return true;
         }
 

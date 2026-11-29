@@ -919,6 +919,348 @@
             color: #64748b;
         }
     </style>
+    <style id="nfOfficeBrandProV154">
+        /* ==============================================================
+           NUTRIFRESH OFFICE v154.3 — EXECUTIVE PRO (APK MOBILE & WINDOWS EXE)
+           - Full-bleed Solid Executive Slate Topbar (#0f172a -> #1e293b)
+           - Clean Desktop Sidebar (w-60) without sliding-lens jitter (.exe)
+           - Docked Full-Width Bottom Bar on Mobile (.apk) in BOTH Natural & Dark
+           - Crisp Natural/Dark Parity on Cards, Filter Bar, Tables & Modals
+           ============================================================== */
+        html[data-theme="natural"] body,
+        html[data-theme="natural"] body.nf-office-page {
+            background-color: #f1f5f9 !important;
+            color: #0f172a !important;
+        }
+        html[data-theme="dark"] body,
+        html[data-theme="dark"] body.nf-office-page {
+            background-color: #0b1120 !important;
+            color: #f8fafc !important;
+        }
+
+        /* 1. FULL-BLEED EXECUTIVE TOPBAR (FLUSH DI WINDOWS .EXE & ANDROID .APK) */
+        html body > header#officeTopHeader,
+        html[data-theme="natural"] body > header#officeTopHeader,
+        html[data-theme="dark"] body > header#officeTopHeader,
+        html.nf-svg-refract body > header#officeTopHeader {
+            position: sticky !important;
+            top: 0 !important;
+            z-index: 40 !important;
+            padding: 0 !important;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%) !important;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.10) !important;
+            box-shadow: 0 4px 16px -6px rgba(15, 23, 42, 0.35) !important;
+            -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
+        }
+        html body > header#officeTopHeader > div:first-child,
+        html[data-theme="natural"] body > header#officeTopHeader > div:first-child,
+        html[data-theme="dark"] body > header#officeTopHeader > div:first-child,
+        html.nf-svg-refract body > header#officeTopHeader > div:first-child {
+            max-width: 1560px !important;
+            margin: 0 auto !important;
+            border-radius: 0 !important;
+            border: none !important;
+            background: transparent !important;
+            box-shadow: none !important;
+            padding: 9px 16px !important;
+            min-height: 56px !important;
+            -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
+        }
+        html body #officeTopHeader .text-white { color: #ffffff !important; }
+        html body #officeTopHeader #detectedAccountChip { color: #bef264 !important; }
+        /* Tombol kanan topbar seragam profesional di atas executive slate */
+        html body #officeTopHeader > div > div:last-child button,
+        html[data-theme="natural"] body #officeTopHeader > div > div:last-child button,
+        html[data-theme="dark"] body #officeTopHeader > div > div:last-child button {
+            height: 34px !important;
+            border-radius: 10px !important;
+            padding: 0 11px !important;
+            background: rgba(255, 255, 255, 0.11) !important;
+            color: #f8fafc !important;
+            border: 1px solid rgba(255, 255, 255, 0.18) !important;
+            font-weight: 700 !important;
+            box-shadow: none !important;
+        }
+        html body #officeTopHeader > div > div:last-child button i,
+        html[data-theme="natural"] body #officeTopHeader > div > div:last-child button i,
+        html[data-theme="dark"] body #officeTopHeader > div > div:last-child button i {
+            color: #e2e8f0 !important;
+        }
+        html body #officeTopHeader > div > div:last-child button:hover {
+            background: rgba(255, 255, 255, 0.20) !important;
+        }
+        /* Primary CTA: Unduh Laporan (Hijau NutriFresh) */
+        html body #officeTopHeader > div > div:last-child #btnOfficeExportExcel,
+        html[data-theme="natural"] body #officeTopHeader > div > div:last-child #btnOfficeExportExcel,
+        html[data-theme="dark"] body #officeTopHeader > div > div:last-child #btnOfficeExportExcel {
+            background: #4f8a2b !important;
+            border-color: #5ea035 !important;
+            color: #ffffff !important;
+        }
+        html body #officeTopHeader > div > div:last-child #btnOfficeExportExcel i { color: #ffffff !important; }
+        html body #officeTopHeader > div > div:last-child button[onclick*="logout"],
+        html[data-theme="natural"] body #officeTopHeader > div > div:last-child button[onclick*="logout"],
+        html[data-theme="dark"] body #officeTopHeader > div > div:last-child button[onclick*="logout"] {
+            background: rgba(220, 38, 38, 0.24) !important;
+            border-color: rgba(248, 113, 113, 0.35) !important;
+            color: #fecaca !important;
+        }
+        html body #officeTopHeader > div > div:last-child button[onclick*="logout"] i { color: #fecaca !important; }
+        @media (max-width: 639px) {
+            html body > header#officeTopHeader > div:first-child {
+                padding: 8px 10px !important;
+                min-height: 52px !important;
+            }
+            html body #officeTopHeader > div > div:last-child button {
+                width: 32px !important;
+                height: 32px !important;
+                padding: 0 !important;
+            }
+            html body #officeTopHeader > div > div:last-child button[onclick*="goToStore"] {
+                width: auto !important;
+                padding: 0 9px !important;
+            }
+        }
+
+        /* 2. SIDEBAR DESKTOP (.EXE WINDOWS) BERSIH TANPA SLIDING-LENS MELESET */
+        html body #officeSidebar .nf-slide-lens,
+        html body #officeMobileDock .nf-slide-lens {
+            display: none !important;
+        }
+        html body #officeSidebar {
+            border-radius: 18px !important;
+            padding: 10px !important;
+            top: 70px !important;
+            max-height: calc(100vh - 86px) !important;
+        }
+        html[data-theme="natural"] body #officeSidebar {
+            background: #ffffff !important;
+            border: 1px solid #e2e8f0 !important;
+            box-shadow: 0 2px 8px -4px rgba(15, 23, 42, 0.08) !important;
+        }
+        html[data-theme="natural"] body #officeSidebar #sideGrpKeuangan { color: #3f7221 !important; }
+        html[data-theme="natural"] body #officeSidebar #sideGrpHr { color: #b45309 !important; }
+        html[data-theme="natural"] body #officeSidebar .text-sky-300 { color: #0369a1 !important; }
+        html[data-theme="natural"] body #officeSidebar .border-slate-800 { border-color: #e2e8f0 !important; }
+        html[data-theme="natural"] body #officeSidebar .office-side-btn {
+            color: #475569 !important;
+            border-left: 3px solid transparent !important;
+            padding: 8px 11px !important;
+        }
+        html[data-theme="natural"] body #officeSidebar .office-side-btn:hover {
+            background: #f8fafc !important;
+            color: #0f172a !important;
+        }
+        html[data-theme="natural"] body #officeSidebar .office-side-btn.is-active {
+            background: #eef6e7 !important;
+            color: #3f7221 !important;
+            font-weight: 800 !important;
+            border-left: 3px solid #4f8a2b !important;
+        }
+        html[data-theme="dark"] body #officeSidebar {
+            background: #111827 !important;
+            border: 1px solid #1f2937 !important;
+            box-shadow: 0 4px 16px -6px rgba(0, 0, 0, 0.45) !important;
+        }
+        html[data-theme="dark"] body #officeSidebar .office-side-btn {
+            color: #94a3b8 !important;
+            border-left: 3px solid transparent !important;
+            padding: 8px 11px !important;
+        }
+        html[data-theme="dark"] body #officeSidebar .office-side-btn:hover {
+            background: #1e293b !important;
+            color: #f8fafc !important;
+        }
+        html[data-theme="dark"] body #officeSidebar .office-side-btn.is-active {
+            background: rgba(132, 204, 22, 0.16) !important;
+            color: #bef264 !important;
+            font-weight: 800 !important;
+            border-left: 3px solid #84cc16 !important;
+        }
+
+        /* 3. DOCKED FULL-WIDTH BOTTOM BAR DI MOBILE (.APK ANDROID — NATURAL & DARK!) */
+        @media (max-width: 767px) {
+            html body #officeMobileDock {
+                left: 0 !important;
+                right: 0 !important;
+                bottom: 0 !important;
+            }
+            html body #officeMobileDock > div {
+                border-radius: 0 !important;
+                border: none !important;
+                padding: 5px 6px max(7px, env(safe-area-inset-bottom)) !important;
+                -webkit-backdrop-filter: none !important;
+                backdrop-filter: none !important;
+            }
+            html[data-theme="natural"] body #officeMobileDock > div {
+                background: #ffffff !important;
+                border-top: 1px solid #e2e8f0 !important;
+                box-shadow: 0 -4px 16px -6px rgba(15, 23, 42, 0.10) !important;
+            }
+            html[data-theme="natural"] body #officeMobileDock .office-dock-btn {
+                color: #64748b !important;
+                border-radius: 10px !important;
+                background: transparent !important;
+            }
+            html[data-theme="natural"] body #officeMobileDock .office-dock-btn.is-active {
+                background: #eef6e7 !important;
+                color: #3f7221 !important;
+                font-weight: 800 !important;
+                text-shadow: none !important;
+            }
+            html[data-theme="dark"] body #officeMobileDock > div {
+                background: #0f172a !important;
+                border-top: 1px solid #1e293b !important;
+                box-shadow: 0 -4px 16px -6px rgba(0, 0, 0, 0.50) !important;
+            }
+            html[data-theme="dark"] body #officeMobileDock .office-dock-btn {
+                color: #94a3b8 !important;
+                border-radius: 10px !important;
+                background: transparent !important;
+            }
+            html[data-theme="dark"] body #officeMobileDock .office-dock-btn.is-active {
+                background: rgba(132, 204, 22, 0.18) !important;
+                color: #bef264 !important;
+                font-weight: 800 !important;
+                text-shadow: none !important;
+            }
+        }
+
+        /* 4. PARITAS KONTRAS NATURAL MODE PENUH (HAPUS KEBOCORAN WARNA DARK DI MODE NATURAL) */
+        html[data-theme="natural"] body .office-panel .bg-white {
+            background: #ffffff !important;
+            color: #0f172a !important;
+            border: 1px solid #e2e8f0 !important;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+        }
+        html[data-theme="natural"] body .office-panel .bg-gray-50,
+        html[data-theme="natural"] body .office-panel .bg-gray-50\/80 {
+            background: #f8fafc !important;
+            color: #334155 !important;
+            border-color: #e2e8f0 !important;
+        }
+        html[data-theme="natural"] body .office-panel .bg-gray-100 {
+            background: #f1f5f9 !important;
+            color: #475569 !important;
+        }
+        html[data-theme="natural"] body .office-panel table tbody {
+            background: #ffffff !important;
+        }
+        html[data-theme="natural"] body .office-panel .hover\:bg-gray-50:hover {
+            background-color: #f8fafc !important;
+        }
+        html[data-theme="natural"] body .office-panel .text-gray-900,
+        html[data-theme="natural"] body .office-panel .text-gray-800 { color: #0f172a !important; }
+        html[data-theme="natural"] body .office-panel .text-gray-700,
+        html[data-theme="natural"] body .office-panel .text-gray-600 { color: #475569 !important; }
+        html[data-theme="natural"] body .office-panel .text-gray-500,
+        html[data-theme="natural"] body .office-panel .text-gray-400 { color: #64748b !important; }
+        html[data-theme="natural"] body .office-panel .text-nutri-dark { color: #3f7221 !important; }
+        html[data-theme="natural"] body .office-panel .text-nutri-brown { color: #936c38 !important; }
+        html[data-theme="natural"] body .office-panel .text-red-600,
+        html[data-theme="natural"] body .office-panel .text-red-700 { color: #dc2626 !important; }
+        html[data-theme="natural"] body .office-panel .text-blue-700,
+        html[data-theme="natural"] body .office-panel .text-blue-800 { color: #1d4ed8 !important; }
+        html[data-theme="natural"] body .office-panel .text-purple-900,
+        html[data-theme="natural"] body .office-panel .text-purple-700 { color: #6b21a8 !important; }
+        html[data-theme="natural"] body .office-panel .text-amber-900,
+        html[data-theme="natural"] body .office-panel .text-amber-800 { color: #92400e !important; }
+        html[data-theme="natural"] body .office-panel input,
+        html[data-theme="natural"] body .office-panel select,
+        html[data-theme="natural"] body .office-panel textarea {
+            background-color: #ffffff !important;
+            color: #0f172a !important;
+            border: 1px solid #cbd5e1 !important;
+        }
+        html[data-theme="natural"] body .office-panel select option,
+        html[data-theme="natural"] body #officeContextFilterBar select option {
+            background-color: #ffffff !important;
+            color: #0f172a !important;
+        }
+        html[data-theme="natural"] body .office-panel .bg-\[\#f4f9f1\],
+        html[data-theme="natural"] body .office-panel .bg-nutri-light\/80 {
+            background: #eef6e7 !important;
+            border-color: #cde5be !important;
+            color: #3f7221 !important;
+        }
+        html[data-theme="natural"] body .office-panel .bg-amber-50,
+        html[data-theme="natural"] body .office-panel .bg-amber-50\/80 {
+            background: #fffbeb !important;
+            border-color: #fde68a !important;
+            color: #92400e !important;
+        }
+        html[data-theme="natural"] body .office-panel .bg-red-50,
+        html[data-theme="natural"] body .office-panel .bg-red-50\/70 {
+            background: #fef2f2 !important;
+            border-color: #fecaca !important;
+            color: #991b1b !important;
+        }
+        html[data-theme="natural"] body .office-panel .bg-green-100,
+        html[data-theme="natural"] body .office-panel .bg-nutri-light {
+            background: #dcfce7 !important;
+            color: #166534 !important;
+            border-color: #bbf7d0 !important;
+        }
+        html[data-theme="natural"] body .office-panel .bg-blue-100 {
+            background: #dbeafe !important;
+            color: #1e40af !important;
+        }
+        html[data-theme="natural"] body .office-panel .bg-purple-100 {
+            background: #f3e8ff !important;
+            color: #6b21a8 !important;
+        }
+        html[data-theme="natural"] body #cardMainCash { color: #1d4ed8 !important; }
+        html[data-theme="natural"] body #cardReserveCash { color: #3f7221 !important; }
+        html[data-theme="natural"] body #miniAssetBookValue { color: #6b21a8 !important; }
+        html[data-theme="natural"] body #miniReceivableTotal { color: #15803d !important; }
+        html[data-theme="natural"] body #miniPayableTotal { color: #dc2626 !important; }
+
+        /* Rapikan tombol aksi & modal Office (12px presisi, bukan pil lonjong) */
+        html body #officeMainContainer button:not(.office-dock-btn):not([id^="cbScopeBtn-"]):not([id^="hrReqFilter-"]) {
+            border-radius: 11px !important;
+        }
+        html[data-theme="natural"] body #payslipModal > div,
+        html[data-theme="natural"] body #officeAuthGateModal > div {
+            background: #ffffff !important;
+            color: #0f172a !important;
+            border-color: #e2e8f0 !important;
+        }
+        html[data-theme="natural"] body #payslipModal .bg-\[\#0f172a\],
+        html[data-theme="natural"] body #payslipModal .bg-slate-900\/90 {
+            background: #f8fafc !important;
+            border-color: #e2e8f0 !important;
+            color: #0f172a !important;
+        }
+        html[data-theme="natural"] body #payslipModal .text-white,
+        html[data-theme="natural"] body #payslipModal .text-slate-200 {
+            color: #0f172a !important;
+        }
+        html[data-theme="natural"] body #payslipModal .text-lime-300 {
+            color: #3f7221 !important;
+        }
+        html[data-theme="natural"] body #officeAuthGateModal .text-white {
+            color: #0f172a !important;
+        }
+        html[data-theme="natural"] body #officeAuthGateModal .text-slate-400 {
+            color: #64748b !important;
+        }
+
+        /* Tabular-nums menyeluruh di semua angka & laporan Office */
+        #cardNetProfitReal, #cardMainCash, #cardReserveCash, #cardNetWorthDisplay,
+        #plOmsetTotal, #plHppTotal, #plWasteTotal, #plGrossProfit, #plPosOpsExp,
+        #plOfficeExp, #plDepExp, #plNetProfitRow, #balTotalCash, #balStockCost,
+        #miniAssetBookValue, #miniReceivableTotal, #miniPayableTotal,
+        #cashbookTableBody td, #debtTableBody td, #assetTableBody td, #payrollTableBody td {
+            font-variant-numeric: tabular-nums !important;
+        }
+        /* Scrollbar ramping bersih di Windows Desktop (.exe WebView2) */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.42); border-radius: 999px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.65); }
+    </style>
 </head>
 <body class="nf-office-page text-slate-100 min-h-screen flex flex-col bg-[#0b1120] overflow-x-hidden">
     
@@ -4990,7 +5332,7 @@ Catat juga sebagai Kas Masuk (Pengembalian Pinjaman) di Buku Kas Perusahaan?`);
     </div>
 
     <script>
-        window.__NF_APP_VERSION = 'v154.2';
+        window.__NF_APP_VERSION = 'v154.3';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
@@ -5112,22 +5454,7 @@ Catat juga sebagai Kas Masuk (Pengembalian Pinjaman) di Buku Kas Perusahaan?`);
 
 
     <script>
-        window.__NF_SLIDING_TRACKS = [
-            {
-                container: '#officeSidebar',
-                itemSelector: '.office-side-btn',
-                radius: '16px',
-                autoScroll: false,
-                isActive: function(el) { return el.classList.contains('is-active'); }
-            },
-            {
-                container: '#officeMobileDock > div',
-                itemSelector: '.office-dock-btn',
-                radius: '9999px',
-                autoScroll: true,
-                isActive: function(el) { return el.classList.contains('is-active'); }
-            }
-        ];
+        window.__NF_SLIDING_TRACKS = [];
     </script>
 
     <script>

@@ -536,65 +536,28 @@
                     </div>
                 </div>
 
-                <!-- KARTU ABSEN DZIKIR PAGI & PETANG + PENGINGAT OTOMATIS (v144) -->
+                <!-- KARTU ABSEN DZIKIR PAGI & PETANG (RINGKAS — PENGATURAN PINDAH KE PROFIL) -->
                 <div class="nf-staff-card rounded-3xl p-4 sm:p-5 space-y-3 border border-emerald-200/90">
-                    <div class="flex items-center justify-between gap-2">
-                        <div>
-                            <span class="text-[10px] font-black uppercase tracking-wider text-emerald-700 flex items-center gap-1"><i class="fa-solid fa-hands-praying"></i> Amalan Harian Tim NutriFresh</span>
-                            <h3 class="text-sm font-black text-gray-900 mt-0.5">Absen Dzikir Pagi &amp; Petang</h3>
-                        </div>
-                        <button type="button" onclick="staffApp.toggleReminderPanel()" class="px-3 py-1.5 rounded-full bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-800 font-extrabold text-[10.5px] flex items-center gap-1 transition">
-                            <i class="fa-solid fa-bell text-teal-600"></i> <span>Atur Pengingat</span>
-                        </button>
+                    <div>
+                        <span class="text-[10px] font-black uppercase tracking-wider text-emerald-700 flex items-center gap-1"><i class="fa-solid fa-hands-praying"></i> Amalan Harian Tim NutriFresh</span>
+                        <h3 class="text-sm font-black text-gray-900 mt-0.5">Absen Dzikir Pagi &amp; Petang</h3>
                     </div>
 
                     <div class="grid grid-cols-2 gap-2.5">
                         <button type="button" id="btnDzikirPagi" onclick="staffApp.toggleDzikirToday('pagi')" class="p-3 rounded-2xl border-2 border-amber-200 bg-amber-50/70 hover:bg-amber-100/70 text-left transition flex flex-col justify-between gap-1">
                             <div class="flex items-center justify-between w-full">
-                                <span class="text-xs font-black text-amber-950">☀️ Dzikir Pagi</span>
+                                <span class="text-xs font-black text-amber-950 flex items-center gap-1.5"><i class="fa-solid fa-sun text-amber-500"></i> <span>Dzikir Pagi</span></span>
                                 <span id="dzikirPagiIcon" class="w-5 h-5 rounded-full bg-white border border-amber-300 flex items-center justify-center text-[10px] text-amber-600"><i class="fa-regular fa-circle"></i></span>
                             </div>
                             <span id="dzikirPagiSub" class="text-[10.5px] font-semibold text-amber-800">Ketuk jika sudah membaca</span>
                         </button>
                         <button type="button" id="btnDzikirPetang" onclick="staffApp.toggleDzikirToday('petang')" class="p-3 rounded-2xl border-2 border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100/70 text-left transition flex flex-col justify-between gap-1">
                             <div class="flex items-center justify-between w-full">
-                                <span class="text-xs font-black text-indigo-950">🌆 Dzikir Petang</span>
+                                <span class="text-xs font-black text-indigo-950 flex items-center gap-1.5"><i class="fa-solid fa-moon text-indigo-500"></i> <span>Dzikir Petang</span></span>
                                 <span id="dzikirPetangIcon" class="w-5 h-5 rounded-full bg-white border border-indigo-300 flex items-center justify-center text-[10px] text-indigo-600"><i class="fa-regular fa-circle"></i></span>
                             </div>
                             <span id="dzikirPetangSub" class="text-[10.5px] font-semibold text-indigo-800">Ketuk jika sudah membaca</span>
                         </button>
-                    </div>
-
-                    <!-- Pengaturan Pengingat Otomatis (Background Alarm HP: Berangkat Shift + Zikir Pagi/Petang) -->
-                    <div id="staffReminderSettingsBox" class="hidden bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2.5 text-[11px]">
-                        <div class="flex items-center justify-between">
-                            <label class="inline-flex items-center gap-2 font-extrabold text-gray-800 cursor-pointer">
-                                <input type="checkbox" id="chkStaffDzikirRemind" checked class="rounded text-teal-600">
-                                <span>Aktifkan Pengingat Zikir &amp; Shift (Walau HP Mati)</span>
-                            </label>
-                        </div>
-                        <div class="grid grid-cols-3 gap-2">
-                            <div>
-                                <label class="block text-[10px] font-bold text-gray-500 mb-0.5">☀️ Jam Zikir Pagi</label>
-                                <input type="time" id="inpRemindPagi" value="06:00" class="w-full px-2 py-1.5 rounded-xl border bg-white font-mono font-bold text-xs outline-none">
-                            </div>
-                            <div>
-                                <label class="block text-[10px] font-bold text-gray-500 mb-0.5">🌆 Jam Zikir Petang</label>
-                                <input type="time" id="inpRemindPetang" value="16:30" class="w-full px-2 py-1.5 rounded-xl border bg-white font-mono font-bold text-xs outline-none">
-                            </div>
-                            <div>
-                                <label class="block text-[10px] font-bold text-gray-500 mb-0.5">⏰ Ingat Shift</label>
-                                <select id="inpRemindShiftLead" class="w-full px-2 py-1.5 rounded-xl border bg-white font-bold text-xs outline-none">
-                                    <option value="30">30 mnt sblm</option>
-                                    <option value="45" selected>45 mnt sblm</option>
-                                    <option value="60">60 mnt sblm</option>
-                                </select>
-                            </div>
-                        </div>
-                        <div class="flex items-center justify-between gap-2 pt-0.5">
-                            <span id="staffRemindStatusText" class="text-[10px] text-teal-700 font-bold truncate">Pengingat otomatis aktif</span>
-                            <button type="button" onclick="staffApp.saveReminderPrefs()" class="px-3.5 py-1.5 rounded-full bg-teal-700 hover:bg-teal-800 text-white font-extrabold text-[11px] flex-shrink-0">Simpan &amp; Tes</button>
-                        </div>
                     </div>
                 </div>
 
@@ -817,7 +780,7 @@
                                 </div>
                                 <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
                             </button>
-                            <button type="button" onclick="staffApp.switchTab('absensi'); staffApp.toggleReminderPanel();" class="nf-staff-menu-row">
+                            <button type="button" onclick="staffApp.openStaffProfileSub('reminder')" class="nf-staff-menu-row">
                                 <div class="flex items-center gap-3 min-w-0">
                                     <span class="nf-staff-ico bg-amber-50 text-amber-700"><i class="fa-solid fa-bell"></i></span>
                                     <div class="min-w-0">
@@ -890,6 +853,45 @@
                                     <span class="text-[10px] text-gray-500 block leading-tight mt-0.5">Gelap malam</span>
                                 </div>
                             </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sub-Halaman Pengingat Dzikir & Shift (Dipindahkan dari Absensi ke Pengaturan Profil) -->
+                <div id="staffProfilSub-reminder" class="hidden space-y-3 text-xs">
+                    <button type="button" onclick="staffApp.openStaffProfileSub('')" class="inline-flex items-center gap-1.5 text-xs font-bold text-teal-700">
+                        <i class="fa-solid fa-arrow-left text-[11px]"></i> <span>Kembali ke Profil</span>
+                    </button>
+                    <div id="staffReminderSettingsBox" class="nf-staff-card rounded-2xl p-4 space-y-3.5 text-xs">
+                        <div class="border-b border-gray-100 pb-2.5">
+                            <h3 class="font-extrabold text-gray-900 text-sm flex items-center gap-1.5"><i class="fa-solid fa-bell text-teal-700"></i> <span>Pengingat Dzikir &amp; Jadwal Shift</span></h3>
+                            <p class="text-[11px] text-gray-500 mt-0.5">Jadwalkan alarm pengingat otomatis di HP Anda meski layar sedang mati.</p>
+                        </div>
+                        <label class="flex items-center gap-2.5 p-3 rounded-xl bg-teal-50/70 border border-teal-200 font-bold text-gray-800 cursor-pointer">
+                            <input type="checkbox" id="chkStaffDzikirRemind" checked class="w-4 h-4 rounded text-teal-600">
+                            <span>Aktifkan Pengingat Zikir &amp; Shift (Walau HP Mati)</span>
+                        </label>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                            <div>
+                                <label class="block text-[11px] font-bold text-gray-600 mb-1"><i class="fa-solid fa-sun text-amber-500 mr-1"></i>Jam Zikir Pagi</label>
+                                <input type="time" id="inpRemindPagi" value="06:00" class="w-full px-3 py-2 rounded-xl border border-gray-200 bg-white font-mono font-bold text-xs outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-gray-600 mb-1"><i class="fa-solid fa-moon text-indigo-500 mr-1"></i>Jam Zikir Petang</label>
+                                <input type="time" id="inpRemindPetang" value="16:30" class="w-full px-3 py-2 rounded-xl border border-gray-200 bg-white font-mono font-bold text-xs outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-gray-600 mb-1"><i class="fa-solid fa-clock text-teal-600 mr-1"></i>Ingat Shift</label>
+                                <select id="inpRemindShiftLead" class="w-full px-3 py-2 rounded-xl border border-gray-200 bg-white font-bold text-xs outline-none">
+                                    <option value="30">30 mnt sblm</option>
+                                    <option value="45" selected>45 mnt sblm</option>
+                                    <option value="60">60 mnt sblm</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="pt-2 border-t border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                            <span id="staffRemindStatusText" class="text-[11px] text-teal-700 font-bold">Pengingat otomatis aktif</span>
+                            <button type="button" onclick="staffApp.saveReminderPrefs()" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-extrabold text-xs shadow-sm transition">Simpan &amp; Tes Pengingat</button>
                         </div>
                     </div>
                 </div>
@@ -1624,21 +1626,8 @@
                 return { enabled: true, pagi: '06:00', petang: '16:30', shiftLeadMin: 45 };
             },
             toggleReminderPanel() {
-                const box = document.getElementById('staffReminderSettingsBox');
-                if (!box) return;
-                const willOpen = box.classList.contains('hidden');
-                box.classList.toggle('hidden', !willOpen);
-                if (willOpen) {
-                    const pr = this.getReminderPrefs();
-                    const c = document.getElementById('chkStaffDzikirRemind');
-                    const ip = document.getElementById('inpRemindPagi');
-                    const ie = document.getElementById('inpRemindPetang');
-                    const il = document.getElementById('inpRemindShiftLead');
-                    if (c) c.checked = pr.enabled;
-                    if (ip) ip.value = pr.pagi;
-                    if (ie) ie.value = pr.petang;
-                    if (il) il.value = String(pr.shiftLeadMin);
-                }
+                this.switchTab('profil');
+                this.openStaffProfileSub('reminder');
             },
             async saveReminderPrefs() {
                 const enabled = !!document.getElementById('chkStaffDzikirRemind')?.checked;
@@ -2176,6 +2165,18 @@
                 const k = subKey || '';
                 document.getElementById('staffProfilMenuHome')?.classList.toggle('hidden', !!k);
                 document.getElementById('staffProfilSub-theme')?.classList.toggle('hidden', k !== 'theme');
+                document.getElementById('staffProfilSub-reminder')?.classList.toggle('hidden', k !== 'reminder');
+                if (k === 'reminder') {
+                    const pr = this.getReminderPrefs();
+                    const c = document.getElementById('chkStaffDzikirRemind');
+                    const ip = document.getElementById('inpRemindPagi');
+                    const ie = document.getElementById('inpRemindPetang');
+                    const il = document.getElementById('inpRemindShiftLead');
+                    if (c) c.checked = pr.enabled;
+                    if (ip) ip.value = pr.pagi;
+                    if (ie) ie.value = pr.petang;
+                    if (il) il.value = String(pr.shiftLeadMin);
+                }
             },
             triggerCourierProofPhoto(orderId) {
                 this.state.courierProofOrderId = orderId;
