@@ -3147,6 +3147,9 @@
             font-size: 13px;
         }
 
+        html[data-theme="dark"] #customerOrderDetailPage { background: #0b1120 !important; }
+        html[data-theme="dark"] #custOrdDetailFooter { background: #111827 !important; border-top-color: #1f2937 !important; }
+
         /* SOLID GREEN CTA BUTTONS CONSISTENCY */
         html body #btnCheckoutAppDirect,
         html body #btnGoCartStep2,
@@ -3710,7 +3713,7 @@
                 </div>
 
                 <!-- BODY SCROLLABLE -->
-                <div class="overflow-y-auto flex-1 bg-slate-50/70">
+                <div id="memberModalBodyScroll" class="overflow-y-auto flex-1 bg-slate-50/70">
 
                     <!-- STATE A: BELUM LOGIN (MASUK / DAFTAR BARU / TAUTKAN WA GOOGLE) -->
                     <div id="memberAuthContainer" class="p-5 space-y-4 text-xs">
@@ -3841,7 +3844,7 @@
                     <!-- STATE B: PORTAL MEMBER LENGKAP (SUDAH LOGIN — 4 TAB) -->
                     <div id="memberPortalContainer" class="hidden flex flex-col">
                         <!-- Ringkasan Poin & Tier -->
-                        <div class="bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-900 text-white px-5 py-4 space-y-3">
+                        <div id="memPortalSummaryCard" class="bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-900 text-white px-5 py-4 space-y-3">
                             <div class="flex items-start justify-between gap-2">
                                 <div class="min-w-0">
                                     <div class="flex items-center space-x-1.5">
@@ -4037,9 +4040,6 @@
 
                             <!-- SUB-HALAMAN 1: UBAH PROFIL & ALAMAT -->
                             <div id="memSubPane-editprofile" class="hidden space-y-3">
-                                <button type="button" onclick="app.openMemberProfileSub('')" class="inline-flex items-center gap-1.5 text-xs font-bold text-nutri-dark mb-1">
-                                    <i class="fa-solid fa-arrow-left text-[11px]"></i> <span>Kembali ke Pengaturan</span>
-                                </button>
                                 <div class="bg-white rounded-2xl border border-gray-200 p-4 space-y-3 shadow-sm">
                                     <h4 class="font-extrabold text-gray-900 text-sm border-b pb-2.5">Ubah Profil &amp; Alamat</h4>
                                     <div class="grid grid-cols-2 gap-2.5">
@@ -4070,9 +4070,6 @@
 
                             <!-- SUB-HALAMAN 2: KEAMANAN & GANTI PIN 6 DIGIT -->
                             <div id="memSubPane-pin" class="hidden space-y-3">
-                                <button type="button" onclick="app.openMemberProfileSub('')" class="inline-flex items-center gap-1.5 text-xs font-bold text-nutri-dark mb-1">
-                                    <i class="fa-solid fa-arrow-left text-[11px]"></i> <span>Kembali ke Pengaturan</span>
-                                </button>
                                 <div class="bg-white rounded-2xl border border-gray-200 p-4 space-y-3 shadow-sm">
                                     <h4 class="font-extrabold text-gray-900 text-sm border-b pb-2.5" id="memProfPinSectionTitle">Ganti / Buat PIN 6 Digit</h4>
                                     <p class="text-[11px] text-gray-500 leading-relaxed">PIN 6 digit digunakan untuk masuk ke akun member dengan nomor WhatsApp Anda.</p>
@@ -4090,9 +4087,6 @@
 
                             <!-- SUB-HALAMAN 3: TAMPILAN & TEMA -->
                             <div id="memSubPane-theme" class="hidden space-y-3">
-                                <button type="button" onclick="app.openMemberProfileSub('')" class="inline-flex items-center gap-1.5 text-xs font-bold text-nutri-dark mb-1">
-                                    <i class="fa-solid fa-arrow-left text-[11px]"></i> <span>Kembali ke Pengaturan</span>
-                                </button>
                                 <div class="bg-white rounded-2xl border border-gray-200 p-4 space-y-3 shadow-sm">
                                     <h4 class="font-extrabold text-gray-900 text-sm border-b pb-2.5">Tampilan &amp; Tema Aplikasi</h4>
                                     <p class="text-[11px] text-gray-500 leading-relaxed">Pilih gaya tampilan yang paling nyaman di perangkat Anda.</p>
@@ -4129,15 +4123,20 @@
         <!-- HALAMAN PENUH DETAIL BUAH + QUICK-ADD SHEET (v154 — ALA MY SUPER INDO) -->
         <div id="customerItemModal" class="nf-mode-fullpage fixed inset-0 bg-black/60 z-[65] hidden flex items-center justify-center fade-in" onclick="if(event.target===this && this.classList.contains('nf-mode-quicksheet')) app.closeCustomerItemModal();">
             <div class="bg-[#f4f6f5] shadow-2xl w-full max-w-md mx-auto overflow-hidden flex flex-col h-full">
-                <!-- Header Full-Page (Hijau Solid + Tombol Kembali & Keranjang) -->
+                <!-- Header Full-Page (Hijau Solid + Tombol Kembali Bertahap & Keranjang) -->
                 <div class="nf-fullpage-only nf-page-topbar px-3.5 py-3 flex items-center justify-between gap-2 flex-shrink-0">
                     <div class="flex items-center gap-2.5 min-w-0">
-                        <button type="button" onclick="app.closeCustomerItemModal()" aria-label="Kembali" class="nf-back-btn flex-shrink-0"><i class="fa-solid fa-arrow-left text-sm"></i></button>
+                        <button type="button" onclick="app.handleCustomerItemBack()" aria-label="Kembali" class="nf-back-btn flex-shrink-0"><i class="fa-solid fa-arrow-left text-sm"></i></button>
                         <h3 class="text-sm sm:text-base font-extrabold truncate">Detail Produk</h3>
                     </div>
-                    <button type="button" onclick="app.closeCustomerItemModal(); app.showCustomerCartModal();" aria-label="Buka Keranjang" class="nf-back-btn relative flex-shrink-0">
-                        <i class="fa-solid fa-basket-shopping text-sm"></i>
-                    </button>
+                    <div class="flex items-center gap-1.5 flex-shrink-0">
+                        <button type="button" onclick="app.closeCustomerItemModal(); app.showCustomerCartModal();" aria-label="Buka Keranjang" class="nf-back-btn relative">
+                            <i class="fa-solid fa-basket-shopping text-sm"></i>
+                        </button>
+                        <button type="button" id="btnCloseCustItemAll" onclick="app.closeCustomerItemModal()" aria-label="Tutup Halaman" title="Tutup Detail Produk" class="nf-back-btn hidden">
+                            <i class="fa-solid fa-xmark text-base"></i>
+                        </button>
+                    </div>
                 </div>
 
                 <!-- Header Quick-Sheet (Compact) -->
@@ -4150,7 +4149,7 @@
                 </div>
 
                 <!-- Scrollable Content -->
-                <div class="flex-1 overflow-y-auto text-xs space-y-3 pb-4">
+                <div id="custItemScrollBody" class="flex-1 overflow-y-auto text-xs space-y-3 pb-4">
                     <input type="hidden" id="custModalProductId">
 
                     <!-- Hero Image (Full-Page Only) -->
@@ -4623,9 +4622,9 @@
 
 
 
-    <!-- HALAMAN PENUH PESANAN SAYA & PELACAKAN REAL-TIME (v154) -->
+    <!-- HALAMAN PENUH PESANAN SAYA & PELACAKAN REAL-TIME (v154.1) -->
     <div id="customerOrdersModal" class="nf-fullpage-modal fixed inset-0 bg-black/65 z-[85] hidden flex items-end sm:items-center justify-center fade-in">
-        <div class="bg-[#f4f6f5] shadow-2xl w-full max-w-lg mx-auto overflow-hidden flex flex-col h-full">
+        <div class="relative bg-[#f4f6f5] shadow-2xl w-full max-w-lg mx-auto overflow-hidden flex flex-col h-full">
             <div class="nf-page-topbar px-3.5 py-3 flex justify-between items-center gap-2 flex-shrink-0">
                 <div class="flex items-center space-x-2.5 min-w-0">
                     <button type="button" onclick="document.getElementById('customerOrdersModal').classList.add('hidden')" aria-label="Kembali" class="nf-back-btn flex-shrink-0"><i class="fa-solid fa-arrow-left text-sm"></i></button>
@@ -4660,6 +4659,22 @@
             </div>
 
             <div id="custOrdersListContainer" class="p-4 overflow-y-auto flex-1 space-y-3.5 text-xs bg-slate-50/70"></div>
+
+            <!-- HALAMAN PENUH 1 LAYAR: DETAIL RIWAYAT PESANAN (v154.1 — ALA KLIK INDOMARET) -->
+            <div id="customerOrderDetailPage" class="hidden absolute inset-0 z-30 bg-[#f4f6f5] flex flex-col fade-in">
+                <div class="nf-page-topbar px-3.5 py-3 flex items-center justify-between gap-2 flex-shrink-0">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <button type="button" onclick="app.closeCustomerOrderDetailPage()" aria-label="Kembali ke Pesanan" class="nf-back-btn flex-shrink-0"><i class="fa-solid fa-arrow-left text-sm"></i></button>
+                        <div class="min-w-0">
+                            <h3 id="custOrdDetailTitle" class="text-sm sm:text-base font-extrabold leading-tight truncate">Detail Pesanan</h3>
+                            <p id="custOrdDetailSub" class="text-[11px] truncate">Rincian transaksi &amp; pengiriman</p>
+                        </div>
+                    </div>
+                    <span id="custOrdDetailStatusPill" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-white/20 text-white flex-shrink-0">Selesai</span>
+                </div>
+                <div id="custOrdDetailBody" class="flex-1 overflow-y-auto p-3.5 space-y-3 text-xs"></div>
+                <div id="custOrdDetailFooter" class="bg-white border-t border-gray-200 px-3.5 py-3 flex items-center gap-2.5 flex-shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]"></div>
+            </div>
         </div>
     </div>
     <input type="file" id="custOrderProofFileInput" accept="image/*" class="hidden" onchange="app.handleCustomerProofFileSelected(event)">
@@ -5877,10 +5892,22 @@
                 });
             },
 
-            openCustomerItemModal(id, mode = 'full') {
+            openCustomerItemModal(id, mode = 'full', fromRelated = false) {
                 const p = this.state.inventory.find(i => i.id === id); if (!p) return;
                 const modal = document.getElementById('customerItemModal');
                 const isQuick = (mode === 'quick');
+                if (!Array.isArray(this.state.productDetailStack)) this.state.productDetailStack = [];
+                if (fromRelated && this.state.activeDetailProductId && this.state.activeDetailProductId !== p.id) {
+                    this.state.productDetailStack.push(this.state.activeDetailProductId);
+                    if (this.state.productDetailStack.length > 15) this.state.productDetailStack.shift();
+                } else if (!fromRelated) {
+                    this.state.productDetailStack = [];
+                }
+                this.state.activeDetailProductId = p.id;
+
+                const closeAllBtn = document.getElementById('btnCloseCustItemAll');
+                if (closeAllBtn) closeAllBtn.classList.toggle('hidden', this.state.productDetailStack.length === 0);
+
                 if (modal) {
                     modal.classList.toggle('nf-mode-quicksheet', isQuick);
                     modal.classList.toggle('nf-mode-fullpage', !isQuick);
@@ -5931,7 +5958,7 @@
                     if (related.length > 0) {
                         relWrap.classList.remove('hidden');
                         relGrid.innerHTML = related.map(rp => `
-                            <div onclick="app.openCustomerItemModal('${this.escapeHtml(rp.id)}', 'full')" class="w-32 flex-shrink-0 bg-white rounded-2xl border border-gray-200 overflow-hidden cursor-pointer active:scale-95 transition">
+                            <div onclick="app.openCustomerItemModal('${this.escapeHtml(rp.id)}', 'full', true)" class="w-32 flex-shrink-0 bg-white rounded-2xl border border-gray-200 overflow-hidden cursor-pointer active:scale-95 transition">
                                 <div class="aspect-[4/3] bg-gray-100 overflow-hidden">
                                     <img src="${this.escapeHtml(rp.img)}" alt="" loading="lazy" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/200x150?text=Buah'">
                                 </div>
@@ -5947,6 +5974,24 @@
                 }
                 this.updateCustomerModalSubtotal();
                 if (modal) modal.classList.remove('hidden');
+                const sc = document.getElementById('custItemScrollBody');
+                if (sc) sc.scrollTop = 0;
+            },
+            handleCustomerItemBack() {
+                if (Array.isArray(this.state.productDetailStack) && this.state.productDetailStack.length > 0) {
+                    const prevId = this.state.productDetailStack.pop();
+                    const prevProd = this.state.inventory.find(i => i.id === prevId);
+                    if (prevProd) {
+                        this.state.activeDetailProductId = '';
+                        const savedStack = [...this.state.productDetailStack];
+                        this.openCustomerItemModal(prevId, 'full', false);
+                        this.state.productDetailStack = savedStack;
+                        const closeAllBtn = document.getElementById('btnCloseCustItemAll');
+                        if (closeAllBtn) closeAllBtn.classList.toggle('hidden', this.state.productDetailStack.length === 0);
+                        return;
+                    }
+                }
+                this.closeCustomerItemModal();
             },
             applyBundlePromoQtyInModal() {
                 const p = this.state.inventory.find(i => i.id === document.getElementById('custModalProductId').value);
@@ -5954,7 +5999,7 @@
                 document.getElementById('custModalQtyInput').value = Math.min(this.getEffectiveAvailableQty(p), Number(p.bundleQty));
                 this.updateCustomerModalSubtotal();
             },
-            closeCustomerItemModal() { document.getElementById('customerItemModal').classList.add('hidden'); },
+            closeCustomerItemModal() { this.state.productDetailStack = []; this.state.activeDetailProductId = ''; document.getElementById('customerItemModal').classList.add('hidden'); },
             setCustomerModalQty(v) { document.getElementById('custModalQtyInput').value = v; this.updateCustomerModalSubtotal(); },
             stepCustomerModalQty(d) {
                 const p = this.state.inventory.find(i => i.id === document.getElementById('custModalProductId').value); if (!p) return;
@@ -6491,6 +6536,7 @@
             },
             setCustomerOrdersTab(tab) {
                 this.state.myOrdersTab = tab === 'done' ? 'done' : 'active';
+                this.closeCustomerOrderDetailPage();
                 const bAct = document.getElementById('custOrdTab-active');
                 const bDone = document.getElementById('custOrdTab-done');
                 if (bAct) bAct.className = this.state.myOrdersTab === 'active' ? 'py-2 rounded-lg font-bold bg-white text-nutri-dark shadow-sm transition' : 'py-2 rounded-lg font-semibold text-gray-500 transition';
@@ -6691,9 +6737,144 @@
                 await this.refreshCustomerOrders(false);
             },
             toggleHistoryOrderDetail(orderId) {
-                if (!this.state.expandedHistoryOrders) this.state.expandedHistoryOrders = {};
-                this.state.expandedHistoryOrders[orderId] = !this.state.expandedHistoryOrders[orderId];
-                this.renderCustomerOrdersModalBody();
+                this.openCustomerOrderDetailPage(orderId);
+            },
+            openCustomerOrderDetailPage(orderId) {
+                const ord = (this.state.myOrdersList || []).find(o => o && o.id === orderId);
+                if (!ord) return;
+                this.state.activeOrderDetailId = orderId;
+                this.renderCustomerOrderDetailPage(ord);
+                document.getElementById('customerOrderDetailPage')?.classList.remove('hidden');
+            },
+            closeCustomerOrderDetailPage() {
+                this.state.activeOrderDetailId = '';
+                document.getElementById('customerOrderDetailPage')?.classList.add('hidden');
+            },
+            renderCustomerOrderDetailPage(ord) {
+                const body = document.getElementById('custOrdDetailBody');
+                const foot = document.getElementById('custOrdDetailFooter');
+                if (!ord || !body) return;
+                const isVoidedOrd = !!(ord.isVoided || String(ord.orderStatus || '').includes('VOID'));
+                const isCancelled = isVoidedOrd || String(ord.orderStatus || '').startsWith('Dibatalkan');
+                const items = Array.isArray(ord.weighedItems) && ord.weighedItems.length > 0 ? ord.weighedItems : (Array.isArray(ord.items) ? ord.items : []);
+                const subtotalVal = Number(ord.finalTotal) || Number(ord.estimatedTotal) || 0;
+                const shipFee = Number(ord.shippingFee) || 0;
+                const dpAmt = Number(ord.dpAmount) || 0;
+                const grandTotal = subtotalVal + shipFee;
+                const dtFull = ord.createdAt ? new Date(ord.createdAt).toLocaleString('id-ID', { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-';
+                const chatArr = Array.isArray(ord.orderChat) ? ord.orderChat : [];
+                const isPoOrd = !!(ord.isParcelOrder || String(ord.id || '').startsWith('PO-'));
+                const dests = Array.isArray(ord.destinations) ? ord.destinations : [];
+                const badgeTxt = isVoidedOrd ? 'Dibatalkan (VOID)' : (isCancelled ? 'Dibatalkan' : (ord.orderStatus || 'Selesai'));
+                const weighPhoto = ord.parcelPhotoUrl || ord.weighPhotoUrl || '';
+
+                const ttlEl = document.getElementById('custOrdDetailTitle');
+                const subEl = document.getElementById('custOrdDetailSub');
+                const pillEl = document.getElementById('custOrdDetailStatusPill');
+                if (ttlEl) ttlEl.textContent = 'Detail Pesanan';
+                if (subEl) subEl.textContent = `${ord.orderCode || ord.id} • ${dtFull}`;
+                if (pillEl) {
+                    pillEl.textContent = badgeTxt;
+                    pillEl.className = `px-2.5 py-1 rounded-full text-[10px] font-extrabold flex-shrink-0 ${isCancelled ? 'bg-red-600 text-white' : 'bg-white/20 text-white'}`;
+                }
+
+                body.innerHTML = `
+                    <!-- 1. Status & Info Ringkas -->
+                    <div class="bg-white rounded-2xl border border-gray-200/80 p-4 space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                ${isPoOrd ? '<span class="px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 border border-purple-200 text-[10px] font-bold">PO Parsel</span>' : ''}
+                                <span class="font-mono font-bold text-xs text-slate-800">${this.escapeHtml(ord.orderCode || ord.id)}</span>
+                            </div>
+                            <span class="px-2.5 py-0.5 rounded-full text-[10.5px] font-bold ${isCancelled ? 'bg-red-50 text-red-600 border border-red-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}">${this.escapeHtml(badgeTxt)}</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-gray-100 text-[11px]">
+                            <div>
+                                <span class="text-gray-400 block">Tanggal Pesan</span>
+                                <span class="font-bold text-gray-800">${dtFull}</span>
+                            </div>
+                            <div>
+                                <span class="text-gray-400 block">Metode Bayar</span>
+                                <span class="font-bold text-gray-800">${this.escapeHtml(ord.paymentMethod || 'QRIS / Tunai')}</span>
+                            </div>
+                        </div>
+                        ${isCancelled && ord.voidReason ? `
+                        <div class="bg-red-50 border border-red-200 rounded-xl p-2.5 text-[11px] text-red-800 font-semibold">
+                            <i class="fa-solid fa-circle-info mr-1"></i> Alasan pembatalan: ${this.escapeHtml(ord.voidReason)}
+                        </div>` : ''}
+                    </div>
+
+                    <!-- 2. Pengiriman & Kurir -->
+                    <div class="bg-white rounded-2xl border border-gray-200/80 p-4 space-y-2">
+                        <div class="text-[11px] font-extrabold text-gray-500 uppercase tracking-wider">Info Pengiriman</div>
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="text-gray-500">Layanan</span>
+                            <span class="font-bold text-gray-900">${this.escapeHtml(ord.deliveryMode || 'Kirim ke Rumah')}</span>
+                        </div>
+                        ${ord.courierName ? `
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="text-gray-500">Kurir</span>
+                            <span class="font-bold text-blue-700"><i class="fa-solid fa-motorcycle mr-1"></i>${this.escapeHtml(ord.courierName)}</span>
+                        </div>` : ''}
+                        ${dests.length > 0 ? `
+                        <div class="pt-1.5 border-t border-gray-100 space-y-1 text-[11px] text-gray-700">
+                            ${dests.map(d => `<div><i class="fa-solid fa-location-dot text-nutri-dark mr-1"></i>${d.qty || 1}x ${this.escapeHtml(d.address || '-')}</div>`).join('')}
+                        </div>` : (ord.address ? `<div class="pt-1.5 border-t border-gray-100 text-[11px] text-gray-700 leading-relaxed"><i class="fa-solid fa-location-dot text-nutri-dark mr-1.5"></i>${this.escapeHtml(ord.address)}</div>` : '')}
+                        ${(weighPhoto || ord.deliveryProofUrl) ? `
+                        <div class="pt-2 border-t border-gray-100 flex flex-wrap gap-2">
+                            ${weighPhoto ? `<button type="button" onclick="app.openCustomerPhotoLightbox('${this.escapeHtml(weighPhoto)}','Foto Timbangan / Paket')" class="px-3 py-1.5 rounded-xl bg-emerald-50 text-nutri-dark border border-green-200 font-bold text-[11px] inline-flex items-center gap-1.5"><i class="fa-solid fa-camera"></i><span>Foto Timbangan</span></button>` : ''}
+                            ${ord.deliveryProofUrl ? `<button type="button" onclick="app.openCustomerPhotoLightbox('${this.escapeHtml(ord.deliveryProofUrl)}','Bukti Serah Terima Kurir')" class="px-3 py-1.5 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 font-bold text-[11px] inline-flex items-center gap-1.5"><i class="fa-solid fa-image"></i><span>Foto Bukti Antar</span></button>` : ''}
+                        </div>` : ''}
+                    </div>
+
+                    <!-- 3. Rincian Produk & Biaya -->
+                    <div class="bg-white rounded-2xl border border-gray-200/80 p-4 space-y-2.5">
+                        <div class="text-[11px] font-extrabold text-gray-500 uppercase tracking-wider">Rincian Produk (${items.length} item)</div>
+                        <div class="divide-y divide-gray-100">
+                            ${items.map(it => `
+                            <div class="py-2 flex items-start justify-between gap-2 text-xs">
+                                <div class="min-w-0">
+                                    <div class="font-bold text-gray-900 leading-snug">${this.escapeHtml(it.name)}</div>
+                                    <div class="text-[11px] text-gray-500 nf-num">${this.formatStockDisplay(it.qty, it.unit)}</div>
+                                </div>
+                                <span class="font-bold text-gray-900 flex-shrink-0 nf-num">${this.formatCurrency(it.subtotal || this.calculateLineAmount(it, it.qty))}</span>
+                            </div>`).join('')}
+                        </div>
+                        <div class="pt-2 border-t border-gray-100 space-y-1.5 text-xs">
+                            ${dpAmt > 0 ? `<div class="flex justify-between text-emerald-700 font-semibold"><span>DP Dibayar</span><span class="nf-num">- ${this.formatCurrency(dpAmt)}</span></div>` : ''}
+                            <div class="flex justify-between text-gray-600">
+                                <span>Ongkos Kirim</span>
+                                <span class="font-bold text-nutri-dark nf-num">${shipFee === 0 ? 'Gratis' : this.formatCurrency(shipFee)}</span>
+                            </div>
+                            <div class="flex justify-between items-center pt-2 border-t border-gray-100">
+                                <span class="font-extrabold text-gray-900">Total Pembayaran</span>
+                                <span class="text-base font-black nf-num ${isCancelled ? 'text-gray-400 line-through' : 'text-nutri-brown'}">${this.formatCurrency(grandTotal)}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 4. Riwayat Chat Pesanan -->
+                    ${chatArr.length > 0 ? `
+                    <div class="bg-white rounded-2xl border border-gray-200/80 p-4 space-y-2">
+                        <div class="text-[11px] font-extrabold text-gray-500 uppercase tracking-wider">Riwayat Chat (${chatArr.length})</div>
+                        <div class="space-y-2">${this.formatCustChatMessagesHtml(ord, 60)}</div>
+                    </div>` : ''}
+                `;
+                body.scrollTop = 0;
+
+                if (foot) {
+                    const reorderCls = isCancelled
+                        ? 'flex-1 py-3 px-4 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold text-xs flex items-center justify-center gap-1.5 transition'
+                        : 'nf-card-add-btn flex-1 py-3 px-4 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition';
+                    foot.innerHTML = `
+                        <button type="button" onclick="app.openPublicReceiptModal('${this.escapeHtml(ord.linkedTxId || ord.id)}','${this.escapeHtml(ord.receiptToken || '')}')" class="px-4 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs inline-flex items-center justify-center gap-1.5 transition">
+                            <i class="fa-regular fa-file-lines"></i> <span>Lihat Resi</span>
+                        </button>
+                        <button type="button" onclick="app.closeCustomerOrderDetailPage(); app.reorderCustomerOrder('${this.escapeHtml(ord.id)}')" class="${reorderCls}">
+                            <i class="fa-solid fa-rotate-right text-[11px]"></i> <span>Pesan Ulang</span>
+                        </button>
+                    `;
+                }
             },
             reorderCustomerOrder(orderId) {
                 const ord = (this.state.myOrdersList || []).find(o => o.id === orderId);
@@ -6846,18 +7027,17 @@
                     const dtShort = ord.createdAt ? new Date(ord.createdAt).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '-';
                     const chatArr = Array.isArray(ord.orderChat) ? ord.orderChat : [];
 
-                    // MODE RINGKAS (BISA DIKECILKAN / EXPAND) UNTUK RIWAYAT SELESAI / BATAL (v143)
+                    // MODE RINGKAS -> KETUK MASUK 1 LAYAR PENUH DETAIL PESANAN (v154.1)
                     if (wantDone) {
-                        const isExpanded = !!(this.state.expandedHistoryOrders && this.state.expandedHistoryOrders[ord.id]);
                         const summaryNames = items.slice(0, 2).map(it => it.name).join(', ') + (items.length > 2 ? ` +${items.length - 2} lainnya` : '');
                         const isPoHist = !!(ord.isParcelOrder || String(ord.id || '').startsWith('PO-'));
                         const badgeHistTxt = isVoidedOrd ? 'Dibatalkan' : (isCancelled ? 'Dibatalkan' : ord.orderStatus);
                         const reorderBtnCls = isCancelled
                             ? 'px-3 py-1.5 rounded-xl bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 font-semibold text-[11px] transition flex items-center gap-1.5'
-                            : 'px-3 py-1.5 rounded-xl bg-nutri-green hover:bg-nutri-dark text-white font-bold text-[11px] shadow-sm transition flex items-center gap-1.5';
+                            : 'nf-card-add-btn px-3 py-1.5 rounded-xl text-[11px] font-bold transition flex items-center gap-1.5';
                         return `
-                        <div class="bg-white rounded-2xl border ${isCancelled ? 'border-gray-200' : 'border-gray-200'} p-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] space-y-2.5">
-                            <div class="flex items-start justify-between gap-2.5 cursor-pointer" onclick="app.toggleHistoryOrderDetail('${this.escapeHtml(ord.id)}')">
+                        <div class="bg-white rounded-2xl border border-gray-200 p-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] space-y-2.5">
+                            <div class="flex items-start justify-between gap-2.5 cursor-pointer active:opacity-80 transition" onclick="app.openCustomerOrderDetailPage('${this.escapeHtml(ord.id)}')">
                                 <div class="min-w-0 flex-1">
                                     <div class="flex items-center gap-1.5 flex-wrap">
                                         ${isPoHist ? '<span class="px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 border border-purple-200/80 text-[10px] font-bold">PO Parsel</span>' : ''}
@@ -6869,19 +7049,9 @@
                                 </div>
                                 <div class="text-right flex-shrink-0">
                                     <div class="font-bold text-[13.5px] nf-num ${isCancelled ? 'text-gray-400 line-through' : 'text-gray-900'}">${this.formatCurrency(grandTotal)}</div>
-                                    <span class="text-[11px] font-semibold text-nutri-dark inline-flex items-center gap-1 mt-1">${isExpanded ? 'Tutup <i class="fa-solid fa-chevron-up text-[9px]"></i>' : 'Detail <i class="fa-solid fa-chevron-down text-[9px]"></i>'}</span>
+                                    <span class="text-[11px] font-bold text-nutri-dark inline-flex items-center gap-1 mt-1">Detail <i class="fa-solid fa-chevron-right text-[9px]"></i></span>
                                 </div>
                             </div>
-
-                            ${isExpanded ? `
-                            <div class="pt-2.5 border-t border-gray-100 space-y-2">
-                                <div class="bg-slate-50 border border-slate-200/70 rounded-xl p-2.5 space-y-1.5 text-[11px]">
-                                    ${items.map(it => `<div class="flex justify-between gap-2"><span class="text-gray-700 truncate">${this.formatStockDisplay(it.qty, it.unit)} × ${this.escapeHtml(it.name)}</span><span class="font-semibold text-gray-900 flex-shrink-0 nf-num">${this.formatCurrency(it.subtotal || this.calculateLineAmount(it, it.qty))}</span></div>`).join('')}
-                                    <div class="flex justify-between pt-1.5 border-t border-slate-200/80 text-[11px] text-gray-500"><span>Ongkos Kirim</span><span class="font-semibold nf-num">${shipFee === 0 ? 'Gratis' : this.formatCurrency(shipFee)}</span></div>
-                                </div>
-                                ${ord.courierName ? `<div class="bg-blue-50/70 border border-blue-200/80 rounded-xl px-2.5 py-1.5 text-[11px] text-blue-900 flex justify-between"><span><i class="fa-solid fa-motorcycle mr-1"></i>Kurir: <strong>${this.escapeHtml(ord.courierName)}</strong></span>${ord.deliveryProofUrl ? `<a href="${this.escapeHtml(ord.deliveryProofUrl)}" target="_blank" rel="noopener" class="font-bold underline">Bukti Antar</a>` : ''}</div>` : ''}
-                                ${chatArr.length > 0 ? `<div class="bg-slate-50 border border-slate-200 rounded-xl p-2 space-y-1 max-h-32 overflow-y-auto">${this.formatCustChatMessagesHtml(ord)}</div>` : ''}
-                            </div>` : ''}
 
                             <div class="flex items-center justify-between gap-2 pt-2 border-t border-gray-100">
                                 <button type="button" onclick="app.openPublicReceiptModal('${this.escapeHtml(ord.linkedTxId || ord.id)}','${this.escapeHtml(ord.receiptToken || '')}')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] transition flex items-center gap-1.5"><i class="fa-regular fa-file-lines"></i> <span>Lihat Resi</span></button>
@@ -7908,17 +8078,22 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                 window.location.reload();
             },
             openMemberProfileSub(subKey) {
-                this.state.memberProfileSub = subKey || '';
-                const home = document.getElementById('memProfileMenuHome');
-                if (home) home.classList.toggle('hidden', !!this.state.memberProfileSub);
+                const sub = subKey || '';
+                this.state.memberProfileSub = sub;
+                const inSub = !!sub;
+                document.getElementById('memPortalSummaryCard')?.classList.toggle('hidden', inSub);
+                document.getElementById('memberTabsStickyOuter')?.classList.toggle('hidden', inSub);
+                document.getElementById('memProfileMenuHome')?.classList.toggle('hidden', inSub);
                 ['editprofile', 'pin', 'theme'].forEach(k => {
-                    document.getElementById(`memSubPane-${k}`)?.classList.toggle('hidden', k !== this.state.memberProfileSub);
+                    document.getElementById(`memSubPane-${k}`)?.classList.toggle('hidden', k !== sub);
                 });
                 const hdrTitle = document.getElementById('memberModalHeaderTitle');
                 if (hdrTitle) {
                     const titles = { editprofile: 'Ubah Profil & Alamat', pin: 'Ganti PIN 6 Digit', theme: 'Tampilan & Tema' };
-                    hdrTitle.textContent = titles[this.state.memberProfileSub] || 'Akun & Member';
+                    hdrTitle.textContent = titles[sub] || 'Akun & Member';
                 }
+                const scrollEl = document.getElementById('memberModalBodyScroll');
+                if (scrollEl) scrollEl.scrollTop = 0;
             },
             handleMemberHeaderBack() {
                 if (this.state.memberPortalTab === 'profile' && this.state.memberProfileSub) {
@@ -7985,7 +8160,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                 const rewards = Array.isArray(data?.rewards) ? data.rewards : [];
                 const ledger = Array.isArray(data?.ledger) ? data.ledger : [];
 
-                document.getElementById('memberModalHeaderTitle').textContent = 'Portal Member NutriFresh';
+                if (!this.state.memberProfileSub) document.getElementById('memberModalHeaderTitle').textContent = 'Akun & Member';
                 document.getElementById('memberModalHeaderSub').textContent = `${mem.name || 'Member'} • ${pts.toLocaleString('id-ID')} Poin`;
                 document.getElementById('memPortalTierBadge').textContent = `${(mem.tier || 'Fresh').toUpperCase()} MEMBER`;
                 document.getElementById('memPortalPhoneBadge').textContent = this.formatLocalWaDisplay(mem.phone || '-');
@@ -8895,7 +9070,7 @@ Voucher "${res.voucherTitle}" (Kode: ${res.voucherCode}) sudah aktif di tab Vouc
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v154.0';
+        window.__NF_APP_VERSION = 'v154.1';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 

@@ -753,8 +753,14 @@
         el.__t = setTimeout(() => { el.style.opacity = "0"; }, 1800);
     }
 
+    function isElVisible(el) {
+        if (!el || el.classList.contains("hidden")) return false;
+        const st = window.getComputedStyle(el);
+        return st.display !== "none" && st.visibility !== "hidden" && st.opacity !== "0";
+    }
+
     function closeTopmostVisibleModal() {
-        // 1. Dynamic overlays (Camera Scanner, Native Printer Picker)
+        // 1. Dynamic overlays (Photo Picker, Safe Doc, Camera Scanner, Updater, Permissions, Printer)
         const photoPickClose = document.getElementById("nfPhotoPickClose");
         if (photoPickClose) { photoPickClose.click(); return true; }
         const docClose = document.getElementById("nfSafeDocClose");
@@ -772,14 +778,37 @@
         const prModal = document.getElementById("nfNativePrinterModal");
         if (prModal) { prModal.remove(); return true; }
 
-        // 2. Standard app modals (visible & not .hidden)
+        const realApp = getReadyApp();
+
+        // 2. Sub-halaman penuh di Staff (Detail Antaran & Sub-halaman Tema Profil)
+        const stfLightbox = document.getElementById("staffPhotoLightboxModal");
+        if (isElVisible(stfLightbox)) { stfLightbox.classList.add("hidden"); return true; }
+        const stfFullChat = document.getElementById("staffFullChatModal");
+        if (isElVisible(stfFullChat)) {
+            if (window.staffApp && typeof window.staffApp.closeCourierFullChat === "function") window.staffApp.closeCourierFullChat();
+            else stfFullChat.classList.add("hidden");
+            return true;
+        }
+        const stfDetail = document.getElementById("staffDeliveryDetailPage");
+        if (isElVisible(stfDetail)) {
+            if (window.staffApp && typeof window.staffApp.closeCourierDetailPage === "function") window.staffApp.closeCourierDetailPage();
+            else stfDetail.classList.add("hidden");
+            return true;
+        }
+        const stfThemeSub = document.getElementById("staffProfilSub-theme");
+        if (isElVisible(stfThemeSub)) {
+            if (window.staffApp && typeof window.staffApp.openStaffProfileSub === "function") window.staffApp.openStaffProfileSub("");
+            else stfThemeSub.classList.add("hidden");
+            return true;
+        }
+
+        // 3. Standard app modals & full-page screens (visible & not .hidden)
         const candidates = Array.from(document.querySelectorAll(
-            'div[id$="Modal"], #memberModal, #customerItemModal, #customerCartModal, #parcelPreOrderModal, #publicReceiptModal, #customerOrdersModal, #webEntryChoiceModal, #iosInstallGuideModal, #payslipModal, #officePhotoModal, #staffPhotoModal, #staffAlertModal, #customModal'
+            'div[id$="Modal"], #memberModal, #customerItemModal, #customerCartModal, #parcelPreOrderModal, #publicReceiptModal, #customerOrdersModal, #custFullChatModal, #custPhotoLightboxModal, #posFullChatModal, #webEntryChoiceModal, #iosInstallGuideModal, #payslipModal, #officePhotoModal, #staffPhotoModal, #staffAlertModal, #customModal'
         )).filter((el) => {
-            if (!el || el.classList.contains("hidden")) return false;
+            if (!isElVisible(el)) return false;
             if (el.id === "officeAuthGateModal") return false;
-            const st = window.getComputedStyle(el);
-            return st.display !== "none" && st.visibility !== "hidden" && st.opacity !== "0";
+            return true;
         });
 
         if (candidates.length === 0) return false;
@@ -790,12 +819,47 @@
             return zb - za;
         });
         const top = candidates[0];
-        if (top.id === "publicReceiptModal" && window.app && typeof window.app.closePublicReceiptModal === "function") {
-            window.app.closePublicReceiptModal();
+
+        // Sub-page aware step-by-step Back handlers (tidak langsung lompat ke halaman depan!)
+        if (top.id === "publicReceiptModal" && realApp && typeof realApp.closePublicReceiptModal === "function") {
+            realApp.closePublicReceiptModal();
             return true;
         }
-        if (top.id === "posItemInputModal" && window.app && typeof window.app.closePosItemInputModal === "function") {
-            window.app.closePosItemInputModal();
+        if (top.id === "custFullChatModal" && realApp && typeof realApp.closeCustomerFullChat === "function") {
+            realApp.closeCustomerFullChat();
+            return true;
+        }
+        if (top.id === "customerOrdersModal") {
+            const ordDetailPage = document.getElementById("customerOrderDetailPage");
+            if (isElVisible(ordDetailPage) && realApp && typeof realApp.closeCustomerOrderDetailPage === "function") {
+                realApp.closeCustomerOrderDetailPage();
+                return true;
+            }
+            top.classList.add("hidden");
+            return true;
+        }
+        if (top.id === "memberModal" && realApp && typeof realApp.handleMemberHeaderBack === "function") {
+            realApp.handleMemberHeaderBack();
+            return true;
+        }
+        if (top.id === "customerCartModal" && realApp && typeof realApp.handleCartHeaderBack === "function") {
+            realApp.handleCartHeaderBack();
+            return true;
+        }
+        if (top.id === "customerItemModal" && realApp && typeof realApp.handleCustomerItemBack === "function") {
+            realApp.handleCustomerItemBack();
+            return true;
+        }
+        if (top.id === "parcelPreOrderModal" && realApp && typeof realApp.closeParcelPreOrderModal === "function") {
+            realApp.closeParcelPreOrderModal();
+            return true;
+        }
+        if (top.id === "posItemInputModal" && realApp && typeof realApp.closePosItemInputModal === "function") {
+            realApp.closePosItemInputModal();
+            return true;
+        }
+        if (top.id === "posFullChatModal" && realApp && typeof realApp.closePosFullChat === "function") {
+            realApp.closePosFullChat();
             return true;
         }
         top.classList.add("hidden");
