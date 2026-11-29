@@ -195,6 +195,167 @@
             color: #64748b;
         }
     </style>
+    <style id="nfStaffBrandFullPageV154">
+        /* ==============================================================
+           NUTRIFRESH STAFF v154.0 — SOLID DEEP TEAL BRAND ANCHOR + FULL-PAGE
+           ============================================================== */
+        html[data-theme="natural"] body {
+            background-color: #f3f6f5 !important;
+            background-image: none !important;
+        }
+        html[data-theme="dark"] body {
+            background-color: #0b1120 !important;
+            background-image: none !important;
+        }
+
+        /* 1. SOLID DEEP TEAL HEADER BAR (BRAND ANCHOR TEGAS & TENANG) */
+        html body #staffMainView > header {
+            padding: 0 !important;
+            background: linear-gradient(135deg, #0f766e 0%, #115e59 100%) !important;
+            box-shadow: 0 4px 16px -6px rgba(15, 118, 110, 0.35) !important;
+        }
+        html[data-theme="dark"] body #staffMainView > header {
+            background: linear-gradient(135deg, #0d3b38 0%, #092625 100%) !important;
+            border-bottom: 1px solid rgba(45, 212, 191, 0.22) !important;
+        }
+        html body #staffMainView > header > div,
+        html[data-theme="natural"] body #staffMainView > header > div {
+            background: transparent !important;
+            border: none !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+            padding: 10px 14px !important;
+        }
+        html body #staffMainView > header #hdrStaffName {
+            color: #ffffff !important;
+        }
+        html body #staffMainView > header #hdrStaffRole {
+            color: #ccfbf1 !important;
+        }
+        html body #staffMainView > header button {
+            background: rgba(255, 255, 255, 0.16) !important;
+            color: #ffffff !important;
+            border: 1px solid rgba(255, 255, 255, 0.22) !important;
+        }
+        html body #staffMainView > header button:active {
+            background: rgba(255, 255, 255, 0.28) !important;
+        }
+
+        /* 2. DOCKED CLEAN BOTTOM NAVIGATION BAR */
+        html body #staffMainView > nav,
+        html[data-theme="natural"] body #staffMainView > nav {
+            position: fixed !important;
+            left: 0 !important;
+            right: 0 !important;
+            bottom: 0 !important;
+            border-radius: 0 !important;
+            background: #ffffff !important;
+            border: none !important;
+            border-top: 1px solid #e2e8f0 !important;
+            box-shadow: 0 -4px 18px -6px rgba(15, 23, 42, 0.10) !important;
+            padding: 4px 6px max(6px, env(safe-area-inset-bottom)) !important;
+        }
+        html[data-theme="dark"] body #staffMainView > nav {
+            background: #0f172a !important;
+            border-top: 1px solid #1e293b !important;
+        }
+        html body #staffMainView > nav > div {
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+            padding: 0 !important;
+            border-radius: 0 !important;
+        }
+        html body .staff-tab-btn {
+            border-radius: 12px !important;
+            padding-top: 6px !important;
+            padding-bottom: 6px !important;
+            color: #64748b !important;
+        }
+        html body .staff-tab-btn.is-active {
+            color: #0f766e !important;
+            background: #f0fdfa !important;
+            font-weight: 800 !important;
+        }
+        html[data-theme="dark"] body .staff-tab-btn.is-active {
+            color: #5eead4 !important;
+            background: rgba(20, 184, 166, 0.18) !important;
+        }
+
+        /* 3. CARDS & MENU LIST ROWS */
+        html[data-theme="natural"] body .nf-staff-card {
+            background: #ffffff !important;
+            border: 1px solid #e3e9e7 !important;
+            box-shadow: 0 2px 8px -4px rgba(15, 23, 42, 0.06) !important;
+        }
+        html[data-theme="dark"] body .nf-staff-card {
+            background: #111827 !important;
+            border: 1px solid #1f2937 !important;
+        }
+        .nf-staff-menu-group {
+            background: #ffffff;
+            border: 1px solid #e3e9e7;
+            border-radius: 18px;
+            overflow: hidden;
+        }
+        html[data-theme="dark"] .nf-staff-menu-group {
+            background: #111827;
+            border-color: #1f2937;
+        }
+        .nf-staff-menu-row {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 13px 14px;
+            text-align: left;
+            background: transparent;
+            border-bottom: 1px solid #f1f5f4;
+            transition: background-color 0.14s ease;
+        }
+        .nf-staff-menu-row:last-child { border-bottom: none; }
+        .nf-staff-menu-row:active { background: #f0fdfa; }
+        html[data-theme="dark"] .nf-staff-menu-row { border-bottom-color: #1f2937; }
+        html[data-theme="dark"] .nf-staff-menu-row:active { background: #1e293b; }
+        .nf-staff-ico {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-size: 13px;
+        }
+
+        /* 4. FULL-PAGE DETAIL ANTARAN */
+        .nf-staff-page-topbar {
+            background: linear-gradient(135deg, #0f766e 0%, #115e59 100%) !important;
+            color: #ffffff !important;
+        }
+        html[data-theme="dark"] .nf-staff-page-topbar {
+            background: linear-gradient(135deg, #0d3b38 0%, #092625 100%) !important;
+            border-bottom: 1px solid rgba(45, 212, 191, 0.22) !important;
+        }
+        .nf-staff-back-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.16);
+            color: #ffffff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        #staffDeliveryDetailPage {
+            background: #f3f6f5;
+        }
+        html[data-theme="dark"] #staffDeliveryDetailPage {
+            background: #0b1120;
+        }
+    </style>
 </head>
 <body class="nf-staff-page min-h-screen flex flex-col bg-[#f4f7f5] text-slate-900">
 
@@ -474,6 +635,22 @@
                 </div>
 
                 <div id="courierOrdersList" class="space-y-3 text-xs"></div>
+
+                <!-- HALAMAN PENUH DETAIL ANTARAN KURIR (v154 — ALA KLIK INDOMARET / ALFAGIFT) -->
+                <div id="staffDeliveryDetailPage" class="fixed inset-0 z-[75] hidden flex flex-col fade-in">
+                    <div class="nf-staff-page-topbar px-3.5 py-3 flex items-center justify-between gap-2.5 flex-shrink-0 shadow-sm">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <button type="button" onclick="staffApp.closeCourierDetailPage()" aria-label="Kembali" class="nf-staff-back-btn"><i class="fa-solid fa-arrow-left text-sm"></i></button>
+                            <div class="min-w-0">
+                                <h3 id="staffDetailOrderTitle" class="text-sm font-extrabold text-white truncate">Detail Antaran</h3>
+                                <p id="staffDetailOrderSub" class="text-[11px] text-teal-100 truncate">Memuat rincian...</p>
+                            </div>
+                        </div>
+                        <span id="staffDetailStatusPill" class="px-2.5 py-1 rounded-full text-[10px] font-black bg-white/20 text-white flex-shrink-0">Status</span>
+                    </div>
+                    <div id="staffDeliveryDetailBody" class="flex-1 overflow-y-auto p-3.5 space-y-3 text-xs max-w-2xl w-full mx-auto"></div>
+                    <div id="staffDeliveryDetailFooter" class="hidden bg-white border-t border-gray-200 px-3.5 py-3 flex-shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))] max-w-2xl w-full mx-auto"></div>
+                </div>
                 <input type="file" id="courierProofFileInput" accept="image/*" capture="environment" class="hidden" onchange="staffApp.handleCourierProofPicked(event)">
                 <input type="file" id="courierProofGalleryInput" accept="image/*" class="hidden" onchange="staffApp.handleCourierProofPicked(event)">
                 <input type="file" id="courierChatPhotoInput" accept="image/*" class="hidden" onchange="staffApp.handleCourierChatPhotoPicked(event)">
@@ -608,73 +785,114 @@
                 </div>
             </section>
 
-            <!-- TAB 4: PROFIL, 3 TEMA & PANDUAN IPHONE -->
-            <section id="pane-profil" class="staff-pane hidden space-y-4 fade-in">
-                <div class="nf-staff-card rounded-3xl p-5 space-y-3 text-xs">
-                    <div class="flex items-center gap-3 border-b pb-3.5">
-                        <div class="w-12 h-12 rounded-2xl bg-teal-700 text-white flex items-center justify-center text-xl font-black flex-shrink-0"><i class="fa-solid fa-user-tie"></i></div>
-                        <div class="min-w-0">
-                            <h3 class="text-base font-black text-gray-900 truncate" id="profName">-</h3>
-                            <p class="text-xs font-bold text-teal-700 truncate" id="profRole">-</p>
-                            <p class="text-[11px] text-gray-500 font-mono truncate" id="profEmail">-</p>
+            <!-- TAB 4: PROFIL & PENGATURAN (v154 — MENU BARIS ALA ALFAGIFT -> SUB-HALAMAN) -->
+            <section id="pane-profil" class="staff-pane hidden space-y-3.5 fade-in">
+                <!-- Menu Utama Profil -->
+                <div id="staffProfilMenuHome" class="space-y-3.5 text-xs">
+                    <div class="nf-staff-card rounded-2xl p-4 space-y-3">
+                        <div class="flex items-center gap-3 border-b border-gray-100 pb-3">
+                            <div class="w-12 h-12 rounded-2xl bg-teal-700 text-white flex items-center justify-center text-xl font-black flex-shrink-0"><i class="fa-solid fa-user-tie"></i></div>
+                            <div class="min-w-0">
+                                <h3 class="text-base font-black text-gray-900 truncate" id="profName">-</h3>
+                                <p class="text-xs font-bold text-teal-700 truncate" id="profRole">-</p>
+                                <p class="text-[11px] text-gray-500 font-mono truncate" id="profEmail">-</p>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div class="bg-gray-50 border border-gray-100 rounded-xl p-2.5"><span class="text-[10px] text-gray-400 font-bold block">Cabang</span><span id="profBranch" class="font-extrabold text-gray-800">-</span></div>
+                            <div class="bg-gray-50 border border-gray-100 rounded-xl p-2.5"><span class="text-[10px] text-gray-400 font-bold block">Mulai Kerja</span><span id="profJoin" class="font-extrabold text-gray-800">-</span></div>
                         </div>
                     </div>
-                    <div class="grid grid-cols-2 gap-2.5">
-                        <div class="bg-gray-50 border rounded-2xl p-2.5"><span class="text-[10px] text-gray-400 font-bold block">Cabang</span><span id="profBranch" class="font-extrabold text-gray-800">-</span></div>
-                        <div class="bg-gray-50 border rounded-2xl p-2.5"><span class="text-[10px] text-gray-400 font-bold block">Mulai Kerja</span><span id="profJoin" class="font-extrabold text-gray-800">-</span></div>
-                    </div>
-                </div>
 
-                <!-- Pilihan 3 Tema -->
-                <div class="nf-staff-card rounded-3xl p-4 sm:p-5 space-y-3 text-xs">
-                    <h3 class="font-extrabold text-gray-900 flex items-center gap-1.5"><i class="fa-solid fa-palette text-nutri-green"></i> Tema Tampilan Aplikasi</h3>
-                    <div class="grid grid-cols-2 gap-2.5">
-                        <button type="button" data-theme-card="natural" onclick="window.setNutriTheme('natural')" class="nf-theme-card p-3 text-left flex flex-col justify-between gap-1.5">
-                            <div class="flex items-center justify-between">
-                                <span class="w-7 h-7 rounded-full bg-[#f4f9f1] border border-green-300 flex items-center justify-center text-nutri-dark text-xs"><i class="fa-solid fa-leaf"></i></span>
-                                <span class="nf-theme-check hidden text-nutri-green text-sm"><i class="fa-solid fa-circle-check"></i></span>
-                            </div>
-                            <div>
-                                <span class="font-extrabold text-gray-900 text-xs block">Natural</span>
-                                <span class="text-[10px] text-gray-500 block leading-tight">Terang sejuk</span>
-                            </div>
-                        </button>
-                        <button type="button" data-theme-card="dark" onclick="window.setNutriTheme('dark')" class="nf-theme-card p-3 text-left flex flex-col justify-between gap-1.5">
-                            <div class="flex items-center justify-between">
-                                <span class="w-7 h-7 rounded-full bg-slate-900 border border-slate-700 flex items-center justify-center text-amber-300 text-xs"><i class="fa-solid fa-moon"></i></span>
-                                <span class="nf-theme-check hidden text-nutri-green text-sm"><i class="fa-solid fa-circle-check"></i></span>
-                            </div>
-                            <div>
-                                <span class="font-extrabold text-gray-900 text-xs block">Dark</span>
-                                <span class="text-[10px] text-gray-500 block leading-tight">Gelap malam</span>
-                            </div>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Status Izin Perangkat & Anti-Delay Notifikasi (v145) -->
-                <div class="nf-staff-card rounded-3xl p-4 sm:p-5 space-y-2.5 text-xs border border-teal-200">
-                    <div class="flex items-center justify-between gap-2">
-                        <div>
-                            <h3 class="font-extrabold text-gray-900 flex items-center gap-1.5"><i class="fa-solid fa-shield-halved text-teal-600"></i> Izin HP &amp; Anti-Delay Notifikasi</h3>
-                            <p class="text-[11px] text-gray-500 mt-0.5">Cek status Notifikasi, Tanpa Batas Baterai, Lokasi GPS &amp; Kamera.</p>
+                    <div class="space-y-1.5">
+                        <span class="px-1 text-[10.5px] font-extrabold uppercase tracking-wider text-gray-500 block">Pengaturan Aplikasi</span>
+                        <div class="nf-staff-menu-group">
+                            <button type="button" onclick="staffApp.openStaffProfileSub('theme')" class="nf-staff-menu-row">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <span class="nf-staff-ico bg-emerald-50 text-teal-700"><i class="fa-solid fa-palette"></i></span>
+                                    <div class="min-w-0">
+                                        <div class="font-bold text-gray-900 text-[13px] leading-tight">Tampilan &amp; Tema</div>
+                                        <div class="text-[11px] text-gray-500 truncate mt-0.5">Mode Natural terang atau Dark malam</div>
+                                    </div>
+                                </div>
+                                <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
+                            </button>
+                            <button type="button" onclick="staffApp.switchTab('absensi'); staffApp.toggleReminderPanel();" class="nf-staff-menu-row">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <span class="nf-staff-ico bg-amber-50 text-amber-700"><i class="fa-solid fa-bell"></i></span>
+                                    <div class="min-w-0">
+                                        <div class="font-bold text-gray-900 text-[13px] leading-tight">Pengingat Dzikir &amp; Shift</div>
+                                        <div class="text-[11px] text-gray-500 truncate mt-0.5">Atur alarm pagi, petang &amp; berangkat shift</div>
+                                    </div>
+                                </div>
+                                <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
+                            </button>
+                            <button type="button" onclick="window.nfPermissions && window.nfPermissions.open('staff')" class="nf-staff-menu-row">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <span class="nf-staff-ico bg-teal-50 text-teal-700"><i class="fa-solid fa-shield-halved"></i></span>
+                                    <div class="min-w-0">
+                                        <div class="font-bold text-gray-900 text-[13px] leading-tight">Perizinan HP &amp; Anti-Delay</div>
+                                        <div class="text-[11px] text-gray-500 truncate mt-0.5">Notifikasi, Baterai, GPS &amp; Kamera</div>
+                                    </div>
+                                </div>
+                                <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
+                            </button>
+                            <button type="button" onclick="window.nfUpdater && window.nfUpdater.check(true)" class="nf-android-only hidden nf-staff-menu-row">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <span class="nf-staff-ico bg-emerald-50 text-emerald-700"><i class="fa-solid fa-cloud-arrow-down"></i></span>
+                                    <div class="min-w-0">
+                                        <div class="font-bold text-gray-900 text-[13px] leading-tight">Update Aplikasi (APK)</div>
+                                        <div class="text-[11px] text-gray-500 truncate mt-0.5">Periksa versi terbaru NutriFresh Staff</div>
+                                    </div>
+                                </div>
+                                <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
+                            </button>
                         </div>
-                        <div class="flex items-center gap-1.5 flex-shrink-0">
-                            <button type="button" onclick="window.nfUpdater && window.nfUpdater.check(true)" class="nf-android-only hidden px-3 py-2 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-extrabold text-[11px] transition"><i class="fa-solid fa-cloud-arrow-down mr-1"></i>Update</button>
-                            <button type="button" onclick="window.nfPermissions && window.nfPermissions.open('staff')" class="px-3.5 py-2 rounded-full bg-teal-700 hover:bg-teal-800 text-white font-extrabold text-[11px] shadow-sm transition">Cek Izin</button>
+                    </div>
+
+                    <!-- Panduan Pasang di iPhone (tampil jika browser Safari non-standalone) -->
+                    <div id="iosStaffInstallBox" class="hidden nf-staff-card rounded-2xl p-4 bg-blue-50 border border-blue-200 text-xs space-y-1.5">
+                        <div class="font-extrabold text-blue-900"><i class="fa-brands fa-apple mr-1"></i> Pasang NutriFresh Staff di Layar Utama iPhone</div>
+                        <p class="text-[11px] text-blue-800 leading-relaxed">Ketuk ikon <strong>Bagikan (Share)</strong> di bilah bawah Safari → pilih <strong>Tambah ke Layar Utama</strong> → <strong>Tambah</strong>. Ikon <strong>NF Staff</strong> akan muncul terpisah dari Katalog.</p>
+                    </div>
+
+                    <button type="button" onclick="staffApp.logout()" class="w-full bg-white hover:bg-red-50 text-red-600 border border-red-200 font-bold py-3 rounded-2xl text-xs flex items-center justify-center gap-2 transition">
+                        <i class="fa-solid fa-right-from-bracket"></i> <span>Keluar dari Akun Staff</span>
+                    </button>
+                </div>
+
+                <!-- Sub-Halaman Pilihan Tema -->
+                <div id="staffProfilSub-theme" class="hidden space-y-3 text-xs">
+                    <button type="button" onclick="staffApp.openStaffProfileSub('')" class="inline-flex items-center gap-1.5 text-xs font-bold text-teal-700">
+                        <i class="fa-solid fa-arrow-left text-[11px]"></i> <span>Kembali ke Profil</span>
+                    </button>
+                    <div class="nf-staff-card rounded-2xl p-4 space-y-3">
+                        <h3 class="font-extrabold text-gray-900 text-sm border-b pb-2.5">Tampilan &amp; Tema Aplikasi</h3>
+                        <p class="text-[11px] text-gray-500">Pilih gaya tampilan yang nyaman saat bekerja siang maupun malam.</p>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <button type="button" data-theme-card="natural" onclick="window.setNutriTheme('natural')" class="nf-theme-card p-3 text-left flex flex-col justify-between gap-1.5">
+                                <div class="flex items-center justify-between">
+                                    <span class="w-8 h-8 rounded-xl bg-[#f4f9f1] border border-green-300 flex items-center justify-center text-nutri-dark text-sm"><i class="fa-solid fa-leaf"></i></span>
+                                    <span class="nf-theme-check hidden text-nutri-green text-sm"><i class="fa-solid fa-circle-check"></i></span>
+                                </div>
+                                <div>
+                                    <span class="font-extrabold text-gray-900 text-xs block">Natural</span>
+                                    <span class="text-[10px] text-gray-500 block leading-tight mt-0.5">Terang sejuk</span>
+                                </div>
+                            </button>
+                            <button type="button" data-theme-card="dark" onclick="window.setNutriTheme('dark')" class="nf-theme-card p-3 text-left flex flex-col justify-between gap-1.5">
+                                <div class="flex items-center justify-between">
+                                    <span class="w-8 h-8 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center text-amber-300 text-sm"><i class="fa-solid fa-moon"></i></span>
+                                    <span class="nf-theme-check hidden text-nutri-green text-sm"><i class="fa-solid fa-circle-check"></i></span>
+                                </div>
+                                <div>
+                                    <span class="font-extrabold text-gray-900 text-xs block">Dark</span>
+                                    <span class="text-[10px] text-gray-500 block leading-tight mt-0.5">Gelap malam</span>
+                                </div>
+                            </button>
                         </div>
                     </div>
                 </div>
-
-                <!-- Panduan Pasang di iPhone (tampil jika browser Safari non-standalone) -->
-                <div id="iosStaffInstallBox" class="hidden nf-staff-card rounded-3xl p-4 bg-blue-50 border border-blue-200 text-xs space-y-1.5">
-                    <div class="font-extrabold text-blue-900"><i class="fa-brands fa-apple mr-1"></i> Pasang NutriFresh Staff di Layar Utama iPhone</div>
-                    <p class="text-[11px] text-blue-800 leading-relaxed">Ketuk ikon <strong>Bagikan (Share)</strong> di bilah bawah Safari → pilih <strong>Tambah ke Layar Utama</strong> → <strong>Tambah</strong>. Ikon <strong>NF Staff</strong> akan muncul terpisah dari Katalog.</p>
-                </div>
-
-                <button type="button" onclick="staffApp.logout()" class="w-full bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-extrabold py-3 rounded-2xl text-xs flex items-center justify-center gap-2 transition">
-                    <i class="fa-solid fa-right-from-bracket"></i> <span>Keluar dari Akun Staff</span>
-                </button>
             </section>
         </main>
 
@@ -1068,6 +1286,8 @@
 
             switchTab(tab) {
                 this.state.activeTab = tab;
+                this.closeCourierDetailPage();
+                this.openStaffProfileSub('');
                 ['absensi', 'antaran', 'pengajuan', 'gaji', 'profil'].forEach(t => {
                     document.getElementById(`pane-${t}`)?.classList.toggle('hidden', t !== tab);
                     document.getElementById(`nav-${t}`)?.classList.toggle('is-active', t === tab);
@@ -1709,160 +1929,253 @@
                     const isCod = String(ord.paymentMethod || '').toLowerCase().includes('cash') || String(ord.paymentMethod || '').toLowerCase().includes('tunai') || String(ord.paymentMethod || '').toLowerCase().includes('cod');
                     const grand = (Number(ord.finalTotal) || Number(ord.estimatedTotal) || 0) + (Number(ord.shippingFee) || 0);
                     const items = Array.isArray(ord.weighedItems) && ord.weighedItems.length > 0 ? ord.weighedItems : (Array.isArray(ord.items) ? ord.items : []);
-                    const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ord.address || '')}`;
-                    const waUrl = `https://wa.me/${this.normalizeWa(ord.customerPhone)}?text=${encodeURIComponent('Halo Kak ' + (ord.customerName || '') + ', saya kurir NutriFresh sedang mengantar pesanan #' + (ord.orderCode || ord.id) + '.')}`;
-                    const telUrl = `tel:${String(ord.customerPhone || '').replace(/[^0-9+]/g, '')}`;
                     const isReady = !isCancelled && ['Siap Diambil Kurir', 'Siap Kirim'].includes(ord.orderStatus);
-                    const isWaitingCashier = !isCancelled && ord.orderStatus === 'Disetujui — Siap Kirim';
                     const isOnWay = !isCancelled && ord.orderStatus === 'Diantar Kurir';
                     const isCodWait = !isCancelled && ord.orderStatus === 'Terkirim • Tunggu Setor COD';
                     const isDone = isCancelled || ['Terkirim • Lunas', 'Selesai'].includes(ord.orderStatus);
-                    const pickedProof = this.state.courierProofDataByOrder[ord.id] || '';
-                    const chatArr = Array.isArray(ord.orderChat) ? ord.orderChat : [];
-
                     const isPoOrd = !!(ord.isParcelOrder || String(ord.id || '').startsWith('PO-'));
-                    const dpAmt = Number(ord.dpAmount) || 0;
                     const dests = Array.isArray(ord.destinations) ? ord.destinations : [];
-                    const hasMultiDest = dests.length > 1;
                     const unpaidCod = !isCancelled && isCod && ord.paymentStatus !== 'Lunas' && grand > 0;
-                    const parcelPhoto = ord.parcelPhotoUrl || ord.weighPhotoUrl || '';
+                    const firstAddr = dests.length > 0 ? `${dests[0].qty || 1}x ${dests[0].address || '-'}${dests.length > 1 ? ` (+${dests.length - 1} alamat)` : ''}` : (ord.address || 'Alamat belum diisi');
+                    const itemPreview = items.length > 0 ? `${this.formatStockShort(items[0].qty, items[0].unit)} ${items[0].name}${items.length > 1 ? ` +${items.length - 1} lainnya` : ''}` : 'Pesanan buah segar';
 
-                    const badgeText = isVoided ? '❌ VOID / BATAL' : (isCancelled ? '❌ Dibatalkan' : ord.orderStatus);
+                    const badgeText = isVoided ? 'VOID / BATAL' : (isCancelled ? 'Dibatalkan' : ord.orderStatus);
                     const badgeCls = isVoided
-                        ? 'bg-red-600 text-white shadow-sm'
+                        ? 'bg-red-600 text-white'
                         : (isCancelled
                             ? 'bg-red-100 text-red-700 border border-red-200'
-                            : (isDone ? 'bg-green-100 text-nutri-dark' : (isCodWait ? 'bg-amber-100 text-amber-900' : (isOnWay ? 'bg-indigo-100 text-indigo-800' : 'bg-blue-100 text-blue-800'))));
+                            : (isDone ? 'bg-emerald-100 text-emerald-800' : (isCodWait ? 'bg-amber-100 text-amber-900' : (isOnWay ? 'bg-indigo-100 text-indigo-800' : 'bg-blue-100 text-blue-800'))));
                     const cardBorderCls = isCancelled
-                        ? 'border-red-300 bg-red-50/35'
-                        : (isCodWait ? 'border-amber-400' : (isOnWay ? 'border-indigo-400' : (isPoOrd ? 'border-purple-300' : 'border-gray-200')));
+                        ? 'border-red-300 bg-red-50/30'
+                        : (isCodWait ? 'border-amber-400' : (isOnWay ? 'border-indigo-300' : (isPoOrd ? 'border-purple-200' : 'border-gray-200')));
 
                     return `
-                        <div class="nf-staff-card rounded-3xl p-4 space-y-3 border ${cardBorderCls}">
+                        <div onclick="staffApp.openCourierDetailPage('${this.esc(ord.id)}')" class="nf-staff-card rounded-2xl p-3.5 space-y-2.5 border ${cardBorderCls} cursor-pointer active:scale-[0.99] transition">
                             <div class="flex items-start justify-between gap-2">
                                 <div class="min-w-0">
                                     <div class="flex items-center gap-1.5 flex-wrap">
-                                        ${isPoOrd ? '<span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 text-[9.5px] font-black">PO PARSEL</span>' : ''}
-                                        <span class="font-mono font-black text-[11px] bg-slate-100 text-slate-800 px-2.5 py-0.5 rounded-full">${this.esc(ord.orderCode || ord.id)}</span>
-                                        ${isCancelled && vs.wasDelivered ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[9px] font-black">SEMULA SUDAH DIANTAR</span>' : ''}
+                                        ${isPoOrd ? '<span class="px-2 py-0.5 rounded-md bg-purple-100 text-purple-800 text-[9.5px] font-extrabold">PO PARSEL</span>' : ''}
+                                        <span class="font-mono font-bold text-[11px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md">${this.esc(ord.orderCode || ord.id)}</span>
+                                        ${isCancelled && vs.wasDelivered ? '<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300 text-[9px] font-extrabold">SEMULA DIANTAR</span>' : ''}
                                     </div>
-                                    <h4 class="font-black text-sm ${isCancelled ? 'text-red-900 line-through' : 'text-gray-900'} mt-1">${this.esc(ord.customerName || 'Pelanggan')}${ord.institution ? ` <span class="text-xs font-bold text-gray-500">• ${this.esc(ord.institution)}</span>` : ''}</h4>
-                                    ${isPoOrd && ord.deliveryDate ? `<div class="text-[10px] text-purple-800 font-bold mt-0.5">Jadwal Kirim: ${this.esc(ord.deliveryDate)} ${this.esc(ord.deliveryTime || '')}</div>` : ''}
-                                    ${ord.courierName ? `<div class="text-[10px] text-gray-500 font-semibold mt-0.5">🛵 Kurir: ${this.esc(ord.courierName)}</div>` : ''}
+                                    <h4 class="font-extrabold text-sm ${isCancelled ? 'text-red-900 line-through' : 'text-gray-900'} mt-1 truncate">${this.esc(ord.customerName || 'Pelanggan')}${ord.institution ? ` <span class="text-xs font-semibold text-gray-500">• ${this.esc(ord.institution)}</span>` : ''}</h4>
                                 </div>
-                                <span class="px-2.5 py-1 rounded-full text-[10px] font-black flex-shrink-0 ${badgeCls}">${this.esc(badgeText)}</span>
+                                <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold flex-shrink-0 ${badgeCls}">${this.esc(badgeText)}</span>
                             </div>
 
-                            <!-- Kotak Status Pembayaran vs Dibatalkan / VOID -->
-                            ${isCancelled ? `
-                            <div class="bg-red-50 border-2 border-red-300 rounded-2xl p-3 space-y-1">
+                            <div class="text-[11px] text-gray-600 space-y-0.5">
+                                <div class="truncate"><i class="fa-solid fa-location-dot text-rose-500 mr-1.5 w-3 text-center"></i>${this.esc(firstAddr)}</div>
+                                <div class="truncate ${isCancelled ? 'line-through text-gray-400' : 'text-gray-500'}"><i class="fa-solid fa-bag-shopping text-teal-600 mr-1.5 w-3 text-center"></i>${this.esc(itemPreview)}</div>
+                                ${isCancelled && vs.reason ? `<div class="text-[10.5px] font-bold text-red-700 truncate"><i class="fa-solid fa-circle-info mr-1"></i>Alasan: ${this.esc(vs.reason)}</div>` : ''}
+                            </div>
+
+                            <div class="flex items-center justify-between gap-2 pt-2 border-t border-gray-100">
+                                <div class="flex items-center gap-1.5">
+                                    ${isCancelled
+                                        ? `<span class="text-xs font-black text-red-600 line-through">${this.rp(grand)}</span><span class="px-1.5 py-0.5 rounded bg-red-100 text-red-700 text-[9.5px] font-extrabold">BATAL</span>`
+                                        : (unpaidCod
+                                            ? `<span class="text-sm font-black text-amber-900">${this.rp(grand)}</span><span class="px-2 py-0.5 rounded-full bg-amber-500 text-white text-[9.5px] font-black">TAGIH COD</span>`
+                                            : `<span class="text-xs font-extrabold text-emerald-800">${this.rp(Number(ord.estimatedTotal) || grand)}</span><span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[9.5px] font-black">LUNAS</span>`)}
+                                </div>
+                                <div class="flex items-center gap-1.5 flex-shrink-0">
+                                    ${isReady
+                                        ? `<button type="button" onclick="event.stopPropagation(); staffApp.courierStartDelivery('${this.esc(ord.id)}')" class="px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-extrabold text-[11px] shadow-sm">Mulai Antar</button>`
+                                        : `<span class="inline-flex items-center gap-1 text-[11px] font-extrabold text-teal-700"><span>Detail</span> <i class="fa-solid fa-chevron-right text-[9px]"></i></span>`}
+                                </div>
+                            </div>
+                        </div>`;
+                }).join('');
+
+                // Jika Halaman Penuh Detail Antaran sedang terbuka, segarkan isinya secara real-time!
+                if (this.state.activeDetailOrderId) {
+                    const page = document.getElementById('staffDeliveryDetailPage');
+                    if (page && !page.classList.contains('hidden')) {
+                        this.renderCourierDetailPage(this.state.activeDetailOrderId);
+                    }
+                }
+            },
+            openCourierDetailPage(orderId) {
+                this.state.activeDetailOrderId = orderId;
+                this.renderCourierDetailPage(orderId);
+                document.getElementById('staffDeliveryDetailPage')?.classList.remove('hidden');
+            },
+            closeCourierDetailPage() {
+                this.state.activeDetailOrderId = '';
+                document.getElementById('staffDeliveryDetailPage')?.classList.add('hidden');
+            },
+            renderCourierDetailPage(orderId) {
+                const ord = (this.state.onlineOrders || []).find(o => o && o.id === orderId);
+                const body = document.getElementById('staffDeliveryDetailBody');
+                const foot = document.getElementById('staffDeliveryDetailFooter');
+                if (!ord || !body) return;
+
+                const vs = this.getCourierOrderVoidState(ord);
+                const isVoided = vs.isVoided;
+                const isCancelled = vs.isCancelled;
+                const isCod = String(ord.paymentMethod || '').toLowerCase().includes('cash') || String(ord.paymentMethod || '').toLowerCase().includes('tunai') || String(ord.paymentMethod || '').toLowerCase().includes('cod');
+                const grand = (Number(ord.finalTotal) || Number(ord.estimatedTotal) || 0) + (Number(ord.shippingFee) || 0);
+                const items = Array.isArray(ord.weighedItems) && ord.weighedItems.length > 0 ? ord.weighedItems : (Array.isArray(ord.items) ? ord.items : []);
+                const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ord.address || '')}`;
+                const waUrl = `https://wa.me/${this.normalizeWa(ord.customerPhone)}?text=${encodeURIComponent('Halo Kak ' + (ord.customerName || '') + ', saya kurir NutriFresh sedang mengantar pesanan #' + (ord.orderCode || ord.id) + '.')}`;
+                const telUrl = `tel:${String(ord.customerPhone || '').replace(/[^0-9+]/g, '')}`;
+                const isReady = !isCancelled && ['Siap Diambil Kurir', 'Siap Kirim'].includes(ord.orderStatus);
+                const isWaitingCashier = !isCancelled && ord.orderStatus === 'Disetujui — Siap Kirim';
+                const isOnWay = !isCancelled && ord.orderStatus === 'Diantar Kurir';
+                const isCodWait = !isCancelled && ord.orderStatus === 'Terkirim • Tunggu Setor COD';
+                const isDone = isCancelled || ['Terkirim • Lunas', 'Selesai'].includes(ord.orderStatus);
+                const pickedProof = this.state.courierProofDataByOrder[ord.id] || '';
+                const chatArr = Array.isArray(ord.orderChat) ? ord.orderChat : [];
+                const isPoOrd = !!(ord.isParcelOrder || String(ord.id || '').startsWith('PO-'));
+                const dpAmt = Number(ord.dpAmount) || 0;
+                const dests = Array.isArray(ord.destinations) ? ord.destinations : [];
+                const hasMultiDest = dests.length > 1;
+                const unpaidCod = !isCancelled && isCod && ord.paymentStatus !== 'Lunas' && grand > 0;
+                const parcelPhoto = ord.parcelPhotoUrl || ord.weighPhotoUrl || '';
+
+                const badgeText = isVoided ? 'VOID / BATAL' : (isCancelled ? 'Dibatalkan' : ord.orderStatus);
+                document.getElementById('staffDetailOrderTitle').textContent = `Antaran #${ord.orderCode || ord.id}`;
+                document.getElementById('staffDetailOrderSub').textContent = `${ord.customerName || 'Pelanggan'}${ord.courierName ? ' • Kurir: ' + ord.courierName : ''}`;
+                const pill = document.getElementById('staffDetailStatusPill');
+                if (pill) {
+                    pill.textContent = badgeText;
+                    pill.className = `px-2.5 py-1 rounded-full text-[10px] font-black flex-shrink-0 ${isCancelled ? 'bg-red-600 text-white' : 'bg-white/20 text-white'}`;
+                }
+
+                body.innerHTML = `
+                    <!-- Identitas & Status -->
+                    <div class="nf-staff-card rounded-2xl p-4 space-y-2 border ${isCancelled ? 'border-red-300' : 'border-gray-200'}">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            ${isPoOrd ? '<span class="px-2 py-0.5 rounded-md bg-purple-100 text-purple-800 text-[9.5px] font-black">PO PARSEL</span>' : ''}
+                            <span class="font-mono font-black text-[11px] bg-slate-100 text-slate-800 px-2.5 py-0.5 rounded-md">${this.esc(ord.orderCode || ord.id)}</span>
+                            ${isCancelled && vs.wasDelivered ? '<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300 text-[9.5px] font-black">SEMULA SUDAH DIANTAR</span>' : ''}
+                        </div>
+                        <h4 class="font-black text-base ${isCancelled ? 'text-red-900 line-through' : 'text-gray-900'}">${this.esc(ord.customerName || 'Pelanggan')}${ord.institution ? ` <span class="text-xs font-bold text-gray-500">• ${this.esc(ord.institution)}</span>` : ''}</h4>
+                        ${isPoOrd && ord.deliveryDate ? `<div class="text-[11px] text-purple-800 font-bold"><i class="fa-regular fa-clock mr-1"></i>Jadwal Kirim: ${this.esc(ord.deliveryDate)} ${this.esc(ord.deliveryTime || '')}</div>` : ''}
+                    </div>
+
+                    <!-- Kotak Pembayaran / VOID -->
+                    ${isCancelled ? `
+                    <div class="bg-red-50 border-2 border-red-300 rounded-2xl p-3.5 space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[11px] font-black uppercase text-red-800">${isVoided ? 'Transaksi / Nota Di-VOID (Dibatalkan)' : 'Pesanan Dibatalkan'}</span>
+                            <span class="text-sm font-black text-red-600 line-through">${this.rp(grand)}</span>
+                        </div>
+                        <p class="text-[11.5px] text-red-900 font-semibold leading-snug">
+                            ${vs.wasDelivered
+                                ? 'Antaran ini sempat dikirim, namun nota/pesanannya telah dibatalkan (VOID) di Kasir POS. Tidak dihitung setoran COD / penjualan.'
+                                : 'Pesanan ini dibatalkan oleh toko dan tidak perlu diantar maupun ditagih ke pembeli.'}
+                        </p>
+                        ${vs.reason ? `<div class="text-[11px] font-extrabold text-red-800 bg-white/85 border border-red-200 rounded-xl px-3 py-1.5">Alasan: ${this.esc(vs.reason)}</div>` : ''}
+                        ${vs.voidedBy ? `<div class="text-[10.5px] text-red-700 font-semibold">Diproses oleh: ${this.esc(vs.voidedBy)}</div>` : ''}
+                    </div>` : (unpaidCod ? `
+                    <div class="bg-amber-50 border-2 border-amber-400 rounded-2xl p-3.5 flex items-center justify-between gap-2">
+                        <div>
+                            <span class="text-[10.5px] font-black uppercase text-amber-800 block">${dpAmt > 0 ? 'TAGIH SISA COD (SUDAH DP ' + this.rp(dpAmt) + ')' : 'TAGIH TUNAI (COD) KE PEMBELI'}</span>
+                            <span class="text-xl font-black text-amber-950">${this.rp(grand)}</span>
+                        </div>
+                        <span class="px-3 py-1 rounded-full bg-amber-500 text-white font-black text-[11px]">COD</span>
+                    </div>` : `
+                    <div class="bg-emerald-50 border border-emerald-300 rounded-2xl p-3 flex items-center justify-between gap-2">
+                        <div>
+                            <span class="text-[10.5px] font-black uppercase text-emerald-800 block">${ord.paymentStatus === 'Lunas' ? 'SUDAH LUNAS' : 'NON-TUNAI (' + this.esc(ord.paymentMethod || 'QRIS') + ')'}</span>
+                            <span class="text-xs font-extrabold text-emerald-900">Tidak perlu tagih uang tunai (${this.rp(Number(ord.estimatedTotal) || grand)})</span>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full bg-emerald-600 text-white font-black text-[10px]">LUNAS</span>
+                    </div>`)}
+
+                    <!-- Alamat & Tombol Navigasi -->
+                    <div class="nf-staff-card rounded-2xl p-3.5 space-y-2.5">
+                        <div class="text-[11px] font-extrabold text-gray-500 uppercase tracking-wider">Alamat &amp; Kontak Pembeli</div>
+                        ${dests.length > 0 ? `
+                        <div class="space-y-1.5">
+                            ${dests.map((d, dIdx) => {
+                                const dMaps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(d.address || '')}`;
+                                return `<div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border ${d.delivered ? 'bg-emerald-50 border-emerald-300' : 'bg-gray-50 border-gray-200'}">
+                                    <div class="min-w-0 flex-1">
+                                        <div class="text-[11.5px] font-bold ${d.delivered ? 'text-emerald-800 line-through' : 'text-gray-900'}">${d.delivered ? '<i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i>' : '<i class="fa-solid fa-location-dot text-rose-500 mr-1"></i>'} ${d.qty || 1}x ${this.esc(d.address || '-')}</div>
+                                        ${d.delivered && d.deliveredBy ? `<div class="text-[10px] text-emerald-700">Terkirim oleh ${this.esc(d.deliveredBy)}</div>` : ''}
+                                    </div>
+                                    <div class="flex items-center gap-1 flex-shrink-0">
+                                        ${hasMultiDest ? `<a href="${dMaps}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 font-extrabold text-[10px] border border-blue-200">Maps</a>` : ''}
+                                        ${isOnWay && hasMultiDest && !d.delivered ? `<button type="button" onclick="staffApp.courierMarkDestDelivered('${this.esc(ord.id)}', ${dIdx})" class="px-2.5 py-1 rounded-lg bg-nutri-green hover:bg-nutri-dark text-white font-extrabold text-[10px] shadow-sm">Terkirim</button>` : ''}
+                                    </div>
+                                </div>`;
+                            }).join('')}
+                        </div>` : `<div class="text-xs font-semibold text-gray-800 leading-relaxed"><i class="fa-solid fa-location-dot text-rose-500 mr-1.5"></i>${this.esc(ord.address || 'Alamat belum diisi')}</div>`}
+                        <div class="grid grid-cols-3 gap-2 pt-1">
+                            <a href="${mapsUrl}" target="_blank" rel="noopener" class="py-2 px-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-[11px] text-center"><i class="fa-solid fa-map-location-dot mr-1"></i>Maps</a>
+                            <a href="${telUrl}" class="py-2 px-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-[11px] text-center"><i class="fa-solid fa-phone mr-1"></i>Telp</a>
+                            <a href="${waUrl}" target="_blank" rel="noopener" class="py-2 px-2 rounded-xl bg-green-600 hover:bg-green-700 text-white font-bold text-[11px] text-center"><i class="fa-brands fa-whatsapp mr-1"></i>WA</a>
+                        </div>
+                    </div>
+
+                    ${parcelPhoto ? `
+                    <div onclick="staffApp.openPhotoLightbox('${this.esc(parcelPhoto)}','Foto Paket #${this.esc(ord.orderCode || ord.id)}')" class="cursor-pointer flex items-center gap-3 bg-emerald-50 border border-emerald-200 rounded-2xl p-2.5">
+                        <img src="${this.esc(parcelPhoto)}" alt="Foto" class="w-14 h-14 rounded-xl object-cover border border-emerald-300 flex-shrink-0">
+                        <div class="text-xs font-bold text-emerald-900">Foto Paket / Timbangan Toko <span class="block text-[10.5px] font-normal text-emerald-700">Ketuk untuk memperbesar</span></div>
+                    </div>` : ''}
+
+                    <!-- Rincian Buah / Parsel -->
+                    <div class="nf-staff-card rounded-2xl p-3.5 space-y-2">
+                        <div class="text-[11px] font-extrabold text-gray-500 uppercase tracking-wider">Rincian Pesanan (${items.length} item)</div>
+                        <div class="divide-y divide-gray-100">
+                            ${items.map(it => `<div class="py-1.5 flex justify-between gap-2 text-xs"><span class="${isCancelled ? 'text-gray-400 line-through' : 'text-gray-800'}"><strong>${this.formatStockShort(it.qty, it.unit)}</strong> ${this.esc(it.name)}</span><span class="font-bold ${isCancelled ? 'text-red-500 line-through' : 'text-gray-900'}">${this.rp(it.subtotal)}</span></div>`).join('')}
+                        </div>
+                    </div>
+
+                    <!-- Chat Kurir <-> Pembeli -->
+                    ${!isDone ? `
+                    <div class="nf-staff-card rounded-2xl p-3.5 space-y-2">
+                        <div class="flex items-center justify-between text-[11px] font-extrabold text-slate-700">
+                            <span><i class="fa-solid fa-comments text-teal-600 mr-1.5"></i>Chat Pembeli (${chatArr.length})</span>
+                            <button type="button" onclick="staffApp.openCourierFullChat('${this.esc(ord.id)}')" class="px-2.5 py-1 rounded-lg bg-teal-50 text-teal-800 border border-teal-200 font-bold text-[10.5px]"><i class="fa-solid fa-expand mr-1"></i>Perluas</button>
+                        </div>
+                        <div class="space-y-1 max-h-40 overflow-y-auto pr-0.5">${this.formatCourierChatHtml(ord, 8)}</div>
+                        <div class="flex items-end gap-1.5 pt-1">
+                            <button type="button" onclick="staffApp.triggerCourierChatPhoto('${this.esc(ord.id)}')" title="Kirim Foto" class="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-camera text-xs"></i></button>
+                            <textarea id="courChatInp-${this.esc(ord.id)}" rows="2" placeholder="Kabari pembeli (misal: Saya sudah di depan pagar)..." class="flex-1 px-3 py-1.5 text-xs rounded-xl border border-slate-300 bg-white outline-none resize-none leading-snug"></textarea>
+                            <button type="button" onclick="staffApp.sendCourierChat('${this.esc(ord.id)}')" class="px-3.5 h-9 rounded-xl bg-teal-700 text-white font-bold text-xs flex-shrink-0">Kirim</button>
+                        </div>
+                    </div>` : ''}
+
+                    ${isCodWait ? `
+                    <div class="bg-amber-50 border border-amber-300 rounded-2xl p-3 text-xs font-bold text-amber-950">
+                        <i class="fa-solid fa-money-bill-wave text-amber-600 mr-1.5"></i>Serahkan uang tunai <strong>${this.rp(grand)}</strong> ke Kasir POS agar kasir menekan <em>Terima COD &amp; Selesai</em>.
+                    </div>` : ''}
+                `;
+
+                // Sticky Bottom Action Bar
+                if (foot) {
+                    if (isWaitingCashier) {
+                        foot.classList.remove('hidden');
+                        foot.innerHTML = `<div class="w-full bg-slate-100 border border-slate-300 text-slate-600 font-bold py-2.5 px-3 rounded-xl text-center text-xs"><i class="fa-solid fa-hourglass-half text-amber-600 mr-1.5"></i>Menunggu Kasir Menekan "Serahkan ke Kurir"</div>`;
+                    } else if (isReady) {
+                        foot.classList.remove('hidden');
+                        foot.innerHTML = `<button type="button" onclick="staffApp.courierStartDelivery('${this.esc(ord.id)}')" class="w-full bg-teal-700 hover:bg-teal-800 text-white font-extrabold py-3.5 rounded-xl shadow-md transition text-xs sm:text-sm flex items-center justify-center gap-2"><i class="fa-solid fa-motorcycle"></i><span>Ambil &amp; Mulai Antar Sekarang</span></button>`;
+                    } else if (isOnWay) {
+                        foot.classList.remove('hidden');
+                        foot.innerHTML = `
+                            <div class="space-y-2">
                                 <div class="flex items-center justify-between gap-2">
-                                    <span class="text-[10.5px] font-black uppercase text-red-800">${isVoided ? '❌ TRANSAKSI / NOTA DI-VOID (DIBATALKAN)' : '❌ PESANAN DIBATALKAN'}</span>
-                                    <span class="text-xs font-black text-red-600 line-through">${this.rp(grand)}</span>
-                                </div>
-                                <p class="text-[11px] text-red-900 font-semibold leading-snug">
-                                    ${vs.wasDelivered
-                                        ? 'Antaran ini sempat dikirim, namun nota/pesanannya telah dibatalkan (VOID) di Kasir POS. Tidak dihitung setoran COD / penjualan.'
-                                        : 'Pesanan ini dibatalkan oleh toko dan tidak perlu diantar maupun ditagih ke pembeli.'}
-                                </p>
-                                ${vs.reason ? `<div class="text-[10.5px] font-extrabold text-red-800 bg-white/80 border border-red-200 rounded-xl px-2.5 py-1 mt-1">Alasan: ${this.esc(vs.reason)}</div>` : ''}
-                                ${vs.voidedBy ? `<div class="text-[10px] text-red-700 font-semibold">Diproses oleh: ${this.esc(vs.voidedBy)}</div>` : ''}
-                            </div>` : (unpaidCod ? `
-                            <div class="bg-amber-50 border-2 border-amber-400 rounded-2xl p-3 flex items-center justify-between gap-2">
-                                <div>
-                                    <span class="text-[10px] font-black uppercase text-amber-800 block">💵 ${dpAmt > 0 ? 'TAGIH SISA COD (SUDAH DP ' + this.rp(dpAmt) + ')' : 'TAGIH TUNAI (COD) KE PEMBELI'}</span>
-                                    <span class="text-lg font-black text-amber-950">${this.rp(grand)}</span>
-                                </div>
-                                <span class="px-2.5 py-1 rounded-full bg-amber-500 text-white font-black text-[10px]">COD</span>
-                            </div>` : `
-                            <div class="bg-emerald-50 border border-emerald-300 rounded-2xl p-2.5 flex items-center justify-between gap-2">
-                                <div>
-                                    <span class="text-[10px] font-black uppercase text-emerald-800 block">${ord.paymentStatus === 'Lunas' ? 'SUDAH LUNAS' : 'NON-TUNAI (' + this.esc(ord.paymentMethod || 'QRIS') + ')'}</span>
-                                    <span class="text-xs font-extrabold text-emerald-900">Tidak perlu tagih uang tunai (${this.rp(Number(ord.estimatedTotal) || grand)})</span>
-                                </div>
-                                <span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white font-black text-[10px]">LUNAS</span>
-                            </div>`)}
-
-                            <!-- Alamat & Tombol Navigasi (Multi-Alamat Otomatis Tercoret Saat Kurir Kirim!) -->
-                            <div class="bg-gray-50 border border-gray-200 rounded-2xl p-3 space-y-2">
-                                ${dests.length > 0 ? `
-                                <div class="space-y-1.5">
-                                    ${dests.map((d, dIdx) => {
-                                        const dMaps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(d.address || '')}`;
-                                        return `<div class="flex items-center justify-between gap-2 p-2 rounded-xl border ${d.delivered ? 'bg-emerald-50 border-emerald-300' : 'bg-white border-gray-200'}">
-                                            <div class="min-w-0 flex-1">
-                                                <div class="text-[11px] font-bold ${d.delivered ? 'text-emerald-800 line-through' : 'text-gray-900'}">${d.delivered ? '<i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i>' : '<i class="fa-solid fa-location-dot text-rose-500 mr-1"></i>'} ${d.qty || 1}x ${this.esc(d.address || '-')}</div>
-                                                ${d.delivered && d.deliveredBy ? `<div class="text-[9.5px] text-emerald-700">Terkirim oleh ${this.esc(d.deliveredBy)}</div>` : ''}
-                                            </div>
-                                            <div class="flex items-center gap-1 flex-shrink-0">
-                                                ${hasMultiDest ? `<a href="${dMaps}" target="_blank" rel="noopener" class="px-2 py-1 rounded-full bg-blue-50 text-blue-700 font-extrabold text-[10px] border border-blue-200">Maps</a>` : ''}
-                                                ${isOnWay && hasMultiDest && !d.delivered ? `<button type="button" onclick="staffApp.courierMarkDestDelivered('${this.esc(ord.id)}', ${dIdx})" class="px-2.5 py-1 rounded-full bg-nutri-green hover:bg-nutri-dark text-white font-extrabold text-[10px] shadow-sm">✓ Terkirim</button>` : ''}
-                                            </div>
-                                        </div>`;
-                                    }).join('')}
-                                </div>` : `<div class="text-[11px] font-semibold text-gray-800 leading-snug"><i class="fa-solid fa-location-dot text-red-500 mr-1"></i> ${this.esc(ord.address || 'Alamat belum diisi')}</div>`}
-                                <div class="grid grid-cols-3 gap-1.5">
-                                    <a href="${mapsUrl}" target="_blank" rel="noopener" class="py-1.5 px-2 rounded-full bg-blue-600 text-white font-extrabold text-[10.5px] text-center"><i class="fa-solid fa-map-location-dot mr-1"></i>Maps</a>
-                                    <a href="${telUrl}" class="py-1.5 px-2 rounded-full bg-slate-800 text-white font-extrabold text-[10.5px] text-center"><i class="fa-solid fa-phone mr-1"></i>Telp</a>
-                                    <a href="${waUrl}" target="_blank" rel="noopener" class="py-1.5 px-2 rounded-full bg-green-600 text-white font-extrabold text-[10.5px] text-center"><i class="fa-brands fa-whatsapp mr-1"></i>WA</a>
-                                </div>
-                            </div>
-
-                            ${parcelPhoto ? `
-                            <div onclick="staffApp.openPhotoLightbox('${this.esc(parcelPhoto)}','Foto Paket #${this.esc(ord.orderCode || ord.id)}')" class="cursor-pointer flex items-center gap-2.5 bg-emerald-50 border border-emerald-200 rounded-2xl p-2">
-                                <img src="${this.esc(parcelPhoto)}" alt="Foto" class="w-12 h-12 rounded-xl object-cover border border-emerald-300 flex-shrink-0">
-                                <div class="text-[11px] font-bold text-emerald-900">📷 Foto Paket / Timbangan dari Toko <span class="block text-[10px] font-normal text-emerald-700">Ketuk untuk memperbesar</span></div>
-                            </div>` : ''}
-
-                            <!-- Rincian Buah / Parsel -->
-                            <div class="bg-gray-50 border border-gray-100 rounded-2xl p-2.5 space-y-1 text-[11px]">
-                                ${items.map(it => `<div class="flex justify-between gap-2"><span class="${isCancelled ? 'text-gray-500 line-through' : 'text-gray-700'}">▪️ <strong>${this.formatStockShort(it.qty, it.unit)}</strong> ${this.esc(it.name)}</span><span class="font-bold ${isCancelled ? 'text-red-500 line-through' : 'text-gray-800'}">${this.rp(it.subtotal)}</span></div>`).join('')}
-                            </div>
-
-                            <!-- Chat Lega Kurir <-> Pembeli + Foto + Perluas (v152) -->
-                            ${!isDone ? `
-                            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-2.5 space-y-2">
-                                <div class="flex items-center justify-between text-[10.5px] font-extrabold text-slate-700">
-                                    <span><i class="fa-solid fa-comments text-teal-600 mr-1"></i> Chat Pembeli (${chatArr.length})</span>
-                                    <button type="button" onclick="staffApp.openCourierFullChat('${this.esc(ord.id)}')" class="px-2.5 py-1 rounded-full bg-white text-teal-800 border border-teal-300 font-extrabold text-[10px]"><i class="fa-solid fa-expand mr-1"></i>Perluas</button>
-                                </div>
-                                <div class="space-y-1 max-h-36 overflow-y-auto pr-0.5">${this.formatCourierChatHtml(ord, 8)}</div>
-                                <div class="flex items-end gap-1.5">
-                                    <button type="button" onclick="staffApp.triggerCourierChatPhoto('${this.esc(ord.id)}')" title="Kirim Foto" class="w-9 h-9 rounded-full bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-camera text-xs"></i></button>
-                                    <textarea id="courChatInp-${this.esc(ord.id)}" rows="2" placeholder="Kabari pembeli (misal: Saya sudah di depan pagar)..." class="flex-1 px-3 py-1.5 text-xs rounded-2xl border border-slate-300 bg-white outline-none resize-none leading-snug"></textarea>
-                                    <button type="button" onclick="staffApp.sendCourierChat('${this.esc(ord.id)}')" class="px-3.5 h-9 rounded-full bg-slate-800 text-white font-extrabold text-xs flex-shrink-0">Kirim</button>
-                                </div>
-                            </div>` : ''}
-
-                            <!-- Aksi Kurir -->
-                            ${isWaitingCashier ? `
-                            <div class="w-full bg-slate-100 border border-slate-300 text-slate-600 font-extrabold py-2.5 px-3 rounded-2xl text-center text-[11px] flex items-center justify-center gap-1.5">
-                                <i class="fa-solid fa-hourglass-half text-amber-600"></i> <span>Menunggu Kasir Menekan "Serahkan ke Kurir"</span>
-                            </div>` : ''}
-                            ${isReady ? `
-                            <button type="button" onclick="staffApp.courierStartDelivery('${this.esc(ord.id)}')" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold py-3 rounded-2xl shadow-sm transition text-xs flex items-center justify-center gap-1.5">
-                                <i class="fa-solid fa-motorcycle"></i> <span>Ambil &amp; Mulai Antar Sekarang</span>
-                            </button>` : ''}
-
-                            ${isOnWay ? `
-                            <div class="space-y-2 pt-1">
-                                <div class="flex items-center justify-between gap-2">
-                                    <button type="button" onclick="staffApp.triggerCourierProofPhoto('${this.esc(ord.id)}')" class="flex-1 py-2 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 font-extrabold text-[11px] flex items-center justify-center gap-1.5">
-                                        <i class="fa-solid fa-camera"></i> <span>${pickedProof ? '✓ Foto Siap (Ganti)' : 'Foto Serah Terima (Opsional)'}</span>
+                                    <button type="button" onclick="staffApp.triggerCourierProofPhoto('${this.esc(ord.id)}')" class="flex-1 py-2 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 font-bold text-xs flex items-center justify-center gap-1.5">
+                                        <i class="fa-solid fa-camera"></i><span>${pickedProof ? 'Foto Siap (Ganti)' : 'Foto Serah Terima (Opsional)'}</span>
                                     </button>
                                     ${pickedProof ? `<img src="${pickedProof}" alt="" class="w-10 h-10 rounded-lg object-cover border">` : ''}
                                 </div>
-                                <button type="button" onclick="staffApp.courierMarkDelivered('${this.esc(ord.id)}', ${unpaidCod ? 'true' : 'false'})" class="w-full bg-nutri-green hover:bg-nutri-dark text-white font-extrabold py-3 rounded-2xl shadow-md transition text-xs flex items-center justify-center gap-1.5">
-                                    <i class="fa-solid fa-circle-check"></i> <span>${unpaidCod ? 'Sudah Diterima &amp; Uang COD Diterima' : 'Sudah Diterima Pembeli'}</span>
+                                <button type="button" onclick="staffApp.courierMarkDelivered('${this.esc(ord.id)}', ${unpaidCod ? 'true' : 'false'})" class="w-full bg-nutri-dark hover:bg-nutri-green text-white font-extrabold py-3.5 rounded-xl shadow-md transition text-xs sm:text-sm flex items-center justify-center gap-2">
+                                    <i class="fa-solid fa-circle-check"></i><span>${unpaidCod ? 'Sudah Diterima &amp; Uang COD Diterima' : 'Sudah Diterima Pembeli'}</span>
                                 </button>
-                            </div>` : ''}
-
-                            ${isCodWait ? `
-                            <div class="bg-amber-50 border border-amber-300 rounded-2xl p-2.5 text-[11px] font-bold text-amber-950">
-                                💵 Serahkan uang tunai <strong>${this.rp(grand)}</strong> ke Kasir POS agar kasir menekan <em>Terima COD &amp; Selesai</em>.
-                            </div>` : ''}
-                        </div>`;
-                }).join('');
+                            </div>`;
+                    } else {
+                        foot.classList.add('hidden');
+                        foot.innerHTML = '';
+                    }
+                }
+            },
+            openStaffProfileSub(subKey) {
+                const k = subKey || '';
+                document.getElementById('staffProfilMenuHome')?.classList.toggle('hidden', !!k);
+                document.getElementById('staffProfilSub-theme')?.classList.toggle('hidden', k !== 'theme');
             },
             triggerCourierProofPhoto(orderId) {
                 this.state.courierProofOrderId = orderId;

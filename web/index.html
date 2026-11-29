@@ -2588,6 +2588,584 @@
             color: #64748b;
         }
     </style>
+    <style id="nfBrandFullPageV154">
+        /* ==============================================================
+           NUTRIFRESH KATALOG v154.0 — FULL-PAGE RETAIL & SOLID BRAND ANCHOR
+           Disiplin warna 65/25/10: Hijau Daun Solid (#4F8A2B / #558B2F),
+           Permukaan putih bersih, Full-Page Drill-Down, Quick Sheet mikro
+           ============================================================== */
+        :root {
+            --nf-brand: #4f8a2b;
+            --nf-brand-dark: #3f7221;
+            --nf-brand-soft: #eef6e7;
+            --nf-surface: #f4f6f5;
+            --nf-card: #ffffff;
+            --nf-border: #e5eae7;
+        }
+        html[data-theme="natural"] body {
+            background-color: #f4f6f5 !important;
+            background-image: none !important;
+        }
+        html[data-theme="dark"] body {
+            background-color: #0b1120 !important;
+            background-image: none !important;
+        }
+
+        /* 1. SOLID BRAND ANCHOR HEADER (HIJAU DAUN NUTRIFRESH TEGAS & TENANG) */
+        html body #customerHeader,
+        html[data-theme="natural"] body #customerHeader,
+        html.nf-svg-refract body #customerHeader {
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            right: 0 !important;
+            z-index: 40 !important;
+            padding: 0 !important;
+            background: linear-gradient(135deg, #4f8a2b 0%, #3f7420 100%) !important;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.08) !important;
+            box-shadow: 0 4px 16px -6px rgba(34, 72, 16, 0.30) !important;
+            -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
+            pointer-events: auto !important;
+        }
+        html[data-theme="dark"] body #customerHeader {
+            background: linear-gradient(135deg, #16301f 0%, #0f2217 100%) !important;
+            border-bottom: 1px solid rgba(132, 204, 22, 0.24) !important;
+            box-shadow: 0 4px 18px -6px rgba(0, 0, 0, 0.55) !important;
+        }
+
+        /* Baris 1 Header (Lokasi & Jam Buka) di atas hijau solid */
+        html body #customerHeader > div:first-child {
+            background: rgba(0, 0, 0, 0.12) !important;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
+            padding: 4px 12px !important;
+            margin-bottom: 0 !important;
+            max-height: 36px !important;
+        }
+        html body #customerHeader > div:first-child > div {
+            padding: 0 !important;
+        }
+        html body #customerHeader > div:first-child button,
+        html body #customerHeader > div:first-child button.nf-on-dark,
+        html[data-theme="natural"] body #customerHeader > div:first-child button,
+        html[data-theme="natural"] body #customerHeader > div:first-child button.nf-on-dark {
+            height: 24px !important;
+            padding: 0 8px 0 3px !important;
+            background: rgba(255, 255, 255, 0.16) !important;
+            border: 1px solid rgba(255, 255, 255, 0.22) !important;
+            color: #ffffff !important;
+            box-shadow: none !important;
+        }
+        html body #customerHeader > div:first-child button span,
+        html body #customerHeader > div:first-child button #headerDeliveryInfo,
+        html body #customerHeader > div:first-child button i,
+        html[data-theme="natural"] body #customerHeader > div:first-child button span,
+        html[data-theme="natural"] body #customerHeader > div:first-child button #headerDeliveryInfo,
+        html[data-theme="natural"] body #customerHeader > div:first-child button i {
+            color: #ffffff !important;
+            text-shadow: none !important;
+        }
+        html body #customerHeader > div:first-child button > span:first-child,
+        html[data-theme="natural"] body #customerHeader > div:first-child button > span:first-child {
+            width: 18px !important;
+            height: 18px !important;
+            min-width: 18px !important;
+            background: rgba(255, 255, 255, 0.22) !important;
+            color: #ffffff !important;
+        }
+        html body #customerHeader > div:first-child > div > div > span.rounded-full,
+        html[data-theme="natural"] body #customerHeader > div:first-child > div > div > span.rounded-full {
+            height: 24px !important;
+            padding: 0 9px !important;
+            background: rgba(255, 255, 255, 0.16) !important;
+            border: 1px solid rgba(255, 255, 255, 0.22) !important;
+            color: #ffffff !important;
+            box-shadow: none !important;
+        }
+        html body #customerHeader > div:first-child #headerHoursBadge,
+        html[data-theme="natural"] body #customerHeader > div:first-child #headerHoursBadge {
+            color: #ffffff !important;
+        }
+        html body #customerHeader > div:first-child > div > div > span.rounded-full > span.animate-pulse {
+            background: #bef264 !important;
+            box-shadow: 0 0 0 2px rgba(190, 242, 100, 0.30) !important;
+        }
+
+        /* Baris 2 Header (Logo + Search Putih Solid + Aksi Desktop) */
+        html body #customerHeader > div:last-child,
+        html[data-theme="natural"] body #customerHeader > div:last-child,
+        html body #customerHeader > div:last-child.nf-on-dark,
+        html[data-theme="natural"] body #customerHeader > div:last-child.nf-on-dark {
+            background: transparent !important;
+            border: none !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+            padding: 8px 12px 10px !important;
+            -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
+        }
+        html body #customerHeader > div:last-child > div:first-child > div,
+        html[data-theme="natural"] body #customerHeader > div:last-child > div:first-child > div {
+            background: #ffffff !important;
+            border: none !important;
+            border-radius: 12px !important;
+            height: 38px !important;
+            padding: 0 10px !important;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12) !important;
+        }
+        html body #custSearchInput,
+        html[data-theme="natural"] body #custSearchInput,
+        html body #customerHeader > div:last-child.nf-on-dark #custSearchInput:not(:focus) {
+            background: #ffffff !important;
+            border: none !important;
+            border-radius: 12px !important;
+            height: 38px !important;
+            color: #0f172a !important;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.10) !important;
+        }
+        html[data-theme="dark"] body #custSearchInput {
+            background: #0f172a !important;
+            color: #f8fafc !important;
+            border: 1px solid #334155 !important;
+        }
+        html body #custSearchInput::placeholder {
+            color: #94a3b8 !important;
+        }
+        /* Desktop nav bar inside solid green header */
+        html body #customerHeader .hidden.md\:flex {
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+            padding: 0 !important;
+            gap: 6px !important;
+        }
+        html body #customerHeader .hidden.md\:flex button {
+            border-radius: 10px !important;
+            height: 36px !important;
+            padding-top: 0 !important;
+            padding-bottom: 0 !important;
+        }
+        html body #customerHeader #cloudStatus {
+            background: rgba(255, 255, 255, 0.15) !important;
+            color: #ffffff !important;
+            border: 1px solid rgba(255, 255, 255, 0.25) !important;
+        }
+        html body #customerHeader #cloudStatus i { color: #bef264 !important; }
+        html body #customerHeader button[onclick*="setCustomerCategory('Obral'"] {
+            background: rgba(255, 255, 255, 0.15) !important;
+            color: #ffffff !important;
+            border: 1px solid rgba(255, 255, 255, 0.25) !important;
+        }
+        html body #customerHeader button[onclick*="showCustomerCartModal"] {
+            background: #ffffff !important;
+            color: #3f7221 !important;
+            border: none !important;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14) !important;
+        }
+        html body #customerHeader button[onclick*="openCustomerOrdersModal"] {
+            background: rgba(255, 255, 255, 0.15) !important;
+            color: #ffffff !important;
+            border: 1px solid rgba(255, 255, 255, 0.25) !important;
+        }
+        html body #customerHeader button[onclick*="openCustomerOrdersModal"] i { color: #ffffff !important; }
+        html body #customerHeader #btnMemberTop {
+            background: #fef3c7 !important;
+            color: #92400e !important;
+            border: none !important;
+        }
+
+        /* Offset konten tepat di bawah solid green header */
+        html body #customerView {
+            padding-top: 90px !important;
+        }
+        html body #stickyCategoryChipsBar,
+        html[data-theme="natural"] body #stickyCategoryChipsBar {
+            top: 88px !important;
+            background: #ffffff !important;
+            border-bottom: 1px solid #e5eae7 !important;
+            padding: 8px 12px !important;
+            margin-left: -16px !important;
+            margin-right: -16px !important;
+            box-shadow: 0 2px 8px -4px rgba(15, 23, 42, 0.06) !important;
+        }
+        html[data-theme="dark"] body #stickyCategoryChipsBar {
+            background: #111827 !important;
+            border-bottom-color: #1f2937 !important;
+        }
+        html body.nf-header-compact #stickyCategoryChipsBar,
+        html[data-theme="natural"] body.nf-header-compact #stickyCategoryChipsBar {
+            top: 56px !important;
+        }
+        html body #stickyCategoryChipsBar > div,
+        html[data-theme="natural"] body #stickyCategoryChipsBar > div {
+            background: transparent !important;
+            border: none !important;
+            border-radius: 0 !important;
+            padding: 0 !important;
+            box-shadow: none !important;
+            gap: 8px !important;
+        }
+        /* Hide sliding lens on category chips so crisp retail solid chips shine directly */
+        html body #stickyCategoryChipsBar .nf-slide-lens {
+            display: none !important;
+        }
+        html body #stickyCategoryChipsBar .cust-chip-pill {
+            border-radius: 9999px !important;
+            padding: 7px 14px !important;
+            font-size: 12px !important;
+            border: 1px solid #dbe3de !important;
+            background: #f8faf9 !important;
+            color: #334155 !important;
+            font-weight: 600 !important;
+        }
+        html[data-theme="dark"] body #stickyCategoryChipsBar .cust-chip-pill {
+            background: #1e293b !important;
+            border-color: #334155 !important;
+            color: #cbd5e1 !important;
+        }
+        html body #stickyCategoryChipsBar .cust-chip-pill.bg-nutri-green,
+        html body #stickyCategoryChipsBar .cust-chip-pill.nf-cat-active {
+            background: #4f8a2b !important;
+            border-color: #4f8a2b !important;
+            color: #ffffff !important;
+            font-weight: 700 !important;
+            box-shadow: 0 3px 10px -4px rgba(79, 138, 43, 0.55) !important;
+        }
+        html body #stickyCategoryChipsBar #chipCat-Obral.bg-red-600 {
+            background: #dc2626 !important;
+            border-color: #dc2626 !important;
+            color: #ffffff !important;
+            font-weight: 700 !important;
+        }
+        html body #stickyCategoryChipsBar #chipCat-Obral:not(.bg-red-600) {
+            background: #fef2f2 !important;
+            border-color: #fecaca !important;
+            color: #dc2626 !important;
+        }
+
+        /* 2. KARTU PRODUK + TOMBOL +KERANJANG HIJAU SOLID TEGAS */
+        html body .modern-prod-card {
+            border-radius: 16px !important;
+            border: 1px solid #e5eae7 !important;
+            box-shadow: 0 2px 8px -4px rgba(15, 23, 42, 0.07) !important;
+        }
+        html body .nf-card-add-btn {
+            background: #4f8a2b !important;
+            color: #ffffff !important;
+            border: none !important;
+            border-radius: 10px !important;
+            font-weight: 700 !important;
+            box-shadow: 0 2px 6px -2px rgba(79, 138, 43, 0.40) !important;
+        }
+        html body .nf-card-add-btn:hover {
+            background: #3f7221 !important;
+        }
+        html body .nf-card-add-btn-obral {
+            background: #dc2626 !important;
+            color: #ffffff !important;
+            border: none !important;
+            border-radius: 10px !important;
+            font-weight: 700 !important;
+            box-shadow: 0 2px 6px -2px rgba(220, 38, 38, 0.40) !important;
+        }
+        html body .nf-card-add-btn-obral:hover {
+            background: #b91c1c !important;
+        }
+
+        /* 3. DOCKED BOTTOM NAVIGATION BAR (ALA ALFAGIFT / KLIK INDOMARET — TOMBOL TENGAH HIJAU SOLID!) */
+        html body #customerView nav,
+        html[data-theme="natural"] body #customerView nav,
+        html.nf-svg-refract body #customerView nav,
+        html body #customerView nav.nf-dock-on-dark,
+        html[data-theme="natural"] body #customerView nav.nf-dock-on-dark {
+            position: fixed !important;
+            left: 0 !important;
+            right: 0 !important;
+            bottom: 0 !important;
+            border-radius: 0 !important;
+            background: #ffffff !important;
+            border: none !important;
+            border-top: 1px solid #e2e8f0 !important;
+            box-shadow: 0 -4px 18px -6px rgba(15, 23, 42, 0.10) !important;
+            padding: 4px 6px max(6px, env(safe-area-inset-bottom)) !important;
+            height: auto !important;
+            overflow: visible !important;
+            -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
+        }
+        html[data-theme="dark"] body #customerView nav,
+        html[data-theme="dark"] body #customerView nav.nf-dock-on-dark {
+            background: #0f172a !important;
+            border-top: 1px solid #1e293b !important;
+            box-shadow: 0 -4px 18px -6px rgba(0, 0, 0, 0.45) !important;
+        }
+        html body #customerView nav .nf-slide-lens {
+            display: none !important;
+        }
+        html body #customerView nav button {
+            height: 50px !important;
+            border-radius: 12px !important;
+            color: #64748b !important;
+            overflow: visible !important;
+        }
+        html body #customerView nav button.text-nutri-green,
+        html body #customerView nav button.text-nutri-green i,
+        html body #customerView nav button.text-nutri-green span:not(#cartItemCount):not(#mobActiveOrdersCount) {
+            color: #4f8a2b !important;
+            font-weight: 800 !important;
+        }
+        html[data-theme="dark"] body #customerView nav button.text-nutri-green,
+        html[data-theme="dark"] body #customerView nav button.text-nutri-green i,
+        html[data-theme="dark"] body #customerView nav button.text-nutri-green span:not(#cartItemCount):not(#mobActiveOrdersCount) {
+            color: #a3e635 !important;
+        }
+        /* Elevated center button (Keranjang) in bottom nav */
+        html body #customerView nav #mobNav-cart {
+            position: relative !important;
+            overflow: visible !important;
+        }
+        html body #customerView nav #mobNav-cart .nf-center-fab {
+            width: 46px !important;
+            height: 46px !important;
+            border-radius: 9999px !important;
+            background: linear-gradient(135deg, #5a9a33 0%, #427822 100%) !important;
+            color: #ffffff !important;
+            border: 3px solid #ffffff !important;
+            box-shadow: 0 6px 16px -4px rgba(66, 120, 34, 0.55) !important;
+            transform: translateY(-14px);
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            margin-bottom: -11px !important;
+        }
+        html[data-theme="dark"] body #customerView nav #mobNav-cart .nf-center-fab {
+            border-color: #0f172a !important;
+        }
+        html body #customerView nav #mobNav-cart .nf-center-fab i {
+            color: #ffffff !important;
+            font-size: 17px !important;
+        }
+        html body #customerView nav #mobNav-cart #cartItemCount {
+            top: -12px !important;
+            right: calc(50% - 24px) !important;
+            border: 2px solid #ffffff !important;
+            z-index: 5 !important;
+        }
+        html body #customerFloatingCartBar {
+            bottom: calc(74px + env(safe-area-inset-bottom)) !important;
+        }
+
+        /* 4. FULL-PAGE SCREENS DI HP (DETAIL PRODUK, KERANJANG, PESANAN, AKUN, PO PARSEL) */
+        @keyframes nfPageSlideIn {
+            from { opacity: 0.4; transform: translate3d(0, 14px, 0); }
+            to { opacity: 1; transform: translate3d(0, 0, 0); }
+        }
+        /* Full-Page Modal Containers on Mobile (< 640px) & Clean Centered/Drawer on PC */
+        html body #customerCartModal.nf-fullpage-modal,
+        html body #customerOrdersModal.nf-fullpage-modal,
+        html body #memberModal.nf-fullpage-modal,
+        html body #parcelPreOrderModal.nf-fullpage-modal,
+        html body #customerItemModal.nf-mode-fullpage {
+            padding: 0 !important;
+            background: rgba(15, 23, 42, 0.52) !important;
+            -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
+        }
+        html body #customerCartModal.nf-fullpage-modal > div,
+        html body #customerOrdersModal.nf-fullpage-modal > div,
+        html body #memberModal.nf-fullpage-modal > div,
+        html body #parcelPreOrderModal.nf-fullpage-modal > div,
+        html body #customerItemModal.nf-mode-fullpage > div {
+            width: 100% !important;
+            max-width: 100% !important;
+            height: 100% !important;
+            max-height: 100% !important;
+            border-radius: 0 !important;
+            border: none !important;
+            margin: 0 !important;
+            background: #f4f6f5 !important;
+            animation: nfPageSlideIn 0.18s ease-out;
+        }
+        html[data-theme="dark"] body #customerCartModal.nf-fullpage-modal > div,
+        html[data-theme="dark"] body #customerOrdersModal.nf-fullpage-modal > div,
+        html[data-theme="dark"] body #memberModal.nf-fullpage-modal > div,
+        html[data-theme="dark"] body #parcelPreOrderModal.nf-fullpage-modal > div,
+        html[data-theme="dark"] body #customerItemModal.nf-mode-fullpage > div {
+            background: #0b1120 !important;
+        }
+        @media (min-width: 768px) {
+            html body #customerCartModal.nf-fullpage-modal {
+                justify-content: flex-end !important;
+                align-items: stretch !important;
+            }
+            html body #customerCartModal.nf-fullpage-modal > div {
+                max-width: 480px !important;
+                border-top-left-radius: 22px !important;
+                border-bottom-left-radius: 22px !important;
+            }
+            html body #customerOrdersModal.nf-fullpage-modal,
+            html body #memberModal.nf-fullpage-modal,
+            html body #parcelPreOrderModal.nf-fullpage-modal,
+            html body #customerItemModal.nf-mode-fullpage {
+                padding: 20px !important;
+                align-items: center !important;
+                justify-content: center !important;
+            }
+            html body #customerOrdersModal.nf-fullpage-modal > div,
+            html body #memberModal.nf-fullpage-modal > div,
+            html body #parcelPreOrderModal.nf-fullpage-modal > div,
+            html body #customerItemModal.nf-mode-fullpage > div {
+                max-width: 600px !important;
+                height: auto !important;
+                max-height: 90vh !important;
+                border-radius: 22px !important;
+                border: 1px solid rgba(15, 23, 42, 0.10) !important;
+            }
+        }
+
+        /* Quick-Add Bottom Sheet Mode for #customerItemModal (saat klik tombol +Keranjang di kartu!) */
+        html body #customerItemModal.nf-mode-quicksheet {
+            align-items: flex-end !important;
+            justify-content: center !important;
+            padding: 0 !important;
+        }
+        html body #customerItemModal.nf-mode-quicksheet > div {
+            width: 100% !important;
+            max-width: 480px !important;
+            height: auto !important;
+            max-height: 78vh !important;
+            border-radius: 24px 24px 0 0 !important;
+            margin: 0 !important;
+            background: #ffffff !important;
+        }
+        html[data-theme="dark"] body #customerItemModal.nf-mode-quicksheet > div {
+            background: #0f172a !important;
+        }
+        @media (min-width: 640px) {
+            html body #customerItemModal.nf-mode-quicksheet {
+                align-items: center !important;
+                padding: 16px !important;
+            }
+            html body #customerItemModal.nf-mode-quicksheet > div {
+                border-radius: 22px !important;
+            }
+        }
+        html body #customerItemModal.nf-mode-quicksheet .nf-fullpage-only {
+            display: none !important;
+        }
+        html body #customerItemModal.nf-mode-fullpage .nf-quicksheet-only {
+            display: none !important;
+        }
+
+        /* SOLID GREEN PAGE HEADERS inside Full-Page screens */
+        .nf-page-topbar {
+            background: linear-gradient(135deg, #4f8a2b 0%, #3f7420 100%) !important;
+            color: #ffffff !important;
+            border-bottom: none !important;
+        }
+        html[data-theme="dark"] .nf-page-topbar {
+            background: linear-gradient(135deg, #16301f 0%, #0f2217 100%) !important;
+            border-bottom: 1px solid rgba(132, 204, 22, 0.24) !important;
+        }
+        .nf-page-topbar h3,
+        .nf-page-topbar span,
+        .nf-page-topbar i {
+            color: #ffffff !important;
+        }
+        .nf-page-topbar p {
+            color: rgba(255, 255, 255, 0.84) !important;
+        }
+        .nf-page-topbar .nf-back-btn {
+            width: 36px !important;
+            height: 36px !important;
+            border-radius: 10px !important;
+            background: rgba(255, 255, 255, 0.16) !important;
+            color: #ffffff !important;
+            border: none !important;
+            box-shadow: none !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+        }
+        .nf-page-topbar .nf-back-btn:active {
+            background: rgba(255, 255, 255, 0.26) !important;
+        }
+
+        /* Override legacy white header rules inside #memberModal & #customerOrdersModal */
+        html body #memberModal > div > div:first-child,
+        html[data-theme="natural"] body #memberModal > div > div:first-child,
+        html[data-theme="dark"] body #memberModal > div > div:first-child {
+            background: linear-gradient(135deg, #4f8a2b 0%, #3f7420 100%) !important;
+            color: #ffffff !important;
+            border-bottom: none !important;
+        }
+        html[data-theme="dark"] body #memberModal > div > div:first-child {
+            background: linear-gradient(135deg, #16301f 0%, #0f2217 100%) !important;
+            border-bottom: 1px solid rgba(132, 204, 22, 0.24) !important;
+        }
+        html body #memberModalHeaderSub,
+        html[data-theme="dark"] body #memberModalHeaderSub {
+            color: rgba(255, 255, 255, 0.85) !important;
+        }
+
+        /* ALFAGIFT-STYLE SETTINGS MENU LIST ROWS */
+        .nf-menu-group {
+            background: #ffffff;
+            border: 1px solid #e5eae7;
+            border-radius: 16px;
+            overflow: hidden;
+        }
+        html[data-theme="dark"] .nf-menu-group {
+            background: #111827;
+            border-color: #1f2937;
+        }
+        .nf-menu-row {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 13px 14px;
+            text-align: left;
+            background: transparent;
+            border-radius: 0 !important;
+            border-bottom: 1px solid #f1f5f3;
+            transition: background-color 0.14s ease;
+        }
+        .nf-menu-row:last-child { border-bottom: none; }
+        .nf-menu-row:active { background: #f4f9f1; }
+        html[data-theme="dark"] .nf-menu-row { border-bottom-color: #1f2937; }
+        html[data-theme="dark"] .nf-menu-row:active { background: #1e293b; }
+        .nf-menu-ico {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-size: 13px;
+        }
+
+        /* SOLID GREEN CTA BUTTONS CONSISTENCY */
+        html body #btnCheckoutAppDirect,
+        html body #btnGoCartStep2,
+        html body #btnSubmitCustItemCart,
+        html body #btnSaveMemProfile,
+        html body #btnSaveMemPinOnly {
+            background: #4f8a2b !important;
+            color: #ffffff !important;
+            border: none !important;
+            border-radius: 12px !important;
+            font-weight: 700 !important;
+            box-shadow: 0 4px 12px -4px rgba(79, 138, 43, 0.45) !important;
+        }
+        html body #btnCheckoutAppDirect:hover,
+        html body #btnGoCartStep2:hover,
+        html body #btnSubmitCustItemCart:hover {
+            background: #3f7221 !important;
+        }
+    </style>
 </head>
 <body class="text-gray-800 h-screen flex flex-col overflow-hidden">
     
@@ -3105,30 +3683,30 @@
                 </button>
             </div>
 
-            <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-lg border-t border-gray-200/80 z-40 flex justify-around items-center py-2 px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-6px_20px_rgba(0,0,0,0.06)]">
-                <button type="button" id="mobNav-home" onclick="app.resetCustomerFilters(); window.scrollTo(0,0); document.getElementById('mainContent').scrollTo({top:0, behavior:'smooth'});" class="flex flex-col items-center text-nutri-green font-bold text-[11px] w-1/5 transition"><div class="px-3 py-0.5 rounded-full mb-0.5"><i class="fa-solid fa-house text-[15px]"></i></div><span>Beranda</span></button>
-                <button type="button" id="mobNav-promo" onclick="app.setCustomerCategory('Obral', true)" class="flex flex-col items-center text-slate-500 font-semibold text-[11px] w-1/5 transition"><div class="px-3 py-0.5 rounded-full mb-0.5"><i class="fa-solid fa-fire text-[15px]"></i></div><span>Promo</span></button>
-                <button type="button" onclick="app.showCustomerCartModal()" class="flex flex-col items-center text-slate-500 font-semibold text-[11px] relative w-1/5 transition"><div class="px-3 py-0.5 rounded-full mb-0.5"><i class="fa-solid fa-basket-shopping text-[15px]"></i></div><span>Keranjang</span><span id="cartItemCount" class="absolute top-0 right-3 bg-red-500 text-white text-[9px] font-bold min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center hidden shadow-sm nf-num">0</span></button>
-                <button type="button" id="mobNav-orders" onclick="app.openCustomerOrdersModal()" class="flex flex-col items-center text-slate-500 font-semibold text-[11px] relative w-1/5 transition"><div class="px-3 py-0.5 rounded-full mb-0.5"><i class="fa-solid fa-receipt text-[15px]"></i></div><span>Pesanan</span><span id="mobActiveOrdersCount" class="absolute top-0 right-3 bg-nutri-dark text-white text-[9px] font-bold min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center hidden shadow-sm nf-num">0</span></button>
-                <button type="button" onclick="app.openMemberModal()" class="flex flex-col items-center text-slate-500 font-semibold text-[11px] w-1/5 transition"><div class="px-3 py-0.5 rounded-full mb-0.5"><i class="fa-regular fa-user text-[15px]"></i></div><span id="mobMemberLabel">Akun</span></button>
+            <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-gray-200 z-40 flex justify-around items-center py-1.5 px-1 pb-[max(0.4rem,env(safe-area-inset-bottom))]">
+                <button type="button" id="mobNav-home" onclick="app.resetCustomerFilters(); window.scrollTo(0,0); document.getElementById('mainContent').scrollTo({top:0, behavior:'smooth'});" class="flex flex-col items-center text-nutri-green font-bold text-[10.5px] w-1/5 transition"><div class="px-3 py-0.5 mb-0.5"><i class="fa-solid fa-house text-[16px]"></i></div><span>Beranda</span></button>
+                <button type="button" id="mobNav-promo" onclick="app.setCustomerCategory('Obral', true)" class="flex flex-col items-center text-slate-500 font-semibold text-[10.5px] w-1/5 transition"><div class="px-3 py-0.5 mb-0.5"><i class="fa-solid fa-tag text-[16px]"></i></div><span>Promo</span></button>
+                <button type="button" id="mobNav-cart" onclick="app.showCustomerCartModal()" class="flex flex-col items-center text-slate-600 font-bold text-[10.5px] relative w-1/5 transition"><div class="nf-center-fab"><i class="fa-solid fa-basket-shopping"></i></div><span>Keranjang</span><span id="cartItemCount" class="absolute top-0 right-3 bg-red-600 text-white text-[9px] font-black min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center hidden shadow nf-num">0</span></button>
+                <button type="button" id="mobNav-orders" onclick="app.openCustomerOrdersModal()" class="flex flex-col items-center text-slate-500 font-semibold text-[10.5px] relative w-1/5 transition"><div class="px-3 py-0.5 mb-0.5"><i class="fa-solid fa-receipt text-[16px]"></i></div><span>Pesanan</span><span id="mobActiveOrdersCount" class="absolute top-0 right-3 bg-nutri-dark text-white text-[9px] font-bold min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center hidden shadow-sm nf-num">0</span></button>
+                <button type="button" id="mobNav-account" onclick="app.openMemberModal()" class="flex flex-col items-center text-slate-500 font-semibold text-[10.5px] w-1/5 transition"><div class="px-3 py-0.5 mb-0.5"><i class="fa-regular fa-user text-[16px]"></i></div><span id="mobMemberLabel">Akun</span></button>
             </nav>
         </div>
 
-        <!-- MODAL PORTAL MEMBER SETIA NUTRIFRESH (WA+PIN 6 DIGIT, GOOGLE, QR, POIN & VOUCHER) -->
-        <div id="memberModal" class="fixed inset-0 bg-black/65 z-[70] hidden flex items-end sm:items-center justify-center fade-in backdrop-blur-sm sm:p-4">
-            <div class="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl w-full max-w-lg mx-auto overflow-hidden border border-gray-100 flex flex-col max-h-[93vh]">
-                <!-- Header -->
-                <div class="px-5 py-3.5 border-b border-gray-200/80 bg-white text-gray-900 flex justify-between items-center flex-shrink-0">
+        <!-- HALAMAN PENUH AKUN & PORTAL MEMBER NUTRIFRESH (v154 — FULL-PAGE & MENU DRILL-DOWN) -->
+        <div id="memberModal" class="nf-fullpage-modal fixed inset-0 bg-black/65 z-[70] hidden flex items-end sm:items-center justify-center fade-in">
+            <div class="bg-[#f4f6f5] shadow-2xl w-full max-w-lg mx-auto overflow-hidden flex flex-col h-full">
+                <!-- Header Hijau Solid dengan Tombol Kembali -->
+                <div class="nf-page-topbar px-3.5 py-3 flex justify-between items-center gap-2.5 flex-shrink-0">
                     <div class="flex items-center space-x-2.5 min-w-0">
-                        <div class="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600 text-sm flex-shrink-0">
-                            <i class="fa-solid fa-crown"></i>
-                        </div>
+                        <button type="button" onclick="app.handleMemberHeaderBack()" aria-label="Kembali" class="nf-back-btn flex-shrink-0">
+                            <i class="fa-solid fa-arrow-left text-sm"></i>
+                        </button>
                         <div class="min-w-0">
-                            <h3 class="text-sm sm:text-base font-bold leading-tight truncate" id="memberModalHeaderTitle">Member NutriFresh</h3>
-                            <p class="text-[11px] text-gray-500 truncate" id="memberModalHeaderSub">Kumpulkan poin tiap belanja &amp; tukar promo</p>
+                            <h3 class="text-sm sm:text-base font-extrabold leading-tight truncate" id="memberModalHeaderTitle">Akun &amp; Member</h3>
+                            <p class="text-[11px] truncate" id="memberModalHeaderSub">Kumpulkan poin tiap belanja &amp; tukar promo</p>
                         </div>
                     </div>
-                    <button type="button" onclick="document.getElementById('memberModal').classList.add('hidden')" aria-label="Tutup" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-red-50 text-gray-500 hover:text-red-500 flex items-center justify-center transition flex-shrink-0"><i class="fa-solid fa-xmark text-base"></i></button>
+                    <button type="button" onclick="app.closeMemberModal()" aria-label="Tutup" class="nf-back-btn hidden md:inline-flex flex-shrink-0"><i class="fa-solid fa-xmark text-base"></i></button>
                 </div>
 
                 <!-- BODY SCROLLABLE -->
@@ -3376,167 +3954,305 @@
                             <div id="memVouchersListContainer" class="space-y-2.5"></div>
                         </div>
 
-                        <!-- TAB 4: PENGATURAN MEMBER & APLIKASI (v126) -->
-                        <div id="memPortalPane-profile" class="hidden p-4 space-y-4 text-xs">
-                            <!-- 1. Pengaturan Member (Profil & PIN) -->
-                            <div class="bg-white rounded-2xl border border-gray-200 p-4 space-y-3 shadow-sm">
-                                <h4 class="font-extrabold text-gray-800 border-b pb-2"><i class="fa-solid fa-user-pen text-blue-600 mr-1.5"></i> Pengaturan Member &amp; Keamanan PIN</h4>
-                                <div class="grid grid-cols-2 gap-2.5">
-                                    <div>
-                                        <label class="block text-[11px] font-bold text-gray-500 mb-1">Nomor WhatsApp (ID)</label>
-                                        <input type="text" id="memProfPhoneDisplay" readonly class="w-full px-3 py-2 border rounded-xl bg-gray-100 font-mono font-bold text-gray-600 outline-none">
+                        <!-- TAB 4: PENGATURAN MEMBER & APLIKASI (v154 — MENU BARIS ALA ALFAGIFT -> SUB-HALAMAN) -->
+                        <div id="memPortalPane-profile" class="hidden p-4 space-y-3.5 text-xs">
+                            <!-- MENU UTAMA PENGATURAN (DAFTAR BARIS RAPI DENGAN PANAH ›) -->
+                            <div id="memProfileMenuHome" class="space-y-3.5">
+                                <div class="space-y-1.5">
+                                    <span class="px-1 text-[10.5px] font-extrabold uppercase tracking-wider text-gray-500 block">Akun &amp; Keamanan</span>
+                                    <div class="nf-menu-group">
+                                        <button type="button" onclick="app.openMemberProfileSub('editprofile')" class="nf-menu-row">
+                                            <div class="flex items-center gap-3 min-w-0">
+                                                <span class="nf-menu-ico bg-emerald-50 text-nutri-dark"><i class="fa-solid fa-user-pen"></i></span>
+                                                <div class="min-w-0">
+                                                    <div class="font-bold text-gray-900 text-[13px] leading-tight">Ubah Profil &amp; Alamat</div>
+                                                    <div class="text-[11px] text-gray-500 truncate mt-0.5">Nama, alamat pengiriman &amp; patokan kurir</div>
+                                                </div>
+                                            </div>
+                                            <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
+                                        </button>
+                                        <button type="button" onclick="app.openMemberProfileSub('pin')" class="nf-menu-row">
+                                            <div class="flex items-center gap-3 min-w-0">
+                                                <span class="nf-menu-ico bg-amber-50 text-amber-700"><i class="fa-solid fa-key"></i></span>
+                                                <div class="min-w-0">
+                                                    <div class="font-bold text-gray-900 text-[13px] leading-tight">Ganti / Buat PIN 6 Digit</div>
+                                                    <div class="text-[11px] text-gray-500 truncate mt-0.5">Keamanan masuk akun member</div>
+                                                </div>
+                                            </div>
+                                            <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="space-y-1.5">
+                                    <span class="px-1 text-[10.5px] font-extrabold uppercase tracking-wider text-gray-500 block">Aplikasi &amp; Perangkat</span>
+                                    <div class="nf-menu-group">
+                                        <button type="button" onclick="app.openMemberProfileSub('theme')" class="nf-menu-row">
+                                            <div class="flex items-center gap-3 min-w-0">
+                                                <span class="nf-menu-ico bg-lime-50 text-nutri-dark"><i class="fa-solid fa-palette"></i></span>
+                                                <div class="min-w-0">
+                                                    <div class="font-bold text-gray-900 text-[13px] leading-tight">Tampilan &amp; Tema</div>
+                                                    <div class="text-[11px] text-gray-500 truncate mt-0.5">Mode Natural terang atau Dark nyaman</div>
+                                                </div>
+                                            </div>
+                                            <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
+                                        </button>
+                                        <button type="button" id="btnMemEnableNotify" onclick="if(window.nfPermissions){window.nfPermissions.open('customer');}else{app.requestCustomerNotifications(true);}" class="nf-menu-row">
+                                            <div class="flex items-center gap-3 min-w-0">
+                                                <span class="nf-menu-ico bg-blue-50 text-blue-600"><i class="fa-solid fa-bell"></i></span>
+                                                <div class="min-w-0">
+                                                    <div class="font-bold text-gray-900 text-[13px] leading-tight">Perizinan &amp; Notifikasi</div>
+                                                    <div id="lblMemNotifyStatus" class="text-[11px] text-gray-500 truncate mt-0.5">Cek izin notifikasi &amp; anti-delay</div>
+                                                </div>
+                                            </div>
+                                            <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
+                                        </button>
+                                        <button type="button" onclick="window.nfUpdater && window.nfUpdater.check(true)" class="nf-android-only hidden nf-menu-row">
+                                            <div class="flex items-center gap-3 min-w-0">
+                                                <span class="nf-menu-ico bg-emerald-50 text-emerald-700"><i class="fa-solid fa-cloud-arrow-down"></i></span>
+                                                <div class="min-w-0">
+                                                    <div class="font-bold text-gray-900 text-[13px] leading-tight">Update Aplikasi (APK)</div>
+                                                    <div class="text-[11px] text-gray-500 truncate mt-0.5">Periksa versi terbaru NutriFresh</div>
+                                                </div>
+                                            </div>
+                                            <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
+                                        </button>
+                                        <button type="button" onclick="app.forceRefreshCatalogApp()" class="nf-menu-row">
+                                            <div class="flex items-center gap-3 min-w-0">
+                                                <span class="nf-menu-ico bg-slate-100 text-slate-700"><i class="fa-solid fa-arrows-rotate"></i></span>
+                                                <div class="min-w-0">
+                                                    <div class="font-bold text-gray-900 text-[13px] leading-tight">Segarkan Data Aplikasi</div>
+                                                    <div class="text-[11px] text-gray-500 truncate mt-0.5">Muat ulang stok &amp; cache terbaru</div>
+                                                </div>
+                                            </div>
+                                            <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <button type="button" onclick="app.logoutCustomerMember()" class="w-full bg-white hover:bg-red-50 text-red-600 border border-red-200 font-bold py-3 rounded-2xl transition flex items-center justify-center gap-2 text-xs">
+                                    <i class="fa-solid fa-right-from-bracket"></i> <span>Keluar dari Akun</span>
+                                </button>
+                            </div>
+
+                            <!-- SUB-HALAMAN 1: UBAH PROFIL & ALAMAT -->
+                            <div id="memSubPane-editprofile" class="hidden space-y-3">
+                                <button type="button" onclick="app.openMemberProfileSub('')" class="inline-flex items-center gap-1.5 text-xs font-bold text-nutri-dark mb-1">
+                                    <i class="fa-solid fa-arrow-left text-[11px]"></i> <span>Kembali ke Pengaturan</span>
+                                </button>
+                                <div class="bg-white rounded-2xl border border-gray-200 p-4 space-y-3 shadow-sm">
+                                    <h4 class="font-extrabold text-gray-900 text-sm border-b pb-2.5">Ubah Profil &amp; Alamat</h4>
+                                    <div class="grid grid-cols-2 gap-2.5">
+                                        <div>
+                                            <label class="block text-[11px] font-bold text-gray-500 mb-1">Nomor WhatsApp</label>
+                                            <input type="text" id="memProfPhoneDisplay" readonly class="w-full px-3 py-2 border rounded-xl bg-gray-100 font-mono font-bold text-gray-600 outline-none">
+                                        </div>
+                                        <div>
+                                            <label class="block text-[11px] font-bold text-gray-500 mb-1">Email Google</label>
+                                            <input type="text" id="memProfEmailDisplay" readonly class="w-full px-3 py-2 border rounded-xl bg-gray-100 font-mono text-[11px] text-gray-600 outline-none">
+                                        </div>
                                     </div>
                                     <div>
-                                        <label class="block text-[11px] font-bold text-gray-500 mb-1">Email Google</label>
-                                        <input type="text" id="memProfEmailDisplay" readonly class="w-full px-3 py-2 border rounded-xl bg-gray-100 font-mono text-[11px] text-gray-600 outline-none">
+                                        <label class="block font-bold text-gray-700 mb-1">Nama Lengkap *</label>
+                                        <input type="text" id="memProfNameInput" class="w-full px-3 py-2.5 border rounded-xl bg-white font-semibold outline-none">
                                     </div>
+                                    <div>
+                                        <label class="block font-bold text-gray-700 mb-1">Alamat Pengiriman</label>
+                                        <textarea id="memProfAddressInput" rows="3" class="w-full px-3 py-2.5 border rounded-xl bg-white outline-none resize-none"></textarea>
+                                    </div>
+                                    <div>
+                                        <label class="block font-bold text-gray-700 mb-1">Patokan Kurir</label>
+                                        <input type="text" id="memProfAddressNoteInput" class="w-full px-3 py-2.5 border rounded-xl bg-white outline-none" placeholder="Misal: Pagar hijau dekat masjid...">
+                                    </div>
+                                    <button type="button" id="btnSaveMemProfile" onclick="app.saveMemberProfileUpdate()" class="w-full py-3 rounded-xl text-xs font-extrabold transition">Simpan Perubahan</button>
                                 </div>
-                                <div>
-                                    <label class="block font-bold text-gray-700 mb-1">Nama Lengkap *</label>
-                                    <input type="text" id="memProfNameInput" class="w-full px-3 py-2 border rounded-xl bg-gray-50 focus:bg-white font-semibold outline-none">
-                                </div>
-                                <div>
-                                    <label class="block font-bold text-gray-700 mb-1">Alamat Pengiriman</label>
-                                    <textarea id="memProfAddressInput" rows="2" class="w-full px-3 py-2 border rounded-xl bg-gray-50 focus:bg-white outline-none resize-none"></textarea>
-                                </div>
-                                <div>
-                                    <label class="block font-bold text-gray-700 mb-1">Patokan Kurir</label>
-                                    <input type="text" id="memProfAddressNoteInput" class="w-full px-3 py-2 border rounded-xl bg-gray-50 focus:bg-white outline-none" placeholder="Patokan rumah...">
-                                </div>
-                                <div class="pt-2 border-t space-y-2">
-                                    <label class="block font-extrabold text-amber-900" id="memProfPinSectionTitle">Ganti / Buat PIN 6 Digit (Opsional)</label>
+                            </div>
+
+                            <!-- SUB-HALAMAN 2: KEAMANAN & GANTI PIN 6 DIGIT -->
+                            <div id="memSubPane-pin" class="hidden space-y-3">
+                                <button type="button" onclick="app.openMemberProfileSub('')" class="inline-flex items-center gap-1.5 text-xs font-bold text-nutri-dark mb-1">
+                                    <i class="fa-solid fa-arrow-left text-[11px]"></i> <span>Kembali ke Pengaturan</span>
+                                </button>
+                                <div class="bg-white rounded-2xl border border-gray-200 p-4 space-y-3 shadow-sm">
+                                    <h4 class="font-extrabold text-gray-900 text-sm border-b pb-2.5" id="memProfPinSectionTitle">Ganti / Buat PIN 6 Digit</h4>
+                                    <p class="text-[11px] text-gray-500 leading-relaxed">PIN 6 digit digunakan untuk masuk ke akun member dengan nomor WhatsApp Anda.</p>
                                     <div id="memProfCurrentPinWrap">
-                                        <input type="password" inputmode="numeric" maxlength="6" id="memProfCurrentPinInput" class="w-full px-3 py-2 border rounded-xl font-mono text-center tracking-widest outline-none" placeholder="PIN saat ini (6 angka)">
+                                        <label class="block text-[11px] font-bold text-gray-700 mb-1">PIN Saat Ini</label>
+                                        <input type="password" inputmode="numeric" maxlength="6" id="memProfCurrentPinInput" class="w-full px-3 py-2.5 border rounded-xl font-mono text-center tracking-widest outline-none" placeholder="Masukkan 6 angka PIN lama">
                                     </div>
-                                    <input type="password" inputmode="numeric" maxlength="6" id="memProfNewPinInput" class="w-full px-3 py-2 border border-amber-300 bg-amber-50/40 rounded-xl font-mono text-center tracking-widest outline-none" placeholder="PIN baru 6 angka (opsional)">
+                                    <div>
+                                        <label class="block text-[11px] font-bold text-gray-700 mb-1">PIN Baru (6 Angka)</label>
+                                        <input type="password" inputmode="numeric" maxlength="6" id="memProfNewPinInput" class="w-full px-3 py-2.5 border border-amber-300 bg-amber-50/40 rounded-xl font-mono text-center tracking-widest outline-none" placeholder="Masukkan 6 angka PIN baru">
+                                    </div>
+                                    <button type="button" id="btnSaveMemPinOnly" onclick="app.saveMemberProfileUpdate()" class="w-full py-3 rounded-xl text-xs font-extrabold transition">Simpan PIN Baru</button>
                                 </div>
-                                <button type="button" id="btnSaveMemProfile" onclick="app.saveMemberProfileUpdate()" class="w-full bg-nutri-green hover:bg-nutri-dark text-white font-extrabold py-2.5 rounded-xl shadow transition">Simpan Perubahan Profil</button>
                             </div>
 
-                            <!-- 2. Pengaturan Aplikasi (Tema Tampilan & Cache) -->
-                            <div class="bg-white rounded-2xl border border-gray-200 p-4 space-y-3 shadow-sm">
-                                <h4 class="font-extrabold text-gray-800 border-b pb-2"><i class="fa-solid fa-palette text-nutri-green mr-1.5"></i> Pengaturan Aplikasi &amp; Tema Tampilan</h4>
-                                <p class="text-[11px] text-gray-500 leading-relaxed">Pilih gaya tampilan yang paling nyaman di perangkat Anda. Tema <strong>Natural</strong> lebih ringan &amp; hemat baterai.</p>
-                                <div class="grid grid-cols-2 gap-2.5">
-                                    <button type="button" data-theme-card="natural" onclick="window.setNutriTheme('natural')" class="nf-theme-card p-3 text-left flex flex-col justify-between gap-1.5">
-                                        <div class="flex items-center justify-between">
-                                            <span class="w-7 h-7 rounded-full bg-[#f4f9f1] border border-green-300 flex items-center justify-center text-nutri-dark text-xs"><i class="fa-solid fa-leaf"></i></span>
-                                            <span class="nf-theme-check hidden text-nutri-green text-sm"><i class="fa-solid fa-circle-check"></i></span>
-                                        </div>
-                                        <div>
-                                            <span class="font-extrabold text-gray-900 text-xs block">Natural</span>
-                                            <span class="text-[10px] text-gray-500 block leading-tight mt-0.5">Terang &amp; sejuk</span>
-                                        </div>
-                                    </button>
-                                    <button type="button" data-theme-card="dark" onclick="window.setNutriTheme('dark')" class="nf-theme-card p-3 text-left flex flex-col justify-between gap-1.5">
-                                        <div class="flex items-center justify-between">
-                                            <span class="w-7 h-7 rounded-full bg-slate-900 border border-slate-700 flex items-center justify-center text-amber-300 text-xs"><i class="fa-solid fa-moon"></i></span>
-                                            <span class="nf-theme-check hidden text-nutri-green text-sm"><i class="fa-solid fa-circle-check"></i></span>
-                                        </div>
-                                        <div>
-                                            <span class="font-extrabold text-gray-900 text-xs block">Dark</span>
-                                            <span class="text-[10px] text-gray-500 block leading-tight mt-0.5">Gelap nyaman</span>
-                                        </div>
-                                    </button>
+                            <!-- SUB-HALAMAN 3: TAMPILAN & TEMA -->
+                            <div id="memSubPane-theme" class="hidden space-y-3">
+                                <button type="button" onclick="app.openMemberProfileSub('')" class="inline-flex items-center gap-1.5 text-xs font-bold text-nutri-dark mb-1">
+                                    <i class="fa-solid fa-arrow-left text-[11px]"></i> <span>Kembali ke Pengaturan</span>
+                                </button>
+                                <div class="bg-white rounded-2xl border border-gray-200 p-4 space-y-3 shadow-sm">
+                                    <h4 class="font-extrabold text-gray-900 text-sm border-b pb-2.5">Tampilan &amp; Tema Aplikasi</h4>
+                                    <p class="text-[11px] text-gray-500 leading-relaxed">Pilih gaya tampilan yang paling nyaman di perangkat Anda.</p>
+                                    <div class="grid grid-cols-2 gap-2.5">
+                                        <button type="button" data-theme-card="natural" onclick="window.setNutriTheme('natural')" class="nf-theme-card p-3 text-left flex flex-col justify-between gap-1.5">
+                                            <div class="flex items-center justify-between">
+                                                <span class="w-8 h-8 rounded-xl bg-[#eef6e7] border border-green-300 flex items-center justify-center text-nutri-dark text-sm"><i class="fa-solid fa-leaf"></i></span>
+                                                <span class="nf-theme-check hidden text-nutri-green text-sm"><i class="fa-solid fa-circle-check"></i></span>
+                                            </div>
+                                            <div>
+                                                <span class="font-extrabold text-gray-900 text-xs block">Natural</span>
+                                                <span class="text-[10px] text-gray-500 block leading-tight mt-0.5">Terang &amp; segar</span>
+                                            </div>
+                                        </button>
+                                        <button type="button" data-theme-card="dark" onclick="window.setNutriTheme('dark')" class="nf-theme-card p-3 text-left flex flex-col justify-between gap-1.5">
+                                            <div class="flex items-center justify-between">
+                                                <span class="w-8 h-8 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center text-amber-300 text-sm"><i class="fa-solid fa-moon"></i></span>
+                                                <span class="nf-theme-check hidden text-nutri-green text-sm"><i class="fa-solid fa-circle-check"></i></span>
+                                            </div>
+                                            <div>
+                                                <span class="font-extrabold text-gray-900 text-xs block">Dark</span>
+                                                <span class="text-[10px] text-gray-500 block leading-tight mt-0.5">Gelap nyaman</span>
+                                            </div>
+                                        </button>
+                                    </div>
                                 </div>
-                                <button type="button" id="btnMemEnableNotify" onclick="if(window.nfPermissions){window.nfPermissions.open('customer');}else{app.requestCustomerNotifications(true);}" class="w-full bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 font-extrabold py-2.5 px-3 transition flex items-center justify-center gap-1.5 text-[11px]">
-                                    <i class="fa-solid fa-shield-halved text-blue-600"></i> <span id="lblMemNotifyStatus">Cek Izin Notifikasi &amp; Anti-Delay</span>
-                                </button>
-                                <button type="button" onclick="window.nfUpdater && window.nfUpdater.check(true)" class="nf-android-only hidden w-full bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 font-extrabold py-2.5 px-3 transition flex items-center justify-center gap-1.5 text-[11px]">
-                                    <i class="fa-solid fa-cloud-arrow-down text-emerald-600"></i> <span>Cek Update Aplikasi (APK)</span>
-                                </button>
-                                                                <button type="button" onclick="app.forceRefreshCatalogApp()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2 px-3 transition flex items-center justify-center gap-1.5 text-[11px]">
-                                    <i class="fa-solid fa-arrows-rotate text-nutri-green"></i> <span>Segarkan Data &amp; Versi Aplikasi</span>
-                                </button>
                             </div>
-
-                            <button type="button" onclick="app.logoutCustomerMember()" class="w-full bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-extrabold py-2.5 rounded-2xl transition flex items-center justify-center">
-                                <i class="fa-solid fa-right-from-bracket mr-1.5"></i> Keluar dari Akun Member
-                            </button>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- MODAL PILIH PRODUK / BERAT PELANGGAN -->
-        <div id="customerItemModal" class="fixed inset-0 bg-black/60 z-[65] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4">
-            <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden flex flex-col max-h-[90vh]">
-                <div class="p-4 border-b bg-gray-50 flex justify-between items-center">
-                    <h3 class="text-sm font-extrabold text-gray-800 flex items-center"><i class="fa-solid fa-lemon text-nutri-green mr-2"></i> Detail Pesanan Buah</h3>
-                    <button type="button" onclick="app.closeCustomerItemModal()" aria-label="Tutup" class="text-gray-400 hover:text-red-500 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+        <!-- HALAMAN PENUH DETAIL BUAH + QUICK-ADD SHEET (v154 — ALA MY SUPER INDO) -->
+        <div id="customerItemModal" class="nf-mode-fullpage fixed inset-0 bg-black/60 z-[65] hidden flex items-center justify-center fade-in" onclick="if(event.target===this && this.classList.contains('nf-mode-quicksheet')) app.closeCustomerItemModal();">
+            <div class="bg-[#f4f6f5] shadow-2xl w-full max-w-md mx-auto overflow-hidden flex flex-col h-full">
+                <!-- Header Full-Page (Hijau Solid + Tombol Kembali & Keranjang) -->
+                <div class="nf-fullpage-only nf-page-topbar px-3.5 py-3 flex items-center justify-between gap-2 flex-shrink-0">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <button type="button" onclick="app.closeCustomerItemModal()" aria-label="Kembali" class="nf-back-btn flex-shrink-0"><i class="fa-solid fa-arrow-left text-sm"></i></button>
+                        <h3 class="text-sm sm:text-base font-extrabold truncate">Detail Produk</h3>
+                    </div>
+                    <button type="button" onclick="app.closeCustomerItemModal(); app.showCustomerCartModal();" aria-label="Buka Keranjang" class="nf-back-btn relative flex-shrink-0">
+                        <i class="fa-solid fa-basket-shopping text-sm"></i>
+                    </button>
                 </div>
-                <div class="p-5 space-y-4 overflow-y-auto text-xs">
+
+                <!-- Header Quick-Sheet (Compact) -->
+                <div class="nf-quicksheet-only px-4 pt-2.5 pb-2 border-b bg-white flex flex-col items-center flex-shrink-0">
+                    <span class="w-10 h-1 rounded-full bg-gray-300 mb-2"></span>
+                    <div class="w-full flex items-center justify-between">
+                        <h3 class="text-sm font-extrabold text-gray-900">Tambah ke Keranjang</h3>
+                        <button type="button" onclick="app.closeCustomerItemModal()" aria-label="Tutup" class="w-8 h-8 rounded-full bg-gray-100 text-gray-500 flex items-center justify-center"><i class="fa-solid fa-xmark text-sm"></i></button>
+                    </div>
+                </div>
+
+                <!-- Scrollable Content -->
+                <div class="flex-1 overflow-y-auto text-xs space-y-3 pb-4">
                     <input type="hidden" id="custModalProductId">
-                    <div class="flex items-center space-x-3 bg-nutri-light/60 p-3 rounded-2xl border border-green-100">
-                        <img id="custModalItemImg" src="" alt="" class="w-16 h-16 rounded-xl object-cover bg-gray-200 border border-gray-100" onerror="this.src='https://placehold.co/100x100?text=Buah'">
-                        <div>
-                            <h4 class="font-extrabold text-sm text-gray-800" id="custModalItemName">-</h4>
-                            <p class="text-nutri-brown font-extrabold text-sm mt-0.5" id="custModalItemPrice">-</p>
-                            <span class="text-[11px] text-gray-500" id="custModalItemStock">-</span>
+
+                    <!-- Hero Image (Full-Page Only) -->
+                    <div class="nf-fullpage-only bg-white border-b border-gray-200/80">
+                        <div class="aspect-[4/3] max-h-72 w-full bg-gray-100 relative overflow-hidden">
+                            <img id="custModalFullHeroImg" src="" alt="" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/400x300?text=Buah+Segar'">
+                        </div>
+                        <div class="p-4 space-y-1.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span id="custModalCatBadge" class="px-2.5 py-0.5 rounded-full bg-[#eef6e7] text-nutri-dark text-[10.5px] font-bold">Buah Segar</span>
+                                <span id="custModalFullStockBadge" class="text-[11px] font-semibold text-gray-500 nf-num">Tersedia</span>
+                            </div>
+                            <h4 class="font-extrabold text-base sm:text-lg text-gray-900 leading-snug" id="custModalFullName">-</h4>
+                            <p class="text-nutri-dark font-black text-lg nf-num" id="custModalFullPrice">-</p>
                         </div>
                     </div>
 
-                    <div id="custModalBundlePromoBox" class="hidden bg-rose-50 border border-rose-200 p-3 rounded-2xl flex items-center justify-between gap-2">
-                        <div>
-                            <span class="text-[10px] font-black text-rose-700 uppercase tracking-wider block"><i class="fa-solid fa-gift mr-1"></i> Promo Paket Hemat!</span>
-                            <p class="text-xs font-extrabold text-gray-800 mt-0.5" id="custModalBundlePromoText">Beli 3 Pack hanya Rp 100.000</p>
+                    <div class="px-4 pt-3 space-y-3">
+                        <!-- Compact Summary Row (Quick-Sheet Only) -->
+                        <div class="nf-quicksheet-only flex items-center space-x-3 bg-[#f4f9f1] p-3 rounded-2xl border border-green-200/80">
+                            <img id="custModalItemImg" src="" alt="" class="w-16 h-16 rounded-xl object-cover bg-gray-200 border border-gray-100 flex-shrink-0" onerror="this.src='https://placehold.co/100x100?text=Buah'">
+                            <div class="min-w-0">
+                                <h4 class="font-extrabold text-sm text-gray-900 truncate" id="custModalItemName">-</h4>
+                                <p class="text-nutri-dark font-black text-sm mt-0.5 nf-num" id="custModalItemPrice">-</p>
+                                <span class="text-[11px] text-gray-500 nf-num" id="custModalItemStock">-</span>
+                            </div>
                         </div>
-                        <button type="button" onclick="app.applyBundlePromoQtyInModal()" class="bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-[11px] px-3 py-1.5 rounded-xl shadow-sm transition whitespace-nowrap">Ambil Paket</button>
-                    </div>
 
-                    <div>
-                        <label class="block font-bold text-gray-700 mb-1.5" id="custModalQtyLabel">Tentukan Berat (Gram):</label>
-                        <div id="custModalPresetWeightButtons" class="grid grid-cols-4 gap-2 mb-2.5">
-                            <button type="button" onclick="app.setCustomerModalQty(250)" class="py-2 rounded-xl border border-gray-200 bg-gray-50 hover:bg-nutri-light hover:border-nutri-green font-bold text-xs">250 gr</button>
-                            <button type="button" onclick="app.setCustomerModalQty(500)" class="py-2 rounded-xl border border-gray-200 bg-gray-50 hover:bg-nutri-light hover:border-nutri-green font-bold text-xs">500 gr</button>
-                            <button type="button" onclick="app.setCustomerModalQty(1000)" class="py-2 rounded-xl border border-gray-200 bg-gray-50 hover:bg-nutri-light hover:border-nutri-green font-bold text-xs">1 Kg</button>
-                            <button type="button" onclick="app.setCustomerModalQty(1500)" class="py-2 rounded-xl border border-gray-200 bg-gray-50 hover:bg-nutri-light hover:border-nutri-green font-bold text-xs">1,5 Kg</button>
+                        <div id="custModalBundlePromoBox" class="hidden bg-rose-50 border border-rose-200 p-3 rounded-2xl flex items-center justify-between gap-2">
+                            <div>
+                                <span class="text-[10px] font-black text-rose-700 uppercase tracking-wider block"><i class="fa-solid fa-gift mr-1"></i> Promo Paket Hemat</span>
+                                <p class="text-xs font-extrabold text-gray-800 mt-0.5" id="custModalBundlePromoText">Beli 3 Pack hanya Rp 100.000</p>
+                            </div>
+                            <button type="button" onclick="app.applyBundlePromoQtyInModal()" class="bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-[11px] px-3 py-1.5 rounded-xl shadow-sm transition whitespace-nowrap">Ambil Paket</button>
                         </div>
-                        <div class="flex items-center gap-2">
-                            <button type="button" onclick="app.stepCustomerModalQty(-1)" class="w-11 h-11 flex-shrink-0 rounded-full bg-white/80 hover:bg-white text-gray-700 font-black text-base flex items-center justify-center border border-white shadow-sm">-</button>
-                            <input type="number" step="1" min="1" id="custModalQtyInput" oninput="app.updateCustomerModalSubtotal()" class="flex-1 min-w-0 py-2.5 px-3 text-center border-2 border-gray-200 rounded-full font-black text-base focus:border-nutri-green outline-none">
-                            <button type="button" onclick="app.stepCustomerModalQty(1)" class="w-11 h-11 flex-shrink-0 rounded-full bg-white/80 hover:bg-white text-gray-700 font-black text-base flex items-center justify-center border border-white shadow-sm">+</button>
-                            <span class="font-extrabold text-gray-700 w-10 flex-shrink-0 text-center text-xs" id="custModalUnitLabel">gr</span>
+
+                        <!-- Pilihan Berat / Jumlah -->
+                        <div class="bg-white rounded-2xl border border-gray-200/80 p-3.5 space-y-3">
+                            <label class="block font-bold text-gray-800" id="custModalQtyLabel">Tentukan Berat / Jumlah:</label>
+                            <div id="custModalPresetWeightButtons" class="grid grid-cols-4 gap-2">
+                                <button type="button" onclick="app.setCustomerModalQty(250)" class="py-2 rounded-xl border border-gray-200 bg-gray-50 hover:bg-nutri-light hover:border-nutri-green font-bold text-xs">250 gr</button>
+                                <button type="button" onclick="app.setCustomerModalQty(500)" class="py-2 rounded-xl border border-gray-200 bg-gray-50 hover:bg-nutri-light hover:border-nutri-green font-bold text-xs">500 gr</button>
+                                <button type="button" onclick="app.setCustomerModalQty(1000)" class="py-2 rounded-xl border border-gray-200 bg-gray-50 hover:bg-nutri-light hover:border-nutri-green font-bold text-xs">1 Kg</button>
+                                <button type="button" onclick="app.setCustomerModalQty(1500)" class="py-2 rounded-xl border border-gray-200 bg-gray-50 hover:bg-nutri-light hover:border-nutri-green font-bold text-xs">1,5 Kg</button>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="app.stepCustomerModalQty(-1)" class="w-11 h-11 flex-shrink-0 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 font-black text-base flex items-center justify-center border border-gray-200">−</button>
+                                <input type="number" step="1" min="1" id="custModalQtyInput" oninput="app.updateCustomerModalSubtotal()" class="flex-1 min-w-0 py-2.5 px-3 text-center border-2 border-gray-200 rounded-xl font-black text-base focus:border-nutri-green outline-none nf-num">
+                                <button type="button" onclick="app.stepCustomerModalQty(1)" class="w-11 h-11 flex-shrink-0 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 font-black text-base flex items-center justify-center border border-gray-200">+</button>
+                                <span class="font-extrabold text-gray-700 w-10 flex-shrink-0 text-center text-xs" id="custModalUnitLabel">gr</span>
+                            </div>
+                        </div>
+
+                        <!-- Preferensi Timbangan & Catatan (Full-Page Only biar Quick-Sheet tetap super singkat!) -->
+                        <div id="custModalWeightPreferenceContainer" class="nf-fullpage-only space-y-1.5 bg-amber-50/80 p-3.5 rounded-2xl border border-amber-200/80">
+                            <label class="block font-bold text-amber-900 text-xs"><i class="fa-solid fa-scale-balanced mr-1 text-amber-600"></i> Jika Berat Buah Tidak Pas Persis:</label>
+                            <select id="custModalWeightPreference" class="w-full px-3 py-2.5 border rounded-xl text-xs bg-white text-gray-800 font-semibold outline-none">
+                                <option value="Boleh lebih sedikit">Boleh lebih sedikit (misal: 1,1 Kg)</option>
+                                <option value="Kurang sedikit saja">Kurang sedikit saja (misal: 900 gr)</option>
+                                <option value="Pilihkan yang paling mendekati">Pilihkan yang paling mendekati</option>
+                            </select>
+                        </div>
+                        <div class="nf-fullpage-only bg-white rounded-2xl border border-gray-200/80 p-3.5">
+                            <label class="block font-bold text-gray-800 mb-1.5">Catatan Khusus Produk (Opsional)</label>
+                            <input type="text" id="custModalItemNote" class="w-full px-3.5 py-2.5 border rounded-xl text-xs bg-gray-50 focus:bg-white outline-none" placeholder="Misal: Pilih yang manis / Jangan terlalu lembek">
+                        </div>
+
+                        <!-- Produk Serupa (Full-Page Only — ala My Super Indo!) -->
+                        <div id="custModalRelatedWrap" class="nf-fullpage-only hidden space-y-2 pt-1">
+                            <h4 class="font-extrabold text-gray-900 text-xs px-0.5">Buah &amp; Produk Serupa</h4>
+                            <div id="custModalRelatedGrid" class="flex items-stretch gap-2.5 overflow-x-auto no-scrollbar pb-1"></div>
                         </div>
                     </div>
-                    <div id="custModalWeightPreferenceContainer" class="space-y-1.5 bg-amber-50/70 p-3.5 rounded-2xl border border-amber-200/80">
-                        <label class="block font-bold text-amber-900 text-xs"><i class="fa-solid fa-scale-balanced mr-1 text-amber-600"></i> Jika Berat Buah Tidak Pas Persis:</label>
-                        <select id="custModalWeightPreference" class="w-full px-3 py-2.5 border rounded-xl text-xs bg-white text-gray-800 font-semibold outline-none">
-                            <option value="Boleh lebih sedikit">Boleh lebih sedikit (misal: 1,1 Kg)</option>
-                            <option value="Kurang sedikit saja">Kurang sedikit saja (misal: 900 gr)</option>
-                            <option value="Pilihkan yang paling mendekati">Pilihkan yang paling mendekati</option>
-                        </select>
-                    </div>
+                </div>
+
+                <!-- Sticky Bottom Footer -->
+                <div class="px-4 py-3 bg-white border-t border-gray-200 flex items-center justify-between gap-3 flex-shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                     <div>
-                        <label class="block font-bold text-gray-700 mb-1">Catatan Khusus Produk (Opsional):</label>
-                        <input type="text" id="custModalItemNote" class="w-full px-3.5 py-2 border rounded-xl text-xs bg-gray-50 focus:bg-white outline-none" placeholder="Misal: Pilih yang manis / Jangan terlalu lembek">
+                        <span class="text-[10.5px] font-semibold text-gray-500 block">Estimasi Subtotal</span>
+                        <span class="text-base font-black text-nutri-brown nf-num" id="custModalEstimatedSubtotal">Rp 0</span>
                     </div>
-                    <div class="flex justify-between items-center pt-2 border-t text-xs">
-                        <span class="font-bold text-gray-600">Estimasi Subtotal:</span>
-                        <span class="text-base font-black text-nutri-brown" id="custModalEstimatedSubtotal">Rp 0</span>
-                    </div>
-                    <button type="button" onclick="app.submitItemToCustomerCart()" class="w-full bg-nutri-green hover:bg-[#689f38] text-white font-extrabold py-3 rounded-xl shadow-lg transition text-sm flex items-center justify-center"><i class="fa-solid fa-cart-plus mr-2"></i> Masukkan ke Keranjang</button>
+                    <button type="button" id="btnSubmitCustItemCart" onclick="app.submitItemToCustomerCart()" class="flex-1 max-w-[230px] py-3 px-4 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 transition">
+                        <i class="fa-solid fa-plus text-xs"></i> <span>Keranjang</span>
+                    </button>
                 </div>
             </div>
         </div>
 
 
-        <!-- MODAL PRE-ORDER PARSEL & PAKET CUSTOM (v124 — MULTI-ITEM, MULTI-ALAMAT, MULTI-HARI) -->
-        <div id="parcelPreOrderModal" class="fixed inset-0 bg-black/65 z-[72] hidden flex items-end sm:items-center justify-center fade-in backdrop-blur-sm sm:p-4">
-            <div class="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl w-full max-w-xl mx-auto overflow-hidden border border-gray-100 flex flex-col max-h-[93vh]">
-                <!-- Header -->
-                <div class="px-5 py-4 border-b bg-gradient-to-r from-[#558b2f] via-[#7cb342] to-amber-600 text-white flex justify-between items-center flex-shrink-0">
+        <!-- HALAMAN PENUH PRE-ORDER PARSEL & PAKET CUSTOM (v154) -->
+        <div id="parcelPreOrderModal" class="nf-fullpage-modal fixed inset-0 bg-black/65 z-[72] hidden flex items-end sm:items-center justify-center fade-in">
+            <div class="bg-[#f4f6f5] shadow-2xl w-full max-w-xl mx-auto overflow-hidden flex flex-col h-full">
+                <!-- Header Hijau Solid -->
+                <div class="nf-page-topbar px-3.5 py-3 flex justify-between items-center gap-2.5 flex-shrink-0">
                     <div class="flex items-center space-x-2.5 min-w-0">
-                        <div class="w-9 h-9 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center text-yellow-100 text-base flex-shrink-0">
-                            <i class="fa-solid fa-gift"></i>
-                        </div>
+                        <button type="button" onclick="app.closeParcelPreOrderModal()" aria-label="Kembali" class="nf-back-btn flex-shrink-0"><i class="fa-solid fa-arrow-left text-sm"></i></button>
                         <div class="min-w-0">
-                            <h3 class="text-sm sm:text-base font-black leading-tight truncate">Pre-Order Parsel &amp; Paket Custom</h3>
-                            <p class="text-[11px] text-green-50/95 truncate">1 pesanan bisa banyak parsel, beda alamat &amp; banyak hari</p>
+                            <h3 class="text-sm sm:text-base font-extrabold leading-tight truncate">Pre-Order Parsel &amp; Paket</h3>
+                            <p class="text-[11px] truncate">Multi-parsel, multi-alamat &amp; jadwal teratur</p>
                         </div>
                     </div>
-                    <button type="button" onclick="app.closeParcelPreOrderModal()" aria-label="Tutup" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center transition flex-shrink-0"><i class="fa-solid fa-xmark text-base"></i></button>
+                    <button type="button" onclick="app.closeParcelPreOrderModal()" aria-label="Tutup" class="nf-back-btn hidden md:inline-flex flex-shrink-0"><i class="fa-solid fa-xmark text-base"></i></button>
                 </div>
 
                 <!-- Scrollable Content -->
@@ -3787,82 +4503,117 @@
             </div>
         </div>
 
-        <!-- MODAL KERANJANG BELANJA PELANGGAN (BOTTOM-SHEET HP & SIDE-DRAWER MODERN DESKTOP) -->
-        <div id="customerCartModal" class="fixed inset-0 bg-black/60 z-[60] hidden flex items-end sm:items-stretch sm:justify-end fade-in backdrop-blur-sm">
-            <div class="bg-white rounded-t-3xl sm:rounded-none sm:rounded-l-3xl shadow-2xl w-full max-w-lg sm:max-w-md mx-auto sm:mx-0 overflow-hidden flex flex-col max-h-[92vh] sm:h-full sm:max-h-full">
-                <!-- Drag handle khusus mobile -->
-                <div class="sm:hidden flex justify-center pt-2.5 pb-1 bg-white">
-                    <span class="w-10 h-1.5 rounded-full bg-gray-300"></span>
-                </div>
-                <div class="px-4 py-3 border-b bg-white flex justify-between items-center">
-                    <div>
-                        <h3 class="text-base font-black text-gray-900 flex items-center"><i class="fa-solid fa-basket-shopping text-nutri-green mr-2"></i> Keranjang Belanja</h3>
-                        <p class="text-[11px] text-gray-400">Otomatis tersimpan • Bisa ubah berat atau hapus item</p>
-                    </div>
-                    <button type="button" onclick="document.getElementById('customerCartModal').classList.add('hidden')" aria-label="Tutup" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-red-50 text-gray-500 hover:text-red-500 flex items-center justify-center transition"><i class="fa-solid fa-xmark text-base"></i></button>
-                </div>
-                <div id="customerCartItems" class="flex-1 overflow-y-auto p-4 space-y-2.5 bg-[#f8fafc]"></div>
-                <div id="customerCartCheckoutPane" class="p-4 border-t border-gray-200/80 bg-white overflow-y-auto max-h-[60vh] space-y-3 shadow-[0_-4px_16px_rgba(0,0,0,0.03)]">
-                    <div class="space-y-2.5">
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                            <div>
-                                <label class="block text-[11px] font-semibold text-gray-600 mb-1">Nama Pemesan *</label>
-                                <input type="text" id="custName" class="w-full px-3 py-2 border border-gray-200 rounded-xl text-[13px] bg-white outline-none font-medium" placeholder="Masukkan nama Anda">
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-semibold text-gray-600 mb-1">No. WhatsApp Aktif *</label>
-                                <input type="tel" id="custPhone" class="w-full px-3 py-2 border border-gray-200 rounded-xl text-[13px] bg-white outline-none font-mono font-semibold nf-num" placeholder="08123456789">
-                            </div>
-                        </div>
-                        <div class="grid grid-cols-2 gap-2.5">
-                            <div>
-                                <label class="block text-[11px] font-semibold text-gray-600 mb-1">Pengambilan</label>
-                                <select id="custDelivery" class="w-full px-3 py-2 border border-gray-200 rounded-xl text-xs bg-white outline-none font-semibold" onchange="document.getElementById('addressContainer').style.display = this.value === 'Kirim ke Rumah' ? 'block' : 'none';">
-                                    <option value="Kirim ke Rumah">Kirim ke Rumah</option>
-                                    <option value="Ambil di Toko">Ambil di Toko</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-semibold text-gray-600 mb-1">Pembayaran</label>
-                                <select id="custPayment" class="w-full px-3 py-2 border border-gray-200 rounded-xl text-xs bg-white outline-none font-semibold">
-                                    <option value="QRIS">QRIS / E-Wallet</option>
-                                    <option value="Transfer Bank">Transfer Bank</option>
-                                    <option value="Cash / Tunai">Cash / Tunai (COD)</option>
-                                </select>
-                            </div>
-                        </div>
-                        <div id="addressContainer">
-                            <label class="block text-[11px] font-semibold text-gray-600 mb-1">Alamat Lengkap Pengiriman</label>
-                            <textarea id="custAddress" class="w-full px-3 py-2 border border-gray-200 rounded-xl text-xs bg-white outline-none resize-none leading-relaxed" rows="2" placeholder="Nama jalan, nomor rumah, RT/RW..."></textarea>
-                        </div>
-                    </div>
-                    <div id="custCartVoucherBox" class="hidden bg-rose-50 border border-rose-200 p-2.5 rounded-xl flex items-center justify-between gap-2 text-xs">
+        <!-- HALAMAN PENUH KERANJANG & CHECKOUT 2 LANGKAH (v154 — ALA MY SUPER INDO) -->
+        <div id="customerCartModal" class="nf-fullpage-modal fixed inset-0 bg-black/60 z-[60] hidden flex items-end sm:items-stretch sm:justify-end fade-in">
+            <div class="bg-[#f4f6f5] shadow-2xl w-full max-w-lg mx-auto sm:mx-0 overflow-hidden flex flex-col h-full">
+                <!-- Header Hijau Solid -->
+                <div class="nf-page-topbar px-3.5 py-3 flex justify-between items-center gap-2 flex-shrink-0">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <button type="button" onclick="app.handleCartHeaderBack()" aria-label="Kembali" class="nf-back-btn flex-shrink-0"><i class="fa-solid fa-arrow-left text-sm"></i></button>
                         <div class="min-w-0">
-                            <span class="font-bold text-rose-800 block truncate" id="custCartVoucherLabel">Voucher Aktif</span>
-                            <span class="text-[10px] text-rose-600 font-mono" id="custCartVoucherCode">-</span>
+                            <h3 id="cartHeaderTitle" class="text-sm sm:text-base font-extrabold leading-tight truncate">Keranjang</h3>
+                            <p id="cartHeaderSub" class="text-[11px] truncate">Cek berat, catatan, atau lanjut checkout</p>
                         </div>
-                        <button type="button" onclick="app.clearCustomerCartVoucher()" class="text-rose-600 hover:text-rose-800 font-semibold text-[11px] px-2.5 py-1 rounded-lg bg-white border border-rose-200 flex-shrink-0">Lepas</button>
                     </div>
-                    <div class="bg-[#f4f9f1] border border-green-200/80 p-3 rounded-2xl space-y-2">
-                        <div id="custCartFreeShipBanner" class="flex items-center justify-between text-[11px] text-emerald-800 font-semibold pb-1.5 border-b border-green-200/70">
-                            <span class="flex items-center gap-1.5"><i class="fa-solid fa-truck-fast text-nutri-dark text-[11px]"></i> <span id="custCartFreeShipText">Gratis Ongkir</span></span>
-                            <span class="font-bold text-nutri-dark nf-num">Rp 0</span>
+                    <button type="button" id="btnClearAllCart" onclick="app.confirmClearCustomerCart()" class="hidden px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold flex-shrink-0 transition">Hapus Semua</button>
+                </div>
+
+                <!-- LANGKAH 1: DAFTAR ISI KERANJANG PENUH -->
+                <div id="customerCartStep1Wrap" class="flex-1 flex flex-col min-h-0">
+                    <div id="customerCartItems" class="flex-1 overflow-y-auto p-3.5 space-y-2.5"></div>
+                    <!-- Sticky Bottom Bar Langkah 1 -->
+                    <div id="cartStep1Footer" class="bg-white border-t border-gray-200 flex-shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+                        <div id="custCartFreeShipBanner" class="px-4 py-2 bg-[#eef6e7] border-b border-green-200/70 flex items-center justify-between text-[11px] text-nutri-dark font-bold">
+                            <span class="flex items-center gap-1.5 min-w-0 truncate"><i class="fa-solid fa-truck-fast text-[11px] flex-shrink-0"></i> <span id="custCartFreeShipText" class="truncate">Gratis Ongkir</span></span>
+                            <span class="font-extrabold flex-shrink-0 nf-num">Rp 0</span>
                         </div>
-                        <div class="flex justify-between items-center">
+                        <div class="px-4 pt-3 pb-1 flex items-center justify-between gap-3">
                             <div>
-                                <span class="text-xs text-gray-800 font-bold block">Total Estimasi</span>
-                                <span class="text-[10.5px] text-gray-500">Berat riil ditimbang &amp; difoto toko</span>
+                                <span class="text-[11px] text-gray-500 font-semibold block">Total Estimasi</span>
+                                <span class="text-lg font-black text-nutri-brown nf-num" id="customerCartTotal">Rp 0</span>
                             </div>
-                            <span class="text-xl font-extrabold text-nutri-brown nf-num" id="customerCartTotal">Rp 0</span>
+                            <button type="button" id="btnGoCartStep2" onclick="app.setCustomerCartStep(2)" class="flex-1 max-w-[200px] py-3 px-4 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 transition">
+                                <span>Checkout</span> <i class="fa-solid fa-arrow-right text-xs"></i>
+                            </button>
                         </div>
                     </div>
-                    <button type="button" onclick="app.submitAppDirectOrder()" id="btnCheckoutAppDirect" class="w-full bg-gradient-to-r from-nutri-dark to-nutri-green hover:opacity-95 active:scale-[0.99] text-white font-extrabold py-3.5 rounded-2xl shadow-lg shadow-green-600/20 transition flex justify-center items-center text-sm md:text-base">
-                        <i class="fa-solid fa-bag-shopping mr-2 text-base"></i> Pesan Langsung di Aplikasi
-                    </button>
-                    <div class="text-center pt-0.5">
-                        <button type="button" onclick="app.sendWhatsAppOrder()" id="btnCheckoutWA" class="text-[11px] font-bold text-green-700 hover:text-green-800 hover:underline inline-flex items-center gap-1.5 py-1">
-                            <i class="fa-brands fa-whatsapp text-sm"></i> <span>Atau kirim pesanan lewat WhatsApp Toko</span>
+                </div>
+
+                <!-- LANGKAH 2: PENGIRIMAN & PEMBAYARAN (FULL-PAGE) -->
+                <div id="customerCartCheckoutPane" class="hidden flex-1 flex flex-col min-h-0">
+                    <div class="flex-1 overflow-y-auto p-4 space-y-3.5">
+                        <div class="bg-white rounded-2xl border border-gray-200/80 p-4 space-y-3">
+                            <h4 class="font-extrabold text-gray-900 text-xs flex items-center gap-1.5 border-b pb-2"><i class="fa-solid fa-location-dot text-nutri-dark"></i> Data Pemesan &amp; Pengiriman</h4>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <div>
+                                    <label class="block text-[11px] font-bold text-gray-600 mb-1">Nama Pemesan *</label>
+                                    <input type="text" id="custName" class="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-[13px] bg-white outline-none font-medium" placeholder="Masukkan nama Anda">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-gray-600 mb-1">No. WhatsApp Aktif *</label>
+                                    <input type="tel" id="custPhone" class="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-[13px] bg-white outline-none font-mono font-semibold nf-num" placeholder="08123456789">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <div>
+                                    <label class="block text-[11px] font-bold text-gray-600 mb-1">Pengambilan</label>
+                                    <select id="custDelivery" class="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-xs bg-white outline-none font-semibold" onchange="document.getElementById('addressContainer').style.display = this.value === 'Kirim ke Rumah' ? 'block' : 'none';">
+                                        <option value="Kirim ke Rumah">Kirim ke Rumah</option>
+                                        <option value="Ambil di Toko">Ambil di Toko</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-gray-600 mb-1">Pembayaran</label>
+                                    <select id="custPayment" class="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-xs bg-white outline-none font-semibold">
+                                        <option value="QRIS">QRIS / E-Wallet</option>
+                                        <option value="Transfer Bank">Transfer Bank</option>
+                                        <option value="Cash / Tunai">Cash / Tunai (COD)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div id="addressContainer">
+                                <label class="block text-[11px] font-bold text-gray-600 mb-1">Alamat Lengkap Pengiriman</label>
+                                <textarea id="custAddress" class="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-xs bg-white outline-none resize-none leading-relaxed" rows="3" placeholder="Nama jalan, nomor rumah, RT/RW, patokan..."></textarea>
+                            </div>
+                        </div>
+
+                        <div id="custCartVoucherBox" class="hidden bg-rose-50 border border-rose-200 p-3 rounded-2xl flex items-center justify-between gap-2 text-xs">
+                            <div class="min-w-0">
+                                <span class="font-bold text-rose-800 block truncate" id="custCartVoucherLabel">Voucher Aktif</span>
+                                <span class="text-[10px] text-rose-600 font-mono" id="custCartVoucherCode">-</span>
+                            </div>
+                            <button type="button" onclick="app.clearCustomerCartVoucher()" class="text-rose-600 hover:text-rose-800 font-semibold text-[11px] px-2.5 py-1 rounded-lg bg-white border border-rose-200 flex-shrink-0">Lepas</button>
+                        </div>
+
+                        <div class="bg-white rounded-2xl border border-gray-200/80 p-4 space-y-2 text-xs">
+                            <div class="flex justify-between text-gray-600">
+                                <span>Ringkasan Belanja</span>
+                                <span id="cartStep2SummaryCount" class="font-bold text-gray-900">0 item</span>
+                            </div>
+                            <div class="flex justify-between text-gray-600">
+                                <span>Ongkos Kirim</span>
+                                <span class="font-bold text-nutri-dark">Rp 0</span>
+                            </div>
+                            <div class="flex justify-between items-center pt-2 border-t border-gray-100">
+                                <div>
+                                    <span class="font-extrabold text-gray-900 block">Total Estimasi</span>
+                                    <span class="text-[10.5px] text-gray-500">Berat riil ditimbang &amp; difoto toko</span>
+                                </div>
+                                <span class="text-lg font-black text-nutri-brown nf-num" id="cartStep2TotalMirror">Rp 0</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sticky Bottom Action Bar Langkah 2 -->
+                    <div class="px-4 py-3 bg-white border-t border-gray-200 space-y-2 flex-shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+                        <button type="button" onclick="app.submitAppDirectOrder()" id="btnCheckoutAppDirect" class="w-full py-3.5 rounded-xl transition flex justify-center items-center text-sm font-extrabold">
+                            <i class="fa-solid fa-bag-shopping mr-2 text-sm"></i> Pesan Langsung di Aplikasi
                         </button>
+                        <div class="text-center">
+                            <button type="button" onclick="app.sendWhatsAppOrder()" id="btnCheckoutWA" class="text-[11px] font-bold text-nutri-dark hover:underline inline-flex items-center gap-1.5 py-0.5">
+                                <i class="fa-brands fa-whatsapp text-sm"></i> <span>Atau kirim pesanan lewat WhatsApp Toko</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -3872,22 +4623,19 @@
 
 
 
-    <!-- MODAL PESANAN SAYA & PELACAKAN REAL-TIME (v138 — ALA GRAB / GOJEK) -->
-    <div id="customerOrdersModal" class="fixed inset-0 bg-black/65 z-[85] hidden flex items-end sm:items-center justify-center fade-in backdrop-blur-sm sm:p-4">
-        <div class="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl w-full max-w-lg mx-auto overflow-hidden border border-gray-200 flex flex-col max-h-[93vh]">
-            <div class="px-5 py-3.5 border-b border-gray-200/80 bg-white text-gray-900 flex justify-between items-center flex-shrink-0">
+    <!-- HALAMAN PENUH PESANAN SAYA & PELACAKAN REAL-TIME (v154) -->
+    <div id="customerOrdersModal" class="nf-fullpage-modal fixed inset-0 bg-black/65 z-[85] hidden flex items-end sm:items-center justify-center fade-in">
+        <div class="bg-[#f4f6f5] shadow-2xl w-full max-w-lg mx-auto overflow-hidden flex flex-col h-full">
+            <div class="nf-page-topbar px-3.5 py-3 flex justify-between items-center gap-2 flex-shrink-0">
                 <div class="flex items-center space-x-2.5 min-w-0">
-                    <div class="w-9 h-9 rounded-xl bg-nutri-light border border-green-200 flex items-center justify-center text-nutri-dark text-sm flex-shrink-0">
-                        <i class="fa-solid fa-receipt"></i>
-                    </div>
+                    <button type="button" onclick="document.getElementById('customerOrdersModal').classList.add('hidden')" aria-label="Kembali" class="nf-back-btn flex-shrink-0"><i class="fa-solid fa-arrow-left text-sm"></i></button>
                     <div class="min-w-0">
-                        <h3 class="text-sm sm:text-base font-bold leading-tight truncate">Pesanan Saya</h3>
-                        <p id="custOrdersLiveSub" class="text-[11px] text-gray-500 truncate">Status timbangan &amp; pengantaran real-time</p>
+                        <h3 class="text-sm sm:text-base font-extrabold leading-tight truncate">Pesanan Saya</h3>
+                        <p id="custOrdersLiveSub" class="text-[11px] truncate">Status timbangan &amp; pengantaran real-time</p>
                     </div>
                 </div>
                 <div class="flex items-center gap-1.5 flex-shrink-0">
-                    <button type="button" onclick="app.refreshCustomerOrders(true)" title="Segarkan Status" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 flex items-center justify-center transition"><i id="custOrdersRefreshIcon" class="fa-solid fa-rotate text-xs"></i></button>
-                    <button type="button" onclick="document.getElementById('customerOrdersModal').classList.add('hidden')" aria-label="Tutup" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-red-50 text-gray-500 hover:text-red-500 flex items-center justify-center transition"><i class="fa-solid fa-xmark text-base"></i></button>
+                    <button type="button" onclick="app.refreshCustomerOrders(true)" title="Segarkan Status" class="nf-back-btn"><i id="custOrdersRefreshIcon" class="fa-solid fa-rotate text-xs"></i></button>
                 </div>
             </div>
 
@@ -5097,7 +5845,7 @@
                         const inCart = this.state.customerCart.find(c => c.id === product.id);
                         const bottomActionHtml = inCart
                             ? `<div class="flex items-center justify-between bg-red-50 border border-red-400 rounded-xl p-1"><button type="button" onclick="app.stepCustomerCardQty('${this.escapeHtml(product.id)}', -1)" class="w-7 h-7 rounded-lg bg-white text-red-600 font-bold shadow-sm active:scale-95 transition flex items-center justify-center">−</button><button type="button" onclick="app.openCustomerItemModal('${this.escapeHtml(product.id)}')" class="flex-1 text-center text-[11px] font-bold text-red-700 px-1 truncate nf-num">${this.formatStockDisplay(inCart.qty, product.unit)}</button><button type="button" onclick="app.stepCustomerCardQty('${this.escapeHtml(product.id)}', 1)" class="w-7 h-7 rounded-lg bg-red-600 text-white font-bold shadow-sm active:scale-95 transition flex items-center justify-center">+</button></div>`
-                            : `<button type="button" onclick="app.openCustomerItemModal('${this.escapeHtml(product.id)}')" class="w-full bg-red-50/80 hover:bg-red-600 text-red-600 hover:text-white border border-red-200 hover:border-red-600 active:scale-[0.98] py-2 rounded-xl text-xs font-bold flex justify-center items-center transition"><i class="fa-solid fa-plus mr-1.5 text-[10px]"></i> Tambah</button>`;
+                            : `<button type="button" onclick="app.openCustomerItemModal('${this.escapeHtml(product.id)}', 'quick')" class="nf-card-add-btn-obral w-full active:scale-[0.98] py-2 rounded-xl text-xs font-bold flex justify-center items-center transition"><i class="fa-solid fa-plus mr-1 text-[10px]"></i> Keranjang</button>`;
                         const card = document.createElement('div'); card.className = 'modern-prod-card bg-white rounded-2xl overflow-hidden border border-red-200/80 flex flex-col justify-between h-full relative group';
                         card.innerHTML = `<div class="cursor-pointer" onclick="app.openCustomerItemModal('${this.escapeHtml(product.id)}')"><div class="aspect-[4/3] bg-gray-100 relative overflow-hidden"><img src="${this.escapeHtml(product.img)}" alt="" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.src='https://placehold.co/400x300/ffebee/c62828?text=Buah+Obral'"><span class="absolute top-2 right-2 bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-lg shadow-sm nf-num">-${discPercent}%</span></div><div class="p-3 pb-2"><div class="flex items-center justify-between gap-1 text-[10px] text-amber-700 font-semibold"><span>Obral Segar</span><span class="nf-num">Sisa ${this.formatStockDisplay(effStock, product.unit)}</span></div><h3 class="font-bold text-gray-900 text-[13px] md:text-sm line-clamp-2 mt-0.5 leading-snug">${this.escapeHtml((product.name || '').replace('[OBRAL]', '').trim())}</h3><div class="mt-2 nf-num"><span class="text-[11px] text-gray-400 line-through block leading-none">${this.formatCurrency(origPrice)}</span><span class="text-sm md:text-[15px] font-extrabold text-red-600">${this.formatCurrency(product.price)}</span><span class="text-[11px] text-gray-500 font-medium">/${priceUnit}</span></div></div></div><div class="px-3 pb-3">${bottomActionHtml}</div>`;
                         obralGrid.appendChild(card);
@@ -5122,23 +5870,46 @@
                     const cleanCatLabel = String(product.category || 'Buah Segar').replace(/^[^\w\s]+\s*/u, '');
                     const bottomActionHtml = inCart
                         ? `<div class="flex items-center justify-between bg-nutri-light border border-nutri-green rounded-xl p-1"><button type="button" onclick="app.stepCustomerCardQty('${this.escapeHtml(product.id)}', -1)" class="w-7 h-7 rounded-lg bg-white text-nutri-dark font-bold shadow-sm active:scale-95 transition flex items-center justify-center">−</button><button type="button" onclick="app.openCustomerItemModal('${this.escapeHtml(product.id)}')" class="flex-1 text-center text-[11px] font-bold text-nutri-dark px-1 truncate nf-num">${this.formatStockDisplay(inCart.qty, product.unit)}</button><button type="button" onclick="app.stepCustomerCardQty('${this.escapeHtml(product.id)}', 1)" class="w-7 h-7 rounded-lg bg-nutri-green text-white font-bold shadow-sm active:scale-95 transition flex items-center justify-center">+</button></div>`
-                        : `<button type="button" onclick="app.openCustomerItemModal('${this.escapeHtml(product.id)}')" class="w-full bg-[#f4f9f1] hover:bg-nutri-green text-nutri-dark hover:text-white border border-green-200/90 hover:border-nutri-green active:scale-[0.98] py-2 rounded-xl text-xs font-bold flex justify-center items-center transition"><i class="fa-solid fa-plus mr-1.5 text-[10px]"></i> Tambah</button>`;
+                        : `<button type="button" onclick="app.openCustomerItemModal('${this.escapeHtml(product.id)}', 'quick')" class="nf-card-add-btn w-full active:scale-[0.98] py-2 rounded-xl text-xs font-bold flex justify-center items-center transition"><i class="fa-solid fa-plus mr-1 text-[10px]"></i> Keranjang</button>`;
                     const div = document.createElement('div'); div.className = `modern-prod-card bg-white rounded-2xl overflow-hidden border ${inCart ? 'border-nutri-green ring-1 ring-nutri-green/25' : 'border-gray-200/80'} flex flex-col justify-between h-full group`;
                     div.innerHTML = `<div class="cursor-pointer" onclick="app.openCustomerItemModal('${this.escapeHtml(product.id)}')"><div class="aspect-[4/3] bg-gray-100 relative overflow-hidden"><img src="${this.escapeHtml(product.img)}" alt="" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.src='https://placehold.co/400x300/e2e8f0/64748b?text=Buah+Segar'">${hasBundle ? `<span class="absolute top-2 left-2 bg-rose-600 text-white px-2 py-0.5 rounded-lg text-[10px] font-bold shadow-sm nf-num">Paket ${product.bundleQty} ${this.formatDisplayUnit(product.unit)} • ${this.formatCurrency(product.bundlePrice)}</span>` : ''}</div><div class="p-3 pb-2"><div class="flex items-center justify-between gap-1 text-[10px]"><span class="font-semibold text-nutri-dark uppercase tracking-wide truncate">${this.escapeHtml(cleanCatLabel)}</span><span class="text-gray-400 font-medium flex-shrink-0 nf-num">${this.formatStockDisplay(effStock, product.unit)}</span></div><h3 class="font-bold text-gray-900 text-[13px] md:text-sm line-clamp-2 mt-0.5 leading-snug">${this.escapeHtml(product.name)}</h3><div class="mt-2 nf-num"><span class="text-nutri-brown font-extrabold text-sm md:text-[15px]">${this.formatCurrency(product.price)}</span><span class="text-[11px] text-gray-500 font-medium">/${priceUnit}</span></div></div></div><div class="px-3 pb-3">${bottomActionHtml}</div>`;
                     regularGrid.appendChild(div);
                 });
             },
 
-            openCustomerItemModal(id) {
+            openCustomerItemModal(id, mode = 'full') {
                 const p = this.state.inventory.find(i => i.id === id); if (!p) return;
+                const modal = document.getElementById('customerItemModal');
+                const isQuick = (mode === 'quick');
+                if (modal) {
+                    modal.classList.toggle('nf-mode-quicksheet', isQuick);
+                    modal.classList.toggle('nf-mode-fullpage', !isQuick);
+                }
                 const existing = this.state.customerCart.find(i => i.id === id);
+                const effStock = this.getEffectiveAvailableQty(p);
+                const priceText = `${this.formatCurrency(p.price)} / ${this.formatCatalogPriceUnit(p.unit)}`;
+                const stockText = `Tersedia: ${this.formatStockDisplay(effStock, p.unit)}`;
+                const cleanCat = String(p.category || 'Buah Segar').replace(/^[^\w\s]+\s*/u, '');
+
                 document.getElementById('custModalProductId').value = p.id;
                 document.getElementById('custModalItemName').textContent = p.name;
-                document.getElementById('custModalItemPrice').textContent = `${this.formatCurrency(p.price)} / ${this.formatCatalogPriceUnit(p.unit)}`;
-                document.getElementById('custModalItemStock').textContent = `Tersedia: ${this.formatStockDisplay(this.getEffectiveAvailableQty(p), p.unit)}`;
+                document.getElementById('custModalItemPrice').textContent = priceText;
+                document.getElementById('custModalItemStock').textContent = stockText;
                 document.getElementById('custModalItemImg').src = p.img || '';
+
+                const heroImg = document.getElementById('custModalFullHeroImg');
+                if (heroImg) heroImg.src = p.img || '';
+                const fName = document.getElementById('custModalFullName');
+                if (fName) fName.textContent = p.name;
+                const fPrice = document.getElementById('custModalFullPrice');
+                if (fPrice) fPrice.textContent = priceText;
+                const fStock = document.getElementById('custModalFullStockBadge');
+                if (fStock) fStock.textContent = stockText;
+                const fCat = document.getElementById('custModalCatBadge');
+                if (fCat) fCat.textContent = cleanCat || 'Buah Segar';
+
                 document.getElementById('custModalUnitLabel').textContent = this.formatDisplayUnit(p.unit);
-                document.getElementById('custModalQtyInput').value = existing ? existing.qty : (p.unit === 'Gram' ? 1000 : 1);
+                document.getElementById('custModalQtyInput').value = existing ? existing.qty : (p.unit === 'Gram' ? 500 : 1);
                 document.getElementById('custModalItemNote').value = existing?.itemNote || '';
                 if (existing?.weightPref) document.getElementById('custModalWeightPreference').value = existing.weightPref;
                 document.getElementById('custModalPresetWeightButtons').classList.toggle('hidden', p.unit !== 'Gram');
@@ -5149,8 +5920,33 @@
                     if (bQty >= 2 && bPrice > 0) { bundleBox.classList.remove('hidden'); bundleText.textContent = `Beli ${bQty} ${this.formatDisplayUnit(p.unit)} hanya ${this.formatCurrency(bPrice)}`; }
                     else bundleBox.classList.add('hidden');
                 }
+
+                // Render Produk Serupa pada mode Full-Page
+                const relWrap = document.getElementById('custModalRelatedWrap');
+                const relGrid = document.getElementById('custModalRelatedGrid');
+                if (relWrap && relGrid && !isQuick) {
+                    const related = (this.state.inventory || [])
+                        .filter(x => x && x.id !== p.id && x.active !== false && this.getEffectiveAvailableQty(x) > 0 && x.category !== '📦 Bahan & Perlengkapan' && x.category === p.category)
+                        .slice(0, 6);
+                    if (related.length > 0) {
+                        relWrap.classList.remove('hidden');
+                        relGrid.innerHTML = related.map(rp => `
+                            <div onclick="app.openCustomerItemModal('${this.escapeHtml(rp.id)}', 'full')" class="w-32 flex-shrink-0 bg-white rounded-2xl border border-gray-200 overflow-hidden cursor-pointer active:scale-95 transition">
+                                <div class="aspect-[4/3] bg-gray-100 overflow-hidden">
+                                    <img src="${this.escapeHtml(rp.img)}" alt="" loading="lazy" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/200x150?text=Buah'">
+                                </div>
+                                <div class="p-2">
+                                    <div class="font-bold text-[11px] text-gray-900 line-clamp-2 leading-tight">${this.escapeHtml(rp.name)}</div>
+                                    <div class="font-extrabold text-[11.5px] text-nutri-dark mt-1 nf-num">${this.formatCurrency(rp.price)}<span class="text-[9.5px] font-medium text-gray-400">/${this.formatCatalogPriceUnit(rp.unit)}</span></div>
+                                </div>
+                            </div>
+                        `).join('');
+                    } else {
+                        relWrap.classList.add('hidden');
+                    }
+                }
                 this.updateCustomerModalSubtotal();
-                document.getElementById('customerItemModal').classList.remove('hidden');
+                if (modal) modal.classList.remove('hidden');
             },
             applyBundlePromoQtyInModal() {
                 const p = this.state.inventory.find(i => i.id === document.getElementById('custModalProductId').value);
@@ -5266,7 +6062,36 @@
                 document.getElementById('customerCartModal').classList.add('hidden');
                 this.openCustomerItemModal(id);
             },
-            showCustomerCartModal() {
+            setCustomerCartStep(step) {
+                const s = (step === 2 && this.state.customerCart.length > 0) ? 2 : 1;
+                this.state.cartStep = s;
+                document.getElementById('customerCartStep1Wrap')?.classList.toggle('hidden', s !== 1);
+                document.getElementById('customerCartCheckoutPane')?.classList.toggle('hidden', s !== 2);
+                const ttl = document.getElementById('cartHeaderTitle');
+                const sub = document.getElementById('cartHeaderSub');
+                const clrBtn = document.getElementById('btnClearAllCart');
+                if (ttl) ttl.textContent = s === 2 ? 'Pengiriman & Pembayaran' : 'Keranjang';
+                if (sub) sub.textContent = s === 2 ? 'Lengkapi alamat & metode pembayaran' : `${this.state.customerCart.length} produk dipilih`;
+                if (clrBtn) clrBtn.classList.toggle('hidden', s !== 1 || this.state.customerCart.length === 0);
+            },
+            handleCartHeaderBack() {
+                if (this.state.cartStep === 2) {
+                    this.setCustomerCartStep(1);
+                } else {
+                    document.getElementById('customerCartModal')?.classList.add('hidden');
+                }
+            },
+            confirmClearCustomerCart() {
+                if (!this.state.customerCart.length) return;
+                this.showConfirm('Hapus semua produk dari keranjang belanja?', () => {
+                    this.state.customerCart = [];
+                    this.persistCustomerCart();
+                    this.updateCustomerCartBadge();
+                    this.renderCustomerProducts();
+                    this.showCustomerCartModal();
+                });
+            },
+            showCustomerCartModal(initialStep = 1) {
                 if (this.state.customerMember) {
                     if (this.state.customerMember.name && !document.getElementById('custName').value.trim()) document.getElementById('custName').value = this.state.customerMember.name;
                     if (this.state.customerMember.phone && document.getElementById('custPhone') && !document.getElementById('custPhone').value.trim()) document.getElementById('custPhone').value = this.formatLocalWaDisplay(this.state.customerMember.phone);
@@ -5275,21 +6100,22 @@
                 const c = document.getElementById('customerCartItems'); c.innerHTML = ''; let tot = 0;
                 this.state.customerCart.forEach(item => {
                     const sub = this.calculateLineAmount(item, item.qty); tot += sub;
-                    c.innerHTML += `<div class="bg-white p-3 rounded-2xl border border-gray-200 shadow-sm space-y-2 text-xs"><div class="flex justify-between items-start gap-2"><div class="min-w-0"><strong class="text-gray-900 block truncate">${this.escapeHtml(item.name)}</strong><span class="text-[11px] text-gray-500">${this.formatStockDisplay(item.qty, item.unit)} × ${this.formatCurrency(item.price)}/${this.formatCatalogPriceUnit(item.unit)}</span>${item.unit === 'Gram' && item.weightPref ? `<span class="block text-[10px] text-gray-400">Timbangan: ${this.escapeHtml(item.weightPref)}</span>` : ''}${item.itemNote ? `<span class="block text-[10px] text-amber-700 italic">*${this.escapeHtml(item.itemNote)}</span>` : ''}</div><span class="font-black text-nutri-brown text-sm flex-shrink-0">${this.formatCurrency(sub)}</span></div><div class="flex items-center justify-between pt-1.5 border-t border-gray-100"><div class="flex items-center space-x-1.5"><button type="button" onclick="app.stepCustomerCartItemQty('${this.escapeHtml(item.id)}', -1)" class="w-7 h-7 rounded-lg bg-gray-100 hover:bg-red-50 font-black border">-</button><span class="px-2 py-1 rounded-lg bg-nutri-light text-nutri-dark font-extrabold text-[11px] border border-green-200 min-w-[60px] text-center">${this.formatStockDisplay(item.qty, item.unit)}</span><button type="button" onclick="app.stepCustomerCartItemQty('${this.escapeHtml(item.id)}', 1)" class="w-7 h-7 rounded-lg bg-gray-100 hover:bg-green-50 font-black border">+</button></div><div class="flex items-center space-x-1.5"><button type="button" onclick="app.editCustomerCartItem('${this.escapeHtml(item.id)}')" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-[11px]"><i class="fa-solid fa-pen mr-1"></i>Ubah</button><button type="button" onclick="app.removeCustomerCartItem('${this.escapeHtml(item.id)}')" class="px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 font-bold text-[11px]" title="Hapus"><i class="fa-solid fa-trash-can"></i></button></div></div></div>`;
+                    const thumb = item.img || (this.state.inventory.find(p => p.id === item.id)?.img) || '';
+                    c.innerHTML += `<div class="bg-white p-3 rounded-2xl border border-gray-200/90 space-y-2.5 text-xs"><div class="flex items-start gap-2.5">${thumb ? `<img src="${this.escapeHtml(thumb)}" alt="" class="w-14 h-14 rounded-xl object-cover bg-gray-100 border border-gray-100 flex-shrink-0" onerror="this.style.display='none'">` : ''}<div class="min-w-0 flex-1"><strong class="text-gray-900 text-[13px] block leading-snug line-clamp-2">${this.escapeHtml(item.name)}</strong><span class="text-[11px] text-gray-500 nf-num">${this.formatStockDisplay(item.qty, item.unit)} × ${this.formatCurrency(item.price)}/${this.formatCatalogPriceUnit(item.unit)}</span>${item.unit === 'Gram' && item.weightPref ? `<span class="block text-[10px] text-gray-400 mt-0.5">Timbangan: ${this.escapeHtml(item.weightPref)}</span>` : ''}${item.itemNote ? `<span class="block text-[10.5px] text-amber-700 mt-0.5"><i class="fa-regular fa-note-sticky mr-1"></i>${this.escapeHtml(item.itemNote)}</span>` : ''}</div><span class="font-black text-nutri-brown text-sm flex-shrink-0 nf-num">${this.formatCurrency(sub)}</span></div><div class="flex items-center justify-between pt-2 border-t border-gray-100"><div class="flex items-center gap-2"><button type="button" onclick="app.editCustomerCartItem('${this.escapeHtml(item.id)}')" class="text-nutri-dark font-bold text-[11px] inline-flex items-center gap-1"><i class="fa-regular fa-pen-to-square"></i><span>Catatan</span></button><button type="button" onclick="app.removeCustomerCartItem('${this.escapeHtml(item.id)}')" class="w-7 h-7 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 inline-flex items-center justify-center" title="Hapus"><i class="fa-regular fa-trash-can text-xs"></i></button></div><div class="flex items-center space-x-1.5"><button type="button" onclick="app.stepCustomerCartItemQty('${this.escapeHtml(item.id)}', -1)" class="w-7 h-7 rounded-lg bg-gray-100 hover:bg-red-50 font-black border border-gray-200 flex items-center justify-center">−</button><span class="px-2 py-1 rounded-lg bg-[#eef6e7] text-nutri-dark font-extrabold text-[11px] min-w-[60px] text-center nf-num">${this.formatStockDisplay(item.qty, item.unit)}</span><button type="button" onclick="app.stepCustomerCartItemQty('${this.escapeHtml(item.id)}', 1)" class="w-7 h-7 rounded-lg bg-[#4f8a2b] text-white font-black flex items-center justify-center">+</button></div></div></div>`;
                 });
-                const chkPane = document.getElementById('customerCartCheckoutPane');
+                const footer1 = document.getElementById('cartStep1Footer');
                 if (this.state.customerCart.length === 0) {
-                    c.innerHTML = '<div class="py-10 px-4 text-center flex flex-col items-center justify-center space-y-3"><div class="w-16 h-16 rounded-2xl bg-green-50 border border-green-100 text-nutri-green flex items-center justify-center text-2xl"><i class="fa-solid fa-basket-shopping"></i></div><div class="space-y-1"><p class="text-sm font-bold text-gray-900">Keranjang belanja masih kosong</p><p class="text-xs text-gray-500 max-w-xs mx-auto leading-relaxed">Tambahkan buah segar, jus dingin, atau parsel pilihan Anda untuk mulai memesan.</p></div><button type="button" onclick="document.getElementById(\'customerCartModal\').classList.add(\'hidden\')" class="mt-1 px-5 py-2.5 rounded-xl bg-nutri-green hover:bg-nutri-dark text-white font-bold text-xs shadow-sm transition">Mulai Belanja</button></div>';
-                    if (chkPane) chkPane.classList.add('hidden');
+                    c.innerHTML = '<div class="py-14 px-4 text-center flex flex-col items-center justify-center space-y-3"><div class="w-16 h-16 rounded-2xl bg-[#eef6e7] text-nutri-dark flex items-center justify-center text-2xl"><i class="fa-solid fa-basket-shopping"></i></div><div class="space-y-1"><p class="text-sm font-bold text-gray-900">Keranjang belanja masih kosong</p><p class="text-xs text-gray-500 max-w-xs mx-auto leading-relaxed">Tambahkan buah segar, jus dingin, atau parsel pilihan Anda untuk mulai memesan.</p></div><button type="button" onclick="document.getElementById(\'customerCartModal\').classList.add(\'hidden\')" class="nf-card-add-btn mt-1 px-6 py-2.5 text-xs">Mulai Belanja</button></div>';
+                    if (footer1) footer1.classList.add('hidden');
                 } else {
-                    if (chkPane) chkPane.classList.remove('hidden');
+                    if (footer1) footer1.classList.remove('hidden');
                 }
                 const vBox = document.getElementById('custCartVoucherBox');
                 const vch = this.state.selectedCartVoucher;
                 if (vBox) {
                     if (vch) {
                         vBox.classList.remove('hidden');
-                        document.getElementById('custCartVoucherLabel').textContent = `🎟️ ${vch.title}`;
+                        document.getElementById('custCartVoucherLabel').textContent = vch.title;
                         document.getElementById('custCartVoucherCode').textContent = `Kode: ${vch.voucherCode}${vch.discountRp > 0 ? ' • Estimasi hemat ' + this.formatCurrency(vch.discountRp) : ''}`;
                         if (vch.rewardType === 'voucher_rp' && tot >= (Number(vch.minSpend) || 0)) {
                             tot = Math.max(0, tot - (Number(vch.discountRp) || 0));
@@ -5302,10 +6128,16 @@
                 const fsTxt = document.getElementById('custCartFreeShipText');
                 if (fsTxt) {
                     fsTxt.textContent = freeMin > 0
-                        ? (tot >= freeMin ? `✓ Gratis Ongkir tercapai (Min. ${this.formatCurrency(freeMin)})` : `Tambah ${this.formatCurrency(freeMin - tot)} lagi untuk Gratis Ongkir`)
+                        ? (tot >= freeMin ? `Gratis Ongkir tercapai (Min. ${this.formatCurrency(freeMin)})` : `Tambah ${this.formatCurrency(freeMin - tot)} lagi untuk Gratis Ongkir`)
                         : 'Gratis Ongkir • Promo berlaku untuk semua pesanan';
                 }
-                document.getElementById('customerCartTotal').textContent = this.formatCurrency(tot);
+                const totFormatted = this.formatCurrency(tot);
+                document.getElementById('customerCartTotal').textContent = totFormatted;
+                const mirrorTot = document.getElementById('cartStep2TotalMirror');
+                if (mirrorTot) mirrorTot.textContent = totFormatted;
+                const cntMirror = document.getElementById('cartStep2SummaryCount');
+                if (cntMirror) cntMirror.textContent = `${this.state.customerCart.length} produk`;
+                this.setCustomerCartStep(initialStep === 2 ? 2 : 1);
                 document.getElementById('customerCartModal').classList.remove('hidden');
             },
             clearCustomerCartVoucher() {
@@ -7075,8 +7907,33 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                 } catch (e) {}
                 window.location.reload();
             },
+            openMemberProfileSub(subKey) {
+                this.state.memberProfileSub = subKey || '';
+                const home = document.getElementById('memProfileMenuHome');
+                if (home) home.classList.toggle('hidden', !!this.state.memberProfileSub);
+                ['editprofile', 'pin', 'theme'].forEach(k => {
+                    document.getElementById(`memSubPane-${k}`)?.classList.toggle('hidden', k !== this.state.memberProfileSub);
+                });
+                const hdrTitle = document.getElementById('memberModalHeaderTitle');
+                if (hdrTitle) {
+                    const titles = { editprofile: 'Ubah Profil & Alamat', pin: 'Ganti PIN 6 Digit', theme: 'Tampilan & Tema' };
+                    hdrTitle.textContent = titles[this.state.memberProfileSub] || 'Akun & Member';
+                }
+            },
+            handleMemberHeaderBack() {
+                if (this.state.memberPortalTab === 'profile' && this.state.memberProfileSub) {
+                    this.openMemberProfileSub('');
+                    return;
+                }
+                this.closeMemberModal();
+            },
+            closeMemberModal() {
+                this.openMemberProfileSub('');
+                document.getElementById('memberModal')?.classList.add('hidden');
+            },
             switchMemberPortalTab(tab) {
                 this.state.memberPortalTab = tab;
+                this.openMemberProfileSub('');
                 ['card', 'rewards', 'vouchers', 'profile'].forEach(t => {
                     const btn = document.getElementById(`memTabBtn-${t}`);
                     const pane = document.getElementById(`memPortalPane-${t}`);
@@ -8038,7 +8895,7 @@ Voucher "${res.voucherTitle}" (Kode: ${res.voucherCode}) sudah aktif di tab Vouc
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v153.7';
+        window.__NF_APP_VERSION = 'v154.0';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
