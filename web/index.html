@@ -2774,16 +2774,23 @@
             border: none !important;
         }
 
-        /* Offset konten tepat di bawah solid green header */
-        html body #customerView {
-            padding-top: 90px !important;
+        /* Offset konten dinamis tepat di bawah solid green header (anti nempel di semua HP!) */
+        html body #customerView,
+        html[data-theme="natural"] body #customerView,
+        html[data-theme="dark"] body #customerView {
+            padding-top: calc(var(--nf-hdr-h, 96px) + 12px) !important;
+        }
+        html body #memberGreetingBanner {
+            padding-left: 14px !important;
+            padding-right: 14px !important;
+            margin-bottom: 4px !important;
         }
         html body #stickyCategoryChipsBar,
         html[data-theme="natural"] body #stickyCategoryChipsBar {
-            top: 88px !important;
+            top: var(--nf-hdr-h, 96px) !important;
             background: #ffffff !important;
             border-bottom: 1px solid #e5eae7 !important;
-            padding: 8px 12px !important;
+            padding: 10px 14px !important;
             margin-left: -16px !important;
             margin-right: -16px !important;
             box-shadow: 0 2px 8px -4px rgba(15, 23, 42, 0.06) !important;
@@ -2793,8 +2800,10 @@
             border-bottom-color: #1f2937 !important;
         }
         html body.nf-header-compact #stickyCategoryChipsBar,
-        html[data-theme="natural"] body.nf-header-compact #stickyCategoryChipsBar {
-            top: 56px !important;
+        html[data-theme="natural"] body.nf-header-compact #stickyCategoryChipsBar,
+        html[data-theme="dark"] body.nf-header-compact #stickyCategoryChipsBar {
+            top: var(--nf-hdr-compact-h, 58px) !important;
+            padding: 10px 14px !important;
         }
         html body #stickyCategoryChipsBar > div,
         html[data-theme="natural"] body #stickyCategoryChipsBar > div {
@@ -9078,7 +9087,7 @@ Voucher "${res.voucherTitle}" (Kode: ${res.voucherCode}) sudah aktif di tab Vouc
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v154.3';
+        window.__NF_APP_VERSION = 'v154.4';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
@@ -9802,6 +9811,22 @@ Voucher "${res.voucherTitle}" (Kode: ${res.voucherCode}) sudah aktif di tab Vouc
                 return Math.max(mTop, wTop);
             }
 
+            function syncHeaderMetrics() {
+                var hdr = document.getElementById('customerHeader');
+                if (!hdr) return;
+                var row2 = hdr.lastElementChild;
+                var row2H = row2 ? Math.ceil(row2.getBoundingClientRect().height) : 56;
+                if (row2H >= 44 && row2H <= 90) {
+                    document.documentElement.style.setProperty('--nf-hdr-compact-h', (row2H + 1) + 'px');
+                }
+                if (!document.body.classList.contains('nf-header-compact')) {
+                    var fullH = Math.ceil(hdr.getBoundingClientRect().height);
+                    if (fullH >= 72 && fullH <= 140) {
+                        document.documentElement.style.setProperty('--nf-hdr-h', fullH + 'px');
+                    }
+                }
+            }
+
             function updateCompactHeader() {
                 rafPending = false;
                 var y = getScrollPos();
@@ -9809,6 +9834,7 @@ Voucher "${res.voucherTitle}" (Kode: ${res.voucherCode}) sudah aktif di tab Vouc
                 if (next !== isCompact) {
                     isCompact = next;
                     document.body.classList.toggle('nf-header-compact', isCompact);
+                    setTimeout(syncHeaderMetrics, 260);
                 }
             }
 
@@ -9822,6 +9848,10 @@ Voucher "${res.voucherTitle}" (Kode: ${res.voucherCode}) sudah aktif di tab Vouc
                 var mainEl = document.getElementById('mainContent');
                 if (mainEl) mainEl.addEventListener('scroll', onScroll, { passive: true });
                 window.addEventListener('scroll', onScroll, { passive: true });
+                window.addEventListener('resize', syncHeaderMetrics, { passive: true });
+                syncHeaderMetrics();
+                setTimeout(syncHeaderMetrics, 250);
+                setTimeout(syncHeaderMetrics, 900);
                 updateCompactHeader();
             }
 

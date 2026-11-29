@@ -2058,6 +2058,49 @@
         html body #adminLogin {
             margin-top: 32px !important;
         }
+        /* 6. RAPIKAN SEGMENTED CONTROLS KASIR (ANTI PIL LONJONG!) */
+        html body #content-kasir > div.lg\:hidden.nf-slide-track,
+        html body #content-kasir > div.lg\:hidden {
+            border-radius: 14px !important;
+            padding: 4px !important;
+            background: #e9eff0 !important;
+            border: 1px solid #dbe3e5 !important;
+            box-shadow: none !important;
+        }
+        html[data-theme="dark"] body #content-kasir > div.lg\:hidden {
+            background: #1e293b !important;
+            border-color: #334155 !important;
+        }
+        html body #content-kasir > div.lg\:hidden > button,
+        html body #content-kasir > div.lg\:hidden .nf-slide-lens {
+            border-radius: 10px !important;
+        }
+        html body #posMemberLookupWrapper .grid.grid-cols-4.nf-slide-track,
+        html body #posMemberLookupWrapper .grid.grid-cols-4 {
+            border-radius: 12px !important;
+            padding: 4px !important;
+            background: #eef2f5 !important;
+            border: 1px solid #dfe6ea !important;
+            box-shadow: none !important;
+        }
+        html[data-theme="dark"] body #posMemberLookupWrapper .grid.grid-cols-4 {
+            background: #1e293b !important;
+            border-color: #334155 !important;
+        }
+        html body #posMemberLookupWrapper .grid.grid-cols-4 > button,
+        html body #posMemberLookupWrapper .grid.grid-cols-4 .nf-slide-lens {
+            border-radius: 9px !important;
+        }
+        html body #posShiftAlertBanner button {
+            border-radius: 10px !important;
+            padding: 6px 12px !important;
+        }
+        html body #posRightCartPane > div:first-child button {
+            height: 30px !important;
+            border-radius: 9px !important;
+            padding-top: 0 !important;
+            padding-bottom: 0 !important;
+        }
     </style>
 </head>
 <body class="text-gray-800 h-screen flex flex-col overflow-hidden">
@@ -13738,7 +13781,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v154.3';
+        window.__NF_APP_VERSION = 'v154.4';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;
@@ -13892,13 +13935,7 @@ window.openOfficeWithDarkLoader = function(ev) {
 
     <script>
         window.__NF_SLIDING_TRACKS = [
-            {
-                container: '#adminView nav',
-                itemSelector: '.admin-tab',
-                radius: '9999px',
-                autoScroll: true,
-                isActive: function(el) { return el.classList.contains('bg-nutri-light') || el.classList.contains('text-nutri-green'); }
-            },
+
             {
                 container: '#content-absensi .grid.grid-cols-2.gap-2',
                 itemSelector: 'button',

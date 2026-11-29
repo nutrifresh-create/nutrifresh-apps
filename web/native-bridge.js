@@ -820,6 +820,7 @@
             depth++;
         }
         if (window.officeApp && window.officeApp.state) {
+            if (window.officeApp.state.activeFinanceDrawer) depth++;
             const homeTab = window.officeApp.isTabAllowedForRole("ringkasan") ? "ringkasan" : "hrd";
             if (window.officeApp.state.activeTab && window.officeApp.state.activeTab !== homeTab && window.officeApp.isTabAllowedForRole(homeTab)) {
                 depth++;
@@ -971,8 +972,12 @@
             return "HANDLED";
         }
 
-        // 5. OFFICE (office.html): kembali ke tab awal (Kas & Beban / Persetujuan HR)
+        // 5. OFFICE (office.html): tutup form lipat kas dulu, lalu kembali ke tab awal (Kas & Beban / Persetujuan HR)
         if (window.officeApp && window.officeApp.state) {
+            if (window.officeApp.state.activeFinanceDrawer && typeof window.officeApp.toggleFinanceDrawer === "function") {
+                window.officeApp.toggleFinanceDrawer("");
+                return "HANDLED";
+            }
             const homeTab = window.officeApp.isTabAllowedForRole("ringkasan") ? "ringkasan" : "hrd";
             if (window.officeApp.state.activeTab && window.officeApp.state.activeTab !== homeTab && window.officeApp.isTabAllowedForRole(homeTab)) {
                 window.officeApp.switchTab(homeTab, true);
@@ -1093,6 +1098,21 @@
         });
     }
 
+
+    // Tombol Escape di PC / Windows Desktop (.exe) -> tutup modal / pop-up / sub-halaman paling atas
+    if (isTauri() || !isMobileWebOrPwa) {
+        document.addEventListener("keydown", function (ev) {
+            if (ev.key !== "Escape") return;
+            if (closeTopmostVisibleModal()) {
+                ev.preventDefault();
+                return;
+            }
+            if (window.officeApp && window.officeApp.state && window.officeApp.state.activeFinanceDrawer) {
+                window.officeApp.toggleFinanceDrawer("");
+                ev.preventDefault();
+            }
+        });
+    }
 
     // =========================================================================
     // UNIFIED NOTIFICATION ENGINE (ANDROID NATIVE APK + PWA/WEB + PC DESKTOP)

@@ -1365,7 +1365,7 @@ def main():
 
     # 1. Auto-increment versionCode & versionName from web/sw.js (strictly monotonic across all workflows!)
     run_num = int(os.environ.get("GITHUB_RUN_NUMBER", "1") or "1")
-    sw_major, sw_minor = 154, 3
+    sw_major, sw_minor = 154, 4
     for sw_cand in (Path("web/sw.js"), Path(__file__).resolve().parent.parent / "web" / "sw.js"):
         if sw_cand.exists():
             m_sw = re.search(r"SW_VERSION\s*=\s*['\"]v?(\d+)(?:\.(\d+))?", sw_cand.read_text(encoding="utf-8"))
@@ -1526,6 +1526,31 @@ def main():
                 "setupNativeBridge();\n        NfLiveOrderHelper.registerLifecycle(this);",
                 1,
             )
+        if "__nfHandleHardwareBack" not in ma:
+            back_setup = (
+                "setupNativeBridge();\n"
+                "        getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {\n"
+                "            @Override\n"
+                "            public void handleOnBackPressed() {\n"
+                "                try {\n"
+                "                    if (MainActivity.this.bridge != null && MainActivity.this.bridge.getWebView() != null) {\n"
+                "                        MainActivity.this.bridge.getWebView().evaluateJavascript(\n"
+                "                            \"(function(){try{return window.__nfHandleHardwareBack?window.__nfHandleHardwareBack():'EXIT';}catch(e){return 'EXIT';}})()\",\n"
+                "                            val -> {\n"
+                "                                if (val != null && val.contains(\"EXIT\")) {\n"
+                "                                    MainActivity.this.finish();\n"
+                "                                }\n"
+                "                            }\n"
+                "                        );\n"
+                "                        return;\n"
+                "                    }\n"
+                "                } catch (Exception ignored) {}\n"
+                "                MainActivity.this.finish();\n"
+                "            }\n"
+                "        });"
+            )
+            ma = ma.replace("setupNativeBridge();", back_setup, 1)
+            print(f"[back-guard] Injected unified __nfHandleHardwareBack callback into {ma_path.name}!")
         if "NfLiveOrderHelper.handleLaunchIntent" not in ma:
             if "super.onNewIntent(intent);" in ma:
                 ma = ma.replace(
