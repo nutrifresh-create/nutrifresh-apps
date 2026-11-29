@@ -3090,6 +3090,14 @@
         .nf-page-topbar .nf-back-btn:active {
             background: rgba(255, 255, 255, 0.26) !important;
         }
+        .nf-page-topbar .nf-back-btn.hidden {
+            display: none !important;
+        }
+        @media (min-width: 768px) {
+            .nf-page-topbar .nf-back-btn.hidden.md\:inline-flex {
+                display: inline-flex !important;
+            }
+        }
 
         /* Override legacy white header rules inside #memberModal & #customerOrdersModal */
         html body #memberModal > div > div:first-child,
@@ -4627,7 +4635,7 @@
         <div class="relative bg-[#f4f6f5] shadow-2xl w-full max-w-lg mx-auto overflow-hidden flex flex-col h-full">
             <div class="nf-page-topbar px-3.5 py-3 flex justify-between items-center gap-2 flex-shrink-0">
                 <div class="flex items-center space-x-2.5 min-w-0">
-                    <button type="button" onclick="document.getElementById('customerOrdersModal').classList.add('hidden')" aria-label="Kembali" class="nf-back-btn flex-shrink-0"><i class="fa-solid fa-arrow-left text-sm"></i></button>
+                    <button type="button" onclick="app.closeCustomerOrderDetailPage(); document.getElementById('customerOrdersModal').classList.add('hidden')" aria-label="Kembali" class="nf-back-btn flex-shrink-0"><i class="fa-solid fa-arrow-left text-sm"></i></button>
                     <div class="min-w-0">
                         <h3 class="text-sm sm:text-base font-extrabold leading-tight truncate">Pesanan Saya</h3>
                         <p id="custOrdersLiveSub" class="text-[11px] truncate">Status timbangan &amp; pengantaran real-time</p>
@@ -9070,7 +9078,7 @@ Voucher "${res.voucherTitle}" (Kode: ${res.voucherCode}) sudah aktif di tab Vouc
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v154.1';
+        window.__NF_APP_VERSION = 'v154.2';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 

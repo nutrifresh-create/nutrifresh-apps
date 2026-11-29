@@ -759,6 +759,76 @@
         return st.display !== "none" && st.visibility !== "hidden" && st.opacity !== "0";
     }
 
+    function getVisibleStandardModals() {
+        return Array.from(document.querySelectorAll(
+            'div[id$="Modal"], #memberModal, #customerItemModal, #customerCartModal, #parcelPreOrderModal, #publicReceiptModal, #customerOrdersModal, #custFullChatModal, #custPhotoLightboxModal, #posFullChatModal, #webEntryChoiceModal, #iosInstallGuideModal, #payslipModal, #officePhotoModal, #staffPhotoModal, #staffAlertModal, #customModal'
+        )).filter((el) => {
+            if (!isElVisible(el)) return false;
+            if (el.id === "officeAuthGateModal") return false;
+            if (el.id === "staffPhotoLightboxModal" || el.id === "staffFullChatModal") return false;
+            return true;
+        });
+    }
+
+    function computeUiBackDepth() {
+        let depth = 0;
+
+        // 1. Dynamic overlays
+        if (document.getElementById("nfPhotoPickClose")) depth++;
+        if (document.getElementById("nfSafeDocClose")) depth++;
+        if (document.getElementById("nfCamClose")) depth++;
+        const updModal = document.getElementById("nfAppUpdateModal");
+        if (updModal && updModal.dataset.locked !== "1") depth++;
+        if (document.getElementById("nfPermChecklistModal")) depth++;
+        if (document.getElementById("nfNativePrinterModal")) depth++;
+
+        // 2. Staff overlays & sub-pages
+        if (isElVisible(document.getElementById("staffPhotoLightboxModal"))) depth++;
+        if (isElVisible(document.getElementById("staffFullChatModal"))) depth++;
+        if (isElVisible(document.getElementById("staffDeliveryDetailPage"))) depth++;
+        if (isElVisible(document.getElementById("staffProfilSub-theme"))) depth++;
+
+        // 3. Standard app modals + inner sub-pages
+        const realApp = getReadyApp();
+        const modals = getVisibleStandardModals();
+        depth += modals.length;
+
+        if (modals.some((m) => m.id === "customerOrdersModal") && isElVisible(document.getElementById("customerOrderDetailPage"))) {
+            depth++;
+        }
+        if (modals.some((m) => m.id === "memberModal") && realApp && realApp.state && realApp.state.memberPortalTab === "profile" && realApp.state.memberProfileSub) {
+            depth++;
+        }
+        if (modals.some((m) => m.id === "customerCartModal") && realApp && realApp.state && realApp.state.cartStep === 2) {
+            depth++;
+        }
+        if (modals.some((m) => m.id === "customerItemModal") && realApp && realApp.state && Array.isArray(realApp.state.productDetailStack)) {
+            depth += realApp.state.productDetailStack.length;
+        }
+
+        // 4. Main-screen non-home states
+        const custView = document.getElementById("customerView");
+        if (custView && realApp) {
+            if (custView.classList.contains("nf-search-active")) depth++;
+            if (realApp.state && realApp.state.customerActiveCategory && realApp.state.customerActiveCategory !== "Semua") depth++;
+        }
+        if (document.getElementById("posSearch") && realApp && realApp.state) {
+            if (realApp.state.currentAdminTab === "kasir" && realApp.state.mobilePosSubTab === "cart" && window.innerWidth < 1024) depth++;
+            if (realApp.state.currentAdminTab && realApp.state.currentAdminTab !== "kasir") depth++;
+        }
+        if (window.staffApp && window.staffApp.state && window.staffApp.state.activeTab && window.staffApp.state.activeTab !== "absensi") {
+            depth++;
+        }
+        if (window.officeApp && window.officeApp.state) {
+            const homeTab = window.officeApp.isTabAllowedForRole("ringkasan") ? "ringkasan" : "hrd";
+            if (window.officeApp.state.activeTab && window.officeApp.state.activeTab !== homeTab && window.officeApp.isTabAllowedForRole(homeTab)) {
+                depth++;
+            }
+        }
+
+        return depth;
+    }
+
     function closeTopmostVisibleModal() {
         // 1. Dynamic overlays (Photo Picker, Safe Doc, Camera Scanner, Updater, Permissions, Printer)
         const photoPickClose = document.getElementById("nfPhotoPickClose");
@@ -803,14 +873,7 @@
         }
 
         // 3. Standard app modals & full-page screens (visible & not .hidden)
-        const candidates = Array.from(document.querySelectorAll(
-            'div[id$="Modal"], #memberModal, #customerItemModal, #customerCartModal, #parcelPreOrderModal, #publicReceiptModal, #customerOrdersModal, #custFullChatModal, #custPhotoLightboxModal, #posFullChatModal, #webEntryChoiceModal, #iosInstallGuideModal, #payslipModal, #officePhotoModal, #staffPhotoModal, #staffAlertModal, #customModal'
-        )).filter((el) => {
-            if (!isElVisible(el)) return false;
-            if (el.id === "officeAuthGateModal") return false;
-            return true;
-        });
-
+        const candidates = getVisibleStandardModals();
         if (candidates.length === 0) return false;
         // Sort by z-index descending, then DOM order descending
         candidates.sort((a, b) => {
@@ -835,6 +898,7 @@
                 realApp.closeCustomerOrderDetailPage();
                 return true;
             }
+            if (realApp && typeof realApp.closeCustomerOrderDetailPage === "function") realApp.closeCustomerOrderDetailPage();
             top.classList.add("hidden");
             return true;
         }
@@ -867,7 +931,7 @@
     }
 
     window.__nfHandleHardwareBack = function () {
-        // 1. Tutup pop-up / overlay yang sedang terbuka
+        // 1. Tutup pop-up / overlay / sub-halaman yang sedang terbuka (1 tingkat per tekan)
         if (closeTopmostVisibleModal()) return "HANDLED";
 
         const realApp = getReadyApp();
@@ -885,7 +949,7 @@
             }
         }
 
-        // 3. POS (pos.html): kembali dari Keranjang mobile -> Pilih Buah, atau dari tab lain (Atur/Stok/Laporan/PO/Tim/Member) -> Kasir
+        // 3. POS (pos.html): kembali dari Keranjang mobile -> Pilih Buah, atau dari tab lain -> Kasir
         if (document.getElementById("posSearch") && realApp && realApp.state) {
             if (realApp.state.currentAdminTab === "kasir" && realApp.state.mobilePosSubTab === "cart" && window.innerWidth < 1024) {
                 if (typeof realApp.setMobilePosSubTab === "function") realApp.setMobilePosSubTab("products");
@@ -897,7 +961,7 @@
             }
         }
 
-        // 4. STAFF (staff.html): kembali dari tab Pengajuan/Gaji/Profil -> Absensi
+        // 4. STAFF (staff.html): kembali dari tab Antaran/Pengajuan/Gaji/Profil -> Absensi
         if (window.staffApp && window.staffApp.state && window.staffApp.state.activeTab && window.staffApp.state.activeTab !== "absensi") {
             if (typeof window.staffApp.switchTab === "function") window.staffApp.switchTab("absensi");
             return "HANDLED";
@@ -912,7 +976,7 @@
             }
         }
 
-        // 6. Sudah di layar depan utama -> wajib tekan 2x dalam 2 detik untuk keluar
+        // 6. Sudah di layar depan utama -> wajib tekan 2x dalam 2 detik untuk keluar (APK Native)
         const now = Date.now();
         if (now - __nfLastBackAt < 2000) {
             return "EXIT";
@@ -922,19 +986,108 @@
         return "HANDLED";
     };
 
-    // Guard tombol Back browser HP / PWA (Chrome Android / Standalone Web)
-    if (!isAndroidNative() && !isTauri() && /Android|Mobile|iPhone|iPad/i.test(navigator.userAgent || "")) {
-        try {
-            window.history.pushState({ nfBackGuard: 1 }, "");
-            window.addEventListener("popstate", function () {
-                const res = window.__nfHandleHardwareBack();
-                if (res !== "EXIT") {
-                    try { window.history.pushState({ nfBackGuard: 1 }, ""); } catch (_) {}
-                }
-            });
-        } catch (_) {}
-    }
+    // =========================================================================
+    // PWA / CHROME ANDROID 1-TO-1 USER-ACTIVATED HISTORY STACK ENGINE (v154.2)
+    // Mengatasi Chrome History Manipulation Intervention:
+    // - Setiap layar/modal/sub-halaman yang dibuka lewat sentuhan (user gesture)
+    //   mendorong 1 entri history asli (user-activated).
+    // - TIDAK PERNAH pushState di dalam popstate -> gestur Back beruntun (2x, 3x, 5x+)
+    //   tidak akan pernah di-skip oleh Chrome dan tidak keluar ke layar HP!
+    // =========================================================================
+    const isMobileWebOrPwa = !isAndroidNative() && !isTauri() && (
+        /Android|Mobile|iPhone|iPad/i.test(navigator.userAgent || "") ||
+        (navigator.maxTouchPoints > 1 && /Macintosh|MacIntel/i.test(navigator.userAgent || ""))
+    );
 
+    if (isMobileWebOrPwa) {
+        let __nfHistoryDepth = 0;
+        let __nfSuppressPopCount = 0;
+        let __nfPopInProgress = false;
+        let __nfLastPopAt = 0;
+
+        try {
+            window.history.replaceState({ nfDepth: 0 }, "");
+        } catch (_) {}
+
+        function syncPwaHistoryDepth(scheduledAt) {
+            if (__nfPopInProgress) return;
+            if (scheduledAt && scheduledAt < __nfLastPopAt) return;
+            const targetDepth = computeUiBackDepth();
+            if (targetDepth === __nfHistoryDepth) return;
+
+            if (targetDepth > __nfHistoryDepth) {
+                // Hanya pushState saat ada interaksi pengguna aktif agar Chrome tidak menandai entri sebagai skippable
+                const hasActivation = !navigator.userActivation || navigator.userActivation.isActive;
+                if (!hasActivation) return;
+                try {
+                    while (__nfHistoryDepth < targetDepth) {
+                        __nfHistoryDepth++;
+                        window.history.pushState({ nfDepth: __nfHistoryDepth }, "");
+                    }
+                } catch (_) {}
+            } else if (targetDepth < __nfHistoryDepth) {
+                const delta = targetDepth - __nfHistoryDepth;
+                __nfHistoryDepth = targetDepth;
+                __nfSuppressPopCount++;
+                try {
+                    window.history.go(delta);
+                } catch (_) {
+                    __nfSuppressPopCount = Math.max(0, __nfSuppressPopCount - 1);
+                }
+            }
+        }
+
+        window.__nfSyncHistoryDepth = function () {
+            syncPwaHistoryDepth(Date.now());
+        };
+
+        function schedulePwaDepthSync() {
+            const stamp = Date.now();
+            // Microtask (segera setelah onclick sinkron selesai — walau elemen tombol di-rebuild innerHTML)
+            Promise.resolve().then(() => syncPwaHistoryDepth(stamp));
+            // Fallback singkat untuk handler async (misal modal buka/tutup setelah render)
+            setTimeout(() => syncPwaHistoryDepth(stamp), 90);
+            setTimeout(() => syncPwaHistoryDepth(stamp), 320);
+        }
+
+        document.addEventListener("click", schedulePwaDepthSync, true);
+        document.addEventListener("focusin", schedulePwaDepthSync, true);
+
+        window.addEventListener("pageshow", function () {
+            try {
+                const st = window.history.state;
+                __nfHistoryDepth = (st && typeof st.nfDepth === "number") ? st.nfDepth : 0;
+            } catch (_) {
+                __nfHistoryDepth = 0;
+            }
+        });
+
+        window.addEventListener("popstate", function (ev) {
+            const stDepth = (ev && ev.state && typeof ev.state.nfDepth === "number") ? ev.state.nfDepth : 0;
+            if (__nfSuppressPopCount > 0) {
+                __nfSuppressPopCount--;
+                return;
+            }
+            __nfLastPopAt = Date.now();
+            __nfHistoryDepth = stDepth;
+            __nfPopInProgress = true;
+            try {
+                if (computeUiBackDepth() > 0) {
+                    window.__nfHandleHardwareBack();
+                }
+            } finally {
+                __nfPopInProgress = false;
+            }
+            // Jika aksi di atas menutup lebih dari 1 lapis, selaraskan sisa history secara mundur (tanpa pushState!)
+            const remDepth = computeUiBackDepth();
+            if (remDepth < __nfHistoryDepth) {
+                const delta = remDepth - __nfHistoryDepth;
+                __nfHistoryDepth = remDepth;
+                __nfSuppressPopCount++;
+                try { window.history.go(delta); } catch (_) { __nfSuppressPopCount = Math.max(0, __nfSuppressPopCount - 1); }
+            }
+        });
+    }
 
 
     // =========================================================================
