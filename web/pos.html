@@ -3,13 +3,21 @@
 <head>
     <script>if(!window.__NF_NATIVE_APP__ && window.location.hash==='#absensi'){window.location.replace('staff.html');}</script>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <script>
         (function() {
             try {
                 var raw = localStorage.getItem('nutri_ui_theme');
                 var savedTheme = (raw === 'dark') ? 'dark' : 'natural';
                 document.documentElement.setAttribute('data-theme', savedTheme);
+                try {
+                    if (window.NfAndroidNative && typeof window.NfAndroidNative.getSystemInsetsJson === 'function') {
+                        var _ins = JSON.parse(window.NfAndroidNative.getSystemInsetsJson() || '{}');
+                        if (_ins.top > 0) document.documentElement.style.setProperty('--nf-sat', _ins.top + 'px');
+                        if (_ins.bottom > 0) document.documentElement.style.setProperty('--nf-sab', _ins.bottom + 'px');
+                        document.documentElement.classList.add('nf-edge-to-edge');
+                    }
+                } catch (_e) {}
             } catch (e) {
                 document.documentElement.setAttribute('data-theme', 'natural');
             }
@@ -18,7 +26,7 @@
     <title>NutriFresh POS — Portal Kasir, Stok & Absensi</title>
     <link rel="icon" type="image/png" href="icon.png">
     <link rel="apple-touch-icon" href="icon.png">
-    <meta name="theme-color" content="#ffffff">
+    <meta name="theme-color" content="#4f8a2b">
 <!-- PRATINJAU KARTU LINK WHATSAPP / MEDIA SOSIAL -->
 <meta name="description" content="Pesan buah segar lokal & impor, jus buah dingin alami, buah potong, dan parsel buah premium di NutriFresh. Ditimbang jujur & siap antar!">
 <meta property="og:type" content="website">
@@ -2101,6 +2109,95 @@
             padding-top: 0 !important;
             padding-bottom: 0 !important;
         }
+    </style>
+    <style id="nfEdgeToEdgeV1547">
+        /* ==============================================================
+           NUTRIFRESH v154.7 — FULL EDGE-TO-EDGE SPLASH & HEADER (ALA ALFAGIFT)
+           - Dari masuk splash full-bleed solid brand di belakang status bar
+           - Header & bottom dock menyatu penuh ke tepi atas & bawah layar HP
+           - Aman 100% di Desktop / Windows .exe (--nf-sat = 0px)
+           ============================================================== */
+        :root {
+            --nf-sat: env(safe-area-inset-top, 0px);
+            --nf-sab: env(safe-area-inset-bottom, 0px);
+        }
+
+        /* FULL-BLEED SOLID BRAND SPLASH SCREEN (SEAMLESS DENGAN LAUNCH THEME ANDROID!) */
+        html body #appSplashLoader,
+        html[data-theme="natural"] body #appSplashLoader,
+        html[data-theme="natural"] body.nf-office-page #appSplashLoader {
+            background: linear-gradient(155deg, #569630 0%, #3f7420 100%) !important;
+            background-image: linear-gradient(155deg, #569630 0%, #3f7420 100%) !important;
+            width: 100% !important;
+            height: 100% !important;
+            padding-top: var(--nf-sat, 0px) !important;
+            padding-bottom: var(--nf-sab, 0px) !important;
+        }
+        html[data-theme="dark"] body #appSplashLoader,
+        html[data-theme="dark"] body.nf-office-page #appSplashLoader {
+            background: linear-gradient(155deg, #16301f 0%, #0b1810 100%) !important;
+            background-image: linear-gradient(155deg, #16301f 0%, #0b1810 100%) !important;
+            width: 100% !important;
+            height: 100% !important;
+            padding-top: var(--nf-sat, 0px) !important;
+            padding-bottom: var(--nf-sab, 0px) !important;
+        }
+        html body #appSplashLoader .nf-splash-logo-wrap,
+        html[data-theme="natural"] body #appSplashLoader .nf-splash-logo-wrap,
+        html[data-theme="dark"] body #appSplashLoader .nf-splash-logo-wrap {
+            background: rgba(255, 255, 255, 0.96) !important;
+            padding: 14px 26px !important;
+            border-radius: 22px !important;
+            box-shadow: 0 18px 42px -14px rgba(0, 0, 0, 0.28) !important;
+        }
+        html body #appSplashLoader img,
+        html[data-theme="natural"] body #appSplashLoader img,
+        html[data-theme="dark"] body #appSplashLoader img {
+            mix-blend-mode: normal !important;
+        }
+        html body #appSplashLoader .nf-splash-bottom {
+            bottom: calc(34px + var(--nf-sab, env(safe-area-inset-bottom, 0px))) !important;
+        }
+        html body #appSplashLoader .nf-splash-ring,
+        html[data-theme="dark"] body #appSplashLoader .nf-splash-ring {
+            border-color: rgba(255, 255, 255, 0.28) !important;
+            border-top-color: #ffffff !important;
+        }
+        html body #appSplashLoader .nf-splash-caption,
+        html[data-theme="dark"] body #appSplashLoader .nf-splash-caption {
+            color: rgba(255, 255, 255, 0.88) !important;
+        }
+        
+        /* FULL EDGE-TO-EDGE HEADER POS (MENYATU DI BELAKANG STATUS BAR!) */
+        html body #adminTopHeader,
+        html[data-theme="natural"] body #adminTopHeader,
+        html[data-theme="dark"] body #adminTopHeader,
+        html.nf-svg-refract body #adminTopHeader {
+            padding-top: var(--nf-sat, env(safe-area-inset-top, 0px)) !important;
+        }
+        @media (max-width: 767px) {
+            html body #adminView > div:first-child nav,
+            html[data-theme="natural"] body #adminView > div:first-child nav,
+            html[data-theme="dark"] body #adminView > div:first-child nav {
+                padding-bottom: max(6px, var(--nf-sab, env(safe-area-inset-bottom, 0px))) !important;
+            }
+            html body #adminContentArea {
+                padding-bottom: calc(76px + var(--nf-sab, env(safe-area-inset-bottom, 0px))) !important;
+            }
+        }
+        @media (max-width: 639px) {
+            html body #onlineOrdersModal > div > div:first-child,
+            html body #posParcelOrderModal > div > div:first-child,
+            html body #batchLabelModal > div > div:first-child,
+            html body #stockCardModal > div > div:first-child {
+                padding-top: calc(14px + var(--nf-sat, env(safe-area-inset-top, 0px))) !important;
+            }
+            html body #paymentModal > div,
+            html body #posItemInputModal > div {
+                padding-bottom: var(--nf-sab, env(safe-area-inset-bottom, 0px)) !important;
+            }
+        }
+        
     </style>
 </head>
 <body class="text-gray-800 h-screen flex flex-col overflow-hidden">
@@ -13781,7 +13878,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v154.5';
+        window.__NF_APP_VERSION = 'v154.7';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;
@@ -14324,191 +14421,16 @@ window.openOfficeWithDarkLoader = function(ev) {
 
 
     <script>
-        /* ==============================================================
-           NUTRIFRESH iOS 26 ADAPTIVE LIQUID GLASS CONTRAST ENGINE (v121)
-           - Mendeteksi kecerahan elemen di balik kapsul header & dock secara real-time
-           - Otomatis mengubah font/ikon menjadi PUTIH saat melewati warna gelap,
-             dan kembali GELAP saat melewati warna terang agar tidak pernah nyaru!
-           ============================================================== */
+        /* v154.6: Adaptive Glass Contrast Engine dinonaktifkan karena Header & Dock sudah Solid Brand Anchor
+           (menghilangkan kedipan warna kotak pencarian di mode Dark & lag scroll 24x elementsFromPoint). */
         (function() {
-            var IGNORE_SEL = '#customerHeader, #adminTopHeader, #customerView nav, #adminView > div:first-child nav, .nf-liquid-bg, #appSplashLoader, #nutriToast, #customerFloatingCartBar, svg';
-            var CONTAINER_SKIP = { HTML: 1, BODY: 1, MAIN: 1 };
-
-            function parseRgba(str) {
-                if (!str || str === 'transparent' || str === 'none') return null;
-                var m = str.match(/rgba?\(\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)(?:\s*,\s*([\d.]+))?\s*\)/);
-                if (!m) return null;
-                return {
-                    r: parseFloat(m[1]),
-                    g: parseFloat(m[2]),
-                    b: parseFloat(m[3]),
-                    a: m[4] !== undefined ? parseFloat(m[4]) : 1
-                };
-            }
-
-            function calcLum(r, g, b) {
-                return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-            }
-
-            function getGradientLum(bgImg) {
-                if (!bgImg || bgImg === 'none' || bgImg.indexOf('gradient') === -1) return null;
-                var re = /rgba?\(\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)(?:\s*,\s*([\d.]+))?\s*\)/g;
-                var m, sum = 0, count = 0;
-                while ((m = re.exec(bgImg)) !== null) {
-                    var a = m[4] !== undefined ? parseFloat(m[4]) : 1;
-                    if (a >= 0.30) {
-                        sum += calcLum(parseFloat(m[1]), parseFloat(m[2]), parseFloat(m[3]));
-                        count++;
-                    }
-                }
-                return count > 0 ? (sum / count) : null;
-            }
-
-            function isPointOverDark(x, y) {
-                if (!document.elementsFromPoint) return false;
-                var vw = window.innerWidth || 0;
-                var vh = window.innerHeight || 0;
-                if (x < 0 || y < 0 || x >= vw || y >= vh) return false;
-                var els = document.elementsFromPoint(x, y);
-                for (var i = 0; i < els.length; i++) {
-                    var el = els[i];
-                    if (!el || el.nodeType !== 1) continue;
-                    if (CONTAINER_SKIP[el.tagName]) continue;
-                    if (el.id === 'mainContent' || el.id === 'customerView' || el.id === 'adminView' || el.id === 'adminContentArea') continue;
-                    if (el.closest && el.closest(IGNORE_SEL)) continue;
-
-                    var cs;
-                    try { cs = window.getComputedStyle(el); } catch (e) { continue; }
-                    if (!cs || cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.15) continue;
-
-                    var textCol = parseRgba(cs.color);
-                    var textLum = textCol ? calcLum(textCol.r, textCol.g, textCol.b) : 0.2;
-
-                    // 1. Cek background-image (gradient atau gambar dengan teks putih)
-                    var bgImg = cs.backgroundImage;
-                    if (bgImg && bgImg !== 'none') {
-                        var gLum = getGradientLum(bgImg);
-                        if (gLum !== null) {
-                            return gLum < 0.50 || (gLum < 0.66 && textLum > 0.82);
-                        }
-                        if (bgImg.indexOf('url(') !== -1 && textLum > 0.82) {
-                            return true;
-                        }
-                    }
-
-                    // 2. Cek solid / semi-transparent background-color
-                    var bg = parseRgba(cs.backgroundColor);
-                    if (bg && bg.a >= 0.42) {
-                        var bLum = calcLum(bg.r, bg.g, bg.b);
-                        return bLum < 0.50 || (bLum < 0.66 && textLum > 0.82);
-                    }
-                }
-                return false;
-            }
-
-            function sampleElementDark(el, mode) {
-                if (!el) return false;
-                var r = el.getBoundingClientRect();
-                if (r.width <= 0 || r.height <= 0) return false;
-                var cy = r.top + r.height * 0.5;
-                if (mode === 'wide') {
-                    var d1 = isPointOverDark(r.left + r.width * 0.30, cy) ? 1 : 0;
-                    var d2 = isPointOverDark(r.left + r.width * 0.55, cy) ? 1 : 0;
-                    var d3 = isPointOverDark(r.left + r.width * 0.80, cy) ? 1 : 0;
-                    return (d1 + d2 + d3) >= 2;
-                }
-                var c1 = isPointOverDark(r.left + r.width * 0.25, cy) ? 1 : 0;
-                var c2 = isPointOverDark(r.left + r.width * 0.50, cy) ? 1 : 0;
-                var c3 = isPointOverDark(r.left + r.width * 0.75, cy) ? 1 : 0;
-                return (c1 + c2 + c3) >= 2;
-            }
-
-            function setDarkClass(el, isDark) {
-                if (!el) return;
-                var has = el.classList.contains('nf-on-dark');
-                if (isDark && !has) el.classList.add('nf-on-dark');
-                else if (!isDark && has) el.classList.remove('nf-on-dark');
-            }
-
-            function evaluateAll() {
-                // 1. Katalog Header Pills
-                var locPill = document.querySelector('#customerHeader > div:first-child button');
-                if (locPill) setDarkClass(locPill, sampleElementDark(locPill, 'pill'));
-
-                var hrsPill = document.querySelector('#customerHeader > div:first-child span.rounded-full');
-                if (hrsPill) setDarkClass(hrsPill, sampleElementDark(hrsPill, 'pill'));
-
-                var custMainBar = document.querySelector('#customerHeader > div:last-child');
-                if (custMainBar) {
-                    var searchInput = document.getElementById('custSearchInput');
-                    var target = searchInput || custMainBar;
-                    setDarkClass(custMainBar, sampleElementDark(target, 'wide'));
-                }
-
-                // 2. POS Header Capsule
-                var posMainBar = document.querySelector('#adminTopHeader > div');
-                if (posMainBar && posMainBar.offsetWidth > 0) {
-                    setDarkClass(posMainBar, sampleElementDark(posMainBar, 'wide'));
-                }
-
-                // 3. Katalog Bottom Dock (per-tombol + dock container)
-                var custNav = document.querySelector('#customerView nav');
-                if (custNav && custNav.offsetWidth > 0 && custNav.offsetHeight > 0) {
-                    var cBtns = custNav.querySelectorAll('button');
-                    var cDarkCount = 0;
-                    for (var i = 0; i < cBtns.length; i++) {
-                        var isD = sampleElementDark(cBtns[i], 'pill');
-                        setDarkClass(cBtns[i], isD);
-                        if (isD) cDarkCount++;
-                    }
-                    custNav.classList.toggle('nf-dock-on-dark', cBtns.length > 0 && cDarkCount >= Math.ceil(cBtns.length / 2));
-                }
-
-                // 4. POS Bottom Dock (per-tombol + dock container)
-                var posNav = document.querySelector('#adminView > div:first-child nav');
-                if (posNav && posNav.offsetWidth > 0 && posNav.offsetHeight > 0 && window.innerWidth < 768) {
-                    var pBtns = posNav.querySelectorAll('.admin-tab:not(.hidden)');
-                    var pDarkCount = 0;
-                    for (var j = 0; j < pBtns.length; j++) {
-                        var isPD = sampleElementDark(pBtns[j], 'pill');
-                        setDarkClass(pBtns[j], isPD);
-                        if (isPD) pDarkCount++;
-                    }
-                    posNav.classList.toggle('nf-dock-on-dark', false && pBtns.length > 0 && pDarkCount >= Math.ceil(pBtns.length / 2));
-                }
-            }
-
-            var rafId = 0;
-            function scheduleEval() {
-                if (rafId) return;
-                rafId = requestAnimationFrame(function() {
-                    rafId = 0;
-                    evaluateAll();
+            function clearStaleContrastClasses() {
+                document.querySelectorAll('.nf-on-dark, .nf-dock-on-dark').forEach(function(el) {
+                    el.classList.remove('nf-on-dark', 'nf-dock-on-dark');
                 });
             }
-
-            function bindAdaptiveContrast() {
-                var mainEl = document.getElementById('mainContent');
-                if (mainEl) mainEl.addEventListener('scroll', scheduleEval, { passive: true });
-                var adminArea = document.getElementById('adminContentArea');
-                if (adminArea) adminArea.addEventListener('scroll', scheduleEval, { passive: true });
-                window.addEventListener('scroll', scheduleEval, { passive: true });
-                window.addEventListener('resize', scheduleEval, { passive: true });
-                document.addEventListener('click', function() {
-                    setTimeout(scheduleEval, 120);
-                    setTimeout(scheduleEval, 400);
-                }, true);
-                scheduleEval();
-                setTimeout(scheduleEval, 350);
-                setTimeout(scheduleEval, 1000);
-            }
-
-            if (document.readyState === 'loading') {
-                document.addEventListener('DOMContentLoaded', bindAdaptiveContrast);
-            } else {
-                bindAdaptiveContrast();
-            }
-            window.addEventListener('load', scheduleEval);
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', clearStaleContrastClasses);
+            else clearStaleContrastClasses();
         })();
     </script>
 
@@ -14532,9 +14454,8 @@ window.openOfficeWithDarkLoader = function(ev) {
             function updateMetaThemeColor(mode) {
                 try {
                     var meta = document.querySelector('meta[name="theme-color"]');
-                    if (!meta) return;
-                    var isOffice = document.body && document.body.classList.contains('nf-office-page');
-                    meta.setAttribute('content', (mode === 'dark' || isOffice) ? '#0b1120' : '#ffffff');
+                    if (meta) meta.setAttribute('content', mode === 'dark' ? '#0f2217' : '#4f8a2b');
+                    if (window.__nfSyncNativeSystemBars) window.__nfSyncNativeSystemBars(mode);
                 } catch (e) {}
             }
 

@@ -2,13 +2,21 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <script>
         (function() {
             try {
                 var raw = localStorage.getItem('nutri_ui_theme');
                 var savedTheme = (raw === 'dark') ? 'dark' : 'natural';
                 document.documentElement.setAttribute('data-theme', savedTheme);
+                try {
+                    if (window.NfAndroidNative && typeof window.NfAndroidNative.getSystemInsetsJson === 'function') {
+                        var _ins = JSON.parse(window.NfAndroidNative.getSystemInsetsJson() || '{}');
+                        if (_ins.top > 0) document.documentElement.style.setProperty('--nf-sat', _ins.top + 'px');
+                        if (_ins.bottom > 0) document.documentElement.style.setProperty('--nf-sab', _ins.bottom + 'px');
+                        document.documentElement.classList.add('nf-edge-to-edge');
+                    }
+                } catch (_e) {}
             } catch (e) {
                 document.documentElement.setAttribute('data-theme', 'natural');
             }
@@ -17,7 +25,7 @@
     <title>NutriFresh - Fresh & Premium Fruits</title>
     <link rel="icon" type="image/png" href="icon.png">
     <link rel="apple-touch-icon" href="icon.png">
-    <meta name="theme-color" content="#ffffff">
+    <meta name="theme-color" content="#4f8a2b">
 <!-- PRATINJAU KARTU LINK WHATSAPP / MEDIA SOSIAL -->
 <meta name="description" content="Pesan buah segar lokal & impor, jus buah dingin alami, buah potong, dan parsel buah premium di NutriFresh. Ditimbang jujur & siap antar!">
 <meta property="og:type" content="website">
@@ -2611,7 +2619,7 @@
             background-image: none !important;
         }
 
-        /* 1. SOLID BRAND ANCHOR HEADER (HIJAU DAUN NUTRIFRESH TEGAS & TENANG) */
+        /* 1. SOLID BRAND ANCHOR HEADER (60FPS PURE GPU TRANSFORM — ZERO REFLOW & ZERO COLOR FLICKER) */
         html body #customerHeader,
         html[data-theme="natural"] body #customerHeader,
         html.nf-svg-refract body #customerHeader {
@@ -2627,33 +2635,50 @@
             -webkit-backdrop-filter: none !important;
             backdrop-filter: none !important;
             pointer-events: auto !important;
+            transform: translate3d(0, 0, 0) !important;
+            transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1) !important;
+            will-change: transform !important;
         }
         html[data-theme="dark"] body #customerHeader {
             background: linear-gradient(135deg, #16301f 0%, #0f2217 100%) !important;
             border-bottom: 1px solid rgba(132, 204, 22, 0.24) !important;
             box-shadow: 0 4px 18px -6px rgba(0, 0, 0, 0.55) !important;
         }
+        /* Saat scroll (compact): geser header ke atas via GPU transform (0ms layout reflow, super mulus!) */
+        html body.nf-header-compact #customerHeader,
+        html[data-theme="natural"] body.nf-header-compact #customerHeader,
+        html[data-theme="dark"] body.nf-header-compact #customerHeader,
+        html.nf-svg-refract body.nf-header-compact #customerHeader {
+            transform: translate3d(0, calc(-1 * var(--nf-row1-h, 33px)), 0) !important;
+        }
 
-        /* Baris 1 Header (Lokasi & Jam Buka) di atas hijau solid */
-        html body #customerHeader > div:first-child {
+        /* Baris 1 Header (Lokasi & Jam Buka) — tinggi tetap 33px, hanya opacity yang fade (tanpa reflow!) */
+        html body #customerHeader > div:first-child,
+        html[data-theme="natural"] body #customerHeader > div:first-child,
+        html[data-theme="dark"] body #customerHeader > div:first-child {
             background: rgba(0, 0, 0, 0.12) !important;
             border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
             padding: 4px 12px !important;
             margin-bottom: 0 !important;
-            max-height: 36px !important;
-            transition: max-height 0.22s ease, padding 0.22s ease, opacity 0.18s ease, border-bottom-width 0.18s ease !important;
+            height: 33px !important;
+            max-height: none !important;
+            box-sizing: border-box !important;
+            opacity: 1 !important;
+            transform: none !important;
+            overflow: hidden !important;
+            transition: opacity 0.18s ease !important;
+            will-change: opacity !important;
         }
-        /* Saat scroll (compact): nol-kan padding & border baris 1 agar 0px murni (tidak menimpa kategori!) */
         html body.nf-header-compact #customerHeader > div:first-child,
         html[data-theme="natural"] body.nf-header-compact #customerHeader > div:first-child,
         html[data-theme="dark"] body.nf-header-compact #customerHeader > div:first-child {
-            max-height: 0 !important;
-            padding-top: 0 !important;
-            padding-bottom: 0 !important;
-            border-bottom-width: 0 !important;
+            height: 33px !important;
+            max-height: none !important;
+            padding: 4px 12px !important;
+            border-bottom-width: 1px !important;
             margin-bottom: 0 !important;
             opacity: 0 !important;
-            overflow: hidden !important;
+            transform: none !important;
             pointer-events: none !important;
         }
         html body #customerHeader > div:first-child > div {
@@ -2705,11 +2730,13 @@
             box-shadow: 0 0 0 2px rgba(190, 242, 100, 0.30) !important;
         }
 
-        /* Baris 2 Header (Logo + Search Putih Solid + Aksi Desktop) */
+        /* Baris 2 Header (Logo + Search Solid Stabil — anti berubah warna di Natural & Dark!) */
         html body #customerHeader > div:last-child,
         html[data-theme="natural"] body #customerHeader > div:last-child,
+        html[data-theme="dark"] body #customerHeader > div:last-child,
         html body #customerHeader > div:last-child.nf-on-dark,
-        html[data-theme="natural"] body #customerHeader > div:last-child.nf-on-dark {
+        html[data-theme="natural"] body #customerHeader > div:last-child.nf-on-dark,
+        html[data-theme="dark"] body #customerHeader > div:last-child.nf-on-dark {
             background: transparent !important;
             border: none !important;
             border-radius: 0 !important;
@@ -2717,9 +2744,11 @@
             padding: 9px 12px !important;
             -webkit-backdrop-filter: none !important;
             backdrop-filter: none !important;
+            transition: none !important;
         }
         html body #customerHeader > div:last-child > div:first-child > div,
-        html[data-theme="natural"] body #customerHeader > div:last-child > div:first-child > div {
+        html[data-theme="natural"] body #customerHeader > div:last-child > div:first-child > div,
+        html[data-theme="dark"] body #customerHeader > div:last-child > div:first-child > div {
             background: #ffffff !important;
             border: none !important;
             border-radius: 12px !important;
@@ -2729,21 +2758,47 @@
         }
         html body #custSearchInput,
         html[data-theme="natural"] body #custSearchInput,
-        html body #customerHeader > div:last-child.nf-on-dark #custSearchInput:not(:focus) {
+        html[data-theme="natural"] body #customerHeader > div:last-child #custSearchInput,
+        html[data-theme="natural"] body #customerHeader > div:last-child #custSearchInput:not(:focus),
+        html[data-theme="natural"] body #customerHeader > div:last-child #custSearchInput:focus {
             background: #ffffff !important;
             border: none !important;
             border-radius: 12px !important;
             height: 38px !important;
             color: #0f172a !important;
             box-shadow: 0 2px 6px rgba(0, 0, 0, 0.10) !important;
+            transition: none !important;
         }
-        html[data-theme="dark"] body #custSearchInput {
+        html[data-theme="dark"] body #custSearchInput,
+        html[data-theme="dark"] body #customerHeader > div:last-child #custSearchInput,
+        html[data-theme="dark"] body #customerHeader > div:last-child #custSearchInput:not(:focus),
+        html[data-theme="dark"] body #customerHeader > div:last-child.nf-on-dark #custSearchInput:not(:focus) {
             background: #0f172a !important;
             color: #f8fafc !important;
             border: 1px solid #334155 !important;
+            box-shadow: none !important;
+            transition: border-color 0.15s ease !important;
         }
-        html body #custSearchInput::placeholder {
+        html[data-theme="dark"] body #customerHeader > div:last-child #custSearchInput:focus {
+            background: #0f172a !important;
+            color: #ffffff !important;
+            border: 1px solid #84cc16 !important;
+            box-shadow: none !important;
+        }
+        html body #custSearchInput::placeholder,
+        html[data-theme="natural"] body #customerHeader > div:last-child #custSearchInput::placeholder,
+        html[data-theme="dark"] body #customerHeader > div:last-child #custSearchInput::placeholder {
             color: #94a3b8 !important;
+            opacity: 1 !important;
+        }
+        html body #customerHeader > div:last-child .fa-magnifying-glass,
+        html[data-theme="natural"] body #customerHeader > div:last-child .fa-magnifying-glass {
+            color: #4f8a2b !important;
+            filter: none !important;
+        }
+        html[data-theme="dark"] body #customerHeader > div:last-child .fa-magnifying-glass {
+            color: #a3e635 !important;
+            filter: none !important;
         }
         /* Desktop nav bar inside solid green header */
         html body #customerHeader .hidden.md\:flex {
@@ -2801,7 +2856,8 @@
         }
         html body #stickyCategoryChipsBar,
         html[data-theme="natural"] body #stickyCategoryChipsBar {
-            top: var(--nf-hdr-h, 96px) !important;
+            top: var(--nf-hdr-h, 90px) !important;
+            transition: top 0.24s cubic-bezier(0.22, 1, 0.36, 1) !important;
             background: #ffffff !important;
             border-bottom: 1px solid #e5eae7 !important;
             padding: 12px 14px !important;
@@ -3199,6 +3255,115 @@
         html body #btnSubmitCustItemCart:hover {
             background: #3f7221 !important;
         }
+    </style>
+    <style id="nfEdgeToEdgeV1547">
+        /* ==============================================================
+           NUTRIFRESH v154.7 — FULL EDGE-TO-EDGE SPLASH & HEADER (ALA ALFAGIFT)
+           - Dari masuk splash full-bleed solid brand di belakang status bar
+           - Header & bottom dock menyatu penuh ke tepi atas & bawah layar HP
+           - Aman 100% di Desktop / Windows .exe (--nf-sat = 0px)
+           ============================================================== */
+        :root {
+            --nf-sat: env(safe-area-inset-top, 0px);
+            --nf-sab: env(safe-area-inset-bottom, 0px);
+        }
+
+        /* FULL-BLEED SOLID BRAND SPLASH SCREEN (SEAMLESS DENGAN LAUNCH THEME ANDROID!) */
+        html body #appSplashLoader,
+        html[data-theme="natural"] body #appSplashLoader,
+        html[data-theme="natural"] body.nf-office-page #appSplashLoader {
+            background: linear-gradient(155deg, #569630 0%, #3f7420 100%) !important;
+            background-image: linear-gradient(155deg, #569630 0%, #3f7420 100%) !important;
+            width: 100% !important;
+            height: 100% !important;
+            padding-top: var(--nf-sat, 0px) !important;
+            padding-bottom: var(--nf-sab, 0px) !important;
+        }
+        html[data-theme="dark"] body #appSplashLoader,
+        html[data-theme="dark"] body.nf-office-page #appSplashLoader {
+            background: linear-gradient(155deg, #16301f 0%, #0b1810 100%) !important;
+            background-image: linear-gradient(155deg, #16301f 0%, #0b1810 100%) !important;
+            width: 100% !important;
+            height: 100% !important;
+            padding-top: var(--nf-sat, 0px) !important;
+            padding-bottom: var(--nf-sab, 0px) !important;
+        }
+        html body #appSplashLoader .nf-splash-logo-wrap,
+        html[data-theme="natural"] body #appSplashLoader .nf-splash-logo-wrap,
+        html[data-theme="dark"] body #appSplashLoader .nf-splash-logo-wrap {
+            background: rgba(255, 255, 255, 0.96) !important;
+            padding: 14px 26px !important;
+            border-radius: 22px !important;
+            box-shadow: 0 18px 42px -14px rgba(0, 0, 0, 0.28) !important;
+        }
+        html body #appSplashLoader img,
+        html[data-theme="natural"] body #appSplashLoader img,
+        html[data-theme="dark"] body #appSplashLoader img {
+            mix-blend-mode: normal !important;
+        }
+        html body #appSplashLoader .nf-splash-bottom {
+            bottom: calc(34px + var(--nf-sab, env(safe-area-inset-bottom, 0px))) !important;
+        }
+        html body #appSplashLoader .nf-splash-ring,
+        html[data-theme="dark"] body #appSplashLoader .nf-splash-ring {
+            border-color: rgba(255, 255, 255, 0.28) !important;
+            border-top-color: #ffffff !important;
+        }
+        html body #appSplashLoader .nf-splash-caption,
+        html[data-theme="dark"] body #appSplashLoader .nf-splash-caption {
+            color: rgba(255, 255, 255, 0.88) !important;
+        }
+        
+        /* FULL EDGE-TO-EDGE HEADER (MENYATU DI BELAKANG STATUS BAR JAM & BATERAI!) */
+        html body #customerHeader,
+        html[data-theme="natural"] body #customerHeader,
+        html[data-theme="dark"] body #customerHeader,
+        html.nf-svg-refract body #customerHeader {
+            padding-top: var(--nf-sat, env(safe-area-inset-top, 0px)) !important;
+        }
+        /* Saat compact: geser Row 1 tepat ke belakang status bar (opacity 0), Row 2 mendarat tepat di y = --nf-sat! */
+        html body.nf-header-compact #customerHeader > div:first-child,
+        html[data-theme="natural"] body.nf-header-compact #customerHeader > div:first-child,
+        html[data-theme="dark"] body.nf-header-compact #customerHeader > div:first-child {
+            background: transparent !important;
+            border-bottom-color: transparent !important;
+        }
+        /* Topbar Full-Page Screens (Keranjang, Pesanan, Detail Produk, Akun, PO Parsel) juga full di belakang status bar! */
+        @media (max-width: 767px) {
+            html body .nf-page-topbar {
+                padding-top: calc(12px + var(--nf-sat, env(safe-area-inset-top, 0px))) !important;
+            }
+            html body #custFullChatModal > div {
+                height: 100% !important;
+                max-height: 100% !important;
+                border-radius: 0 !important;
+            }
+            html body #custFullChatModal > div > div:first-child {
+                padding-top: calc(12px + var(--nf-sat, env(safe-area-inset-top, 0px))) !important;
+            }
+            html body #custFullChatModal > div > div:last-child {
+                padding-bottom: max(12px, var(--nf-sab, env(safe-area-inset-bottom, 0px))) !important;
+            }
+        }
+        /* Bottom Nav & Sticky Footers menyatu mulus di belakang gesture bar */
+        html body #customerView nav,
+        html[data-theme="natural"] body #customerView nav,
+        html[data-theme="dark"] body #customerView nav {
+            padding-bottom: max(6px, var(--nf-sab, env(safe-area-inset-bottom, 0px))) !important;
+        }
+        html body #customerFloatingCartBar {
+            bottom: calc(74px + var(--nf-sab, env(safe-area-inset-bottom, 0px))) !important;
+        }
+        html body #customerFloatingOrderPill {
+            bottom: calc(82px + var(--nf-sab, env(safe-area-inset-bottom, 0px))) !important;
+        }
+        html body #cartStep1Footer,
+        html body #customerCartCheckoutPane > div:last-child,
+        html body #custOrdDetailFooter,
+        html body #customerItemModal > div > div:last-child {
+            padding-bottom: max(12px, var(--nf-sab, env(safe-area-inset-bottom, 0px))) !important;
+        }
+        
     </style>
 </head>
 <body class="text-gray-800 h-screen flex flex-col overflow-hidden">
@@ -9101,7 +9266,7 @@ Voucher "${res.voucherTitle}" (Kode: ${res.voucherCode}) sudah aktif di tab Vouc
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v154.5';
+        window.__NF_APP_VERSION = 'v154.7';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
@@ -9520,192 +9685,16 @@ Voucher "${res.voucherTitle}" (Kode: ${res.voucherCode}) sudah aktif di tab Vouc
 
 
     <script>
-        /* ==============================================================
-           NUTRIFRESH iOS 26 ADAPTIVE LIQUID GLASS CONTRAST ENGINE (v121)
-           - Mendeteksi kecerahan elemen di balik kapsul header & dock secara real-time
-           - Otomatis mengubah font/ikon menjadi PUTIH saat melewati warna gelap,
-             dan kembali GELAP saat melewati warna terang agar tidak pernah nyaru!
-           ============================================================== */
+        /* v154.6: Adaptive Glass Contrast Engine dinonaktifkan karena Header & Dock sudah Solid Brand Anchor
+           (menghilangkan kedipan warna kotak pencarian di mode Dark & lag scroll 24x elementsFromPoint). */
         (function() {
-            var IGNORE_SEL = '#customerHeader, #adminTopHeader, #customerView nav, #adminView > div:first-child nav, .nf-liquid-bg, #appSplashLoader, #nutriToast, #customerFloatingCartBar, svg';
-            var CONTAINER_SKIP = { HTML: 1, BODY: 1, MAIN: 1 };
-
-            function parseRgba(str) {
-                if (!str || str === 'transparent' || str === 'none') return null;
-                var m = str.match(/rgba?\(\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)(?:\s*,\s*([\d.]+))?\s*\)/);
-                if (!m) return null;
-                return {
-                    r: parseFloat(m[1]),
-                    g: parseFloat(m[2]),
-                    b: parseFloat(m[3]),
-                    a: m[4] !== undefined ? parseFloat(m[4]) : 1
-                };
-            }
-
-            function calcLum(r, g, b) {
-                return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-            }
-
-            function getGradientLum(bgImg) {
-                if (!bgImg || bgImg === 'none' || bgImg.indexOf('gradient') === -1) return null;
-                var re = /rgba?\(\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)(?:\s*,\s*([\d.]+))?\s*\)/g;
-                var m, sum = 0, count = 0;
-                while ((m = re.exec(bgImg)) !== null) {
-                    var a = m[4] !== undefined ? parseFloat(m[4]) : 1;
-                    if (a >= 0.30) {
-                        sum += calcLum(parseFloat(m[1]), parseFloat(m[2]), parseFloat(m[3]));
-                        count++;
-                    }
-                }
-                return count > 0 ? (sum / count) : null;
-            }
-
-            function isPointOverDark(x, y) {
-                if (!document.elementsFromPoint) return false;
-                var vw = window.innerWidth || 0;
-                var vh = window.innerHeight || 0;
-                if (x < 0 || y < 0 || x >= vw || y >= vh) return false;
-                var els = document.elementsFromPoint(x, y);
-                for (var i = 0; i < els.length; i++) {
-                    var el = els[i];
-                    if (!el || el.nodeType !== 1) continue;
-                    if (CONTAINER_SKIP[el.tagName]) continue;
-                    if (el.id === 'mainContent' || el.id === 'customerView' || el.id === 'adminView' || el.id === 'adminContentArea') continue;
-                    if (el.closest && el.closest(IGNORE_SEL)) continue;
-
-                    var cs;
-                    try { cs = window.getComputedStyle(el); } catch (e) { continue; }
-                    if (!cs || cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.15) continue;
-
-                    var textCol = parseRgba(cs.color);
-                    var textLum = textCol ? calcLum(textCol.r, textCol.g, textCol.b) : 0.2;
-
-                    // 1. Cek background-image (gradient atau gambar dengan teks putih)
-                    var bgImg = cs.backgroundImage;
-                    if (bgImg && bgImg !== 'none') {
-                        var gLum = getGradientLum(bgImg);
-                        if (gLum !== null) {
-                            return gLum < 0.50 || (gLum < 0.66 && textLum > 0.82);
-                        }
-                        if (bgImg.indexOf('url(') !== -1 && textLum > 0.82) {
-                            return true;
-                        }
-                    }
-
-                    // 2. Cek solid / semi-transparent background-color
-                    var bg = parseRgba(cs.backgroundColor);
-                    if (bg && bg.a >= 0.42) {
-                        var bLum = calcLum(bg.r, bg.g, bg.b);
-                        return bLum < 0.50 || (bLum < 0.66 && textLum > 0.82);
-                    }
-                }
-                return false;
-            }
-
-            function sampleElementDark(el, mode) {
-                if (!el) return false;
-                var r = el.getBoundingClientRect();
-                if (r.width <= 0 || r.height <= 0) return false;
-                var cy = r.top + r.height * 0.5;
-                if (mode === 'wide') {
-                    var d1 = isPointOverDark(r.left + r.width * 0.30, cy) ? 1 : 0;
-                    var d2 = isPointOverDark(r.left + r.width * 0.55, cy) ? 1 : 0;
-                    var d3 = isPointOverDark(r.left + r.width * 0.80, cy) ? 1 : 0;
-                    return (d1 + d2 + d3) >= 2;
-                }
-                var c1 = isPointOverDark(r.left + r.width * 0.25, cy) ? 1 : 0;
-                var c2 = isPointOverDark(r.left + r.width * 0.50, cy) ? 1 : 0;
-                var c3 = isPointOverDark(r.left + r.width * 0.75, cy) ? 1 : 0;
-                return (c1 + c2 + c3) >= 2;
-            }
-
-            function setDarkClass(el, isDark) {
-                if (!el) return;
-                var has = el.classList.contains('nf-on-dark');
-                if (isDark && !has) el.classList.add('nf-on-dark');
-                else if (!isDark && has) el.classList.remove('nf-on-dark');
-            }
-
-            function evaluateAll() {
-                // 1. Katalog Header Pills
-                var locPill = document.querySelector('#customerHeader > div:first-child button');
-                if (locPill) setDarkClass(locPill, sampleElementDark(locPill, 'pill'));
-
-                var hrsBadgeEl = document.getElementById('headerHoursBadge');
-                var hrsPill = hrsBadgeEl ? hrsBadgeEl.parentElement : null;
-                if (hrsPill) setDarkClass(hrsPill, sampleElementDark(hrsPill, 'pill'));
-
-                var custMainBar = document.querySelector('#customerHeader > div:last-child');
-                if (custMainBar) {
-                    var searchInput = document.getElementById('custSearchInput');
-                    var target = searchInput || custMainBar;
-                    setDarkClass(custMainBar, sampleElementDark(target, 'wide'));
-                }
-
-                // 2. POS Header Capsule
-                var posMainBar = document.querySelector('#adminTopHeader > div');
-                if (posMainBar && posMainBar.offsetWidth > 0) {
-                    setDarkClass(posMainBar, sampleElementDark(posMainBar, 'wide'));
-                }
-
-                // 3. Katalog Bottom Dock (per-tombol + dock container)
-                var custNav = document.querySelector('#customerView nav');
-                if (custNav && custNav.offsetWidth > 0 && custNav.offsetHeight > 0) {
-                    var cBtns = custNav.querySelectorAll('button');
-                    var cDarkCount = 0;
-                    for (var i = 0; i < cBtns.length; i++) {
-                        var isD = sampleElementDark(cBtns[i], 'pill');
-                        setDarkClass(cBtns[i], isD);
-                        if (isD) cDarkCount++;
-                    }
-                    custNav.classList.toggle('nf-dock-on-dark', cBtns.length > 0 && cDarkCount >= Math.ceil(cBtns.length / 2));
-                }
-
-                // 4. POS Bottom Dock (per-tombol + dock container)
-                var posNav = document.querySelector('#adminView > div:first-child nav');
-                if (posNav && posNav.offsetWidth > 0 && posNav.offsetHeight > 0 && window.innerWidth < 768) {
-                    var pBtns = posNav.querySelectorAll('.admin-tab:not(.hidden)');
-                    var pDarkCount = 0;
-                    for (var j = 0; j < pBtns.length; j++) {
-                        var isPD = sampleElementDark(pBtns[j], 'pill');
-                        setDarkClass(pBtns[j], isPD);
-                        if (isPD) pDarkCount++;
-                    }
-                    posNav.classList.toggle('nf-dock-on-dark', pBtns.length > 0 && pDarkCount >= Math.ceil(pBtns.length / 2));
-                }
-            }
-
-            var rafId = 0;
-            function scheduleEval() {
-                if (rafId) return;
-                rafId = requestAnimationFrame(function() {
-                    rafId = 0;
-                    evaluateAll();
+            function clearStaleContrastClasses() {
+                document.querySelectorAll('.nf-on-dark, .nf-dock-on-dark').forEach(function(el) {
+                    el.classList.remove('nf-on-dark', 'nf-dock-on-dark');
                 });
             }
-
-            function bindAdaptiveContrast() {
-                var mainEl = document.getElementById('mainContent');
-                if (mainEl) mainEl.addEventListener('scroll', scheduleEval, { passive: true });
-                var adminArea = document.getElementById('adminContentArea');
-                if (adminArea) adminArea.addEventListener('scroll', scheduleEval, { passive: true });
-                window.addEventListener('scroll', scheduleEval, { passive: true });
-                window.addEventListener('resize', scheduleEval, { passive: true });
-                document.addEventListener('click', function() {
-                    setTimeout(scheduleEval, 120);
-                    setTimeout(scheduleEval, 400);
-                }, true);
-                scheduleEval();
-                setTimeout(scheduleEval, 350);
-                setTimeout(scheduleEval, 1000);
-            }
-
-            if (document.readyState === 'loading') {
-                document.addEventListener('DOMContentLoaded', bindAdaptiveContrast);
-            } else {
-                bindAdaptiveContrast();
-            }
-            window.addEventListener('load', scheduleEval);
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', clearStaleContrastClasses);
+            else clearStaleContrastClasses();
         })();
     </script>
 
@@ -9729,9 +9718,8 @@ Voucher "${res.voucherTitle}" (Kode: ${res.voucherCode}) sudah aktif di tab Vouc
             function updateMetaThemeColor(mode) {
                 try {
                     var meta = document.querySelector('meta[name="theme-color"]');
-                    if (!meta) return;
-                    var isOffice = document.body && document.body.classList.contains('nf-office-page');
-                    meta.setAttribute('content', (mode === 'dark' || isOffice) ? '#0b1120' : '#ffffff');
+                    if (meta) meta.setAttribute('content', mode === 'dark' ? '#0f2217' : '#4f8a2b');
+                    if (window.__nfSyncNativeSystemBars) window.__nfSyncNativeSystemBars(mode);
                 } catch (e) {}
             }
 
@@ -9810,13 +9798,16 @@ Voucher "${res.voucherTitle}" (Kode: ${res.voucherCode}) sudah aktif di tab Vouc
 
     <script>
         /* ==============================================================
-           NUTRIFRESH AUTO-HIDE TOP BAR (ALAMAT & JAM BUKA) SAAT SCROLL (v133)
-           - Sembunyikan baris Alamat & Jam Buka saat scroll > 22px
-           - Munculkan kembali saat kembali ke paling atas (< 10px)
+           NUTRIFRESH GPU-SMOOTH HEADER SCROLL ENGINE (v154.6)
+           - Pure GPU transform (offsetHeight tidak pernah berubah -> nol reflow!)
+           - Tanpa ResizeObserver feedback loop -> nol kedut-kedut!
+           - Histeresis lebar (56px / 14px) + cooldown 220ms anti pantul jari
            ============================================================== */
         (function() {
             var isCompact = false;
             var rafPending = false;
+            var lastToggleAt = 0;
+            var settleTimer = 0;
 
             function getScrollPos() {
                 var mainEl = document.getElementById('mainContent');
@@ -9828,33 +9819,33 @@ Voucher "${res.voucherTitle}" (Kode: ${res.voucherCode}) sudah aktif di tab Vouc
             function syncHeaderMetrics() {
                 var hdr = document.getElementById('customerHeader');
                 if (!hdr) return;
-                var hdrH = Math.ceil(hdr.getBoundingClientRect().height);
-                var compactNow = document.body.classList.contains('nf-header-compact');
-                if (compactNow) {
-                    if (hdrH >= 44 && hdrH <= 110) {
-                        document.documentElement.style.setProperty('--nf-hdr-compact-h', hdrH + 'px');
-                    }
-                } else {
-                    if (hdrH >= 72 && hdrH <= 150) {
-                        document.documentElement.style.setProperty('--nf-hdr-h', hdrH + 'px');
-                    }
-                    var row2 = hdr.lastElementChild;
-                    var row2H = row2 ? Math.ceil(row2.getBoundingClientRect().height) : 56;
-                    if (row2H >= 44 && row2H <= 90) {
-                        document.documentElement.style.setProperty('--nf-hdr-compact-h', (row2H + 1) + 'px');
-                    }
-                }
+                var row1 = hdr.firstElementChild;
+                // offsetHeight kebal terhadap CSS transform -> selalu presisi!
+                var row1H = row1 ? row1.offsetHeight : 33;
+                var fullH = hdr.offsetHeight || 90;
+                if (row1H < 24 || row1H > 56) row1H = 33;
+                if (fullH < 72 || fullH > 210) fullH = 90;
+                var compactH = Math.max(48, fullH - row1H);
+                var rootStyle = document.documentElement.style;
+                rootStyle.setProperty('--nf-row1-h', row1H + 'px');
+                rootStyle.setProperty('--nf-hdr-h', fullH + 'px');
+                rootStyle.setProperty('--nf-hdr-compact-h', compactH + 'px');
             }
 
             function updateCompactHeader() {
                 rafPending = false;
                 var y = getScrollPos();
-                var next = isCompact ? (y > 8) : (y > 22);
-                if (next !== isCompact) {
-                    isCompact = next;
-                    document.body.classList.toggle('nf-header-compact', isCompact);
-                    setTimeout(syncHeaderMetrics, 260);
+                var next = isCompact ? (y > 14) : (y > 56);
+                if (next === isCompact) return;
+                var now = Date.now();
+                if ((now - lastToggleAt) < 220) {
+                    if (settleTimer) clearTimeout(settleTimer);
+                    settleTimer = setTimeout(updateCompactHeader, 240);
+                    return;
                 }
+                lastToggleAt = now;
+                isCompact = next;
+                document.body.classList.toggle('nf-header-compact', isCompact);
             }
 
             function onScroll() {
@@ -9868,13 +9859,9 @@ Voucher "${res.voucherTitle}" (Kode: ${res.voucherCode}) sudah aktif di tab Vouc
                 if (mainEl) mainEl.addEventListener('scroll', onScroll, { passive: true });
                 window.addEventListener('scroll', onScroll, { passive: true });
                 window.addEventListener('resize', syncHeaderMetrics, { passive: true });
-                var hdrEl = document.getElementById('customerHeader');
-                if (hdrEl && typeof ResizeObserver !== 'undefined') {
-                    try { new ResizeObserver(syncHeaderMetrics).observe(hdrEl); } catch (e) {}
-                }
+                window.addEventListener('load', syncHeaderMetrics);
                 syncHeaderMetrics();
                 setTimeout(syncHeaderMetrics, 250);
-                setTimeout(syncHeaderMetrics, 900);
                 updateCompactHeader();
             }
 

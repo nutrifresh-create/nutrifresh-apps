@@ -7,6 +7,42 @@
     const isNativeEnv = () => isTauri() || isAndroidNative() || !!nativeAppRole;
     const isPosPage = () => nativeAppRole === "pos" || !!document.getElementById("posSearch");
 
+
+    // ==============================================================
+    // EDGE-TO-EDGE SYSTEM INSETS & STATUS/NAV BAR SYNC (v154.7)
+    // ==============================================================
+    window.__nfApplySystemInsets = function (topDp, bottomDp) {
+        try {
+            var root = document.documentElement;
+            if (!root) return;
+            var t = Math.max(0, Math.round(Number(topDp) || 0));
+            var b = Math.max(0, Math.round(Number(bottomDp) || 0));
+            root.style.setProperty("--nf-sat", t + "px");
+            root.style.setProperty("--nf-sab", b + "px");
+            if (t > 0 || b > 0) root.classList.add("nf-edge-to-edge");
+            try { window.dispatchEvent(new Event("resize")); } catch (_) {}
+        } catch (_) {}
+    };
+
+    window.__nfSyncNativeSystemBars = function (themeMode) {
+        try {
+            if (isAndroidNative() && typeof window.NfAndroidNative.setSystemBarTheme === "function") {
+                var isDark = (themeMode === "dark") || (document.documentElement.getAttribute("data-theme") === "dark");
+                window.NfAndroidNative.setSystemBarTheme(!!isDark);
+            }
+        } catch (_) {}
+    };
+
+    if (isAndroidNative()) {
+        try {
+            if (typeof window.NfAndroidNative.getSystemInsetsJson === "function") {
+                var rawIns = JSON.parse(window.NfAndroidNative.getSystemInsetsJson() || "{}");
+                window.__nfApplySystemInsets(rawIns.top || 0, rawIns.bottom || 0);
+            }
+            window.__nfSyncNativeSystemBars();
+        } catch (_) {}
+    }
+
     // Global Deep Link receiver called from Android MainActivity.java
     window.__nfHandleNativeOAuthUrl = function (urlStr) {
         if (typeof window.__nfPendingOAuthResolve === "function") {

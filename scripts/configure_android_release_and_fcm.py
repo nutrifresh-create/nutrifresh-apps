@@ -912,6 +912,61 @@ SMART_PERM_AND_UPDATER_FIELDS = r"""
     private static final String NF_UPDATE_MANIFEST_URL = "__UPDATE_MANIFEST_URL__";
     private final java.util.concurrent.atomic.AtomicBoolean nfUpdateDownloading = new java.util.concurrent.atomic.AtomicBoolean(false);
     private android.webkit.WebView nfHiddenPrintWebView = null;
+    private volatile int nfInsetTopDp = 0;
+    private volatile int nfInsetBottomDp = 0;
+
+    private void nfPushInsetsToWebView() {
+        runOnUiThread(() -> {
+            try {
+                if (this.bridge != null && this.bridge.getWebView() != null) {
+                    String js = "if(window.__nfApplySystemInsets){window.__nfApplySystemInsets(" + nfInsetTopDp + "," + nfInsetBottomDp + ");}";
+                    this.bridge.getWebView().evaluateJavascript(js, null);
+                }
+            } catch (Exception ignored) {}
+        });
+    }
+
+    private void nfSetupEdgeToEdge() {
+        try {
+            android.view.Window win = getWindow();
+            androidx.core.view.WindowCompat.setDecorFitsSystemWindows(win, false);
+            win.setStatusBarColor(android.graphics.Color.TRANSPARENT);
+            win.setNavigationBarColor(android.graphics.Color.TRANSPARENT);
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                android.view.WindowManager.LayoutParams lp = win.getAttributes();
+                lp.layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                win.setAttributes(lp);
+            }
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                win.setStatusBarContrastEnforced(false);
+                win.setNavigationBarContrastEnforced(false);
+            }
+            androidx.core.view.WindowInsetsControllerCompat ctrl = androidx.core.view.WindowCompat.getInsetsController(win, win.getDecorView());
+            if (ctrl != null) {
+                ctrl.setAppearanceLightStatusBars(false);
+                ctrl.setAppearanceLightNavigationBars(!"office".equals(NfLiveOrderHelper.APP_ROLE));
+            }
+            android.view.View contentView = findViewById(android.R.id.content);
+            if (contentView != null) {
+                androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(contentView, (v, insets) -> {
+                    androidx.core.graphics.Insets sb = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars());
+                    androidx.core.graphics.Insets dc = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.displayCutout());
+                    androidx.core.graphics.Insets nb = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars());
+                    androidx.core.graphics.Insets ime = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime());
+                    int topPx = Math.max(sb.top, dc.top);
+                    int navBottomPx = nb.bottom;
+                    float density = getResources().getDisplayMetrics().density;
+                    if (density <= 0f) density = 1f;
+                    nfInsetTopDp = Math.max(0, Math.round(topPx / density));
+                    nfInsetBottomDp = Math.max(0, Math.round(navBottomPx / density));
+                    v.setPadding(0, 0, 0, ime.bottom);
+                    nfPushInsetsToWebView();
+                    return androidx.core.view.WindowInsetsCompat.CONSUMED;
+                });
+                androidx.core.view.ViewCompat.requestApplyInsets(contentView);
+            }
+        } catch (Exception ignored) {}
+    }
 
     private java.net.HttpURLConnection nfOpenFollowRedirects(String rawUrl, int timeoutMs) throws Exception {
         String currentUrl = rawUrl;
@@ -979,6 +1034,38 @@ SMART_PERM_AND_UPDATER_FIELDS = r"""
     public class NfAndroidNativeBridge {"""
 
 SMART_PERM_AND_UPDATER_METHODS = r"""
+        @JavascriptInterface
+        public String getSystemInsetsJson() {
+            try {
+                int top = nfInsetTopDp;
+                int bot = nfInsetBottomDp;
+                if (top <= 0) {
+                    int resId = getResources().getIdentifier("status_bar_height", "dimen", "android");
+                    if (resId > 0) {
+                        float d = getResources().getDisplayMetrics().density;
+                        top = Math.round(getResources().getDimensionPixelSize(resId) / (d > 0f ? d : 1f));
+                    }
+                }
+                return "{\"top\":" + top + ",\"bottom\":" + bot + "}";
+            } catch (Exception e) {
+                return "{\"top\":0,\"bottom\":0}";
+            }
+        }
+
+        @JavascriptInterface
+        public void setSystemBarTheme(final boolean isDark) {
+            runOnUiThread(() -> {
+                try {
+                    android.view.Window win = getWindow();
+                    androidx.core.view.WindowInsetsControllerCompat ctrl = androidx.core.view.WindowCompat.getInsetsController(win, win.getDecorView());
+                    if (ctrl != null) {
+                        ctrl.setAppearanceLightStatusBars(false);
+                        ctrl.setAppearanceLightNavigationBars(!isDark);
+                    }
+                } catch (Exception ignored) {}
+            });
+        }
+
         @JavascriptInterface
         public void syncActiveOrderState(final String jsonStr) {
             try {
@@ -1365,7 +1452,7 @@ def main():
 
     # 1. Auto-increment versionCode & versionName from web/sw.js (strictly monotonic across all workflows!)
     run_num = int(os.environ.get("GITHUB_RUN_NUMBER", "1") or "1")
-    sw_major, sw_minor = 154, 5
+    sw_major, sw_minor = 154, 7
     for sw_cand in (Path("web/sw.js"), Path(__file__).resolve().parent.parent / "web" / "sw.js"):
         if sw_cand.exists():
             m_sw = re.search(r"SW_VERSION\s*=\s*['\"]v?(\d+)(?:\.(\d+))?", sw_cand.read_text(encoding="utf-8"))
@@ -1447,6 +1534,47 @@ def main():
     res_values_dir = android_dir / "app" / "src" / "main" / "res" / "values"
     res_values_dir.mkdir(parents=True, exist_ok=True)
     (res_values_dir / "nf_notif_colors.xml").write_text(NOTIF_COLORS_XML.lstrip("\n"), encoding="utf-8")
+    brand_bg_hex = "#0F172A" if app_role == "office" else ("#0F766E" if app_role == "staff" else "#4F8A2B")
+    (res_drawable_dir / "nf_launch_screen.xml").write_text(
+        f'''<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <color android:color="{brand_bg_hex}" />
+    </item>
+</layer-list>
+''',
+        encoding="utf-8",
+    )
+    styles_xml_path = res_values_dir / "styles.xml"
+    styles_content = f'''<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="AppTheme" parent="Theme.AppCompat.Light.DarkActionBar">
+        <item name="colorPrimary">{brand_bg_hex}</item>
+        <item name="colorPrimaryDark">{brand_bg_hex}</item>
+        <item name="colorAccent">#7CB342</item>
+    </style>
+
+    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:windowBackground">@drawable/nf_launch_screen</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:windowLightStatusBar" tools:targetApi="23">false</item>
+        <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="28">shortEdges</item>
+        <item name="android:enforceStatusBarContrast" tools:targetApi="29">false</item>
+        <item name="android:enforceNavigationBarContrast" tools:targetApi="29">false</item>
+    </style>
+
+    <style name="AppTheme.NoActionBarLaunch" parent="AppTheme.NoActionBar">
+        <item name="android:background">@drawable/nf_launch_screen</item>
+        <item name="android:windowBackground">@drawable/nf_launch_screen</item>
+    </style>
+</resources>
+'''
+    styles_xml_path.write_text(styles_content, encoding="utf-8")
+    print(f"[edge-to-edge] Generated full-bleed brand launch styles.xml ({brand_bg_hex}) for {app_role}!")
     print("[notif-icon] Generated monochrome transparent ic_stat_nutrifresh.xml & accent color #7CB342!")
     java_dir.mkdir(parents=True, exist_ok=True)
     (java_dir / "NfUpdateFileProvider.java").write_text(
@@ -1520,6 +1648,13 @@ def main():
     ma_path = java_dir / "MainActivity.java"
     if ma_path.exists():
         ma = ma_path.read_text(encoding="utf-8")
+        if "nfSetupEdgeToEdge()" not in ma:
+            ma = ma.replace(
+                "setupNativeBridge();",
+                "nfSetupEdgeToEdge();\n        setupNativeBridge();",
+                1,
+            )
+            print(f"[edge-to-edge] Enabled fullscreen edge-to-edge + system insets in {ma_path.name}!")
         if "NfLiveOrderHelper.registerLifecycle" not in ma:
             ma = ma.replace(
                 "setupNativeBridge();",
