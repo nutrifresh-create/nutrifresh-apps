@@ -2641,6 +2641,20 @@
             padding: 4px 12px !important;
             margin-bottom: 0 !important;
             max-height: 36px !important;
+            transition: max-height 0.22s ease, padding 0.22s ease, opacity 0.18s ease, border-bottom-width 0.18s ease !important;
+        }
+        /* Saat scroll (compact): nol-kan padding & border baris 1 agar 0px murni (tidak menimpa kategori!) */
+        html body.nf-header-compact #customerHeader > div:first-child,
+        html[data-theme="natural"] body.nf-header-compact #customerHeader > div:first-child,
+        html[data-theme="dark"] body.nf-header-compact #customerHeader > div:first-child {
+            max-height: 0 !important;
+            padding-top: 0 !important;
+            padding-bottom: 0 !important;
+            border-bottom-width: 0 !important;
+            margin-bottom: 0 !important;
+            opacity: 0 !important;
+            overflow: hidden !important;
+            pointer-events: none !important;
         }
         html body #customerHeader > div:first-child > div {
             padding: 0 !important;
@@ -2700,7 +2714,7 @@
             border: none !important;
             border-radius: 0 !important;
             box-shadow: none !important;
-            padding: 8px 12px 10px !important;
+            padding: 9px 12px !important;
             -webkit-backdrop-filter: none !important;
             backdrop-filter: none !important;
         }
@@ -2790,7 +2804,7 @@
             top: var(--nf-hdr-h, 96px) !important;
             background: #ffffff !important;
             border-bottom: 1px solid #e5eae7 !important;
-            padding: 10px 14px !important;
+            padding: 12px 14px !important;
             margin-left: -16px !important;
             margin-right: -16px !important;
             box-shadow: 0 2px 8px -4px rgba(15, 23, 42, 0.06) !important;
@@ -2802,8 +2816,8 @@
         html body.nf-header-compact #stickyCategoryChipsBar,
         html[data-theme="natural"] body.nf-header-compact #stickyCategoryChipsBar,
         html[data-theme="dark"] body.nf-header-compact #stickyCategoryChipsBar {
-            top: var(--nf-hdr-compact-h, 58px) !important;
-            padding: 10px 14px !important;
+            top: var(--nf-hdr-compact-h, 57px) !important;
+            padding: 12px 14px !important;
         }
         html body #stickyCategoryChipsBar > div,
         html[data-theme="natural"] body #stickyCategoryChipsBar > div {
@@ -9087,7 +9101,7 @@ Voucher "${res.voucherTitle}" (Kode: ${res.voucherCode}) sudah aktif di tab Vouc
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v154.4';
+        window.__NF_APP_VERSION = 'v154.5';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
@@ -9814,15 +9828,20 @@ Voucher "${res.voucherTitle}" (Kode: ${res.voucherCode}) sudah aktif di tab Vouc
             function syncHeaderMetrics() {
                 var hdr = document.getElementById('customerHeader');
                 if (!hdr) return;
-                var row2 = hdr.lastElementChild;
-                var row2H = row2 ? Math.ceil(row2.getBoundingClientRect().height) : 56;
-                if (row2H >= 44 && row2H <= 90) {
-                    document.documentElement.style.setProperty('--nf-hdr-compact-h', (row2H + 1) + 'px');
-                }
-                if (!document.body.classList.contains('nf-header-compact')) {
-                    var fullH = Math.ceil(hdr.getBoundingClientRect().height);
-                    if (fullH >= 72 && fullH <= 140) {
-                        document.documentElement.style.setProperty('--nf-hdr-h', fullH + 'px');
+                var hdrH = Math.ceil(hdr.getBoundingClientRect().height);
+                var compactNow = document.body.classList.contains('nf-header-compact');
+                if (compactNow) {
+                    if (hdrH >= 44 && hdrH <= 110) {
+                        document.documentElement.style.setProperty('--nf-hdr-compact-h', hdrH + 'px');
+                    }
+                } else {
+                    if (hdrH >= 72 && hdrH <= 150) {
+                        document.documentElement.style.setProperty('--nf-hdr-h', hdrH + 'px');
+                    }
+                    var row2 = hdr.lastElementChild;
+                    var row2H = row2 ? Math.ceil(row2.getBoundingClientRect().height) : 56;
+                    if (row2H >= 44 && row2H <= 90) {
+                        document.documentElement.style.setProperty('--nf-hdr-compact-h', (row2H + 1) + 'px');
                     }
                 }
             }
@@ -9849,6 +9868,10 @@ Voucher "${res.voucherTitle}" (Kode: ${res.voucherCode}) sudah aktif di tab Vouc
                 if (mainEl) mainEl.addEventListener('scroll', onScroll, { passive: true });
                 window.addEventListener('scroll', onScroll, { passive: true });
                 window.addEventListener('resize', syncHeaderMetrics, { passive: true });
+                var hdrEl = document.getElementById('customerHeader');
+                if (hdrEl && typeof ResizeObserver !== 'undefined') {
+                    try { new ResizeObserver(syncHeaderMetrics).observe(hdrEl); } catch (e) {}
+                }
                 syncHeaderMetrics();
                 setTimeout(syncHeaderMetrics, 250);
                 setTimeout(syncHeaderMetrics, 900);
