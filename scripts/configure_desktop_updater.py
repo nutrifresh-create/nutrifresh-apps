@@ -4,13 +4,14 @@ import re
 import sys
 from pathlib import Path
 
-# NutriFresh Windows Desktop (.exe) Auto-Updater & Version Stamp Configurator (v152.2)
-# Usage: python scripts/configure_desktop_updater.py <tauri_subdir> <app_role> <exe_filename>
+# NutriFresh Windows Desktop (.exe) Auto-Updater & Version Stamp Configurator (v154.8)
+# Usage: python scripts/configure_desktop_updater.py <tauri_subdir> <app_role> <exe_filename> [manifest_out_path]
 # Example: python scripts/configure_desktop_updater.py desktop/pos-tauri pos NutriFresh_POS.exe
 
 RUST_UPDATER_SNIPPET = r"""
 // =========================================================================
-// NUTRIFRESH WINDOWS DESKTOP AUTO-UPDATER (GITHUB RELEASES, ZERO EXTRA CRATES)
+// NUTRIFRESH WINDOWS DESKTOP AUTO-UPDATER v154.8
+// (GITHUB RELEASES + ATOMIC RUST RENAME-SWAP + ZERO-POWERSHELL RELAUNCH)
 // =========================================================================
 #[tauri::command]
 async fn check_desktop_update(manifest_url: String) -> Result<String, String> {
@@ -23,6 +24,28 @@ async fn check_desktop_update(manifest_url: String) -> Result<String, String> {
     }
 
     tauri::async_runtime::spawn_blocking(move || {
+        // Bersihkan sisa file *.old dari proses auto-update sebelumnya secara diam-diam
+        if let Ok(cur_exe) = std::env::current_exe() {
+            let raw = cur_exe.to_string_lossy().to_string();
+            let clean_path = std::path::PathBuf::from(raw.strip_prefix(r#"\\?\"#).unwrap_or(&raw));
+            if let (Some(parent), Some(fname)) = (
+                clean_path.parent(),
+                clean_path.file_name().and_then(|s| s.to_str()),
+            ) {
+                let old_prefix = format!("{}.", fname);
+                if let Ok(entries) = std::fs::read_dir(parent) {
+                    for entry in entries.flatten() {
+                        let p = entry.path();
+                        if let Some(n) = p.file_name().and_then(|s| s.to_str()) {
+                            if n.starts_with(&old_prefix) && n.ends_with(".old") {
+                                let _ = std::fs::remove_file(&p);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         let ts = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_secs())
@@ -37,9 +60,10 @@ async fn check_desktop_update(manifest_url: String) -> Result<String, String> {
             "--max-time",
             "18",
             "-A",
-            "NutriFresh-Desktop-Updater/1.1",
+            "NutriFresh-Desktop-Updater/1.2",
             &req_url,
         ]);
+        curl_cmd.stdin(std::process::Stdio::null());
         #[cfg(target_os = "windows")]
         {
             use std::os::windows::process::CommandExt;
@@ -63,7 +87,7 @@ async fn check_desktop_update(manifest_url: String) -> Result<String, String> {
             "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; ",
             "$wc = New-Object System.Net.WebClient; ",
             "$wc.Encoding = [System.Text.Encoding]::UTF8; ",
-            "$wc.Headers.Add('User-Agent', 'NutriFresh-Desktop-Updater/1.1'); ",
+            "$wc.Headers.Add('User-Agent', 'NutriFresh-Desktop-Updater/1.2'); ",
             "$txt = $wc.DownloadString($env:NF_UPD_URL); ",
             "[Console]::Write($txt)"
         );
@@ -80,6 +104,7 @@ async fn check_desktop_update(manifest_url: String) -> Result<String, String> {
             ps_script,
         ]);
         cmd.env("NF_UPD_URL", &req_url);
+        cmd.stdin(std::process::Stdio::null());
         #[cfg(target_os = "windows")]
         {
             use std::os::windows::process::CommandExt;
@@ -125,8 +150,15 @@ async fn download_and_install_desktop_update(
         return Err("URL unduhan .exe tidak valid.".to_string());
     }
 
-    let current_exe = std::env::current_exe()
+    let current_exe_raw = std::env::current_exe()
         .map_err(|e| format!("Gagal membaca lokasi aplikasi aktif: {}", e))?;
+    let raw_target_str = current_exe_raw.to_string_lossy().to_string();
+    let target_str = raw_target_str
+        .strip_prefix(r#"\\?\"#)
+        .unwrap_or(&raw_target_str)
+        .to_string();
+    let current_exe = std::path::PathBuf::from(&target_str);
+
     let current_pid = std::process::id();
     let exe_name = current_exe
         .file_name()
@@ -137,12 +169,12 @@ async fn download_and_install_desktop_update(
     let temp_dir = std::env::temp_dir();
     let staged_exe = temp_dir.join(format!("nf_upd_{}_{}", current_pid, exe_name));
     let staged_str = staged_exe.to_string_lossy().to_string();
-    let target_str = current_exe.to_string_lossy().to_string();
+    let log_path = temp_dir.join("nutrifresh_updater.log");
 
     // 1. Unduh file .exe terbaru secara diam-diam di background thread (curl.exe utama + PowerShell WebClient fallback)
     let dl_url = url.clone();
     let dl_out = staged_str.clone();
-    tauri::async_runtime::spawn_blocking(move || -> Result<(), String> {
+    let expected_size = tauri::async_runtime::spawn_blocking(move || -> Result<u64, String> {
         let mut downloaded_ok = false;
         let mut curl_dl = std::process::Command::new("curl.exe");
         curl_dl.args([
@@ -150,15 +182,16 @@ async fn download_and_install_desktop_update(
             "--max-time",
             "240",
             "-A",
-            "NutriFresh-Desktop-Updater/1.1",
+            "NutriFresh-Desktop-Updater/1.2",
             "-o",
             &dl_out,
             &dl_url,
         ]);
+        curl_dl.stdin(std::process::Stdio::null());
         #[cfg(target_os = "windows")]
         {
             use std::os::windows::process::CommandExt;
-            curl_dl.creation_flags(0x08000000);
+            curl_dl.creation_flags(0x08000000); // CREATE_NO_WINDOW
         }
         if let Ok(out) = curl_dl.output() {
             if out.status.success() {
@@ -170,7 +203,7 @@ async fn download_and_install_desktop_update(
             let ps_dl = concat!(
                 "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 -bor 12288; ",
                 "$wc = New-Object System.Net.WebClient; ",
-                "$wc.Headers.Add('User-Agent', 'NutriFresh-Desktop-Updater/1.1'); ",
+                "$wc.Headers.Add('User-Agent', 'NutriFresh-Desktop-Updater/1.2'); ",
                 "$wc.DownloadFile($env:NF_EXE_URL, $env:NF_EXE_OUT)"
             );
             let mut cmd = std::process::Command::new("powershell.exe");
@@ -186,10 +219,11 @@ async fn download_and_install_desktop_update(
             ]);
             cmd.env("NF_EXE_URL", &dl_url);
             cmd.env("NF_EXE_OUT", &dl_out);
+            cmd.stdin(std::process::Stdio::null());
             #[cfg(target_os = "windows")]
             {
                 use std::os::windows::process::CommandExt;
-                cmd.creation_flags(0x08000000);
+                cmd.creation_flags(0x08000000); // CREATE_NO_WINDOW
             }
 
             let out = cmd
@@ -209,7 +243,8 @@ async fn download_and_install_desktop_update(
         // Validasi file PE Windows ("MZ") & ukuran minimal 500 KB
         let meta = std::fs::metadata(&dl_out)
             .map_err(|_| "File hasil unduhan tidak ditemukan.".to_string())?;
-        if meta.len() < 500_000 {
+        let file_size = meta.len();
+        if file_size < 500_000 {
             let _ = std::fs::remove_file(&dl_out);
             return Err("File unduhan tidak lengkap atau rusak.".to_string());
         }
@@ -223,81 +258,166 @@ async fn download_and_install_desktop_update(
             let _ = std::fs::remove_file(&dl_out);
             return Err("File yang diunduh bukan aplikasi Windows (.exe) yang valid.".to_string());
         }
-        Ok(())
+        Ok(file_size)
     })
     .await
     .map_err(|e| format!("Proses unduhan terhenti: {}", e))??;
 
-    // 2. Buat skrip PowerShell sementara untuk menimpa .exe lama setelah proses ini keluar lalu membukanya lagi
-    let ps_swap_path = temp_dir.join(format!("nf_swap_{}.ps1", current_pid));
-    let ps_swap_content = format!(
-        concat!(
-            "$oldPid = {pid}\n",
-            "$src = '{src}'\n",
-            "$dst = '{dst}'\n",
-            "try {{ Wait-Process -Id $oldPid -Timeout 20 -ErrorAction SilentlyContinue }} catch {{}}\n",
-            "Start-Sleep -Milliseconds 700\n",
-            "$replaced = $false\n",
-            "for ($i = 0; $i -lt 10; $i++) {{\n",
-            "  try {{\n",
-            "    Copy-Item -LiteralPath $src -Destination $dst -Force -ErrorAction Stop\n",
-            "    $replaced = $true\n",
-            "    break\n",
-            "  }} catch {{\n",
-            "    Start-Sleep -Milliseconds 700\n",
-            "  }}\n",
-            "}}\n",
-            "if ($replaced) {{\n",
-            "  Remove-Item -LiteralPath $src -Force -ErrorAction SilentlyContinue\n",
-            "  Start-Process -FilePath $dst\n",
-            "}} else {{\n",
-            "  $desk = Join-Path ([Environment]::GetFolderPath('Desktop')) (Split-Path $dst -Leaf)\n",
-            "  try {{\n",
-            "    Copy-Item -LiteralPath $src -Destination $desk -Force -ErrorAction Stop\n",
-            "    Remove-Item -LiteralPath $src -Force -ErrorAction SilentlyContinue\n",
-            "    Start-Process -FilePath $desk\n",
-            "  }} catch {{\n",
-            "    Start-Process -FilePath $src\n",
-            "  }}\n",
-            "}}\n",
-            "Remove-Item -LiteralPath $MyInvocation.MyCommand.Path -Force -ErrorAction SilentlyContinue\n"
-        ),
-        pid = current_pid,
-        src = staged_str.replace('\'', "''"),
-        dst = target_str.replace('\'', "''")
+    // 2. Tukar file .exe secara ATOMIK langsung di Rust SEBELUM menutup aplikasi!
+    // Di Windows NTFS, file .exe yang sedang berjalan BOLEH di-rename ke .old dalam folder yang sama,
+    // sehingga .exe baru langsung menggantikan lokasi aslinya tanpa bentrok file lock & tanpa skrip PowerShell .ps1.
+    let mut old_backup = std::path::PathBuf::from(format!("{}.old", target_str));
+    if old_backup.exists() && std::fs::remove_file(&old_backup).is_err() {
+        old_backup = std::path::PathBuf::from(format!("{}.{}.old", target_str, current_pid));
+    }
+
+    let mut final_launch_path: Option<std::path::PathBuf> = None;
+    let mut swap_mode = "in_place";
+    let mut last_swap_err = String::new();
+
+    match std::fs::rename(&current_exe, &old_backup) {
+        Ok(()) => {
+            let mut copy_ok = false;
+            for _ in 0..8 {
+                match std::fs::copy(&staged_exe, &current_exe) {
+                    Ok(written) if written == expected_size => {
+                        copy_ok = true;
+                        break;
+                    }
+                    Ok(_) => {
+                        last_swap_err = "Ukuran salinan .exe tidak cocok.".to_string();
+                    }
+                    Err(e) => {
+                        last_swap_err = e.to_string();
+                    }
+                }
+                std::thread::sleep(std::time::Duration::from_millis(450));
+            }
+            if copy_ok {
+                let _ = std::fs::remove_file(&staged_exe);
+                final_launch_path = Some(current_exe.clone());
+            } else {
+                // Rollback aman agar .exe lama tetap utuh
+                let _ = std::fs::remove_file(&current_exe);
+                let _ = std::fs::rename(&old_backup, &current_exe);
+            }
+        }
+        Err(e) => {
+            last_swap_err = e.to_string();
+        }
+    }
+
+    // Fallback jika folder asal terkunci hak akses Admin (mis. Program Files): simpan di Desktop / LocalAppData
+    if final_launch_path.is_none() {
+        let mut fallback_candidates: Vec<std::path::PathBuf> = Vec::new();
+        if let Ok(profile) = std::env::var("USERPROFILE") {
+            let p = std::path::PathBuf::from(&profile);
+            let od_desk = p.join("OneDrive").join("Desktop");
+            if od_desk.is_dir() {
+                fallback_candidates.push(od_desk.join(&exe_name));
+            }
+            let desk = p.join("Desktop");
+            if desk.is_dir() {
+                fallback_candidates.push(desk.join(&exe_name));
+            }
+        }
+        if let Ok(local_app) = std::env::var("LOCALAPPDATA") {
+            let nf_dir = std::path::PathBuf::from(local_app).join("NutriFresh");
+            let _ = std::fs::create_dir_all(&nf_dir);
+            fallback_candidates.push(nf_dir.join(&exe_name));
+        }
+
+        for cand in fallback_candidates {
+            if cand == current_exe {
+                continue;
+            }
+            if let Ok(written) = std::fs::copy(&staged_exe, &cand) {
+                if written == expected_size {
+                    let _ = std::fs::remove_file(&staged_exe);
+                    final_launch_path = Some(cand);
+                    swap_mode = "fallback";
+                    break;
+                }
+            }
+        }
+    }
+
+    let launch_path = match final_launch_path {
+        Some(p) => p,
+        None => {
+            let _ = std::fs::remove_file(&staged_exe);
+            return Err(format!(
+                "Gagal mengganti file .exe ({}). Pindahkan aplikasi ke Desktop atau unduh manual lewat browser.",
+                last_swap_err
+            ));
+        }
+    };
+
+    let launch_str = launch_path.to_string_lossy().to_string();
+    let app_dir = launch_path
+        .parent()
+        .map(|p| p.to_string_lossy().to_string())
+        .unwrap_or_else(|| ".".to_string());
+    let old_str = if swap_mode == "in_place" {
+        old_backup.to_string_lossy().to_string()
+    } else {
+        String::new()
+    };
+
+    let log_msg = format!(
+        "mode={} pid={} target={} launch={} old={} size={}\n",
+        swap_mode, current_pid, target_str, launch_str, old_str, expected_size
     );
+    let _ = std::fs::write(&log_path, &log_msg);
 
-    std::fs::write(&ps_swap_path, ps_swap_content)
-        .map_err(|e| format!("Gagal menyiapkan skrip pemasangan update: {}", e))?;
-
-    let mut swap_cmd = std::process::Command::new("powershell.exe");
-    swap_cmd.args([
-        "-NoProfile",
-        "-NonInteractive",
-        "-ExecutionPolicy",
-        "Bypass",
-        "-WindowStyle",
-        "Hidden",
-        "-File",
-        &ps_swap_path.to_string_lossy(),
-    ]);
+    // 3. Jalankan ulang .exe baru lewat cmd.exe native (tanpa file .ps1 di %TEMP%, bebas blokir PowerShell/AMSI,
+    // tanpa bentrok flag CREATE_NO_WINDOW|DETACHED_PROCESS, dan memakai working directory asli aplikasi)
+    let mut relaunch = std::process::Command::new("cmd.exe");
+    relaunch
+        .env("NF_NEW_EXE", &launch_str)
+        .env("NF_APP_DIR", &app_dir)
+        .current_dir(&app_dir)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null());
+    if !old_str.is_empty() {
+        relaunch.env("NF_OLD_EXE", &old_str);
+    }
     #[cfg(target_os = "windows")]
     {
         use std::os::windows::process::CommandExt;
-        swap_cmd.creation_flags(0x08000000 | 0x00000008); // CREATE_NO_WINDOW | DETACHED_PROCESS
+        // CREATE_NO_WINDOW (0x08000000) | CREATE_NEW_PROCESS_GROUP (0x00000200)
+        relaunch.creation_flags(0x08000000 | 0x00000200);
+        relaunch.raw_arg(
+            r#"/D /C "ping -n 3 127.0.0.1 >nul & if defined NF_OLD_EXE del /f /q "%NF_OLD_EXE%" >nul 2>&1 & (start "" /D "%NF_APP_DIR%" "%NF_NEW_EXE%" || explorer.exe "%NF_NEW_EXE%") & ping -n 4 127.0.0.1 >nul & if defined NF_OLD_EXE del /f /q "%NF_OLD_EXE%" >nul 2>&1""#,
+        );
     }
-    swap_cmd
-        .spawn()
-        .map_err(|e| format!("Gagal menjalankan pemasang otomatis: {}", e))?;
+    #[cfg(not(target_os = "windows"))]
+    {
+        relaunch.args(["-c", "true"]);
+    }
 
-    // 3. Beri jeda 400ms agar UI menampilkan status restart lalu tutup proses lama dengan bersih
+    relaunch.spawn().map_err(|e| {
+        format!(
+            "Update sudah tersimpan di {}, namun gagal membuka ulang otomatis: {}",
+            launch_str, e
+        )
+    })?;
+
+    // 4. Beri jeda 350ms agar UI menampilkan status restart lalu tutup proses lama + safety-net exit
     let app_handle = app.clone();
     std::thread::spawn(move || {
-        std::thread::sleep(std::time::Duration::from_millis(400));
+        std::thread::sleep(std::time::Duration::from_millis(350));
         app_handle.exit(0);
+        std::thread::sleep(std::time::Duration::from_millis(1200));
+        std::process::exit(0);
     });
 
-    Ok("RESTARTING".to_string())
+    Ok(if swap_mode == "fallback" {
+        format!("RESTARTING_FALLBACK:{}", launch_str)
+    } else {
+        "RESTARTING".to_string()
+    })
 }
 
 #[tauri::command]
@@ -333,10 +453,13 @@ async fn show_desktop_notification(title: String, body: String) -> Result<(), St
         ]);
         cmd.env("NF_N_TITLE", &t);
         cmd.env("NF_N_BODY", &b);
+        cmd.stdin(std::process::Stdio::null());
+        cmd.stdout(std::process::Stdio::null());
+        cmd.stderr(std::process::Stdio::null());
         #[cfg(target_os = "windows")]
         {
             use std::os::windows::process::CommandExt;
-            cmd.creation_flags(0x08000000 | 0x00000008);
+            cmd.creation_flags(0x08000000); // CREATE_NO_WINDOW
         }
         let _ = cmd.spawn();
     });
@@ -421,7 +544,7 @@ def main():
     manifest_out_arg = sys.argv[4].strip() if len(sys.argv) >= 5 else ""
 
     run_num = int(os.environ.get("GITHUB_RUN_NUMBER", "1") or "1")
-    sw_major, sw_minor = 154, 7
+    sw_major, sw_minor = 154, 8
     for sw_cand in (Path("web/sw.js"), Path(__file__).resolve().parent.parent / "web" / "sw.js"):
         if sw_cand.exists():
             m_sw = re.search(r"SW_VERSION\s*=\s*['\"]v?(\d+)(?:\.(\d+))?", sw_cand.read_text(encoding="utf-8"))

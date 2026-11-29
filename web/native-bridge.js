@@ -9,7 +9,7 @@
 
 
     // ==============================================================
-    // EDGE-TO-EDGE SYSTEM INSETS & STATUS/NAV BAR SYNC (v154.7)
+    // EDGE-TO-EDGE SYSTEM INSETS & STATUS/NAV BAR SYNC (v154.8)
     // ==============================================================
     window.__nfApplySystemInsets = function (topDp, bottomDp) {
         try {
@@ -2235,12 +2235,19 @@
             }, 900);
 
             try {
-                await window.__TAURI__.core.invoke("download_and_install_desktop_update", {
+                const updRes = await window.__TAURI__.core.invoke("download_and_install_desktop_update", {
                     exeUrl: remoteInfo.exeUrl || ""
                 });
                 clearInterval(pulseTimer);
                 if (progBar) progBar.style.width = "100%";
-                if (statusTxt) statusTxt.textContent = "✓ Unduhan selesai! Menutup & memulai ulang NutriFresh secara otomatis...";
+                if (statusTxt) {
+                    if (typeof updRes === "string" && updRes.startsWith("RESTARTING_FALLBACK:")) {
+                        const destPath = updRes.slice("RESTARTING_FALLBACK:".length);
+                        statusTxt.textContent = "✓ Update tersimpan di " + destPath + " — membuka ulang otomatis...";
+                    } else {
+                        statusTxt.textContent = "✓ Update terpasang! Menutup & membuka ulang NutriFresh secara otomatis...";
+                    }
+                }
             } catch (err) {
                 clearInterval(pulseTimer);
                 __nfUpdateDownloadingFlag = false;
