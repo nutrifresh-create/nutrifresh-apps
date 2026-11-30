@@ -49,7 +49,7 @@ public class NfLiveOrderHelper {
     private static final LinkedHashSet<Integer> activeChatNotifIds = new LinkedHashSet<>();
     private static volatile String pendingOpenOrderId = "";
 
-    public static final int NOTIF_ACCENT_COLOR = 0xFF7CB342;
+    public static final int NOTIF_ACCENT_COLOR = __NOTIF_ACCENT_INT__;
 
     public static int getNotifSmallIconRes(Context ctx) {
         if (ctx == null) return android.R.drawable.ic_dialog_info;
@@ -883,7 +883,13 @@ UPDATE_PATHS_XML = """<?xml version="1.0" encoding="utf-8"?>
 </paths>
 """
 
-NOTIF_ICON_XML = """<?xml version="1.0" encoding="utf-8"?>
+# Per-app monochrome 24x24dp status-bar silhouettes:
+# - customer: Pir polos (clean pear + leaf)
+# - staff:    Pir + tanda titik bulat kecil (●) di kanan-bawah
+# - pos:      Pir + tanda kotak struk mini (■) di kanan-bawah
+# - office:   Pir + tanda belah ketupat kecil (◆) di kanan-bawah
+NOTIF_ICONS_BY_ROLE = {
+    "customer": """<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
@@ -899,11 +905,79 @@ NOTIF_ICON_XML = """<?xml version="1.0" encoding="utf-8"?>
         android:fillColor="#FFFFFF"
         android:pathData="M12.0,6.2 C9.6,6.2 8.2,7.9 8.0,10.2 C7.8,11.9 6.2,13.4 6.2,16.1 C6.2,19.4 8.7,21.8 12.0,21.8 C15.3,21.8 17.8,19.4 17.8,16.1 C17.8,13.4 16.2,11.9 16.0,10.2 C15.8,7.9 14.4,6.2 12.0,6.2 Z" />
 </vector>
-"""
+""",
+    "staff": """<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M11.0,5.6 C11.3,3.3 13.4,2.0 15.8,2.3 C15.5,4.6 13.5,6.0 11.0,5.6 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M9.3,3.3 C9.3,2.7 9.7,2.3 10.2,2.3 C10.6,2.3 10.9,2.8 10.8,3.3 L10.4,6.3 L9.5,6.3 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M9.9,6.2 C7.8,6.2 6.5,7.8 6.3,9.9 C6.1,11.5 4.6,12.9 4.6,15.5 C4.6,18.6 6.9,20.8 9.9,20.8 C12.9,20.8 15.1,18.6 15.1,15.5 C15.1,12.9 13.7,11.5 13.5,9.9 C13.3,7.8 12.0,6.2 9.9,6.2 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M19.0,15.4 A3.0,3.0 0 1,1 19.0,21.4 A3.0,3.0 0 1,1 19.0,15.4 Z" />
+</vector>
+""",
+    "pos": """<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M11.0,5.6 C11.3,3.3 13.4,2.0 15.8,2.3 C15.5,4.6 13.5,6.0 11.0,5.6 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M9.3,3.3 C9.3,2.7 9.7,2.3 10.2,2.3 C10.6,2.3 10.9,2.8 10.8,3.3 L10.4,6.3 L9.5,6.3 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M9.9,6.2 C7.8,6.2 6.5,7.8 6.3,9.9 C6.1,11.5 4.6,12.9 4.6,15.5 C4.6,18.6 6.9,20.8 9.9,20.8 C12.9,20.8 15.1,18.6 15.1,15.5 C15.1,12.9 13.7,11.5 13.5,9.9 C13.3,7.8 12.0,6.2 9.9,6.2 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M16.4,15.6 L21.6,15.6 Q22.2,15.6 22.2,16.2 L22.2,20.8 Q22.2,21.4 21.6,21.4 L16.4,21.4 Q15.8,21.4 15.8,20.8 L15.8,16.2 Q15.8,15.6 16.4,15.6 Z" />
+</vector>
+""",
+    "office": """<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M11.0,5.6 C11.3,3.3 13.4,2.0 15.8,2.3 C15.5,4.6 13.5,6.0 11.0,5.6 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M9.3,3.3 C9.3,2.7 9.7,2.3 10.2,2.3 C10.6,2.3 10.9,2.8 10.8,3.3 L10.4,6.3 L9.5,6.3 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M9.9,6.2 C7.8,6.2 6.5,7.8 6.3,9.9 C6.1,11.5 4.6,12.9 4.6,15.5 C4.6,18.6 6.9,20.8 9.9,20.8 C12.9,20.8 15.1,18.6 15.1,15.5 C15.1,12.9 13.7,11.5 13.5,9.9 C13.3,7.8 12.0,6.2 9.9,6.2 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M19.0,14.8 L22.4,18.4 L19.0,22.0 L15.6,18.4 Z" />
+</vector>
+""",
+}
 
-NOTIF_COLORS_XML = """<?xml version="1.0" encoding="utf-8"?>
+NOTIF_ACCENT_BY_ROLE = {
+    "customer": ("#7CB342", "0xFF7CB342"),
+    "staff": ("#0F766E", "0xFF0F766E"),
+    "pos": ("#936C38", "0xFF936C38"),
+    "office": ("#38BDF8", "0xFF38BDF8"),
+}
+
+NOTIF_COLORS_XML_TEMPLATE = """<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="nf_notif_accent">#7CB342</color>
+    <color name="nf_notif_accent">__NOTIF_ACCENT_HEX__</color>
 </resources>
 """
 
@@ -1452,7 +1526,7 @@ def main():
 
     # 1. Auto-increment versionCode & versionName from web/sw.js (strictly monotonic across all workflows!)
     run_num = int(os.environ.get("GITHUB_RUN_NUMBER", "1") or "1")
-    sw_major, sw_minor = 154, 9
+    sw_major, sw_minor = 155, 0
     for sw_cand in (Path("web/sw.js"), Path(__file__).resolve().parent.parent / "web" / "sw.js"):
         if sw_cand.exists():
             m_sw = re.search(r"SW_VERSION\s*=\s*['\"]v?(\d+)(?:\.(\d+))?", sw_cand.read_text(encoding="utf-8"))
@@ -1530,10 +1604,15 @@ def main():
     (res_xml_dir / "nf_update_paths.xml").write_text(UPDATE_PATHS_XML.lstrip("\n"), encoding="utf-8")
     res_drawable_dir = android_dir / "app" / "src" / "main" / "res" / "drawable"
     res_drawable_dir.mkdir(parents=True, exist_ok=True)
-    (res_drawable_dir / "ic_stat_nutrifresh.xml").write_text(NOTIF_ICON_XML.lstrip("\n"), encoding="utf-8")
+    notif_icon_xml = NOTIF_ICONS_BY_ROLE.get(app_role, NOTIF_ICONS_BY_ROLE["customer"])
+    notif_accent_hex, notif_accent_int = NOTIF_ACCENT_BY_ROLE.get(app_role, NOTIF_ACCENT_BY_ROLE["customer"])
+    (res_drawable_dir / "ic_stat_nutrifresh.xml").write_text(notif_icon_xml.lstrip("\n"), encoding="utf-8")
     res_values_dir = android_dir / "app" / "src" / "main" / "res" / "values"
     res_values_dir.mkdir(parents=True, exist_ok=True)
-    (res_values_dir / "nf_notif_colors.xml").write_text(NOTIF_COLORS_XML.lstrip("\n"), encoding="utf-8")
+    (res_values_dir / "nf_notif_colors.xml").write_text(
+        NOTIF_COLORS_XML_TEMPLATE.replace("__NOTIF_ACCENT_HEX__", notif_accent_hex).lstrip("\n"),
+        encoding="utf-8",
+    )
     brand_bg_hex = "#0F172A" if app_role == "office" else ("#0F766E" if app_role == "staff" else "#4F8A2B")
     (res_drawable_dir / "nf_launch_screen.xml").write_text(
         f'''<?xml version="1.0" encoding="utf-8"?>
@@ -1575,7 +1654,7 @@ def main():
 '''
     styles_xml_path.write_text(styles_content, encoding="utf-8")
     print(f"[edge-to-edge] Generated full-bleed brand launch styles.xml ({brand_bg_hex}) for {app_role}!")
-    print("[notif-icon] Generated monochrome transparent ic_stat_nutrifresh.xml & accent color #7CB342!")
+    print(f"[notif-icon] Generated role-specific silhouette ic_stat_nutrifresh.xml ({app_role}) & accent color {notif_accent_hex}!")
     java_dir.mkdir(parents=True, exist_ok=True)
     (java_dir / "NfUpdateFileProvider.java").write_text(
         UPDATE_PROVIDER_JAVA.replace("__PACKAGE_ID__", pkg_id).lstrip("\n"), encoding="utf-8"
@@ -1585,6 +1664,7 @@ def main():
         .replace("__PACKAGE_ID__", pkg_id)
         .replace("__CHANNEL_ID__", channel_id)
         .replace("__APP_ROLE__", app_role)
+        .replace("__NOTIF_ACCENT_INT__", notif_accent_int)
         .lstrip("\n"),
         encoding="utf-8",
     )

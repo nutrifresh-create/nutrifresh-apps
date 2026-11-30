@@ -3220,7 +3220,9 @@
             transition: background-color 0.14s ease;
         }
         .nf-menu-row:last-child { border-bottom: none; }
+        .nf-menu-row:hover { background: rgba(124, 179, 66, 0.08); cursor: pointer; }
         .nf-menu-row:active { background: #f4f9f1; }
+        html[data-theme="dark"] .nf-menu-row:hover { background: rgba(255, 255, 255, 0.05); }
         html[data-theme="dark"] .nf-menu-row { border-bottom-color: #1f2937; }
         html[data-theme="dark"] .nf-menu-row:active { background: #1e293b; }
         .nf-menu-ico {
@@ -3525,7 +3527,7 @@
                     </div>
                     <div class="flex items-center space-x-1.5 flex-shrink-0">
                         <button type="button" id="pwaInstallActionBtn" onclick="app.triggerPwaInstall()" class="bg-nutri-green hover:bg-nutri-dark text-white font-extrabold text-xs px-3.5 py-2 rounded-xl shadow-sm transition whitespace-nowrap">
-                            📲 Unduh APK
+                            <i class="fa-solid fa-download mr-1"></i>Unduh APK
                         </button>
                         <button type="button" onclick="app.dismissPwaInstallBanner()" aria-label="Tutup" class="text-gray-400 hover:text-gray-600 p-1.5 text-xs">
                             <i class="fa-solid fa-xmark"></i>
@@ -3692,7 +3694,7 @@
                             <div class="w-10 h-10 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center text-yellow-300 text-xl flex-shrink-0"><i class="fa-solid fa-bolt"></i></div>
                             <div>
                                 <div class="flex items-center gap-2 flex-wrap">
-                                    <h2 class="text-base md:text-lg font-black tracking-tight">🔥 Flash Sale Obral</h2>
+                                    <h2 class="text-base md:text-lg font-black tracking-tight flex items-center gap-1.5"><i class="fa-solid fa-bolt text-rose-500"></i><span>Flash Sale Obral</span></h2>
                                     <span id="obralCountdownBadge" class="font-mono text-[11px] font-black bg-black/35 text-yellow-300 px-2.5 py-0.5 rounded-full border border-white/20">04:59:59</span>
                                 </div>
                                 <p class="text-[11px] text-white/90 mt-0.5">Buah manis siap santap, harga hemat stok terbatas!</p>
@@ -3892,7 +3894,7 @@
         </div>
 
         <!-- HALAMAN PENUH AKUN & PORTAL MEMBER NUTRIFRESH (v154 — FULL-PAGE & MENU DRILL-DOWN) -->
-        <div id="memberModal" class="nf-fullpage-modal fixed inset-0 bg-black/65 z-[70] hidden flex items-end sm:items-center justify-center fade-in">
+        <div id="memberModal" onclick="if(event.target===this)app.closeMemberModal()" class="nf-fullpage-modal fixed inset-0 bg-black/65 z-[70] hidden flex items-end sm:items-center justify-center fade-in">
             <div class="bg-[#f4f6f5] shadow-2xl w-full max-w-lg mx-auto overflow-hidden flex flex-col h-full">
                 <!-- Header Hijau Solid dengan Tombol Kembali -->
                 <div class="nf-page-topbar px-3.5 py-3 flex justify-between items-center gap-2.5 flex-shrink-0">
@@ -4496,12 +4498,12 @@
                             <div>
                                 <label class="block font-bold text-gray-700 mb-1.5">Pilih Bentuk / Jenis Paket *</label>
                                 <div id="poTypePills" class="flex flex-wrap gap-1.5">
-                                    <button type="button" onclick="app.selectPoType('Parcel Keranjang')" data-potype="Parcel Keranjang" class="po-type-btn px-3 py-1.5 text-[11px] font-extrabold bg-nutri-green text-white border border-nutri-green shadow-sm transition">🧺 Parcel Keranjang</button>
-                                    <button type="button" onclick="app.selectPoType('Parcel Piringan')" data-potype="Parcel Piringan" class="po-type-btn px-3 py-1.5 text-[11px] font-bold bg-white text-gray-700 border border-gray-200 hover:border-nutri-green transition">🍽️ Parcel Piringan</button>
-                                    <button type="button" onclick="app.selectPoType('Parcel Box')" data-potype="Parcel Box" class="po-type-btn px-3 py-1.5 text-[11px] font-bold bg-white text-gray-700 border border-gray-200 hover:border-nutri-green transition">📦 Parcel Box</button>
-                                    <button type="button" onclick="app.selectPoType('Buket Buah')" data-potype="Buket Buah" class="po-type-btn px-3 py-1.5 text-[11px] font-bold bg-white text-gray-700 border border-gray-200 hover:border-nutri-green transition">💐 Buket Buah</button>
+                                    <button type="button" onclick="app.selectPoType('Parcel Keranjang')" data-potype="Parcel Keranjang" class="po-type-btn px-3 py-1.5 text-[11px] font-extrabold bg-nutri-green text-white border border-nutri-green shadow-sm transition"><i class="fa-solid fa-basket-shopping mr-1"></i>Parcel Keranjang</button>
+                                    <button type="button" onclick="app.selectPoType('Parcel Piringan')" data-potype="Parcel Piringan" class="po-type-btn px-3 py-1.5 text-[11px] font-bold bg-white text-gray-700 border border-gray-200 hover:border-nutri-green transition"><i class="fa-solid fa-plate-wheat mr-1"></i>Parcel Piringan</button>
+                                    <button type="button" onclick="app.selectPoType('Parcel Box')" data-potype="Parcel Box" class="po-type-btn px-3 py-1.5 text-[11px] font-bold bg-white text-gray-700 border border-gray-200 hover:border-nutri-green transition"><i class="fa-solid fa-box-open mr-1"></i>Parcel Box</button>
+                                    <button type="button" onclick="app.selectPoType('Buket Buah')" data-potype="Buket Buah" class="po-type-btn px-3 py-1.5 text-[11px] font-bold bg-white text-gray-700 border border-gray-200 hover:border-nutri-green transition"><i class="fa-solid fa-spa mr-1"></i>Buket Buah</button>
                                     <button type="button" onclick="app.selectPoType('Paket Buah Acara')" data-potype="Paket Buah Acara" class="po-type-btn px-3 py-1.5 text-[11px] font-bold bg-white text-gray-700 border border-gray-200 hover:border-nutri-green transition">🥗 Paket Buah / Pack</button>
-                                    <button type="button" onclick="app.selectPoType('Custom')" data-potype="Custom" class="po-type-btn px-3 py-1.5 text-[11px] font-bold bg-white text-gray-700 border border-gray-200 hover:border-nutri-green transition">✨ Custom</button>
+                                    <button type="button" onclick="app.selectPoType('Custom')" data-potype="Custom" class="po-type-btn px-3 py-1.5 text-[11px] font-bold bg-white text-gray-700 border border-gray-200 hover:border-nutri-green transition"><i class="fa-solid fa-sliders mr-1"></i>Custom</button>
                                 </div>
                                 <input type="text" id="poCustomTypeInput" class="hidden w-full mt-2 px-3.5 py-2 text-xs font-semibold outline-none" placeholder="Tulis bentuk kemasan yang diinginkan...">
                             </div>
@@ -4539,10 +4541,10 @@
                                     <label class="block font-bold text-gray-700 mb-1.5">Pilihan Isi Buah Parsel *</label>
                                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                                         <button type="button" id="poFruitModeStoreBtn" onclick="app.setPoFruitChoiceMode('store_pick')" class="py-2 px-3 rounded-xl text-[11px] font-extrabold bg-nutri-green text-white border border-nutri-green shadow-sm transition text-left flex items-center gap-1.5">
-                                            <span>✨ Dipilihkan Terbaik oleh Toko</span>
+                                            <span><i class="fa-solid fa-wand-magic-sparkles text-nutri-green mr-1"></i>Dipilihkan Terbaik oleh Toko</span>
                                         </button>
                                         <button type="button" id="poFruitModePickBtn" onclick="app.setPoFruitChoiceMode('pick_stock')" class="py-2 px-3 rounded-xl text-[11px] font-bold bg-white text-gray-700 border border-gray-200 hover:border-nutri-green transition text-left flex items-center gap-1.5">
-                                            <span>🍎 Pilih dari Stok Tersedia (Maks. 5)</span>
+                                            <span><i class="fa-solid fa-apple-whole text-rose-500 mr-1"></i>Pilih dari Stok Tersedia (Maks. 5)</span>
                                         </button>
                                     </div>
                                     <div id="poAvailableFruitsBox" class="hidden mt-2 bg-emerald-50/70 border border-emerald-200 rounded-2xl p-2.5 space-y-2">
@@ -4562,10 +4564,10 @@
                                     <label class="block font-bold text-gray-700">Pelengkap, Warna Hiasan, Kartu Ucapan &amp; Pantangan (Opsional)</label>
                                     <div class="flex flex-wrap gap-2">
                                         <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-gray-200 cursor-pointer text-[11px] font-bold text-gray-700">
-                                            <input type="checkbox" id="poAddonPita" class="rounded text-nutri-green"> <span>🎀 Tambah Pita</span>
+                                            <input type="checkbox" id="poAddonPita" class="rounded text-nutri-green"> <span><i class="fa-solid fa-ribbon text-pink-500 mr-1"></i>Tambah Pita</span>
                                         </label>
                                         <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-gray-200 cursor-pointer text-[11px] font-bold text-gray-700">
-                                            <input type="checkbox" id="poAddonAmplop" class="rounded text-nutri-green"> <span>✉️ Amplop / Kartu Ucapan</span>
+                                            <input type="checkbox" id="poAddonAmplop" class="rounded text-nutri-green"> <span><i class="fa-solid fa-envelope text-blue-500 mr-1"></i>Amplop / Kartu Ucapan</span>
                                         </label>
                                     </div>
                                     <textarea id="poItemNoteInput" rows="2" placeholder="Contoh: Pita warna biru, kartu ucapan 'Semoga lekas sembuh Bu Ani', pantangan buah terlalu asam / tidak suka melon..." class="w-full px-3.5 py-2 text-xs rounded-2xl border border-gray-200 outline-none resize-none leading-snug"></textarea>
@@ -4595,8 +4597,8 @@
                             <!-- Pengambilan vs Pengantaran + Multi-Alamat -->
                             <div class="space-y-2.5 pt-1 border-t border-gray-100">
                                 <div class="grid grid-cols-2 gap-2">
-                                    <button type="button" id="poModeDiantarBtn" onclick="app.setPoDeliveryMode('Diantar')" class="py-2 px-3 text-xs font-extrabold bg-nutri-green text-white border border-nutri-green shadow-sm transition">🚚 Diantar ke Alamat</button>
-                                    <button type="button" id="poModeDiambilBtn" onclick="app.setPoDeliveryMode('Diambil')" class="py-2 px-3 text-xs font-bold bg-white text-gray-700 border border-gray-200 transition">🏬 Diambil di Toko</button>
+                                    <button type="button" id="poModeDiantarBtn" onclick="app.setPoDeliveryMode('Diantar')" class="py-2 px-3 text-xs font-extrabold bg-nutri-green text-white border border-nutri-green shadow-sm transition"><i class="fa-solid fa-truck mr-1"></i>Diantar ke Alamat</button>
+                                    <button type="button" id="poModeDiambilBtn" onclick="app.setPoDeliveryMode('Diambil')" class="py-2 px-3 text-xs font-bold bg-white text-gray-700 border border-gray-200 transition"><i class="fa-solid fa-store mr-1"></i>Diambil di Toko</button>
                                 </div>
 
                                 <div id="poDestinationsWrap" class="space-y-2">
@@ -4649,7 +4651,7 @@
                                 <div>
                                     <label class="block text-[11px] font-bold text-gray-700 mb-1">Rencana Pembayaran</label>
                                     <select id="poPaymentPlanInput" class="w-full px-3 py-2 text-xs font-bold outline-none">
-                                        <option value="Konfirmasi via WA">💬 Konfirmasi &amp; Bayar via WA</option>
+                                        <option value="Konfirmasi via WA">Konfirmasi &amp; Bayar via WA</option>
                                         <option value="Transfer / QRIS">📱 Transfer / QRIS</option>
                                         <option value="Bayar Saat Ambil / Antar">💵 Bayar Saat Ambil / Antar</option>
                                     </select>
@@ -5135,7 +5137,7 @@
                     if (iconEl) iconEl.className = 'fa-brands fa-android';
                     if (titleEl) titleEl.textContent = 'Download Aplikasi Android (.APK)';
                     if (subEl) subEl.textContent = 'Notifikasi timbangan & kurir instan, gratis & ringan.';
-                    if (btnEl) btnEl.textContent = '📲 Unduh APK';
+                    if (btnEl) btnEl.textContent = '<i class="fa-solid fa-download mr-1"></i>Unduh APK';
                     banner.classList.remove('hidden');
                     return;
                 }
@@ -5143,7 +5145,7 @@
                     if (iconEl) iconEl.className = 'fa-brands fa-apple';
                     if (titleEl) titleEl.textContent = 'Pasang NutriFresh di iPhone (Gratis)';
                     if (subEl) subEl.textContent = 'Tanpa App Store — tambah ke Layar Utama via Safari.';
-                    if (btnEl) btnEl.textContent = '📲 Cara Pasang';
+                    if (btnEl) btnEl.innerHTML = '<i class="fa-solid fa-mobile-screen-button mr-1"></i>Cara Pasang';
                     banner.classList.remove('hidden');
                     return;
                 }
@@ -5151,7 +5153,7 @@
                     if (iconEl) iconEl.className = 'fa-solid fa-desktop';
                     if (titleEl) titleEl.textContent = 'Pasang Aplikasi NutriFresh di Komputer';
                     if (subEl) subEl.textContent = 'Akses katalog lebih cepat langsung dari layar Desktop.';
-                    if (btnEl) btnEl.textContent = '📲 Pasang PC';
+                    if (btnEl) btnEl.innerHTML = '<i class="fa-solid fa-desktop mr-1"></i>Pasang PC';
                     banner.classList.remove('hidden');
                     return;
                 }
@@ -6366,11 +6368,16 @@
                     }
                 }
                 const freeMin = Number(this.state.settings?.freeShippingMinOrder) || 0;
+                const isOjolDefault = (this.state.settings?.defaultDeliveryChannel || 'ojol') === 'ojol';
                 const fsTxt = document.getElementById('custCartFreeShipText');
                 if (fsTxt) {
-                    fsTxt.textContent = freeMin > 0
-                        ? (tot >= freeMin ? `Gratis Ongkir tercapai (Min. ${this.formatCurrency(freeMin)})` : `Tambah ${this.formatCurrency(freeMin - tot)} lagi untuk Gratis Ongkir`)
-                        : 'Gratis Ongkir • Promo berlaku untuk semua pesanan';
+                    if (isOjolDefault) {
+                        fsTxt.textContent = 'Pengiriman Maxim / Ojol • Ongkir dibayar langsung ke driver saat sampai';
+                    } else {
+                        fsTxt.textContent = freeMin > 0
+                            ? (tot >= freeMin ? `Gratis Ongkir tercapai (Min. ${this.formatCurrency(freeMin)})` : `Tambah ${this.formatCurrency(freeMin - tot)} lagi untuk Gratis Ongkir`)
+                            : 'Gratis Ongkir • Promo berlaku untuk semua pesanan';
+                    }
                 }
                 const totFormatted = this.formatCurrency(tot);
                 document.getElementById('customerCartTotal').textContent = totFormatted;
@@ -6505,6 +6512,35 @@
                         body: JSON.stringify({ action: 'dispatch_order_push', ...payload })
                     }).catch(() => {});
                 } catch (_) {}
+            },
+            async confirmCustomerOrderReceived(orderId, token) {
+                if (!orderId || !token) return;
+                this.showConfirm(
+                    'Konfirmasi bahwa paket pesanan Anda sudah diterima dengan baik?
+
+Setelah dikonfirmasi, kasir toko akan langsung menerbitkan Resi Digital resmi Anda.',
+                    async () => {
+                        try {
+                            const url = (SUPABASE_CONFIG && SUPABASE_CONFIG.url) ? `${SUPABASE_CONFIG.url}/functions/v1/send-push` : '';
+                            const key = (SUPABASE_CONFIG && (SUPABASE_CONFIG.anonKey || SUPABASE_CONFIG.key)) || '';
+                            if (!url) throw new Error('Koneksi server belum tersedia.');
+                            const hdrs = { 'Content-Type': 'application/json' };
+                            if (key) { hdrs['apikey'] = key; hdrs['Authorization'] = `Bearer ${key}`; }
+                            const res = await fetch(url, {
+                                method: 'POST',
+                                headers: hdrs,
+                                body: JSON.stringify({ action: 'customer_confirm_received', order_id: orderId, receipt_token: token })
+                            });
+                            const data = await res.json().catch(() => ({}));
+                            if (!res.ok || !data.ok) throw new Error(data.error || 'Gagal mengonfirmasi penerimaan pesanan.');
+                            this.showCustomerToast('Terima kasih! Konfirmasi diterima — kasir segera menerbitkan resi.');
+                            this._lastOrdersRenderFp = '';
+                            await this.refreshCustomerOrders(true);
+                        } catch (err) {
+                            this.showAlert('Gagal mengonfirmasi pesanan diterima: ' + (err?.message || err));
+                        }
+                    }
+                );
             },
             updateFloatingOrderPillPosition() {
                 const pill = document.getElementById('customerFloatingOrderPill');
@@ -6707,6 +6743,7 @@
                             'Siap Diambil Kurir': '📦',
                             'Disetujui — Siap Diambil': '✅',
                             'Diantar Kurir': '🛵',
+                            'Diantar Ojol': '🛵',
                             'Siap Diambil': '🛍️',
                             'Terkirim • Tunggu Setor COD': '📦',
                             'Terkirim • Lunas': '📦'
@@ -6763,6 +6800,9 @@
                 if (this.isCodOrder(ord) && ['Menunggu Pembayaran', 'Menunggu Konfirmasi'].includes(st)) {
                     return 'Menunggu Persetujuan';
                 }
+                if (st === 'Diantar Ojol') {
+                    return `Diantar via ${ord?.ojolProvider || 'Maxim / Ojol'}`;
+                }
                 if (st.startsWith('Terkirim')) {
                     return 'Pesanan Diterima • Menunggu Resi';
                 }
@@ -6771,7 +6811,7 @@
             getOrderStepNumber(st) {
                 const s = String(st || '').trim();
                 if (s === 'Selesai' || s.startsWith('Terkirim') || s.startsWith('Pesanan Diterima')) return 5;
-                if (['Diantar Kurir', 'Siap Diambil', 'Siap Ambil/Kirim', 'Disetujui — Siap Kirim', 'Disetujui — Siap Diambil', 'Siap Diambil Kurir'].includes(s)) return 4;
+                if (['Diantar Kurir', 'Diantar Ojol', 'Siap Diambil', 'Siap Ambil/Kirim', 'Disetujui — Siap Kirim', 'Disetujui — Siap Diambil', 'Siap Diambil Kurir'].includes(s)) return 4;
                 if (['Menunggu Pembayaran', 'Menunggu Persetujuan', 'Menunggu Verifikasi Bayar'].includes(s)) return 3;
                 if (['Sedang Ditimbang', 'PO Sedang Dirakit', 'Sedang Dirakit', 'PO Selesai Dirakit', 'Selesai Dirakit'].includes(s)) return 2;
                 return 1;
@@ -6784,10 +6824,10 @@
                 return chatArr.slice(-limitCount).map(m => {
                     const isMe = m.sender === 'customer';
                     const tStr = m.at ? new Date(m.at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '';
-                    const senderTag = isMe ? 'Anda' : (m.sender === 'courier' ? `🛵 ${this.escapeHtml(m.name || 'Kurir')}` : `🍐 ${this.escapeHtml(m.name || 'Toko')}`);
+                    const senderTag = isMe ? 'Anda' : (m.sender === 'courier' ? `<i class="fa-solid fa-motorcycle mr-1"></i>${this.escapeHtml(m.name || 'Kurir')}` : `<i class="fa-solid fa-store mr-1"></i>${this.escapeHtml(m.name || 'Toko')}`);
                     const imgHtml = m.imageUrl
                         ? `<img src="${this.escapeHtml(m.imageUrl)}" alt="Foto" onclick="app.openCustomerPhotoLightbox('${this.escapeHtml(m.imageUrl)}','Foto Chat • ${senderTag}')" class="mt-1.5 max-h-44 rounded-xl border border-black/10 cursor-pointer object-cover">`
-                        : (m.imageExpired ? `<div class="mt-1 text-[10px] italic opacity-75">📷 Foto lama dibersihkan otomatis (&gt;30 hari)</div>` : '');
+                        : (m.imageExpired ? `<div class="mt-1 text-[10px] italic opacity-75"><i class="fa-solid fa-camera mr-1"></i>Foto lama dibersihkan otomatis (&gt;30 hari)</div>` : '');
                     return `<div class="flex ${isMe ? 'justify-end' : 'justify-start'}">
                         <div class="max-w-[86%] rounded-2xl px-3.5 py-2 text-[11.5px] shadow-sm ${isMe ? 'bg-nutri-green text-white rounded-br-sm' : 'bg-white border border-gray-200 text-gray-800 rounded-bl-sm'}">
                             <div class="text-[9.5px] font-bold ${isMe ? 'text-green-100' : 'text-nutri-dark'}">${senderTag} • ${tStr}</div>
@@ -6825,7 +6865,7 @@
                 const sub = document.getElementById('custFullChatSub');
                 const body = document.getElementById('custFullChatBody');
                 const inp = document.getElementById('custFullChatInput');
-                if (ttl) ttl.textContent = `💬 Chat #${ord.orderCode || ord.id}`;
+                if (ttl) ttl.textContent = `Chat #${ord.orderCode || ord.id}`;
                 if (sub) sub.textContent = `${this.formatCustomerStatusLabel(ord)} • Kasir & Kurir NutriFresh`;
                 if (body) {
                     body.innerHTML = this.formatCustChatMessagesHtml(ord, 80);
@@ -7040,7 +7080,7 @@
                             ${dpAmt > 0 ? `<div class="flex justify-between text-emerald-700 font-semibold"><span>DP Dibayar</span><span class="nf-num">- ${this.formatCurrency(dpAmt)}</span></div>` : ''}
                             <div class="flex justify-between text-gray-600">
                                 <span>Ongkos Kirim</span>
-                                <span class="font-bold text-nutri-dark nf-num">${shipFee === 0 ? 'Gratis' : this.formatCurrency(shipFee)}</span>
+                                <span class="font-bold text-nutri-dark nf-num">${(ord.deliveryChannel === 'ojol' || ord.orderStatus === 'Diantar Ojol' || (shipFee === 0 && ord.deliveryMode !== 'Ambil di Toko' && (this.state.settings?.defaultDeliveryChannel || 'ojol') === 'ojol')) ? ('Bayar ke Driver (' + this.escapeHtml(ord.ojolProvider || 'Maxim') + ')') : (shipFee === 0 ? 'Gratis' : this.formatCurrency(shipFee))}</span>
                             </div>
                             <div class="flex justify-between items-center pt-2 border-t border-gray-100">
                                 <span class="font-extrabold text-gray-900">Total Pembayaran</span>
@@ -7274,10 +7314,10 @@
                             <div class="flex items-start justify-between gap-2">
                                 <div class="min-w-0">
                                     <div class="flex items-center gap-1.5 flex-wrap">
-                                        ${isPoOrd ? '<span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 text-[9.5px] font-black">🎁 PO PARSEL</span>' : ''}
+                                        ${isPoOrd ? '<span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 text-[9.5px] font-black"><i class="fa-solid fa-gift mr-1"></i>PO PARSEL</span>' : ''}
                                         <span class="font-mono font-black text-[11px] bg-slate-100 text-slate-800 px-2.5 py-0.5 rounded-full">${this.escapeHtml(ord.orderCode || ord.id)}</span>
                                     </div>
-                                    <div class="text-[10px] text-gray-500 mt-1">${isPoOrd && ord.deliveryDate ? `📅 Jadwal: <strong>${this.escapeHtml(ord.deliveryDate)} ${this.escapeHtml(ord.deliveryTime || '')}</strong> • ` : `${dtShort} • `}${this.escapeHtml(ord.deliveryMode || 'Kirim ke Rumah')}</div>
+                                    <div class="text-[10px] text-gray-500 mt-1">${isPoOrd && ord.deliveryDate ? `<i class="fa-regular fa-calendar mr-1"></i>Jadwal: <strong>${this.escapeHtml(ord.deliveryDate)} ${this.escapeHtml(ord.deliveryTime || '')}</strong> • ` : `${dtShort} • `}${this.escapeHtml(ord.deliveryMode || 'Kirim ke Rumah')}</div>
                                 </div>
                                 <span class="px-2.5 py-1 rounded-full text-[10px] font-black flex-shrink-0 ${isCancelled ? 'bg-red-100 text-red-700' : (ord.orderStatus === 'Selesai' ? 'bg-green-100 text-nutri-dark' : (needPay ? 'bg-amber-100 text-amber-900' : (isPoOrd ? 'bg-purple-100 text-purple-800' : 'bg-blue-100 text-blue-800')))}">${this.escapeHtml(displayStatus)}</span>
                             </div>
@@ -7301,7 +7341,7 @@
                                 ${dpAmt > 0 ? `<div class="flex justify-between pt-1 border-t border-gray-200/80 text-[11px] text-emerald-700 font-bold"><span>DP Sudah Dibayar</span><span>- ${this.formatCurrency(dpAmt)}</span></div>` : ''}
                                 <div class="flex justify-between pt-1.5 mt-1 border-t border-gray-200/80 text-[11px]">
                                     <span class="text-gray-500 font-bold">Ongkos Kirim</span>
-                                    <span class="font-extrabold ${shipFee === 0 ? 'text-emerald-700' : 'text-gray-800'}">${shipFee === 0 ? 'Gratis (Rp 0)' : this.formatCurrency(shipFee)}</span>
+                                    <span class="font-extrabold ${shipFee === 0 ? 'text-emerald-700' : 'text-gray-800'}">${(ord.deliveryChannel === 'ojol' || ord.orderStatus === 'Diantar Ojol' || (shipFee === 0 && ord.deliveryMode !== 'Ambil di Toko' && (this.state.settings?.defaultDeliveryChannel || 'ojol') === 'ojol')) ? ('Bayar ke Driver ' + this.escapeHtml(ord.ojolProvider || 'Maxim')) : (shipFee === 0 ? 'Gratis (Rp 0)' : this.formatCurrency(shipFee))}</span>
                                 </div>
                                 <div class="flex justify-between items-center pt-1 font-black text-xs">
                                     <span class="text-gray-700">${dpAmt > 0 ? 'Sisa Tagihan' : (step >= 3 ? 'Total Final' : 'Estimasi Total')}</span>
@@ -7311,7 +7351,7 @@
 
                             ${destList.length > 0 ? `
                             <div class="flex flex-wrap gap-1.5">
-                                ${destList.map(d => `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-bold border ${d.delivered ? 'bg-emerald-50 border-emerald-300 text-emerald-800 line-through' : 'bg-slate-50 border-slate-200 text-slate-700'}">${d.delivered ? '✅' : '⏳'} ${d.qty || 1}x ${this.escapeHtml(d.address || '-')}</span>`).join('')}
+                                ${destList.map(d => `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-bold border ${d.delivered ? 'bg-emerald-50 border-emerald-300 text-emerald-800 line-through' : 'bg-slate-50 border-slate-200 text-slate-700'}"><i class="fa-solid ${d.delivered ? 'fa-circle-check text-emerald-600' : 'fa-clock text-amber-500'}"></i> ${d.qty || 1}x ${this.escapeHtml(d.address || '-')}</span>`).join('')}
                             </div>` : ''}
 
                             ${ord.cashierNote ? `<div class="bg-blue-50 border border-blue-200 rounded-xl px-3 py-2 text-[11px] text-blue-900"><strong>Catatan Toko:</strong> ${this.escapeHtml(ord.cashierNote)}</div>` : ''}
@@ -7357,9 +7397,17 @@
                             </div>` : ''}
 
                             ${ord.courierName ? `
-                            <div class="bg-indigo-50 border border-indigo-200 rounded-xl px-3 py-2 text-[11px] text-indigo-950 flex items-center justify-between gap-2">
-                                <span><i class="fa-solid fa-motorcycle text-indigo-600 mr-1.5"></i><strong>Kurir:</strong> ${this.escapeHtml(ord.courierName)}</span>
-                                ${ord.deliveryProofUrl ? `<a href="${this.escapeHtml(ord.deliveryProofUrl)}" target="_blank" rel="noopener" class="font-extrabold text-indigo-700 underline">Bukti Antar →</a>` : ''}
+                            <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-3 text-[11px] text-indigo-950 space-y-2">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span><i class="fa-solid fa-motorcycle text-indigo-600 mr-1.5"></i><strong>${ord.orderStatus === 'Diantar Ojol' ? 'Driver Ojol' : 'Kurir'}:</strong> ${this.escapeHtml(ord.courierName)}</span>
+                                    ${ord.deliveryProofUrl ? `<a href="${this.escapeHtml(ord.deliveryProofUrl)}" target="_blank" rel="noopener" class="font-extrabold text-indigo-700 underline">Bukti Antar</a>` : ''}
+                                </div>
+                                ${ord.orderStatus === 'Diantar Ojol' ? `
+                                <div class="text-[10.5px] text-indigo-800">Belanjaan <strong>${this.escapeHtml(ord.paymentMethod || 'Transfer/QRIS')}</strong> • Ongkir ${this.escapeHtml(ord.ojolProvider || 'Maxim')} dibayar langsung ke driver saat paket sampai.</div>
+                                <div class="flex flex-wrap items-center gap-2 pt-0.5">
+                                    ${ord.trackingUrl ? `<a href="${this.escapeHtml(ord.trackingUrl)}" target="_blank" rel="noopener" class="flex-1 py-2 px-3 rounded-xl bg-white hover:bg-indigo-100 border border-indigo-300 text-indigo-800 font-extrabold text-xs text-center inline-flex items-center justify-center gap-1.5"><i class="fa-solid fa-location-arrow"></i><span>Lacak ${this.escapeHtml(ord.ojolProvider || 'Driver')}</span></a>` : ''}
+                                    <button type="button" onclick="app.confirmCustomerOrderReceived('${this.escapeHtml(ord.id)}','${this.escapeHtml(ord.receiptToken || '')}')" class="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs inline-flex items-center justify-center gap-1.5 shadow-sm transition"><i class="fa-solid fa-circle-check"></i><span>Pesanan Sudah Saya Terima</span></button>
+                                </div>` : ''}
                             </div>` : ''}
 
                             <!-- CHAT 2 ARAH LEGA + FOTO + MODE PENUH (v152) -->
@@ -9266,7 +9314,7 @@ Voucher "${res.voucherTitle}" (Kode: ${res.voucherCode}) sudah aktif di tab Vouc
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v154.9';
+        window.__NF_APP_VERSION = 'v155.0';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
@@ -9870,6 +9918,14 @@ Voucher "${res.voucherTitle}" (Kode: ${res.voucherCode}) sudah aktif di tab Vouc
         })();
     </script>
 
-    <script src="./native-bridge.js"></script>
+    <script src="./native-bridge.js">        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                const mm = document.getElementById('memberModal');
+                if (mm && !mm.classList.contains('hidden') && window.app && typeof window.app.closeMemberModal === 'function') {
+                    window.app.closeMemberModal();
+                }
+            }
+        });
+    </script>
 </body>
 </html>

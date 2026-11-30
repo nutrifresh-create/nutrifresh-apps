@@ -1,5 +1,5 @@
-const SW_VERSION = 'v154.9';
-const CACHE_NAME = 'nutrifresh-v154.9';
+const SW_VERSION = 'v155.0';
+const CACHE_NAME = 'nutrifresh-v155.0';
 const CORE_ASSETS = [
   '/',
   '/pos.html',

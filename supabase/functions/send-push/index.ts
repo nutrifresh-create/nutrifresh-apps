@@ -1,4 +1,15 @@
-// Supabase Edge Function: send-push (NutriFresh v152 — PO Parsel Terintegrasi + Smart Live Order + Auto-Cleanup Media 30 Hari)
+// Supabase Edge Function: send-push (NutriFresh v155.0)
+// Fitur lengkap:
+// 1. Direct Reply dari notifikasi Android (action: "direct_reply")
+// 2. Konfirmasi Pesanan Diterima oleh Pelanggan untuk Ojol/Maxim (action: "customer_confirm_received")
+// 3. Dispatch Push Instan dari POS / Katalog / Staff (action: "dispatch_order_push")
+// 4. Smart Shift-Aware Staff Routing:
+//    - Owner & Kepala Toko: SELALU dapat notifikasi (termasuk saat libur/di rumah)
+//    - Kasir & Kurir: Hanya saat sedang bertugas (sudah Absen Masuk & belum Pulang, tidak Izin/Cuti) atau Siaga Antar ON
+//    - Fallback otomatis jika semua Kurir sedang izin/tidak masuk -> alihkan ke tim bertugas + Siaga Antar + Kepala Toko
+//    - Notifikasi HR Pribadi (Shift, Pengumuman, Cuti/Kasbon, Slip Gaji): Tetap masuk kapan saja
+// 5. Database Webhook INSERT dari tabel public.nf_push_outbox
+
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const CORS_HEADERS: Record<string, string> = {
@@ -8,60 +19,8 @@ const CORS_HEADERS: Record<string, string> = {
   "Content-Type": "application/json",
 };
 
-function jsonRes(obj: unknown, status = 200): Response {
-  return new Response(JSON.stringify(obj), { status, headers: CORS_HEADERS });
-}
-
-let lastAutoMediaCleanupMs = 0;
-
-// deno-lint-ignore no-explicit-any
-async function runExpiredMediaCleanup(sb: any, days = 30, tenantId = "nutrifresh") {
-  if (!sb) return { ok: false, error: "Supabase service unavailable" };
-  const cleanDays = Math.max(7, Math.min(365, Number(days) || 30));
-  const { data: rpcRes, error: rpcErr } = await sb.rpc("nf_cleanup_old_order_media", {
-    p_days: cleanDays,
-    p_tenant_id: tenantId,
-  });
-  if (rpcErr) {
-    console.error("[send-push] nf_cleanup_old_order_media error:", rpcErr.message);
-    return { ok: false, error: rpcErr.message };
-  }
-  const paths: string[] = Array.isArray(rpcRes?.storagePaths)
-    ? rpcRes.storagePaths.filter((p: unknown) => typeof p === "string" && p.length > 3)
-    : [];
-  let deletedFiles = 0;
-  // Hapus file fisik di Supabase Storage (per batch 50 file)
-  for (let i = 0; i < paths.length; i += 50) {
-    const chunk = paths.slice(i, i + 50);
-    const { data: remData, error: remErr } = await sb.storage.from("nutrifresh-media").remove(chunk);
-    if (!remErr && Array.isArray(remData)) deletedFiles += remData.length;
-  }
-  // Sapu juga file yatim (orphan) > cleanDays hari di folder sementara order_media & chat_media
-  const cutoffMs = Date.now() - cleanDays * 24 * 60 * 60 * 1000;
-  for (const folder of ["order_media", "chat_media"]) {
-    try {
-      const { data: listed } = await sb.storage.from("nutrifresh-media").list(folder, { limit: 100 });
-      if (Array.isArray(listed) && listed.length > 0) {
-        const oldPaths = listed
-          .filter((f: any) => f?.name && f?.created_at && new Date(f.created_at).getTime() < cutoffMs)
-          .map((f: any) => `${folder}/${f.name}`);
-        if (oldPaths.length > 0) {
-          const { data: rem2 } = await sb.storage.from("nutrifresh-media").remove(oldPaths);
-          if (Array.isArray(rem2)) deletedFiles += rem2.length;
-        }
-      }
-    } catch (_) {}
-  }
-  return {
-    ok: true,
-    days: cleanDays,
-    cleanedOrders: Number(rpcRes?.cleanedOrders) || 0,
-    deletedFiles,
-  };
-}
-
-let cachedAccessToken = "";
-let cachedTokenExpMs = 0;
+let cachedOAuthToken = "";
+let cachedOAuthExp = 0;
 
 function base64UrlEncode(input: Uint8Array | string): string {
   const bytes = typeof input === "string" ? new TextEncoder().encode(input) : input;
@@ -79,10 +38,10 @@ function pemToArrayBuffer(pem: string): ArrayBuffer {
 }
 
 async function getGoogleAccessToken(sa: { client_email: string; private_key: string }): Promise<string> {
-  if (cachedAccessToken && Date.now() < cachedTokenExpMs) {
-    return cachedAccessToken;
-  }
   const now = Math.floor(Date.now() / 1000);
+  if (cachedOAuthToken && now < cachedOAuthExp - 120) {
+    return cachedOAuthToken;
+  }
   const header = base64UrlEncode(JSON.stringify({ alg: "RS256", typ: "JWT" }));
   const claim = base64UrlEncode(JSON.stringify({
     iss: sa.client_email,
@@ -111,255 +70,99 @@ async function getGoogleAccessToken(sa: { client_email: string; private_key: str
   if (!res.ok || !json.access_token) {
     throw new Error("Google OAuth2 failed: " + JSON.stringify(json));
   }
-  cachedAccessToken = json.access_token;
-  cachedTokenExpMs = Date.now() + 50 * 60 * 1000;
-  return cachedAccessToken;
+  cachedOAuthToken = json.access_token;
+  cachedOAuthExp = now + 3500;
+  return cachedOAuthToken;
 }
 
-function formatRp(val: number): string {
-  const n = Math.round(Number(val) || 0);
-  return "Rp " + n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+function getTodayWibDateStr(): string {
+  const nowWib = new Date(Date.now() + 7 * 3600 * 1000);
+  return nowWib.toISOString().slice(0, 10);
 }
 
-function formatQtyShort(qty: number, unit: string): string {
-  const n = Math.round(Number(qty) || 0);
-  if (unit === "Gram") {
-    if (n >= 1000) {
-      const kg = (n / 1000).toFixed(2).replace(/\.?0+$/, "").replace(".", ",");
-      return `${kg} Kg`;
-    }
-    return `${n} gr`;
-  }
-  return `${n} ${unit || "Pcs"}`;
+function formatRp(n: number): string {
+  return "Rp " + Math.round(Number(n) || 0).toLocaleString("id-ID");
 }
 
-function phoneVariants(raw: string): string[] {
-  const d = String(raw || "").replace(/\D/g, "");
-  if (!d) return [];
-  const s = new Set<string>([d]);
-  if (d.startsWith("0")) {
-    s.add("62" + d.slice(1));
-    s.add(d.slice(1));
-  } else if (d.startsWith("62")) {
-    s.add("0" + d.slice(2));
-    s.add(d.slice(2));
-  } else if (d.startsWith("8")) {
-    s.add("0" + d);
-    s.add("62" + d);
-  }
-  return Array.from(s);
-}
-
-function extractOrderId(...sources: Array<unknown>): string {
-  for (const src of sources) {
-    const s = String(src || "").trim();
-    if (!s) continue;
-    const cleaned = s.replace(/^#/, "");
-    if (/^(?:ORD|PO)-[A-Z0-9-]+$/i.test(cleaned)) return cleaned.toUpperCase();
-    const m = s.match(/(?:ORD|PO)-[A-Z0-9-]+/i);
-    if (m && m[0]) return m[0].toUpperCase();
-  }
-  return "";
-}
-
-function normalizeChatDedupe(rawText: string): string {
-  let s = String(rawText || "").trim();
-  // Buang awalan "Nama Pengirim: " jika berasal dari trigger outbox agar identik dengan dispatch_order_push
-  const colonIdx = s.indexOf(":");
-  if (colonIdx > 0 && colonIdx < 32) {
-    s = s.slice(colonIdx + 1).trim();
-  }
-  return s.toLowerCase().replace(/\s+/g, " ").slice(0, 60);
-}
-
-function inferStatusFromText(title: string, body: string): string {
-  const t = `${title || ""} ${body || ""}`.toLowerCase();
-  if (t.includes("pesanan selesai") || t.includes("antaran lunas selesai")) return "Selesai";
-  if (t.includes("dibatalkan")) return "Dibatalkan";
-  if (t.includes("telah diterima")) return "Terkirim • Lunas";
-  if (t.includes("sedang diantar") || t.includes("berangkat antar")) return "Diantar Kurir";
-  if (t.includes("siap diantar kurir") || t.includes("siap diambil kurir")) return "Siap Diambil Kurir";
-  if (t.includes("siap diambil di toko")) return "Siap Diambil";
-  if (t.includes("setujui timbangan") || t.includes("acc timbangan")) return "Disetujui — Siap Kirim";
-  if (t.includes("bukti bayar masuk")) return "Menunggu Verifikasi Bayar";
-  if (t.includes("selesai ditimbang") || t.includes("hasil timbangan siap")) return "Menunggu Pembayaran";
-  if (t.includes("sedang ditimbang")) return "Sedang Ditimbang";
-  return "";
-}
-
-function isCourierStageStatus(st: string): boolean {
-  return [
-    "Siap Diambil Kurir",
-    "Siap Kirim",
-    "Diantar Kurir",
-    "Terkirim • Tunggu Setor COD",
-  ].includes(String(st || "").trim());
-}
-
-function isCodPayment(pm: string): boolean {
-  return /cash|tunai|cod/i.test(String(pm || ""));
-}
-
-function formatStatusForRole(st: string, targetRole: string, paymentMethod = ""): string {
-  const s = String(st || "").trim();
-  if (targetRole === "customer") {
-    if (["Menunggu Pembayaran", "Menunggu Konfirmasi"].includes(s) && isCodPayment(paymentMethod)) {
-      return "Menunggu Persetujuan";
-    }
-    if (s.startsWith("Terkirim")) {
-      return "Pesanan Diterima • Menunggu Resi";
-    }
-  }
-  return s;
-}
-
-function isPoEarlyStage(st: string): boolean {
-  return [
-    "PO Menunggu Konfirmasi",
-    "Menunggu Konfirmasi",
-    "PO Dikonfirmasi",
-    "Dikonfirmasi",
-    "PO Sedang Dirakit",
-    "Sedang Dirakit",
-    "PO Selesai Dirakit",
-    "Selesai Dirakit",
-  ].includes(String(st || "").trim());
-}
-
-function getOrderStep(st: string): number {
-  if (st === "Selesai" || st.startsWith("Terkirim") || st.startsWith("Pesanan Diterima")) return 5;
-  if ([
-    "Diantar Kurir",
-    "Siap Diambil",
-    "Siap Ambil/Kirim",
-    "Disetujui — Siap Kirim",
-    "Disetujui — Siap Diambil",
-    "Siap Diambil Kurir",
-  ].includes(st)) return 4;
-  if (["Menunggu Pembayaran", "Menunggu Persetujuan", "Menunggu Verifikasi Bayar"].includes(st)) return 3;
-  if (["Sedang Ditimbang", "PO Sedang Dirakit", "Sedang Dirakit", "PO Selesai Dirakit", "Selesai Dirakit"].includes(st)) return 2;
+function getOrderStep(status: string): number {
+  const s = String(status || "").trim();
+  if (s === "Selesai" || s.startsWith("Terkirim") || s.startsWith("Pesanan Diterima")) return 5;
+  if (
+    s.startsWith("Diantar") ||
+    ["Siap Diambil", "Siap Ambil/Kirim", "Disetujui — Siap Kirim", "Disetujui — Siap Diambil", "Siap Diambil Kurir"].includes(s)
+  ) return 4;
+  if (["Menunggu Pembayaran", "Menunggu Persetujuan", "Menunggu Verifikasi Bayar"].includes(s)) return 3;
+  if (["Sedang Ditimbang", "PO Sedang Dirakit", "Sedang Dirakit", "PO Selesai Dirakit", "Selesai Dirakit"].includes(s)) return 2;
   return 1;
 }
 
-interface MergedOrder {
-  id: string;
-  tenantId: string;
-  orderCode: string;
-  receiptToken: string;
-  customerName: string;
-  customerPhone: string;
-  deliveryMode: string;
-  paymentMethod: string;
-  orderStatus: string;
-  estimatedTotal: number;
-  finalTotal: number;
-  shippingFee: number;
-  courierName: string;
-  items: Array<Record<string, unknown>>;
-  orderChat: Array<Record<string, unknown>>;
-  rawData: Record<string, unknown>;
-}
-
-function buildItemsSummary(items: Array<Record<string, unknown>>): string {
-  if (!Array.isArray(items) || items.length === 0) return "Pesanan buah segar NutriFresh";
-  const parts = items.slice(0, 4).map((it) => {
-    const q = formatQtyShort(Number(it?.qty) || 0, String(it?.unit || "Gram"));
+function buildItemsSummary(oData: Record<string, unknown>): string {
+  const arr = (Array.isArray(oData.weighedItems) && oData.weighedItems.length > 0)
+    ? oData.weighedItems
+    : (Array.isArray(oData.items) ? oData.items : []);
+  if (!Array.isArray(arr) || arr.length === 0) return "Pesanan buah segar NutriFresh";
+  const parts = arr.slice(0, 3).map((it: any) => {
     const nm = String(it?.name || "Buah").replace("[OBRAL]", "").trim();
-    return `${q} ${nm}`;
+    const qty = Number(it?.qty) || 1;
+    const unit = String(it?.unit || "");
+    if (unit === "Gram" && qty >= 1000) return `${(qty / 1000).toFixed(qty % 1000 === 0 ? 0 : 1)} Kg ${nm}`;
+    return `${qty}${unit === "Gram" ? "g" : (unit ? " " + unit : "x")} ${nm}`;
   });
-  if (items.length > 4) parts.push(`+${items.length - 4} item lainnya`);
-  return parts.join(", ").slice(0, 260);
+  if (arr.length > 3) parts.push(`+${arr.length - 3} item`);
+  return parts.join(", ");
 }
 
-// Baca seluruh kolom relasional nf_online_orders + gabungkan dengan JSONB `data`
-// (Kolom teratas SELALU menang atas `data` — 100% identik dengan rowToItem di supabase-adapter.js!)
-// deno-lint-ignore no-explicit-any
-async function fetchOrderRecord(sb: any, orderId: string, tenantId = "nutrifresh"): Promise<MergedOrder | null> {
+async function fetchOrderJson(sb: any, orderId: string): Promise<{ id: string; data: Record<string, unknown> } | null> {
   if (!sb || !orderId) return null;
-  const cleanId = orderId.replace(/^#/, "").trim();
-  let { data: row, error: qErr } = await sb
+  const cleanId = String(orderId).replace(/^#/, "").trim();
+  const { data } = await sb
     .from("nf_online_orders")
-    .select("*")
-    .eq("tenant_id", tenantId)
-    .eq("id", cleanId)
-    .maybeSingle();
-  if (qErr) console.error("[send-push] fetchOrderRecord(id) error:", qErr.code, qErr.message);
-
-  if (!row) {
-    const alt = await sb
-      .from("nf_online_orders")
-      .select("*")
-      .eq("tenant_id", tenantId)
-      .eq("order_code", cleanId)
-      .maybeSingle();
-    if (alt.error) console.error("[send-push] fetchOrderRecord(code) error:", alt.error.code, alt.error.message);
-    row = alt.data || null;
-  }
-  if (!row) return null;
-
-  const d = (row.data && typeof row.data === "object") ? (row.data as Record<string, unknown>) : {};
-  const est = Number(row.estimated_total ?? d.estimatedTotal) || 0;
-  const fin = Number(row.final_total ?? d.finalTotal ?? est) || 0;
-  const ship = Number(row.shipping_fee ?? d.shippingFee) || 0;
-  const weighed = Array.isArray(d.weighedItems) && d.weighedItems.length > 0
-    ? (d.weighedItems as Array<Record<string, unknown>>)
-    : (Array.isArray(row.items) && row.items.length > 0
-      ? (row.items as Array<Record<string, unknown>>)
-      : (Array.isArray(d.items) ? (d.items as Array<Record<string, unknown>>) : []));
-  const chat = Array.isArray(row.order_chat)
-    ? (row.order_chat as Array<Record<string, unknown>>)
-    : (Array.isArray(d.orderChat) ? (d.orderChat as Array<Record<string, unknown>>) : []);
-
-  return {
-    id: String(row.id || cleanId),
-    tenantId: String(row.tenant_id || tenantId),
-    orderCode: String(row.order_code || d.orderCode || row.id || cleanId),
-    receiptToken: String(row.receipt_token || d.receiptToken || d.receipt_token || "").trim().toUpperCase(),
-    customerName: String(row.customer_name || d.customerName || "Pelanggan"),
-    customerPhone: String(row.customer_phone || d.customerPhone || ""),
-    deliveryMode: String(row.delivery_mode || d.deliveryMode || "Kirim ke Rumah"),
-    paymentMethod: String(row.payment_method || d.paymentMethod || ""),
-    orderStatus: String(row.order_status || d.orderStatus || "Menunggu Timbang"),
-    estimatedTotal: est,
-    finalTotal: fin,
-    shippingFee: ship,
-    courierName: String(row.courier_name || d.courierName || ""),
-    items: weighed,
-    orderChat: chat,
-    rawData: d,
+    .select("id, order_code, receipt_token, customer_name, customer_phone, delivery_mode, order_status, estimated_total, final_total, shipping_fee, data")
+    .or(`id.eq.${cleanId},order_code.eq.${cleanId}`)
+    .limit(1);
+  if (!data || data.length === 0) return null;
+  const row = data[0];
+  const merged: Record<string, unknown> = {
+    ...(row.data && typeof row.data === "object" ? row.data : {}),
+    id: row.id,
+    orderCode: row.order_code || row.data?.orderCode || row.id,
+    receiptToken: row.receipt_token || row.data?.receiptToken || "",
+    customerName: row.customer_name || row.data?.customerName || "Pelanggan",
+    customerPhone: row.customer_phone || row.data?.customerPhone || "",
+    deliveryMode: row.delivery_mode || row.data?.deliveryMode || "Kirim ke Rumah",
+    orderStatus: row.order_status || row.data?.orderStatus || "Menunggu Timbang",
+    estimatedTotal: row.estimated_total ?? row.data?.estimatedTotal ?? 0,
+    finalTotal: row.final_total ?? row.data?.finalTotal ?? 0,
+    shippingFee: row.shipping_fee ?? row.data?.shippingFee ?? 0,
   };
+  return { id: row.id, data: merged };
 }
 
 function populateOrderEnrichment(
   fcmData: Record<string, string>,
-  ord: MergedOrder,
+  ordId: string,
+  oData: Record<string, unknown>,
   targetRole: string,
-  isChatNotif: boolean,
+  isChat: boolean,
   fallbackBody: string,
-  overrides: Record<string, unknown> = {},
 ) {
-  const rawStatus = String(overrides.order_status || ord.orderStatus || "Menunggu Timbang");
-  const status = formatStatusForRole(rawStatus, targetRole, String(overrides.payment_method || ord.paymentMethod || ""));
-  const grand = (ord.finalTotal || ord.estimatedTotal || 0) + (ord.shippingFee || 0);
-
-  fcmData.order_id = ord.id;
-  fcmData.order_code = ord.orderCode;
+  const status = String(oData.orderStatus || oData.order_status || "Menunggu Timbang");
+  const grand = (Number(oData.finalTotal) || Number(oData.estimatedTotal) || 0) + (Number(oData.shippingFee) || 0);
+  const rTok = String(oData.receiptToken || oData.receipt_token || "");
+  fcmData.order_id = ordId;
+  fcmData.order_code = String(oData.orderCode || oData.order_code || ordId);
   fcmData.order_status = status;
-  fcmData.step = String(getOrderStep(rawStatus));
-  fcmData.items_summary = String(overrides.items_summary || buildItemsSummary(ord.items));
-  fcmData.total_text = String(overrides.total_text || formatRp(grand));
-  fcmData.receipt_token = String(overrides.receipt_token || ord.receiptToken || "");
-  fcmData.customer_name = String(overrides.customer_name || ord.customerName || "Pelanggan");
-  fcmData.courier_name = String(overrides.courier_name || ord.courierName || "");
-  fcmData.delivery_mode = String(overrides.delivery_mode || ord.deliveryMode || "Kirim ke Rumah");
+  fcmData.step = String(getOrderStep(status));
+  fcmData.items_summary = buildItemsSummary(oData);
+  fcmData.total_text = formatRp(grand);
+  fcmData.receipt_token = rTok;
+  fcmData.customer_name = String(oData.customerName || oData.customer_name || "Pelanggan");
+  fcmData.courier_name = String(oData.courierName || oData.courier_name || "");
+  fcmData.delivery_mode = String(oData.deliveryMode || oData.delivery_mode || "Kirim ke Rumah");
 
-  const isPoOrder = ord.id.startsWith("PO-") || Boolean(ord.rawData?.isParcelOrder);
-  if (overrides.skip_live_order === true || overrides.skip_live_order === "1" || (isPoOrder && isPoEarlyStage(rawStatus))) {
-    fcmData.skip_live_order = "1";
-  }
-
-  if (isChatNotif) {
-    const lastMsg = ord.orderChat.length > 0 ? ord.orderChat[ord.orderChat.length - 1] : null;
+  if (isChat) {
+    const chats = Array.isArray(oData.orderChat) ? oData.orderChat : [];
+    const lastMsg = chats.length > 0 ? chats[chats.length - 1] : null;
     if (!fcmData.sender_name) {
       fcmData.sender_name = String(lastMsg?.name || (targetRole === "customer" ? "Toko NutriFresh" : fcmData.customer_name));
     }
@@ -369,20 +172,154 @@ function populateOrderEnrichment(
   }
 }
 
-// deno-lint-ignore no-explicit-any
-async function markOutboxSent(sb: any, orderId: string, targetRoles: string[]) {
-  if (!sb || !orderId || targetRoles.length === 0) return;
-  try {
-    await sb
-      .from("nf_push_outbox")
-      .update({ sent_at: new Date().toISOString() })
-      .eq("ref_id", orderId)
-      .in("target_role", targetRoles)
-      .is("sent_at", null);
-  } catch (_) {}
+function parseRoleList(emp: any): string[] {
+  const rawArr = Array.isArray(emp?.roles) ? emp.roles : (Array.isArray(emp?.data?.roles) ? emp.data.roles : []);
+  const rawStr = String(emp?.role || emp?.data?.role || "");
+  const parts = rawArr.length > 0 ? rawArr : rawStr.split(/[,\n|;]+/);
+  return parts.map((x: any) => String(x || "").trim().toLowerCase()).filter(Boolean);
 }
 
-// deno-lint-ignore no-explicit-any
+/**
+ * Smart Shift-Aware Staff Notification Routing (v155.0):
+ * - Owner & Kepala Toko: SELALU menerima notifikasi operasional (meski sedang libur/di rumah).
+ * - Kasir & Kurir: Menerima HANYA saat sedang bertugas hari ini (sudah Absen Masuk & belum Pulang, tidak Izin/Cuti)
+ *   atau menyalakan sakelar "Siaga Antar".
+ * - Fallback otomatis bila semua kurir libur/izin -> kirim ke semua staf yang sedang bertugas + Siaga Antar + Kepala Toko.
+ */
+async function resolveEligibleStaffEmails(
+  sb: any,
+  tenantId: string,
+  assignedEmail: string,
+  routingMode: string,
+): Promise<string[] | null> {
+  if (!sb) return null;
+  try {
+    const todayWib = getTodayWibDateStr();
+    const nowMs = Date.now();
+    const maxShiftMs = 14 * 3600 * 1000;
+
+    const [empRes, attRes, hrRes, secRes] = await Promise.all([
+      sb.from("nf_employees").select("id, name, email, role, status, data").eq("tenant_id", tenantId),
+      sb.from("nf_attendance").select("id, employee_id, employee_name, date_str, clock_in_time, clock_out_time, data").eq("tenant_id", tenantId).eq("date_str", todayWib),
+      sb.from("nf_office_hr_requests").select("id, emp_name, type, status, date, data").eq("tenant_id", tenantId).eq("status", "Disetujui"),
+      sb.from("nf_settings").select("data").eq("id", "security_config").limit(1),
+    ]);
+
+    const emps = (empRes.data || []).filter((e: any) => {
+      const st = String(e.status || e.data?.status || "Aktif");
+      return st !== "Non-Aktif";
+    });
+    const ownerEmail = String(secRes.data?.[0]?.data?.ownerEmail || "").trim().toLowerCase();
+
+    // Always eligible: Owner & Kepala Toko
+    const alwaysEmails = new Set<string>();
+    if (ownerEmail) alwaysEmails.add(ownerEmail);
+
+    // If POS explicitly assigned a specific staff member, route to that staff + Owner & Kepala Toko
+    const cleanAssigned = String(assignedEmail || "").trim().toLowerCase();
+
+    // Check who is on approved leave (Cuti/Izin/Sakit) today
+    const onLeaveNames = new Set<string>();
+    const onLeaveEmails = new Set<string>();
+    for (const r of (hrRes.data || [])) {
+      const t = String(r.type || r.data?.type || "").toLowerCase();
+      if (!["cuti", "izin", "sakit"].some((k) => t.includes(k))) continue;
+      const startDate = String(r.date || r.data?.date || "").slice(0, 10);
+      const endDate = String(r.data?.endDate || startDate).slice(0, 10);
+      if (startDate && todayWib >= startDate && todayWib <= (endDate || startDate)) {
+        const nm = String(r.emp_name || r.data?.empName || "").trim().toLowerCase();
+        const em = String(r.data?.empEmail || "").trim().toLowerCase();
+        if (nm) onLeaveNames.add(nm);
+        if (em) onLeaveEmails.add(em);
+      }
+    }
+
+    // Check who is currently clocked-in & not clocked-out today (within 14h safety window)
+    const onDutyEmpIds = new Set<string>();
+    const onDutyNames = new Set<string>();
+    let totalClockInsToday = 0;
+    for (const a of (attRes.data || [])) {
+      const cin = a.clock_in_time || a.data?.clockInTime;
+      const cout = a.clock_out_time || a.data?.clockOutTime;
+      if (!cin) continue;
+      totalClockInsToday++;
+      if (cout) continue;
+      const cinMs = Date.parse(String(cin));
+      if (!Number.isNaN(cinMs) && (nowMs - cinMs) > maxShiftMs) continue;
+      if (a.employee_id) onDutyEmpIds.add(String(a.employee_id));
+      const nm = String(a.employee_name || a.data?.employeeName || "").trim().toLowerCase();
+      if (nm) onDutyNames.add(nm);
+    }
+
+    const onDutyKurirEmails = new Set<string>();
+    const onDutyKasirEmails = new Set<string>();
+    const onDutyAllEmails = new Set<string>();
+    const standbyEmails = new Set<string>();
+    const fallbackKurirEmails = new Set<string>();
+
+    for (const e of emps) {
+      const email = String(e.email || e.data?.email || "").trim().toLowerCase();
+      if (!email) continue;
+      const nameLow = String(e.name || e.data?.name || "").trim().toLowerCase();
+      const roles = parseRoleList(e);
+      const roleJoined = roles.join(" ");
+
+      const isOwnerOrHead = email === ownerEmail || roleJoined.includes("kepala toko") || roleJoined.includes("owner");
+      if (isOwnerOrHead) {
+        alwaysEmails.add(email);
+        continue;
+      }
+
+      const isLeave = onLeaveEmails.has(email) || (nameLow && onLeaveNames.has(nameLow));
+      if (isLeave) continue;
+
+      const isOnDuty = onDutyEmpIds.has(String(e.id)) || (nameLow && onDutyNames.has(nameLow));
+      const isKurir = roleJoined.includes("kurir");
+      const isKasirOrOps = roleJoined.includes("kasir") || roleJoined.includes("operasional");
+      const isStandby = Boolean(e.data?.courierStandby === true);
+
+      if (isStandby) standbyEmails.add(email);
+      if (isKurir) fallbackKurirEmails.add(email);
+
+      if (isOnDuty) {
+        onDutyAllEmails.add(email);
+        if (isKurir) onDutyKurirEmails.add(email);
+        if (isKasirOrOps) onDutyKasirEmails.add(email);
+      }
+    }
+
+    const result = new Set<string>(alwaysEmails);
+    if (cleanAssigned) {
+      result.add(cleanAssigned);
+      return Array.from(result);
+    }
+
+    if (routingMode === "all_on_duty") {
+      onDutyAllEmails.forEach((em) => result.add(em));
+      standbyEmails.forEach((em) => result.add(em));
+    } else {
+      // Auto Smart Routing:
+      // 1) Kurir on-duty + Kasir on-duty + siapa pun dengan Siaga Antar ON
+      onDutyKurirEmails.forEach((em) => result.add(em));
+      onDutyKasirEmails.forEach((em) => result.add(em));
+      standbyEmails.forEach((em) => result.add(em));
+      // 2) Fallback jika TIDAK ada kurir yang sedang masuk hari ini -> alihkan ke semua staf bertugas
+      if (onDutyKurirEmails.size === 0) {
+        onDutyAllEmails.forEach((em) => result.add(em));
+      }
+      // 3) Safety net jika belum ada yang absen sama sekali hari ini -> tetap kirim ke kurir terdaftar (tidak sedang izin)
+      if (totalClockInsToday === 0) {
+        fallbackKurirEmails.forEach((em) => result.add(em));
+      }
+    }
+
+    return result.size > 0 ? Array.from(result) : null;
+  } catch (err) {
+    console.warn("[send-push] resolveEligibleStaffEmails fallback:", String(err));
+    return null;
+  }
+}
+
 async function sendToRoleTargets(opts: {
   sb: any;
   fcmSaRaw: string;
@@ -392,19 +329,16 @@ async function sendToRoleTargets(opts: {
   targetRole: string;
   targetPhone: string;
   targetEmail: string;
+  allowedEmails?: string[] | null;
   title: string;
   body: string;
   fcmData: Record<string, string>;
-}): Promise<{ matchedTokens: number; fcmSent: number; telegramSent: boolean; fcmLastError?: string }> {
-  const out: { matchedTokens: number; fcmSent: number; telegramSent: boolean; fcmLastError?: string } = {
-    matchedTokens: 0,
-    fcmSent: 0,
-    telegramSent: false,
-  };
-  const { sb, fcmSaRaw, tgToken, tgChatId, tenantId, targetRole, targetPhone, targetEmail, title, body, fcmData } = opts;
+}) {
+  const { sb, fcmSaRaw, tgToken, tgChatId, tenantId, targetRole, targetPhone, targetEmail, allowedEmails, title, body, fcmData } = opts;
+  const out: Record<string, unknown> = { targetRole, tokensFound: 0, fcmSent: 0, telegramSent: false };
 
-  const tgTask = (async () => {
-    if (tgToken && tgChatId && ["pos", "staff", "office"].includes(targetRole)) {
+  if (tgToken && tgChatId && ["pos", "staff", "office"].includes(targetRole) && fcmData.silent_live_only !== "1") {
+    try {
       const roleTag = targetRole === "pos" ? "🖥️ POS KASIR" : (targetRole === "staff" ? "🛵 KURIR / STAFF" : "💼 OFFICE");
       const tgText = `<b>[${roleTag}] ${title}</b>\n${body}`;
       const tgRes = await fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
@@ -413,34 +347,36 @@ async function sendToRoleTargets(opts: {
         body: JSON.stringify({ chat_id: tgChatId, text: tgText, parse_mode: "HTML" }),
       });
       out.telegramSent = tgRes.ok;
-    }
-  })();
+    } catch (_) {}
+  }
 
-  const fcmTask = (async () => {
-    if (!fcmSaRaw || !sb) return;
-    let q = sb.from("nf_push_devices").select("token").eq("tenant_id", tenantId || "nutrifresh");
-    if (targetRole) q = q.eq("app_role", targetRole);
-    if (targetRole === "customer") {
-      const variants = phoneVariants(targetPhone);
-      if (variants.length === 0) return;
-      q = q.in("customer_phone", variants);
-    } else if (targetEmail) {
-      q = q.eq("user_email", targetEmail);
-    }
+  if (!fcmSaRaw || !sb) return out;
 
-    const { data: devs } = await q.limit(100);
-    const tokens = Array.from(new Set((devs || []).map((d: { token: string }) => d.token).filter(Boolean)));
-    out.matchedTokens = tokens.length;
-    if (tokens.length === 0) return;
+  let q = sb.from("nf_push_devices").select("token, user_email").eq("tenant_id", tenantId);
+  if (targetRole) q = q.eq("app_role", targetRole);
+  if (targetRole === "customer" && targetPhone) q = q.eq("customer_phone", targetPhone);
+  if (targetEmail && targetRole !== "customer") q = q.eq("user_email", targetEmail);
 
-    const sa = JSON.parse(fcmSaRaw);
-    const accessToken = await getGoogleAccessToken(sa);
-    const fcmUrl = `https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`;
+  const { data: devs, error: devErr } = await q.limit(150);
+  if (devErr) out.deviceQueryError = devErr.message;
 
-    const deadTokens: string[] = [];
-    let sentCount = 0;
+  let filteredDevs = devs || [];
+  if (targetRole === "staff" && !targetEmail && Array.isArray(allowedEmails) && allowedEmails.length > 0) {
+    const allowSet = new Set(allowedEmails.map((e) => e.toLowerCase()));
+    filteredDevs = filteredDevs.filter((d: any) => allowSet.has(String(d.user_email || "").trim().toLowerCase()));
+    out.smartStaffFilterCount = allowSet.size;
+  }
 
-    await Promise.allSettled(tokens.map(async (token) => {
+  const tokens = Array.from(new Set(filteredDevs.map((d: any) => d.token).filter(Boolean)));
+  out.tokensFound = tokens.length;
+  if (tokens.length === 0) return out;
+
+  const sa = JSON.parse(fcmSaRaw);
+  const accessToken = await getGoogleAccessToken(sa);
+  const fcmUrl = `https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`;
+
+  const sends = tokens.map(async (token) => {
+    try {
       const r = await fetch(fcmUrl, {
         method: "POST",
         headers: {
@@ -453,30 +389,24 @@ async function sendToRoleTargets(opts: {
             android: {
               priority: "HIGH",
               ttl: "3600s",
-              direct_boot_ok: true,
             },
             data: fcmData,
           },
         }),
       });
-      if (r.ok) {
-        sentCount++;
-      } else {
-        const errTxt = await r.text();
-        out.fcmLastError = errTxt.slice(0, 200);
-        if (errTxt.includes("UNREGISTERED") || errTxt.includes("INVALID_ARGUMENT")) {
-          deadTokens.push(token);
-        }
+      if (r.ok) return true;
+      const errTxt = await r.text();
+      if (errTxt.includes("UNREGISTERED") || errTxt.includes("INVALID_ARGUMENT")) {
+        await sb.from("nf_push_devices").delete().eq("token", token);
       }
-    }));
-
-    out.fcmSent = sentCount;
-    if (deadTokens.length > 0) {
-      await sb.from("nf_push_devices").delete().in("token", deadTokens);
+      return false;
+    } catch (_) {
+      return false;
     }
-  })();
+  });
 
-  await Promise.all([tgTask, fcmTask]);
+  const results = await Promise.all(sends);
+  out.fcmSent = results.filter(Boolean).length;
   return out;
 }
 
@@ -486,359 +416,281 @@ Deno.serve(async (req: Request) => {
   }
   try {
     const payload = await req.json();
-
-    // 0. Ping cepat untuk pg_cron keep-warm
-    if (payload?.ping === true) {
-      return jsonRes({ ok: true, pong: true });
-    }
-
-    const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
-    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
-    const anonKey = Deno.env.get("SUPABASE_ANON_KEY") || "";
+    const supabaseUrl = (Deno.env.get("SUPABASE_URL") || "").trim();
+    const serviceKey = (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "").trim();
+    const anonKey = (Deno.env.get("SUPABASE_ANON_KEY") || "").trim();
     const tgToken = (Deno.env.get("TELEGRAM_BOT_TOKEN") || "").trim();
     const tgChatId = (Deno.env.get("TELEGRAM_CHAT_ID") || "").trim();
     const fcmSaRaw = (Deno.env.get("FIREBASE_SERVICE_ACCOUNT_JSON") || "").trim();
+    const tenantId = String(payload?.tenant_id || payload?.record?.tenant_id || "nutrifresh");
 
     const sb = (supabaseUrl && serviceKey)
       ? createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } })
       : null;
 
-    const replyUrl = supabaseUrl ? `${supabaseUrl}/functions/v1/send-push` : "";
-    const tenantId = String(payload?.tenant_id || "nutrifresh");
-
-    // =========================================================================
-    // 1. DIRECT REPLY CHAT DARI NOTIFIKASI ANDROID (v150 — OFFICIAL RPC + DUAL COLUMN!)
-    // =========================================================================
-    // =========================================================================
-    // 0. PEMBERSIHAN OTOMATIS / MANUAL FOTO SEMENTARA PESANAN (> N HARI)
-    // =========================================================================
-    if (payload?.action === "cleanup_expired_media") {
-      const res = await runExpiredMediaCleanup(sb, Number(payload.days) || 30, tenantId);
-      return jsonRes(res, res.ok ? 200 : 500);
-    }
-
-    // Jalankan pembersihan ringan di latar belakang maksimal 1x per 24 jam
-    if (sb && (Date.now() - lastAutoMediaCleanupMs) > 24 * 60 * 60 * 1000) {
-      lastAutoMediaCleanupMs = Date.now();
-      runExpiredMediaCleanup(sb, 30, tenantId).catch(() => {});
-    }
-
+    // 1. DIRECT REPLY DARI NOTIFIKASI ANDROID
     if (payload?.action === "direct_reply") {
-      if (!sb) return jsonRes({ ok: false, error: "Supabase service unavailable" }, 500);
-
-      const orderId = extractOrderId(payload.order_id);
+      if (!sb) return new Response(JSON.stringify({ ok: false, error: "Supabase env missing" }), { status: 500, headers: CORS_HEADERS });
+      const orderId = String(payload.order_id || "").replace(/^#/, "").trim();
       const receiptToken = String(payload.receipt_token || "").trim().toUpperCase();
-      const message = String(payload.message || "").trim().slice(0, 500);
-      const rawRole = String(payload.sender_role || "customer").toLowerCase();
-      const senderRole = ["customer", "store", "courier"].includes(rawRole) ? rawRole : "customer";
-      const senderName = String(
-        payload.sender_name ||
-        (senderRole === "customer" ? "Pelanggan" : (senderRole === "courier" ? "Kurir" : "Kasir NutriFresh"))
-      ).trim().slice(0, 80);
+      const senderRole = String(payload.sender_role || "customer").trim();
+      const senderName = String(payload.sender_name || (senderRole === "customer" ? "Pelanggan" : "Toko NutriFresh")).trim();
+      const message = String(payload.message || "").trim();
 
       if (!orderId || !receiptToken || !message) {
-        return jsonRes({ ok: false, error: "Data balasan tidak lengkap" }, 400);
+        return new Response(JSON.stringify({ ok: false, error: "Data balasan tidak lengkap" }), { status: 400, headers: CORS_HEADERS });
+      }
+      const ordRec = await fetchOrderJson(sb, orderId);
+      if (!ordRec) {
+        return new Response(JSON.stringify({ ok: false, error: "Pesanan tidak ditemukan" }), { status: 404, headers: CORS_HEADERS });
+      }
+      const curData = ordRec.data;
+      const expectedTok = String(curData.receiptToken || curData.receipt_token || "").trim().toUpperCase();
+      if (!expectedTok || expectedTok !== receiptToken) {
+        return new Response(JSON.stringify({ ok: false, error: "Token verifikasi pesanan tidak cocok" }), { status: 403, headers: CORS_HEADERS });
       }
 
-      const ord = await fetchOrderRecord(sb, orderId, tenantId);
-      const finalSenderName = senderRole === "customer" ? (ord?.customerName || senderName) : senderName;
-      let savedViaRpc = false;
+      const chatArr = Array.isArray(curData.orderChat) ? [...curData.orderChat] : [];
+      const msgObj = {
+        id: "MSG-" + Date.now(),
+        sender: senderRole,
+        name: senderName,
+        text: message,
+        at: new Date().toISOString(),
+      };
+      chatArr.push(msgObj);
+      curData.orderChat = chatArr;
+      curData.updatedAt = new Date().toISOString();
 
-      // Jalur 1 (Pelanggan): Panggil langsung RPC resmi nf_customer_send_order_chat (SECURITY DEFINER — validasi token langsung di Postgres!)
-      if (senderRole === "customer") {
-        const { error: rpcErr } = await sb.rpc("nf_customer_send_order_chat", {
-          p_order_id: ord?.id || orderId,
-          p_token: receiptToken,
-          p_message: message,
-          p_sender_name: finalSenderName,
-          p_tenant_id: ord?.tenantId || tenantId,
-        });
-        if (!rpcErr) {
-          savedViaRpc = true;
-        } else {
-          console.error("[send-push] nf_customer_send_order_chat error:", rpcErr.message);
-          if (!ord) {
-            const msgLow = String(rpcErr.message || "").toLowerCase();
-            const code = msgLow.includes("token") ? 403 : (msgLow.includes("tidak ditemukan") ? 404 : 500);
-            return jsonRes({ ok: false, error: rpcErr.message }, code);
-          }
-        }
+      const { error: updErr } = await sb
+        .from("nf_online_orders")
+        .update({ data: curData, updated_at: new Date().toISOString() })
+        .eq("id", ordRec.id);
+      if (updErr) {
+        return new Response(JSON.stringify({ ok: false, error: updErr.message }), { status: 500, headers: CORS_HEADERS });
       }
 
-      // Jalur 2 (Kasir/Kurir atau cadangan): Validasi token + update KEDUA kolom `order_chat` & `data.orderChat`
-      if (!savedViaRpc) {
-        if (!ord) {
-          return jsonRes({ ok: false, error: "Pesanan tidak ditemukan (cek GRANT nf_online_orders ke service_role)" }, 404);
-        }
-        if (!ord.receiptToken || ord.receiptToken !== receiptToken) {
-          return jsonRes({ ok: false, error: "Token pesanan tidak valid" }, 403);
-        }
-        const curChat = [...ord.orderChat];
-        const msgObj = {
-          id: "MSG-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6).toUpperCase(),
-          sender: senderRole,
-          name: finalSenderName,
-          text: message,
-          at: new Date().toISOString(),
-        };
-        curChat.push(msgObj);
-        const nextData = { ...ord.rawData, orderChat: curChat, updatedAt: new Date().toISOString() };
-        const { error: updErr } = await sb
-          .from("nf_online_orders")
-          .update({
-            order_chat: curChat,
-            data: nextData,
-            updated_at: new Date().toISOString(),
-          })
-          .eq("tenant_id", ord.tenantId)
-          .eq("id", ord.id);
+      const targetRoles = senderRole === "customer" ? ["pos", "staff"] : ["customer"];
+      const notifTitle = `💬 Pesan dari ${senderName} (#${curData.orderCode || ordRec.id})`;
+      const notifBody = message;
+      const targetPhone = String(curData.customerPhone || "").replace(/\D/g, "");
 
-        if (updErr) {
-          return jsonRes({ ok: false, error: updErr.message }, 500);
+      for (const tRole of targetRoles) {
+        let allowedStaff: string[] | null = null;
+        if (tRole === "staff") {
+          const curChannel = String(curData.deliveryChannel || "").toLowerCase();
+          if (curChannel === "ojol") continue; // Order Ojol tidak perlu membunyikan HP kurir staff
+          allowedStaff = await resolveEligibleStaffEmails(sb, tenantId, String(curData.courierEmail || ""), "auto");
         }
-      }
-
-      // Ambil ulang data terbaru & kirim push instan (< 1 detik) ke lawan bicara
-      const freshOrd = (await fetchOrderRecord(sb, ord?.id || orderId, ord?.tenantId || tenantId)) || ord;
-      const ordCode = freshOrd?.orderCode || orderId;
-      const ordIdFinal = freshOrd?.id || orderId;
-      const ordTenant = freshOrd?.tenantId || tenantId;
-      const includeCourier = isCourierStageStatus(freshOrd?.orderStatus || "");
-      const targetRoles = senderRole === "customer"
-        ? (includeCourier ? ["pos", "staff"] : ["pos"])
-        : ["customer"];
-      const notifTitle = senderRole === "customer"
-        ? `💬 Chat dari ${finalSenderName} (#${ordCode})`
-        : `💬 Pesan dari ${finalSenderName} (#${ordCode})`;
-      const dedupeKey = `chat:${ordIdFinal}:${normalizeChatDedupe(message)}`;
-
-      await Promise.allSettled(targetRoles.map(async (tRole) => {
         const fcmData: Record<string, string> = {
           title: notifTitle,
-          body: message,
+          body: notifBody,
           target_role: tRole,
-          ref_id: ordIdFinal,
-          order_id: ordIdFinal,
-          order_code: ordCode,
-          receipt_token: freshOrd?.receiptToken || receiptToken,
-          outbox_id: dedupeKey,
-          dedupe_key: dedupeKey,
           event_type: "chat",
-          sender_name: finalSenderName,
+          ref_id: ordRec.id,
+          dedupe_key: `chat:${ordRec.id}:${msgObj.id}`,
+          sender_name: senderName,
           chat_text: message,
-          reply_url: replyUrl,
           reply_apikey: anonKey,
         };
-        if (freshOrd) {
-          populateOrderEnrichment(fcmData, freshOrd, tRole, true, message);
-        }
+        populateOrderEnrichment(fcmData, ordRec.id, curData, tRole, true, notifBody);
         await sendToRoleTargets({
-          sb, fcmSaRaw, tgToken, tgChatId,
-          tenantId: ordTenant,
-          targetRole: tRole,
-          targetPhone: tRole === "customer" ? (freshOrd?.customerPhone || "") : "",
-          targetEmail: "",
-          title: notifTitle,
-          body: message,
-          fcmData,
+          sb, fcmSaRaw, tgToken, tgChatId, tenantId,
+          targetRole: tRole, targetPhone, targetEmail: "", allowedEmails: allowedStaff,
+          title: notifTitle, body: notifBody, fcmData,
         });
-      }));
-
-      await markOutboxSent(sb, ordIdFinal, targetRoles);
-      return jsonRes({ ok: true, savedViaRpc, orderId: ordIdFinal });
+      }
+      return new Response(JSON.stringify({ ok: true, messageId: msgObj.id }), { headers: CORS_HEADERS });
     }
 
-    // =========================================================================
-    // 2. DIRECT PUSH INSTAN DARI POS / STAFF / CUSTOMER (v150 — ZERO THROTTLE!)
-    // =========================================================================
+    // 2. KONFIRMASI PESANAN DITERIMA OLEH PELANGGAN (UNTUK PENGIRIMAN OJOL / MAXIM)
+    if (payload?.action === "customer_confirm_received") {
+      if (!sb) return new Response(JSON.stringify({ ok: false, error: "Supabase env missing" }), { status: 500, headers: CORS_HEADERS });
+      const orderId = String(payload.order_id || "").replace(/^#/, "").trim();
+      const receiptToken = String(payload.receipt_token || "").trim().toUpperCase();
+      if (!orderId || !receiptToken) {
+        return new Response(JSON.stringify({ ok: false, error: "Order ID & token wajib diisi" }), { status: 400, headers: CORS_HEADERS });
+      }
+      const ordRec = await fetchOrderJson(sb, orderId);
+      if (!ordRec) {
+        return new Response(JSON.stringify({ ok: false, error: "Pesanan tidak ditemukan" }), { status: 404, headers: CORS_HEADERS });
+      }
+      const curData = ordRec.data;
+      const expectedTok = String(curData.receiptToken || curData.receipt_token || "").trim().toUpperCase();
+      if (!expectedTok || expectedTok !== receiptToken) {
+        return new Response(JSON.stringify({ ok: false, error: "Token verifikasi pesanan tidak cocok" }), { status: 403, headers: CORS_HEADERS });
+      }
+
+      const pmLow = String(curData.paymentMethod || "").toLowerCase();
+      const isCod = (pmLow.includes("cash") || pmLow.includes("tunai") || pmLow.includes("cod")) && String(curData.paymentStatus || "") !== "Lunas";
+      const nextStatus = isCod ? "Terkirim • Tunggu Setor COD" : "Terkirim • Lunas";
+      const chatArr = Array.isArray(curData.orderChat) ? [...curData.orderChat] : [];
+      chatArr.push({
+        id: "MSG-" + Date.now(),
+        sender: "customer",
+        name: String(curData.customerName || "Pelanggan"),
+        text: "✅ Pesanan sudah saya terima dengan baik.",
+        at: new Date().toISOString(),
+      });
+      curData.orderStatus = nextStatus;
+      curData.orderChat = chatArr;
+      curData.deliveredAt = new Date().toISOString();
+      curData.customerConfirmedReceived = true;
+      curData.updatedAt = new Date().toISOString();
+
+      const { error: updErr } = await sb
+        .from("nf_online_orders")
+        .update({ order_status: nextStatus, data: curData, updated_at: new Date().toISOString() })
+        .eq("id", ordRec.id);
+      if (updErr) {
+        return new Response(JSON.stringify({ ok: false, error: updErr.message }), { status: 500, headers: CORS_HEADERS });
+      }
+
+      // Sync PO Parsel mirror if applicable
+      if (String(ordRec.id).startsWith("PO-") || curData.isParcelOrder) {
+        await sb.from("nf_parcel_orders").update({ order_status: nextStatus, updated_at: new Date().toISOString() }).eq("id", ordRec.id).catch(() => {});
+      }
+
+      // Notify POS Kasir immediately
+      const posTitle = `✅ Pelanggan Terima Paket! #${curData.orderCode || ordRec.id}`;
+      const posBody = `${curData.customerName || "Pelanggan"} mengonfirmasi pesanan (${curData.courierName || "Ojol"}) telah diterima. Siap terbitkan resi!`;
+      const fcmData: Record<string, string> = {
+        title: posTitle,
+        body: posBody,
+        target_role: "pos",
+        event_type: "order_status",
+        ref_id: ordRec.id,
+        dedupe_key: `custrecv:${ordRec.id}`,
+        reply_apikey: anonKey,
+      };
+      populateOrderEnrichment(fcmData, ordRec.id, curData, "pos", false, posBody);
+      await sendToRoleTargets({
+        sb, fcmSaRaw, tgToken, tgChatId, tenantId,
+        targetRole: "pos", targetPhone: "", targetEmail: "",
+        title: posTitle, body: posBody, fcmData,
+      });
+
+      return new Response(JSON.stringify({ ok: true, orderStatus: nextStatus }), { headers: CORS_HEADERS });
+    }
+
+    // 3. DISPATCH ORDER PUSH INSTAN DARI APLIKASI (POS / KATALOG / STAFF)
     if (payload?.action === "dispatch_order_push") {
-      if (!sb) return jsonRes({ ok: false, error: "Supabase service unavailable" }, 500);
-
-      const orderId = extractOrderId(payload.order_id, payload.ref_id, payload.title);
-      if (!orderId) return jsonRes({ ok: false, error: "order_id diperlukan" }, 400);
-
-      const ord = await fetchOrderRecord(sb, orderId, tenantId);
-      const custPhone = String(payload.target_phone || ord?.customerPhone || "");
+      const orderId = String(payload.order_id || "").replace(/^#/, "").trim();
+      const targetRoles: string[] = Array.isArray(payload.target_roles)
+        ? payload.target_roles.map((r: any) => String(r || "").toLowerCase()).filter(Boolean)
+        : [String(payload.target_role || "").toLowerCase()].filter(Boolean);
+      const targetPhone = String(payload.target_phone || "").replace(/\D/g, "");
+      const targetEmail = String(payload.target_email || "").trim().toLowerCase();
+      const assignedEmail = String(payload.assigned_email || "").trim().toLowerCase();
+      const staffRoutingMode = String(payload.staff_routing_mode || "auto").trim().toLowerCase();
       const eventType = String(payload.event_type || "order_status");
-      const isChat = eventType === "chat";
-      const title = String(payload.title || `Update Pesanan #${orderId}`);
+      const title = String(payload.title || "NutriFresh");
       const body = String(payload.body || "");
-      const effectiveStatus = String(
-        payload.order_status || ord?.orderStatus || inferStatusFromText(title, body) || ""
-      );
 
-      const rolesRaw = Array.isArray(payload.target_roles)
-        ? payload.target_roles
-        : [payload.target_role || "customer"];
-      const targetRoles = rolesRaw
-        .map((r: unknown) => String(r || "").toLowerCase())
-        .filter((r: string) => {
-          if (!r) return false;
-          // Jangan kirim chat pelanggan ke HP Kurir/Staff jika paket belum diserahkan ke kurir!
-          if (isChat && r === "staff" && !isCourierStageStatus(effectiveStatus)) return false;
-          return true;
-        });
-
-      const dedupeKey = String(
-        payload.dedupe_key ||
-        (isChat
-          ? `chat:${orderId}:${normalizeChatDedupe(String(payload.chat_text || body))}`
-          : `st:${orderId}:${(effectiveStatus || title).toLowerCase().trim()}`)
-      );
+      const ordRec = sb && orderId ? await fetchOrderJson(sb, orderId) : null;
+      const oData = ordRec?.data || {};
+      const statusNow = String(payload.order_status || oData.orderStatus || "");
+      const dedupeKey = String(payload.dedupe_key || `${eventType}:${orderId}:${statusNow}:${Math.floor(Date.now() / 15000)}`);
+      const isChat = eventType === "chat";
 
       const perRoleResults: Record<string, unknown> = {};
-      await Promise.allSettled(targetRoles.map(async (tRole) => {
+      for (const tRole of targetRoles) {
+        let allowedStaff: string[] | null = null;
+        if (tRole === "staff" && !targetEmail && ["order_status", "chat", "delivery"].includes(eventType)) {
+          // Jangan bunyikan HP kurir staff bila chat berasal dari order yang sedang dikirim via Ojol/Maxim
+          if (isChat && String(oData.deliveryChannel || "").toLowerCase() === "ojol") {
+            perRoleResults[tRole] = { skipped: "ojol_order" };
+            continue;
+          }
+          allowedStaff = await resolveEligibleStaffEmails(
+            sb,
+            tenantId,
+            assignedEmail || String(oData.courierEmail || ""),
+            staffRoutingMode,
+          );
+        }
+
         const fcmData: Record<string, string> = {
           title,
           body,
           target_role: tRole,
-          ref_id: orderId,
-          order_id: orderId,
-          order_code: String(ord?.orderCode || orderId),
-          outbox_id: dedupeKey,
-          dedupe_key: dedupeKey,
           event_type: eventType,
-          reply_url: replyUrl,
+          ref_id: orderId,
+          dedupe_key: dedupeKey,
           reply_apikey: anonKey,
         };
+        if (payload.silent_live_only) fcmData.silent_live_only = "1";
+        if (payload.skip_live_order) fcmData.skip_live_order = "1";
         if (payload.sender_name) fcmData.sender_name = String(payload.sender_name);
         if (payload.chat_text) fcmData.chat_text = String(payload.chat_text);
+        if (payload.order_status) fcmData.order_status = String(payload.order_status);
+        if (payload.courier_name) fcmData.courier_name = String(payload.courier_name);
+        if (payload.receipt_token) fcmData.receipt_token = String(payload.receipt_token);
+        if (payload.total_text) fcmData.total_text = String(payload.total_text);
 
-        if (ord) {
-          populateOrderEnrichment(fcmData, ord, tRole, isChat, body, payload);
-        } else {
-          if (effectiveStatus) {
-            fcmData.order_status = formatStatusForRole(effectiveStatus, tRole, String(payload.payment_method || ""));
-            fcmData.step = String(getOrderStep(effectiveStatus));
-          }
-          if (payload.receipt_token) fcmData.receipt_token = String(payload.receipt_token).toUpperCase();
-          if (payload.items_summary) fcmData.items_summary = String(payload.items_summary);
-          if (payload.total_text) fcmData.total_text = String(payload.total_text);
-          if (payload.courier_name) fcmData.courier_name = String(payload.courier_name);
-          if (payload.customer_name) fcmData.customer_name = String(payload.customer_name);
-          if (payload.skip_live_order === true || payload.skip_live_order === "1" || (orderId.startsWith("PO-") && isPoEarlyStage(effectiveStatus))) {
-            fcmData.skip_live_order = "1";
-          }
+        if (ordRec) {
+          populateOrderEnrichment(fcmData, ordRec.id, oData, tRole, isChat, body);
         }
 
         perRoleResults[tRole] = await sendToRoleTargets({
-          sb, fcmSaRaw, tgToken, tgChatId,
-          tenantId,
-          targetRole: tRole,
-          targetPhone: tRole === "customer" ? custPhone : "",
-          targetEmail: String(payload.target_email || "").trim().toLowerCase(),
-          title,
-          body,
-          fcmData,
+          sb, fcmSaRaw, tgToken, tgChatId, tenantId,
+          targetRole: tRole, targetPhone, targetEmail, allowedEmails: allowedStaff,
+          title, body, fcmData,
         });
-      }));
+      }
 
-      await markOutboxSent(sb, orderId, targetRoles);
-      return jsonRes({ ok: true, orderId, effectiveStatus, results: perRoleResults });
+      return new Response(JSON.stringify({ ok: true, results: perRoleResults }), { headers: CORS_HEADERS });
     }
 
-    // =========================================================================
-    // 3. WEBHOOK INSERT DARI public.nf_push_outbox
-    // =========================================================================
+    // 4. WEBHOOK INSERT DARI public.nf_push_outbox (HR SHIFT, PENGUMUMAN, ACC, DLL.)
     const rec = payload?.record || payload;
     if (!rec || !rec.title) {
-      return jsonRes({ ok: false, reason: "empty payload" }, 400);
+      return new Response(JSON.stringify({ ok: false, reason: "empty payload" }), { status: 400, headers: CORS_HEADERS });
     }
-    if (rec.sent_at) {
-      return jsonRes({ ok: true, skipped: "already_sent", recId: rec.id ?? null });
-    }
-
-    const recTenant = String(rec.tenant_id || "nutrifresh");
     const targetRole = String(rec.target_role || "").toLowerCase();
-    let targetPhone = String(rec.target_phone || "").replace(/\D/g, "");
+    const targetPhone = String(rec.target_phone || "").replace(/\D/g, "");
     const targetEmail = String(rec.target_email || "").trim().toLowerCase();
     const title = String(rec.title || "NutriFresh");
     const body = String(rec.body || "");
-    const rawRefId = String(rec.ref_id || "").trim();
-    const orderId = extractOrderId(rawRefId, title, body);
+    const refId = String(rec.ref_id || "");
 
-    const isChatNotif = title.includes("💬") || title.includes("Pesan dari") || title.includes("Chat dari");
-    const eventType = isChatNotif ? "chat" : (orderId ? "order_status" : "general");
+    const isOperationalOrder = Boolean(refId && (refId.startsWith("ORD-") || refId.startsWith("PO-")));
+    let allowedStaff: string[] | null = null;
+    if (targetRole === "staff" && !targetEmail && isOperationalOrder && sb) {
+      allowedStaff = await resolveEligibleStaffEmails(sb, tenantId, "", "auto");
+    }
 
     const fcmData: Record<string, string> = {
       title,
       body,
       target_role: targetRole,
-      ref_id: orderId || rawRefId,
+      event_type: isOperationalOrder ? "order_status" : "hr_general",
+      ref_id: refId,
       outbox_id: String(rec.id || ""),
-      event_type: eventType,
-      reply_url: replyUrl,
+      dedupe_key: rec.id ? `outbox:${rec.id}` : `outbox:${refId}:${title}`,
       reply_apikey: anonKey,
     };
 
-    let orderEnriched = false;
-    let skipStaffEarlyChat = false;
-    if (orderId && sb) {
-      const ord = await fetchOrderRecord(sb, orderId, recTenant);
-      if (ord) {
-        if (isChatNotif && targetRole === "staff" && !isCourierStageStatus(ord.orderStatus)) {
-          skipStaffEarlyChat = true;
-        }
-        populateOrderEnrichment(fcmData, ord, targetRole, isChatNotif, body);
-        orderEnriched = true;
-        if (!targetPhone && targetRole === "customer") {
-          targetPhone = ord.customerPhone.replace(/\D/g, "");
-        }
-        const statusNow = ord.orderStatus || inferStatusFromText(title, body) || title;
-        fcmData.dedupe_key = isChatNotif
-          ? `chat:${ord.id}:${normalizeChatDedupe(fcmData.chat_text || body)}`
-          : `st:${ord.id}:${statusNow.toLowerCase().trim()}`;
-      } else {
-        const inferred = inferStatusFromText(title, body);
-        if (inferred) {
-          fcmData.order_id = orderId;
-          fcmData.order_status = formatStatusForRole(inferred, targetRole);
-          fcmData.step = String(getOrderStep(inferred));
-        }
-        fcmData.dedupe_key = isChatNotif
-          ? `chat:${orderId}:${normalizeChatDedupe(body)}`
-          : `st:${orderId}:${(inferred || title).toLowerCase().trim()}`;
+    if (sb && isOperationalOrder) {
+      const ordRec = await fetchOrderJson(sb, refId);
+      if (ordRec) {
+        populateOrderEnrichment(fcmData, ordRec.id, ordRec.data, targetRole, false, body);
       }
-    }
-    if (skipStaffEarlyChat) {
-      if (rec.id !== undefined && rec.id !== null && sb) {
-        await sb.from("nf_push_outbox").update({ sent_at: new Date().toISOString() }).eq("id", rec.id);
-      }
-      return jsonRes({ ok: true, skipped: "staff_not_in_courier_stage", orderId });
-    }
-    if (!fcmData.dedupe_key) {
-      fcmData.dedupe_key = `outbox:${rec.id || title}`;
     }
 
-    const sendRes = await sendToRoleTargets({
-      sb, fcmSaRaw, tgToken, tgChatId,
-      tenantId: recTenant,
-      targetRole,
-      targetPhone,
-      targetEmail,
-      title,
-      body,
-      fcmData,
+    const res = await sendToRoleTargets({
+      sb, fcmSaRaw, tgToken, tgChatId, tenantId,
+      targetRole, targetPhone, targetEmail, allowedEmails: allowedStaff,
+      title, body, fcmData,
     });
 
-    let updateError: string | null = null;
     if (rec.id !== undefined && rec.id !== null && sb) {
-      const { error: updErr } = await sb
-        .from("nf_push_outbox")
-        .update({ sent_at: new Date().toISOString() })
-        .eq("id", rec.id);
-      if (updErr) updateError = updErr.message;
+      await sb.from("nf_push_outbox").update({ sent_at: new Date().toISOString() }).eq("id", rec.id);
     }
 
-    return jsonRes({
-      ok: true,
-      recId: rec.id ?? null,
-      orderId,
-      orderEnriched,
-      ...sendRes,
-      updateError,
-    });
+    return new Response(JSON.stringify({ ok: true, ...res }), { headers: CORS_HEADERS });
   } catch (err) {
-    return jsonRes({ ok: false, error: String(err) }, 500);
+    console.error("[send-push] Fatal error:", String(err));
+    return new Response(JSON.stringify({ ok: false, error: String(err) }), { status: 500, headers: CORS_HEADERS });
   }
 });
