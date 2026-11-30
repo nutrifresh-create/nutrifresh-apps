@@ -1149,23 +1149,17 @@
         /* v136: Absensi moved to NutriFresh Staff */
         html body #adminView > div:first-child nav #tab-absensi, html body #tab-absensi, html body #content-absensi { display: none !important; }
     
-        /* === v155.0 POS SETTINGS 2-KOLOM (PC) & DRILL-DOWN MENU (HP) + MULTI-ROLE CHIPS === */
+        /* === v155.1 POS SETTINGS SPLIT-PANE INDEPENDENT SCROLL (PC) & DRILL-DOWN (HP) === */
         .pos-set-shell {
             display: grid;
             grid-template-columns: 1fr;
             gap: 16px;
             align-items: start;
         }
-        @media (min-width: 768px) {
-            .pos-set-shell {
-                grid-template-columns: 248px minmax(0, 1fr);
-                gap: 20px;
-            }
-        }
         .pos-set-sidebar {
             background: #ffffff;
             border: 1px solid #e2e8f0;
-            border-radius: 20px;
+            border-radius: 18px;
             overflow: hidden;
             box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
         }
@@ -1179,7 +1173,7 @@
             letter-spacing: 0.06em;
             text-transform: uppercase;
             color: #94a3b8;
-            padding: 12px 14px 4px;
+            padding: 11px 14px 4px;
         }
         .pos-set-nav-btn {
             width: 100%;
@@ -1193,6 +1187,7 @@
             font-weight: 700;
             color: #334155;
             background: transparent;
+            border-radius: 0 !important;
             border-left: 3px solid transparent;
             border-bottom: 1px solid #f1f5f9;
             transition: background-color 150ms ease, color 150ms ease;
@@ -1227,6 +1222,59 @@
             font-size: 12px;
             background: #f1f5f9;
             color: #475569;
+        }
+        @media (min-width: 768px) {
+            #content-pengaturan {
+                height: calc(100vh - 88px);
+                min-height: 460px;
+                overflow: hidden;
+            }
+            .pos-set-shell {
+                grid-template-columns: 244px minmax(0, 1fr);
+                gap: 18px;
+                height: 100%;
+                align-items: stretch;
+                overflow: hidden;
+            }
+            #posSettingsNavCol {
+                display: flex;
+                flex-direction: column;
+                height: 100%;
+                min-height: 0;
+                overflow: hidden;
+                gap: 10px;
+            }
+            #posSettingsNavCol > * {
+                margin-top: 0 !important;
+            }
+            .pos-set-sidebar {
+                flex: 1 1 auto;
+                min-height: 0;
+                overflow-y: auto;
+            }
+            #posSettingsDetailCol {
+                height: 100%;
+                min-height: 0;
+                overflow-y: auto;
+                padding-right: 4px;
+                padding-bottom: 24px;
+            }
+            .pos-set-grp-lbl {
+                padding: 8px 12px 2px;
+                font-size: 9.5px;
+            }
+            .pos-set-nav-btn {
+                padding: 7px 12px;
+                min-height: 36px;
+                font-size: 12px;
+                gap: 8px;
+            }
+            .pos-set-nav-ico {
+                width: 26px;
+                height: 26px;
+                border-radius: 8px;
+                font-size: 11px;
+            }
         }
         .pos-set-nav-btn.is-active .pos-set-nav-ico {
             background: #558b2f;
@@ -1455,7 +1503,7 @@
         /* 7. TENANGKAN TOMBOL & INPUT (12px PRESISI, BUKAN PIL LONJONG / KOTAK TAJAM 0px!) */
         html body #content-po_parsel button,
         html body #content-stok > div button:not([onclick*="toggleProductActiveStatus"]),
-        html body #content-pengaturan button:not([id^="setGroupBtn-"]):not([id^="setSubTab-"]):not(.nf-theme-card),
+        html body #content-pengaturan button:not([id^="setGroupBtn-"]):not([id^="setSubTab-"]):not(.nf-theme-card):not(.pos-set-nav-btn),
         html body #btnExportExcel {
             border-radius: 12px !important;
         }
@@ -12995,6 +13043,15 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                 allNavIds.forEach(id => {
                     document.getElementById(`setNavBtn-${id}`)?.classList.toggle('is-active', id === sub);
                 });
+                const detailCol = document.getElementById('posSettingsDetailCol');
+                if (detailCol) detailCol.scrollTop = 0;
+                const adminArea = document.getElementById('adminContentArea');
+                if (adminArea) adminArea.scrollTop = 0;
+                if (window.innerWidth < 768) {
+                    const mainEl = document.getElementById('mainContent');
+                    if (mainEl) mainEl.scrollTop = 0;
+                    window.scrollTo({ top: 0, behavior: 'auto' });
+                }
             },
             switchReportSubTab(sub) {
                 if (sub === 'karyawan') return this.switchAdminTab('karyawan_absensi');
@@ -14311,7 +14368,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v155.0';
+        window.__NF_APP_VERSION = 'v155.2';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;

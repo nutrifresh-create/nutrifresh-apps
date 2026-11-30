@@ -573,6 +573,49 @@ Deno.serve(async (req: Request) => {
       return new Response(JSON.stringify({ ok: true, orderStatus: nextStatus }), { headers: CORS_HEADERS });
     }
 
+
+    // 2B. TOGGLE SAKELAR SIAGA ANTAR KARYAWAN (AMAN VIA VERIFIKASI JWT, BEBAS BLOKIR RLS nf_employees)
+    if (payload?.action === "toggle_courier_standby") {
+      if (!sb) return new Response(JSON.stringify({ ok: false, error: "Supabase env missing" }), { status: 500, headers: CORS_HEADERS });
+      const authHeader = req.headers.get("authorization") || req.headers.get("Authorization") || "";
+      const jwt = authHeader.replace(/^Bearer\s+/i, "").trim();
+      if (!jwt) {
+        return new Response(JSON.stringify({ ok: false, error: "Sesi login tidak ditemukan. Muat ulang aplikasi." }), { status: 401, headers: CORS_HEADERS });
+      }
+      const { data: userRes, error: userErr } = await sb.auth.getUser(jwt);
+      const userEmail = String(userRes?.user?.email || "").trim().toLowerCase();
+      if (userErr || !userEmail) {
+        return new Response(JSON.stringify({ ok: false, error: "Sesi login tidak valid atau kedaluwarsa." }), { status: 401, headers: CORS_HEADERS });
+      }
+
+      const nextStandby = Boolean(payload.standby);
+      const { data: emps, error: empErr } = await sb
+        .from("nf_employees")
+        .select("id, email, data")
+        .eq("tenant_id", tenantId);
+      if (empErr) {
+        return new Response(JSON.stringify({ ok: false, error: empErr.message }), { status: 500, headers: CORS_HEADERS });
+      }
+      const empRow = (emps || []).find((e: any) => String(e.email || e.data?.email || "").trim().toLowerCase() === userEmail);
+      if (!empRow) {
+        return new Response(JSON.stringify({ ok: false, error: "Data karyawan tidak ditemukan untuk akun ini." }), { status: 404, headers: CORS_HEADERS });
+      }
+      const nowIso = new Date().toISOString();
+      const nextData = {
+        ...(empRow.data && typeof empRow.data === "object" ? empRow.data : {}),
+        courierStandby: nextStandby,
+        updatedAt: nowIso,
+      };
+      const { error: updErr } = await sb
+        .from("nf_employees")
+        .update({ data: nextData, updated_at: nowIso })
+        .eq("id", empRow.id);
+      if (updErr) {
+        return new Response(JSON.stringify({ ok: false, error: updErr.message }), { status: 500, headers: CORS_HEADERS });
+      }
+      return new Response(JSON.stringify({ ok: true, courierStandby: nextStandby }), { headers: CORS_HEADERS });
+    }
+
     // 3. DISPATCH ORDER PUSH INSTAN DARI APLIKASI (POS / KATALOG / STAFF)
     if (payload?.action === "dispatch_order_push") {
       const orderId = String(payload.order_id || "").replace(/^#/, "").trim();

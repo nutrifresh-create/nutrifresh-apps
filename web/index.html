@@ -5137,7 +5137,7 @@
                     if (iconEl) iconEl.className = 'fa-brands fa-android';
                     if (titleEl) titleEl.textContent = 'Download Aplikasi Android (.APK)';
                     if (subEl) subEl.textContent = 'Notifikasi timbangan & kurir instan, gratis & ringan.';
-                    if (btnEl) btnEl.textContent = '<i class="fa-solid fa-download mr-1"></i>Unduh APK';
+                    if (btnEl) btnEl.innerHTML = '<i class="fa-solid fa-download mr-1"></i>Unduh APK';
                     banner.classList.remove('hidden');
                     return;
                 }
@@ -6516,9 +6516,7 @@
             async confirmCustomerOrderReceived(orderId, token) {
                 if (!orderId || !token) return;
                 this.showConfirm(
-                    'Konfirmasi bahwa paket pesanan Anda sudah diterima dengan baik?
-
-Setelah dikonfirmasi, kasir toko akan langsung menerbitkan Resi Digital resmi Anda.',
+                    'Konfirmasi bahwa paket pesanan Anda sudah diterima dengan baik?\n\nSetelah dikonfirmasi, kasir toko akan langsung menerbitkan Resi Digital resmi Anda.',
                     async () => {
                         try {
                             const url = (SUPABASE_CONFIG && SUPABASE_CONFIG.url) ? `${SUPABASE_CONFIG.url}/functions/v1/send-push` : '';
@@ -9314,7 +9312,7 @@ Voucher "${res.voucherTitle}" (Kode: ${res.voucherCode}) sudah aktif di tab Vouc
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v155.0';
+        window.__NF_APP_VERSION = 'v155.2';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 

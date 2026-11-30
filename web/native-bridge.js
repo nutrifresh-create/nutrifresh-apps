@@ -819,6 +819,7 @@
         if (document.getElementById("nfNativePrinterModal")) depth++;
 
         // 2. Staff overlays & sub-pages
+        if (isElVisible(document.getElementById("staffDzikirReaderModal"))) depth++;
         if (isElVisible(document.getElementById("staffPhotoLightboxModal"))) depth++;
         if (isElVisible(document.getElementById("staffFullChatModal"))) depth++;
         if (isElVisible(document.getElementById("staffDeliveryDetailPage"))) depth++;
@@ -850,6 +851,8 @@
         }
         if (document.getElementById("posSearch") && realApp && realApp.state) {
             if (realApp.state.currentAdminTab === "kasir" && realApp.state.mobilePosSubTab === "cart" && window.innerWidth < 1024) depth++;
+            const posSetEl = document.getElementById("content-pengaturan");
+            if (realApp.state.currentAdminTab === "pengaturan" && posSetEl && posSetEl.classList.contains("pos-mob-detail") && window.innerWidth < 768) depth++;
             if (realApp.state.currentAdminTab && realApp.state.currentAdminTab !== "kasir") depth++;
         }
         if (window.staffApp && window.staffApp.state && window.staffApp.state.activeTab && window.staffApp.state.activeTab !== "absensi") {
@@ -996,8 +999,14 @@
             }
         }
 
-        // 3. POS (pos.html): kembali dari Keranjang mobile -> Pilih Buah, atau dari tab lain -> Kasir
+        // 3. POS (pos.html): kembali dari Detail Pengaturan -> Daftar Pengaturan, Keranjang -> Pilih Buah, atau tab lain -> Kasir
         if (document.getElementById("posSearch") && realApp && realApp.state) {
+            const posSetEl = document.getElementById("content-pengaturan");
+            if (realApp.state.currentAdminTab === "pengaturan" && posSetEl && posSetEl.classList.contains("pos-mob-detail") && window.innerWidth < 768) {
+                if (typeof realApp.closeMobileSettingsDetail === "function") realApp.closeMobileSettingsDetail();
+                else posSetEl.classList.remove("pos-mob-detail");
+                return "HANDLED";
+            }
             if (realApp.state.currentAdminTab === "kasir" && realApp.state.mobilePosSubTab === "cart" && window.innerWidth < 1024) {
                 if (typeof realApp.setMobilePosSubTab === "function") realApp.setMobilePosSubTab("products");
                 return "HANDLED";
