@@ -1452,7 +1452,7 @@ def main():
 
     # 1. Auto-increment versionCode & versionName from web/sw.js (strictly monotonic across all workflows!)
     run_num = int(os.environ.get("GITHUB_RUN_NUMBER", "1") or "1")
-    sw_major, sw_minor = 154, 8
+    sw_major, sw_minor = 154, 9
     for sw_cand in (Path("web/sw.js"), Path(__file__).resolve().parent.parent / "web" / "sw.js"):
         if sw_cand.exists():
             m_sw = re.search(r"SW_VERSION\s*=\s*['\"]v?(\d+)(?:\.(\d+))?", sw_cand.read_text(encoding="utf-8"))
@@ -1642,6 +1642,18 @@ def main():
             )
             m_txt = m_txt.replace("</application>", recv_xml, 1)
             print(f"[v147] Registered NfDirectReplyReceiver & default FCM channel '{channel_id}' in AndroidManifest.xml!")
+        if "com.google.firebase.messaging.default_notification_icon" not in m_txt:
+            icon_meta = (
+                '\n        <meta-data\n'
+                '            android:name="com.google.firebase.messaging.default_notification_icon"\n'
+                '            android:resource="@drawable/ic_stat_nutrifresh" />\n'
+                '        <meta-data\n'
+                '            android:name="com.google.firebase.messaging.default_notification_color"\n'
+                '            android:resource="@color/nf_notif_accent" />\n'
+                '    </application>'
+            )
+            m_txt = m_txt.replace("</application>", icon_meta, 1)
+            print("[notif-icon] Added missing default_notification_icon & color metadata to AndroidManifest.xml!")
 
         manifest_path.write_text(m_txt, encoding="utf-8")
 
@@ -1702,12 +1714,66 @@ def main():
                 1,
             )
             print(f"[v147] Injected Live Order, Smart Permissions & In-App Self-Updater into {ma_path.name}!")
-        ma = re.sub(
-            r"\.setSmallIcon\((?:MainActivity\.this\.)?getApplicationInfo\(\)\.icon\)",
-            ".setSmallIcon(NfLiveOrderHelper.getNotifSmallIconRes(MainActivity.this)).setColor(NfLiveOrderHelper.NOTIF_ACCENT_COLOR)",
-            ma,
-        )
         ma_path.write_text(ma, encoding="utf-8")
+
+    # 3B. Universal Notification SmallIcon + Brand Accent Sweep across ALL Java files
+    # Fixes square box icon on Staff NfReminderReceiver (Dzikir Pagi/Petang & Shift alarms),
+    # POS/Office/Customer MainActivity showLocalNotification, and any other BroadcastReceiver/Service!
+    java_src_root = android_dir / "app" / "src" / "main" / "java"
+    if java_src_root.exists():
+        helper_fqn = f"{pkg_id}.NfLiveOrderHelper"
+        patched_java_files = []
+        for jf in sorted(java_src_root.rglob("*.java")):
+            if jf.name == "NfLiveOrderHelper.java":
+                continue
+            src = jf.read_text(encoding="utf-8")
+            if ".setSmallIcon(" not in src:
+                continue
+            orig_src = src
+            is_ma = (jf.name == "MainActivity.java")
+
+            # Case 1: .setSmallIcon(<ctxExpr>.getApplicationInfo().icon)
+            def _repl_ctx_app_icon(m):
+                ctx_expr = m.group(1).strip()
+                return f".setSmallIcon({helper_fqn}.getNotifSmallIconRes({ctx_expr})).setColor({helper_fqn}.NOTIF_ACCENT_COLOR)"
+
+            src = re.sub(
+                r"\.setSmallIcon\(\s*([A-Za-z_][A-Za-z0-9_$.]*)\.getApplicationInfo\(\)\.icon\s*\)",
+                _repl_ctx_app_icon,
+                src,
+            )
+
+            # Case 2: .setSmallIcon(getApplicationInfo().icon) (implicit this / MainActivity.this)
+            implicit_ctx = "MainActivity.this" if is_ma else "this"
+            src = re.sub(
+                r"\.setSmallIcon\(\s*getApplicationInfo\(\)\.icon\s*\)",
+                f".setSmallIcon({helper_fqn}.getNotifSmallIconRes({implicit_ctx})).setColor({helper_fqn}.NOTIF_ACCENT_COLOR)",
+                src,
+            )
+
+            # Case 3: .setSmallIcon(R.mipmap.ic_launcher[_round]) or android.R.drawable.ic_*
+            src = re.sub(
+                r"\.setSmallIcon\(\s*(?:[A-Za-z0-9_.]+\.)?R\.mipmap\.ic_launcher(?:_round)?\s*\)",
+                f".setSmallIcon({pkg_id}.R.drawable.ic_stat_nutrifresh).setColor({helper_fqn}.NOTIF_ACCENT_COLOR)",
+                src,
+            )
+            src = re.sub(
+                r"\.setSmallIcon\(\s*android\.R\.drawable\.[A-Za-z0-9_]+\s*\)",
+                f".setSmallIcon({pkg_id}.R.drawable.ic_stat_nutrifresh).setColor({helper_fqn}.NOTIF_ACCENT_COLOR)",
+                src,
+            )
+
+            # Avoid duplicate consecutive .setColor(...) if script runs more than once
+            src = re.sub(
+                r"(\.setColor\([^)]+\))\s*\.setColor\([^)]+\)",
+                r"\1",
+                src,
+            )
+
+            if src != orig_src:
+                jf.write_text(src, encoding="utf-8")
+                patched_java_files.append(jf.name)
+        print(f"[notif-icon] Universal Java sweep patched {len(patched_java_files)} file(s): {patched_java_files}")
 
     # 4. Optional Firebase Cloud Messaging (FCM) for real background Push Notifications!
     gs_json = (os.environ.get("FIREBASE_GOOGLE_SERVICES_JSON") or "").strip()

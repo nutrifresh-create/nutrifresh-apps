@@ -888,6 +888,12 @@
         const realApp = getReadyApp();
 
         // 2. Sub-halaman penuh di Staff (Detail Antaran & Sub-halaman Tema Profil)
+        const stfDzikirReader = document.getElementById("staffDzikirReaderModal");
+        if (isElVisible(stfDzikirReader)) {
+            if (window.staffApp && typeof window.staffApp.closeDzikirReader === "function") window.staffApp.closeDzikirReader();
+            else stfDzikirReader.classList.add("hidden");
+            return true;
+        }
         const stfLightbox = document.getElementById("staffPhotoLightboxModal");
         if (isElVisible(stfLightbox)) { stfLightbox.classList.add("hidden"); return true; }
         const stfFullChat = document.getElementById("staffFullChatModal");
@@ -1297,10 +1303,12 @@
                     if ("serviceWorker" in navigator) {
                         const reg = await navigator.serviceWorker.getRegistration();
                         if (reg && typeof reg.showNotification === "function") {
+                            const _nfPath = (window.location.pathname || "").toLowerCase();
+                            const _nfWebIcon = _nfPath.includes("staff") ? "/icon-staff.png" : (_nfPath.includes("office") ? "/icon-office.png" : "/icon.png");
                             await reg.showNotification(title, {
                                 body,
-                                icon: "/icon.png",
-                                badge: "/icon.png",
+                                icon: _nfWebIcon,
+                                badge: _nfWebIcon,
                                 tag,
                                 renotify: true,
                                 vibrate: [150, 70, 150]
@@ -1308,7 +1316,9 @@
                             return true;
                         }
                     }
-                    new window.Notification(title, { body, icon: "/icon.png", tag });
+                    const _nfPath2 = (window.location.pathname || "").toLowerCase();
+                    const _nfWebIcon2 = _nfPath2.includes("staff") ? "/icon-staff.png" : (_nfPath2.includes("office") ? "/icon-office.png" : "/icon.png");
+                    new window.Notification(title, { body, icon: _nfWebIcon2, tag });
                     return true;
                 } catch (_) {}
             }

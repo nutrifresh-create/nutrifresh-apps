@@ -4,13 +4,13 @@ import re
 import sys
 from pathlib import Path
 
-# NutriFresh Windows Desktop (.exe) Auto-Updater & Version Stamp Configurator (v154.8)
+# NutriFresh Windows Desktop (.exe) Auto-Updater & Version Stamp Configurator (v154.9)
 # Usage: python scripts/configure_desktop_updater.py <tauri_subdir> <app_role> <exe_filename> [manifest_out_path]
 # Example: python scripts/configure_desktop_updater.py desktop/pos-tauri pos NutriFresh_POS.exe
 
 RUST_UPDATER_SNIPPET = r"""
 // =========================================================================
-// NUTRIFRESH WINDOWS DESKTOP AUTO-UPDATER v154.8
+// NUTRIFRESH WINDOWS DESKTOP AUTO-UPDATER v154.9
 // (GITHUB RELEASES + ATOMIC RUST RENAME-SWAP + ZERO-POWERSHELL RELAUNCH)
 // =========================================================================
 #[tauri::command]
@@ -544,7 +544,7 @@ def main():
     manifest_out_arg = sys.argv[4].strip() if len(sys.argv) >= 5 else ""
 
     run_num = int(os.environ.get("GITHUB_RUN_NUMBER", "1") or "1")
-    sw_major, sw_minor = 154, 8
+    sw_major, sw_minor = 154, 9
     for sw_cand in (Path("web/sw.js"), Path(__file__).resolve().parent.parent / "web" / "sw.js"):
         if sw_cand.exists():
             m_sw = re.search(r"SW_VERSION\s*=\s*['\"]v?(\d+)(?:\.(\d+))?", sw_cand.read_text(encoding="utf-8"))
