@@ -1721,7 +1721,6 @@ def main():
     # POS/Office/Customer MainActivity showLocalNotification, and any other BroadcastReceiver/Service!
     java_src_root = android_dir / "app" / "src" / "main" / "java"
     if java_src_root.exists():
-        helper_fqn = f"{pkg_id}.NfLiveOrderHelper"
         patched_java_files = []
         for jf in sorted(java_src_root.rglob("*.java")):
             if jf.name == "NfLiveOrderHelper.java":
@@ -1732,10 +1731,15 @@ def main():
             orig_src = src
             is_ma = (jf.name == "MainActivity.java")
 
+            # Use short class names (NfLiveOrderHelper / R) instead of FQN starting with `id.`
+            # because local `int id = ...;` variables (e.g. in Staff NfReminderReceiver.java)
+            # shadow the top-level package `id` in Java and cause "error: int cannot be dereferenced"!
+            same_pkg = (f"package {pkg_id};" in src)
+
             # Case 1: .setSmallIcon(<ctxExpr>.getApplicationInfo().icon)
             def _repl_ctx_app_icon(m):
                 ctx_expr = m.group(1).strip()
-                return f".setSmallIcon({helper_fqn}.getNotifSmallIconRes({ctx_expr})).setColor({helper_fqn}.NOTIF_ACCENT_COLOR)"
+                return f".setSmallIcon(NfLiveOrderHelper.getNotifSmallIconRes({ctx_expr})).setColor(NfLiveOrderHelper.NOTIF_ACCENT_COLOR)"
 
             src = re.sub(
                 r"\.setSmallIcon\(\s*([A-Za-z_][A-Za-z0-9_$.]*)\.getApplicationInfo\(\)\.icon\s*\)",
@@ -1747,19 +1751,19 @@ def main():
             implicit_ctx = "MainActivity.this" if is_ma else "this"
             src = re.sub(
                 r"\.setSmallIcon\(\s*getApplicationInfo\(\)\.icon\s*\)",
-                f".setSmallIcon({helper_fqn}.getNotifSmallIconRes({implicit_ctx})).setColor({helper_fqn}.NOTIF_ACCENT_COLOR)",
+                f".setSmallIcon(NfLiveOrderHelper.getNotifSmallIconRes({implicit_ctx})).setColor(NfLiveOrderHelper.NOTIF_ACCENT_COLOR)",
                 src,
             )
 
             # Case 3: .setSmallIcon(R.mipmap.ic_launcher[_round]) or android.R.drawable.ic_*
             src = re.sub(
                 r"\.setSmallIcon\(\s*(?:[A-Za-z0-9_.]+\.)?R\.mipmap\.ic_launcher(?:_round)?\s*\)",
-                f".setSmallIcon({pkg_id}.R.drawable.ic_stat_nutrifresh).setColor({helper_fqn}.NOTIF_ACCENT_COLOR)",
+                ".setSmallIcon(R.drawable.ic_stat_nutrifresh).setColor(NfLiveOrderHelper.NOTIF_ACCENT_COLOR)",
                 src,
             )
             src = re.sub(
                 r"\.setSmallIcon\(\s*android\.R\.drawable\.[A-Za-z0-9_]+\s*\)",
-                f".setSmallIcon({pkg_id}.R.drawable.ic_stat_nutrifresh).setColor({helper_fqn}.NOTIF_ACCENT_COLOR)",
+                ".setSmallIcon(R.drawable.ic_stat_nutrifresh).setColor(NfLiveOrderHelper.NOTIF_ACCENT_COLOR)",
                 src,
             )
 
@@ -1769,6 +1773,17 @@ def main():
                 r"\1",
                 src,
             )
+
+            # If file is in a subpackage, add explicit imports (top-level import is never shadowed by local `int id`)
+            if src != orig_src and not same_pkg:
+                imp_lines = []
+                if f"import {pkg_id}.NfLiveOrderHelper;" not in src:
+                    imp_lines.append(f"import {pkg_id}.NfLiveOrderHelper;")
+                if "R.drawable.ic_stat_nutrifresh" in src and f"import {pkg_id}.R;" not in src:
+                    imp_lines.append(f"import {pkg_id}.R;")
+                if imp_lines:
+                    imp_block = "\n".join(imp_lines) + "\n"
+                    src = re.sub(r"(package\s+[^;]+;\s*)", lambda m: m.group(1) + "\n" + imp_block, src, count=1)
 
             if src != orig_src:
                 jf.write_text(src, encoding="utf-8")
