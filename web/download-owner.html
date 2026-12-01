@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <script>
+        (function() {
+            try {
+                var raw = localStorage.getItem('nutri_ui_theme');
+                var savedTheme = (raw === 'dark') ? 'dark' : 'natural';
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            } catch (e) {
+                document.documentElement.setAttribute('data-theme', 'natural');
+            }
+        })();
+    </script>
+    <title>Download Aplikasi NutriFresh POS &amp; Office (Owner)</title>
+    <link rel="icon" type="image/png" href="icon-office.png">
+    <link rel="apple-touch-icon" href="icon-office.png">
+    <meta name="theme-color" content="#0f766e">
+
+    <!-- PRATINJAU KARTU LINK WHATSAPP -->
+    <meta name="description" content="Unduh aplikasi resmi NutriFresh POS & NutriFresh Office untuk HP/Tablet Android dan Laptop Windows.">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="NutriFresh">
+    <meta property="og:title" content="📲 Download NutriFresh POS & Office (Android & Windows)">
+    <meta property="og:description" content="Portal unduhan resmi aplikasi manajemen NutriFresh Office & Kasir POS untuk Owner.">
+    <meta property="og:image" content="https://nutrifresh.my.id/og-banner.jpg">
+    <meta property="og:url" content="https://nutrifresh.my.id/download-owner">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f4f7f5;
+            color: #0f172a;
+        }
+        html[data-theme="dark"] body {
+            background-color: #0b1120;
+            color: #f8fafc;
+        }
+        .nf-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 4px 16px -6px rgba(15, 23, 42, 0.08);
+        }
+        html[data-theme="dark"] .nf-card {
+            background: #111827;
+            border-color: #1f2937;
+            box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.45);
+        }
+        html[data-theme="dark"] .nf-subbox {
+            background: #0f172a !important;
+            border-color: #1e293b !important;
+        }
+        html[data-theme="dark"] .nf-text-main { color: #f8fafc !important; }
+        html[data-theme="dark"] .nf-text-muted { color: #94a3b8 !important; }
+        html[data-theme="dark"] .nf-btn-sec {
+            background: #1e293b !important;
+            border-color: #334155 !important;
+            color: #e2e8f0 !important;
+        }
+        .nf-guide-tab.is-active {
+            background: #0f766e;
+            color: #ffffff;
+            font-weight: 800;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- TOP BAR -->
+    <header class="bg-gradient-to-r from-[#0f766e] to-[#115e59] text-white sticky top-0 z-30 shadow-sm">
+        <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <img src="logo.png" alt="NutriFresh" class="h-8 w-auto bg-white rounded-xl px-2 py-1 object-contain flex-shrink-0" onerror="this.src='icon.png'">
+                <div class="min-w-0">
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-teal-200 block leading-none">Portal Instalasi Internal</span>
+                    <h1 class="text-sm sm:text-base font-black truncate leading-tight mt-0.5">NutriFresh POS &amp; Office</h1>
+                </div>
+            </div>
+            <button type="button" onclick="togglePageTheme()" aria-label="Ganti Tema" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-xs transition flex-shrink-0">
+                <i id="themeIcon" class="fa-solid fa-moon"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 max-w-3xl w-full mx-auto px-4 py-5 space-y-4">
+
+        <!-- DETEKSI PERANGKAT OTOMATIS -->
+        <div id="deviceDetectBanner" class="nf-card rounded-2xl p-3.5 flex items-center justify-between gap-3 border-l-4 border-l-teal-600">
+            <div class="flex items-center gap-3 min-w-0">
+                <div id="deviceDetectIcon" class="w-10 h-10 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center text-base flex-shrink-0">
+                    <i class="fa-solid fa-mobile-screen-button"></i>
+                </div>
+                <div class="min-w-0">
+                    <div id="deviceDetectTitle" class="text-xs sm:text-sm font-extrabold nf-text-main truncate">Mendeteksi perangkat Anda...</div>
+                    <p id="deviceDetectSub" class="text-[11px] nf-text-muted leading-snug mt-0.5">Pilih file instalasi Android (.apk) atau Windows (.exe) di bawah ini.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- GRID 2 APLIKASI: OFFICE & POS -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+            <!-- KARTU 1: NUTRIFRESH OFFICE -->
+            <section class="nf-card rounded-3xl p-5 flex flex-col justify-between space-y-4">
+                <div class="space-y-3">
+                    <div class="flex items-center gap-3">
+                        <img src="icon-office.png" alt="NutriFresh Office" class="w-14 h-14 rounded-2xl object-contain bg-slate-900 p-1 border border-teal-500/30 flex-shrink-0" onerror="this.src='icon.png'">
+                        <div class="min-w-0">
+                            <span class="inline-block px-2 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200 text-[10px] font-extrabold uppercase tracking-wide">Owner • Bendahara • HR</span>
+                            <h2 class="text-base font-black nf-text-main mt-1 leading-tight">NutriFresh Office</h2>
+                            <p class="text-[11px] nf-text-muted">Keuangan, Payroll &amp; Manajemen Tim</p>
+                        </div>
+                    </div>
+
+                    <ul class="space-y-1.5 text-xs nf-text-muted pt-1">
+                        <li class="flex items-start gap-2"><i class="fa-solid fa-circle-check text-teal-600 mt-0.5 flex-shrink-0"></i><span>Buku Kas multi-cabang, setoran shift &amp; laba rugi</span></li>
+                        <li class="flex items-start gap-2"><i class="fa-solid fa-circle-check text-teal-600 mt-0.5 flex-shrink-0"></i><span>Persetujuan cuti, lembur, kasbon &amp; cetak slip gaji</span></li>
+                        <li class="flex items-start gap-2"><i class="fa-solid fa-circle-check text-teal-600 mt-0.5 flex-shrink-0"></i><span>Pantau jadwal shift &amp; absensi GPS seluruh cabang</span></li>
+                    </ul>
+                </div>
+
+                <div class="space-y-2 pt-2 border-t border-gray-100 dark:border-gray-800">
+                    <a href="https://github.com/nutrifresh-create/nutrifresh-apps/releases/download/latest-apks/NutriFresh_Office.apk"
+                       class="w-full py-3 px-4 rounded-xl bg-[#0f766e] hover:bg-[#115e59] text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-sm transition active:scale-[0.98]">
+                        <i class="fa-brands fa-android text-base"></i>
+                        <span>Download Office Android (.APK)</span>
+                    </a>
+                    <a href="https://github.com/nutrifresh-create/nutrifresh-apps/releases/download/latest-desktop/NutriFresh_Office.exe"
+                       class="nf-btn-sec w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs flex items-center justify-center gap-2 transition active:scale-[0.98]">
+                        <i class="fa-brands fa-windows text-sm"></i>
+                        <span>Download Office Windows (.EXE)</span>
+                    </a>
+                    <a href="office.html"
+                       class="block text-center text-[11px] font-bold text-teal-700 hover:underline pt-1">
+                        Buka Versi Web / Safari iPhone →
+                    </a>
+                </div>
+            </section>
+
+            <!-- KARTU 2: NUTRIFRESH POS -->
+            <section class="nf-card rounded-3xl p-5 flex flex-col justify-between space-y-4">
+                <div class="space-y-3">
+                    <div class="flex items-center gap-3">
+                        <img src="icon.png" alt="NutriFresh POS" class="w-14 h-14 rounded-2xl object-contain bg-[#f4f9f1] p-1 border border-green-300 flex-shrink-0" onerror="this.src='logo.png'">
+                        <div class="min-w-0">
+                            <span class="inline-block px-2 py-0.5 rounded-full bg-[#eef6e7] text-[#3f7221] border border-green-200 text-[10px] font-extrabold uppercase tracking-wide">Kasir • Stok • Operasional</span>
+                            <h2 class="text-base font-black nf-text-main mt-1 leading-tight">NutriFresh POS</h2>
+                            <p class="text-[11px] nf-text-muted">Kasir Toko, Order Online &amp; Stok</p>
+                        </div>
+                    </div>
+
+                    <ul class="space-y-1.5 text-xs nf-text-muted pt-1">
+                        <li class="flex items-start gap-2"><i class="fa-solid fa-circle-check text-[#558b2f] mt-0.5 flex-shrink-0"></i><span>Kasir cepat, scan barcode &amp; cetak struk thermal</span></li>
+                        <li class="flex items-start gap-2"><i class="fa-solid fa-circle-check text-[#558b2f] mt-0.5 flex-shrink-0"></i><span>Terima pesanan katalog online &amp; papan PO Parsel</span></li>
+                        <li class="flex items-start gap-2"><i class="fa-solid fa-circle-check text-[#558b2f] mt-0.5 flex-shrink-0"></i><span>Update stok, kulakan, dapur jus &amp; rakit parsel</span></li>
+                    </ul>
+                </div>
+
+                <div class="space-y-2 pt-2 border-t border-gray-100 dark:border-gray-800">
+                    <a href="https://github.com/nutrifresh-create/nutrifresh-apps/releases/download/latest-apks/NutriFresh_POS_Tablet.apk"
+                       class="w-full py-3 px-4 rounded-xl bg-[#4f8a2b] hover:bg-[#3f7221] text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-sm transition active:scale-[0.98]">
+                        <i class="fa-brands fa-android text-base"></i>
+                        <span>Download POS Android (.APK)</span>
+                    </a>
+                    <a href="https://github.com/nutrifresh-create/nutrifresh-apps/releases/download/latest-desktop/NutriFresh_POS.exe"
+                       class="nf-btn-sec w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs flex items-center justify-center gap-2 transition active:scale-[0.98]">
+                        <i class="fa-brands fa-windows text-sm"></i>
+                        <span>Download POS Windows (.EXE)</span>
+                    </a>
+                    <a href="pos.html"
+                       class="block text-center text-[11px] font-bold text-[#4f8a2b] hover:underline pt-1">
+                        Buka Versi Web / Safari iPhone →
+                    </a>
+                </div>
+            </section>
+
+        </div>
+
+        <!-- PANDUAN PEMASANGAN SINGKAT -->
+        <section class="nf-card rounded-3xl p-4 sm:p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-xs sm:text-sm font-black nf-text-main flex items-center gap-1.5">
+                    <i class="fa-solid fa-circle-info text-teal-600"></i>
+                    <span>Panduan Pemasangan Singkat</span>
+                </h3>
+                <div class="nf-subbox inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200 gap-1 text-[11px]">
+                    <button type="button" id="gTab-android" onclick="selectGuideTab('android')" class="nf-guide-tab is-active px-2.5 py-1 rounded-lg transition">Android</button>
+                    <button type="button" id="gTab-windows" onclick="selectGuideTab('windows')" class="nf-guide-tab px-2.5 py-1 rounded-lg font-bold nf-text-muted transition">Windows</button>
+                    <button type="button" id="gTab-ios" onclick="selectGuideTab('ios')" class="nf-guide-tab px-2.5 py-1 rounded-lg font-bold nf-text-muted transition">iPhone</button>
+                </div>
+            </div>
+
+            <div id="gPane-android" class="nf-subbox bg-slate-50 border border-slate-200/80 rounded-2xl p-3.5 text-xs nf-text-muted space-y-1.5 leading-relaxed">
+                <p>1. Tekan tombol <strong>Download Android (.APK)</strong> pada aplikasi yang diinginkan dan tunggu unduhan selesai.</p>
+                <p>2. Ketuk file <strong>.apk</strong> di notifikasi HP atau folder <em>Download</em>.</p>
+                <p>3. Jika muncul peringatan keamanan browser/file manager, pilih <strong>Setelan → Izinkan dari sumber ini</strong>, lalu tekan <strong>Instal</strong>.</p>
+            </div>
+
+            <div id="gPane-windows" class="hidden nf-subbox bg-slate-50 border border-slate-200/80 rounded-2xl p-3.5 text-xs nf-text-muted space-y-1.5 leading-relaxed">
+                <p>1. Tekan tombol <strong>Download Windows (.EXE)</strong> di komputer/laptop kasir atau kantor.</p>
+                <p>2. Jalankan file <strong>NutriFresh_Office.exe</strong> atau <strong>NutriFresh_POS.exe</strong> (tidak perlu proses instalasi rumit, langsung terbuka).</p>
+                <p>3. Jika muncul layar biru <em>"Windows protected your PC"</em>, klik <strong>More info</strong> lalu pilih <strong>Run anyway</strong>.</p>
+            </div>
+
+            <div id="gPane-ios" class="hidden nf-subbox bg-slate-50 border border-slate-200/80 rounded-2xl p-3.5 text-xs nf-text-muted space-y-1.5 leading-relaxed">
+                <p>1. Buka <strong>nutrifresh.my.id/office.html</strong> atau <strong>nutrifresh.my.id/pos.html</strong> melalui browser <strong>Safari</strong> di iPhone/iPad.</p>
+                <p>2. Ketuk ikon <strong>Bagikan (Share)</strong> di bilah bawah Safari, lalu pilih <strong>Tambah ke Layar Utama (Add to Home Screen)</strong>.</p>
+                <p>3. Ikon aplikasi akan muncul mandiri di layar utama tanpa perlu mengunduh file apa pun.</p>
+            </div>
+        </section>
+
+        <!-- TAUTAN PORTAL LAINNYA -->
+        <div class="text-center text-[11px] nf-text-muted pt-1 pb-4 flex items-center justify-center gap-3 flex-wrap">
+            <a href="download-staff.html" class="font-bold text-teal-700 hover:underline">Link Download Staff (.APK)</a>
+            <span>•</span>
+            <a href="index.html" class="font-bold text-[#4f8a2b] hover:underline">Katalog Pelanggan</a>
+        </div>
+    </main>
+
+    <script>
+        function syncThemeIcon() {
+            var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            var ic = document.getElementById('themeIcon');
+            if (ic) ic.className = isDark ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+        }
+        function togglePageTheme() {
+            var cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'natural';
+            var next = cur === 'dark' ? 'natural' : 'dark';
+            document.documentElement.setAttribute('data-theme', next);
+            try { localStorage.setItem('nutri_ui_theme', next); } catch (e) {}
+            syncThemeIcon();
+        }
+        function selectGuideTab(tab) {
+            ['android', 'windows', 'ios'].forEach(function(k) {
+                var btn = document.getElementById('gTab-' + k);
+                var pane = document.getElementById('gPane-' + k);
+                if (btn) btn.classList.toggle('is-active', k === tab);
+                if (pane) pane.classList.toggle('hidden', k !== tab);
+            });
+        }
+        (function initDeviceInfo() {
+            syncThemeIcon();
+            var ua = navigator.userAgent || '';
+            var isAndroid = /Android/i.test(ua);
+            var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+            var isWin = /Windows/i.test(ua);
+
+            var ico = document.getElementById('deviceDetectIcon');
+            var ttl = document.getElementById('deviceDetectTitle');
+            var sub = document.getElementById('deviceDetectSub');
+
+            if (isAndroid) {
+                if (ico) ico.innerHTML = '<i class="fa-brands fa-android text-lg"></i>';
+                if (ttl) ttl.textContent = 'Perangkat Terdeteksi: HP / Tablet Android';
+                if (sub) sub.textContent = 'Gunakan tombol hijau/teal "Download Android (.APK)" pada masing-masing aplikasi.';
+                selectGuideTab('android');
+            } else if (isWin) {
+                if (ico) ico.innerHTML = '<i class="fa-brands fa-windows text-lg"></i>';
+                if (ttl) ttl.textContent = 'Perangkat Terdeteksi: PC / Laptop Windows';
+                if (sub) sub.textContent = 'Gunakan tombol gelap "Download Windows (.EXE)" untuk menjalankan aplikasi desktop.';
+                selectGuideTab('windows');
+            } else if (isIOS) {
+                if (ico) ico.innerHTML = '<i class="fa-brands fa-apple text-lg"></i>';
+                if (ttl) ttl.textContent = 'Perangkat Terdeteksi: iPhone / iPad (iOS)';
+                if (sub) sub.textContent = 'Ketuk "Buka Versi Web / Safari iPhone" lalu pilih Tambah ke Layar Utama.';
+                selectGuideTab('ios');
+            } else {
+                if (ttl) ttl.textContent = 'Pilih Versi Perangkat Anda';
+            }
+        })();
+    </script>
+</body>
+</html>

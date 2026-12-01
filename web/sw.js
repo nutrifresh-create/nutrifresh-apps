@@ -1,5 +1,5 @@
-const SW_VERSION = 'v156.2';
-const CACHE_NAME = 'nutrifresh-v156.2';
+const SW_VERSION = 'v156.3';
+const CACHE_NAME = 'nutrifresh-v156.3';
 const CORE_ASSETS = [
   '/',
   '/pos.html',
@@ -7,6 +7,7 @@ const CORE_ASSETS = [
   '/staff.html',
   '/download.html',
   '/download-staff.html',
+  '/download-owner.html',
   '/supabase-adapter.js',
   '/nutri-theme.css',
   '/native-bridge.js',
@@ -46,6 +47,7 @@ function getCanonicalCacheKey(pathname) {
   if (p === '/staff' || p === '/staff.html') return '/staff.html';
   if (p === '/download' || p === '/download.html') return '/download.html';
   if (p === '/download-staff' || p === '/download-staff.html') return '/download-staff.html';
+  if (p === '/download-owner' || p === '/download-owner.html') return '/download-owner.html';
   return pathname;
 }
 
