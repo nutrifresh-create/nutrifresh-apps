@@ -3367,6 +3367,29 @@
         }
         
     </style>
+    <style id="nfParcelCatalogPoV1562">
+        .nf-card-po-btn {
+            background: #558b2f;
+            color: #ffffff;
+        }
+        .nf-card-po-btn:hover {
+            background: #467425;
+        }
+        html[data-theme="dark"] .nf-card-po-btn {
+            background: #65a30d;
+            color: #ffffff;
+        }
+        html[data-theme="dark"] #custModalPoInfoBox {
+            background-color: rgba(16, 185, 129, 0.14) !important;
+            border-color: rgba(52, 211, 153, 0.34) !important;
+        }
+        html[data-theme="dark"] #custModalPoInfoBox .text-emerald-900 {
+            color: #6ee7b7 !important;
+        }
+        html[data-theme="dark"] #custModalPoInfoBox .text-emerald-800 {
+            color: #d1fae5 !important;
+        }
+    </style>
 </head>
 <body class="text-gray-800 h-screen flex flex-col overflow-hidden">
     
@@ -4384,8 +4407,17 @@
                             <button type="button" onclick="app.applyBundlePromoQtyInModal()" class="bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-[11px] px-3 py-1.5 rounded-xl shadow-sm transition whitespace-nowrap">Ambil Paket</button>
                         </div>
 
+                        <!-- Info Pre-Order Parsel (v156.2 — tampil otomatis untuk Parsel stok 0) -->
+                        <div id="custModalPoInfoBox" class="hidden bg-emerald-50/85 border border-emerald-200 rounded-2xl p-3.5 space-y-1.5">
+                            <div class="font-extrabold text-emerald-900 text-xs flex items-center gap-1.5">
+                                <i class="fa-solid fa-gift text-nutri-dark"></i>
+                                <span>Dirakit Segar Sesuai Pesanan</span>
+                            </div>
+                            <p class="text-[11px] text-emerald-800 leading-relaxed">Isi buah menyesuaikan ketersediaan buah segar hari ini. Anda dapat memilih jenis buah, kartu ucapan, tanggal, dan jam pengiriman pada langkah berikutnya.</p>
+                        </div>
+
                         <!-- Pilihan Berat / Jumlah -->
-                        <div class="bg-white rounded-2xl border border-gray-200/80 p-3.5 space-y-3">
+                        <div id="custModalQtyBox" class="bg-white rounded-2xl border border-gray-200/80 p-3.5 space-y-3">
                             <label class="block font-bold text-gray-800" id="custModalQtyLabel">Tentukan Berat / Jumlah:</label>
                             <div id="custModalPresetWeightButtons" class="grid grid-cols-4 gap-2">
                                 <button type="button" onclick="app.setCustomerModalQty(250)" class="py-2 rounded-xl border border-gray-200 bg-gray-50 hover:bg-nutri-light hover:border-nutri-green font-bold text-xs">250 gr</button>
@@ -4410,7 +4442,7 @@
                                 <option value="Pilihkan yang paling mendekati">Pilihkan yang paling mendekati</option>
                             </select>
                         </div>
-                        <div class="nf-fullpage-only bg-white rounded-2xl border border-gray-200/80 p-3.5">
+                        <div id="custModalNoteBox" class="nf-fullpage-only bg-white rounded-2xl border border-gray-200/80 p-3.5">
                             <label class="block font-bold text-gray-800 mb-1.5">Catatan Khusus Produk (Opsional)</label>
                             <input type="text" id="custModalItemNote" class="w-full px-3.5 py-2.5 border rounded-xl text-xs bg-gray-50 focus:bg-white outline-none" placeholder="Misal: Pilih yang manis / Jangan terlalu lembek">
                         </div>
@@ -4426,7 +4458,7 @@
                 <!-- Sticky Bottom Footer -->
                 <div class="px-4 py-3 bg-white border-t border-gray-200 flex items-center justify-between gap-3 flex-shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                     <div>
-                        <span class="text-[10.5px] font-semibold text-gray-500 block">Estimasi Subtotal</span>
+                        <span id="custModalSubtotalLabel" class="text-[10.5px] font-semibold text-gray-500 block">Estimasi Subtotal</span>
                         <span class="text-base font-black text-nutri-brown nf-num" id="custModalEstimatedSubtotal">Rp 0</span>
                     </div>
                     <button type="button" id="btnSubmitCustItemCart" onclick="app.submitItemToCustomerCart()" class="flex-1 max-w-[230px] py-3 px-4 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 transition">
@@ -5339,6 +5371,10 @@
                 // sehingga ketersediaan mengikuti stok fisik produk jadi secara langsung.
                 return Math.max(0, Number(product.stock) || 0);
             },
+            isPreOrderParcelProduct(product) {
+                if (!product || product.active === false) return false;
+                return product.category === 'Parsel & Gift' && this.getEffectiveAvailableQty(product) <= 0;
+            },
             hideAppSplashLoader() {
                 const loader = document.getElementById('appSplashLoader');
                 if (!loader || loader.dataset.hidden === '1') return;
@@ -5853,7 +5889,7 @@
                 if (actionType === 'product' && actionTarget) {
                     const targetProd = this.state.inventory.find(p => p.id === actionTarget);
                     if (!targetProd) return this.showAlert("Maaf, produk promo pada banner ini sudah tidak tersedia.");
-                    if (targetProd.active !== false && this.getEffectiveAvailableQty(targetProd) > 0) return this.openCustomerItemModal(targetProd.id);
+                    if (targetProd.active !== false && (this.getEffectiveAvailableQty(targetProd) > 0 || this.isPreOrderParcelProduct(targetProd))) return this.openCustomerItemModal(targetProd.id);
                     return this.showAlert(`Maaf, stok promo "${targetProd.name}" sedang habis.`);
                 }
                 if (actionType === 'category' && actionTarget) return this.setCustomerCategory(actionTarget, true);
@@ -6044,7 +6080,7 @@
                 const resetBtn = document.getElementById('btnResetCustSearch');
                 if (!obralGrid || !regularGrid) return;
                 obralGrid.innerHTML = ''; regularGrid.innerHTML = '';
-                const availableProducts = this.state.inventory.filter(p => p.active !== false && this.getEffectiveAvailableQty(p) > 0 && p.category !== '📦 Bahan & Perlengkapan');
+                const availableProducts = this.state.inventory.filter(p => p.active !== false && (this.getEffectiveAvailableQty(p) > 0 || this.isPreOrderParcelProduct(p)) && p.category !== '📦 Bahan & Perlengkapan');
                 const obralList = availableProducts.filter(p => (p.isObral || (p.name || '').startsWith('[OBRAL]')));
                 const shouldShowObral = obralList.length > 0 && (this.state.customerActiveCategory === 'Semua' || this.state.customerActiveCategory === 'Obral');
 
@@ -6078,14 +6114,23 @@
 
                 regularList.forEach(product => {
                     const effStock = this.getEffectiveAvailableQty(product), priceUnit = this.formatCatalogPriceUnit(product.unit);
-                    const hasBundle = (Number(product.bundleQty) >= 2 && Number(product.bundlePrice) > 0);
-                    const inCart = this.state.customerCart.find(c => c.id === product.id);
+                    const isPoParcel = this.isPreOrderParcelProduct(product);
+                    const hasBundle = !isPoParcel && (Number(product.bundleQty) >= 2 && Number(product.bundlePrice) > 0);
+                    const inCart = !isPoParcel && this.state.customerCart.find(c => c.id === product.id);
                     const cleanCatLabel = String(product.category || 'Buah Segar').replace(/^[^\w\s]+\s*/u, '');
-                    const bottomActionHtml = inCart
-                        ? `<div class="flex items-center justify-between bg-nutri-light border border-nutri-green rounded-xl p-1"><button type="button" onclick="app.stepCustomerCardQty('${this.escapeHtml(product.id)}', -1)" class="w-7 h-7 rounded-lg bg-white text-nutri-dark font-bold shadow-sm active:scale-95 transition flex items-center justify-center">−</button><button type="button" onclick="app.openCustomerItemModal('${this.escapeHtml(product.id)}')" class="flex-1 text-center text-[11px] font-bold text-nutri-dark px-1 truncate nf-num">${this.formatStockDisplay(inCart.qty, product.unit)}</button><button type="button" onclick="app.stepCustomerCardQty('${this.escapeHtml(product.id)}', 1)" class="w-7 h-7 rounded-lg bg-nutri-green text-white font-bold shadow-sm active:scale-95 transition flex items-center justify-center">+</button></div>`
-                        : `<button type="button" onclick="app.openCustomerItemModal('${this.escapeHtml(product.id)}', 'quick')" class="nf-card-add-btn w-full active:scale-[0.98] py-2 rounded-xl text-xs font-bold flex justify-center items-center transition"><i class="fa-solid fa-plus mr-1 text-[10px]"></i> Keranjang</button>`;
+                    const topLeftBadge = isPoParcel
+                        ? `<span class="absolute top-2 left-2 bg-purple-600 text-white px-2 py-0.5 rounded-lg text-[10px] font-bold shadow-sm">Pre-Order</span>`
+                        : (hasBundle ? `<span class="absolute top-2 left-2 bg-rose-600 text-white px-2 py-0.5 rounded-lg text-[10px] font-bold shadow-sm nf-num">Paket ${product.bundleQty} ${this.formatDisplayUnit(product.unit)} • ${this.formatCurrency(product.bundlePrice)}</span>` : '');
+                    const rightMetaHtml = isPoParcel
+                        ? `<span class="text-purple-700 font-bold flex-shrink-0">Pre-Order</span>`
+                        : `<span class="text-gray-400 font-medium flex-shrink-0 nf-num">${this.formatStockDisplay(effStock, product.unit)}</span>`;
+                    const bottomActionHtml = isPoParcel
+                        ? `<button type="button" onclick="app.openParcelPreOrderFromProduct('${this.escapeHtml(product.id)}')" class="nf-card-po-btn w-full active:scale-[0.98] py-2 rounded-xl text-xs font-bold flex justify-center items-center transition"><i class="fa-solid fa-gift mr-1.5 text-[10px]"></i> Pesan Parsel</button>`
+                        : (inCart
+                            ? `<div class="flex items-center justify-between bg-nutri-light border border-nutri-green rounded-xl p-1"><button type="button" onclick="app.stepCustomerCardQty('${this.escapeHtml(product.id)}', -1)" class="w-7 h-7 rounded-lg bg-white text-nutri-dark font-bold shadow-sm active:scale-95 transition flex items-center justify-center">−</button><button type="button" onclick="app.openCustomerItemModal('${this.escapeHtml(product.id)}')" class="flex-1 text-center text-[11px] font-bold text-nutri-dark px-1 truncate nf-num">${this.formatStockDisplay(inCart.qty, product.unit)}</button><button type="button" onclick="app.stepCustomerCardQty('${this.escapeHtml(product.id)}', 1)" class="w-7 h-7 rounded-lg bg-nutri-green text-white font-bold shadow-sm active:scale-95 transition flex items-center justify-center">+</button></div>`
+                            : `<button type="button" onclick="app.openCustomerItemModal('${this.escapeHtml(product.id)}', 'quick')" class="nf-card-add-btn w-full active:scale-[0.98] py-2 rounded-xl text-xs font-bold flex justify-center items-center transition"><i class="fa-solid fa-plus mr-1 text-[10px]"></i> Keranjang</button>`);
                     const div = document.createElement('div'); div.className = `modern-prod-card bg-white rounded-2xl overflow-hidden border ${inCart ? 'border-nutri-green ring-1 ring-nutri-green/25' : 'border-gray-200/80'} flex flex-col justify-between h-full group`;
-                    div.innerHTML = `<div class="cursor-pointer" onclick="app.openCustomerItemModal('${this.escapeHtml(product.id)}')"><div class="aspect-[4/3] bg-gray-100 relative overflow-hidden"><img src="${this.escapeHtml(product.img)}" alt="" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.src='https://placehold.co/400x300/e2e8f0/64748b?text=Buah+Segar'">${hasBundle ? `<span class="absolute top-2 left-2 bg-rose-600 text-white px-2 py-0.5 rounded-lg text-[10px] font-bold shadow-sm nf-num">Paket ${product.bundleQty} ${this.formatDisplayUnit(product.unit)} • ${this.formatCurrency(product.bundlePrice)}</span>` : ''}</div><div class="p-3 pb-2"><div class="flex items-center justify-between gap-1 text-[10px]"><span class="font-semibold text-nutri-dark uppercase tracking-wide truncate">${this.escapeHtml(cleanCatLabel)}</span><span class="text-gray-400 font-medium flex-shrink-0 nf-num">${this.formatStockDisplay(effStock, product.unit)}</span></div><h3 class="font-bold text-gray-900 text-[13px] md:text-sm line-clamp-2 mt-0.5 leading-snug">${this.escapeHtml(product.name)}</h3><div class="mt-2 nf-num"><span class="text-nutri-brown font-extrabold text-sm md:text-[15px]">${this.formatCurrency(product.price)}</span><span class="text-[11px] text-gray-500 font-medium">/${priceUnit}</span></div></div></div><div class="px-3 pb-3">${bottomActionHtml}</div>`;
+                    div.innerHTML = `<div class="cursor-pointer" onclick="app.openCustomerItemModal('${this.escapeHtml(product.id)}')"><div class="aspect-[4/3] bg-gray-100 relative overflow-hidden"><img src="${this.escapeHtml(product.img)}" alt="" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.src='https://placehold.co/400x300/e2e8f0/64748b?text=Buah+Segar'">${topLeftBadge}</div><div class="p-3 pb-2"><div class="flex items-center justify-between gap-1 text-[10px]"><span class="font-semibold text-nutri-dark uppercase tracking-wide truncate">${this.escapeHtml(cleanCatLabel)}</span>${rightMetaHtml}</div><h3 class="font-bold text-gray-900 text-[13px] md:text-sm line-clamp-2 mt-0.5 leading-snug">${this.escapeHtml(product.name)}</h3><div class="mt-2 nf-num"><span class="text-nutri-brown font-extrabold text-sm md:text-[15px]">${this.formatCurrency(product.price)}</span><span class="text-[11px] text-gray-500 font-medium">/${priceUnit}</span></div></div></div><div class="px-3 pb-3">${bottomActionHtml}</div>`;
                     regularGrid.appendChild(div);
                 });
             },
@@ -6093,7 +6138,8 @@
             openCustomerItemModal(id, mode = 'full', fromRelated = false) {
                 const p = this.state.inventory.find(i => i.id === id); if (!p) return;
                 const modal = document.getElementById('customerItemModal');
-                const isQuick = (mode === 'quick');
+                const isPoParcel = this.isPreOrderParcelProduct(p);
+                const isQuick = !isPoParcel && (mode === 'quick');
                 if (!Array.isArray(this.state.productDetailStack)) this.state.productDetailStack = [];
                 if (fromRelated && this.state.activeDetailProductId && this.state.activeDetailProductId !== p.id) {
                     this.state.productDetailStack.push(this.state.activeDetailProductId);
@@ -6113,7 +6159,7 @@
                 const existing = this.state.customerCart.find(i => i.id === id);
                 const effStock = this.getEffectiveAvailableQty(p);
                 const priceText = `${this.formatCurrency(p.price)} / ${this.formatCatalogPriceUnit(p.unit)}`;
-                const stockText = `Tersedia: ${this.formatStockDisplay(effStock, p.unit)}`;
+                const stockText = isPoParcel ? 'Pre-Order • Dirakit Segar' : `Tersedia: ${this.formatStockDisplay(effStock, p.unit)}`;
                 const cleanCat = String(p.category || 'Buah Segar').replace(/^[^\w\s]+\s*/u, '');
 
                 document.getElementById('custModalProductId').value = p.id;
@@ -6137,12 +6183,23 @@
                 document.getElementById('custModalQtyInput').value = existing ? existing.qty : (p.unit === 'Gram' ? 500 : 1);
                 document.getElementById('custModalItemNote').value = existing?.itemNote || '';
                 if (existing?.weightPref) document.getElementById('custModalWeightPreference').value = existing.weightPref;
-                document.getElementById('custModalPresetWeightButtons').classList.toggle('hidden', p.unit !== 'Gram');
-                document.getElementById('custModalWeightPreferenceContainer').classList.toggle('hidden', p.unit !== 'Gram');
+                document.getElementById('custModalPoInfoBox')?.classList.toggle('hidden', !isPoParcel);
+                document.getElementById('custModalQtyBox')?.classList.toggle('hidden', isPoParcel);
+                document.getElementById('custModalNoteBox')?.classList.toggle('hidden', isPoParcel);
+                document.getElementById('custModalPresetWeightButtons').classList.toggle('hidden', isPoParcel || p.unit !== 'Gram');
+                document.getElementById('custModalWeightPreferenceContainer').classList.toggle('hidden', isPoParcel || p.unit !== 'Gram');
+                const subLblEl = document.getElementById('custModalSubtotalLabel');
+                if (subLblEl) subLblEl.textContent = isPoParcel ? 'Harga Paket' : 'Estimasi Subtotal';
+                const submitBtnEl = document.getElementById('btnSubmitCustItemCart');
+                if (submitBtnEl) {
+                    submitBtnEl.innerHTML = isPoParcel
+                        ? '<i class="fa-solid fa-gift text-xs"></i> <span>Pesan Parsel (PO)</span>'
+                        : '<i class="fa-solid fa-plus text-xs"></i> <span>Keranjang</span>';
+                }
                 const bundleBox = document.getElementById('custModalBundlePromoBox'), bundleText = document.getElementById('custModalBundlePromoText');
                 const bQty = Number(p.bundleQty) || 0, bPrice = Number(p.bundlePrice) || 0;
                 if (bundleBox && bundleText) {
-                    if (bQty >= 2 && bPrice > 0) { bundleBox.classList.remove('hidden'); bundleText.textContent = `Beli ${bQty} ${this.formatDisplayUnit(p.unit)} hanya ${this.formatCurrency(bPrice)}`; }
+                    if (!isPoParcel && bQty >= 2 && bPrice > 0) { bundleBox.classList.remove('hidden'); bundleText.textContent = `Beli ${bQty} ${this.formatDisplayUnit(p.unit)} hanya ${this.formatCurrency(bPrice)}`; }
                     else bundleBox.classList.add('hidden');
                 }
 
@@ -6151,7 +6208,7 @@
                 const relGrid = document.getElementById('custModalRelatedGrid');
                 if (relWrap && relGrid && !isQuick) {
                     const related = (this.state.inventory || [])
-                        .filter(x => x && x.id !== p.id && x.active !== false && this.getEffectiveAvailableQty(x) > 0 && x.category !== '📦 Bahan & Perlengkapan' && x.category === p.category)
+                        .filter(x => x && x.id !== p.id && x.active !== false && (this.getEffectiveAvailableQty(x) > 0 || this.isPreOrderParcelProduct(x)) && x.category !== '📦 Bahan & Perlengkapan' && x.category === p.category)
                         .slice(0, 6);
                     if (related.length > 0) {
                         relWrap.classList.remove('hidden');
@@ -6278,6 +6335,11 @@
             },
             submitItemToCustomerCart() {
                 const p = this.state.inventory.find(i => i.id === document.getElementById('custModalProductId').value); if (!p) return;
+                if (this.isPreOrderParcelProduct(p)) {
+                    this.closeCustomerItemModal();
+                    this.openParcelPreOrderFromProduct(p.id);
+                    return;
+                }
                 const qty = Math.round(Number(document.getElementById('custModalQtyInput').value) || 0); if (qty <= 0) return;
                 const ex = this.state.customerCart.find(i => i.id === p.id);
                 const weightPref = document.getElementById('custModalWeightPreference').value;
@@ -8596,6 +8658,26 @@ Voucher "${res.voucherTitle}" (Kode: ${res.voucherCode}) sudah aktif di tab Vouc
                 if (parts.length !== 3 || !parts[0]) return dateStr || '-';
                 const d = new Date(parts[0], parts[1] - 1, parts[2]);
                 return d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
+            },
+            openParcelPreOrderFromProduct(productId) {
+                const p = (this.state.inventory || []).find(i => i && i.id === productId);
+                this.openParcelPreOrderModal();
+                if (!p) return;
+                const nm = String(p.name || '').toLowerCase();
+                let detectedType = 'Parcel Keranjang';
+                if (nm.includes('piring')) detectedType = 'Parcel Piringan';
+                else if (nm.includes('box') || nm.includes('kotak') || nm.includes('dus')) detectedType = 'Parcel Box';
+                else if (nm.includes('buket') || nm.includes('bouquet')) detectedType = 'Buket Buah';
+                else if (nm.includes('paket buah') || nm.includes('acara') || nm.includes('pack')) detectedType = 'Paket Buah Acara';
+                else if (nm.includes('keranjang') || nm.includes('rotan')) detectedType = 'Parcel Keranjang';
+                this.selectPoType(detectedType);
+                const priceNum = Math.round(Number(p.price) || 0);
+                if (priceNum > 0) {
+                    const priceInp = document.getElementById('poUnitPriceInput');
+                    if (priceInp) priceInp.value = priceNum;
+                }
+                this.updatePoItemPreview();
+                this.showCustomerToast(`Paket "${p.name}" dipilih — silakan atur buah & jadwal kirim.`);
             },
             openParcelPreOrderModal() {
                 document.getElementById('parcelPreOrderModal')?.classList.remove('hidden');
