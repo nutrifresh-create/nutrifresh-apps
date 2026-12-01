@@ -1455,6 +1455,47 @@
         #cashbookTableBody td, #debtTableBody td, #assetTableBody td, #payrollTableBody td {
             font-variant-numeric: tabular-nums !important;
         }
+
+        /* === v156.0 WEEKLY 1-TAP SHIFT GRID (NATURAL & DARK) === */
+        .nf-shift-grid-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        .nf-shift-grid { width: 100%; border-collapse: separate; border-spacing: 0; min-width: 680px; }
+        .nf-shift-grid th, .nf-shift-grid td { border-bottom: 1px solid #e2e8f0; border-right: 1px solid #f1f5f9; padding: 6px 5px; text-align: center; vertical-align: middle; }
+        .nf-shift-grid th:first-child, .nf-shift-grid td:first-child { position: sticky; left: 0; z-index: 4; text-align: left; min-width: 148px; max-width: 185px; background: #ffffff; border-right: 1px solid #cbd5e1; padding: 8px 10px; }
+        .nf-shift-grid thead th { background: #f8fafc; font-size: 10.5px; font-weight: 800; color: #475569; padding: 8px 4px; }
+        .nf-shift-grid thead th:first-child { z-index: 6; background: #f8fafc; }
+        .nf-shift-grid tfoot td { background: #f8fafc; font-size: 10px; font-weight: 800; padding: 7px 4px; border-top: 2px solid #cbd5e1; }
+        .nf-shift-grid tfoot td:first-child { background: #f8fafc; }
+        .nf-shift-grid .is-today-col { background: rgba(124, 179, 66, 0.10) !important; }
+        .nf-shift-cell-btn { width: 100%; min-width: 66px; min-height: 36px; border-radius: 10px !important; font-size: 10.5px; font-weight: 800; padding: 4px 5px; border: 1.5px solid transparent; transition: transform 120ms ease, filter 120ms ease; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; position: relative; cursor: pointer; }
+        .nf-shift-cell-btn:active { transform: scale(0.95); }
+        .nf-shift-cell-btn.st-empty { background: transparent; border: 1.5px dashed #cbd5e1; color: #94a3b8; font-weight: 700; }
+        .nf-shift-cell-btn.st-s1 { background: #dcfce7; border-color: #86efac; color: #166534; }
+        .nf-shift-cell-btn.st-s2 { background: #dbeafe; border-color: #93c5fd; color: #1e40af; }
+        .nf-shift-cell-btn.st-full { background: #f3e8ff; border-color: #d8b4fe; color: #6b21a8; }
+        .nf-shift-cell-btn.st-libur { background: #f1f5f9; border-color: #cbd5e1; color: #475569; }
+        .nf-shift-cell-btn.st-leave { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
+        .nf-shift-cell-btn.is-dirty { box-shadow: 0 0 0 2px #f59e0b; }
+        .nf-shift-cell-btn.is-dirty::after { content: ''; position: absolute; top: 3px; right: 3px; width: 6px; height: 6px; border-radius: 9999px; background: #f59e0b; }
+
+        html[data-theme="dark"] .nf-shift-grid th,
+        html[data-theme="dark"] .nf-shift-grid td,
+        html[data-theme="glass"] .nf-shift-grid th,
+        html[data-theme="glass"] .nf-shift-grid td { border-bottom-color: #1f2937; border-right-color: #1e293b; }
+        html[data-theme="dark"] .nf-shift-grid th:first-child,
+        html[data-theme="dark"] .nf-shift-grid td:first-child,
+        html[data-theme="glass"] .nf-shift-grid th:first-child,
+        html[data-theme="glass"] .nf-shift-grid td:first-child { background: #111827; border-right-color: #334155; }
+        html[data-theme="dark"] .nf-shift-grid thead th,
+        html[data-theme="dark"] .nf-shift-grid tfoot td,
+        html[data-theme="glass"] .nf-shift-grid thead th,
+        html[data-theme="glass"] .nf-shift-grid tfoot td { background: #0f172a; color: #cbd5e1; border-top-color: #334155; }
+        html[data-theme="dark"] .nf-shift-cell-btn.st-empty { border-color: #334155; color: #64748b; }
+        html[data-theme="dark"] .nf-shift-cell-btn.st-s1 { background: rgba(34, 197, 94, 0.22); border-color: rgba(74, 222, 128, 0.45); color: #bbf7d0; }
+        html[data-theme="dark"] .nf-shift-cell-btn.st-s2 { background: rgba(59, 130, 246, 0.24); border-color: rgba(96, 165, 250, 0.45); color: #bfdbfe; }
+        html[data-theme="dark"] .nf-shift-cell-btn.st-full { background: rgba(168, 85, 247, 0.24); border-color: rgba(192, 132, 252, 0.45); color: #e9d5ff; }
+        html[data-theme="dark"] .nf-shift-cell-btn.st-libur { background: rgba(100, 116, 139, 0.22); border-color: rgba(148, 163, 184, 0.35); color: #cbd5e1; }
+        html[data-theme="dark"] .nf-shift-cell-btn.st-leave { background: rgba(245, 158, 11, 0.24); border-color: rgba(251, 191, 36, 0.48); color: #fde68a; }
+
         /* Scrollbar ramping bersih di Windows Desktop (.exe WebView2) */
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: transparent; }
@@ -2260,6 +2301,7 @@
 
         <!-- 4B. PANTAU ABSENSI & FOTO BUKTI -->
         <section id="panel-absensi_foto" class="office-panel hidden space-y-4 text-xs">
+            <div id="offAbsentAlertBox" class="hidden bg-white rounded-3xl border-2 border-rose-300/80 p-4 shadow-sm space-y-2.5"></div>
             <div class="bg-white rounded-3xl border border-gray-200/80 overflow-hidden shadow-sm">
                 <div class="px-4 py-3.5 border-b bg-gray-50 flex flex-wrap items-center justify-between gap-2">
                     <div>
@@ -2286,23 +2328,61 @@
             </div>
         </section>
 
-        <!-- 4C. JADWAL SHIFT KARYAWAN -->
+        <!-- 4C. JADWAL SHIFT KARYAWAN (GRID MINGGUAN 1-KETUK MULTI-CABANG — v156.0) -->
         <section id="panel-jadwal_shift" class="office-panel hidden space-y-4 text-xs">
             <div class="bg-white rounded-3xl border border-gray-200/80 overflow-hidden shadow-sm">
-                <div class="px-4 py-3.5 border-b bg-gray-50 flex flex-wrap items-center justify-between gap-2.5">
-                    <div>
-                        <h3 class="text-sm font-black text-gray-900">Daftar Jadwal Shift Karyawan</h3>
-                        <p class="text-[11px] text-gray-500 mt-0.5">Jadwal otomatis tersinkron ke aplikasi NutriFresh Staff beserta pengingat berangkat.</p>
+                <!-- Header & Navigasi Minggu -->
+                <div class="px-4 py-3.5 border-b bg-gray-50 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2.5">
+                        <div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <h3 class="text-sm font-black text-gray-900">Papan Jadwal Shift Mingguan</h3>
+                                <span id="offSchedBranchBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">Semua Cabang</span>
+                            </div>
+                            <p class="text-[11px] text-gray-500 mt-0.5">Ketuk kotak untuk ganti cepat (<strong>Pagi → Sore → Full → Libur → Kosong</strong>), lalu klik <strong>Simpan Jadwal</strong>.</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <button type="button" onclick="officeApp.copyLastWeekSchedules()" class="px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-bold text-[11px] transition inline-flex items-center gap-1.5">
+                                <i class="fa-solid fa-copy"></i><span>Salin Minggu Lalu</span>
+                            </button>
+                            <button type="button" onclick="officeApp.copyWeekScheduleWa()" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold text-[11px] transition inline-flex items-center gap-1.5">
+                                <i class="fa-brands fa-whatsapp"></i><span>Salin WA</span>
+                            </button>
+                            <button type="button" onclick="officeApp.openOfficeModal('officeScheduleModal')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 font-bold text-[11px] transition inline-flex items-center gap-1.5">
+                                <i class="fa-solid fa-note-sticky"></i><span>Catatan</span>
+                            </button>
+                        </div>
                     </div>
-                    <button type="button" onclick="officeApp.openOfficeModal('officeScheduleModal')" class="px-4 py-2 rounded-xl bg-nutri-green hover:bg-nutri-dark text-white font-extrabold text-xs shadow-sm transition inline-flex items-center gap-1.5">
-                        <i class="fa-solid fa-calendar-plus"></i><span>Atur Jadwal Shift</span>
-                    </button>
+
+                    <!-- Bar Navigasi Minggu + Tombol Simpan Perubahan -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-gray-200/70">
+                        <div class="inline-flex items-center gap-1.5">
+                            <button type="button" onclick="officeApp.shiftScheduleWeek(-1)" aria-label="Minggu Sebelumnya" class="w-8 h-8 rounded-xl bg-white border border-gray-200 text-gray-700 font-black flex items-center justify-center"><i class="fa-solid fa-chevron-left text-[11px]"></i></button>
+                            <button type="button" onclick="officeApp.goScheduleCurrentWeek()" id="offSchedWeekRangeLabel" class="px-3.5 py-1.5 rounded-xl bg-white border border-gray-200 font-extrabold text-xs text-gray-900">Minggu Ini</button>
+                            <button type="button" onclick="officeApp.shiftScheduleWeek(1)" aria-label="Minggu Berikutnya" class="w-8 h-8 rounded-xl bg-white border border-gray-200 text-gray-700 font-black flex items-center justify-center"><i class="fa-solid fa-chevron-right text-[11px]"></i></button>
+                        </div>
+                        <div id="offSchedSaveBar" class="flex items-center gap-1.5">
+                            <button type="button" id="btnOffDiscardSched" onclick="officeApp.discardScheduleDrafts()" class="hidden px-3 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-[11px]">Batal</button>
+                            <button type="button" id="btnOffSaveSchedGrid" onclick="officeApp.saveScheduleGridChanges()" disabled class="px-4 py-2 rounded-xl bg-nutri-green hover:bg-nutri-dark disabled:opacity-45 text-white font-extrabold text-xs shadow-sm transition inline-flex items-center gap-1.5">
+                                <i class="fa-solid fa-floppy-disk"></i><span id="lblOffSaveSchedBtn">Tersimpan</span>
+                            </button>
+                        </div>
+                    </div>
                 </div>
-                <div class="overflow-x-auto">
-                    <table class="off-resp-table w-full text-left border-collapse">
-                        <thead><tr class="bg-gray-100 text-gray-600 uppercase text-[11px]"><th class="p-3 font-bold">Tanggal</th><th class="p-3 font-bold">Karyawan</th><th class="p-3 font-bold">Shift</th><th class="p-3 font-bold">Catatan</th><th class="p-3 font-bold text-center">Aksi</th></tr></thead>
-                        <tbody id="offSchedulesTableBody" class="divide-y divide-gray-100"></tbody>
-                    </table>
+
+                <!-- Grid Tabel 7 Hari -->
+                <div id="offShiftGridContainer" class="nf-shift-grid-wrap"></div>
+
+                <!-- Legenda -->
+                <div class="px-4 py-2.5 bg-gray-50 border-t flex flex-wrap items-center justify-between gap-2 text-[10.5px] text-gray-500">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="px-2 py-0.5 rounded-md bg-green-100 text-green-800 font-bold">S1 Pagi</span>
+                        <span class="px-2 py-0.5 rounded-md bg-blue-100 text-blue-800 font-bold">S2 Sore</span>
+                        <span class="px-2 py-0.5 rounded-md bg-purple-100 text-purple-800 font-bold">Full Day</span>
+                        <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-bold">Libur</span>
+                        <span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 font-bold">Cuti / Izin / Sakit (Otomatis ACC)</span>
+                    </div>
+                    <span class="font-semibold">Sinkron otomatis ke NutriFresh Staff &amp; Kepala Toko</span>
                 </div>
             </div>
 
@@ -2329,6 +2409,9 @@
                                 <option value="Shift 2">Shift 2 (Sore)</option>
                                 <option value="Full Day">Full Day</option>
                                 <option value="Libur">Libur</option>
+                                <option value="Cuti">Cuti</option>
+                                <option value="Izin">Izin</option>
+                                <option value="Sakit">Sakit</option>
                             </select>
                         </div>
                     </div>
@@ -2645,7 +2728,7 @@
                                 <span class="off-menu-ico bg-emerald-50 text-emerald-700"><i class="fa-solid fa-cloud-arrow-down"></i></span>
                                 <div class="min-w-0">
                                     <div class="font-bold text-gray-900 text-[13px] nf-upd-btn-label">Periksa Update Aplikasi</div>
-                                    <div class="text-[11px] text-gray-500 truncate mt-0.5">Cek versi terbaru NutriFresh Office (v155.0)</div>
+                                    <div class="text-[11px] text-gray-500 truncate mt-0.5">Cek versi terbaru NutriFresh Office (v156.0)</div>
                                 </div>
                             </div>
                             <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
@@ -2865,7 +2948,9 @@
                 schedules: [],
                 loans: [],
                 leaveQuotas: [],
-                dzikirLogs: []
+                dzikirLogs: [],
+                scheduleWeekStart: '',
+                scheduleDraftMap: {}
             },
 
             async runWithActionLock(lockKey, fn) {
@@ -4214,7 +4299,27 @@
                 if (!['owner', 'hr'].includes(roleNow)) return alert('Persetujuan pengajuan HR dipegang oleh HR atau Owner.');
                 const r = this.state.hrRequests.find(x => x.id === id);
                 if (!r) return;
+
+                if (r.type === 'Lembur' && status === 'Disetujui') {
+                    const hInp = document.getElementById(`offApproveOtHours-${r.id}`);
+                    if (hInp) {
+                        const edited = Math.round((Number(hInp.value) || 0) * 2) / 2;
+                        if (edited <= 0) return alert('Jam lembur disetujui harus lebih dari 0.');
+                        if (r.requestedHours === undefined && edited !== Number(r.hours)) {
+                            r.requestedHours = Number(r.hours) || 0;
+                        }
+                        r.hours = edited;
+                        r.durationLabel = `${edited} Jam`;
+                    }
+                }
+
+                const actorName = this.state.currentUserName || (roleNow === 'owner' ? 'Owner' : 'HR / SDM');
+                const actorRole = roleNow === 'owner' ? 'Owner' : 'HR / SDM';
                 r.status = status;
+                r.approvedBy = actorName;
+                r.approvedByRole = actorRole;
+                r.reviewedAt = new Date().toISOString();
+
                 if (r.type === 'Kasbon') {
                     if (status === 'Disetujui' && r.disbursementStatus !== 'Sudah Ditransfer') {
                         r.disbursementStatus = 'Menunggu Transfer';
@@ -4222,11 +4327,103 @@
                         r.disbursementStatus = '';
                     }
                 }
+
                 this.saveLocalCache();
-                this.renderAll();
                 if (window.__officeCloud) await window.__officeCloud.upsertRow('office_hr_requests', r);
+
+                // Sinkron otomatis ke Papan Jadwal Shift saat Cuti / Izin / Sakit / Tukar Shift disetujui!
+                if (status === 'Disetujui') {
+                    if (['Cuti', 'Izin', 'Sakit'].includes(r.type)) {
+                        await this.applyApprovedLeaveToSchedule(r, actorName, actorRole);
+                    } else if (r.type === 'Tukar Shift' && r.swapWithEmpName) {
+                        await this.applyApprovedSwapToSchedule(r, actorName, actorRole);
+                    }
+                }
+
+                this.renderAll();
                 if (r.type === 'Kasbon' && status === 'Disetujui') {
                     alert(`Kasbon ${r.empName} (${this.formatRp(r.cashAmount)}) disetujui HR & otomatis masuk ke Antrean ACC & Transfer Bendahara!`);
+                } else if (status === 'Disetujui' && ['Cuti', 'Izin', 'Sakit', 'Tukar Shift'].includes(r.type)) {
+                    alert(`Pengajuan ${r.type} atas nama ${r.empName} disetujui & Jadwal Shift otomatis diperbarui!`);
+                }
+            },
+
+            async applyApprovedLeaveToSchedule(r, actorName, actorRole) {
+                if (!r || !r.date) return;
+                const empObj = (this.state.empList || []).find(e =>
+                    (r.employeeId && e.id === r.employeeId) ||
+                    String(e.name || '').trim().toLowerCase() === String(r.empName || '').trim().toLowerCase()
+                ) || null;
+                const empId = r.employeeId || empObj?.id || '';
+                const empBranch = r.branch || empObj?.branch || 'Cabang 1 - Cilacap Tengah';
+                const safeKey = String(empId || r.empName || 'STAFF').replace(/[^a-zA-Z0-9]/g, '');
+                const daysCount = Math.max(1, Math.min(31, parseInt(r.days || r.durationLabel || '1', 10) || 1));
+                for (let i = 0; i < daysCount; i++) {
+                    const dt = this.addDaysStr(String(r.date).slice(0, 10), i);
+                    const schId = `SCH-${dt}-${safeKey}`;
+                    const entry = {
+                        id: schId,
+                        date: dt,
+                        schedDate: dt,
+                        employeeId: empId,
+                        employeeName: r.empName,
+                        branch: empBranch,
+                        shiftName: r.type,
+                        note: `Otomatis ACC ${r.type} (${actorRole}: ${actorName})`,
+                        autoFromHrId: r.id
+                    };
+                    const idx = this.state.schedules.findIndex(s => s.id === schId);
+                    if (idx > -1) this.state.schedules[idx] = entry;
+                    else this.state.schedules.unshift(entry);
+                    if (window.__officeCloud) await window.__officeCloud.upsertRow('hr_schedules', entry);
+                }
+            },
+
+            async applyApprovedSwapToSchedule(r, actorName, actorRole) {
+                if (!r || !r.date || !r.swapWithEmpName) return;
+                const dt = String(r.date).slice(0, 10);
+                const findEmp = (id, name) => (this.state.empList || []).find(e =>
+                    (id && e.id === id) ||
+                    (name && String(e.name || '').trim().toLowerCase() === String(name).trim().toLowerCase())
+                ) || null;
+                const empA = findEmp(r.employeeId, r.empName);
+                const empB = findEmp(r.swapWithEmpId, r.swapWithEmpName);
+                const idA = r.employeeId || empA?.id || '';
+                const idB = r.swapWithEmpId || empB?.id || '';
+                const nameA = r.empName;
+                const nameB = r.swapWithEmpName;
+                const schA = this.findScheduleFor({ id: idA, name: nameA }, dt);
+                const schB = this.findScheduleFor({ id: idB, name: nameB }, dt);
+                const shiftA = schA?.shiftName || 'Shift 1';
+                const shiftB = schB?.shiftName || (shiftA === 'Shift 1' ? 'Shift 2' : 'Shift 1');
+                const safeA = String(idA || nameA).replace(/[^a-zA-Z0-9]/g, '');
+                const safeB = String(idB || nameB).replace(/[^a-zA-Z0-9]/g, '');
+                const rowA = {
+                    id: schA?.id || `SCH-${dt}-${safeA}`,
+                    date: dt, schedDate: dt,
+                    employeeId: idA, employeeName: nameA,
+                    branch: r.branch || empA?.branch || 'Cabang 1 - Cilacap Tengah',
+                    shiftName: shiftB,
+                    note: `Tukar shift dgn ${nameB} (ACC ${actorName})`,
+                    autoFromHrId: r.id
+                };
+                const rowB = {
+                    id: schB?.id || `SCH-${dt}-${safeB}`,
+                    date: dt, schedDate: dt,
+                    employeeId: idB, employeeName: nameB,
+                    branch: empB?.branch || r.branch || 'Cabang 1 - Cilacap Tengah',
+                    shiftName: shiftA,
+                    note: `Tukar shift dgn ${nameA} (ACC ${actorName})`,
+                    autoFromHrId: r.id
+                };
+                [rowA, rowB].forEach(row => {
+                    const idx = this.state.schedules.findIndex(s => s.id === row.id);
+                    if (idx > -1) this.state.schedules[idx] = row;
+                    else this.state.schedules.unshift(row);
+                });
+                if (window.__officeCloud) {
+                    await window.__officeCloud.upsertRow('hr_schedules', rowA);
+                    await window.__officeCloud.upsertRow('hr_schedules', rowB);
                 }
             },
 
@@ -4796,7 +4993,29 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                     ? `<tr><td colspan="6" class="p-6 text-center text-gray-400">${curHrFilter === 'ALL' ? 'Belum ada pengajuan dari NutriFresh Staff.' : 'Tidak ada pengajuan berstatus ' + this.escapeHtml(curHrFilter) + '.'}</td></tr>`
                     : filteredHrList.map(r => {
                         const cls = r.status === 'Disetujui' ? 'bg-green-100 text-nutri-dark' : (r.status === 'Ditolak' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800');
-                        return `<tr class="hover:bg-gray-50"><td class="p-3 font-extrabold text-gray-900">${this.escapeHtml(r.empName)}</td><td class="p-3"><span class="font-bold">${this.escapeHtml(r.type)}</span><span class="block text-[11px] text-gray-500 font-mono">${this.escapeHtml(r.date)}</span></td><td class="p-3 font-bold text-gray-800">${this.escapeHtml(r.durationLabel)}</td><td class="p-3 text-gray-600">${this.escapeHtml(r.note)}</td><td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-black ${cls}">${this.escapeHtml(r.status)}</span>${r.type === 'Kasbon' && r.status === 'Disetujui' ? `<span class="block mt-1 text-[9.5px] font-extrabold ${r.disbursementStatus === 'Sudah Ditransfer' ? 'text-emerald-700' : 'text-amber-700'}">${r.disbursementStatus === 'Sudah Ditransfer' ? '<i class="fa-solid fa-check mr-1"></i>TF Bendahara' : '<i class="fa-solid fa-hourglass-half mr-1"></i>Tunggu TF Bendahara'}</span>` : ''}</td><td class="p-3 text-center space-x-1 whitespace-nowrap">${canApproveHr ? `<button type="button" onclick="officeApp.setHrStatus('${this.escapeHtml(r.id)}', 'Disetujui')" class="px-2.5 py-1 rounded-full bg-nutri-green hover:bg-nutri-dark text-white font-bold text-[11px]">Setujui</button><button type="button" onclick="officeApp.setHrStatus('${this.escapeHtml(r.id)}', 'Ditolak')" class="px-2.5 py-1 rounded-full bg-red-50 hover:bg-red-100 text-red-600 font-bold text-[11px]">Tolak</button>` : '<span class="text-[10px] text-slate-400 font-semibold">Khusus Owner/HR</span>'}</td></tr>`;
+                        let extraInfoHtml = '';
+                        if (r.type === 'Tukar Shift' && r.swapWithEmpName) {
+                            extraInfoHtml = `<span class="block text-[10.5px] font-bold text-indigo-600 mt-0.5"><i class="fa-solid fa-right-left mr-1"></i>Tukar dgn: ${this.escapeHtml(r.swapWithEmpName)}</span>`;
+                        } else if (r.type === 'Lembur') {
+                            const attRef = this.findAttendanceFor(r.empName, r.employeeId, String(r.date || '').slice(0, 10));
+                            if (attRef) {
+                                const tIn = attRef.clockInTime ? new Date(attRef.clockInTime).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '-';
+                                const tOut = attRef.clockOutTime ? new Date(attRef.clockOutTime).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : 'Belum pulang';
+                                extraInfoHtml = `<span class="block text-[10px] font-bold text-emerald-700 mt-0.5"><i class="fa-solid fa-location-dot mr-1"></i>GPS ${tIn} – ${tOut}${attRef.durationText && attRef.durationText !== '-' ? ' (' + this.escapeHtml(attRef.durationText) + ')' : ''}</span>`;
+                            } else {
+                                extraInfoHtml = `<span class="block text-[10px] font-bold text-amber-700 mt-0.5"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Tidak ada log absen GPS di tgl ini</span>`;
+                            }
+                            if (r.requestedHours && Number(r.requestedHours) !== Number(r.hours)) {
+                                extraInfoHtml += `<span class="block text-[9.5px] text-gray-500">Diajukan: ${r.requestedHours}j → Disetujui: ${r.hours}j</span>`;
+                            }
+                        }
+                        const approverHtml = r.approvedBy
+                            ? `<span class="block mt-0.5 text-[9.5px] text-gray-500 font-semibold">${r.status === 'Ditolak' ? 'Ditolak' : 'ACC'}: ${this.escapeHtml(r.approvedBy)} (${this.escapeHtml(r.approvedByRole || 'HR')})</span>`
+                            : '';
+                        const otEditInput = (canApproveHr && r.type === 'Lembur' && r.status === 'Menunggu')
+                            ? `<div class="inline-flex items-center gap-1 mr-1 mb-1"><input type="number" id="offApproveOtHours-${this.escapeHtml(r.id)}" value="${Number(r.hours) || 1}" min="0.5" step="0.5" title="Koreksi jam lembur disetujui" class="w-14 px-1.5 py-1 border border-amber-300 rounded-lg text-center font-extrabold text-[11px] outline-none"><span class="text-[10px] text-gray-500 font-bold">jam</span></div>`
+                            : '';
+                        return `<tr class="hover:bg-gray-50"><td class="p-3 font-extrabold text-gray-900">${this.escapeHtml(r.empName)}${r.branch ? `<span class="block text-[10px] font-semibold text-gray-400">${this.escapeHtml(r.branch)}</span>` : ''}</td><td class="p-3"><span class="font-bold">${this.escapeHtml(r.type)}</span><span class="block text-[11px] text-gray-500 font-mono">${this.escapeHtml(r.date)}</span>${extraInfoHtml}</td><td class="p-3 font-bold text-gray-800">${this.escapeHtml(r.durationLabel)}</td><td class="p-3 text-gray-600">${this.escapeHtml(r.note)}</td><td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-black ${cls}">${this.escapeHtml(r.status)}</span>${approverHtml}${r.type === 'Kasbon' && r.status === 'Disetujui' ? `<span class="block mt-1 text-[9.5px] font-extrabold ${r.disbursementStatus === 'Sudah Ditransfer' ? 'text-emerald-700' : 'text-amber-700'}">${r.disbursementStatus === 'Sudah Ditransfer' ? '<i class="fa-solid fa-check mr-1"></i>TF Bendahara' : '<i class="fa-solid fa-hourglass-half mr-1"></i>Tunggu TF Bendahara'}</span>` : ''}</td><td class="p-3 text-center whitespace-nowrap">${canApproveHr ? `${otEditInput}<div class="inline-flex items-center gap-1"><button type="button" onclick="officeApp.setHrStatus('${this.escapeHtml(r.id)}', 'Disetujui')" class="px-2.5 py-1 rounded-full bg-nutri-green hover:bg-nutri-dark text-white font-bold text-[11px]">Setujui</button><button type="button" onclick="officeApp.setHrStatus('${this.escapeHtml(r.id)}', 'Ditolak')" class="px-2.5 py-1 rounded-full bg-red-50 hover:bg-red-100 text-red-600 font-bold text-[11px]">Tolak</button></div>` : '<span class="text-[10px] text-slate-400 font-semibold">Khusus Owner/HR</span>'}</td></tr>`;
                     }).join('');
 
                 if (this.state.activeTab === 'absensi_foto') this.renderOfficeAttendanceTable();
@@ -4867,7 +5086,12 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                         }
                     }
 
-                    return `<tr class="hover:bg-gray-50"><td class="p-3 font-extrabold text-gray-900">${this.escapeHtml(name)}</td><td class="p-3 text-center"><span class="font-bold block">${hadir} Hari</span><span class="text-[10px] font-bold text-red-600">Telat: ${telat}x</span></td><td class="p-3 text-center"><span class="font-bold text-nutri-dark block">Lembur: ${lemburJam}j</span><span class="text-[10px] font-bold text-red-600">Kasbon: ${this.formatRp(kasbonRp)}</span></td><td class="p-3"><input type="number" step="50000" value="${cfg.base}" ${roleNow === 'bendahara' ? 'readonly' : ''} onchange="officeApp.updateStaffSalaryCfg('${this.escapeHtml(name)}', 'base', this.value)" class="w-24 px-2 py-1 border rounded-xl font-bold text-right outline-none"></td><td class="p-3"><input type="number" step="10000" value="${cfg.allowance}" ${roleNow === 'bendahara' ? 'readonly' : ''} onchange="officeApp.updateStaffSalaryCfg('${this.escapeHtml(name)}', 'allowance', this.value)" class="w-24 px-2 py-1 border rounded-xl font-bold text-right outline-none"></td><td class="p-3 text-right font-black text-nutri-brown whitespace-nowrap">${this.formatRp(netPay)}</td><td class="p-3 text-center whitespace-nowrap space-x-1">
+                    const empObj = (this.state.empList || []).find(e => e.name === name) || { name };
+                    const schStats = this.calcMonthlyScheduleStats(empObj, ym);
+                    const schSubHtml = schStats.scheduledWork > 0
+                        ? `<span class="block text-[9.5px] font-bold text-slate-500 mt-0.5">Jadwal: ${schStats.scheduledWork} • Libur: ${schStats.scheduledOff}</span>${schStats.mangkir > 0 ? `<span class="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-red-100 text-red-700 text-[9.5px] font-black">Mangkir: ${schStats.mangkir}x</span>` : ''}`
+                        : '';
+                    return `<tr class="hover:bg-gray-50"><td class="p-3 font-extrabold text-gray-900">${this.escapeHtml(name)}${empObj.branch ? `<span class="block text-[10px] font-semibold text-gray-400">${this.escapeHtml(empObj.branch)}</span>` : ''}</td><td class="p-3 text-center"><span class="font-bold block">${hadir} Hari</span><span class="text-[10px] font-bold text-red-600">Telat: ${telat}x</span>${schSubHtml}</td><td class="p-3 text-center"><span class="font-bold text-nutri-dark block">Lembur: ${lemburJam}j</span><span class="text-[10px] font-bold text-red-600">Kasbon: ${this.formatRp(kasbonRp)}</span></td><td class="p-3"><input type="number" step="50000" value="${cfg.base}" ${roleNow === 'bendahara' ? 'readonly' : ''} onchange="officeApp.updateStaffSalaryCfg('${this.escapeHtml(name)}', 'base', this.value)" class="w-24 px-2 py-1 border rounded-xl font-bold text-right outline-none"></td><td class="p-3"><input type="number" step="10000" value="${cfg.allowance}" ${roleNow === 'bendahara' ? 'readonly' : ''} onchange="officeApp.updateStaffSalaryCfg('${this.escapeHtml(name)}', 'allowance', this.value)" class="w-24 px-2 py-1 border rounded-xl font-bold text-right outline-none"></td><td class="p-3 text-right font-black text-nutri-brown whitespace-nowrap">${this.formatRp(netPay)}</td><td class="p-3 text-center whitespace-nowrap space-x-1">
                         <button type="button" onclick="officeApp.openPayslipModal('${this.escapeHtml(name)}')" class="px-2.5 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 text-lime-300 border border-slate-700 font-extrabold text-[10.5px] transition">Slip</button>
                         ${actionCellHtml}
                     </td></tr>`;
@@ -5307,6 +5531,7 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                 const cnt = document.getElementById('offAttCountLabel');
                 if (!tb) return;
                 const ym = document.getElementById('activeMonthInput')?.value || '';
+                this.renderAbsentAlertSummary(ym);
                 const q = (document.getElementById('offAttSearchInput')?.value || '').trim().toLowerCase();
                 let list = (this.state.attList || []).filter(a => !ym || String(a.dateStr || '').startsWith(ym));
                 if (q) list = list.filter(a => String(a.employeeName || '').toLowerCase().includes(q) || String(a.dateStr || '').includes(q));
@@ -5319,6 +5544,13 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                     const tIn = a.clockInTime ? new Date(a.clockInTime).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '-';
                     const tOut = a.clockOutTime ? new Date(a.clockOutTime).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : 'Bertugas';
                     const isLate = String(a.status || '').includes('Terlambat');
+                    const sch = this.findScheduleFor({ id: a.employeeId, name: a.employeeName }, a.dateStr);
+                    const schShift = sch?.shiftName || '';
+                    const isNoteMismatch = String(a.note || '').includes('[Beda Jadwal');
+                    const isShiftMismatch = Boolean(schShift && schShift !== 'Full Day' && schShift !== a.shiftName);
+                    const mismatchBadge = (isShiftMismatch || isNoteMismatch)
+                        ? `<span class="inline-block mt-0.5 px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[9.5px] font-black"><i class="fa-solid fa-shuffle mr-1"></i>Beda Jadwal${schShift ? ' (Jadwal: ' + this.escapeHtml(schShift) + ')' : ''}</span>`
+                        : '';
                     const btns = [
                         a.photoInUrl ? `<button type="button" onclick="officeApp.openAttendancePhotoModal('${this.escapeHtml(a.photoInUrl)}','Masuk: ${this.escapeHtml(a.employeeName)} (${this.escapeHtml(a.dateStr)})')" class="px-2.5 py-1 rounded-full bg-blue-100 text-blue-700 font-bold text-[10px]"><i class="fa-solid fa-camera mr-1"></i>Masuk</button>` : '',
                         a.photoOutUrl ? `<button type="button" onclick="officeApp.openAttendancePhotoModal('${this.escapeHtml(a.photoOutUrl)}','Pulang: ${this.escapeHtml(a.employeeName)} (${this.escapeHtml(a.dateStr)})')" class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px]"><i class="fa-solid fa-camera mr-1"></i>Pulang</button>` : ''
@@ -5328,7 +5560,7 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                             <td class="p-3"><div class="font-bold text-gray-900 font-mono">${this.escapeHtml(a.dateStr || '-')}</div><div class="text-[10px] text-gray-500">${this.escapeHtml(a.shiftName || '-')}</div></td>
                             <td class="p-3 font-extrabold text-gray-900">${this.escapeHtml(a.employeeName || '-')}</td>
                             <td class="p-3 font-mono text-gray-700">${tIn} – ${tOut}<div class="text-[10px] text-gray-400">${this.escapeHtml(a.durationText || '-')}</div></td>
-                            <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-black ${isLate ? 'bg-red-100 text-red-700' : 'bg-green-100 text-nutri-dark'}">${this.escapeHtml(a.status || 'Hadir')}</span><div class="text-[10px] text-gray-500 mt-0.5">${a.distanceMeters ?? '-'} m${a.note && a.note !== '-' ? ' • ' + this.escapeHtml(a.note) : ''}</div></td>
+                            <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-black ${isLate ? 'bg-red-100 text-red-700' : 'bg-green-100 text-nutri-dark'}">${this.escapeHtml(a.status || 'Hadir')}</span> ${mismatchBadge}<div class="text-[10px] text-gray-500 mt-0.5">${a.distanceMeters ?? '-'} m${a.note && a.note !== '-' ? ' • ' + this.escapeHtml(a.note) : ''}</div></td>
                             <td class="p-3 text-center whitespace-nowrap">${(() => {
                                 const dz = (this.state.dzikirLogs || []).find(d => d && d.dateStr === a.dateStr && (
                                     (d.employeeId && a.employeeId && d.employeeId === a.employeeId) ||
@@ -5405,6 +5637,309 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                 }).join('');
             },
 
+            getTodayIsoLocal() {
+                const d = new Date();
+                return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            },
+            addDaysStr(dateStr, offset) {
+                const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || '').trim());
+                if (!m) return dateStr;
+                const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + offset));
+                return d.toISOString().slice(0, 10);
+            },
+            getMondayOfDateStr(dateStr) {
+                const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || '').trim());
+                const d = m ? new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))) : new Date();
+                const day = d.getUTCDay();
+                const diff = (day === 0 ? -6 : 1 - day);
+                d.setUTCDate(d.getUTCDate() + diff);
+                return d.toISOString().slice(0, 10);
+            },
+            formatShortDayIndo(dateStr) {
+                const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || ''));
+                if (!m) return { day: '-', dm: dateStr };
+                const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+                const days = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+                const mons = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+                return { day: days[d.getUTCDay()], dm: `${d.getUTCDate()} ${mons[d.getUTCMonth()]}` };
+            },
+            normalizeBranchNameMatch(empBranch, branchFilter) {
+                if (!branchFilter || branchFilter === 'ALL') return true;
+                const b = String(empBranch || 'Cabang 1 - Cilacap Tengah').toLowerCase();
+                const f = String(branchFilter || '').toLowerCase();
+                if (b === f || b.includes(f)) return true;
+                const bObj = (this.state.branchesList || []).find(x => String(x.id || '').toLowerCase() === f);
+                if (bObj && bObj.name && b.includes(String(bObj.name).toLowerCase())) return true;
+                const m = /cabang[-\s]*(\d+)/i.exec(f);
+                if (m && b.includes(`cabang ${m[1]}`)) return true;
+                return false;
+            },
+            getActiveScheduleEmployees() {
+                const bFilter = this.state.branchFilter || 'ALL';
+                return (this.state.empList || [])
+                    .filter(e => e && !this.isDeviceAccount(e) && e.status !== 'Non-Aktif' && this.normalizeBranchNameMatch(e.branch, bFilter))
+                    .sort((a, b) => String(a.branch || '').localeCompare(String(b.branch || '')) || String(a.name || '').localeCompare(String(b.name || '')));
+            },
+            findScheduleFor(emp, dateStr) {
+                const dt = String(dateStr || '').slice(0, 10);
+                if (!dt || !emp) return null;
+                const eid = String(emp.id || '').trim();
+                const enm = String(emp.name || '').trim().toLowerCase();
+                return (this.state.schedules || []).find(s => {
+                    const sd = String(s.date || s.schedDate || '').slice(0, 10);
+                    if (sd !== dt) return false;
+                    if (eid && s.employeeId && String(s.employeeId) === eid) return true;
+                    return enm && String(s.employeeName || '').trim().toLowerCase() === enm;
+                }) || null;
+            },
+            findAttendanceFor(empName, empId, dateStr) {
+                const dt = String(dateStr || '').slice(0, 10);
+                const enm = String(empName || '').trim().toLowerCase();
+                return (this.state.attList || []).find(a => {
+                    if (String(a.dateStr || '').slice(0, 10) !== dt) return false;
+                    if (empId && a.employeeId && String(a.employeeId) === String(empId)) return true;
+                    return enm && String(a.employeeName || '').trim().toLowerCase() === enm;
+                }) || null;
+            },
+            isEmployeeOnApprovedLeave(empName, empId, dateStr) {
+                const dt = String(dateStr || '').slice(0, 10);
+                const enm = String(empName || '').trim().toLowerCase();
+                return (this.state.hrRequests || []).some(r => {
+                    if (!r || r.status !== 'Disetujui' || !['Cuti', 'Izin', 'Sakit'].includes(r.type)) return false;
+                    const matchEmp = (empId && r.employeeId && String(r.employeeId) === String(empId)) ||
+                        (enm && String(r.empName || '').trim().toLowerCase() === enm);
+                    if (!matchEmp) return false;
+                    const start = String(r.date || '').slice(0, 10);
+                    const days = Math.max(1, parseInt(r.days || r.durationLabel || '1', 10) || 1);
+                    const end = this.addDaysStr(start, days - 1);
+                    return dt >= start && dt <= end;
+                });
+            },
+            calcMonthlyScheduleStats(emp, ym) {
+                const today = this.getTodayIsoLocal();
+                const workShifts = ['Shift 1', 'Shift 2', 'Full Day'];
+                const eid = String(emp?.id || '').trim();
+                const enm = String(emp?.name || '').trim().toLowerCase();
+                const empSchs = (this.state.schedules || []).filter(s => {
+                    const sd = String(s.date || s.schedDate || '').slice(0, 10);
+                    if (!sd.startsWith(ym)) return false;
+                    if (eid && s.employeeId && String(s.employeeId) === eid) return true;
+                    return enm && String(s.employeeName || '').trim().toLowerCase() === enm;
+                });
+                let scheduledWork = 0, scheduledOff = 0, mangkir = 0;
+                empSchs.forEach(s => {
+                    const sd = String(s.date || s.schedDate || '').slice(0, 10);
+                    const sn = String(s.shiftName || '');
+                    if (workShifts.includes(sn)) {
+                        scheduledWork++;
+                        if (sd < today) {
+                            const hasAtt = !!this.findAttendanceFor(emp.name, emp.id, sd);
+                            const hasLeave = this.isEmployeeOnApprovedLeave(emp.name, emp.id, sd);
+                            if (!hasAtt && !hasLeave) mangkir++;
+                        }
+                    } else if (sn === 'Libur') {
+                        scheduledOff++;
+                    }
+                });
+                return { scheduledWork, scheduledOff, mangkir };
+            },
+            renderAbsentAlertSummary(ym) {
+                const box = document.getElementById('offAbsentAlertBox');
+                if (!box) return;
+                const today = this.getTodayIsoLocal();
+                const emps = this.getActiveScheduleEmployees();
+                const workShifts = ['Shift 1', 'Shift 2', 'Full Day'];
+                const unclockedToday = [];
+                const mangkirMonth = [];
+
+                emps.forEach(emp => {
+                    const todaySch = this.findScheduleFor(emp, today);
+                    if (todaySch && workShifts.includes(todaySch.shiftName)) {
+                        const hasAtt = !!this.findAttendanceFor(emp.name, emp.id, today);
+                        const hasLeave = this.isEmployeeOnApprovedLeave(emp.name, emp.id, today);
+                        if (!hasAtt && !hasLeave) {
+                            unclockedToday.push({ name: emp.name, branch: emp.branch || '', shift: todaySch.shiftName });
+                        }
+                    }
+                    if (ym) {
+                        const st = this.calcMonthlyScheduleStats(emp, ym);
+                        if (st.mangkir > 0) mangkirMonth.push({ name: emp.name, count: st.mangkir });
+                    }
+                });
+
+                if (unclockedToday.length === 0 && mangkirMonth.length === 0) {
+                    box.classList.add('hidden');
+                    box.innerHTML = '';
+                    return;
+                }
+                box.classList.remove('hidden');
+                const todayHtml = unclockedToday.length > 0
+                    ? `<div class="space-y-1"><div class="text-xs font-black text-rose-700 flex items-center gap-1.5"><i class="fa-solid fa-bell"></i><span>Dijadwalkan Hari Ini Tapi Belum Absen (${unclockedToday.length} orang)</span></div><div class="flex flex-wrap gap-1.5">${unclockedToday.map(u => `<span class="px-2.5 py-1 rounded-full bg-rose-50 text-rose-800 border border-rose-200 font-bold text-[10.5px]">${this.escapeHtml(u.name)} • ${this.escapeHtml(u.shift)}</span>`).join('')}</div></div>`
+                    : '';
+                const mangkirHtml = mangkirMonth.length > 0
+                    ? `<div class="space-y-1 ${todayHtml ? 'pt-2 border-t border-rose-200/60' : ''}"><div class="text-xs font-black text-amber-800 flex items-center gap-1.5"><i class="fa-solid fa-triangle-exclamation"></i><span>Rekap Mangkir / Tanpa Kabar (${this.escapeHtml(ym)})</span></div><div class="flex flex-wrap gap-1.5">${mangkirMonth.map(m => `<span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-900 border border-amber-200 font-bold text-[10.5px]">${this.escapeHtml(m.name)}: ${m.count}x</span>`).join('')}</div></div>`
+                    : '';
+                box.innerHTML = todayHtml + mangkirHtml;
+            },
+            shiftScheduleWeek(delta) {
+                const base = this.state.scheduleWeekStart || this.getMondayOfDateStr(this.getTodayIsoLocal());
+                this.state.scheduleWeekStart = this.addDaysStr(base, delta * 7);
+                this.renderSchedulesTable();
+            },
+            goScheduleCurrentWeek() {
+                this.state.scheduleWeekStart = this.getMondayOfDateStr(this.getTodayIsoLocal());
+                this.renderSchedulesTable();
+            },
+            getScheduleCellKey(empId, empName, dateStr) {
+                return `SCH-${dateStr}-${String(empId || empName || 'STAFF').replace(/[^a-zA-Z0-9]/g, '')}`;
+            },
+            getEffectiveCellShift(emp, dateStr) {
+                const key = this.getScheduleCellKey(emp.id, emp.name, dateStr);
+                const draft = this.state.scheduleDraftMap && Object.prototype.hasOwnProperty.call(this.state.scheduleDraftMap, key)
+                    ? this.state.scheduleDraftMap[key]
+                    : undefined;
+                if (draft !== undefined) return { shiftName: draft.shiftName || '', note: draft.note || '', dirty: true, existingId: draft.existingId || key };
+                const saved = this.findScheduleFor(emp, dateStr);
+                return { shiftName: saved?.shiftName || '', note: saved?.note || '', dirty: false, existingId: saved?.id || key };
+            },
+            cycleScheduleCell(empId, empName, dateStr) {
+                if (!['owner', 'hr'].includes((document.getElementById('viewRoleSelect')?.value || '').toLowerCase())) {
+                    return alert('Pengaturan jadwal di Office khusus untuk Owner / HR.');
+                }
+                const emp = (this.state.empList || []).find(e => e.id === empId || e.name === empName) || { id: empId, name: empName, branch: 'Cabang 1 - Cilacap Tengah' };
+                const cur = this.getEffectiveCellShift(emp, dateStr);
+                const order = ['', 'Shift 1', 'Shift 2', 'Full Day', 'Libur'];
+                const idx = order.indexOf(cur.shiftName);
+                const nextShift = order[(idx + 1) % order.length];
+                const key = this.getScheduleCellKey(emp.id, emp.name, dateStr);
+                const saved = this.findScheduleFor(emp, dateStr);
+                const savedShift = saved?.shiftName || '';
+                if (!this.state.scheduleDraftMap) this.state.scheduleDraftMap = {};
+                if (nextShift === savedShift) {
+                    delete this.state.scheduleDraftMap[key];
+                } else {
+                    this.state.scheduleDraftMap[key] = {
+                        id: saved?.id || key,
+                        existingId: saved?.id || key,
+                        date: dateStr,
+                        schedDate: dateStr,
+                        employeeId: emp.id || '',
+                        employeeName: emp.name,
+                        branch: emp.branch || 'Cabang 1 - Cilacap Tengah',
+                        shiftName: nextShift,
+                        note: nextShift ? (saved?.note || '') : ''
+                    };
+                }
+                this.renderSchedulesTable();
+            },
+            discardScheduleDrafts() {
+                this.state.scheduleDraftMap = {};
+                this.renderSchedulesTable();
+            },
+            copyLastWeekSchedules() {
+                if (!['owner', 'hr'].includes((document.getElementById('viewRoleSelect')?.value || '').toLowerCase())) {
+                    return alert('Hanya Owner / HR yang dapat menyalin jadwal.');
+                }
+                const weekStart = this.state.scheduleWeekStart || this.getMondayOfDateStr(this.getTodayIsoLocal());
+                const emps = this.getActiveScheduleEmployees();
+                if (!this.state.scheduleDraftMap) this.state.scheduleDraftMap = {};
+                let copied = 0;
+                emps.forEach(emp => {
+                    for (let i = 0; i < 7; i++) {
+                        const prevDt = this.addDaysStr(weekStart, i - 7);
+                        const curDt = this.addDaysStr(weekStart, i);
+                        const prevSch = this.findScheduleFor(emp, prevDt);
+                        if (!prevSch || !prevSch.shiftName || ['Cuti', 'Izin', 'Sakit'].includes(prevSch.shiftName)) continue;
+                        const curSaved = this.findScheduleFor(emp, curDt);
+                        if (curSaved && curSaved.shiftName === prevSch.shiftName) continue;
+                        const key = this.getScheduleCellKey(emp.id, emp.name, curDt);
+                        this.state.scheduleDraftMap[key] = {
+                            id: curSaved?.id || key,
+                            existingId: curSaved?.id || key,
+                            date: curDt,
+                            schedDate: curDt,
+                            employeeId: emp.id || '',
+                            employeeName: emp.name,
+                            branch: emp.branch || 'Cabang 1 - Cilacap Tengah',
+                            shiftName: prevSch.shiftName,
+                            note: ''
+                        };
+                        copied++;
+                    }
+                });
+                if (copied === 0) return alert('Tidak ada jadwal di minggu lalu untuk disalin (atau minggu ini sudah identik).');
+                this.renderSchedulesTable();
+            },
+            async saveScheduleGridChanges() {
+                const drafts = Object.values(this.state.scheduleDraftMap || {});
+                if (drafts.length === 0) return;
+                const btn = document.getElementById('btnOffSaveSchedGrid');
+                if (btn) btn.disabled = true;
+                try {
+                    for (const d of drafts) {
+                        const rowId = d.existingId || d.id;
+                        if (!d.shiftName) {
+                            this.state.schedules = this.state.schedules.filter(x => x.id !== rowId);
+                            if (window.__officeCloud) await window.__officeCloud.deleteRow('hr_schedules', rowId);
+                        } else {
+                            const entry = {
+                                id: rowId,
+                                date: d.date,
+                                schedDate: d.date,
+                                employeeId: d.employeeId,
+                                employeeName: d.employeeName,
+                                branch: d.branch,
+                                shiftName: d.shiftName,
+                                note: d.note || ''
+                            };
+                            const idx = this.state.schedules.findIndex(x => x.id === rowId);
+                            if (idx > -1) this.state.schedules[idx] = entry;
+                            else this.state.schedules.unshift(entry);
+                            if (window.__officeCloud) await window.__officeCloud.upsertRow('hr_schedules', entry);
+                        }
+                    }
+                    this.state.scheduleDraftMap = {};
+                    this.renderAll();
+                    alert(`${drafts.length} perubahan jadwal shift berhasil disimpan & langsung tersinkron ke HP karyawan!`);
+                } catch (err) {
+                    alert('Gagal menyimpan jadwal: ' + (err?.message || err));
+                } finally {
+                    if (btn) btn.disabled = false;
+                }
+            },
+            copyWeekScheduleWa() {
+                const weekStart = this.state.scheduleWeekStart || this.getMondayOfDateStr(this.getTodayIsoLocal());
+                const emps = this.getActiveScheduleEmployees();
+                const startLbl = this.formatShortDayIndo(weekStart).dm;
+                const endLbl = this.formatShortDayIndo(this.addDaysStr(weekStart, 6)).dm;
+                const brTitle = (this.state.branchFilter && this.state.branchFilter !== 'ALL') ? this.state.branchFilter : 'Semua Cabang';
+                const lines = [`*📅 JADWAL SHIFT NUTRIFRESH (${startLbl} – ${endLbl})*`, `Cabang: ${brTitle}`, ''];
+                for (let i = 0; i < 7; i++) {
+                    const dt = this.addDaysStr(weekStart, i);
+                    const info = this.formatShortDayIndo(dt);
+                    const s1 = [], s2 = [], full = [], off = [];
+                    emps.forEach(emp => {
+                        const cell = this.getEffectiveCellShift(emp, dt);
+                        if (cell.shiftName === 'Shift 1') s1.push(emp.name);
+                        else if (cell.shiftName === 'Shift 2') s2.push(emp.name);
+                        else if (cell.shiftName === 'Full Day') full.push(emp.name);
+                        else if (cell.shiftName) off.push(`${emp.name} (${cell.shiftName})`);
+                    });
+                    lines.push(`*${info.day}, ${info.dm}*`);
+                    if (s1.length) lines.push(`• Pagi (S1): ${s1.join(', ')}`);
+                    if (s2.length) lines.push(`• Sore (S2): ${s2.join(', ')}`);
+                    if (full.length) lines.push(`• Full Day: ${full.join(', ')}`);
+                    if (off.length) lines.push(`• Libur/Izin: ${off.join(', ')}`);
+                    if (!s1.length && !s2.length && !full.length && !off.length) lines.push('• Belum diatur');
+                    lines.push('');
+                }
+                const text = lines.join('\n').trim();
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(text).then(() => alert('Rekap jadwal mingguan disalin! Tinggal tempel (paste) ke grup WA tim.')).catch(() => prompt('Salin teks jadwal WA berikut:', text));
+                } else {
+                    prompt('Salin teks jadwal WA berikut:', text);
+                }
+            },
             async saveSchedule() {
                 if (!['owner', 'hr'].includes(document.getElementById('viewRoleSelect')?.value)) return alert('Hanya Owner atau HR yang dapat mengatur jadwal shift.');
                 const rawEmp = (document.getElementById('schedEmpSelect')?.value || '').split('||');
@@ -5414,11 +5949,13 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                 const shiftName = document.getElementById('schedShiftSelect')?.value || 'Shift 1';
                 const note = (document.getElementById('schedNoteInput')?.value || '').trim();
                 if (!employeeName || !date) return alert('Pilih karyawan dan tanggal shift.');
-                const id = `SCH-${date}-${(employeeId || employeeName).replace(/[^a-zA-Z0-9]/g, '')}`;
-                const entry = { id, date, schedDate: date, employeeId, employeeName, shiftName, note };
+                const empObj = (this.state.empList || []).find(e => e.id === employeeId || e.name === employeeName);
+                const id = this.getScheduleCellKey(employeeId, employeeName, date);
+                const entry = { id, date, schedDate: date, employeeId, employeeName, branch: empObj?.branch || 'Cabang 1 - Cilacap Tengah', shiftName, note };
                 const idx = this.state.schedules.findIndex(x => x.id === id);
                 if (idx > -1) this.state.schedules[idx] = entry;
                 else this.state.schedules.unshift(entry);
+                if (this.state.scheduleDraftMap) delete this.state.scheduleDraftMap[id];
                 document.getElementById('schedNoteInput').value = '';
                 this.closeOfficeModal('officeScheduleModal');
                 this.renderSchedulesTable();
@@ -5432,21 +5969,105 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
             },
 
             renderSchedulesTable() {
-                const tb = document.getElementById('offSchedulesTableBody');
-                if (!tb) return;
-                const list = [...(this.state.schedules || [])].sort((a, b) => String(b.date || b.schedDate || '').localeCompare(String(a.date || a.schedDate || ''))).slice(0, 60);
-                if (!list.length) {
-                    tb.innerHTML = '<tr><td colspan="5" class="p-6 text-center text-gray-400">Belum ada jadwal shift diatur.</td></tr>';
+                const box = document.getElementById('offShiftGridContainer');
+                if (!box) return;
+                const today = this.getTodayIsoLocal();
+                if (!this.state.scheduleWeekStart) this.state.scheduleWeekStart = this.getMondayOfDateStr(today);
+                const weekStart = this.state.scheduleWeekStart;
+                const dates = Array.from({ length: 7 }, (_, i) => this.addDaysStr(weekStart, i));
+
+                const startLbl = this.formatShortDayIndo(dates[0]).dm;
+                const endLbl = this.formatShortDayIndo(dates[6]).dm;
+                const wkLblEl = document.getElementById('offSchedWeekRangeLabel');
+                if (wkLblEl) wkLblEl.textContent = `${startLbl} – ${endLbl}`;
+
+                const brBadge = document.getElementById('offSchedBranchBadge');
+                if (brBadge) {
+                    const bf = this.state.branchFilter || 'ALL';
+                    brBadge.textContent = bf === 'ALL' ? 'Semua Cabang' : bf;
+                }
+
+                const dirtyCnt = Object.keys(this.state.scheduleDraftMap || {}).length;
+                const saveBtn = document.getElementById('btnOffSaveSchedGrid');
+                const saveLbl = document.getElementById('lblOffSaveSchedBtn');
+                const discBtn = document.getElementById('btnOffDiscardSched');
+                if (saveBtn) saveBtn.disabled = dirtyCnt === 0;
+                if (saveLbl) saveLbl.textContent = dirtyCnt > 0 ? `Simpan Jadwal (${dirtyCnt})` : 'Tersimpan';
+                if (discBtn) discBtn.classList.toggle('hidden', dirtyCnt === 0);
+
+                const emps = this.getActiveScheduleEmployees();
+                if (emps.length === 0) {
+                    box.innerHTML = '<div class="p-8 text-center text-gray-400">Belum ada karyawan aktif pada cabang yang dipilih.</div>';
                     return;
                 }
-                tb.innerHTML = list.map(s => `
-                    <tr class="hover:bg-gray-50">
-                        <td class="p-3 font-mono font-bold text-gray-700 whitespace-nowrap">${this.escapeHtml(s.date || s.schedDate || '-')}</td>
-                        <td class="p-3 font-extrabold text-gray-900">${this.escapeHtml(s.employeeName || '-')}</td>
-                        <td class="p-3"><span class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-nutri-light text-nutri-dark">${this.escapeHtml(s.shiftName || 'Shift 1')}</span></td>
-                        <td class="p-3 text-gray-600">${this.escapeHtml(s.note || '-')}</td>
-                        <td class="p-3 text-center"><button type="button" onclick="officeApp.deleteSchedule('${this.escapeHtml(s.id)}')" class="text-red-500 hover:text-red-700 p-1"><i class="fa-solid fa-trash-can"></i></button></td>
-                    </tr>`).join('');
+
+                const dayStats = dates.map(() => ({ s1: 0, s2: 0, full: 0, filled: 0 }));
+                const showBranchSub = (this.state.branchFilter || 'ALL') === 'ALL';
+
+                const cellStyle = (sn) => {
+                    if (sn === 'Shift 1') return { cls: 'st-s1', short: 'S1', sub: 'Pagi' };
+                    if (sn === 'Shift 2') return { cls: 'st-s2', short: 'S2', sub: 'Sore' };
+                    if (sn === 'Full Day') return { cls: 'st-full', short: 'Full', sub: 'Penuh' };
+                    if (sn === 'Libur') return { cls: 'st-libur', short: 'Libur', sub: '' };
+                    if (['Cuti', 'Izin', 'Sakit'].includes(sn)) return { cls: 'st-leave', short: sn, sub: 'ACC' };
+                    return { cls: 'st-empty', short: '—', sub: '' };
+                };
+
+                const rowsHtml = emps.map(emp => {
+                    let workCnt = 0, offCnt = 0;
+                    const tds = dates.map((dt, dIdx) => {
+                        const cell = this.getEffectiveCellShift(emp, dt);
+                        const sn = cell.shiftName;
+                        if (sn === 'Shift 1') { dayStats[dIdx].s1++; dayStats[dIdx].filled++; workCnt++; }
+                        else if (sn === 'Shift 2') { dayStats[dIdx].s2++; dayStats[dIdx].filled++; workCnt++; }
+                        else if (sn === 'Full Day') { dayStats[dIdx].full++; dayStats[dIdx].filled++; workCnt++; }
+                        else if (sn) { dayStats[dIdx].filled++; offCnt++; }
+                        const st = cellStyle(sn);
+                        const isToday = dt === today;
+                        return `<td class="${isToday ? 'is-today-col' : ''}">
+                            <button type="button" onclick="officeApp.cycleScheduleCell('${this.escapeHtml(emp.id)}','${this.escapeHtml(emp.name)}','${dt}')" title="${this.escapeHtml(cell.note || 'Ketuk untuk ubah shift')}" class="nf-shift-cell-btn ${st.cls} ${cell.dirty ? 'is-dirty' : ''}">
+                                <span>${this.escapeHtml(st.short)}</span>
+                                ${st.sub ? `<span class="text-[8.5px] opacity-80 font-bold">${this.escapeHtml(st.sub)}</span>` : ''}
+                            </button>
+                        </td>`;
+                    }).join('');
+                    return `<tr>
+                        <td>
+                            <div class="font-extrabold text-gray-900 truncate">${this.escapeHtml(emp.name)}</div>
+                            <div class="text-[9.5px] text-gray-400 truncate">${this.escapeHtml(showBranchSub ? (emp.branch || 'Cabang 1') : (emp.role || 'Staf'))}</div>
+                        </td>
+                        ${tds}
+                        <td class="whitespace-nowrap">
+                            <span class="font-extrabold text-nutri-dark block">${workCnt} Kerja</span>
+                            <span class="text-[9.5px] text-gray-400 font-bold">${offCnt} Libur</span>
+                        </td>
+                    </tr>`;
+                }).join('');
+
+                const headCols = dates.map(dt => {
+                    const info = this.formatShortDayIndo(dt);
+                    const isToday = dt === today;
+                    return `<th class="${isToday ? 'is-today-col' : ''}"><div>${info.day}</div><div class="text-[9.5px] font-bold ${isToday ? 'text-nutri-dark' : 'text-gray-400'}">${info.dm}</div></th>`;
+                }).join('');
+
+                const footCols = dayStats.map((st, idx) => {
+                    const isToday = dates[idx] === today;
+                    const s1Tot = st.s1 + st.full;
+                    const s2Tot = st.s2 + st.full;
+                    const warnS1 = st.filled > 0 && s1Tot === 0;
+                    const warnS2 = st.filled > 0 && s2Tot === 0;
+                    return `<td class="${isToday ? 'is-today-col' : ''}">
+                        <span class="block ${warnS1 ? 'text-red-600 font-black' : 'text-emerald-700'}">S1: ${s1Tot}${warnS1 ? '!' : ''}</span>
+                        <span class="block ${warnS2 ? 'text-red-600 font-black' : 'text-blue-700'}">S2: ${s2Tot}${warnS2 ? '!' : ''}</span>
+                    </td>`;
+                }).join('');
+
+                box.innerHTML = `
+                    <table class="nf-shift-grid off-num">
+                        <thead><tr><th>Karyawan</th>${headCols}<th>Ringkasan</th></tr></thead>
+                        <tbody>${rowsHtml}</tbody>
+                        <tfoot><tr><td>Total Petugas / Shift</td>${footCols}<td class="text-gray-400">7 Hari</td></tr></tfoot>
+                    </table>`;
             },
 
             async addLoanRecord() {
@@ -5945,7 +6566,7 @@ Catat juga sebagai Kas Masuk (Pengembalian Pinjaman) di Buku Kas Perusahaan?`);
     </div>
 
     <script>
-        window.__NF_APP_VERSION = 'v155.2';
+        window.__NF_APP_VERSION = 'v156.0';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 

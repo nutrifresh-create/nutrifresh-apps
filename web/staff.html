@@ -59,7 +59,7 @@
             font-weight: 800 !important;
         }
 
-        /* BACAAN DZIKIR PAGI & PETANG READER (v155.2) */
+        /* BACAAN DZIKIR PAGI & PETANG READER (v156.0) */
         html[data-theme="dark"] #staffDzikirReaderModal .text-teal-700 { color: #5eead4 !important; }
         html[data-theme="dark"] #staffDzikirReaderModal .text-emerald-800 { color: #6ee7b7 !important; }
         html[data-theme="dark"] #staffDzikirReaderModal .bg-gray-50 { background-color: #1e293b !important; color: #e2e8f0 !important; border-color: #334155 !important; }
@@ -120,7 +120,7 @@
             background: rgba(20, 184, 166, 0.22) !important;
         }
     
-        /* v155.2 Dark Mode Contrast Fix (Status Kehadiran & Checkbox Pengingat Dzikir) */
+        /* v156.0 Dark Mode Contrast Fix (Status Kehadiran & Checkbox Pengingat Dzikir) */
         html[data-theme="dark"] #pane-absensi .bg-nutri-light\/80,
         html[data-theme="dark"] #pane-absensi .bg-nutri-light {
             background-color: rgba(16, 185, 129, 0.14) !important;
@@ -145,6 +145,56 @@
             background-color: rgba(20, 184, 166, 0.18) !important;
             color: #5eead4 !important;
         }
+
+        /* v156.0 Kelola Tim Subtabs & Weekly 1-Tap Shift Grid */
+        .stf-subtab-bar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 16px; background: #e2e8f0; }
+        html[data-theme="dark"] .stf-subtab-bar { background: #1e293b; }
+        .stf-subtab-btn { padding: 8px 4px; border-radius: 12px; font-size: 10.5px; font-weight: 700; color: #475569; text-align: center; transition: background-color 140ms ease, color 140ms ease; position: relative; }
+        html[data-theme="dark"] .stf-subtab-btn { color: #94a3b8; }
+        .stf-subtab-btn.is-active { background: #0f766e; color: #ffffff !important; font-weight: 800; box-shadow: 0 2px 6px rgba(15, 118, 110, 0.30); }
+        .stf-shift-grid-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        .stf-shift-grid { width: 100%; border-collapse: separate; border-spacing: 0; min-width: 620px; }
+        .stf-shift-grid th, .stf-shift-grid td { border-bottom: 1px solid #e2e8f0; border-right: 1px solid #f1f5f9; padding: 5px 4px; text-align: center; vertical-align: middle; }
+        .stf-shift-grid th:first-child, .stf-shift-grid td:first-child { position: sticky; left: 0; z-index: 4; text-align: left; min-width: 118px; max-width: 145px; background: #ffffff; border-right: 1px solid #cbd5e1; padding: 7px 8px; }
+        .stf-shift-grid thead th { background: #f8fafc; font-size: 10px; font-weight: 800; color: #475569; padding: 7px 3px; }
+        .stf-shift-grid thead th:first-child { z-index: 6; background: #f8fafc; }
+        .stf-shift-grid tfoot td { background: #f8fafc; font-size: 9.5px; font-weight: 800; padding: 6px 3px; border-top: 2px solid #cbd5e1; }
+        .stf-shift-grid tfoot td:first-child { background: #f8fafc; }
+        .stf-shift-grid .is-today-col { background: rgba(20, 184, 166, 0.09) !important; }
+        .stf-shift-cell-btn { width: 100%; min-width: 56px; min-height: 34px; border-radius: 10px; font-size: 10px; font-weight: 800; padding: 3px 4px; border: 1.5px solid transparent; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; position: relative; }
+        .stf-shift-cell-btn:active { transform: scale(0.94); }
+        .stf-shift-cell-btn.st-empty { background: transparent; border: 1.5px dashed #cbd5e1; color: #94a3b8; font-weight: 700; }
+        .stf-shift-cell-btn.st-s1 { background: #dcfce7; border-color: #86efac; color: #166534; }
+        .stf-shift-cell-btn.st-s2 { background: #dbeafe; border-color: #93c5fd; color: #1e40af; }
+        .stf-shift-cell-btn.st-full { background: #f3e8ff; border-color: #d8b4fe; color: #6b21a8; }
+        .stf-shift-cell-btn.st-libur { background: #f1f5f9; border-color: #cbd5e1; color: #475569; }
+        .stf-shift-cell-btn.st-leave { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
+        .stf-shift-cell-btn.is-dirty { box-shadow: 0 0 0 2px #f59e0b; }
+        .stf-shift-cell-btn.is-dirty::after { content: ''; position: absolute; top: 3px; right: 3px; width: 5px; height: 5px; border-radius: 9999px; background: #f59e0b; }
+
+        html[data-theme="dark"] .stf-shift-grid th,
+        html[data-theme="dark"] .stf-shift-grid td { border-bottom-color: #1f2937; border-right-color: #1e293b; }
+        html[data-theme="dark"] .stf-shift-grid th:first-child,
+        html[data-theme="dark"] .stf-shift-grid td:first-child { background: #111827; border-right-color: #334155; }
+        html[data-theme="dark"] .stf-shift-grid thead th,
+        html[data-theme="dark"] .stf-shift-grid tfoot td { background: #0f172a; color: #cbd5e1; border-top-color: #334155; }
+        html[data-theme="dark"] .stf-shift-cell-btn.st-empty { border-color: #334155; color: #64748b; }
+        html[data-theme="dark"] .stf-shift-cell-btn.st-s1 { background: rgba(34, 197, 94, 0.22); border-color: rgba(74, 222, 128, 0.45); color: #bbf7d0; }
+        html[data-theme="dark"] .stf-shift-cell-btn.st-s2 { background: rgba(59, 130, 246, 0.24); border-color: rgba(96, 165, 250, 0.45); color: #bfdbfe; }
+        html[data-theme="dark"] .stf-shift-cell-btn.st-full { background: rgba(168, 85, 247, 0.24); border-color: rgba(192, 132, 252, 0.45); color: #e9d5ff; }
+        html[data-theme="dark"] .stf-shift-cell-btn.st-libur { background: rgba(100, 116, 139, 0.22); border-color: rgba(148, 163, 184, 0.35); color: #cbd5e1; }
+        html[data-theme="dark"] .stf-shift-cell-btn.st-leave { background: rgba(245, 158, 11, 0.24); border-color: rgba(251, 191, 36, 0.48); color: #fde68a; }
+        html[data-theme="dark"] #attTodayScheduleCard { background-color: rgba(20, 184, 166, 0.14) !important; border-color: rgba(45, 212, 191, 0.32) !important; color: #ccfbf1 !important; }
+
+        html[data-theme="dark"] #pane-tim .bg-blue-50 { background-color: rgba(59, 130, 246, 0.14) !important; border-color: rgba(96, 165, 250, 0.30) !important; color: #dbeafe !important; }
+        html[data-theme="dark"] #pane-tim .bg-emerald-50 { background-color: rgba(16, 185, 129, 0.15) !important; border-color: rgba(52, 211, 153, 0.32) !important; color: #d1fae5 !important; }
+        html[data-theme="dark"] #pane-tim .bg-amber-50 { background-color: rgba(245, 158, 11, 0.15) !important; border-color: rgba(251, 191, 36, 0.32) !important; color: #fef3c7 !important; }
+        html[data-theme="dark"] #pane-tim #timOtGpsHint { background-color: #1e293b !important; border-color: #334155 !important; color: #e2e8f0 !important; }
+        html[data-theme="dark"] #pane-tim .bg-gray-50 { background-color: #0f172a !important; border-color: #1f2937 !important; color: #e2e8f0 !important; }
+        html[data-theme="dark"] #pane-tim .bg-white { background-color: #1e293b !important; border-color: #334155 !important; color: #f8fafc !important; }
+
+        html[data-theme="dark"] #attMismatchBanner { background-color: rgba(245, 158, 11, 0.16) !important; border-color: rgba(251, 191, 36, 0.36) !important; color: #fde68a !important; }
+
         html[data-theme="dark"] #staffStandbyBar #btnToggleCourierStandby.bg-slate-200 {
             background-color: #1e293b !important;
             color: #cbd5e1 !important;
@@ -453,7 +503,7 @@
     </style>
     <style id="nfEdgeToEdgeV1547">
         /* ==============================================================
-           NUTRIFRESH v155.2 — FULL EDGE-TO-EDGE SPLASH & HEADER (ALA ALFAGIFT)
+           NUTRIFRESH v156.0 — FULL EDGE-TO-EDGE SPLASH & HEADER (ALA ALFAGIFT)
            - Dari masuk splash full-bleed solid brand di belakang status bar
            - Header & bottom dock menyatu penuh ke tepi atas & bawah layar HP
            - Aman 100% di Desktop / Windows .exe (--nf-sat = 0px)
@@ -635,20 +685,22 @@
                         </button>
                     </div>
 
-                    <!-- Pilih Shift -->
-                    <div>
-                        <label class="block text-xs font-extrabold text-gray-700 mb-1.5">1. Pilih Jadwal Shift Hari Ini</label>
+                    <!-- Pilih Shift (Auto-pilih dari Jadwal + Soft Lock) -->
+                    <div class="space-y-2">
+                        <div id="attTodayScheduleCard" class="hidden px-3 py-2 rounded-2xl bg-teal-50 border border-teal-200 text-teal-900 text-[11px] font-bold flex items-center justify-between gap-2"></div>
+                        <label class="block text-xs font-extrabold text-gray-700">1. Pilih Jadwal Shift Hari Ini</label>
                         <div class="grid grid-cols-2 gap-2">
-                            <button type="button" id="btnShift1" onclick="staffApp.selectShift('Shift 1')" class="p-3 rounded-2xl border-2 border-nutri-green bg-nutri-light text-left transition">
+                            <button type="button" id="btnShift1" onclick="staffApp.selectShift('Shift 1', true)" class="p-3 rounded-2xl border-2 border-nutri-green bg-nutri-light text-left transition">
                                 <span class="text-xs font-black text-nutri-dark block">Shift 1 (Pagi)</span>
                                 <span class="text-[11px] text-gray-600 font-semibold block mt-0.5" id="lblShift1Time">07:00 - 14:30</span>
                             </button>
-                            <button type="button" id="btnShift2" onclick="staffApp.selectShift('Shift 2')" class="p-3 rounded-2xl border border-gray-200 bg-white text-left transition">
+                            <button type="button" id="btnShift2" onclick="staffApp.selectShift('Shift 2', true)" class="p-3 rounded-2xl border border-gray-200 bg-white text-left transition">
                                 <span class="text-xs font-black text-gray-800 block">Shift 2 (Sore)</span>
                                 <span class="text-[11px] text-gray-500 font-semibold block mt-0.5" id="lblShift2Time">14:00 - 21:30</span>
                             </button>
                         </div>
-                        <div id="attLateBanner" class="hidden mt-2 bg-red-50 border border-red-200 text-red-700 px-3 py-2 rounded-xl text-[11px] font-bold"></div>
+                        <div id="attMismatchBanner" class="hidden bg-amber-50 border border-amber-300 text-amber-900 px-3 py-2 rounded-xl text-[11px] font-bold"></div>
+                        <div id="attLateBanner" class="hidden bg-red-50 border border-red-200 text-red-700 px-3 py-2 rounded-xl text-[11px] font-bold"></div>
                     </div>
 
                     <!-- Foto Bukti Fleksibel (Selfie atau Foto Tempat, Auto-Kompresi ~35KB!) -->
@@ -757,7 +809,7 @@
 
             <!-- TAB BARU: ANTARAN KURIR (ORDER SIAP KIRIM, TAGIHAN COD, MAPS, CHAT & BUKTI ANTAR — v142) -->
             <section id="pane-antaran" class="staff-pane hidden space-y-4 fade-in">
-                <!-- Sakelar Siaga Antar & Status Notifikasi Shift (v155.2) -->
+                <!-- Sakelar Siaga Antar & Status Notifikasi Shift (v156.0) -->
                 <div id="staffStandbyBar" class="nf-staff-card rounded-2xl p-3.5 flex items-center justify-between gap-3 border border-teal-200/80">
                     <div class="flex items-center gap-2.5 min-w-0">
                         <span class="w-9 h-9 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-motorcycle"></i></span>
@@ -878,6 +930,7 @@
                                 <option value="Cuti">Cuti</option>
                                 <option value="Izin">Izin</option>
                                 <option value="Sakit">Sakit</option>
+                                <option value="Tukar Shift">Tukar Shift</option>
                                 <option value="Lembur">Lembur (Jam)</option>
                                 <option value="Kasbon">Kasbon (Rp)</option>
                             </select>
@@ -899,12 +952,17 @@
                         <label class="block font-bold text-red-700 mb-1">Nominal Kasbon (Rp)</label>
                         <input type="number" id="reqCash" min="10000" step="10000" value="100000" class="w-full px-3 py-2 rounded-xl border border-red-300 font-bold outline-none">
                     </div>
+                    <div id="reqSwapWrap" class="hidden space-y-1.5">
+                        <label class="block font-bold text-indigo-800">Tukar Shift Dengan Rekan *</label>
+                        <select id="reqSwapEmp" class="w-full px-3 py-2 rounded-xl border border-indigo-300 bg-white font-bold outline-none"></select>
+                        <p class="text-[10.5px] text-gray-500">Setelah disetujui Kepala Toko / HR, jadwal Anda &amp; rekan pada tanggal ini otomatis tertukar.</p>
+                    </div>
                     <div>
                         <label class="block font-bold text-gray-700 mb-1">Keterangan / Alasan *</label>
                         <textarea id="reqNote" rows="2" placeholder="Tuliskan keperluan / alasan pengajuan..." class="w-full px-3 py-2 rounded-xl border bg-gray-50 outline-none resize-none"></textarea>
                     </div>
                     <button type="button" id="btnSubmitHrReq" onclick="staffApp.submitHrRequest()" class="w-full bg-teal-700 hover:bg-teal-800 text-white font-extrabold py-3 rounded-2xl shadow transition">
-                        Kirim Pengajuan ke Owner / HR
+                        Kirim Pengajuan
                     </button>
                 </div>
 
@@ -1019,7 +1077,7 @@
                         <p class="text-[11px] text-blue-800 leading-relaxed">Ketuk ikon <strong>Bagikan (Share)</strong> di bilah bawah Safari → pilih <strong>Tambah ke Layar Utama</strong> → <strong>Tambah</strong>. Ikon <strong>NF Staff</strong> akan muncul terpisah dari Katalog.</p>
                     </div>
 
-                    <div class="text-center text-[10.5px] text-gray-400 font-semibold pt-1">NutriFresh Staff • v155.2</div>
+                    <div class="text-center text-[10.5px] text-gray-400 font-semibold pt-1">NutriFresh Staff • v156.0</div>
                     <button type="button" onclick="staffApp.logout()" class="w-full bg-white hover:bg-red-50 text-red-600 border border-red-200 font-bold py-3 rounded-2xl text-xs flex items-center justify-center gap-2 transition">
                         <i class="fa-solid fa-right-from-bracket"></i> <span>Keluar dari Akun Staff</span>
                     </button>
@@ -1097,11 +1155,129 @@
                     </div>
                 </div>
             </section>
+
+            <!-- TAB 5 (KHUSUS KEPALA TOKO & OWNER): KELOLA TIM CABANG (v156.0) -->
+            <section id="pane-tim" class="staff-pane hidden space-y-4 fade-in">
+                <!-- Header Cabang & Sub-Tab -->
+                <div class="nf-staff-card rounded-2xl p-3.5 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <span class="text-[10px] font-black uppercase tracking-wider text-teal-700 block"><i class="fa-solid fa-users-gear mr-1"></i> Manajemen Operasional Lapangan</span>
+                            <h2 class="text-sm font-black text-gray-900 truncate" id="timBranchHeading">Tim Cabang</h2>
+                        </div>
+                        <select id="timOwnerBranchFilter" onchange="staffApp.renderTimPane()" class="hidden px-2.5 py-1.5 rounded-xl border border-teal-300 bg-white text-[11px] font-extrabold text-teal-900 outline-none">
+                            <option value="ALL">Semua Cabang</option>
+                        </select>
+                    </div>
+                    <div class="stf-subtab-bar">
+                        <button type="button" id="timSubBtn-jadwal" onclick="staffApp.switchTimSub('jadwal')" class="stf-subtab-btn is-active">Jadwal</button>
+                        <button type="button" id="timSubBtn-acc" onclick="staffApp.switchTimSub('acc')" class="stf-subtab-btn">ACC Tim <span id="timSubAccCount" class="hidden ml-0.5 px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[9px] font-black">0</span></button>
+                        <button type="button" id="timSubBtn-lembur" onclick="staffApp.switchTimSub('lembur')" class="stf-subtab-btn">Lembur</button>
+                        <button type="button" id="timSubBtn-pantau" onclick="staffApp.switchTimSub('pantau')" class="stf-subtab-btn">Pantau</button>
+                    </div>
+                </div>
+
+                <!-- SUB-TAB 1: GRID JADWAL SHIFT MINGGUAN CABANG -->
+                <div id="timSubPane-jadwal" class="space-y-3 text-xs">
+                    <div class="nf-staff-card rounded-3xl overflow-hidden">
+                        <div class="px-3.5 py-3 border-b bg-gray-50 space-y-2.5">
+                            <div class="flex items-center justify-between gap-1.5">
+                                <div class="inline-flex items-center gap-1">
+                                    <button type="button" onclick="staffApp.shiftTimWeek(-1)" class="w-8 h-8 rounded-xl bg-white border border-gray-200 text-gray-700 font-black flex items-center justify-center"><i class="fa-solid fa-chevron-left text-[10px]"></i></button>
+                                    <button type="button" onclick="staffApp.goTimCurrentWeek()" id="timWeekRangeLabel" class="px-2.5 py-1.5 rounded-xl bg-white border border-gray-200 font-extrabold text-[11px] text-gray-900">Minggu Ini</button>
+                                    <button type="button" onclick="staffApp.shiftTimWeek(1)" class="w-8 h-8 rounded-xl bg-white border border-gray-200 text-gray-700 font-black flex items-center justify-center"><i class="fa-solid fa-chevron-right text-[10px]"></i></button>
+                                </div>
+                                <div class="flex items-center gap-1">
+                                    <button type="button" onclick="staffApp.copyTimLastWeek()" title="Salin Minggu Lalu" class="px-2.5 py-1.5 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 font-extrabold text-[10.5px]"><i class="fa-solid fa-copy mr-1"></i>Salin Lalu</button>
+                                    <button type="button" onclick="staffApp.copyTimWeekWa()" title="Salin Rekap WA" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 font-extrabold text-[10.5px]"><i class="fa-brands fa-whatsapp"></i></button>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[10.5px] text-gray-500 font-semibold">Ketuk kotak: <strong>S1 → S2 → Full → Libur → Kosong</strong></span>
+                                <div class="flex items-center gap-1.5 flex-shrink-0">
+                                    <button type="button" id="btnTimDiscardSched" onclick="staffApp.discardTimDrafts()" class="hidden px-2.5 py-1.5 rounded-xl bg-gray-200 text-gray-700 font-bold text-[10.5px]">Batal</button>
+                                    <button type="button" id="btnTimSaveSched" onclick="staffApp.saveTimScheduleChanges()" disabled class="px-3.5 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 disabled:opacity-45 text-white font-extrabold text-[11px] shadow-sm transition">
+                                        <span id="lblTimSaveSched">Tersimpan</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="timShiftGridContainer" class="stf-shift-grid-wrap"></div>
+                    </div>
+                </div>
+
+                <!-- SUB-TAB 2: PERSETUJUAN TIM (CUTI, IZIN, SAKIT, TUKAR SHIFT, LEMBUR — BEBAS KASBON & ANTI SELF-ACC) -->
+                <div id="timSubPane-acc" class="hidden space-y-3 text-xs">
+                    <div class="px-3.5 py-2.5 rounded-2xl bg-blue-50 border border-blue-200 text-blue-900 text-[11px] leading-snug">
+                        <i class="fa-solid fa-shield-halved text-blue-600 mr-1"></i>
+                        Kepala Toko dapat menyetujui <strong>Cuti, Izin, Sakit, Tukar Shift &amp; Lembur</strong> staf cabangnya. Pengajuan milik sendiri &amp; <strong>Kasbon</strong> tetap diproses oleh HR / Owner.
+                    </div>
+                    <div id="timApprovalList" class="space-y-2.5"></div>
+                </div>
+
+                <!-- SUB-TAB 3: INPUT LEMBUR SUSULAN STAF YANG LUPA -->
+                <div id="timSubPane-lembur" class="hidden space-y-3 text-xs">
+                    <div class="nf-staff-card rounded-3xl p-4 space-y-3">
+                        <div class="border-b pb-2">
+                            <h3 class="text-sm font-black text-gray-900"><i class="fa-solid fa-clock-rotate-left text-amber-600 mr-1.5"></i> Catat Lembur Susulan Staf</h3>
+                            <p class="text-[11px] text-gray-500 mt-0.5">Gunakan bila staf di cabang Anda lembur tapi lupa mengajukan sendiri. Langsung berstatus Disetujui &amp; masuk Payroll Office.</p>
+                        </div>
+                        <div>
+                            <label class="block font-bold text-gray-700 mb-1">Pilih Karyawan Cabang *</label>
+                            <select id="timOtEmpSelect" onchange="staffApp.updateTimOtGpsHint()" class="w-full px-3 py-2 rounded-xl border bg-white font-bold outline-none"></select>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block font-bold text-gray-700 mb-1">Tanggal Lembur *</label>
+                                <input type="date" id="timOtDateInput" onchange="staffApp.updateTimOtGpsHint()" class="w-full px-3 py-2 rounded-xl border bg-gray-50 font-bold outline-none">
+                            </div>
+                            <div>
+                                <label class="block font-bold text-amber-800 mb-1">Jumlah Jam *</label>
+                                <input type="number" id="timOtHoursInput" min="0.5" step="0.5" value="1" class="w-full px-3 py-2 rounded-xl border border-amber-300 font-black outline-none">
+                            </div>
+                        </div>
+                        <div id="timOtGpsHint" class="px-3 py-2 rounded-xl bg-gray-50 border border-gray-200 text-[11px] font-semibold text-gray-600">Pilih karyawan &amp; tanggal untuk melihat log absen GPS.</div>
+                        <div>
+                            <label class="block font-bold text-gray-700 mb-1">Alasan / Pekerjaan Lembur *</label>
+                            <textarea id="timOtNoteInput" rows="2" placeholder="Misal: Bongkar kiriman buah malam / rakit PO parsel..." class="w-full px-3 py-2 rounded-xl border bg-gray-50 outline-none resize-none"></textarea>
+                        </div>
+                        <button type="button" id="btnTimSubmitOt" onclick="staffApp.submitTimOvertimeForStaff()" class="w-full bg-teal-700 hover:bg-teal-800 text-white font-extrabold py-3 rounded-2xl shadow transition">
+                            Simpan &amp; Setujui Lembur Staf
+                        </button>
+                    </div>
+                </div>
+
+                <!-- SUB-TAB 4: PANTAU ABSENSI TIM HARI INI -->
+                <div id="timSubPane-pantau" class="hidden space-y-3 text-xs">
+                    <div class="grid grid-cols-3 gap-2">
+                        <div class="nf-staff-card rounded-2xl p-3 border-l-4 border-l-emerald-600">
+                            <span class="text-[9.5px] font-bold uppercase text-gray-500 block">Sudah Masuk</span>
+                            <p id="timStatIn" class="text-lg font-black text-emerald-700 mt-0.5">0</p>
+                        </div>
+                        <div class="nf-staff-card rounded-2xl p-3 border-l-4 border-l-rose-600">
+                            <span class="text-[9.5px] font-bold uppercase text-gray-500 block">Belum Absen</span>
+                            <p id="timStatMissing" class="text-lg font-black text-rose-600 mt-0.5">0</p>
+                        </div>
+                        <div class="nf-staff-card rounded-2xl p-3 border-l-4 border-l-slate-400">
+                            <span class="text-[9.5px] font-bold uppercase text-gray-500 block">Libur / Izin</span>
+                            <p id="timStatOff" class="text-lg font-black text-slate-600 mt-0.5">0</p>
+                        </div>
+                    </div>
+                    <div class="nf-staff-card rounded-3xl overflow-hidden">
+                        <div class="px-4 py-3 border-b bg-gray-50 flex items-center justify-between">
+                            <h3 class="text-xs font-black text-gray-800"><i class="fa-solid fa-clipboard-user text-teal-600 mr-1.5"></i> Kehadiran Tim Hari Ini</h3>
+                            <span id="timPantauDateLabel" class="text-[10px] font-mono font-bold text-gray-500">-</span>
+                        </div>
+                        <div id="timTodayAttendanceList" class="divide-y divide-gray-100"></div>
+                    </div>
+                </div>
+            </section>
+
         </main>
 
         <!-- FLOATING BOTTOM DOCK -->
         <nav class="fixed bottom-3 inset-x-3 z-40">
-            <div class="nf-staff-dock max-w-lg mx-auto rounded-full p-1.5 grid grid-cols-5 gap-0.5">
+            <div id="staffBottomDockGrid" class="nf-staff-dock max-w-lg mx-auto rounded-full p-1.5 grid grid-cols-5 gap-0.5">
                 <button type="button" id="nav-absensi" onclick="staffApp.switchTab('absensi')" class="staff-tab-btn is-active rounded-full py-2 flex flex-col items-center justify-center text-[9.5px] font-bold text-gray-600 transition">
                     <i class="fa-solid fa-clock text-sm mb-0.5"></i><span>Absensi</span>
                 </button>
@@ -1114,6 +1290,10 @@
                 </button>
                 <button type="button" id="nav-gaji" onclick="staffApp.switchTab('gaji')" class="staff-tab-btn rounded-full py-2 flex flex-col items-center justify-center text-[9.5px] font-bold text-gray-600 transition">
                     <i class="fa-solid fa-calendar-check text-sm mb-0.5"></i><span>Gaji</span>
+                </button>
+                <button type="button" id="nav-tim" onclick="staffApp.switchTab('tim')" class="hidden staff-tab-btn relative rounded-full py-2 flex flex-col items-center justify-center text-[9.5px] font-bold text-gray-600 transition">
+                    <i class="fa-solid fa-users-gear text-sm mb-0.5"></i><span>Tim</span>
+                    <span id="navTimBadge" class="hidden absolute top-1 right-1.5 bg-rose-600 text-white text-[8.5px] font-black min-w-[15px] h-3.5 px-1 rounded-full flex items-center justify-center">0</span>
                 </button>
                 <button type="button" id="nav-profil" onclick="staffApp.switchTab('profil')" class="staff-tab-btn rounded-full py-2 flex flex-col items-center justify-center text-[9.5px] font-bold text-gray-600 transition">
                     <i class="fa-solid fa-user-gear text-sm mb-0.5"></i><span>Profil</span>
@@ -1135,7 +1315,7 @@
         </div>
     </div>
 
-    <!-- MODAL BACAAN DZIKIR PAGI & PETANG (RUMAYSHO.COM — v155.2) -->
+    <!-- MODAL BACAAN DZIKIR PAGI & PETANG (RUMAYSHO.COM — v156.0) -->
     <div id="staffDzikirReaderModal" class="fixed inset-0 bg-black/70 z-[96] hidden flex items-end sm:items-center justify-center">
         <div class="nf-dzikir-sheet w-full h-full sm:max-w-xl sm:h-[92vh] sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden">
             <!-- Header -->
@@ -1209,7 +1389,7 @@
         import {
             SUPABASE_CONFIG, isSupabaseConfigured, supabase,
             initializeApp, getFirestore, collection, doc, query, orderBy, limit,
-            getDoc, getDocs, setDoc, onSnapshot,
+            getDoc, getDocs, setDoc, deleteDoc, onSnapshot,
             GoogleAuthProvider, getAuth, setPersistence, browserLocalPersistence,
             signOut, onAuthStateChanged, signInWithPopup,
             getMyStaffProfileRpc, clockInServerRpc, clockOutServerRpc,
@@ -1237,8 +1417,13 @@
                 user: null,
                 profile: null,
                 empRecord: null,
+                employees: [],
                 deviceId: '',
                 selectedShift: 'Shift 1',
+                userPickedShiftManually: false,
+                timSubTab: 'jadwal',
+                timWeekStart: '',
+                timScheduleDraftMap: {},
                 gps: { status: 'checking', lat: null, lng: null, distance: null },
                 pickedPhotoDataUrl: '',
                 settings: {
@@ -1302,6 +1487,7 @@
                 const now = new Date();
                 const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
                 document.getElementById('reqDate').value = this.todayStr();
+                const otDt = document.getElementById('timOtDateInput'); if (otDt) otDt.value = this.todayStr();
                 document.getElementById('slipMonthInput').value = ym;
 
                 // Tampilkan panduan pasang iPhone jika dibuka dari Safari non-standalone
@@ -1410,6 +1596,14 @@
                 document.getElementById('profEmail').textContent = p.email;
                 document.getElementById('profBranch').textContent = emp?.branch || 'Cabang 1 - Cilacap Tengah';
                 document.getElementById('profJoin').textContent = emp?.joinDate || '-';
+                const canLead = this.isStaffLeadOrOwner();
+                const navTim = document.getElementById('nav-tim');
+                const dockGrid = document.getElementById('staffBottomDockGrid');
+                if (navTim) navTim.classList.toggle('hidden', !canLead);
+                if (dockGrid) {
+                    dockGrid.classList.toggle('grid-cols-6', canLead);
+                    dockGrid.classList.toggle('grid-cols-5', !canLead);
+                }
             },
 
             async loadAllData() {
@@ -1424,8 +1618,10 @@
                 const empSnap = await safeGet(() => getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'employees')), null);
                 if (empSnap && empSnap.docs) {
                     const emailLow = (this.state.profile?.email || '').toLowerCase();
-                    this.state.empRecord = empSnap.docs.map(d => ({ id: d.id, ...d.data() })).find(e => (e.email || '').toLowerCase() === emailLow) || null;
+                    this.state.employees = empSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+                    this.state.empRecord = this.state.employees.find(e => (e.email || '').toLowerCase() === emailLow) || null;
                     this.renderIdentity();
+                    this.populateSwapCoworkerSelect();
                 }
 
                 const [attS, reqS, payS, annS, schS, loanS, qtaS, ordS, dzkS, txS] = await Promise.all([
@@ -1465,11 +1661,13 @@
                     this.renderAttendance();
                     this.renderStandbyToggleUI();
                     this.renderMyPayslip();
+                    this.renderTimPane();
                 });
                 safeSnap(query(collection(db, 'artifacts', appId, 'public', 'data', 'office_hr_requests'), orderBy('date', 'desc'), limit(200)), (s) => {
                     this.state.hrRequests = s.docs.map(d => ({ id: d.id, ...d.data() }));
                     this.renderHrRequests();
                     this.renderMyPayslip();
+                    this.renderTimPane();
                 });
                 safeSnap(query(collection(db, 'artifacts', appId, 'public', 'data', 'hr_announcements'), orderBy('createdAt', 'desc'), limit(20)), (s) => {
                     this.state.announcements = s.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -1480,8 +1678,10 @@
                     const hadSch = !!this._schedHydrated;
                     this._schedHydrated = true;
                     this.state.schedules = s.docs.map(d => ({ id: d.id, ...d.data() }));
+                    this.applyTodayScheduleToAttendance();
                     this.renderScheduleList();
                     this.syncStaffReminders();
+                    this.renderTimPane();
                     if (hadSch && window.nfNotify) {
                         this.state.schedules.filter(x => this.isMyRecord(x)).forEach(sc => {
                             const sig = `${sc.id}|${sc.shiftName}`;
@@ -1555,10 +1755,11 @@
                 this.state.activeTab = tab;
                 this.closeCourierDetailPage();
                 this.openStaffProfileSub('');
-                ['absensi', 'antaran', 'pengajuan', 'gaji', 'profil'].forEach(t => {
+                ['absensi', 'antaran', 'pengajuan', 'gaji', 'tim', 'profil'].forEach(t => {
                     document.getElementById(`pane-${t}`)?.classList.toggle('hidden', t !== tab);
                     document.getElementById(`nav-${t}`)?.classList.toggle('is-active', t === tab);
                 });
+                if (tab === 'tim') this.renderTimPane();
                 window.scrollTo({ top: 0, behavior: 'smooth' });
             },
 
@@ -1577,17 +1778,75 @@
                 tick();
                 setInterval(tick, 1000);
             },
-            autoSelectShift() {
-                const h = new Date().getHours();
-                this.selectShift(h >= 12 ? 'Shift 2' : 'Shift 1');
+            getMyTodaySchedule() {
+                const today = this.todayStr();
+                return (this.state.schedules || []).find(s =>
+                    this.isMyRecord(s) && String(s.date || s.schedDate || '').slice(0, 10) === today
+                ) || null;
             },
-            selectShift(name) {
+            applyTodayScheduleToAttendance() {
+                const sch = this.getMyTodaySchedule();
+                const card = document.getElementById('attTodayScheduleCard');
+                if (!sch) {
+                    if (card) card.classList.add('hidden');
+                    this.updateScheduleMismatchBanner();
+                    return;
+                }
+                const sn = String(sch.shiftName || '');
+                if (card) {
+                    const isWork = ['Shift 1', 'Shift 2', 'Full Day'].includes(sn);
+                    card.classList.remove('hidden');
+                    card.innerHTML = isWork
+                        ? `<span><i class="fa-solid fa-calendar-check mr-1.5"></i>Jadwal Hari Ini: <strong>${this.esc(sn)}</strong>${sch.note ? ' • ' + this.esc(sch.note) : ''}</span><span class="px-2 py-0.5 rounded-full bg-teal-700 text-white text-[9.5px] font-black flex-shrink-0">Otomatis</span>`
+                        : `<span><i class="fa-solid fa-calendar-xmark mr-1.5"></i>Jadwal Hari Ini: <strong>${this.esc(sn)}</strong> (Jika masuk darurat, wajib isi alasan di Keterangan)</span>`;
+                }
+                if (!this.state.userPickedShiftManually) {
+                    if (sn === 'Shift 1' || sn === 'Full Day') this.selectShift('Shift 1', false);
+                    else if (sn === 'Shift 2') this.selectShift('Shift 2', false);
+                }
+                this.updateScheduleMismatchBanner();
+            },
+            getScheduleMismatchInfo() {
+                const sch = this.getMyTodaySchedule();
+                if (!sch || !sch.shiftName) return { isMismatch: false, scheduledShift: '' };
+                const sn = String(sch.shiftName);
+                if (sn === 'Full Day') return { isMismatch: false, scheduledShift: sn };
+                if (sn === this.state.selectedShift) return { isMismatch: false, scheduledShift: sn };
+                return { isMismatch: true, scheduledShift: sn };
+            },
+            updateScheduleMismatchBanner() {
+                const el = document.getElementById('attMismatchBanner');
+                if (!el) return;
+                const mm = this.getScheduleMismatchInfo();
+                if (mm.isMismatch) {
+                    el.innerHTML = `<i class="fa-solid fa-shuffle mr-1.5"></i>Pilihan berbeda dari jadwal hari ini (Jadwal: <strong>${this.esc(mm.scheduledShift)}</strong>). Wajib isi alasan di kolom Keterangan (ditandai <em>Beda Jadwal</em> di laporan HR).`;
+                    el.classList.remove('hidden');
+                } else {
+                    el.classList.add('hidden');
+                }
+            },
+            autoSelectShift() {
+                const sch = this.getMyTodaySchedule();
+                if (sch && (sch.shiftName === 'Shift 1' || sch.shiftName === 'Full Day')) {
+                    this.selectShift('Shift 1', false);
+                    return;
+                }
+                if (sch && sch.shiftName === 'Shift 2') {
+                    this.selectShift('Shift 2', false);
+                    return;
+                }
+                const h = new Date().getHours();
+                this.selectShift(h >= 12 ? 'Shift 2' : 'Shift 1', false);
+            },
+            selectShift(name, isManual = false) {
+                if (isManual) this.state.userPickedShiftManually = true;
                 this.state.selectedShift = name;
                 const b1 = document.getElementById('btnShift1');
                 const b2 = document.getElementById('btnShift2');
                 if (b1) b1.className = name === 'Shift 1' ? 'p-3 rounded-2xl border-2 border-nutri-green bg-nutri-light text-left transition' : 'p-3 rounded-2xl border border-gray-200 bg-white text-left transition';
                 if (b2) b2.className = name === 'Shift 2' ? 'p-3 rounded-2xl border-2 border-nutri-green bg-nutri-light text-left transition' : 'p-3 rounded-2xl border border-gray-200 bg-white text-left transition';
                 this.updateLateIndicator();
+                this.updateScheduleMismatchBanner();
             },
             calcLateMinutes() {
                 const s = this.state.settings;
@@ -1723,9 +1982,14 @@
                 if (this.state.gps.status !== 'valid') return this.alert('Anda berada di luar radius toko atau GPS belum terdeteksi.');
                 const p = this.state.profile;
                 if (!p) return;
-                const note = document.getElementById('attNoteInput').value.trim();
+                let note = document.getElementById('attNoteInput').value.trim();
+                const mm = this.getScheduleMismatchInfo();
+                if (mm.isMismatch && !note) return this.alert(`Pilihan shift berbeda dari jadwal hari ini (Jadwal: ${mm.scheduledShift}). Mohon isi alasan di kolom Keterangan terlebih dahulu.`);
                 const tol = parseInt(this.state.settings.lateToleranceMinutes, 10) || 10;
                 if (this.calcLateMinutes() > tol && !note) return this.alert('Waktu masuk melewati toleransi! Mohon isi keterangan keterlambatan terlebih dahulu.');
+                if (mm.isMismatch && !note.includes('[Beda Jadwal')) {
+                    note = `[Beda Jadwal: ${mm.scheduledShift}] ${note}`;
+                }
 
                 const btn = document.getElementById('btnClockIn');
                 btn.disabled = true;
@@ -1802,11 +2066,38 @@
             // =================================================================
             // PENGAJUAN HR (CUTI, IZIN, SAKIT, LEMBUR, KASBON)
             // =================================================================
+            getMyBranch() {
+                return this.state.empRecord?.branch || 'Cabang 1 - Cilacap Tengah';
+            },
+            isDeviceAccount(emp) {
+                if (!emp) return false;
+                const n = String(emp.name || '').toLowerCase();
+                const em = String(emp.email || '').toLowerCase();
+                return n.includes('perangkat kasir') || em.startsWith('kasir.');
+            },
+            populateSwapCoworkerSelect() {
+                const sel = document.getElementById('reqSwapEmp');
+                if (!sel) return;
+                const myBranch = this.getMyBranch().toLowerCase();
+                const myId = String(this.state.profile?.id || '');
+                const myEmail = String(this.state.profile?.email || '').toLowerCase();
+                const coworkers = (this.state.employees || []).filter(e => {
+                    if (!e || this.isDeviceAccount(e) || e.status === 'Non-Aktif') return false;
+                    if (myId && String(e.id) === myId) return false;
+                    if (myEmail && String(e.email || '').toLowerCase() === myEmail) return false;
+                    return String(e.branch || 'Cabang 1 - Cilacap Tengah').toLowerCase() === myBranch;
+                });
+                sel.innerHTML = coworkers.length > 0
+                    ? coworkers.map(e => `<option value="${this.esc(e.id)}||${this.esc(e.name)}">${this.esc(e.name)} (${this.esc(e.role || 'Staf')})</option>`).join('')
+                    : '<option value="">Belum ada rekan satu cabang</option>';
+            },
             toggleReqFields() {
                 const t = document.getElementById('reqType').value;
-                document.getElementById('reqDaysWrap').classList.toggle('hidden', t === 'Lembur' || t === 'Kasbon');
+                document.getElementById('reqDaysWrap').classList.toggle('hidden', t === 'Lembur' || t === 'Kasbon' || t === 'Tukar Shift');
                 document.getElementById('reqHoursWrap').classList.toggle('hidden', t !== 'Lembur');
                 document.getElementById('reqCashWrap').classList.toggle('hidden', t !== 'Kasbon');
+                document.getElementById('reqSwapWrap').classList.toggle('hidden', t !== 'Tukar Shift');
+                if (t === 'Tukar Shift') this.populateSwapCoworkerSelect();
             },
             async submitHrRequest() {
                 const p = this.state.profile;
@@ -1817,6 +2108,7 @@
                 if (!date || !note) return this.alert('Lengkapi tanggal dan keterangan pengajuan.');
 
                 let durationLabel = '1 Hari', hours = 0, cashAmount = 0, days = 1;
+                let swapWithEmpId = '', swapWithEmpName = '';
                 if (type === 'Lembur') {
                     hours = Number(document.getElementById('reqHours').value) || 0;
                     if (hours <= 0) return this.alert('Isi jumlah jam lembur.');
@@ -1825,6 +2117,13 @@
                     cashAmount = Number(document.getElementById('reqCash').value) || 0;
                     if (cashAmount <= 0) return this.alert('Isi nominal kasbon.');
                     durationLabel = this.rp(cashAmount);
+                } else if (type === 'Tukar Shift') {
+                    const rawSwap = (document.getElementById('reqSwapEmp')?.value || '').split('||');
+                    swapWithEmpId = rawSwap[0] || '';
+                    swapWithEmpName = rawSwap[1] || '';
+                    if (!swapWithEmpName) return this.alert('Pilih rekan yang akan bertukar shift dengan Anda.');
+                    days = 1;
+                    durationLabel = `Tukar dgn ${swapWithEmpName}`;
                 } else {
                     days = Math.max(1, Number(document.getElementById('reqDays').value) || 1);
                     durationLabel = `${days} Hari`;
@@ -1837,13 +2136,16 @@
                         id: 'HR-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5).toUpperCase(),
                         empName: p.name,
                         employeeId: p.id,
+                        branch: this.getMyBranch(),
                         type, date, days, durationLabel, hours, cashAmount, note,
+                        swapWithEmpId, swapWithEmpName,
                         status: 'Menunggu',
                         createdAt: new Date().toISOString()
                     };
                     await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'office_hr_requests', entry.id), entry, { merge: true });
                     document.getElementById('reqNote').value = '';
-                    this.alert('Pengajuan berhasil dikirim! Menunggu persetujuan Owner / HR.');
+                    const approverHint = (type === 'Kasbon' || this.isStaffLeadOrOwner()) ? 'Owner / HR' : 'Kepala Toko / HR';
+                    this.alert(`Pengajuan ${type} berhasil dikirim! Menunggu persetujuan ${approverHint}.`);
                 } catch (e) {
                     this.alert('Gagal mengirim pengajuan: ' + (e?.message || e));
                 } finally {
@@ -1864,6 +2166,7 @@
 
             renderAll() {
                 this.renderAnnouncements();
+                this.applyTodayScheduleToAttendance();
                 this.renderAttendance();
                 this.renderDzikirCard();
                 this.renderCourierOrders();
@@ -1871,6 +2174,7 @@
                 this.renderScheduleList();
                 this.renderMyPayslip();
                 this.syncStaffReminders();
+                this.renderTimPane();
             },
 
             // =================================================================
@@ -2048,7 +2352,7 @@
 
 
             // =================================================================
-            // BACAAN DZIKIR PAGI & PETANG INTERAKTIF (RUMAYSHO.COM — v155.2)
+            // BACAAN DZIKIR PAGI & PETANG INTERAKTIF (RUMAYSHO.COM — v156.0)
             // =================================================================
             dzikirCatalog: {"pagi": [{"id": "p1", "title": "Membaca Ayat Kursi", "count": 1, "arabic": "أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ\nاللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ ۚ لَهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ ۗ مَنْ ذَا الَّذِي يَشْفَعُ عِنْدَهُ إِلَّا بِإِذْنِهِ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ وَلَا يُحِيطُونَ بِشَيْءٍ مِنْ عِلْمِهِ إِلَّا بِمَا شَاءَ ۚ وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ ۖ وَلَا يَئُودُهُ حِفْظُهُمَا ۚ وَهُوَ الْعَلِيُّ الْعَظِيمُ", "latin": "A'uudzu billaahi minasy-syaithaanir rajiim. Allaahu laa ilaaha illaa huwal hayyul qayyuum, laa ta'khudzuhu sinatuw wa laa naum. Lahu maa fis-samaawaati wa maa fil ardh. Man dzalladzii yasyfa'u 'indahu illaa bi-idznih. Ya'lamu maa baina aidiihim wa maa khalfahum, wa laa yuhiithuuna bisyai-in min 'ilmihi illaa bimaa syaa'. Wasi'a kursiyyuhus-samaawaati wal ardh, wa laa ya-uuduhu hifzhuhumaa wa huwal 'aliyyul 'azhiim.", "arti": "Aku berlindung kepada Allah dari godaan setan yang terkutuk. Allah, tidak ada ilah (yang berhak disembah) melainkan Dia Yang Hidup kekal lagi terus menerus mengurus (makhluk-Nya); tidak mengantuk dan tidak tidur. Kepunyaan-Nya apa yang di langit dan di bumi. Tiada yang dapat memberi syafa'at di sisi Allah tanpa izin-Nya. Allah mengetahui apa-apa yang di hadapan mereka dan di belakang mereka, dan mereka tidak mengetahui apa-apa dari ilmu Allah melainkan apa yang dikehendaki-Nya. Kursi Allah meliputi langit dan bumi. Dan Allah tidak merasa berat memelihara keduanya, dan Allah Maha Tinggi lagi Maha Besar. (QS. Al-Baqarah: 255)", "faedah": "Siapa yang membacanya ketika pagi hari, maka ia akan dilindungi dari gangguan jin hingga petang hari (HR. Al-Hakim, shahih)."}, {"id": "p2", "title": "Membaca Surat Al-Ikhlas", "count": 3, "arabic": "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ\nقُلْ هُوَ اللَّهُ أَحَدٌ ۝ اللَّهُ الصَّمَدُ ۝ لَمْ يَلِدْ وَلَمْ يُولَدْ ۝ وَلَمْ يَكُنْ لَهُ كُفُوًا أَحَدٌ", "latin": "Bismillaahir rahmaanir rahiim. Qul huwallaahu ahad. Allaahush-shamad. Lam yalid wa lam yuulad. Wa lam yakul lahu kufuwan ahad.", "arti": "Dengan menyebut nama Allah Yang Maha Pengasih lagi Maha Penyayang. Katakanlah: Dialah Allah, Yang Maha Esa. Allah adalah Rabb yang bergantung kepada-Nya segala sesuatu. Dia tiada beranak dan tiada pula diperanakkan, dan tidak ada seorang pun yang setara dengan Dia.", "faedah": "Membaca Al-Ikhlas, Al-Falaq, dan An-Naas masing-masing 3 kali di pagi dan petang hari akan mencukupkan dari segala sesuatu/gangguan (HR. Abu Daud & Tirmidzi, hasan shahih)."}, {"id": "p3", "title": "Membaca Surat Al-Falaq", "count": 3, "arabic": "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ\nقُلْ أَعُوذُ بِرَبِّ الْفَلَقِ ۝ مِنْ شَرِّ مَا خَلَقَ ۝ وَمِنْ شَرِّ غَاسِقٍ إِذَا وَقَبَ ۝ وَمِنْ شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ ۝ وَمِنْ شَرِّ حَاسِدٍ إِذَا حَسَدَ", "latin": "Bismillaahir rahmaanir rahiim. Qul a'uudzu birabbil falaq. Min syarri maa khalaq. Wa min syarri ghaasiqin idzaa waqab. Wa min syarrin-naffaatsaati fil 'uqad. Wa min syarri haasidin idzaa hasad.", "arti": "Dengan menyebut nama Allah Yang Maha Pengasih lagi Maha Penyayang. Katakanlah: Aku berlindung kepada Rabb yang menguasai subuh, dari kejahatan makhluk-Nya, dan dari kejahatan malam apabila telah gelap gulita, dan dari kejahatan wanita-wanita tukang sihir yang menghembus pada buhul-buhul, dan dari kejahatan orang yang dengki apabila ia dengki.", "faedah": "Termasuk Al-Mu'awwidzaat sebagai pelindung dari sihir, hasad, dan segala keburukan (HR. Abu Daud & Tirmidzi)."}, {"id": "p4", "title": "Membaca Surat An-Naas", "count": 3, "arabic": "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ\nقُلْ أَعُوذُ بِرَبِّ النَّاسِ ۝ مَلِكِ النَّاسِ ۝ إِلَٰهِ النَّاسِ ۝ مِنْ شَرِّ الْوَسْوَاسِ الْخَنَّاسِ ۝ الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ ۝ مِنَ الْجِنَّةِ وَالنَّاسِ", "latin": "Bismillaahir rahmaanir rahiim. Qul a'uudzu birabbin-naas. Malikin-naas. Ilaahin-naas. Min syarril waswaasil khannaas. Alladzii yuwaswisu fii shuduurin-naas. Minal jinnati wan-naas.", "arti": "Dengan menyebut nama Allah Yang Maha Pengasih lagi Maha Penyayang. Katakanlah: Aku berlindung kepada Rabb manusia, Raja manusia, Sembahan manusia, dari kejahatan (bisikan) setan yang biasa bersembunyi, yang membisikkan (kejahatan) ke dalam dada manusia, dari golongan jin dan manusia.", "faedah": "Penjaga dari bisikan jahat jin dan manusia sepanjang hari (HR. Abu Daud & Tirmidzi)."}, {"id": "p5", "title": "Dzikir Memasuki Waktu Pagi", "count": 1, "arabic": "أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ. رَبِّ أَسْأَلُكَ خَيْرَ مَا فِي هَٰذَا الْيَوْمِ وَخَيْرَ مَا بَعْدَهُ، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا فِي هَٰذَا الْيَوْمِ وَشَرِّ مَا بَعْدَهُ، رَبِّ أَعُوذُ بِكَ مِنَ الْكَسَلِ وَسُوءِ الْكِبَرِ، رَبِّ أَعُوذُ بِكَ مِنْ عَذَابٍ فِي النَّارِ وَعَذَابٍ فِي الْقَبْرِ", "latin": "Ashbahnaa wa ashbahal mulku lillaah, walhamdulillaah, laa ilaaha illallaahu wahdahu laa syariika lah, lahul mulku wa lahul hamdu wa huwa 'alaa kulli syai-in qadiir. Rabbi as-aluka khaira maa fii haadzal yaumi wa khaira maa ba'dah, wa a'uudzu bika min syarri maa fii haadzal yaumi wa syarri maa ba'dah. Rabbi a'uudzu bika minal kasali wa suu-il kibar. Rabbi a'uudzu bika min 'adzaabin fin-naari wa 'adzaabin fil qabr.", "arti": "Kami telah memasuki waktu pagi dan kerajaan hanya milik Allah, segala puji bagi Allah. Tidak ada ilah yang berhak disembah kecuali Allah semata, tiada sekutu bagi-Nya. Milik Allah kerajaan dan bagi-Nya pujian. Dia-lah Yang Maha Kuasa atas segala sesuatu. Wahai Rabbku, aku mohon kepada-Mu kebaikan di hari ini dan kebaikan sesudahnya. Aku berlindung kepada-Mu dari kejahatan hari ini dan kejahatan sesudahnya. Wahai Rabbku, aku berlindung kepada-Mu dari kemalasan dan kejelekan di hari tua. Wahai Rabbku, aku berlindung kepada-Mu dari siksaan di neraka dan siksaan di alam kubur.", "faedah": "Meminta kebaikan hari ini dan hari-hari setelahnya serta berlindung dari kemalasan dan siksa kubur (HR. Muslim no. 2723)."}, {"id": "p6", "title": "Dzikir Menyerahkan Urusan Hidup & Mati", "count": 1, "arabic": "اللَّهُمَّ بِكَ أَصْبَحْنَا، وَبِكَ أَمْسَيْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ النُّشُورُ", "latin": "Allaahumma bika ashbahnaa, wa bika amsainaa, wa bika nahyaa, wa bika namuutu, wa ilaikan-nusyuur.", "arti": "Ya Allah, dengan rahmat dan pertolongan-Mu kami memasuki waktu pagi, dan dengan rahmat dan pertolongan-Mu kami memasuki waktu petang. Dengan rahmat dan pertolongan-Mu kami hidup dan dengan kehendak-Mu kami mati. Dan kepada-Mu kebangkitan (bagi semua makhluk).", "faedah": "Dzikir pagi rutin yang diajarkan Nabi ﷺ (HR. Tirmidzi no. 3391, shahih)."}, {"id": "p7", "title": "Sayyidul Istighfar (Penghulu Istighfar)", "count": 1, "arabic": "اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَٰهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ", "latin": "Allaahumma anta rabbii laa ilaaha illaa anta, khalaqtanii wa anaa 'abduka, wa anaa 'alaa 'ahdika wa wa'dika mastatha'tu. A'uudzu bika min syarri maa shana'tu, abuu-u laka bini'matika 'alayya, wa abuu-u bidzanbii faghfir lii fa-innahu laa yaghfirudz-dzunuuba illaa anta.", "arti": "Ya Allah, Engkau adalah Rabbku, tidak ada ilah yang berhak disembah kecuali Engkau, Engkaulah yang menciptakanku. Aku adalah hamba-Mu. Aku akan setia pada perjanjianku pada-Mu dan janji-Mu semampuku. Aku berlindung kepada-Mu dari kejelekan yang kuperbuat. Aku mengakui nikmat-Mu kepadaku dan aku mengakui dosaku, oleh karena itu ampunilah aku. Sesungguhnya tiada yang mengampuni dosa kecuali Engkau.", "faedah": "Barangsiapa membacanya di pagi hari dengan penuh keyakinan lalu meninggal sebelum petang, maka ia termasuk penghuni surga (HR. Bukhari no. 6306)."}, {"id": "p8", "title": "Dzikir Pembebasan dari Api Neraka", "count": 4, "arabic": "اللَّهُمَّ إِنِّي أَصْبَحْتُ أُشْهِدُكَ، وَأُشْهِدُ حَمَلَةَ عَرْشِكَ، وَمَلَائِكَتَكَ، وَجَمِيعَ خَلْقِكَ، أَنَّكَ أَنْتَ اللَّهُ لَا إِلَٰهَ إِلَّا أَنْتَ وَحْدَكَ لَا شَرِيكَ لَكَ، وَأَنَّ مُحَمَّدًا عَبْدُكَ وَرَسُولُكَ", "latin": "Allaahumma innii ashbahtu usyhiduka, wa usyhidu hamalata 'arsyika, wa malaa-ikataka, wa jamii'a khalqika, annaka antallaahu laa ilaaha illaa anta wahdaka laa syariika laka, wa anna Muhammadan 'abduka wa rasuuluka.", "arti": "Ya Allah, sesungguhnya aku di waktu pagi ini mempersaksikan Engkau, malaikat yang memikul 'Arsy-Mu, malaikat-malaikat dan seluruh makhluk-Mu, bahwa sesungguhnya Engkau adalah Allah, tiada ilah yang berhak disembah kecuali Engkau semata, tiada sekutu bagi-Mu dan sesungguhnya Muhammad adalah hamba dan utusan-Mu.", "faedah": "Barangsiapa membacanya 4 kali di pagi atau petang hari, maka Allah akan membebaskannya dari api neraka (HR. Abu Daud no. 5069)."}, {"id": "p9", "title": "Doa Kesehatan Badan, Pendengaran & Penglihatan", "count": 3, "arabic": "اللَّهُمَّ عَافِنِي فِي بَدَنِي، اللَّهُمَّ عَافِنِي فِي سَمْعِي، اللَّهُمَّ عَافِنِي فِي بَصَرِي، لَا إِلَٰهَ إِلَّا أَنْتَ. اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْكُفْرِ وَالْفَقْرِ، وَأَعُوذُ بِكَ مِنْ عَذَابِ الْقَبْرِ، لَا إِلَٰهَ إِلَّا أَنْتَ", "latin": "Allaahumma 'aafinii fii badanii, Allaahumma 'aafinii fii sam'ii, Allaahumma 'aafinii fii basharii, laa ilaaha illaa anta. Allaahumma innii a'uudzu bika minal kufri wal faqr, wa a'uudzu bika min 'adzaabil qabr, laa ilaaha illaa anta.", "arti": "Ya Allah, selamatkanlah tubuhku (dari penyakit dan yang tidak aku inginkan). Ya Allah, selamatkanlah pendengaranku. Ya Allah, selamatkanlah penglihatanku. Tiada ilah yang berhak disembah kecuali Engkau. Ya Allah, sesungguhnya aku berlindung kepada-Mu dari kekufuran dan kefakiran. Aku berlindung kepada-Mu dari siksa kubur. Tiada ilah yang berhak disembah kecuali Engkau.", "faedah": "Memohon kesehatan menyeluruh dan perlindungan dari kekufuran, kefakiran, serta azab kubur (HR. Abu Daud no. 5090 & Ahmad)."}, {"id": "p10", "title": "Doa Keselamatan Dunia, Akhirat & Keluarga", "count": 1, "arabic": "اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ فِي الدُّنْيَا وَالْآخِرَةِ، اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ فِي دِينِي وَدُنْيَايَ وَأَهْلِي وَمَالِي، اللَّهُمَّ اسْتُرْ عَوْرَاتِي وَآمِنْ رَوْعَاتِي، اللَّهُمَّ احْفَظْنِي مِنْ بَيْنِ يَدَيَّ، وَمِنْ خَلْفِي، وَعَنْ يَمِينِي، وَعَنْ شِمَالِي، وَمِنْ فَوْقِي، وَأَعُوذُ بِعَظَمَتِكَ أَنْ أُغْتَالَ مِنْ تَحْتِي", "latin": "Allaahumma innii as-alukal 'afwa wal 'aafiyah fid-dunyaa wal aakhirah. Allaahumma innii as-alukal 'afwa wal 'aafiyah fii diinii wa dunyaaya wa ahlii wa maalii. Allaahummastur 'auraatii wa aamin rau'aatii. Allaahummah-fazhnii min baini yadayya, wa min khalfii, wa 'an yamiinii, wa 'an syimaalii, wa min fauqii, wa a'uudzu bi'azhamatika an ughtaala min tahtii.", "arti": "Ya Allah, sesungguhnya aku memohon kebajikan dan keselamatan di dunia dan akhirat. Ya Allah, sesungguhnya aku memohon kebajikan dan keselamatan dalam agama, dunia, keluarga dan hartaku. Ya Allah, tutupilah auratku (aib dan sesuatu yang tidak layak dilihat orang) dan tenteramkanlah aku dari rasa takut. Ya Allah, peliharalah aku dari muka, belakang, kanan, kiri dan atasku. Aku berlindung dengan kebesaran-Mu agar tidak disambar dari bawahku.", "faedah": "Rasulullah ﷺ tidak pernah meninggalkan doa ini di pagi dan petang hari (HR. Abu Daud no. 5074 & Ibnu Majah, shahih)."}, {"id": "p11", "title": "Doa Perlindungan dari Keburukan Diri & Setan", "count": 1, "arabic": "اللَّهُمَّ عَالِمَ الْغَيْبِ وَالشَّهَادَةِ فَاطِرَ السَّمَاوَاتِ وَالْأَرْضِ، رَبَّ كُلِّ شَيْءٍ وَمَلِيكَهُ، أَشْهَدُ أَنْ لَا إِلَٰهَ إِلَّا أَنْتَ، أَعُوذُ بِكَ مِنْ شَرِّ نَفْسِي، وَمِنْ شَرِّ الشَّيْطَانِ وَشِرْكِهِ، وَأَنْ أَقْتَرِفَ عَلَى نَفْسِي سُوءًا أَوْ أَجُرَّهُ إِلَى مُسْلِمٍ", "latin": "Allaahumma 'aalimal ghaibi wasy-syahaadah faathiras-samaawaati wal ardh, rabba kulli syai-in wa maliikah, asyhadu allaa ilaaha illaa anta, a'uudzu bika min syarri nafsii, wa min syarrisy-syaithaani wa syirkihi, wa an aqtarifa 'alaa nafsii suu-an au ajurrahu ilaa muslim.", "arti": "Ya Allah, Yang Maha Mengetahui yang ghaib dan yang nyata, wahai Rabb pencipta langit dan bumi, Rabb segala sesuatu dan yang merajainya. Aku bersaksi bahwa tidak ada ilah yang berhak disembah kecuali Engkau. Aku berlindung kepada-Mu dari kejahatan diriku, setan dan balatentaranya (atau ajakannya kepada kesyirikan), dan aku berlindung kepada-Mu dari berbuat kejelekan terhadap diriku atau menyeretnya kepada seorang muslim.", "faedah": "Doa yang diajarkan Nabi ﷺ kepada Abu Bakr Ash-Shiddiq untuk dibaca pagi, petang, dan sebelum tidur (HR. Tirmidzi no. 3392, shahih)."}, {"id": "p12", "title": "Dzikir Penjagaan dari Segala Bahaya", "count": 3, "arabic": "بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ", "latin": "Bismillaahilladzii laa yadhurru ma'asmihi syai-un fil ardhi wa laa fis-samaa-i wa huwas-samii'ul 'aliim.", "arti": "Dengan nama Allah yang bila disebut, segala sesuatu di bumi dan langit tidak akan berbahaya, Dia-lah Yang Maha Mendengar lagi Maha Mengetahui.", "faedah": "Siapa membacanya 3 kali di pagi hari, tidak ada sesuatu pun yang dapat membahayakannya hingga petang (HR. Abu Daud no. 5088 & Tirmidzi, shahih)."}, {"id": "p13", "title": "Dzikir Ridha kepada Allah, Islam & Nabi ﷺ", "count": 3, "arabic": "رَضِيتُ بِاللَّهِ رَبًّا، وَبِالْإِسْلَامِ دِينًا، وَبِمُحَمَّدٍ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ نَبِيًّا", "latin": "Radhiitu billaahi rabbaa, wa bil Islaami diinaa, wa bi Muhammadin shallallaahu 'alaihi wa sallama nabiyyaa.", "arti": "Aku ridha Allah sebagai Rabbku, Islam sebagai agamaku, dan Muhammad ﷺ sebagai Nabiku.", "faedah": "Barangsiapa membacanya 3 kali di pagi dan petang hari, maka pantas baginya mendapatkan keridhaan Allah pada hari kiamat (HR. Ahmad & Tirmidzi)."}, {"id": "p14", "title": "Doa Perbaikan Seluruh Urusan", "count": 1, "arabic": "يَا حَيُّ يَا قَيُّومُ بِرَحْمَتِكَ أَسْتَغِيثُ، أَصْلِحْ لِي شَأْنِي كُلَّهُ وَلَا تَكِلْنِي إِلَى نَفْسِي طَرْفَةَ عَيْنٍ", "latin": "Yaa Hayyu yaa Qayyuum bi rahmatika astaghiits, ashlih lii sya'nii kullahu wa laa takilnii ilaa nafsii tharfata 'ain.", "arti": "Wahai Rabb Yang Maha Hidup, wahai Rabb Yang Berdiri Sendiri (tidak butuh segala sesuatu), dengan rahmat-Mu aku minta pertolongan, perbaikilah segala urusanku dan jangan diserahkan kepadaku sekali pun sekejap mata (tanpa mendapat pertolongan dari-Mu).", "faedah": "Wasiat khusus Rasulullah ﷺ kepada putrinya Fathimah radhiyallahu 'anha untuk dibaca pagi & petang (HR. Al-Hakim, hasan)."}, {"id": "p15", "title": "Dzikir di Atas Fitrah Islam", "count": 1, "arabic": "أَصْبَحْنَا عَلَى فِطْرَةِ الْإِسْلَامِ، وَعَلَى كَلِمَةِ الْإِخْلَاصِ، وَعَلَى دِينِ نَبِيِّنَا مُحَمَّدٍ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ، وَعَلَى مِلَّةِ أَبِينَا إِبْرَاهِيمَ حَنِيفًا مُسْلِمًا وَمَا كَانَ مِنَ الْمُشْرِكِينَ", "latin": "Ashbahnaa 'alaa fithratil Islaam, wa 'alaa kalimatil ikhlaash, wa 'alaa diini nabiyyinaa Muhammadin shallallaahu 'alaihi wa sallam, wa 'alaa millati abiinaa Ibraahiima haniifan musliman wa maa kaana minal musyrikiin.", "arti": "Di waktu pagi kami memegang agama Islam, kalimat ikhlas (kalimat syahadat), agama Nabi kami Muhammad ﷺ, dan agama bapak kami Ibrahim yang berdiri di atas jalan yang lurus, muslim dan tidak tergolong orang-orang musyrik.", "faedah": "Meneguhkan tauhid dan fitrah Islam di awal hari (HR. Ahmad 3:406, shahih)."}, {"id": "p16", "title": "Tasbih & Tahmid", "count": 100, "arabic": "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ", "latin": "Subhaanallaahi wa bihamdih.", "arti": "Maha Suci Allah, aku memuji-Nya.", "faedah": "Siapa membacanya 100 kali di pagi dan petang, akan diampuni dosa-dosanya walau sebanyak buih di lautan dan tidak ada yang membawa amalan lebih utama di hari kiamat kecuali yang membaca sama atau lebih banyak (HR. Muslim no. 2692)."}, {"id": "p17", "title": "Tahlil (10x atau 100x di Pagi Hari)", "count": 10, "note": "Boleh 1x (saat malas), 10x, atau 100x di pagi hari", "arabic": "لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ", "latin": "Laa ilaaha illallaahu wahdahu laa syariika lah, lahul mulku wa lahul hamdu wa huwa 'alaa kulli syai-in qadiir.", "arti": "Tidak ada ilah yang berhak disembah selain Allah semata, tidak ada sekutu bagi-Nya. Bagi-Nya kerajaan dan segala pujian. Dia-lah yang berkuasa atas segala sesuatu.", "faedah": "Dibaca 10x berpahala seperti membebaskan 4 budak; jika dibaca 100x di pagi hari dicatat 100 kebaikan, dihapus 100 keburukan, dan terlindung dari setan hingga sore (HR. Bukhari & Muslim)."}, {"id": "p18", "title": "Tasbih Lengkap (Khusus Pagi)", "count": 3, "arabic": "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، عَدَدَ خَلْقِهِ، وَرِضَا نَفْسِهِ، وَزِنَةَ عَرْشِهِ، وَمِدَادَ كَلِمَاتِهِ", "latin": "Subhaanallaahi wa bihamdihi, 'adada khalqihi, wa ridhaa nafsihi, wa zinata 'arsyihi, wa midaada kalimaatihi.", "arti": "Maha Suci Allah, aku memuji-Nya sebanyak makhluk-Nya, sejauh kerelaan-Nya, seberat timbangan 'Arsy-Nya dan sebanyak tinta tulisan kalimat-Nya.", "faedah": "Dibaca 3 kali khusus di pagi hari; timbangan pahalanya lebih berat daripada dzikir panjang sejak pagi hingga waktu Dhuha (HR. Muslim no. 2726)."}, {"id": "p19", "title": "Doa Ilmu Bermanfaat, Rezeki Halal & Amal Diterima (Khusus Pagi)", "count": 1, "arabic": "اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا، وَرِزْقًا طَيِّبًا، وَعَمَلًا مُتَقَبَّلًا", "latin": "Allaahumma innii as-aluka 'ilman naafi'aa, wa rizqan thayyibaa, wa 'amalan mutaqabbalaa.", "arti": "Ya Allah, sungguh aku memohon kepada-Mu ilmu yang bermanfaat (bagi diriku dan orang lain), rezeki yang halal lagi baik, dan amal yang diterima (di sisi-Mu).", "faedah": "Doa rutin Rasulullah ﷺ setiap pagi hari untuk keberkahan kerja & usaha (HR. Ibnu Majah no. 925, shahih)."}, {"id": "p20", "title": "Istighfar & Taubat Harian", "count": 100, "arabic": "أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ", "latin": "Astaghfirullaaha wa atuubu ilaih.", "arti": "Aku memohon ampun kepada Allah dan bertobat kepada-Nya.", "faedah": "Nabi ﷺ beristighfar dan bertaubat kepada Allah hingga 100 kali setiap hari (HR. Bukhari no. 6307 & Muslim no. 2702)."}], "petang": [{"id": "e1", "title": "Membaca Ayat Kursi", "count": 1, "arabic": "أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ\nاللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ ۚ لَهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ ۗ مَنْ ذَا الَّذِي يَشْفَعُ عِنْدَهُ إِلَّا بِإِذْنِهِ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ وَلَا يُحِيطُونَ بِشَيْءٍ مِنْ عِلْمِهِ إِلَّا بِمَا شَاءَ ۚ وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ ۖ وَلَا يَئُودُهُ حِفْظُهُمَا ۚ وَهُوَ الْعَلِيُّ الْعَظِيمُ", "latin": "A'uudzu billaahi minasy-syaithaanir rajiim. Allaahu laa ilaaha illaa huwal hayyul qayyuum, laa ta'khudzuhu sinatuw wa laa naum. Lahu maa fis-samaawaati wa maa fil ardh. Man dzalladzii yasyfa'u 'indahu illaa bi-idznih. Ya'lamu maa baina aidiihim wa maa khalfahum, wa laa yuhiithuuna bisyai-in min 'ilmihi illaa bimaa syaa'. Wasi'a kursiyyuhus-samaawaati wal ardh, wa laa ya-uuduhu hifzhuhumaa wa huwal 'aliyyul 'azhiim.", "arti": "Aku berlindung kepada Allah dari godaan setan yang terkutuk. Allah, tidak ada ilah (yang berhak disembah) melainkan Dia Yang Hidup kekal lagi terus menerus mengurus (makhluk-Nya); tidak mengantuk dan tidak tidur. Kepunyaan-Nya apa yang di langit dan di bumi. Tiada yang dapat memberi syafa'at di sisi Allah tanpa izin-Nya. Allah mengetahui apa-apa yang di hadapan mereka dan di belakang mereka, dan mereka tidak mengetahui apa-apa dari ilmu Allah melainkan apa yang dikehendaki-Nya. Kursi Allah meliputi langit dan bumi. Dan Allah tidak merasa berat memelihara keduanya, dan Allah Maha Tinggi lagi Maha Besar. (QS. Al-Baqarah: 255)", "faedah": "Siapa yang membacanya ketika petang hari, maka ia akan dilindungi dari gangguan jin hingga pagi hari (HR. Al-Hakim, shahih)."}, {"id": "e2", "title": "Membaca Surat Al-Ikhlas", "count": 3, "arabic": "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ\nقُلْ هُوَ اللَّهُ أَحَدٌ ۝ اللَّهُ الصَّمَدُ ۝ لَمْ يَلِدْ وَلَمْ يُولَدْ ۝ وَلَمْ يَكُنْ لَهُ كُفُوًا أَحَدٌ", "latin": "Bismillaahir rahmaanir rahiim. Qul huwallaahu ahad. Allaahush-shamad. Lam yalid wa lam yuulad. Wa lam yakul lahu kufuwan ahad.", "arti": "Dengan menyebut nama Allah Yang Maha Pengasih lagi Maha Penyayang. Katakanlah: Dialah Allah, Yang Maha Esa. Allah adalah Rabb yang bergantung kepada-Nya segala sesuatu. Dia tiada beranak dan tiada pula diperanakkan, dan tidak ada seorang pun yang setara dengan Dia.", "faedah": "Membaca Al-Ikhlas, Al-Falaq, dan An-Naas masing-masing 3 kali di pagi dan petang hari akan mencukupkan dari segala sesuatu/gangguan (HR. Abu Daud & Tirmidzi, hasan shahih)."}, {"id": "e3", "title": "Membaca Surat Al-Falaq", "count": 3, "arabic": "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ\nقُلْ أَعُوذُ بِرَبِّ الْفَلَقِ ۝ مِنْ شَرِّ مَا خَلَقَ ۝ وَمِنْ شَرِّ غَاسِقٍ إِذَا وَقَبَ ۝ وَمِنْ شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ ۝ وَمِنْ شَرِّ حَاسِدٍ إِذَا حَسَدَ", "latin": "Bismillaahir rahmaanir rahiim. Qul a'uudzu birabbil falaq. Min syarri maa khalaq. Wa min syarri ghaasiqin idzaa waqab. Wa min syarrin-naffaatsaati fil 'uqad. Wa min syarri haasidin idzaa hasad.", "arti": "Dengan menyebut nama Allah Yang Maha Pengasih lagi Maha Penyayang. Katakanlah: Aku berlindung kepada Rabb yang menguasai subuh, dari kejahatan makhluk-Nya, dan dari kejahatan malam apabila telah gelap gulita, dan dari kejahatan wanita-wanita tukang sihir yang menghembus pada buhul-buhul, dan dari kejahatan orang yang dengki apabila ia dengki.", "faedah": "Termasuk Al-Mu'awwidzaat sebagai pelindung dari sihir, hasad, dan segala keburukan (HR. Abu Daud & Tirmidzi)."}, {"id": "e4", "title": "Membaca Surat An-Naas", "count": 3, "arabic": "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ\nقُلْ أَعُوذُ بِرَبِّ النَّاسِ ۝ مَلِكِ النَّاسِ ۝ إِلَٰهِ النَّاسِ ۝ مِنْ شَرِّ الْوَسْوَاسِ الْخَنَّاسِ ۝ الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ ۝ مِنَ الْجِنَّةِ وَالنَّاسِ", "latin": "Bismillaahir rahmaanir rahiim. Qul a'uudzu birabbin-naas. Malikin-naas. Ilaahin-naas. Min syarril waswaasil khannaas. Alladzii yuwaswisu fii shuduurin-naas. Minal jinnati wan-naas.", "arti": "Dengan menyebut nama Allah Yang Maha Pengasih lagi Maha Penyayang. Katakanlah: Aku berlindung kepada Rabb manusia, Raja manusia, Sembahan manusia, dari kejahatan (bisikan) setan yang biasa bersembunyi, yang membisikkan (kejahatan) ke dalam dada manusia, dari golongan jin dan manusia.", "faedah": "Penjaga dari bisikan jahat jin dan manusia sepanjang hari (HR. Abu Daud & Tirmidzi)."}, {"id": "e5", "title": "Dzikir Memasuki Waktu Petang", "count": 1, "arabic": "أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ. رَبِّ أَسْأَلُكَ خَيْرَ مَا فِي هَٰذِهِ اللَّيْلَةِ وَخَيْرَ مَا بَعْدَهَا، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا فِي هَٰذِهِ اللَّيْلَةِ وَشَرِّ مَا بَعْدَهَا، رَبِّ أَعُوذُ بِكَ مِنَ الْكَسَلِ وَسُوءِ الْكِبَرِ، رَبِّ أَعُوذُ بِكَ مِنْ عَذَابٍ فِي النَّارِ وَعَذَابٍ فِي الْقَبْرِ", "latin": "Amsainaa wa amsal mulku lillaah, walhamdulillaah, laa ilaaha illallaahu wahdahu laa syariika lah, lahul mulku wa lahul hamdu wa huwa 'alaa kulli syai-in qadiir. Rabbi as-aluka khaira maa fii haadzihil lailati wa khaira maa ba'dahaa, wa a'uudzu bika min syarri maa fii haadzihil lailati wa syarri maa ba'dahaa. Rabbi a'uudzu bika minal kasali wa suu-il kibar. Rabbi a'uudzu bika min 'adzaabin fin-naari wa 'adzaabin fil qabr.", "arti": "Kami telah memasuki waktu petang dan kerajaan hanya milik Allah, segala puji bagi Allah. Tidak ada ilah yang berhak disembah kecuali Allah semata, tiada sekutu bagi-Nya. Milik Allah kerajaan dan bagi-Nya pujian. Dia-lah Yang Maha Kuasa atas segala sesuatu. Wahai Rabbku, aku mohon kepada-Mu kebaikan di malam ini dan kebaikan sesudahnya. Aku berlindung kepada-Mu dari kejahatan malam ini dan kejahatan sesudahnya. Wahai Rabbku, aku berlindung kepada-Mu dari kemalasan dan kejelekan di hari tua. Wahai Rabbku, aku berlindung kepada-Mu dari siksaan di neraka dan siksaan di alam kubur.", "faedah": "Memohon kebaikan malam ini dan hari sesudahnya serta berlindung dari kemalasan dan azab kubur (HR. Muslim no. 2723)."}, {"id": "e6", "title": "Dzikir Menyerahkan Urusan Hidup & Mati", "count": 1, "arabic": "اللَّهُمَّ بِكَ أَمْسَيْنَا، وَبِكَ أَصْبَحْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ الْمَصِيرُ", "latin": "Allaahumma bika amsainaa, wa bika ashbahnaa, wa bika nahyaa, wa bika namuutu, wa ilaikal mashiir.", "arti": "Ya Allah, dengan rahmat dan pertolongan-Mu kami memasuki waktu petang, dan dengan rahmat dan pertolongan-Mu kami memasuki waktu pagi. Dengan rahmat dan pertolongan-Mu kami hidup dan dengan kehendak-Mu kami mati. Dan kepada-Mu tempat kembali (bagi semua makhluk).", "faedah": "Dzikir petang rutin yang diajarkan Nabi ﷺ (HR. Tirmidzi no. 3391, shahih)."}, {"id": "e7", "title": "Sayyidul Istighfar (Penghulu Istighfar)", "count": 1, "arabic": "اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَٰهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ", "latin": "Allaahumma anta rabbii laa ilaaha illaa anta, khalaqtanii wa anaa 'abduka, wa anaa 'alaa 'ahdika wa wa'dika mastatha'tu. A'uudzu bika min syarri maa shana'tu, abuu-u laka bini'matika 'alayya, wa abuu-u bidzanbii faghfir lii fa-innahu laa yaghfirudz-dzunuuba illaa anta.", "arti": "Ya Allah, Engkau adalah Rabbku, tidak ada ilah yang berhak disembah kecuali Engkau, Engkaulah yang menciptakanku. Aku adalah hamba-Mu. Aku akan setia pada perjanjianku pada-Mu dan janji-Mu semampuku. Aku berlindung kepada-Mu dari kejelekan yang kuperbuat. Aku mengakui nikmat-Mu kepadaku dan aku mengakui dosaku, oleh karena itu ampunilah aku. Sesungguhnya tiada yang mengampuni dosa kecuali Engkau.", "faedah": "Barangsiapa membacanya di petang hari dengan penuh keyakinan lalu meninggal sebelum pagi, maka ia termasuk penghuni surga (HR. Bukhari no. 6306)."}, {"id": "e8", "title": "Dzikir Pembebasan dari Api Neraka", "count": 4, "arabic": "اللَّهُمَّ إِنِّي أَمْسَيْتُ أُشْهِدُكَ، وَأُشْهِدُ حَمَلَةَ عَرْشِكَ، وَمَلَائِكَتَكَ، وَجَمِيعَ خَلْقِكَ، أَنَّكَ أَنْتَ اللَّهُ لَا إِلَٰهَ إِلَّا أَنْتَ وَحْدَكَ لَا شَرِيكَ لَكَ، وَأَنَّ مُحَمَّدًا عَبْدُكَ وَرَسُولُكَ", "latin": "Allaahumma innii amsaitu usyhiduka, wa usyhidu hamalata 'arsyika, wa malaa-ikataka, wa jamii'a khalqika, annaka antallaahu laa ilaaha illaa anta wahdaka laa syariika laka, wa anna Muhammadan 'abduka wa rasuuluka.", "arti": "Ya Allah, sesungguhnya aku di waktu petang ini mempersaksikan Engkau, malaikat yang memikul 'Arsy-Mu, malaikat-malaikat dan seluruh makhluk-Mu, bahwa sesungguhnya Engkau adalah Allah, tiada ilah yang berhak disembah kecuali Engkau semata, tiada sekutu bagi-Mu dan sesungguhnya Muhammad adalah hamba dan utusan-Mu.", "faedah": "Barangsiapa membacanya 4 kali di waktu petang, maka Allah akan membebaskannya dari api neraka (HR. Abu Daud no. 5069)."}, {"id": "e9", "title": "Doa Kesehatan Badan, Pendengaran & Penglihatan", "count": 3, "arabic": "اللَّهُمَّ عَافِنِي فِي بَدَنِي، اللَّهُمَّ عَافِنِي فِي سَمْعِي، اللَّهُمَّ عَافِنِي فِي بَصَرِي، لَا إِلَٰهَ إِلَّا أَنْتَ. اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْكُفْرِ وَالْفَقْرِ، وَأَعُوذُ بِكَ مِنْ عَذَابِ الْقَبْرِ، لَا إِلَٰهَ إِلَّا أَنْتَ", "latin": "Allaahumma 'aafinii fii badanii, Allaahumma 'aafinii fii sam'ii, Allaahumma 'aafinii fii basharii, laa ilaaha illaa anta. Allaahumma innii a'uudzu bika minal kufri wal faqr, wa a'uudzu bika min 'adzaabil qabr, laa ilaaha illaa anta.", "arti": "Ya Allah, selamatkanlah tubuhku (dari penyakit dan yang tidak aku inginkan). Ya Allah, selamatkanlah pendengaranku. Ya Allah, selamatkanlah penglihatanku. Tiada ilah yang berhak disembah kecuali Engkau. Ya Allah, sesungguhnya aku berlindung kepada-Mu dari kekufuran dan kefakiran. Aku berlindung kepada-Mu dari siksa kubur. Tiada ilah yang berhak disembah kecuali Engkau.", "faedah": "Memohon kesehatan menyeluruh dan perlindungan dari kekufuran, kefakiran, serta azab kubur (HR. Abu Daud no. 5090 & Ahmad)."}, {"id": "e10", "title": "Doa Keselamatan Dunia, Akhirat & Keluarga", "count": 1, "arabic": "اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ فِي الدُّنْيَا وَالْآخِرَةِ، اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ فِي دِينِي وَدُنْيَايَ وَأَهْلِي وَمَالِي، اللَّهُمَّ اسْتُرْ عَوْرَاتِي وَآمِنْ رَوْعَاتِي، اللَّهُمَّ احْفَظْنِي مِنْ بَيْنِ يَدَيَّ، وَمِنْ خَلْفِي، وَعَنْ يَمِينِي، وَعَنْ شِمَالِي، وَمِنْ فَوْقِي، وَأَعُوذُ بِعَظَمَتِكَ أَنْ أُغْتَالَ مِنْ تَحْتِي", "latin": "Allaahumma innii as-alukal 'afwa wal 'aafiyah fid-dunyaa wal aakhirah. Allaahumma innii as-alukal 'afwa wal 'aafiyah fii diinii wa dunyaaya wa ahlii wa maalii. Allaahummastur 'auraatii wa aamin rau'aatii. Allaahummah-fazhnii min baini yadayya, wa min khalfii, wa 'an yamiinii, wa 'an syimaalii, wa min fauqii, wa a'uudzu bi'azhamatika an ughtaala min tahtii.", "arti": "Ya Allah, sesungguhnya aku memohon kebajikan dan keselamatan di dunia dan akhirat. Ya Allah, sesungguhnya aku memohon kebajikan dan keselamatan dalam agama, dunia, keluarga dan hartaku. Ya Allah, tutupilah auratku (aib dan sesuatu yang tidak layak dilihat orang) dan tenteramkanlah aku dari rasa takut. Ya Allah, peliharalah aku dari muka, belakang, kanan, kiri dan atasku. Aku berlindung dengan kebesaran-Mu agar tidak disambar dari bawahku.", "faedah": "Rasulullah ﷺ tidak pernah meninggalkan doa ini di pagi dan petang hari (HR. Abu Daud no. 5074 & Ibnu Majah, shahih)."}, {"id": "e11", "title": "Doa Perlindungan dari Keburukan Diri & Setan", "count": 1, "arabic": "اللَّهُمَّ عَالِمَ الْغَيْبِ وَالشَّهَادَةِ فَاطِرَ السَّمَاوَاتِ وَالْأَرْضِ، رَبَّ كُلِّ شَيْءٍ وَمَلِيكَهُ، أَشْهَدُ أَنْ لَا إِلَٰهَ إِلَّا أَنْتَ، أَعُوذُ بِكَ مِنْ شَرِّ نَفْسِي، وَمِنْ شَرِّ الشَّيْطَانِ وَشِرْكِهِ، وَأَنْ أَقْتَرِفَ عَلَى نَفْسِي سُوءًا أَوْ أَجُرَّهُ إِلَى مُسْلِمٍ", "latin": "Allaahumma 'aalimal ghaibi wasy-syahaadah faathiras-samaawaati wal ardh, rabba kulli syai-in wa maliikah, asyhadu allaa ilaaha illaa anta, a'uudzu bika min syarri nafsii, wa min syarrisy-syaithaani wa syirkihi, wa an aqtarifa 'alaa nafsii suu-an au ajurrahu ilaa muslim.", "arti": "Ya Allah, Yang Maha Mengetahui yang ghaib dan yang nyata, wahai Rabb pencipta langit dan bumi, Rabb segala sesuatu dan yang merajainya. Aku bersaksi bahwa tidak ada ilah yang berhak disembah kecuali Engkau. Aku berlindung kepada-Mu dari kejahatan diriku, setan dan balatentaranya (atau ajakannya kepada kesyirikan), dan aku berlindung kepada-Mu dari berbuat kejelekan terhadap diriku atau menyeretnya kepada seorang muslim.", "faedah": "Doa yang diajarkan Nabi ﷺ kepada Abu Bakr Ash-Shiddiq untuk dibaca pagi, petang, dan sebelum tidur (HR. Tirmidzi no. 3392, shahih)."}, {"id": "e12", "title": "Dzikir Penjagaan dari Segala Bahaya", "count": 3, "arabic": "بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ", "latin": "Bismillaahilladzii laa yadhurru ma'asmihi syai-un fil ardhi wa laa fis-samaa-i wa huwas-samii'ul 'aliim.", "arti": "Dengan nama Allah yang bila disebut, segala sesuatu di bumi dan langit tidak akan berbahaya, Dia-lah Yang Maha Mendengar lagi Maha Mengetahui.", "faedah": "Siapa membacanya 3 kali di petang hari, tidak ada sesuatu pun yang dapat membahayakannya hingga pagi (HR. Abu Daud no. 5088 & Tirmidzi, shahih)."}, {"id": "e13", "title": "Dzikir Ridha kepada Allah, Islam & Nabi ﷺ", "count": 3, "arabic": "رَضِيتُ بِاللَّهِ رَبًّا، وَبِالْإِسْلَامِ دِينًا، وَبِمُحَمَّدٍ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ نَبِيًّا", "latin": "Radhiitu billaahi rabbaa, wa bil Islaami diinaa, wa bi Muhammadin shallallaahu 'alaihi wa sallama nabiyyaa.", "arti": "Aku ridha Allah sebagai Rabbku, Islam sebagai agamaku, dan Muhammad ﷺ sebagai Nabiku.", "faedah": "Barangsiapa membacanya 3 kali di pagi dan petang hari, maka pantas baginya mendapatkan keridhaan Allah pada hari kiamat (HR. Ahmad & Tirmidzi)."}, {"id": "e14", "title": "Doa Perbaikan Seluruh Urusan", "count": 1, "arabic": "يَا حَيُّ يَا قَيُّومُ بِرَحْمَتِكَ أَسْتَغِيثُ، أَصْلِحْ لِي شَأْنِي كُلَّهُ وَلَا تَكِلْنِي إِلَى نَفْسِي طَرْفَةَ عَيْنٍ", "latin": "Yaa Hayyu yaa Qayyuum bi rahmatika astaghiits, ashlih lii sya'nii kullahu wa laa takilnii ilaa nafsii tharfata 'ain.", "arti": "Wahai Rabb Yang Maha Hidup, wahai Rabb Yang Berdiri Sendiri (tidak butuh segala sesuatu), dengan rahmat-Mu aku minta pertolongan, perbaikilah segala urusanku dan jangan diserahkan kepadaku sekali pun sekejap mata (tanpa mendapat pertolongan dari-Mu).", "faedah": "Wasiat khusus Rasulullah ﷺ kepada putrinya Fathimah radhiyallahu 'anha untuk dibaca pagi & petang (HR. Al-Hakim, hasan)."}, {"id": "e15", "title": "Dzikir di Atas Fitrah Islam", "count": 1, "arabic": "أَمْسَيْنَا عَلَى فِطْرَةِ الْإِسْلَامِ، وَعَلَى كَلِمَةِ الْإِخْلَاصِ، وَعَلَى دِينِ نَبِيِّنَا مُحَمَّدٍ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ، وَعَلَى مِلَّةِ أَبِينَا إِبْرَاهِيمَ حَنِيفًا مُسْلِمًا وَمَا كَانَ مِنَ الْمُشْرِكِينَ", "latin": "Amsainaa 'alaa fithratil Islaam, wa 'alaa kalimatil ikhlaash, wa 'alaa diini nabiyyinaa Muhammadin shallallaahu 'alaihi wa sallam, wa 'alaa millati abiinaa Ibraahiima haniifan musliman wa maa kaana minal musyrikiin.", "arti": "Di waktu petang kami memegang agama Islam, kalimat ikhlas (kalimat syahadat), agama Nabi kami Muhammad ﷺ, dan agama bapak kami Ibrahim yang berdiri di atas jalan yang lurus, muslim dan tidak tergolong orang-orang musyrik.", "faedah": "Meneguhkan tauhid dan fitrah Islam saat memasuki malam (HR. Ahmad 3:406, shahih)."}, {"id": "e16", "title": "Tasbih & Tahmid", "count": 100, "arabic": "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ", "latin": "Subhaanallaahi wa bihamdih.", "arti": "Maha Suci Allah, aku memuji-Nya.", "faedah": "Siapa membacanya 100 kali di pagi dan petang, akan diampuni dosa-dosanya walau sebanyak buih di lautan dan tidak ada yang membawa amalan lebih utama di hari kiamat kecuali yang membaca sama atau lebih banyak (HR. Muslim no. 2692)."}, {"id": "e17", "title": "Tahlil (10x atau 1x)", "count": 10, "note": "Dibaca 10x (atau 1x saat dalam keadaan malas)", "arabic": "لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ", "latin": "Laa ilaaha illallaahu wahdahu laa syariika lah, lahul mulku wa lahul hamdu wa huwa 'alaa kulli syai-in qadiir.", "arti": "Tidak ada ilah yang berhak disembah selain Allah semata, tidak ada sekutu bagi-Nya. Bagi-Nya kerajaan dan segala pujian. Dia-lah yang berkuasa atas segala sesuatu.", "faedah": "Dibaca 10x berpahala seperti membebaskan 4 budak; jika dibaca 100x di pagi hari dicatat 100 kebaikan, dihapus 100 keburukan, dan terlindung dari setan hingga sore (HR. Bukhari & Muslim)."}, {"id": "e18", "title": "Doa Perlindungan dari Kejahatan Makhluk (Khusus Petang)", "count": 3, "arabic": "أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ", "latin": "A'uudzu bikalimaatillaahit-taammaati min syarri maa khalaq.", "arti": "Aku berlindung dengan kalimat-kalimat Allah yang sempurna dari kejahatan makhluk yang diciptakan-Nya.", "faedah": "Barangsiapa membacanya 3 kali di petang hari, tidak akan terkena bahaya binatang berbisa maupun gangguan pada malam tersebut (HR. Ahmad & Muslim, khusus petang)."}]},
             getDzikirReaderPrefs() {
@@ -3239,6 +3543,7 @@ Alamat ini akan otomatis tercoret di POS & HP Pelanggan.`)) return;
                                 <div class="font-extrabold text-gray-900">${this.esc(r.type)} • <span class="text-teal-700">${this.esc(r.durationLabel || '-')}</span></div>
                                 <div class="text-[11px] text-gray-500 font-mono">${this.esc(r.date || '-')}</div>
                                 <div class="text-[11px] text-gray-600 mt-0.5">${this.esc(r.note || '-')}</div>
+                                ${r.approvedBy ? `<div class="text-[10px] text-teal-700 font-bold mt-0.5">${r.status === 'Ditolak' ? 'Ditolak' : 'Disetujui'} oleh ${this.esc(r.approvedBy)} (${this.esc(r.approvedByRole || 'HR')})</div>` : ''}
                             </div>
                             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black flex-shrink-0 ${cls}">${this.esc(r.status || 'Menunggu')}</span>
                         </div>`;
@@ -3332,6 +3637,575 @@ Alamat ini akan otomatis tercoret di POS & HP Pelanggan.`)) return;
                     return;
                 }
                 window.print();
+            },
+
+
+            // =================================================================
+            // TAB KELOLA TIM (KHUSUS KEPALA TOKO PER CABANG & OWNER — v156.0)
+            // =================================================================
+            addDaysStr(dateStr, offset) {
+                const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || '').trim());
+                if (!m) return dateStr;
+                const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + offset));
+                return d.toISOString().slice(0, 10);
+            },
+            getMondayOfDateStr(dateStr) {
+                const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || '').trim());
+                const d = m ? new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))) : new Date();
+                const day = d.getUTCDay();
+                d.setUTCDate(d.getUTCDate() + (day === 0 ? -6 : 1 - day));
+                return d.toISOString().slice(0, 10);
+            },
+            formatShortDayIndo(dateStr) {
+                const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || ''));
+                if (!m) return { day: '-', dm: dateStr };
+                const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+                const days = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+                const mons = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+                return { day: days[d.getUTCDay()], dm: `${d.getUTCDate()} ${mons[d.getUTCMonth()]}` };
+            },
+            async callEdgeHrAction(bodyObj) {
+                const sessRes = (supabase && supabase.auth) ? await supabase.auth.getSession() : null;
+                const accessToken = sessRes?.data?.session?.access_token || '';
+                const url = (SUPABASE_CONFIG && SUPABASE_CONFIG.url) ? `${SUPABASE_CONFIG.url}/functions/v1/send-push` : '';
+                const anonKey = (SUPABASE_CONFIG && (SUPABASE_CONFIG.anonKey || SUPABASE_CONFIG.key)) || '';
+                if (!url || !accessToken) throw new Error('Sesi login belum siap. Silakan segarkan halaman.');
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'apikey': anonKey,
+                        'Authorization': `Bearer ${accessToken}`
+                    },
+                    body: JSON.stringify(bodyObj)
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.ok) throw new Error(data.error || 'Gagal memproses permintaan ke server.');
+                return data;
+            },
+            getManagedTeamEmployees() {
+                const isOwner = !!this.state.profile?.isOwner;
+                const ownerBr = document.getElementById('timOwnerBranchFilter')?.value || 'ALL';
+                const myBr = this.getMyBranch().toLowerCase();
+                return (this.state.employees || [])
+                    .filter(e => {
+                        if (!e || this.isDeviceAccount(e) || e.status === 'Non-Aktif') return false;
+                        const eb = String(e.branch || 'Cabang 1 - Cilacap Tengah').toLowerCase();
+                        if (isOwner) return ownerBr === 'ALL' || eb === ownerBr.toLowerCase();
+                        return eb === myBr;
+                    })
+                    .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
+            },
+            findTeamScheduleFor(emp, dateStr) {
+                const dt = String(dateStr || '').slice(0, 10);
+                const eid = String(emp?.id || '').trim();
+                const enm = String(emp?.name || '').trim().toLowerCase();
+                return (this.state.schedules || []).find(s => {
+                    if (String(s.date || s.schedDate || '').slice(0, 10) !== dt) return false;
+                    if (eid && s.employeeId && String(s.employeeId) === eid) return true;
+                    return enm && String(s.employeeName || '').trim().toLowerCase() === enm;
+                }) || null;
+            },
+            findTeamAttendanceFor(empName, empId, dateStr) {
+                const dt = String(dateStr || '').slice(0, 10);
+                const enm = String(empName || '').trim().toLowerCase();
+                return (this.state.attendance || []).find(a => {
+                    if (String(a.dateStr || '').slice(0, 10) !== dt) return false;
+                    if (empId && a.employeeId && String(a.employeeId) === String(empId)) return true;
+                    return enm && String(a.employeeName || '').trim().toLowerCase() === enm;
+                }) || null;
+            },
+            isTeamEmpOnApprovedLeave(empName, empId, dateStr) {
+                const dt = String(dateStr || '').slice(0, 10);
+                const enm = String(empName || '').trim().toLowerCase();
+                return (this.state.hrRequests || []).some(r => {
+                    if (!r || r.status !== 'Disetujui' || !['Cuti', 'Izin', 'Sakit'].includes(r.type)) return false;
+                    const match = (empId && r.employeeId && String(r.employeeId) === String(empId)) ||
+                        (enm && String(r.empName || '').trim().toLowerCase() === enm);
+                    if (!match) return false;
+                    const start = String(r.date || '').slice(0, 10);
+                    const days = Math.max(1, parseInt(r.days || r.durationLabel || '1', 10) || 1);
+                    return dt >= start && dt <= this.addDaysStr(start, days - 1);
+                });
+            },
+            switchTimSub(sub) {
+                this.state.timSubTab = sub || 'jadwal';
+                ['jadwal', 'acc', 'lembur', 'pantau'].forEach(k => {
+                    document.getElementById(`timSubPane-${k}`)?.classList.toggle('hidden', k !== this.state.timSubTab);
+                    document.getElementById(`timSubBtn-${k}`)?.classList.toggle('is-active', k === this.state.timSubTab);
+                });
+                this.renderTimPane();
+            },
+            renderTimPane() {
+                if (!this.isStaffLeadOrOwner()) return;
+                const isOwner = !!this.state.profile?.isOwner;
+                const brSel = document.getElementById('timOwnerBranchFilter');
+                const brHead = document.getElementById('timBranchHeading');
+                if (brSel) {
+                    if (isOwner) {
+                        brSel.classList.remove('hidden');
+                        const prev = brSel.value || 'ALL';
+                        const branches = Array.from(new Set((this.state.employees || []).map(e => e.branch || 'Cabang 1 - Cilacap Tengah').filter(Boolean)));
+                        brSel.innerHTML = '<option value="ALL">Semua Cabang</option>' + branches.map(b => `<option value="${this.esc(b)}">${this.esc(b)}</option>`).join('');
+                        if (prev === 'ALL' || branches.includes(prev)) brSel.value = prev;
+                    } else {
+                        brSel.classList.add('hidden');
+                    }
+                }
+                if (brHead) {
+                    brHead.textContent = isOwner
+                        ? (brSel?.value && brSel.value !== 'ALL' ? `Tim ${brSel.value}` : 'Tim Semua Cabang (Owner)')
+                        : `Tim ${this.getMyBranch()}`;
+                }
+
+                // Hitung antrean ACC cabang (non-Kasbon & bukan milik diri sendiri jika Kepala Toko)
+                const pendingReqs = this.getManagedPendingApprovals();
+                const navB = document.getElementById('navTimBadge');
+                const subB = document.getElementById('timSubAccCount');
+                if (navB) { navB.textContent = String(pendingReqs.length); navB.classList.toggle('hidden', pendingReqs.length <= 0); }
+                if (subB) { subB.textContent = String(pendingReqs.length); subB.classList.toggle('hidden', pendingReqs.length <= 0); }
+
+                this.renderTimShiftGrid();
+                this.renderTimApprovals();
+                this.populateTimOvertimeSelect();
+                this.renderTimTodayAttendance();
+            },
+            getManagedPendingApprovals() {
+                const isOwner = !!this.state.profile?.isOwner;
+                const team = this.getManagedTeamEmployees();
+                const teamIds = new Set(team.map(e => String(e.id)));
+                const teamNames = new Set(team.map(e => String(e.name || '').trim().toLowerCase()));
+                return (this.state.hrRequests || []).filter(r => {
+                    if (!r || r.status !== 'Menunggu') return false;
+                    if (!isOwner && r.type === 'Kasbon') return false;
+                    if (!isOwner && this.isMyRecord(r)) return false;
+                    return (r.employeeId && teamIds.has(String(r.employeeId))) ||
+                        teamNames.has(String(r.empName || '').trim().toLowerCase());
+                });
+            },
+            shiftTimWeek(delta) {
+                const base = this.state.timWeekStart || this.getMondayOfDateStr(this.todayStr());
+                this.state.timWeekStart = this.addDaysStr(base, delta * 7);
+                this.renderTimShiftGrid();
+            },
+            goTimCurrentWeek() {
+                this.state.timWeekStart = this.getMondayOfDateStr(this.todayStr());
+                this.renderTimShiftGrid();
+            },
+            getTimCellKey(empId, empName, dateStr) {
+                return `SCH-${dateStr}-${String(empId || empName || 'STAFF').replace(/[^a-zA-Z0-9]/g, '')}`;
+            },
+            getTimEffectiveCell(emp, dateStr) {
+                const key = this.getTimCellKey(emp.id, emp.name, dateStr);
+                const dMap = this.state.timScheduleDraftMap || {};
+                if (Object.prototype.hasOwnProperty.call(dMap, key)) {
+                    return { shiftName: dMap[key].shiftName || '', dirty: true, existingId: dMap[key].existingId || key };
+                }
+                const saved = this.findTeamScheduleFor(emp, dateStr);
+                return { shiftName: saved?.shiftName || '', dirty: false, existingId: saved?.id || key };
+            },
+            cycleTimCell(empId, empName, dateStr) {
+                const emp = this.getManagedTeamEmployees().find(e => e.id === empId || e.name === empName);
+                if (!emp) return;
+                const cur = this.getTimEffectiveCell(emp, dateStr);
+                const order = ['', 'Shift 1', 'Shift 2', 'Full Day', 'Libur'];
+                const nextShift = order[(order.indexOf(cur.shiftName) + 1) % order.length];
+                const key = this.getTimCellKey(emp.id, emp.name, dateStr);
+                const saved = this.findTeamScheduleFor(emp, dateStr);
+                if (!this.state.timScheduleDraftMap) this.state.timScheduleDraftMap = {};
+                if (nextShift === (saved?.shiftName || '')) {
+                    delete this.state.timScheduleDraftMap[key];
+                } else {
+                    this.state.timScheduleDraftMap[key] = {
+                        id: saved?.id || key,
+                        existingId: saved?.id || key,
+                        date: dateStr,
+                        employeeId: emp.id || '',
+                        employeeName: emp.name,
+                        branch: emp.branch || this.getMyBranch(),
+                        shiftName: nextShift,
+                        note: nextShift ? (saved?.note || '') : ''
+                    };
+                }
+                this.renderTimShiftGrid();
+            },
+            discardTimDrafts() {
+                this.state.timScheduleDraftMap = {};
+                this.renderTimShiftGrid();
+            },
+            copyTimLastWeek() {
+                const weekStart = this.state.timWeekStart || this.getMondayOfDateStr(this.todayStr());
+                const emps = this.getManagedTeamEmployees();
+                if (!this.state.timScheduleDraftMap) this.state.timScheduleDraftMap = {};
+                let cnt = 0;
+                emps.forEach(emp => {
+                    for (let i = 0; i < 7; i++) {
+                        const prevSch = this.findTeamScheduleFor(emp, this.addDaysStr(weekStart, i - 7));
+                        if (!prevSch || !prevSch.shiftName || ['Cuti', 'Izin', 'Sakit'].includes(prevSch.shiftName)) continue;
+                        const curDt = this.addDaysStr(weekStart, i);
+                        const curSaved = this.findTeamScheduleFor(emp, curDt);
+                        if (curSaved && curSaved.shiftName === prevSch.shiftName) continue;
+                        const key = this.getTimCellKey(emp.id, emp.name, curDt);
+                        this.state.timScheduleDraftMap[key] = {
+                            id: curSaved?.id || key,
+                            existingId: curSaved?.id || key,
+                            date: curDt,
+                            employeeId: emp.id || '',
+                            employeeName: emp.name,
+                            branch: emp.branch || this.getMyBranch(),
+                            shiftName: prevSch.shiftName,
+                            note: ''
+                        };
+                        cnt++;
+                    }
+                });
+                if (cnt === 0) return this.alert('Tidak ada jadwal minggu lalu yang bisa disalin.');
+                this.renderTimShiftGrid();
+            },
+            copyTimWeekWa() {
+                const weekStart = this.state.timWeekStart || this.getMondayOfDateStr(this.todayStr());
+                const emps = this.getManagedTeamEmployees();
+                const sLbl = this.formatShortDayIndo(weekStart).dm;
+                const eLbl = this.formatShortDayIndo(this.addDaysStr(weekStart, 6)).dm;
+                const lines = [`*📅 JADWAL SHIFT (${sLbl} – ${eLbl})*`, `${document.getElementById('timBranchHeading')?.textContent || this.getMyBranch()}`, ''];
+                for (let i = 0; i < 7; i++) {
+                    const dt = this.addDaysStr(weekStart, i);
+                    const info = this.formatShortDayIndo(dt);
+                    const s1 = [], s2 = [], full = [], off = [];
+                    emps.forEach(emp => {
+                        const sn = this.getTimEffectiveCell(emp, dt).shiftName;
+                        if (sn === 'Shift 1') s1.push(emp.name);
+                        else if (sn === 'Shift 2') s2.push(emp.name);
+                        else if (sn === 'Full Day') full.push(emp.name);
+                        else if (sn) off.push(`${emp.name} (${sn})`);
+                    });
+                    lines.push(`*${info.day}, ${info.dm}*`);
+                    if (s1.length) lines.push(`• Pagi (S1): ${s1.join(', ')}`);
+                    if (s2.length) lines.push(`• Sore (S2): ${s2.join(', ')}`);
+                    if (full.length) lines.push(`• Full Day: ${full.join(', ')}`);
+                    if (off.length) lines.push(`• Libur/Izin: ${off.join(', ')}`);
+                    if (!s1.length && !s2.length && !full.length && !off.length) lines.push('• Belum diatur');
+                    lines.push('');
+                }
+                const txt = lines.join('\n').trim();
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(txt).then(() => this.alert('Jadwal WA berhasil disalin! Tinggal tempel ke grup tim.')).catch(() => prompt('Salin teks jadwal WA:', txt));
+                } else {
+                    prompt('Salin teks jadwal WA:', txt);
+                }
+            },
+            async saveTimScheduleChanges() {
+                const drafts = Object.values(this.state.timScheduleDraftMap || {});
+                if (drafts.length === 0) return;
+                const btn = document.getElementById('btnTimSaveSched');
+                if (btn) btn.disabled = true;
+                try {
+                    const changes = drafts.map(d => ({
+                        op: d.shiftName ? 'upsert' : 'delete',
+                        id: d.existingId || d.id,
+                        date: d.date,
+                        employeeId: d.employeeId,
+                        employeeName: d.employeeName,
+                        branch: d.branch,
+                        shiftName: d.shiftName,
+                        note: d.note || ''
+                    }));
+                    try {
+                        await this.callEdgeHrAction({ action: 'hr_save_schedule_batch', changes });
+                    } catch (_) {
+                        // Fallback langsung jika Edge Function belum selesai deploy
+                        for (const ch of changes) {
+                            if (ch.op === 'delete') {
+                                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'hr_schedules', ch.id));
+                            } else {
+                                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'hr_schedules', ch.id), {
+                                    id: ch.id, date: ch.date, schedDate: ch.date,
+                                    employeeId: ch.employeeId, employeeName: ch.employeeName,
+                                    branch: ch.branch, shiftName: ch.shiftName, note: ch.note
+                                }, { merge: true });
+                            }
+                        }
+                    }
+                    this.state.timScheduleDraftMap = {};
+                    await this.loadAllData();
+                    this.alert(`${changes.length} perubahan jadwal shift berhasil disimpan & langsung tersinkron ke Office & HP staf!`);
+                } catch (err) {
+                    this.alert('Gagal menyimpan jadwal: ' + (err?.message || err));
+                } finally {
+                    if (btn) btn.disabled = false;
+                }
+            },
+            renderTimShiftGrid() {
+                const box = document.getElementById('timShiftGridContainer');
+                if (!box) return;
+                const today = this.todayStr();
+                if (!this.state.timWeekStart) this.state.timWeekStart = this.getMondayOfDateStr(today);
+                const weekStart = this.state.timWeekStart;
+                const dates = Array.from({ length: 7 }, (_, i) => this.addDaysStr(weekStart, i));
+                const wLbl = document.getElementById('timWeekRangeLabel');
+                if (wLbl) wLbl.textContent = `${this.formatShortDayIndo(dates[0]).dm} – ${this.formatShortDayIndo(dates[6]).dm}`;
+
+                const dirtyCnt = Object.keys(this.state.timScheduleDraftMap || {}).length;
+                const sBtn = document.getElementById('btnTimSaveSched');
+                const sLbl = document.getElementById('lblTimSaveSched');
+                const dBtn = document.getElementById('btnTimDiscardSched');
+                if (sBtn) sBtn.disabled = dirtyCnt === 0;
+                if (sLbl) sLbl.textContent = dirtyCnt > 0 ? `Simpan (${dirtyCnt})` : 'Tersimpan';
+                if (dBtn) dBtn.classList.toggle('hidden', dirtyCnt === 0);
+
+                const emps = this.getManagedTeamEmployees();
+                if (emps.length === 0) {
+                    box.innerHTML = '<div class="p-6 text-center text-gray-400">Belum ada karyawan aktif di cabang ini.</div>';
+                    return;
+                }
+
+                const dayStats = dates.map(() => ({ s1: 0, s2: 0, full: 0, filled: 0 }));
+                const styleOf = (sn) => {
+                    if (sn === 'Shift 1') return { cls: 'st-s1', short: 'S1', sub: 'Pagi' };
+                    if (sn === 'Shift 2') return { cls: 'st-s2', short: 'S2', sub: 'Sore' };
+                    if (sn === 'Full Day') return { cls: 'st-full', short: 'Full', sub: '' };
+                    if (sn === 'Libur') return { cls: 'st-libur', short: 'Libur', sub: '' };
+                    if (['Cuti', 'Izin', 'Sakit'].includes(sn)) return { cls: 'st-leave', short: sn, sub: '' };
+                    return { cls: 'st-empty', short: '—', sub: '' };
+                };
+
+                const rowsHtml = emps.map(emp => {
+                    let wCnt = 0, oCnt = 0;
+                    const tds = dates.map((dt, dIdx) => {
+                        const cell = this.getTimEffectiveCell(emp, dt);
+                        const sn = cell.shiftName;
+                        if (sn === 'Shift 1') { dayStats[dIdx].s1++; dayStats[dIdx].filled++; wCnt++; }
+                        else if (sn === 'Shift 2') { dayStats[dIdx].s2++; dayStats[dIdx].filled++; wCnt++; }
+                        else if (sn === 'Full Day') { dayStats[dIdx].full++; dayStats[dIdx].filled++; wCnt++; }
+                        else if (sn) { dayStats[dIdx].filled++; oCnt++; }
+                        const st = styleOf(sn);
+                        return `<td class="${dt === today ? 'is-today-col' : ''}">
+                            <button type="button" onclick="staffApp.cycleTimCell('${this.esc(emp.id)}','${this.esc(emp.name)}','${dt}')" class="stf-shift-cell-btn ${st.cls} ${cell.dirty ? 'is-dirty' : ''}">
+                                <span>${this.esc(st.short)}</span>
+                                ${st.sub ? `<span class="text-[8px] opacity-80">${st.sub}</span>` : ''}
+                            </button>
+                        </td>`;
+                    }).join('');
+                    return `<tr>
+                        <td>
+                            <div class="font-extrabold text-gray-900 truncate text-[11px]">${this.esc(emp.name)}</div>
+                            <div class="text-[9px] text-gray-400">${wCnt}K • ${oCnt}L</div>
+                        </td>
+                        ${tds}
+                    </tr>`;
+                }).join('');
+
+                const headCols = dates.map(dt => {
+                    const info = this.formatShortDayIndo(dt);
+                    return `<th class="${dt === today ? 'is-today-col' : ''}"><div>${info.day}</div><div class="text-[9px] ${dt === today ? 'text-teal-700 font-black' : 'text-gray-400'}">${info.dm}</div></th>`;
+                }).join('');
+
+                const footCols = dayStats.map((st, i) => {
+                    const s1T = st.s1 + st.full, s2T = st.s2 + st.full;
+                    const w1 = st.filled > 0 && s1T === 0, w2 = st.filled > 0 && s2T === 0;
+                    return `<td class="${dates[i] === today ? 'is-today-col' : ''}"><span class="block ${w1 ? 'text-red-600 font-black' : 'text-emerald-700'}">S1:${s1T}${w1 ? '!' : ''}</span><span class="block ${w2 ? 'text-red-600 font-black' : 'text-blue-700'}">S2:${s2T}${w2 ? '!' : ''}</span></td>`;
+                }).join('');
+
+                box.innerHTML = `<table class="stf-shift-grid"><thead><tr><th>Karyawan</th>${headCols}</tr></thead><tbody>${rowsHtml}</tbody><tfoot><tr><td>Petugas</td>${footCols}</tr></tfoot></table>`;
+            },
+            renderTimApprovals() {
+                const box = document.getElementById('timApprovalList');
+                if (!box) return;
+                const isOwner = !!this.state.profile?.isOwner;
+                const team = this.getManagedTeamEmployees();
+                const teamIds = new Set(team.map(e => String(e.id)));
+                const teamNames = new Set(team.map(e => String(e.name || '').trim().toLowerCase()));
+
+                const list = (this.state.hrRequests || []).filter(r => {
+                    if (!r) return false;
+                    if (!isOwner && r.type === 'Kasbon') return false;
+                    return (r.employeeId && teamIds.has(String(r.employeeId))) ||
+                        teamNames.has(String(r.empName || '').trim().toLowerCase());
+                }).slice(0, 30);
+
+                if (list.length === 0) {
+                    box.innerHTML = '<div class="nf-staff-card rounded-3xl p-6 text-center text-gray-400">Belum ada pengajuan dari tim cabang ini.</div>';
+                    return;
+                }
+
+                box.innerHTML = list.map(r => {
+                    const isMine = this.isMyRecord(r);
+                    const canAct = r.status === 'Menunggu' && (isOwner || (!isMine && r.type !== 'Kasbon'));
+                    const badgeCls = r.status === 'Disetujui' ? 'bg-green-100 text-nutri-dark' : (r.status === 'Ditolak' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800');
+                    let gpsHtml = '';
+                    if (r.type === 'Lembur') {
+                        const att = this.findTeamAttendanceFor(r.empName, r.employeeId, r.date);
+                        if (att) {
+                            const tIn = att.clockInTime ? new Date(att.clockInTime).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '-';
+                            const tOut = att.clockOutTime ? new Date(att.clockOutTime).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : 'Belum pulang';
+                            gpsHtml = `<div class="px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-[10.5px] font-bold"><i class="fa-solid fa-location-dot text-emerald-600 mr-1"></i>Bukti GPS: Masuk ${tIn} – Pulang ${tOut}${att.durationText && att.durationText !== '-' ? ' (' + this.esc(att.durationText) + ')' : ''}</div>`;
+                        } else {
+                            gpsHtml = `<div class="px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[10.5px] font-bold"><i class="fa-solid fa-triangle-exclamation text-amber-600 mr-1"></i>Tidak ditemukan log absen GPS di tanggal ${this.esc(r.date)}</div>`;
+                        }
+                    }
+                    const swapHtml = (r.type === 'Tukar Shift' && r.swapWithEmpName)
+                        ? `<div class="text-[11px] font-bold text-indigo-700"><i class="fa-solid fa-right-left mr-1"></i>Tukar shift dengan: ${this.esc(r.swapWithEmpName)}</div>`
+                        : '';
+                    const otEditHtml = (canAct && r.type === 'Lembur')
+                        ? `<div class="flex items-center justify-between gap-2 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2"><span class="text-[11px] font-bold text-gray-700">Jam Lembur Disetujui:</span><div class="flex items-center gap-1.5"><input type="number" id="timApproveOt-${this.esc(r.id)}" value="${Number(r.hours) || 1}" min="0.5" step="0.5" class="w-16 px-2 py-1 rounded-lg border border-amber-300 bg-white font-black text-center outline-none"><span class="text-[11px] font-bold text-gray-500">Jam</span></div></div>`
+                        : '';
+                    const footerHtml = canAct
+                        ? `<div class="grid grid-cols-2 gap-2 pt-1"><button type="button" onclick="staffApp.reviewTeamRequest('${this.esc(r.id)}','Disetujui')" class="py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-extrabold text-[11px]">✓ Setujui</button><button type="button" onclick="staffApp.reviewTeamRequest('${this.esc(r.id)}','Ditolak')" class="py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-extrabold text-[11px]">✕ Tolak</button></div>`
+                        : (isMine && r.status === 'Menunggu'
+                            ? `<div class="text-[10.5px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5"><i class="fa-solid fa-lock mr-1"></i>Pengajuan Anda sendiri — Menunggu ACC HR / Owner</div>`
+                            : (r.approvedBy ? `<div class="text-[10.5px] text-gray-500 font-semibold">${r.status === 'Ditolak' ? 'Ditolak' : 'Disetujui'} oleh <strong>${this.esc(r.approvedBy)}</strong> (${this.esc(r.approvedByRole || 'HR')})</div>` : ''));
+
+                    return `<div class="nf-staff-card rounded-2xl p-3.5 space-y-2 border ${r.status === 'Menunggu' ? 'border-amber-300' : 'border-gray-200'}">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="font-black text-gray-900 text-xs">${this.esc(r.empName)}</div>
+                                <div class="text-[11px] font-bold text-teal-700">${this.esc(r.type)} • ${this.esc(r.durationLabel || '-')} <span class="font-mono text-gray-500">(${this.esc(r.date || '-')})</span></div>
+                            </div>
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black flex-shrink-0 ${badgeCls}">${this.esc(r.status)}</span>
+                        </div>
+                        ${swapHtml}
+                        <p class="text-[11px] text-gray-600">${this.esc(r.note || '-')}</p>
+                        ${gpsHtml}
+                        ${otEditHtml}
+                        ${footerHtml}
+                    </div>`;
+                }).join('');
+            },
+            async reviewTeamRequest(reqId, nextStatus) {
+                const r = (this.state.hrRequests || []).find(x => x.id === reqId);
+                if (!r) return;
+                let approvedHours = undefined;
+                if (r.type === 'Lembur' && nextStatus === 'Disetujui') {
+                    const inp = document.getElementById(`timApproveOt-${reqId}`);
+                    if (inp) {
+                        approvedHours = Math.round((Number(inp.value) || 0) * 2) / 2;
+                        if (approvedHours <= 0) return this.alert('Jam lembur disetujui harus lebih dari 0.');
+                    }
+                }
+                try {
+                    await this.callEdgeHrAction({
+                        action: 'hr_lead_review_request',
+                        request_id: reqId,
+                        status: nextStatus,
+                        approved_hours: approvedHours
+                    });
+                    await this.loadAllData();
+                    this.alert(`Pengajuan ${r.type} (${r.empName}) berhasil ${nextStatus.toLowerCase()}!`);
+                } catch (err) {
+                    this.alert('Gagal memproses persetujuan: ' + (err?.message || err));
+                }
+            },
+            populateTimOvertimeSelect() {
+                const sel = document.getElementById('timOtEmpSelect');
+                if (!sel) return;
+                const isOwner = !!this.state.profile?.isOwner;
+                const myId = String(this.state.profile?.id || '');
+                const myEmail = String(this.state.profile?.email || '').toLowerCase();
+                const subs = this.getManagedTeamEmployees().filter(e => {
+                    if (isOwner) return true;
+                    if (myId && String(e.id) === myId) return false;
+                    if (myEmail && String(e.email || '').toLowerCase() === myEmail) return false;
+                    return true;
+                });
+                const prev = sel.value;
+                sel.innerHTML = subs.length > 0
+                    ? subs.map(e => `<option value="${this.esc(e.id)}||${this.esc(e.name)}">${this.esc(e.name)} (${this.esc(e.role || 'Staf')})</option>`).join('')
+                    : '<option value="">Tidak ada staf bawahan di cabang ini</option>';
+                if (prev && Array.from(sel.options).some(o => o.value === prev)) sel.value = prev;
+                this.updateTimOtGpsHint();
+            },
+            updateTimOtGpsHint() {
+                const hint = document.getElementById('timOtGpsHint');
+                if (!hint) return;
+                const raw = (document.getElementById('timOtEmpSelect')?.value || '').split('||');
+                const dt = document.getElementById('timOtDateInput')?.value || '';
+                if (!raw[1] || !dt) { hint.textContent = 'Pilih karyawan & tanggal untuk melihat log absen GPS.'; return; }
+                const att = this.findTeamAttendanceFor(raw[1], raw[0], dt);
+                if (att) {
+                    const tIn = att.clockInTime ? new Date(att.clockInTime).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '-';
+                    const tOut = att.clockOutTime ? new Date(att.clockOutTime).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : 'Belum pulang';
+                    hint.innerHTML = `<span class="text-emerald-700 font-bold"><i class="fa-solid fa-location-dot mr-1"></i>Log GPS ${this.esc(dt)}: Masuk ${tIn} – Pulang ${tOut}${att.durationText && att.durationText !== '-' ? ' (' + this.esc(att.durationText) + ')' : ''}</span>`;
+                } else {
+                    hint.innerHTML = `<span class="text-amber-700 font-bold"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Belum ada catatan absen GPS untuk ${this.esc(raw[1])} pada ${this.esc(dt)}.</span>`;
+                }
+            },
+            async submitTimOvertimeForStaff() {
+                const raw = (document.getElementById('timOtEmpSelect')?.value || '').split('||');
+                const empId = raw[0] || '', empName = raw[1] || '';
+                const dt = document.getElementById('timOtDateInput')?.value || '';
+                const hours = Math.round((Number(document.getElementById('timOtHoursInput')?.value) || 0) * 2) / 2;
+                const note = (document.getElementById('timOtNoteInput')?.value || '').trim();
+                if (!empName || !dt || hours <= 0 || !note) return this.alert('Lengkapi karyawan, tanggal, jumlah jam (>0), dan alasan lembur.');
+                const btn = document.getElementById('btnTimSubmitOt');
+                if (btn) btn.disabled = true;
+                try {
+                    await this.callEdgeHrAction({
+                        action: 'hr_lead_add_overtime',
+                        employee_id: empId,
+                        employee_name: empName,
+                        date: dt,
+                        hours,
+                        note
+                    });
+                    document.getElementById('timOtNoteInput').value = '';
+                    await this.loadAllData();
+                    this.alert(`Lembur ${hours} jam untuk ${empName} (${dt}) berhasil dicatat & otomatis masuk perhitungan Payroll Office!`);
+                } catch (err) {
+                    this.alert('Gagal mencatat lembur staf: ' + (err?.message || err));
+                } finally {
+                    if (btn) btn.disabled = false;
+                }
+            },
+            renderTimTodayAttendance() {
+                const listBox = document.getElementById('timTodayAttendanceList');
+                if (!listBox) return;
+                const today = this.todayStr();
+                const dtLbl = document.getElementById('timPantauDateLabel');
+                if (dtLbl) dtLbl.textContent = today;
+                const emps = this.getManagedTeamEmployees();
+                const workShifts = ['Shift 1', 'Shift 2', 'Full Day'];
+                let cntIn = 0, cntMissing = 0, cntOff = 0;
+
+                const rows = emps.map(emp => {
+                    const sch = this.findTeamScheduleFor(emp, today);
+                    const att = this.findTeamAttendanceFor(emp.name, emp.id, today);
+                    const onLeave = this.isTeamEmpOnApprovedLeave(emp.name, emp.id, today);
+                    const schShift = sch?.shiftName || '';
+                    let badge = '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold">Belum Absen</span>';
+                    let subInfo = schShift ? `Jadwal: ${this.esc(schShift)}` : 'Jadwal belum diatur';
+
+                    if (att) {
+                        cntIn++;
+                        const tIn = att.clockInTime ? new Date(att.clockInTime).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '-';
+                        const tOut = att.clockOutTime ? new Date(att.clockOutTime).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : 'Bertugas';
+                        const isMismatch = (schShift && schShift !== 'Full Day' && schShift !== att.shiftName) || String(att.note || '').includes('[Beda Jadwal');
+                        const isLate = String(att.status || '').includes('Terlambat');
+                        badge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-black ${isLate ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">${tIn} – ${tOut}</span>`;
+                        subInfo = `${this.esc(att.shiftName || '-')}${isMismatch ? ' • <strong class="text-amber-600">Beda Jadwal</strong>' : ''}${att.note && att.note !== '-' ? ' • ' + this.esc(att.note) : ''}`;
+                    } else if (onLeave || ['Libur', 'Cuti', 'Izin', 'Sakit'].includes(schShift)) {
+                        cntOff++;
+                        badge = `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">${this.esc(schShift || 'Izin/Cuti')}</span>`;
+                    } else if (workShifts.includes(schShift)) {
+                        cntMissing++;
+                        badge = `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-black">Belum Absen!</span>`;
+                    }
+
+                    return `<div class="px-4 py-3 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="font-extrabold text-gray-900 truncate">${this.esc(emp.name)}</div>
+                            <div class="text-[10.5px] text-gray-500 truncate mt-0.5">${subInfo}</div>
+                        </div>
+                        <div class="flex-shrink-0">${badge}</div>
+                    </div>`;
+                }).join('');
+
+                const elIn = document.getElementById('timStatIn');
+                const elMs = document.getElementById('timStatMissing');
+                const elOf = document.getElementById('timStatOff');
+                if (elIn) elIn.textContent = String(cntIn);
+                if (elMs) elMs.textContent = String(cntMissing);
+                if (elOf) elOf.textContent = String(cntOff);
+                listBox.innerHTML = rows || '<div class="p-6 text-center text-gray-400">Belum ada data karyawan.</div>';
             },
 
             async logout() {
