@@ -1,4 +1,4 @@
-// Supabase Edge Function: send-push (NutriFresh v155.0)
+// Supabase Edge Function: send-push (NutriFresh v156.0)
 // Fitur lengkap:
 // 1. Direct Reply dari notifikasi Android (action: "direct_reply")
 // 2. Konfirmasi Pesanan Diterima oleh Pelanggan untuk Ojol/Maxim (action: "customer_confirm_received")
@@ -410,6 +410,60 @@ async function sendToRoleTargets(opts: {
   return out;
 }
 
+
+function normalizeBranchKey(b: string): string {
+  return String(b || "Cabang 1 - Cilacap Tengah").trim().toLowerCase();
+}
+
+function addDaysIso(dateStr: string, offsetDays: number): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || "").trim());
+  if (!m) return dateStr;
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + offsetDays));
+  return d.toISOString().slice(0, 10);
+}
+
+async function verifyCallerHrPrivilege(sb: any, req: Request, tenantId: string) {
+  const authHeader = req.headers.get("authorization") || req.headers.get("Authorization") || "";
+  const jwt = authHeader.replace(/^Bearer\s+/i, "").trim();
+  if (!jwt) return { ok: false, status: 401, error: "Sesi login tidak ditemukan. Muat ulang aplikasi." };
+  const { data: userRes, error: userErr } = await sb.auth.getUser(jwt);
+  const email = String(userRes?.user?.email || "").trim().toLowerCase();
+  if (userErr || !email) return { ok: false, status: 401, error: "Sesi login tidak valid atau kedaluwarsa." };
+
+  const [empRes, secRes] = await Promise.all([
+    sb.from("nf_employees").select("id, name, email, role, status, data").eq("tenant_id", tenantId),
+    sb.from("nf_settings").select("data").eq("id", "security_config").limit(1),
+  ]);
+  const allEmps = empRes.data || [];
+  const ownerEmail = String(secRes.data?.[0]?.data?.ownerEmail || "").trim().toLowerCase();
+  const empRow = allEmps.find((e: any) => String(e.email || e.data?.email || "").trim().toLowerCase() === email) || null;
+  const roles = empRow ? parseRoleList(empRow) : [];
+  const roleJoined = roles.join(" ");
+
+  const isOwner = Boolean((ownerEmail && email === ownerEmail) || roleJoined.includes("owner") || roleJoined.includes("pemilik"));
+  const isHr = Boolean(roleJoined.includes("hr") || roleJoined.includes("sdm") || roleJoined.includes("personalia"));
+  const isHead = Boolean(roleJoined.includes("kepala toko"));
+  const isActive = !empRow || String(empRow.status || empRow.data?.status || "Aktif") !== "Non-Aktif";
+
+  if (!isActive || (!isOwner && !isHr && !isHead)) {
+    return { ok: false, status: 403, error: "Akses ditolak: hanya Kepala Toko, HR, atau Owner yang berwenang." };
+  }
+
+  return {
+    ok: true,
+    email,
+    empRow,
+    allEmps,
+    isOwner,
+    isHr,
+    isHead,
+    actorId: empRow ? String(empRow.id) : (isOwner ? "OWNER" : email),
+    actorName: String(empRow?.name || empRow?.data?.name || userRes?.user?.user_metadata?.full_name || (isOwner ? "Owner NutriFresh" : email.split("@")[0])),
+    actorRoleLabel: isOwner ? "Owner" : (isHr ? "HR / SDM" : "Kepala Toko"),
+    actorBranch: String(empRow?.data?.branch || "Cabang 1 - Cilacap Tengah"),
+  };
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: CORS_HEADERS });
@@ -614,6 +668,366 @@ Deno.serve(async (req: Request) => {
         return new Response(JSON.stringify({ ok: false, error: updErr.message }), { status: 500, headers: CORS_HEADERS });
       }
       return new Response(JSON.stringify({ ok: true, courierStandby: nextStandby }), { headers: CORS_HEADERS });
+    }
+
+
+    // 2C. PERSETUJUAN HR OLEH KEPALA TOKO / HR / OWNER (ANTI SELF-APPROVAL, ANTI KASBON KEPALA TOKO, AUTO-SYNC JADWAL)
+    if (payload?.action === "hr_lead_review_request") {
+      if (!sb) return new Response(JSON.stringify({ ok: false, error: "Supabase env missing" }), { status: 500, headers: CORS_HEADERS });
+      const caller = await verifyCallerHrPrivilege(sb, req, tenantId);
+      if (!caller.ok) return new Response(JSON.stringify({ ok: false, error: caller.error }), { status: caller.status, headers: CORS_HEADERS });
+
+      const reqId = String(payload.request_id || "").trim();
+      const nextStatus = String(payload.status || "").trim();
+      if (!reqId || !["Disetujui", "Ditolak"].includes(nextStatus)) {
+        return new Response(JSON.stringify({ ok: false, error: "ID pengajuan & status tidak valid." }), { status: 400, headers: CORS_HEADERS });
+      }
+
+      const { data: rows, error: fetchErr } = await sb
+        .from("nf_office_hr_requests")
+        .select("*")
+        .eq("id", reqId)
+        .limit(1);
+      if (fetchErr || !rows || rows.length === 0) {
+        return new Response(JSON.stringify({ ok: false, error: "Data pengajuan tidak ditemukan." }), { status: 404, headers: CORS_HEADERS });
+      }
+      const row = rows[0];
+      const curData: Record<string, any> = (row.data && typeof row.data === "object") ? { ...row.data } : {};
+      const reqType = String(row.req_type || curData.type || "");
+      const targetEmpId = String(curData.employeeId || "");
+      const targetEmpName = String(row.emp_name || curData.empName || "");
+      const targetEmpObj = (caller.allEmps || []).find((e: any) =>
+        (targetEmpId && String(e.id) === targetEmpId) ||
+        (targetEmpName && String(e.name || e.data?.name || "").trim().toLowerCase() === targetEmpName.trim().toLowerCase())
+      ) || null;
+      const targetEmpEmail = String(targetEmpObj?.email || targetEmpObj?.data?.email || "").trim().toLowerCase();
+      const targetBranch = String(curData.branch || targetEmpObj?.data?.branch || "Cabang 1 - Cilacap Tengah");
+
+      // Kunci Keamanan Khusus Kepala Toko (bukan Owner/HR)
+      if (!caller.isOwner && !caller.isHr) {
+        const isSelf = (targetEmpEmail && targetEmpEmail === caller.email) ||
+          (targetEmpId && targetEmpId === caller.actorId) ||
+          (targetEmpName && targetEmpName.trim().toLowerCase() === caller.actorName.trim().toLowerCase());
+        if (isSelf) {
+          return new Response(JSON.stringify({ ok: false, error: "Kepala Toko tidak dapat menyetujui pengajuan sendiri. Menunggu ACC HR / Owner." }), { status: 403, headers: CORS_HEADERS });
+        }
+        if (reqType === "Kasbon") {
+          return new Response(JSON.stringify({ ok: false, error: "Persetujuan Kasbon hanya dapat diproses oleh HR / Owner." }), { status: 403, headers: CORS_HEADERS });
+        }
+        if (normalizeBranchKey(targetBranch) !== normalizeBranchKey(caller.actorBranch)) {
+          return new Response(JSON.stringify({ ok: false, error: "Pengajuan ini berasal dari cabang lain." }), { status: 403, headers: CORS_HEADERS });
+        }
+      }
+
+      const nowIso = new Date().toISOString();
+      let finalHours = Number(row.hours ?? curData.hours ?? 0) || 0;
+      if (reqType === "Lembur" && nextStatus === "Disetujui" && payload.approved_hours !== undefined && payload.approved_hours !== null) {
+        const parsedH = Number(payload.approved_hours);
+        if (!Number.isNaN(parsedH) && parsedH > 0) {
+          if (curData.requestedHours === undefined && parsedH !== finalHours) {
+            curData.requestedHours = finalHours;
+          }
+          finalHours = Math.round(parsedH * 2) / 2;
+          curData.hours = finalHours;
+          curData.durationLabel = `${finalHours} Jam`;
+        }
+      }
+
+      curData.status = nextStatus;
+      curData.approvedBy = caller.actorName;
+      curData.approvedByRole = caller.actorRoleLabel;
+      curData.reviewedAt = nowIso;
+      if (reqType === "Kasbon") {
+        if (nextStatus === "Disetujui" && curData.disbursementStatus !== "Sudah Ditransfer") {
+          curData.disbursementStatus = "Menunggu Transfer";
+        } else if (nextStatus === "Ditolak") {
+          curData.disbursementStatus = "";
+        }
+      }
+
+      const { error: updErr } = await sb
+        .from("nf_office_hr_requests")
+        .update({
+          status: nextStatus,
+          hours: finalHours,
+          data: curData,
+          updated_at: nowIso,
+        })
+        .eq("id", reqId);
+      if (updErr) {
+        return new Response(JSON.stringify({ ok: false, error: updErr.message }), { status: 500, headers: CORS_HEADERS });
+      }
+
+      // Auto-sync jadwal shift saat Cuti / Izin / Sakit / Tukar Shift disetujui
+      const reqDate = String(row.req_date || curData.date || "").slice(0, 10);
+      if (nextStatus === "Disetujui" && reqDate) {
+        if (["Cuti", "Izin", "Sakit"].includes(reqType)) {
+          const daysCount = Math.max(1, Math.min(31, parseInt(String(curData.days || curData.durationLabel || "1"), 10) || 1));
+          const safeEmpKey = String(targetEmpId || targetEmpName || "STAFF").replace(/[^a-zA-Z0-9]/g, "");
+          for (let dIdx = 0; dIdx < daysCount; dIdx++) {
+            const dt = addDaysIso(reqDate, dIdx);
+            const schId = `SCH-${dt}-${safeEmpKey}`;
+            const schNote = `Otomatis ACC ${reqType} (${caller.actorRoleLabel}: ${caller.actorName})`;
+            const schData = {
+              id: schId,
+              date: dt,
+              schedDate: dt,
+              employeeId: targetEmpId || targetEmpObj?.id || "",
+              employeeName: targetEmpName,
+              branch: targetBranch,
+              shiftName: reqType,
+              note: schNote,
+              autoFromHrId: reqId,
+              updatedAt: nowIso,
+            };
+            await sb.from("nf_hr_schedules").upsert({
+              id: schId,
+              tenant_id: tenantId,
+              branch_id: "cabang-1",
+              sched_date: dt,
+              employee_id: schData.employeeId || null,
+              employee_name: targetEmpName,
+              shift_name: reqType,
+              note: schNote,
+              data: schData,
+              updated_at: nowIso,
+            }, { onConflict: "id" });
+          }
+        } else if (reqType === "Tukar Shift" && curData.swapWithEmpName) {
+          const empAId = targetEmpId || targetEmpObj?.id || "";
+          const empAName = targetEmpName;
+          const empBName = String(curData.swapWithEmpName || "").trim();
+          const empBId = String(curData.swapWithEmpId || "").trim();
+          const empBObj = (caller.allEmps || []).find((e: any) =>
+            (empBId && String(e.id) === empBId) ||
+            (empBName && String(e.name || e.data?.name || "").trim().toLowerCase() === empBName.toLowerCase())
+          ) || null;
+          const realBId = empBId || empBObj?.id || "";
+          const { data: daySchs } = await sb
+            .from("nf_hr_schedules")
+            .select("*")
+            .eq("tenant_id", tenantId)
+            .eq("sched_date", reqDate);
+          const findSch = (eid: string, enm: string) => (daySchs || []).find((s: any) =>
+            (eid && String(s.employee_id || s.data?.employeeId || "") === eid) ||
+            (enm && String(s.employee_name || s.data?.employeeName || "").trim().toLowerCase() === enm.trim().toLowerCase())
+          ) || null;
+          const schA = findSch(empAId, empAName);
+          const schB = findSch(realBId, empBName);
+          const shiftA = String(schA?.shift_name || schA?.data?.shiftName || "Shift 1");
+          const shiftB = String(schB?.shift_name || schB?.data?.shiftName || (shiftA === "Shift 1" ? "Shift 2" : "Shift 1"));
+          const safeA = String(empAId || empAName).replace(/[^a-zA-Z0-9]/g, "");
+          const safeB = String(realBId || empBName).replace(/[^a-zA-Z0-9]/g, "");
+          const idA = schA?.id || `SCH-${reqDate}-${safeA}`;
+          const idB = schB?.id || `SCH-${reqDate}-${safeB}`;
+          const noteA = `Tukar shift dgn ${empBName} (ACC ${caller.actorName})`;
+          const noteB = `Tukar shift dgn ${empAName} (ACC ${caller.actorName})`;
+          await sb.from("nf_hr_schedules").upsert([
+            {
+              id: idA,
+              tenant_id: tenantId,
+              branch_id: "cabang-1",
+              sched_date: reqDate,
+              employee_id: empAId || null,
+              employee_name: empAName,
+              shift_name: shiftB,
+              note: noteA,
+              data: { id: idA, date: reqDate, schedDate: reqDate, employeeId: empAId, employeeName: empAName, branch: targetBranch, shiftName: shiftB, note: noteA, autoFromHrId: reqId, updatedAt: nowIso },
+              updated_at: nowIso,
+            },
+            {
+              id: idB,
+              tenant_id: tenantId,
+              branch_id: "cabang-1",
+              sched_date: reqDate,
+              employee_id: realBId || null,
+              employee_name: empBName,
+              shift_name: shiftA,
+              note: noteB,
+              data: { id: idB, date: reqDate, schedDate: reqDate, employeeId: realBId, employeeName: empBName, branch: String(empBObj?.data?.branch || targetBranch), shiftName: shiftA, note: noteB, autoFromHrId: reqId, updatedAt: nowIso },
+              updated_at: nowIso,
+            },
+          ], { onConflict: "id" });
+        }
+      }
+
+      // Kirim notifikasi push ke HP karyawan terkait
+      if (targetEmpEmail) {
+        const stTitle = nextStatus === "Disetujui" ? `✅ Pengajuan ${reqType} Disetujui` : `❌ Pengajuan ${reqType} Ditolak`;
+        const stBody = `${reqType} tanggal ${reqDate} (${curData.durationLabel || "-"}) ${nextStatus.toLowerCase()} oleh ${caller.actorName} (${caller.actorRoleLabel}).`;
+        await sendToRoleTargets({
+          sb, fcmSaRaw, tgToken, tgChatId, tenantId,
+          targetRole: "staff", targetPhone: "", targetEmail: targetEmpEmail,
+          title: stTitle, body: stBody,
+          fcmData: { title: stTitle, body: stBody, target_role: "staff", event_type: "hr_general", ref_id: reqId, dedupe_key: `hrrev:${reqId}:${nextStatus}`, reply_apikey: anonKey },
+        });
+      }
+
+      return new Response(JSON.stringify({ ok: true, status: nextStatus, hours: finalHours, approvedBy: caller.actorName, approvedByRole: caller.actorRoleLabel }), { headers: CORS_HEADERS });
+    }
+
+    // 2D. INPUT LEMBUR SUSULAN OLEH KEPALA TOKO / HR / OWNER UNTUK STAF YANG LUPA MENGAJUKAN
+    if (payload?.action === "hr_lead_add_overtime") {
+      if (!sb) return new Response(JSON.stringify({ ok: false, error: "Supabase env missing" }), { status: 500, headers: CORS_HEADERS });
+      const caller = await verifyCallerHrPrivilege(sb, req, tenantId);
+      if (!caller.ok) return new Response(JSON.stringify({ ok: false, error: caller.error }), { status: caller.status, headers: CORS_HEADERS });
+
+      const empId = String(payload.employee_id || "").trim();
+      const empName = String(payload.employee_name || "").trim();
+      const dateStr = String(payload.date || "").slice(0, 10);
+      const hours = Math.round((Number(payload.hours) || 0) * 2) / 2;
+      const note = String(payload.note || "").trim();
+      if (!empName || !dateStr || hours <= 0 || !note) {
+        return new Response(JSON.stringify({ ok: false, error: "Lengkapi nama karyawan, tanggal, jumlah jam (>0), dan alasan lembur." }), { status: 400, headers: CORS_HEADERS });
+      }
+
+      const targetEmpObj = (caller.allEmps || []).find((e: any) =>
+        (empId && String(e.id) === empId) ||
+        String(e.name || e.data?.name || "").trim().toLowerCase() === empName.toLowerCase()
+      ) || null;
+      const targetEmail = String(targetEmpObj?.email || targetEmpObj?.data?.email || "").trim().toLowerCase();
+      const targetBranch = String(targetEmpObj?.data?.branch || caller.actorBranch);
+
+      if (!caller.isOwner && !caller.isHr) {
+        const isSelf = (targetEmail && targetEmail === caller.email) ||
+          (empId && empId === caller.actorId) ||
+          (empName.toLowerCase() === caller.actorName.toLowerCase());
+        if (isSelf) {
+          return new Response(JSON.stringify({ ok: false, error: "Kepala Toko tidak dapat menginput lembur untuk diri sendiri. Ajukan lewat tab Pengajuan agar disetujui HR / Owner." }), { status: 403, headers: CORS_HEADERS });
+        }
+        if (normalizeBranchKey(targetBranch) !== normalizeBranchKey(caller.actorBranch)) {
+          return new Response(JSON.stringify({ ok: false, error: "Karyawan ini berasal dari cabang lain." }), { status: 403, headers: CORS_HEADERS });
+        }
+      }
+
+      const nowIso = new Date().toISOString();
+      const reqId = "HR-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5).toUpperCase();
+      const entryData = {
+        id: reqId,
+        empName,
+        employeeId: empId || targetEmpObj?.id || "",
+        branch: targetBranch,
+        type: "Lembur",
+        date: dateStr,
+        days: 0,
+        durationLabel: `${hours} Jam`,
+        hours,
+        cashAmount: 0,
+        note: `${note} (Dicatat ${caller.actorRoleLabel}: ${caller.actorName})`,
+        status: "Disetujui",
+        approvedBy: caller.actorName,
+        approvedByRole: caller.actorRoleLabel,
+        createdByLead: true,
+        createdAt: nowIso,
+        reviewedAt: nowIso,
+      };
+
+      const { error: insErr } = await sb.from("nf_office_hr_requests").upsert({
+        id: reqId,
+        tenant_id: tenantId,
+        emp_name: empName,
+        req_type: "Lembur",
+        req_date: dateStr,
+        status: "Disetujui",
+        hours,
+        cash_amount: 0,
+        note: entryData.note,
+        data: entryData,
+        updated_at: nowIso,
+      }, { onConflict: "id" });
+      if (insErr) {
+        return new Response(JSON.stringify({ ok: false, error: insErr.message }), { status: 500, headers: CORS_HEADERS });
+      }
+
+      if (targetEmail) {
+        const otTitle = `⏱️ Lembur ${hours} Jam Dicatat`;
+        const otBody = `${caller.actorName} (${caller.actorRoleLabel}) mencatat lembur ${hours} jam tgl ${dateStr}: ${note}`;
+        await sendToRoleTargets({
+          sb, fcmSaRaw, tgToken, tgChatId, tenantId,
+          targetRole: "staff", targetPhone: "", targetEmail,
+          title: otTitle, body: otBody,
+          fcmData: { title: otTitle, body: otBody, target_role: "staff", event_type: "hr_general", ref_id: reqId, dedupe_key: `otlead:${reqId}`, reply_apikey: anonKey },
+        });
+      }
+
+      return new Response(JSON.stringify({ ok: true, id: reqId, entry: entryData }), { headers: CORS_HEADERS });
+    }
+
+    // 2E. SIMPAN BATCH JADWAL SHIFT MINGGUAN (AMAN UNTUK KEPALA TOKO PER CABANG & OWNER/HR SEMUA CABANG)
+    if (payload?.action === "hr_save_schedule_batch") {
+      if (!sb) return new Response(JSON.stringify({ ok: false, error: "Supabase env missing" }), { status: 500, headers: CORS_HEADERS });
+      const caller = await verifyCallerHrPrivilege(sb, req, tenantId);
+      if (!caller.ok) return new Response(JSON.stringify({ ok: false, error: caller.error }), { status: caller.status, headers: CORS_HEADERS });
+
+      const changes: any[] = Array.isArray(payload.changes) ? payload.changes : [];
+      if (changes.length === 0) {
+        return new Response(JSON.stringify({ ok: true, saved: 0, deleted: 0 }), { headers: CORS_HEADERS });
+      }
+
+      const nowIso = new Date().toISOString();
+      const toUpsert: any[] = [];
+      const toDeleteIds: string[] = [];
+
+      for (const ch of changes) {
+        const op = String(ch.op || "upsert");
+        const id = String(ch.id || "").trim();
+        const empId = String(ch.employeeId || "").trim();
+        const empName = String(ch.employeeName || "").trim();
+        const date = String(ch.date || ch.schedDate || "").slice(0, 10);
+        const shiftName = String(ch.shiftName || "").trim();
+        const note = String(ch.note || "").trim();
+        const empObj = (caller.allEmps || []).find((e: any) =>
+          (empId && String(e.id) === empId) ||
+          (empName && String(e.name || e.data?.name || "").trim().toLowerCase() === empName.toLowerCase())
+        ) || null;
+        const empBranch = String(ch.branch || empObj?.data?.branch || caller.actorBranch);
+
+        if (!caller.isOwner && !caller.isHr) {
+          if (normalizeBranchKey(empBranch) !== normalizeBranchKey(caller.actorBranch)) {
+            return new Response(JSON.stringify({ ok: false, error: `Tidak dapat mengubah jadwal cabang lain (${empName}).` }), { status: 403, headers: CORS_HEADERS });
+          }
+        }
+
+        if (op === "delete") {
+          if (id) toDeleteIds.push(id);
+        } else if (id && date && empName && shiftName) {
+          const rowData = {
+            id,
+            date,
+            schedDate: date,
+            employeeId: empId || empObj?.id || "",
+            employeeName: empName,
+            branch: empBranch,
+            shiftName,
+            note,
+            updatedBy: caller.actorName,
+            updatedAt: nowIso,
+          };
+          toUpsert.push({
+            id,
+            tenant_id: tenantId,
+            branch_id: "cabang-1",
+            sched_date: date,
+            employee_id: rowData.employeeId || null,
+            employee_name: empName,
+            shift_name: shiftName,
+            note,
+            data: rowData,
+            updated_at: nowIso,
+          });
+        }
+      }
+
+      if (toUpsert.length > 0) {
+        const { error: uErr } = await sb.from("nf_hr_schedules").upsert(toUpsert, { onConflict: "id" });
+        if (uErr) return new Response(JSON.stringify({ ok: false, error: uErr.message }), { status: 500, headers: CORS_HEADERS });
+      }
+      if (toDeleteIds.length > 0) {
+        const { error: dErr } = await sb.from("nf_hr_schedules").delete().in("id", toDeleteIds);
+        if (dErr) return new Response(JSON.stringify({ ok: false, error: dErr.message }), { status: 500, headers: CORS_HEADERS });
+      }
+
+      return new Response(JSON.stringify({ ok: true, saved: toUpsert.length, deleted: toDeleteIds.length }), { headers: CORS_HEADERS });
     }
 
     // 3. DISPATCH ORDER PUSH INSTAN DARI APLIKASI (POS / KATALOG / STAFF)
