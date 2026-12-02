@@ -2504,6 +2504,19 @@
                 </div>
             </div>
 
+            <div id="offlineEmergencyBox" class="hidden bg-amber-50 border border-amber-300 rounded-2xl p-3.5 space-y-2 text-xs">
+                <div class="flex items-start gap-2 text-amber-950">
+                    <i class="fa-solid fa-wifi text-amber-600 mt-0.5"></i>
+                    <div>
+                        <p class="font-extrabold">Internet / Wi-Fi Sedang Terputus</p>
+                        <p id="offlineEmergencySub" class="text-[11px] text-amber-800 mt-0.5 leading-snug">Sesi kasir lokal &amp; daftar produk masih tersimpan. Anda tetap bisa melayani pembeli tunai dan mencetak struk.</p>
+                    </div>
+                </div>
+                <button type="button" id="btnOfflineEmergencyResume" onclick="app.resumeOfflineCashierSession(true)" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-extrabold py-2.5 px-4 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-bolt"></i>
+                    <span>Buka Kasir Mode Offline Darurat</span>
+                </button>
+            </div>
             <div id="loginError" class="text-red-600 text-xs hidden font-semibold text-center bg-red-50 py-2.5 px-3 rounded-xl border border-red-200"></div>
         </div>
 
@@ -3062,6 +3075,11 @@
                                 <span class="text-gray-400 font-bold">s/d</span>
                                 <input type="date" id="reportDateEnd" aria-label="Tanggal akhir" onchange="app.setReportPeriod('custom')" class="px-2.5 py-1 border rounded-lg bg-gray-50 font-semibold">
                             </div>
+                        </div>
+
+                        <div id="posReportSyncStatusBanner" class="hidden px-3.5 py-2 rounded-2xl border text-[11px] font-bold flex flex-wrap items-center justify-between gap-2">
+                            <span id="posReportSyncStatusText" class="flex items-center gap-1.5"></span>
+                            <button type="button" onclick="app.loadReportRangeFromServer(app.state.reportPeriod || 'today', true)" class="px-2.5 py-1 rounded-lg bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 font-extrabold text-[10.5px] transition"><i class="fa-solid fa-rotate mr-1"></i>Tarik Ulang Server</button>
                         </div>
 
                         <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
@@ -5659,6 +5677,7 @@
                         at: Date.now()
                     }));
                 } catch (e) { console.warn("[POS] Non-fatal error:", e?.message || e); }
+                this.savePosOfflineSessionCache(this.state.staffAccount, 'store_terminal', false);
                 document.getElementById('terminalEmployeePin').value = '';
                 this.setupPrivateListeners();
                 this.updateOwnerUIState();
@@ -5731,6 +5750,9 @@
                     this.showView('admin');
                     return 'RESTORED';
                 } catch (e) {
+                    if (!navigator.onLine || /failed to fetch|networkerror|load failed|network request failed/i.test(String(e?.message || e || ''))) {
+                        if (this.resumeOfflineCashierSession(false)) return 'RESTORED';
+                    }
                     return 'NEED_PIN';
                 }
             },
@@ -5811,10 +5833,15 @@
             async initCloud() {
                 setTimeout(() => {
                     if (!this.state.isLoggedIn && document.getElementById('adminView')?.classList.contains('hidden')) {
+                        if (!navigator.onLine && this.resumeOfflineCashierSession(false)) {
+                            this.hideAppSplashLoader();
+                            return;
+                        }
+                        this.updateOfflineEmergencyLoginUI();
                         this.showView('login');
                     }
                     this.hideAppSplashLoader();
-                }, 4500);
+                }, 3200);
                 this.getOrCreateDeviceId();
                 this.initPwaInstallSupport();
                 try { const dc = localStorage.getItem('nutri_pos_cart_draft'); if (dc) this.state.posCart = JSON.parse(dc) || []; } catch (e) { console.warn("[POS] Non-fatal error:", e?.message || e); }
@@ -5836,6 +5863,16 @@
                     if (cachedInv) {
                         const arrInv = JSON.parse(cachedInv);
                         if (Array.isArray(arrInv) && arrInv.length > 0) this.state.inventory = arrInv.map(i => this.normalizeInventoryItem(i));
+                    }
+                    const cachedShift = localStorage.getItem('nutri_cash_shift');
+                    if (cachedShift) {
+                        const parsedShift = JSON.parse(cachedShift);
+                        if (parsedShift && typeof parsedShift === 'object') Object.assign(this.state.shift, parsedShift);
+                    }
+                    const cachedEmp = localStorage.getItem('nutrifresh_offline_emp');
+                    if (cachedEmp) {
+                        const arrEmp = JSON.parse(cachedEmp);
+                        if (Array.isArray(arrEmp) && arrEmp.length > 0) this.state.employees = arrEmp;
                     }
                 } catch (e) { console.warn("[POS] Non-fatal error:", e?.message || e); }
 
@@ -5936,11 +5973,19 @@
                             this.hideWebEntryChoiceModal();
                         }
                         if (!openedAdmin && !this.state.isLoggedIn) {
-                            this.showView('login');
+                            if (!navigator.onLine && this.resumeOfflineCashierSession(false)) {
+                                openedAdmin = true;
+                            } else {
+                                this.updateOfflineEmergencyLoginUI();
+                                this.showView('login');
+                            }
                         }
                         this.hideAppSplashLoader();
                         this.setupPublicListeners();
-                        if (this.state.isLoggedIn) this.setupPrivateListeners();
+                        if (this.state.isLoggedIn) {
+                            this.setupPrivateListeners();
+                            if (navigator.onLine) this.flushOfflinePosQueue(false);
+                        }
                     });
                 } catch (error) {
                     console.error("Firebase init error:", error);
@@ -5976,6 +6021,7 @@
                             role: 'Owner NutriFresh', isOwner: true, active: true, updatedAt: new Date().toISOString()
                         }, { merge: true }).catch((err) => console.warn("[POS] Async warning:", err?.message || err));
 
+                        this.savePosOfflineSessionCache(accountObj, 'owner_google', true);
                         this.hideWebEntryChoiceModal();
                         this.updateCustomerHeader();
                         return true;
@@ -6007,6 +6053,7 @@
                             role: accountObj.role, isOwner: false, active: true, updatedAt: new Date().toISOString()
                         }, { merge: true }).catch((err) => console.warn("[POS] Async warning:", err?.message || err));
 
+                        this.savePosOfflineSessionCache(accountObj, this.state.loginContext, false);
                         this.hideWebEntryChoiceModal();
                         this.updateCustomerHeader();
                         return true;
@@ -6095,6 +6142,7 @@
                         return;
                     }
                     clearSensitiveLocalStorage();
+                    try { localStorage.removeItem('nutri_pos_offline_session'); } catch (e) {}
                     if (!this.state.isOfflineMode && auth && auth.currentUser) {
                         await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'staff_roles', auth.currentUser.uid), { active: false }, { merge: true }).catch((err) => console.warn("[POS] Async warning:", err?.message || err));
                     }
@@ -6114,6 +6162,7 @@
             async fullSignOutDevice() {
                 this.showConfirm("Keluarkan akun Google sepenuhnya dan bersihkan seluruh data sensitif tersimpan di perangkat ini?", async () => {
                     clearSensitiveLocalStorage();
+                    try { localStorage.removeItem('nutri_pos_offline_session'); } catch (e) {}
                     this.state.isLoggedIn = false;
                     this.state.loginContext = 'personal_phone';
                     this.state.staffAccount = null;
@@ -9102,11 +9151,13 @@ isKepalaTokoRole() {
                 const unsubShiftState = onSnapshot(doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'active_shift_state'), (snapshot) => {
                     if (snapshot.exists()) {
                         Object.assign(this.state.shift, snapshot.data());
+                        try { localStorage.setItem('nutri_cash_shift', JSON.stringify(this.state.shift)); } catch (e) {}
                         this.recalculateShiftCash();
                     }
                 }, (err) => { console.warn('[POS] Listener error:', err?.message || err); logClientErrorRpc({ page: 'pos.html', context: 'onSnapshot', message: err?.message || String(err) }); });
                 const unsubEmp = onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'employees'), (s) => {
                     this.state.employees = s.docs.map(d => ({ id: d.id, ...d.data() }));
+                    try { localStorage.setItem('nutrifresh_offline_emp', JSON.stringify(this.state.employees.map(e => ({ id: e.id, name: e.name, role: e.role, status: e.status, branch: e.branch })))); } catch (e) {}
                     if (this.state.isLoggedIn && this.state.staffAccount && !this.state.staffAccount.isOwner) {
                         const accEmail = (this.state.staffAccount.email || '').trim().toLowerCase();
                         const matched = this.state.employees.find(e => e.id === this.state.staffAccount.id || (accEmail && (e.email || '').trim().toLowerCase() === accEmail));
@@ -10872,8 +10923,93 @@ isKepalaTokoRole() {
             },
 
             // ==========================================
-            // ANTREAN OFFLINE KASIR (OFFLINE POS QUEUE)
+            // MODE OFFLINE DARURAT & ANTREAN OFFLINE KASIR (v156.4)
             // ==========================================
+            savePosOfflineSessionCache(accountObj, loginContext = 'store_terminal', isOwner = false) {
+                if (!accountObj || !accountObj.name) return;
+                try {
+                    localStorage.setItem('nutri_pos_offline_session', JSON.stringify({
+                        id: accountObj.id || 'STAFF',
+                        name: accountObj.name,
+                        email: accountObj.email || '-',
+                        role: accountObj.role || 'Kasir & Operasional',
+                        isOwner: !!isOwner,
+                        loginContext: loginContext || 'store_terminal',
+                        at: Date.now()
+                    }));
+                } catch (e) { console.warn("[POS] Simpan sesi offline:", e?.message || e); }
+            },
+            getCachedOfflineStaffSession() {
+                const maxAgeMs = 16 * 60 * 60 * 1000; // Berlaku 16 jam untuk keamanan shift
+                const tryRead = (key) => {
+                    try {
+                        const raw = localStorage.getItem(key);
+                        if (!raw) return null;
+                        const obj = JSON.parse(raw);
+                        if (!obj || !obj.name) return null;
+                        if (obj.at && (Date.now() - Number(obj.at)) > maxAgeMs) return null;
+                        return obj;
+                    } catch (e) { return null; }
+                };
+                return tryRead('nutri_terminal_active_employee') || tryRead('nutri_pos_offline_session');
+            },
+            updateOfflineEmergencyLoginUI() {
+                const box = document.getElementById('offlineEmergencyBox');
+                const sub = document.getElementById('offlineEmergencySub');
+                if (!box) return;
+                const cached = this.getCachedOfflineStaffSession();
+                const hasInv = Array.isArray(this.state.inventory) && this.state.inventory.length > 0;
+                if (!navigator.onLine && cached && hasInv) {
+                    box.classList.remove('hidden');
+                    if (sub) sub.textContent = `Sesi lokal "${cached.name}" & ${this.state.inventory.length} produk tersimpan. Tetap layani pembeli tunai & cetak struk walau Wi-Fi mati.`;
+                } else {
+                    box.classList.add('hidden');
+                }
+            },
+            resumeOfflineCashierSession(showToast = false) {
+                const cached = this.getCachedOfflineStaffSession();
+                const hasInv = Array.isArray(this.state.inventory) && this.state.inventory.length > 0;
+                if (!cached || !hasInv) {
+                    if (showToast) this.showAlert('Belum ada sesi kasir & cache produk tersimpan di perangkat ini. Hubungkan internet 1 kali untuk login awal.');
+                    return false;
+                }
+                const q = this.getOfflinePosQueue();
+                // Pastikan nota antrean offline juga ikut tampil di daftar transaksi & hitungan kas shift
+                const existingIds = new Set((this.state.transactions || []).map(t => t && t.id));
+                q.forEach(entry => {
+                    if (entry?.transaction?.id && !existingIds.has(entry.transaction.id)) {
+                        this.state.transactions.unshift(entry.transaction);
+                        existingIds.add(entry.transaction.id);
+                    }
+                });
+                this.state.isLoggedIn = true;
+                this.state.loginContext = cached.loginContext || (this.isStoreTerminalDevice() ? 'store_terminal' : 'personal_phone');
+                this.state.staffAccount = {
+                    id: cached.id || 'OFFLINE_STAFF',
+                    uid: 'OFFLINE_SESSION',
+                    email: cached.email || '-',
+                    name: cached.name,
+                    role: cached.role || 'Kasir & Operasional',
+                    isOwner: !!cached.isOwner
+                };
+                this.state.currentCashier = cached.name;
+                this.state.isOwnerUnlocked = !!cached.isOwner;
+                this.hideWebEntryChoiceModal();
+                this.updateOwnerUIState();
+                this.applyRoleNavigationPermissions();
+                this.updateCustomerHeader();
+                const allowed = this.getAllowedTabsForCurrentStaff();
+                this.state.currentAdminTab = allowed.includes('kasir') ? 'kasir' : (allowed[0] || 'kasir');
+                this.refreshAllInventoryViews();
+                this.recalculateShiftCash();
+                this.updateOfflinePosQueueBanner();
+                this.showView('admin');
+                if (showToast) {
+                    this.showAlert(`Mode Kasir Offline Darurat aktif (${cached.name}).
+Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke server begitu Wi-Fi / hotspot menyala.`);
+                }
+                return true;
+            },
             getOfflinePosQueue() {
                 try {
                     const arr = JSON.parse(localStorage.getItem('nutri_pos_offline_queue') || '[]');
@@ -10888,22 +11024,43 @@ isKepalaTokoRole() {
                 const q = this.getOfflinePosQueue();
                 const banner = document.getElementById('posOfflineQueueBanner');
                 const txt = document.getElementById('posOfflineQueueText');
+                const btn = document.getElementById('btnFlushOfflineQueue');
+                const isOff = !navigator.onLine;
+                this.updateOfflineEmergencyLoginUI();
                 if (!banner || !txt) return;
-                if (q.length === 0) {
+                if (q.length === 0 && !isOff) {
                     banner.classList.add('hidden');
                     return;
                 }
                 banner.classList.remove('hidden');
-                const netLabel = navigator.onLine ? 'Internet tersambung — siap dikirim ke server.' : 'Internet terputus — transaksi disimpan aman di antrean lokal.';
-                txt.textContent = `${q.length} transaksi kasir di Antrean Offline. ${netLabel}`;
+                if (isOff) {
+                    banner.className = 'mb-2 px-3.5 py-2 rounded-2xl border border-amber-400 bg-amber-50 text-amber-950 text-xs flex flex-wrap items-center justify-between gap-2 flex-shrink-0';
+                    txt.textContent = q.length > 0
+                        ? `MODE OFFLINE (Wi-Fi Terputus) • ${q.length} nota tersimpan aman di perangkat. Transaksi tunai & cetak struk tetap jalan.`
+                        : 'MODE OFFLINE (Wi-Fi Terputus) • Transaksi tunai & cetak struk tetap bisa diproses, otomatis terkirim saat sinyal kembali.';
+                    if (btn) btn.classList.add('hidden');
+                } else {
+                    banner.className = 'mb-2 px-3.5 py-2 rounded-2xl border border-indigo-300 bg-indigo-50 text-indigo-950 text-xs flex flex-wrap items-center justify-between gap-2 flex-shrink-0';
+                    txt.textContent = `${q.length} transaksi kasir di Antrean Offline. Internet tersambung — siap dikirim ke server.`;
+                    if (btn) btn.classList.remove('hidden');
+                }
             },
             initOfflinePosQueueMonitor() {
                 this.updateOfflinePosQueueBanner();
                 window.addEventListener('online', () => {
                     this.updateOfflinePosQueueBanner();
+                    if (this.state.isLoggedIn && db && user) {
+                        this.setupPublicListeners();
+                        this.setupPrivateListeners();
+                    }
                     this.flushOfflinePosQueue(false);
                 });
                 window.addEventListener('offline', () => this.updateOfflinePosQueueBanner());
+                setInterval(() => {
+                    if (navigator.onLine && this.getOfflinePosQueue().length > 0) {
+                        this.flushOfflinePosQueue(false);
+                    }
+                }, 25000);
                 if (navigator.serviceWorker) {
                     navigator.serviceWorker.addEventListener('message', (ev) => {
                         if (ev.data && ev.data.type === 'TRIGGER_CLOUD_SYNC') this.flushOfflinePosQueue(false);
@@ -10937,26 +11094,26 @@ isKepalaTokoRole() {
                             const cleanTx = { ...tx, pendingOfflineSync: false, syncedAt: new Date().toISOString(), serverTime: serverTimestamp() };
                             await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'transactions', tx.id), cleanTx, { merge: true });
 
-                            if (entry.memberPhone && entry.memberPhone !== '-') {
-                                const memberRef = doc(db, 'artifacts', appId, 'public', 'data', 'members', entry.memberPhone);
-                                const memberSnap = await getDoc(memberRef).catch(() => null);
-                                if (memberSnap && memberSnap.exists()) {
-                                    const oldM = memberSnap.data();
-                                    await updateDoc(memberRef, {
-                                        name: entry.customerName || oldM.name || 'Pelanggan',
-                                        visits: (Number(oldM.visits) || 0) + 1,
-                                        totalSpend: (Number(oldM.totalSpend) || 0) + (Number(tx.total) || 0),
-                                        points: (Number(oldM.points) || 0) + (Number(entry.earnedPts) || 0)
+                            if (entry.memberPhone && entry.memberPhone !== '-' && String(entry.memberPhone).length >= 10) {
+                                try {
+                                    const ptRes = await posSettleMemberTxRpc({
+                                        memberPhone: entry.memberPhone,
+                                        memberName: entry.customerName || 'Pelanggan',
+                                        txId: tx.id,
+                                        txTotal: Number(tx.total) || 0,
+                                        pointsRedeemed: Number(entry.pointsRedeemed) || 0,
+                                        voucherId: entry.voucherId || '',
+                                        pointsEarned: Number(entry.earnedPts) || 0,
+                                        cashier: tx.cashier || 'Kasir'
                                     });
-                                } else {
-                                    await setDoc(memberRef, {
-                                        phone: entry.memberPhone,
-                                        name: entry.customerName || 'Pelanggan',
-                                        visits: 1,
-                                        totalSpend: Number(tx.total) || 0,
-                                        points: Number(entry.earnedPts) || 0,
-                                        joined: tx.date
-                                    });
+                                    if (ptRes && ptRes.pointsAfter !== undefined) {
+                                        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'transactions', tx.id), {
+                                            pointsBefore: Number(ptRes.pointsBefore || 0),
+                                            pointsAfter: Number(ptRes.pointsAfter || 0)
+                                        }).catch(() => {});
+                                    }
+                                } catch (ptErr) {
+                                    console.warn('[POS] Sinkron poin member offline:', ptErr?.message || ptErr);
                                 }
                             }
                         }
@@ -10969,6 +11126,7 @@ isKepalaTokoRole() {
                 this._flushingQueue = false;
                 if (btn) btn.disabled = false;
                 if (syncedCount > 0) {
+                    this._lastFetchedReportRange = '';
                     await this.syncInventoryFromServer(false);
                     if (showFeedback) this.showAlert(`${syncedCount} transaksi dari Antrean Offline berhasil disinkronkan ke server!`);
                 } else if (showFeedback && remaining.length > 0) {
@@ -11345,8 +11503,19 @@ isKepalaTokoRole() {
                         Object.entries(supplyDeductionsMap).forEach(([supId, deductQty]) => { const supInv = this.state.inventory.find(x => x.id === supId); if (supInv) supInv.stock = Math.max(0, supInv.stock - deductQty); });
                         this.state.transactions.unshift(queuedTx);
                         const q = this.getOfflinePosQueue();
-                        q.push({ transaction: queuedTx, atomicDeductions, memberPhone, customerName: customerNameInput || 'Pelanggan', earnedPts, queuedAt: Date.now() });
+                        q.push({
+                            transaction: queuedTx,
+                            atomicDeductions,
+                            buyerMode,
+                            memberPhone,
+                            customerName: customerNameInput || 'Pelanggan',
+                            earnedPts,
+                            pointsRedeemed: Number(pointsRedeemed) || 0,
+                            voucherId: selectedVch?.id || '',
+                            queuedAt: Date.now()
+                        });
                         this.saveOfflinePosQueue(q);
+                        try { localStorage.setItem('nutrifresh_offline_inv', JSON.stringify(this.state.inventory)); } catch (e) {}
                         this.recalculateShiftCash();
                         this.refreshAllInventoryViews();
                         return queuedTx;
@@ -13004,7 +13173,10 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                 else if (t === 'kasir') { this.setPosViewMode(this.state.posViewMode || 'grid'); this.setMobilePosSubTab(this.state.mobilePosSubTab || 'products'); this.updatePosCartUI(); this.updateDirectPrinterStatusUI(); this.recalculateShiftCash(); this.focusPosSearchInput(); }
                 else if (t === 'po_parsel') this.renderParcelOrderBoard();
                 else if (t === 'stok') this.renderInventory();
-                else if (t === 'laporan' || t === 'karyawan_absensi' || t === 'member_promo') this.renderReports();
+                else if (t === 'laporan' || t === 'karyawan_absensi' || t === 'member_promo') {
+                    this.renderReports();
+                    if (t === 'laporan') this.loadReportRangeFromServer(this.state.reportPeriod || 'today');
+                }
                 else if (t === 'pengaturan') { this.switchSettingsGroup(this.state.currentSettingsGroup || 'toko', this.state.currentSettingsSubTab); this.loadSettingsForm(); }
             },
             closeMobileSettingsDetail() {
@@ -13067,21 +13239,49 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                 });
                 if (sub === 'audittrail') { this.loadAuditTrailLogs(); this.loadClientErrorLogs(); }
             },
+            updateReportSyncStatusUI(mode = 'ready', extraText = '') {
+                const box = document.getElementById('posReportSyncStatusBanner');
+                const txt = document.getElementById('posReportSyncStatusText');
+                if (!box || !txt) return;
+                const pendingCnt = this.getOfflinePosQueue().length;
+                box.classList.remove('hidden');
+                if (pendingCnt > 0 || !navigator.onLine) {
+                    box.className = 'px-3.5 py-2 rounded-2xl border border-amber-300 bg-amber-50 text-amber-950 text-[11px] font-bold flex flex-wrap items-center justify-between gap-2';
+                    txt.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-amber-600"></i><span>${!navigator.onLine ? 'Sedang Offline' : `Ada ${pendingCnt} nota di Antrean Offline`} — angka laporan baru 100% klop setelah tersinkron ke server.</span>`;
+                } else if (mode === 'loading') {
+                    box.className = 'px-3.5 py-2 rounded-2xl border border-blue-200 bg-blue-50 text-blue-900 text-[11px] font-bold flex flex-wrap items-center justify-between gap-2';
+                    txt.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-blue-600"></i><span>Menarik data transaksi penuh periode ini dari server...</span>`;
+                } else if (mode === 'error') {
+                    box.className = 'px-3.5 py-2 rounded-2xl border border-rose-200 bg-rose-50 text-rose-900 text-[11px] font-bold flex flex-wrap items-center justify-between gap-2';
+                    txt.innerHTML = `<i class="fa-solid fa-circle-exclamation text-rose-600"></i><span>Gagal memuat data penuh server (menampilkan maks. 300 nota terakhir). Coba tarik ulang.</span>`;
+                } else {
+                    box.className = 'px-3.5 py-2 rounded-2xl border border-emerald-200 bg-emerald-50 text-emerald-900 text-[11px] font-bold flex flex-wrap items-center justify-between gap-2';
+                    txt.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600"></i><span>Data Penuh Server Akurat${extraText ? ' • ' + this.escapeHtml(extraText) : ''} (Acuan pembukuan resmi: NutriFresh Office)</span>`;
+                }
+            },
             setReportPeriod(p) {
                 this.state.reportPeriod = p;
                 document.querySelectorAll('.period-pill').forEach(b => b.className = 'period-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-gray-100 text-gray-600');
                 const cur = document.getElementById(`periodBtn-${p}`); if (cur) cur.className = 'period-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-nutri-green text-white shadow-sm';
                 if (p === 'custom') { this.state.reportDateStart = document.getElementById('reportDateStart').value; this.state.reportDateEnd = document.getElementById('reportDateEnd').value; }
                 this.renderReports();
-                if (this.state.isOwnerUnlocked && !this.state.isOfflineMode && (p === 'month' || p === 'all' || p === 'custom' || p === '7days')) {
-                    this.loadReportRangeFromServer(p);
+                if (!this.state.isOfflineMode) {
+                    this.loadReportRangeFromServer(p, false);
                 }
             },
-            async loadReportRangeFromServer(period) {
-                if (this.state.isOfflineMode || !db || !this.state.isOwnerUnlocked) return;
+            async loadReportRangeFromServer(period = 'today', forceReload = false) {
+                if (this.state.isOfflineMode || !db) return;
+                if (!navigator.onLine) {
+                    this.updateReportSyncStatusUI('offline');
+                    return;
+                }
+                const allowedTabs = this.getAllowedTabsForCurrentStaff();
+                if (!this.state.isOwnerUnlocked && !allowedTabs.includes('laporan')) return;
                 const now = new Date();
                 let startIso = null, endIso = null;
-                if (period === '7days') {
+                if (period === 'today') {
+                    startIso = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
+                } else if (period === '7days') {
                     startIso = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6).toISOString();
                 } else if (period === 'month') {
                     startIso = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
@@ -13090,8 +13290,12 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                     endIso = new Date(this.state.reportDateEnd + 'T23:59:59').toISOString();
                 }
                 const rangeKey = `${period}|${startIso || ''}|${endIso || ''}`;
-                if (this._lastFetchedReportRange === rangeKey) return;
+                if (!forceReload && this._lastFetchedReportRange === rangeKey) {
+                    this.updateReportSyncStatusUI('ready');
+                    return;
+                }
                 this._lastFetchedReportRange = rangeKey;
+                this.updateReportSyncStatusUI('loading');
                 try {
                     const [txs, purs, exps, wastes, shifts, atts, sups] = await Promise.all([
                         fetchCollectionRangeRpc('transactions', { dateField: 'date', startVal: startIso, endVal: endIso, maxRows: 3000 }),
@@ -13116,7 +13320,10 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                     if (atts.length) this.state.attendanceLogs = mergeById(this.state.attendanceLogs, atts).sort((a, b) => String(b.clockInTime || '').localeCompare(String(a.clockInTime || '')));
                     if (sups.length) this.state.supplyUsages = mergeById(this.state.supplyUsages, sups).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
                     this.renderReports();
+                    this.updateReportSyncStatusUI('ready', `${txs.length} nota tersinkron`);
                 } catch (err) {
+                    this._lastFetchedReportRange = '';
+                    this.updateReportSyncStatusUI('error');
                     console.warn('[POS] Gagal tarik rentang laporan penuh:', err?.message || err);
                     logClientErrorRpc({ page: 'pos.html', context: 'loadReportRangeFromServer', message: err?.message || String(err) });
                 }
@@ -13392,6 +13599,13 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
             async closeCurrentShift() {
                 return this.runWithActionLock('close_shift', async () => {
                 if (this.state.shift.status !== 'open') return this.showAlert("Kasir sudah dalam status tertutup.");
+                const pendingOffline = this.getOfflinePosQueue();
+                if (pendingOffline.length > 0) {
+                    return this.showAlert(`TUTUP SHIFT DITAHAN SEMENTARA!\n\nMasih ada ${pendingOffline.length} nota transaksi di Antrean Offline yang belum terkirim ke server.\n\nSambungkan internet / hotspot HP lalu tekan tombol "Sinkronkan" terlebih dahulu agar omset & setoran shift tidak selisih.`);
+                }
+                if (!this.state.isOfflineMode && !navigator.onLine) {
+                    return this.showAlert("TUTUP SHIFT DITAHAN!\n\nKoneksi internet sedang terputus. Sambungkan Wi-Fi atau hotspot HP sebentar agar laporan tutup shift & setoran ke NutriFresh Office tersimpan akurat.");
+                }
                 const raw = document.getElementById('shiftActualCashInput').value; if (raw === '') return this.showAlert("Isi uang fisik riil di laci!");
                 const init = this.state.shift.initialCash || 0, sales = this.state.shift.cashSales || 0, exp = this.state.shift.cashExpenses || 0, expected = init + sales - exp, actual = parseInt(raw) || 0, diff = actual - expected;
                 const nowIso = new Date().toISOString();
@@ -14368,7 +14582,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v156.0';
+        window.__NF_APP_VERSION = 'v156.5';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;

@@ -1,5 +1,12 @@
-const SW_VERSION = 'v156.3';
-const CACHE_NAME = 'nutrifresh-v156.3';
+const SW_VERSION = 'v156.5';
+const CACHE_NAME = 'nutrifresh-v156.5';
+const CDN_CACHE_NAME = 'nutrifresh-cdn-static-v1';
+const CACHEABLE_CDN_HOSTS = [
+  'cdn.tailwindcss.com',
+  'cdnjs.cloudflare.com',
+  'fonts.googleapis.com',
+  'fonts.gstatic.com'
+];
 const CORE_ASSETS = [
   '/',
   '/pos.html',
@@ -74,7 +81,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => k !== CACHE_NAME && k !== CDN_CACHE_NAME).map((k) => caches.delete(k)))
     )
   );
   self.clients.claim();
@@ -114,17 +121,26 @@ self.addEventListener('periodicsync', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
-  if (
-    url.hostname.includes('supabase.co') ||
-    url.hostname.includes('googleapis.com') ||
-    url.hostname.includes('firebaseio.com') ||
-    url.hostname.includes('gstatic.com') ||
-    url.hostname.includes('esm.sh')
-  ) {
+  // Cache-first khusus CDN tampilan (Tailwind, FontAwesome, Google Fonts) agar POS tetap rapi 100% saat dibuka offline!
+  if (url.origin !== self.location.origin) {
+    const isUiCdn = CACHEABLE_CDN_HOSTS.some((h) => url.hostname === h || url.hostname.endsWith('.' + h));
+    if (!isUiCdn) return;
+    event.respondWith(
+      caches.open(CDN_CACHE_NAME).then(async (cache) => {
+        const cached = await cache.match(event.request);
+        const netFetch = fetch(event.request)
+          .then((res) => {
+            if (res && (res.status === 200 || res.type === 'opaque')) {
+              cache.put(event.request, res.clone()).catch(() => {});
+            }
+            return res;
+          })
+          .catch(() => cached);
+        return cached || netFetch;
+      })
+    );
     return;
   }
-
-  if (url.origin !== self.location.origin) return;
 
   const isNav = event.request.mode === 'navigate';
   const isCodeFile = isNav || url.pathname.endsWith('.html') || url.pathname.endsWith('.js') || url.pathname.endsWith('.css');

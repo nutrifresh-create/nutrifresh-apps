@@ -238,6 +238,7 @@
         html[data-theme="dark"] #absSubPane-jadwal .divide-gray-100 > * { border-color: #1f2937 !important; }
         html[data-theme="dark"] #absSubBtn-jadwal #absSubJadwalPill { background-color: rgba(251, 191, 36, 0.24); color: #fde68a; }
         #absSubBtn-jadwal.is-active #absSubJadwalPill { background-color: rgba(255, 255, 255, 0.22) !important; color: #ffffff !important; }
+        html[data-theme="dark"] #staffOfflineReadOnlyBanner { background-color: rgba(245, 158, 11, 0.16) !important; border-color: rgba(251, 191, 36, 0.36) !important; color: #fde68a !important; }
     </style>
     <link rel="stylesheet" href="nutri-theme.css">
         <style id="nfStaffRetailProV1533">
@@ -678,6 +679,11 @@
 
         <!-- CONTENT BODY -->
         <main class="flex-1 max-w-3xl w-full mx-auto px-3 pt-2 pb-24 space-y-4">
+            <!-- Pita Status Mode Offline Baca-Saja (v156.5) -->
+            <div id="staffOfflineReadOnlyBanner" class="hidden px-3.5 py-2.5 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 text-[11px] font-bold flex items-start gap-2">
+                <i class="fa-solid fa-wifi text-amber-600 mt-0.5 flex-shrink-0"></i>
+                <span id="staffOfflineReadOnlyText">Mode Offline (Baca Saja) — Menampilkan Jadwal Shift &amp; Slip Gaji terakhir tersimpan. Absensi GPS &amp; pengajuan memerlukan internet.</span>
+            </div>
 
             <!-- TAB 1: ABSENSI GPS + FOTO FLEKSIBEL + PENGUMUMAN -->
             <section id="pane-absensi" class="staff-pane space-y-4 fade-in">
@@ -1144,7 +1150,7 @@
                         <p class="text-[11px] text-blue-800 leading-relaxed">Ketuk ikon <strong>Bagikan (Share)</strong> di bilah bawah Safari → pilih <strong>Tambah ke Layar Utama</strong> → <strong>Tambah</strong>. Ikon <strong>NF Staff</strong> akan muncul terpisah dari Katalog.</p>
                     </div>
 
-                    <div class="text-center text-[10.5px] text-gray-400 font-semibold pt-1">NutriFresh Staff • v156.1</div>
+                    <div class="text-center text-[10.5px] text-gray-400 font-semibold pt-1">NutriFresh Staff • v156.5</div>
                     <button type="button" onclick="staffApp.logout()" class="w-full bg-white hover:bg-red-50 text-red-600 border border-red-200 font-bold py-3 rounded-2xl text-xs flex items-center justify-center gap-2 transition">
                         <i class="fa-solid fa-right-from-bracket"></i> <span>Keluar dari Akun Staff</span>
                     </button>
@@ -1566,6 +1572,10 @@
                 }
 
                 this.startClock();
+                this.bindOfflineReadOnlyMonitor();
+                if (!navigator.onLine && this.restoreReadOnlyCache(true)) {
+                    this.hideSplash();
+                }
                 if (!isSupabaseConfigured()) {
                     this.showLogin('Konfigurasi Supabase belum aktif.');
                     this.hideSplash();
@@ -1580,6 +1590,10 @@
                 onAuthStateChanged(auth, async (u) => {
                     const isGoogle = !!(u && !u.isAnonymous && u.email);
                     if (!isGoogle) {
+                        if (!navigator.onLine && this.restoreReadOnlyCache(true)) {
+                            this.hideSplash();
+                            return;
+                        }
                         this.showLogin();
                         this.hideSplash();
                         return;
@@ -1645,7 +1659,13 @@
                     this.autoSelectShift();
                     this.hideSplash();
                 } catch (err) {
-                    this.showLogin('Gagal memverifikasi akun di server: ' + (err?.message || err));
+                    const msg = String(err?.message || err || '');
+                    const isNet = !navigator.onLine || /failed to fetch|networkerror|load failed|network request failed/i.test(msg);
+                    if (isNet && this.restoreReadOnlyCache(true)) {
+                        this.hideSplash();
+                        return;
+                    }
+                    this.showLogin('Gagal memverifikasi akun di server: ' + msg);
                     this.hideSplash();
                 }
             },
@@ -1716,7 +1736,112 @@
                 if (dzkS) this.state.dzikirLogs = dzkS.docs.map(d => ({ id: d.id, ...d.data() }));
                 if (txS) this.state.transactions = txS.docs.map(d => ({ id: d.id, ...d.data() }));
 
+                this.saveReadOnlyCache();
                 this.renderAll();
+            },
+
+            saveReadOnlyCache() {
+                try {
+                    const p = this.state.profile;
+                    if (!p || !p.name) return;
+                    const payload = {
+                        savedAt: Date.now(),
+                        profile: { id: p.id, name: p.name, email: p.email, role: p.role, isOwner: !!p.isOwner },
+                        empRecord: this.state.empRecord ? {
+                            id: this.state.empRecord.id,
+                            branch: this.state.empRecord.branch || 'Cabang 1 - Cilacap Tengah',
+                            joinDate: this.state.empRecord.joinDate || '-',
+                            role: this.state.empRecord.role || p.role
+                        } : null,
+                        settings: {
+                            shift1Start: this.state.settings?.shift1Start || '07:00',
+                            shift1End: this.state.settings?.shift1End || '14:30',
+                            shift2Start: this.state.settings?.shift2Start || '14:00',
+                            shift2End: this.state.settings?.shift2End || '21:30',
+                            lateToleranceMinutes: this.state.settings?.lateToleranceMinutes || 10
+                        },
+                        officeConfig: {
+                            overtimeRate: this.state.officeConfig?.overtimeRate ?? 15000,
+                            lateDeductionRate: this.state.officeConfig?.lateDeductionRate ?? 10000
+                        },
+                        schedules: (this.state.schedules || []).slice(0, 150).map(s => ({
+                            id: s.id, date: s.date || s.schedDate || '', schedDate: s.schedDate || s.date || '',
+                            employeeId: s.employeeId || '', employeeName: s.employeeName || '',
+                            branch: s.branch || '', shiftName: s.shiftName || '', note: s.note || ''
+                        })),
+                        payroll: (this.state.payroll || []).filter(r =>
+                            String(r.empName || '').toLowerCase() === String(p.name || '').toLowerCase() ||
+                            String(r.id || '').toLowerCase().endsWith('::' + String(p.name || '').toLowerCase())
+                        ).slice(0, 24),
+                        attendance: (this.state.attendance || []).filter(a => this.isMyRecord(a)).slice(0, 60),
+                        hrRequests: (this.state.hrRequests || []).filter(r => this.isMyRecord(r)).slice(0, 60)
+                    };
+                    localStorage.setItem('nf_staff_readonly_cache_v1', JSON.stringify(payload));
+                } catch (_) {}
+            },
+
+            restoreReadOnlyCache(openJadwal = false) {
+                try {
+                    const raw = localStorage.getItem('nf_staff_readonly_cache_v1');
+                    if (!raw) return false;
+                    const data = JSON.parse(raw);
+                    if (!data || !data.profile || !data.profile.name) return false;
+                    this.state.profile = data.profile;
+                    this.state.empRecord = data.empRecord || null;
+                    if (data.settings) Object.assign(this.state.settings, data.settings);
+                    if (data.officeConfig) Object.assign(this.state.officeConfig, data.officeConfig);
+                    if (Array.isArray(data.schedules)) this.state.schedules = data.schedules;
+                    if (Array.isArray(data.payroll)) this.state.payroll = data.payroll;
+                    if (Array.isArray(data.attendance)) this.state.attendance = data.attendance;
+                    if (Array.isArray(data.hrRequests)) this.state.hrRequests = data.hrRequests;
+
+                    document.getElementById('staffLoginView')?.classList.add('hidden');
+                    document.getElementById('staffMainView')?.classList.remove('hidden');
+                    this.renderIdentity();
+                    this.renderAll();
+                    this.updateOfflineReadOnlyBanner(data.savedAt);
+                    if (openJadwal) {
+                        this.switchTab('absensi');
+                        this.switchAbsensiSub('jadwal');
+                    }
+                    return true;
+                } catch (_) {
+                    return false;
+                }
+            },
+
+            updateOfflineReadOnlyBanner(savedAtMs = null) {
+                const el = document.getElementById('staffOfflineReadOnlyBanner');
+                const txt = document.getElementById('staffOfflineReadOnlyText');
+                if (!el) return;
+                if (navigator.onLine) {
+                    el.classList.add('hidden');
+                    return;
+                }
+                el.classList.remove('hidden');
+                if (txt) {
+                    let ts = '';
+                    if (savedAtMs) {
+                        try {
+                            ts = ' (disimpan ' + new Date(savedAtMs).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ')';
+                        } catch (_) {}
+                    }
+                    txt.textContent = `Mode Offline (Baca Saja)${ts} — Anda tetap bisa melihat Jadwal Shift, Slip Gaji terakhir & Bacaan Dzikir. Absensi GPS dan pengajuan memerlukan internet.`;
+                }
+            },
+
+            bindOfflineReadOnlyMonitor() {
+                if (this._offlineMonBound) return;
+                this._offlineMonBound = true;
+                this.updateOfflineReadOnlyBanner();
+                window.addEventListener('offline', () => this.updateOfflineReadOnlyBanner());
+                window.addEventListener('online', () => {
+                    this.updateOfflineReadOnlyBanner();
+                    if (this.state.user && db) {
+                        this.loadAllData();
+                        this.bindRealtime();
+                    }
+                });
             },
 
             bindRealtime() {
@@ -1748,6 +1873,7 @@
                     this.state.schedules = s.docs.map(d => ({ id: d.id, ...d.data() }));
                     this.applyTodayScheduleToAttendance();
                     this.renderScheduleList();
+                    this.saveReadOnlyCache();
                     this.syncStaffReminders();
                     this.renderTimPane();
                     if (hadSch && window.nfNotify) {
@@ -4447,6 +4573,7 @@ Alamat ini akan otomatis tercoret di POS & HP Pelanggan.`)) return;
 
             async logout() {
                 clearSensitiveLocalStorage();
+                try { localStorage.removeItem('nf_staff_readonly_cache_v1'); } catch (_) {}
                 if (auth) await signOut(auth).catch(() => {});
                 this.state.profile = null;
                 this.showLogin('Anda telah keluar dari akun NutriFresh Staff.');
