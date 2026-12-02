@@ -13813,17 +13813,19 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                 const t = this.state.transactions.find(x => x.id === id);
                 if (!t || t.status === 'cancelled') return;
                 this.showPrompt(`Pembatalan (VOID) Nota ${id} (${this.formatCurrency(t.total)})\n\nMasukkan ALASAN pembatalan (wajib tercatat di Audit Trail):`, async (reasonInput) => {
+                    try {
                     const reason = String(reasonInput || '').trim();
                     if (!reason) return this.showAlert("Alasan pembatalan wajib diisi demi audit akuntansi!");
                     for (const it of (t.items || [])) {
                         await this.adjustStockAtomic(it.id, it.qty, null, false, `VOID Nota (${id}): ${reason}`, id);
                     }
                     const voidMeta = { status: 'cancelled', voidReason: reason, voidedBy: this.state.currentCashier || 'Petugas', voidedAt: new Date().toISOString() };
+                    const activeUid = (user && user.uid) || (auth && auth.currentUser && auth.currentUser.uid) || '';
+                    Object.assign(t, voidMeta);
+                    this.renderReports();
                     if (this.state.isOfflineMode) {
-                        Object.assign(t, voidMeta);
                         this.saveOfflineState();
-                        this.renderReports();
-                    } else if (user) {
+                    } else if (activeUid && db) {
                         await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'transactions', id), voidMeta);
                         if (t.buyerMode === 'member' && t.customerPhone && t.customerPhone !== '-' && (t.pointsRedeemed > 0 || t.pointsEarned > 0 || t.voucherId)) {
                             await posVoidMemberTxRpc({
@@ -13890,6 +13892,10 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                     this.renderOnlineOrdersList();
                     if (this.state.currentAdminTab === 'po_parsel') this.renderParcelOrderBoard();
                     this.showAlert(`Nota ${id} berhasil dibatalkan (VOID), stok dikembalikan, riwayat ditandai VOID & tercatat di Audit Trail.`);
+                    } catch (voidErr) {
+                        console.error('[POS] Gagal VOID nota:', voidErr);
+                        this.showAlert('Gagal memproses pembatalan (VOID) nota: ' + (voidErr?.message || voidErr));
+                    }
                 }, false);
             },
 
@@ -14582,7 +14588,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v156.5';
+        window.__NF_APP_VERSION = 'v156.6';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;
