@@ -6269,6 +6269,72 @@
                 this.renderParcelOrderBoard();
                 return false;
             },
+            async voidLinkedTransactionSilently(txId, reason, refOrderId = '') {
+                const cleanTxId = String(txId || '').trim();
+                const refId = String(refOrderId || '').trim();
+                let t = (this.state.transactions || []).find(x => x && ((cleanTxId && x.id === cleanTxId) || (refId && x.linkedOnlineOrderId === refId)));
+                const targetTxId = cleanTxId || t?.id || '';
+                if (!targetTxId) return false;
+
+                if (!t && !this.state.isOfflineMode && db) {
+                    const snap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'transactions', targetTxId)).catch(() => null);
+                    if (snap && snap.exists()) t = { id: snap.id, ...snap.data() };
+                }
+                if (t && t.status === 'cancelled') return true;
+
+                const voidReason = String(reason || 'Pesanan / PO dibatalkan').trim();
+                const voidMeta = {
+                    status: 'cancelled',
+                    voidReason,
+                    voidedBy: this.state.currentCashier || 'Manajemen',
+                    voidedAt: new Date().toISOString()
+                };
+
+                if (t && Array.isArray(t.items)) {
+                    for (const it of t.items) {
+                        const isCustomPoItem = !!(it.skipStockDeduction || String(it.id || '').startsWith('POITEM-'));
+                        if (isCustomPoItem || !it.id) continue;
+                        try {
+                            await this.adjustStockAtomic(it.id, it.qty, null, false, `VOID Nota (${targetTxId}): ${voidReason}`, targetTxId);
+                        } catch (stErr) {
+                            if (!/PRODUK_TIDAK_DITEMUKAN/i.test(String(stErr?.message || stErr || ''))) {
+                                console.warn('[POS] Skip stok void otomatis:', stErr?.message || stErr);
+                            }
+                        }
+                    }
+                    Object.assign(t, voidMeta);
+                }
+
+                const activeUid = (user && user.uid) || (auth && auth.currentUser && auth.currentUser.uid) || '';
+                if (this.state.isOfflineMode) {
+                    this.saveOfflineState();
+                } else if (activeUid && db) {
+                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'transactions', targetTxId), voidMeta).catch((e) => console.warn('[POS] Auto-VOID tx:', e?.message || e));
+                    if (t && t.buyerMode === 'member' && t.customerPhone && t.customerPhone !== '-' && (t.pointsRedeemed > 0 || t.pointsEarned > 0 || t.voucherId)) {
+                        await posVoidMemberTxRpc({
+                            memberPhone: t.customerPhone,
+                            txId: targetTxId,
+                            pointsRedeemed: Number(t.pointsRedeemed) || 0,
+                            pointsEarned: Number(t.pointsEarned) || 0,
+                            voucherId: t.voucherId || '',
+                            actor: voidMeta.voidedBy
+                        }).catch(() => {});
+                    }
+                    await logAuditEventRpc({
+                        action: 'VOID_TRANSACTION',
+                        entityType: 'transactions',
+                        entityId: targetTxId,
+                        summary: `Auto-VOID nota ${targetTxId} dari pembatalan/hapus PO & Order`,
+                        reason: voidReason,
+                        actorName: voidMeta.voidedBy,
+                        actorRole: this.state.staffAccount?.role || '',
+                        payload: { total: Number(t?.total || 0), refOrderId: refId }
+                    }).catch(() => {});
+                }
+                this.recalculateShiftCash();
+                this.renderReports();
+                return true;
+            },
             async deleteParcelOrder(poId) {
                 if (!this.hasStoreManagementAccess()) return this.showAlert('Hanya Owner atau Kepala Toko yang dapat menghapus jadwal PO.');
                 const po = this.state.parcelOrders.find(x => x.id === poId);
@@ -6280,6 +6346,7 @@
                         await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'parcel_orders', poId)).catch((e) => console.warn('[POS] Hapus PO cloud:', e?.message || e));
                     }
                     const mirrorOrd = (this.state.onlineOrders || []).find(o => o && o.id === poId);
+                    const linkedTxId = po.linkedTxId || mirrorOrd?.linkedTxId || '';
                     if (mirrorOrd) {
                         mirrorOrd.previousStatus = mirrorOrd.orderStatus;
                         mirrorOrd.wasDeliveredBeforeVoid = !!(mirrorOrd.deliveryProofUrl || mirrorOrd.deliveredAt || ['Selesai', 'Terkirim • Lunas', 'Terkirim • Tunggu Setor COD'].includes(mirrorOrd.orderStatus));
@@ -6290,6 +6357,7 @@
                         mirrorOrd.voidedAt = new Date().toISOString();
                         await this.persistOnlineOrderRecord(mirrorOrd).catch(() => {});
                     }
+                    await this.voidLinkedTransactionSilently(linkedTxId, 'Jadwal PO dihapus oleh manajemen', poId);
                     this.updatePoNavBadge();
                     this.renderParcelOrderBoard();
                 });
@@ -6306,6 +6374,8 @@
                     extraPatch.wasDeliveredBeforeVoid = ['Selesai', 'Terkirim • Lunas', 'Terkirim • Tunggu Setor COD'].includes(prevPoStatus);
                     extraPatch.cancelledBy = this.state.currentCashier || 'Kasir';
                     extraPatch.cancelledAt = new Date().toISOString();
+                    const mirrorOrd = (this.state.onlineOrders || []).find(o => o && o.id === poId);
+                    await this.voidLinkedTransactionSilently(po.linkedTxId || mirrorOrd?.linkedTxId || '', 'PO Parsel dibatalkan', poId);
                 }
                 await this.syncPoToOnlineOrderMirror(po, null, extraPatch).catch(() => {});
             },
@@ -8612,6 +8682,7 @@ Setelah dikonfirmasi, tombol "Selesaikan & Terbitkan Resi" akan langsung terbuka
                     await this.persistOnlineOrderRecord(ord);
                     const coPo = (this.state.parcelOrders || []).find(p => p.id === ord.id);
                     if (coPo) { coPo.orderStatus = 'Dibatalkan'; await this.persistParcelOrderRecord(coPo).catch(() => {}); }
+                    await this.voidLinkedTransactionSilently(ord.linkedTxId || coPo?.linkedTxId || '', 'Order Katalog dibatalkan oleh toko', ord.id);
                     const targets = (ord.deliveryMode !== 'Ambil di Toko' && (ord.courierName || ['Siap Diambil Kurir', 'Siap Kirim', 'Diantar Kurir', 'Terkirim • Tunggu Setor COD', 'Terkirim • Lunas', 'Selesai'].includes(prevSt)))
                         ? ['customer', 'staff']
                         : ['customer'];
@@ -13778,7 +13849,15 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                 if (qty <= 0 || qty > it.qty) return this.showAlert("Jumlah retur tidak valid!");
                 let refundNote = '';
                 if (cond === 'Layak Jual') {
-                    await this.adjustStockAtomic(it.id, qty, null, false, `Retur Layak Jual (${t.id}): ${reason}`, t.id);
+                    const isCustomPoItem = !!(it.skipStockDeduction || String(it.id || '').startsWith('POITEM-'));
+                    if (!isCustomPoItem && it.id) {
+                        try {
+                            await this.adjustStockAtomic(it.id, qty, null, false, `Retur Layak Jual (${t.id}): ${reason}`, t.id);
+                        } catch (stErr) {
+                            if (!/PRODUK_TIDAK_DITEMUKAN/i.test(String(stErr?.message || stErr || ''))) throw stErr;
+                            console.warn('[POS] Skip retur stok produk sudah dihapus:', it.id);
+                        }
+                    }
                 } else {
                     const lossCost = Math.round((qty / this.getUnitDivisor(it.unit)) * (it.cost || 0));
                     await this.saveWasteLogToCloud({ id: this.generateUniqueId('RTR'), date: new Date().toISOString(), cashier: this.state.currentCashier, productId: it.id, productName: it.name, qty, unit: it.unit, costPrice: it.cost || 0, actionType: `Retur Rusak (${t.id}): ${reason}`, totalLoss: lossCost });
@@ -13816,8 +13895,23 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                     try {
                     const reason = String(reasonInput || '').trim();
                     if (!reason) return this.showAlert("Alasan pembatalan wajib diisi demi audit akuntansi!");
+                    let skippedStockCount = 0;
                     for (const it of (t.items || [])) {
-                        await this.adjustStockAtomic(it.id, it.qty, null, false, `VOID Nota (${id}): ${reason}`, id);
+                        const isCustomPoItem = !!(it.skipStockDeduction || String(it.id || '').startsWith('POITEM-'));
+                        if (isCustomPoItem || !it.id) {
+                            skippedStockCount++;
+                            continue;
+                        }
+                        try {
+                            await this.adjustStockAtomic(it.id, it.qty, null, false, `VOID Nota (${id}): ${reason}`, id);
+                        } catch (stErr) {
+                            if (/PRODUK_TIDAK_DITEMUKAN/i.test(String(stErr?.message || stErr || ''))) {
+                                skippedStockCount++;
+                                console.warn('[POS] Skip pengembalian stok item non-katalog / sudah dihapus saat VOID:', it.id);
+                            } else {
+                                throw stErr;
+                            }
+                        }
                     }
                     const voidMeta = { status: 'cancelled', voidReason: reason, voidedBy: this.state.currentCashier || 'Petugas', voidedAt: new Date().toISOString() };
                     const activeUid = (user && user.uid) || (auth && auth.currentUser && auth.currentUser.uid) || '';
@@ -13915,15 +14009,24 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                     const reason = String(reasonInput || '').trim();
                     if (!reason) return this.showAlert("Alasan pembatalan wajib diisi!");
                     const qty = Math.round(Number(log.qty) || 0);
+                    const tryAdjustSafe = async (pid, dQty, rsn) => {
+                        if (!pid || String(pid).startsWith('POITEM-')) return;
+                        try {
+                            await this.adjustStockAtomic(pid, dQty, null, false, rsn, logId);
+                        } catch (stErr) {
+                            if (!/PRODUK_TIDAK_DITEMUKAN/i.test(String(stErr?.message || stErr || ''))) throw stErr;
+                            console.warn('[POS] Skip penyesuaian stok produk tidak ditemukan saat VOID:', pid);
+                        }
+                    };
                     if (isProduction) {
                         const targetProd = this.state.inventory.find(i => i.id === log.productId) || this.state.inventory.find(i => i.name === log.productName);
-                        if (targetProd && qty > 0) await this.adjustStockAtomic(targetProd.id, -qty, null, false, `VOID Produksi (${logId}): ${reason}`, logId);
+                        if (targetProd && qty > 0) await tryAdjustSafe(targetProd.id, -qty, `VOID Produksi (${logId}): ${reason}`);
                         const comps = Array.isArray(log.recipeComponents) ? log.recipeComponents : (targetProd?.juiceRecipe || targetProd?.parcelRecipe || []);
                         if (Array.isArray(comps) && qty > 0) {
-                            for (const c of comps) await this.adjustStockAtomic(c.id, Math.round((Number(c.qty) || 0) * qty), null, false, `Pengembalian Bahan VOID (${logId})`, logId);
+                            for (const c of comps) await tryAdjustSafe(c.id, Math.round((Number(c.qty) || 0) * qty), `Pengembalian Bahan VOID (${logId})`);
                         }
                     } else if (log.productId && qty > 0) {
-                        await this.adjustStockAtomic(log.productId, qty, null, false, `VOID Susut/Rusak (${logId}): ${reason}`, logId);
+                        await tryAdjustSafe(log.productId, qty, `VOID Susut/Rusak (${logId}): ${reason}`);
                     }
 
                     const voidMeta = { status: 'voided', voidReason: reason, voidedBy: this.state.currentCashier || 'Owner', voidedAt: new Date().toISOString() };
@@ -13955,7 +14058,10 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                     const reason = String(reasonInput || '').trim();
                     if (!reason) return this.showAlert("Alasan pembatalan wajib diisi!");
                     const qty = Math.round(Number(log.qty) || 0);
-                    if (log.productId && qty > 0) await this.adjustStockAtomic(log.productId, qty, null, false, `VOID Pakai Bahan (${logId}): ${reason}`, logId);
+                    if (log.productId && qty > 0) {
+                        try { await this.adjustStockAtomic(log.productId, qty, null, false, `VOID Pakai Bahan (${logId}): ${reason}`, logId); }
+                        catch (stErr) { if (!/PRODUK_TIDAK_DITEMUKAN/i.test(String(stErr?.message || stErr || ''))) throw stErr; }
+                    }
                     const voidMeta = { status: 'voided', voidReason: reason, voidedBy: this.state.currentCashier || 'Owner', voidedAt: new Date().toISOString() };
                     if (this.state.isOfflineMode) {
                         Object.assign(log, voidMeta);
@@ -14015,7 +14121,10 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                     const reason = String(reasonInput || '').trim();
                     if (!reason) return this.showAlert("Alasan pembatalan wajib diisi!");
                     const qty = Math.round(Number(log.qty) || 0);
-                    if (log.productId && qty > 0) await this.adjustStockAtomic(log.productId, -qty, null, false, `VOID Kulakan (${logId}): ${reason}`, logId);
+                    if (log.productId && qty > 0) {
+                        try { await this.adjustStockAtomic(log.productId, -qty, null, false, `VOID Kulakan (${logId}): ${reason}`, logId); }
+                        catch (stErr) { if (!/PRODUK_TIDAK_DITEMUKAN/i.test(String(stErr?.message || stErr || ''))) throw stErr; }
+                    }
                     const voidMeta = { status: 'voided', voidReason: reason, voidedBy: this.state.currentCashier || 'Owner', voidedAt: new Date().toISOString() };
                     let officeVoidNote = '';
                     if (this.state.isOfflineMode) {
@@ -14588,7 +14697,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v156.6';
+        window.__NF_APP_VERSION = 'v156.8';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;
