@@ -11299,16 +11299,16 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                         logoImg.crossOrigin = 'anonymous';
                         logoImg.onload = () => {
                             try {
-                                const margin = Math.max(10, Math.round(Math.min(c.width, c.height) * 0.028));
-                                const logoH = Math.max(22, Math.min(38, Math.round(c.height * 0.082)));
+                                const margin = Math.max(10, Math.round(Math.min(c.width, c.height) * 0.026));
+                                const logoH = Math.max(44, Math.min(82, Math.round(c.height * 0.145)));
                                 const aspect = (logoImg.naturalWidth || 240) / Math.max(1, (logoImg.naturalHeight || 80));
-                                const logoW = Math.min(Math.round(c.width * 0.36), Math.round(logoH * aspect));
+                                const logoW = Math.min(Math.round(c.width * 0.42), Math.round(logoH * aspect));
                                 const adjH = Math.round(logoW / Math.max(0.5, aspect));
-                                const padX = Math.max(8, Math.round(adjH * 0.34));
-                                const padY = Math.max(4, Math.round(adjH * 0.20));
+                                const padX = Math.max(10, Math.round(adjH * 0.24));
+                                const padY = Math.max(5, Math.round(adjH * 0.14));
                                 const pillW = logoW + padX * 2;
                                 const pillH = adjH + padY * 2;
-                                drawPill(margin, margin, pillW, pillH, Math.round(pillH / 2));
+                                drawPill(margin, margin, pillW, pillH, Math.min(20, Math.round(pillH * 0.36)));
                                 ctx.drawImage(logoImg, margin + padX, margin + padY, logoW, adjH);
                             } catch (wmErr) {
                                 console.warn('[POS] Watermark logo skip:', wmErr?.message || wmErr);
@@ -11317,13 +11317,13 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                         };
                         logoImg.onerror = () => {
                             try {
-                                const margin = Math.max(10, Math.round(Math.min(c.width, c.height) * 0.028));
-                                const pillH = 26, pillW = 92;
-                                drawPill(margin, margin, pillW, pillH, 13);
+                                const margin = Math.max(10, Math.round(Math.min(c.width, c.height) * 0.026));
+                                const pillH = 38, pillW = 132;
+                                drawPill(margin, margin, pillW, pillH, 16);
                                 ctx.fillStyle = '#3f7420';
-                                ctx.font = '800 12px Inter, sans-serif';
+                                ctx.font = '800 16px Inter, sans-serif';
                                 ctx.textBaseline = 'middle';
-                                ctx.fillText('NutriFresh', margin + 12, margin + pillH / 2 + 0.5);
+                                ctx.fillText('NutriFresh', margin + 16, margin + pillH / 2 + 0.5);
                             } catch (_e) {}
                             finish();
                         };
@@ -14796,7 +14796,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v156.9';
+        window.__NF_APP_VERSION = 'v156.11';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;
