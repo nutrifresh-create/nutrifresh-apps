@@ -3170,7 +3170,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
 
     <style id="nfPosV16016SimpleUx">
         /* ==============================================================
-           NUTRIFRESH POS v160.17 — FORM RINGKAS, ZERO COGNITIVE OVERLOAD
+           NUTRIFRESH POS v160.17.1 — FORM RINGKAS, ZERO COGNITIVE OVERLOAD
            ============================================================== */
         .nf-pos-chip {
             border-radius: 9999px !important;
@@ -17121,13 +17121,6 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                     this.showAlert('Antrean pending berhasil dihentikan.');
                 });
             },
-            sendSingleBroadcastWa('${this.escapeJs(r.phone)}', '${this.escapeJs(r.name || 'Pelanggan')}', ${Number(r.points) || 0})" class="${isSent ? 'bg-slate-200 hover:bg-slate-300 text-slate-700' : 'bg-green-600 hover:bg-green-700 text-white shadow-sm'} px-3 py-1.5 rounded-xl font-extrabold text-[11px] inline-flex items-center gap-1 transition">
-                                    <i class="fa-brands fa-whatsapp"></i><span>${isSent ? 'Kirim Lagi' : 'Kirim WA'}</span>
-                                </button>
-                            </td>
-                        </tr>`;
-                }).join('');
-            },
             sendSingleBroadcastWa(phone, name, points) {
                 const norm = this.normalizeWaPhone(phone);
                 if (!norm || norm.length < 10) return this.showAlert('Nomor WA tidak valid.');
@@ -17249,7 +17242,7 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                     this.showToast?.(nextActive ? `"${target.title}" ditampilkan di HP Member` : `"${target.title}" disembunyikan dari HP Member`);
                 } catch (err) {
                     console.error('[POS] togglePointRewardActive error:', err);
-                    this.showAlert('Gagal mengubah status promo poin: ' + (err?.message || 'Pastikan login akun Gmail Owner / jalankan SQL migrasi v160.17.'));
+                    this.showAlert('Gagal mengubah status promo poin: ' + (err?.message || 'Pastikan login akun Gmail Owner / jalankan SQL migrasi v160.17.1.'));
                 }
             },
 
@@ -17285,7 +17278,7 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                     this.showAlert(`Promo poin "${title}" (${rec.active ? 'Aktif' : 'Disembunyikan'}) berhasil disimpan!`);
                 } catch (err) {
                     console.error('[POS] savePointRewardCrud error:', err);
-                    this.showAlert('Gagal menyimpan promo poin ke server:\n' + (err?.message || err) + '\n\nPastikan Anda masuk pakai akun Gmail Owner (atau jalankan SQL v160.17 di Supabase).');
+                    this.showAlert('Gagal menyimpan promo poin ke server:\n' + (err?.message || err) + '\n\nPastikan Anda masuk pakai akun Gmail Owner (atau jalankan SQL v160.17.1 di Supabase).');
                 } finally {
                     if (btn) btn.disabled = false;
                 }
@@ -19183,7 +19176,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.17';
+        window.__NF_APP_VERSION = 'v160.17.1';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;
