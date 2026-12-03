@@ -5386,7 +5386,7 @@
                 return eff;
             },
             shouldShowCatalogLogoBadge(imgUrl) {
-                return typeof imgUrl === 'string' && imgUrl.startsWith('assets/catalog/');
+                return typeof imgUrl === 'string' && (imgUrl.startsWith('assets/catalog/') || imgUrl.includes('/assets/catalog/'));
             },
             hideAppSplashLoader() {
                 const loader = document.getElementById('appSplashLoader');
@@ -9417,7 +9417,7 @@ Voucher "${res.voucherTitle}" (Kode: ${res.voucherCode}) sudah aktif di tab Vouc
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v156.9';
+        window.__NF_APP_VERSION = 'v156.10';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 

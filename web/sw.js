@@ -1,5 +1,5 @@
-const SW_VERSION = 'v156.9';
-const CACHE_NAME = 'nutrifresh-v156.9';
+const SW_VERSION = 'v156.10';
+const CACHE_NAME = 'nutrifresh-v156.10';
 const CDN_CACHE_NAME = 'nutrifresh-cdn-static-v1';
 const CACHEABLE_CDN_HOSTS = [
   'cdn.tailwindcss.com',
@@ -188,7 +188,15 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // CACHE-FIRST + background refresh untuk aset gambar/ikon/manifest
+  // CACHE-FIRST + background refresh untuk aset gambar/ikon/manifest (anti-cache HTML fallback!)
+  const isImageReq = /\.(?:jpg|jpeg|png|webp|gif|svg|ico)$/i.test(url.pathname);
+  const isValidAssetRes = (res) => {
+    if (!res || res.status !== 200) return false;
+    if (!isImageReq) return true;
+    const ct = (res.headers.get('content-type') || '').toLowerCase();
+    return ct.startsWith('image/');
+  };
+
   let finishBg = () => {};
   const bgPromise = new Promise((resolve) => { finishBg = resolve; });
   event.waitUntil(bgPromise);
@@ -197,6 +205,10 @@ self.addEventListener('fetch', (event) => {
     caches.open(CACHE_NAME).then(async (cache) => {
       let cached = await cache.match(cacheKey, { ignoreSearch: true });
       if (cached && cached.redirected) cached = await toCleanResponse(cached);
+      if (cached && !isValidAssetRes(cached)) {
+        await cache.delete(cacheKey, { ignoreSearch: true }).catch(() => {});
+        cached = undefined;
+      }
 
       const networkFetch = fetch(event.request.url, {
         redirect: 'follow',
@@ -205,7 +217,7 @@ self.addEventListener('fetch', (event) => {
         .then(async (networkResponse) => {
           if (!networkResponse) return networkResponse;
           const cleanRes = await toCleanResponse(networkResponse);
-          if (cleanRes && cleanRes.status === 200) {
+          if (isValidAssetRes(cleanRes)) {
             await cache.put(cacheKey, cleanRes.clone());
           }
           return cleanRes;
