@@ -4376,7 +4376,7 @@
                     <!-- Hero Image (Full-Page Only) -->
                     <div class="nf-fullpage-only bg-white border-b border-gray-200/80">
                         <div class="aspect-[4/3] max-h-72 w-full bg-gray-100 relative overflow-hidden">
-                            <img id="custModalFullHeroImg" src="" alt="" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/400x300?text=Buah+Segar'">
+                            <img id="custModalFullHeroImg" src="" alt="" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/400x300?text=Buah+Segar'"><span id="custModalHeroLogoBadge" class="hidden absolute top-2.5 left-2.5 bg-white/92 backdrop-blur-sm px-2 py-1 rounded-full shadow-sm border border-white/80 pointer-events-none flex items-center"><img src="logo.png" alt="NutriFresh" class="h-4 w-auto object-contain"></span>
                         </div>
                         <div class="p-4 space-y-1.5">
                             <div class="flex items-center justify-between gap-2">
@@ -5375,6 +5375,19 @@
                 if (!product || product.active === false) return false;
                 return product.category === 'Parsel & Gift' && this.getEffectiveAvailableQty(product) <= 0;
             },
+            isMadeToOrderJuice(product) {
+                if (!product || product.active === false) return false;
+                return product.category === '🍹 Aneka Jus Buah';
+            },
+            getOrderableMaxQty(product) {
+                if (!product) return 0;
+                const eff = this.getEffectiveAvailableQty(product);
+                if (this.isMadeToOrderJuice(product) && eff <= 0) return 99;
+                return eff;
+            },
+            shouldShowCatalogLogoBadge(imgUrl) {
+                return typeof imgUrl === 'string' && imgUrl.startsWith('assets/catalog/');
+            },
             hideAppSplashLoader() {
                 const loader = document.getElementById('appSplashLoader');
                 if (!loader || loader.dataset.hidden === '1') return;
@@ -5889,7 +5902,7 @@
                 if (actionType === 'product' && actionTarget) {
                     const targetProd = this.state.inventory.find(p => p.id === actionTarget);
                     if (!targetProd) return this.showAlert("Maaf, produk promo pada banner ini sudah tidak tersedia.");
-                    if (targetProd.active !== false && (this.getEffectiveAvailableQty(targetProd) > 0 || this.isPreOrderParcelProduct(targetProd))) return this.openCustomerItemModal(targetProd.id);
+                    if (targetProd.active !== false && (this.getEffectiveAvailableQty(targetProd) > 0 || this.isPreOrderParcelProduct(targetProd) || this.isMadeToOrderJuice(targetProd))) return this.openCustomerItemModal(targetProd.id);
                     return this.showAlert(`Maaf, stok promo "${targetProd.name}" sedang habis.`);
                 }
                 if (actionType === 'category' && actionTarget) return this.setCustomerCategory(actionTarget, true);
@@ -6026,7 +6039,7 @@
             quickAddCustomerCart(productId) {
                 const p = this.state.inventory.find(i => i.id === productId);
                 if (!p) return;
-                const effStock = this.getEffectiveAvailableQty(p);
+                const effStock = this.getOrderableMaxQty(p);
                 if (effStock <= 0) return this.showAlert(`Maaf, stok "${p.name}" sedang habis.`);
                 const defaultQty = p.unit === 'Gram' ? Math.min(effStock, 500) : 1;
                 const ex = this.state.customerCart.find(i => i.id === p.id);
@@ -6046,7 +6059,7 @@
                 const item = this.state.customerCart.find(i => i.id === productId);
                 if (!item) return;
                 const prod = this.state.inventory.find(p => p.id === productId) || item;
-                const maxAvail = this.state.inventory.length > 0 ? this.getEffectiveAvailableQty(prod) : 999999;
+                const maxAvail = this.state.inventory.length > 0 ? this.getOrderableMaxQty(prod) : 999999;
                 const step = item.unit === 'Gram' ? 250 : 1;
                 const nextQty = Math.round(item.qty + (delta * step));
                 if (nextQty <= 0) this.state.customerCart = this.state.customerCart.filter(i => i.id !== productId);
@@ -6068,7 +6081,7 @@
                         if (latest.img && !item.img) { item.img = latest.img; changed = true; }
                         item.bundleQty = latest.bundleQty || 0;
                         item.bundlePrice = latest.bundlePrice || 0;
-                        const effStock = this.getEffectiveAvailableQty(latest);
+                        const effStock = this.getOrderableMaxQty(latest);
                         if (effStock > 0 && item.qty > effStock) { item.qty = effStock; changed = true; }
                     }
                 });
@@ -6080,7 +6093,7 @@
                 const resetBtn = document.getElementById('btnResetCustSearch');
                 if (!obralGrid || !regularGrid) return;
                 obralGrid.innerHTML = ''; regularGrid.innerHTML = '';
-                const availableProducts = this.state.inventory.filter(p => p.active !== false && (this.getEffectiveAvailableQty(p) > 0 || this.isPreOrderParcelProduct(p)) && p.category !== '📦 Bahan & Perlengkapan');
+                const availableProducts = this.state.inventory.filter(p => p.active !== false && (this.getEffectiveAvailableQty(p) > 0 || this.isPreOrderParcelProduct(p) || this.isMadeToOrderJuice(p)) && p.category !== '📦 Bahan & Perlengkapan');
                 const obralList = availableProducts.filter(p => (p.isObral || (p.name || '').startsWith('[OBRAL]')));
                 const shouldShowObral = obralList.length > 0 && (this.state.customerActiveCategory === 'Semua' || this.state.customerActiveCategory === 'Obral');
 
@@ -6115,22 +6128,30 @@
                 regularList.forEach(product => {
                     const effStock = this.getEffectiveAvailableQty(product), priceUnit = this.formatCatalogPriceUnit(product.unit);
                     const isPoParcel = this.isPreOrderParcelProduct(product);
+                    const isFreshJuice = this.isMadeToOrderJuice(product) && effStock <= 0;
                     const hasBundle = !isPoParcel && (Number(product.bundleQty) >= 2 && Number(product.bundlePrice) > 0);
                     const inCart = !isPoParcel && this.state.customerCart.find(c => c.id === product.id);
                     const cleanCatLabel = String(product.category || 'Buah Segar').replace(/^[^\w\s]+\s*/u, '');
-                    const topLeftBadge = isPoParcel
-                        ? `<span class="absolute top-2 left-2 bg-purple-600 text-white px-2 py-0.5 rounded-lg text-[10px] font-bold shadow-sm">Pre-Order</span>`
-                        : (hasBundle ? `<span class="absolute top-2 left-2 bg-rose-600 text-white px-2 py-0.5 rounded-lg text-[10px] font-bold shadow-sm nf-num">Paket ${product.bundleQty} ${this.formatDisplayUnit(product.unit)} • ${this.formatCurrency(product.bundlePrice)}</span>` : '');
+                    const logoCornerBadge = this.shouldShowCatalogLogoBadge(product.img)
+                        ? `<span class="absolute top-1.5 left-1.5 bg-white/92 backdrop-blur-sm px-1.5 py-0.5 rounded-full shadow-sm border border-white/80 pointer-events-none flex items-center"><img src="logo.png" alt="NutriFresh" class="h-3.5 w-auto object-contain"></span>`
+                        : '';
+                    const topRightBadge = isPoParcel
+                        ? `<span class="absolute top-1.5 right-1.5 bg-purple-600 text-white px-2 py-0.5 rounded-lg text-[10px] font-bold shadow-sm">Pre-Order</span>`
+                        : (isFreshJuice
+                            ? `<span class="absolute top-1.5 right-1.5 bg-emerald-600 text-white px-2 py-0.5 rounded-lg text-[10px] font-bold shadow-sm">Dibuat Segar</span>`
+                            : (hasBundle ? `<span class="absolute top-1.5 right-1.5 bg-rose-600 text-white px-2 py-0.5 rounded-lg text-[10px] font-bold shadow-sm nf-num">Paket ${product.bundleQty} ${this.formatDisplayUnit(product.unit)} • ${this.formatCurrency(product.bundlePrice)}</span>` : ''));
                     const rightMetaHtml = isPoParcel
                         ? `<span class="text-purple-700 font-bold flex-shrink-0">Pre-Order</span>`
-                        : `<span class="text-gray-400 font-medium flex-shrink-0 nf-num">${this.formatStockDisplay(effStock, product.unit)}</span>`;
+                        : (isFreshJuice
+                            ? `<span class="text-emerald-700 font-bold flex-shrink-0">Dibuat Segar</span>`
+                            : `<span class="text-gray-400 font-medium flex-shrink-0 nf-num">${this.formatStockDisplay(effStock, product.unit)}</span>`);
                     const bottomActionHtml = isPoParcel
                         ? `<button type="button" onclick="app.openParcelPreOrderFromProduct('${this.escapeHtml(product.id)}')" class="nf-card-po-btn w-full active:scale-[0.98] py-2 rounded-xl text-xs font-bold flex justify-center items-center transition"><i class="fa-solid fa-gift mr-1.5 text-[10px]"></i> Pesan Parsel</button>`
                         : (inCart
                             ? `<div class="flex items-center justify-between bg-nutri-light border border-nutri-green rounded-xl p-1"><button type="button" onclick="app.stepCustomerCardQty('${this.escapeHtml(product.id)}', -1)" class="w-7 h-7 rounded-lg bg-white text-nutri-dark font-bold shadow-sm active:scale-95 transition flex items-center justify-center">−</button><button type="button" onclick="app.openCustomerItemModal('${this.escapeHtml(product.id)}')" class="flex-1 text-center text-[11px] font-bold text-nutri-dark px-1 truncate nf-num">${this.formatStockDisplay(inCart.qty, product.unit)}</button><button type="button" onclick="app.stepCustomerCardQty('${this.escapeHtml(product.id)}', 1)" class="w-7 h-7 rounded-lg bg-nutri-green text-white font-bold shadow-sm active:scale-95 transition flex items-center justify-center">+</button></div>`
                             : `<button type="button" onclick="app.openCustomerItemModal('${this.escapeHtml(product.id)}', 'quick')" class="nf-card-add-btn w-full active:scale-[0.98] py-2 rounded-xl text-xs font-bold flex justify-center items-center transition"><i class="fa-solid fa-plus mr-1 text-[10px]"></i> Keranjang</button>`);
                     const div = document.createElement('div'); div.className = `modern-prod-card bg-white rounded-2xl overflow-hidden border ${inCart ? 'border-nutri-green ring-1 ring-nutri-green/25' : 'border-gray-200/80'} flex flex-col justify-between h-full group`;
-                    div.innerHTML = `<div class="cursor-pointer" onclick="app.openCustomerItemModal('${this.escapeHtml(product.id)}')"><div class="aspect-[4/3] bg-gray-100 relative overflow-hidden"><img src="${this.escapeHtml(product.img)}" alt="" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.src='https://placehold.co/400x300/e2e8f0/64748b?text=Buah+Segar'">${topLeftBadge}</div><div class="p-3 pb-2"><div class="flex items-center justify-between gap-1 text-[10px]"><span class="font-semibold text-nutri-dark uppercase tracking-wide truncate">${this.escapeHtml(cleanCatLabel)}</span>${rightMetaHtml}</div><h3 class="font-bold text-gray-900 text-[13px] md:text-sm line-clamp-2 mt-0.5 leading-snug">${this.escapeHtml(product.name)}</h3><div class="mt-2 nf-num"><span class="text-nutri-brown font-extrabold text-sm md:text-[15px]">${this.formatCurrency(product.price)}</span><span class="text-[11px] text-gray-500 font-medium">/${priceUnit}</span></div></div></div><div class="px-3 pb-3">${bottomActionHtml}</div>`;
+                    div.innerHTML = `<div class="cursor-pointer" onclick="app.openCustomerItemModal('${this.escapeHtml(product.id)}')"><div class="aspect-[4/3] bg-gray-100 relative overflow-hidden"><img src="${this.escapeHtml(product.img)}" alt="" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.src='https://placehold.co/400x300/e2e8f0/64748b?text=Buah+Segar'">${logoCornerBadge}${topRightBadge}</div><div class="p-3 pb-2"><div class="flex items-center justify-between gap-1 text-[10px]"><span class="font-semibold text-nutri-dark uppercase tracking-wide truncate">${this.escapeHtml(cleanCatLabel)}</span>${rightMetaHtml}</div><h3 class="font-bold text-gray-900 text-[13px] md:text-sm line-clamp-2 mt-0.5 leading-snug">${this.escapeHtml(product.name)}</h3><div class="mt-2 nf-num"><span class="text-nutri-brown font-extrabold text-sm md:text-[15px]">${this.formatCurrency(product.price)}</span><span class="text-[11px] text-gray-500 font-medium">/${priceUnit}</span></div></div></div><div class="px-3 pb-3">${bottomActionHtml}</div>`;
                     regularGrid.appendChild(div);
                 });
             },
@@ -6159,7 +6180,9 @@
                 const existing = this.state.customerCart.find(i => i.id === id);
                 const effStock = this.getEffectiveAvailableQty(p);
                 const priceText = `${this.formatCurrency(p.price)} / ${this.formatCatalogPriceUnit(p.unit)}`;
-                const stockText = isPoParcel ? 'Pre-Order • Dirakit Segar' : `Tersedia: ${this.formatStockDisplay(effStock, p.unit)}`;
+                const isFreshJuice = this.isMadeToOrderJuice(p) && effStock <= 0;
+                const stockText = isPoParcel ? 'Pre-Order • Dirakit Segar' : (isFreshJuice ? 'Dibuat Segar saat dipesan' : `Tersedia: ${this.formatStockDisplay(effStock, p.unit)}`);
+                document.getElementById('custModalHeroLogoBadge')?.classList.toggle('hidden', !this.shouldShowCatalogLogoBadge(p.img));
                 const cleanCat = String(p.category || 'Buah Segar').replace(/^[^\w\s]+\s*/u, '');
 
                 document.getElementById('custModalProductId').value = p.id;
@@ -6208,7 +6231,7 @@
                 const relGrid = document.getElementById('custModalRelatedGrid');
                 if (relWrap && relGrid && !isQuick) {
                     const related = (this.state.inventory || [])
-                        .filter(x => x && x.id !== p.id && x.active !== false && (this.getEffectiveAvailableQty(x) > 0 || this.isPreOrderParcelProduct(x)) && x.category !== '📦 Bahan & Perlengkapan' && x.category === p.category)
+                        .filter(x => x && x.id !== p.id && x.active !== false && (this.getEffectiveAvailableQty(x) > 0 || this.isPreOrderParcelProduct(x) || this.isMadeToOrderJuice(x)) && x.category !== '📦 Bahan & Perlengkapan' && x.category === p.category)
                         .slice(0, 6);
                     if (related.length > 0) {
                         relWrap.classList.remove('hidden');
@@ -6251,7 +6274,7 @@
             applyBundlePromoQtyInModal() {
                 const p = this.state.inventory.find(i => i.id === document.getElementById('custModalProductId').value);
                 if (!p || !p.bundleQty) return;
-                document.getElementById('custModalQtyInput').value = Math.min(this.getEffectiveAvailableQty(p), Number(p.bundleQty));
+                document.getElementById('custModalQtyInput').value = Math.min(this.getOrderableMaxQty(p), Number(p.bundleQty));
                 this.updateCustomerModalSubtotal();
             },
             closeCustomerItemModal() { this.state.productDetailStack = []; this.state.activeDetailProductId = ''; document.getElementById('customerItemModal').classList.add('hidden'); },
@@ -6352,7 +6375,7 @@
             stepCustomerCartItemQty(id, delta) {
                 const item = this.state.customerCart.find(i => i.id === id); if (!item) return;
                 const prod = this.state.inventory.find(p => p.id === id) || item;
-                const maxAvail = this.state.inventory.length > 0 ? this.getEffectiveAvailableQty(prod) : 999999;
+                const maxAvail = this.state.inventory.length > 0 ? this.getOrderableMaxQty(prod) : 999999;
                 const step = item.unit === 'Gram' ? 250 : 1;
                 const nextQty = Math.round(item.qty + (delta * step));
                 if (nextQty <= 0) this.state.customerCart = this.state.customerCart.filter(i => i.id !== id);
@@ -7250,7 +7273,7 @@
                         skipped.push(it.name || 'Produk');
                         return;
                     }
-                    const avail = this.getEffectiveAvailableQty(inv);
+                    const avail = this.getOrderableMaxQty(inv);
                     if (avail <= 0) {
                         skipped.push(`${inv.name} (Stok Habis)`);
                         return;
@@ -9394,7 +9417,7 @@ Voucher "${res.voucherTitle}" (Kode: ${res.voucherCode}) sudah aktif di tab Vouc
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v156.0';
+        window.__NF_APP_VERSION = 'v156.9';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
