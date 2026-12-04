@@ -6,7 +6,7 @@
     <title>NutriFresh — Buah Segar, Jus Alami &amp; Parsel</title>
     <link rel="icon" type="image/png" href="https://nutrifresh.my.id/icon.png">
     <link rel="apple-touch-icon" href="https://nutrifresh.my.id/icon.png">
-    <meta name="theme-color" content="#f6f5ef">
+    <meta name="theme-color" content="#142312">
 
     <!-- Pratinjau Kartu Link WhatsApp / Instagram / TikTok (Open Graph) -->
     <meta name="description" content="Belanja buah segar lokal &amp; impor, durian pilihan, jus dingin alami, dan parsel buah custom di NutriFresh Cilacap. Ditimbang jujur &amp; siap antar.">
@@ -14,7 +14,7 @@
     <meta property="og:site_name" content="NutriFresh">
     <meta property="og:url" content="https://nutrifresh.my.id/bio">
     <meta property="og:title" content="NutriFresh — Buah Segar, Jus Alami &amp; Parsel">
-    <meta property="og:description" content="Cek stok &amp; harga buah segar hari ini, pesan parsel custom, download aplikasi, atau ikuti Instagram &amp; TikTok NutriFresh.">
+    <meta property="og:description" content="Cek stok &amp; harga buah segar hari ini, pesan parsel custom, download aplikasi, atau ikuti Instagram &amp; TikTok resmi NutriFresh.">
     <meta property="og:image" content="https://nutrifresh.my.id/og-banner.jpg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
@@ -43,16 +43,10 @@
     </script>
     <style>
         :root {
-            --bg: #f6f5ef;
-            --surface: #ffffff;
-            --surface-soft: #eef5e7;
-            --border: #e4e6dc;
-            --text-primary: #151e13;
-            --text-secondary: #586455;
-            --text-muted: #7f8a7c;
             --brand: #4f8a2b;
-            --brand-hover: #3f7320;
-            --price: #936C38;
+            --brand-dark: #3b6c1e;
+            --ink: #141d12;
+            --ink-muted: #52604f;
         }
         html, body {
             overscroll-behavior-y: none;
@@ -60,72 +54,124 @@
         }
         body {
             font-family: 'Inter', system-ui, -apple-system, sans-serif;
-            background-color: var(--bg);
-            background-image: linear-gradient(180deg, #edf4e6 0%, #f6f5ef 240px, #f6f5ef 100%);
-            color: var(--text-primary);
+            background-color: #142312;
+            color: #ffffff;
             min-height: 100dvh;
         }
         .nf-num { font-variant-numeric: tabular-nums; }
-        .no-scrollbar::-webkit-scrollbar { display: none; }
-        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-        .nf-card {
-            background: var(--surface);
-            border: 1px solid var(--border);
-            box-shadow: 0 2px 10px -6px rgba(21, 30, 19, 0.08);
-            transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+        /* Single static full-screen fresh-fruit background layer (smooth blur, zero scroll jank) */
+        .nf-bg-wrap {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            overflow: hidden;
+            background: radial-gradient(circle at 20% 15%, #2b4e1e 0%, #162813 55%, #0e190c 100%);
         }
-        .nf-card:hover {
-            border-color: #c8d6bc;
-            box-shadow: 0 8px 20px -12px rgba(59, 108, 30, 0.16);
+        .nf-bg-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center;
+            filter: blur(7px) saturate(1.12);
+            transform: scale(1.08);
+            opacity: 0.92;
         }
-        .nf-card:active { transform: scale(0.985); }
+        .nf-bg-scrim {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+                180deg,
+                rgba(13, 25, 11, 0.56) 0%,
+                rgba(12, 22, 11, 0.68) 46%,
+                rgba(10, 19, 9, 0.82) 100%
+            );
+        }
 
-        .nf-btn-primary {
-            background: linear-gradient(135deg, #569630 0%, #3f7420 100%);
+        /* Top floating utility pills only use lightweight glass */
+        .nf-top-pill {
+            background: rgba(16, 28, 14, 0.48);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+        }
+
+        /* Crisp high-contrast link buttons (no heavy blur on scrolling cards) */
+        .nf-link-primary {
+            background: linear-gradient(135deg, #5c9e33 0%, #417720 100%);
             color: #ffffff;
-            box-shadow: 0 8px 20px -8px rgba(59, 108, 30, 0.52);
+            border: 1px solid rgba(255, 255, 255, 0.24);
+            box-shadow: 0 12px 26px -10px rgba(0, 0, 0, 0.45);
             transition: transform 160ms ease, filter 160ms ease;
         }
-        .nf-btn-primary:hover { filter: brightness(1.04); }
-        .nf-btn-primary:active { transform: scale(0.985); }
+        .nf-link-primary:hover { filter: brightness(1.05); }
+        .nf-link-primary:active { transform: scale(0.985); }
 
-        .nf-row {
-            transition: background-color 150ms ease;
+        .nf-link-card {
+            background: rgba(255, 255, 255, 0.95);
+            color: var(--ink);
+            border: 1px solid rgba(255, 255, 255, 0.72);
+            box-shadow: 0 8px 22px -12px rgba(0, 0, 0, 0.42);
+            transition: transform 160ms ease, background-color 160ms ease;
         }
-        .nf-row:hover { background-color: #fafbf7; }
-        .nf-row:active { background-color: #eff4ea; }
+        .nf-link-card:hover { background: #ffffff; }
+        .nf-link-card:active { transform: scale(0.985); }
 
-        .nf-ig-ring {
-            background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
-            padding: 2px;
+        .nf-surface {
+            background: rgba(255, 255, 255, 0.96);
+            color: var(--ink);
+            border: 1px solid rgba(255, 255, 255, 0.75);
+            box-shadow: 0 10px 28px -14px rgba(0, 0, 0, 0.45);
+        }
+
+        .nf-social-tab {
+            transition: background-color 160ms ease, color 160ms ease;
+        }
+        .nf-social-tab[aria-selected="true"] {
+            background: #141d12;
+            color: #ffffff;
+        }
+        .nf-social-tab[aria-selected="false"] {
+            background: transparent;
+            color: #52604f;
         }
 
         a:focus-visible, button:focus-visible {
-            outline: 2px solid var(--brand);
+            outline: 2px solid #9ccc65;
             outline-offset: 2px;
         }
 
-        @keyframes nfEnter {
+        @keyframes nfFadeIn {
             from { opacity: 0; transform: translateY(8px); }
             to { opacity: 1; transform: translateY(0); }
         }
-        .nf-enter { animation: nfEnter 240ms ease-out both; }
+        .nf-enter { animation: nfFadeIn 220ms ease-out both; }
         @media (prefers-reduced-motion: reduce) {
             .nf-enter { animation: none; }
         }
     </style>
 </head>
-<body class="antialiased selection:bg-[#dff0d3] selection:text-[#151e13]">
+<body class="antialiased selection:bg-[#9ccc65]/30 selection:text-white">
 
-    <!-- TOP BAR -->
-    <header class="max-w-md mx-auto px-4 pt-[max(14px,env(safe-area-inset-top))] pb-2.5 flex items-center justify-between gap-2">
-        <div id="bioStatusPill" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/95 border border-[#dce4d4] text-[11px] font-semibold text-[#233220] min-w-0 shadow-[0_1px_3px_rgba(21,30,19,0.04)]">
-            <span id="bioStatusDot" class="w-2 h-2 rounded-full bg-[#4f8a2b] flex-shrink-0"></span>
+    <!-- FIXED BLURRED FRESH FRUIT BACKGROUND -->
+    <div class="nf-bg-wrap" aria-hidden="true">
+        <img
+            src="assets/bio-bg.jpg"
+            alt=""
+            class="nf-bg-img"
+            onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://nutrifresh.my.id/assets/bio-bg.jpg';}else{this.style.display='none';}"
+        >
+        <div class="nf-bg-scrim"></div>
+    </div>
+
+    <!-- TOP UTILITY BAR -->
+    <header class="max-w-[430px] mx-auto px-4 pt-[max(14px,env(safe-area-inset-top))] pb-2 flex items-center justify-between gap-2">
+        <div id="bioStatusPill" class="nf-top-pill inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[11px] font-semibold text-white min-w-0">
+            <span id="bioStatusDot" class="w-2 h-2 rounded-full bg-[#8bc34a] flex-shrink-0"></span>
             <span id="bioStatusText" class="nf-num truncate">Buka · 07.00–21.00 WIB</span>
         </div>
 
-        <button type="button" id="btnShareBio" onclick="shareBioPage()" aria-label="Bagikan halaman bio NutriFresh" class="inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 rounded-full bg-white/95 hover:bg-white active:scale-[0.97] border border-[#dce4d4] text-[11.5px] font-semibold text-[#233220] transition flex-shrink-0 shadow-[0_1px_3px_rgba(21,30,19,0.04)]">
+        <button type="button" id="btnShareBio" onclick="shareBioPage()" aria-label="Bagikan halaman bio NutriFresh" class="nf-top-pill inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 rounded-full text-[11.5px] font-semibold text-white hover:bg-black/45 active:scale-[0.97] transition flex-shrink-0">
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/>
                 <polyline points="16 6 12 2 8 6"/>
@@ -135,282 +181,256 @@
         </button>
     </header>
 
-    <!-- MAIN CONTENT -->
-    <main class="nf-enter max-w-md mx-auto px-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] space-y-4">
+    <!-- MAIN BIO CONTENT -->
+    <main class="nf-enter max-w-[430px] mx-auto px-4 pb-[max(2.75rem,env(safe-area-inset-bottom))]">
 
-        <!-- 1. FRESH EDITORIAL HERO CARD (REAL FRUIT VISUALS + BRAND + PRIMARY CTA) -->
-        <section class="bg-white rounded-[24px] border border-[#dfe5d8] shadow-[0_8px_26px_-16px_rgba(28,46,20,0.18)] overflow-hidden">
-            <!-- 3-Photo Fresh Fruit Collage Strip (Always Crisp & Appetizing) -->
-            <div class="grid grid-cols-3 gap-1 p-1.5 bg-[#f4f7f0]">
-                <div class="aspect-[4/3] rounded-2xl overflow-hidden bg-[#e8efe1]">
-                    <img src="https://nutrifresh.my.id/assets/catalog/anggur-muscat-pack.jpg" alt="Anggur Muscat Segar" class="w-full h-full object-cover">
-                </div>
-                <div class="aspect-[4/3] rounded-2xl overflow-hidden bg-[#f5ece4]">
-                    <img src="https://nutrifresh.my.id/assets/catalog/peach.jpg" alt="Buah Peach Segar" class="w-full h-full object-cover">
-                </div>
-                <div class="aspect-[4/3] rounded-2xl overflow-hidden bg-[#f7f1df]">
-                    <img src="https://nutrifresh.my.id/assets/catalog/jus-mangga.jpg" alt="Jus Buah Alami" class="w-full h-full object-cover">
-                </div>
+        <!-- 1. CENTERED BRAND PROFILE HEADER -->
+        <section class="pt-4 pb-6 text-center flex flex-col items-center">
+            <div class="w-[76px] h-[76px] rounded-[22px] bg-white p-2 shadow-[0_12px_28px_-10px_rgba(0,0,0,0.5)] border border-white/80 flex items-center justify-center">
+                <img
+                    src="logo.png"
+                    alt="Logo NutriFresh"
+                    class="w-full h-full object-contain"
+                    onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://nutrifresh.my.id/logo.png';}else{this.style.display='none';}"
+                >
             </div>
 
-            <!-- Brand Identity + Primary CTA -->
-            <div class="p-4 pt-3.5 space-y-3.5">
-                <div class="flex items-center gap-3">
-                    <div class="w-14 h-14 rounded-2xl bg-[#f7faf4] border border-[#e2ebd9] flex items-center justify-center p-1.5 flex-shrink-0">
-                        <img src="logo.png" alt="Logo NutriFresh" class="w-full h-full object-contain" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://nutrifresh.my.id/logo.png';}else{this.style.display='none';}">
-                    </div>
-                    <div class="min-w-0 flex-1">
-                        <h1 class="text-[19px] font-extrabold tracking-[-0.02em] text-[#151e13] leading-tight">NutriFresh</h1>
-                        <p class="text-[12px] text-[#586455] font-medium leading-snug mt-0.5">
-                            Buah segar lokal &amp; impor · Jus alami · Parsel
-                        </p>
-                        <a id="bioMiniMapsLink" href="https://maps.app.goo.gl/kx6SCtu4TwH8Bnzn8" target="_blank" rel="noopener noreferrer" class="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-[#3f7320] hover:underline">
-                            <svg class="w-3 h-3 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
-                                <circle cx="12" cy="10" r="3"/>
-                            </svg>
-                            <span id="bioShortLocText" class="truncate">Sidanegara, Cilacap · Timbang jujur</span>
-                        </a>
-                    </div>
-                </div>
+            <h1 class="mt-3.5 text-[22px] font-extrabold tracking-[-0.025em] text-white leading-tight drop-shadow-[0_1px_8px_rgba(0,0,0,0.35)]">
+                NutriFresh
+            </h1>
+            <p class="mt-1 text-[13px] font-medium text-white/90 leading-snug">
+                Buah Segar · Jus Alami · Parsel Custom
+            </p>
 
-                <!-- Optional Live Promo Strip (Synced from POS) -->
-                <a id="bioPromoCard" href="index.html" data-rel-href="index.html" class="hidden flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#eef6e7] hover:bg-[#e4f1d9] border border-[#d4e6c5] transition">
-                    <div class="flex items-center gap-2 min-w-0">
-                        <span id="bioPromoBadge" class="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-white text-[#3b6c1e] flex-shrink-0">Promo</span>
-                        <span id="bioPromoTitle" class="text-[11.5px] font-semibold text-[#1e3516] truncate">Promo Spesial NutriFresh</span>
-                    </div>
-                    <svg class="w-3.5 h-3.5 text-[#3b6c1e] flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="m9 18 6-6-6-6"/>
-                    </svg>
-                </a>
-
-                <!-- Primary CTA Button -->
-                <a href="index.html" data-rel-href="index.html" class="nf-btn-primary flex items-center justify-between gap-3 w-full min-h-[54px] px-4 py-3 rounded-2xl">
-                    <div class="flex items-center gap-3 min-w-0">
-                        <span class="w-8 h-8 rounded-xl bg-white/18 flex items-center justify-center flex-shrink-0">
-                            <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/>
-                                <line x1="3" y1="6" x2="21" y2="6"/>
-                                <path d="M16 10a4 4 0 0 1-8 0"/>
-                            </svg>
-                        </span>
-                        <div class="min-w-0 text-left">
-                            <span class="block text-[14px] font-bold tracking-[-0.01em] leading-tight">Belanja Buah &amp; Cek Harga</span>
-                            <span id="bioLiveCountBadge" class="block text-[11px] text-white/85 font-medium mt-0.5 nf-num">Lihat stok segar &amp; promo hari ini</span>
-                        </div>
-                    </div>
-                    <svg class="w-4 h-4 text-white/95 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M5 12h14"/>
-                        <path d="m12 5 7 7-7 7"/>
-                    </svg>
-                </a>
-            </div>
-        </section>
-
-        <!-- 2. SEGAR HARI INI (ALWAYS VISIBLE WITH CURATED FRESH FRUITS, LIVE-UPGRADED BY SUPABASE) -->
-        <section id="bioShowcaseSection" class="space-y-2.5">
-            <div class="flex items-center justify-between px-0.5">
-                <h2 class="text-[13px] font-bold tracking-[-0.01em] text-[#151e13]">Segar di Etalase Hari Ini</h2>
-                <a href="index.html" data-rel-href="index.html" class="text-[12px] font-semibold text-[#4f8a2b] hover:text-[#3b6c1e] inline-flex items-center gap-0.5 transition">
-                    <span>Semua produk</span>
-                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="m9 18 6-6-6-6"/>
-                    </svg>
-                </a>
-            </div>
-            <div id="bioShowcaseTrack" class="flex items-stretch gap-2.5 overflow-x-auto no-scrollbar pb-0.5 snap-x snap-mandatory"></div>
-        </section>
-
-        <!-- 3. VISUAL BENTO 2-COLUMN QUICK ACTIONS (PARSEL PHOTO CARD + FRESH WA CARD) -->
-        <section class="grid grid-cols-2 gap-2.5">
-            <!-- Parsel Custom Card with Real Photo Preview -->
-            <a href="index.html?order=parsel" data-rel-href="index.html?order=parsel" class="nf-card rounded-2xl overflow-hidden flex flex-col justify-between">
-                <div class="h-24 bg-[#f3efe7] relative overflow-hidden">
-                    <img src="https://nutrifresh.my.id/assets/catalog/parcel-keranjang.jpg" alt="Parsel Buah NutriFresh" loading="lazy" class="w-full h-full object-cover">
-                    <span class="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-white/92 backdrop-blur-sm text-[10px] font-bold text-[#3b6c1e] shadow-sm">Pre-Order</span>
-                </div>
-                <div class="p-3">
-                    <span class="block text-[13px] font-bold text-[#151e13] leading-snug">Parsel Custom</span>
-                    <span class="block text-[11px] text-[#586455] mt-0.5 leading-snug">Keranjang, piring &amp; box</span>
-                </div>
+            <a id="bioMiniMapsLink" href="https://maps.app.goo.gl/kx6SCtu4TwH8Bnzn8" target="_blank" rel="noopener noreferrer" class="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/14 hover:bg-white/22 border border-white/20 text-[11.5px] font-medium text-white/95 transition">
+                <svg class="w-3.5 h-3.5 flex-shrink-0 text-[#c5e898]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
+                    <circle cx="12" cy="10" r="3"/>
+                </svg>
+                <span id="bioShortLocText">Sidanegara, Cilacap Tengah</span>
             </a>
 
-            <!-- Chat Admin WhatsApp (Soft Fresh Green Tint) -->
-            <a id="bioWaLink" href="https://wa.me/6289508011241?text=Halo%20NutriFresh%2C%20saya%20mau%20tanya%20buah%20segar%20%2F%20pesan%20hari%20ini" target="_blank" rel="noopener noreferrer" class="rounded-2xl bg-[#eef7e8] hover:bg-[#e5f3dc] border border-[#cfe3c2] p-3.5 flex flex-col justify-between transition active:scale-[0.985]">
-                <div class="flex items-start justify-between gap-2">
-                    <span class="w-10 h-10 rounded-xl bg-[#4f8a2b] text-white flex items-center justify-center flex-shrink-0 shadow-sm">
+            <!-- Quick Social Jump Icons -->
+            <div class="mt-3.5 flex items-center justify-center gap-2.5">
+                <a href="https://instagram.com/nutrifresh.id" target="_blank" rel="noopener noreferrer" aria-label="Instagram NutriFresh" class="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 rounded-full bg-white/14 hover:bg-white/24 border border-white/20 text-[11.5px] font-semibold text-white transition active:scale-[0.97]">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect width="20" height="20" x="2" y="2" rx="5" ry="5"/>
+                        <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/>
+                        <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/>
+                    </svg>
+                    <span>@nutrifresh.id</span>
+                </a>
+                <a href="https://tiktok.com/@nutri.fresh.id" target="_blank" rel="noopener noreferrer" aria-label="TikTok NutriFresh" class="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 rounded-full bg-white/14 hover:bg-white/24 border border-white/20 text-[11.5px] font-semibold text-white transition active:scale-[0.97]">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/>
+                    </svg>
+                    <span>@nutri.fresh.id</span>
+                </a>
+            </div>
+        </section>
+
+        <!-- 2. OPTIONAL LIVE PROMO STRIP (ONLY IF ACTIVE IN POS) -->
+        <a id="bioPromoCard" href="index.html" data-rel-href="index.html" class="hidden mb-3 flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-2xl bg-[#f3faec]/95 border border-[#cce3b8] text-[#1d3514] shadow-sm transition active:scale-[0.985]">
+            <div class="flex items-center gap-2 min-w-0">
+                <span id="bioPromoBadge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#4f8a2b] text-white flex-shrink-0">Promo</span>
+                <span id="bioPromoTitle" class="text-[12px] font-semibold truncate">Promo Spesial NutriFresh</span>
+            </div>
+            <svg class="w-4 h-4 text-[#3b6c1e] flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m9 18 6-6-6-6"/>
+            </svg>
+        </a>
+
+        <!-- 3. CLEAN LINK-IN-BIO STACK (FOCUSED, SCANNABLE, ZERO CLUTTER) -->
+        <nav aria-label="Tautan utama NutriFresh" class="space-y-2.5">
+            <!-- Primary CTA: Katalog -->
+            <a href="index.html" data-rel-href="index.html" class="nf-link-primary flex items-center justify-between gap-3 w-full min-h-[62px] px-4 py-3 rounded-[18px]">
+                <div class="flex items-center gap-3.5 min-w-0">
+                    <span class="w-10 h-10 rounded-xl bg-white/18 flex items-center justify-center flex-shrink-0">
                         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+                            <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/>
+                            <line x1="3" y1="6" x2="21" y2="6"/>
+                            <path d="M16 10a4 4 0 0 1-8 0"/>
                         </svg>
                     </span>
-                    <span class="text-[10px] font-semibold text-[#3b6c1e] bg-white/90 border border-[#d6e6cb] px-2 py-0.5 rounded-md">Fast Respon</span>
+                    <div class="min-w-0 text-left">
+                        <span class="block text-[14.5px] font-bold tracking-[-0.01em] leading-tight">Belanja Buah &amp; Cek Harga</span>
+                        <span id="bioLiveCountBadge" class="block text-[11.5px] text-white/85 font-medium mt-0.5 nf-num truncate">Lihat katalog &amp; stok segar hari ini</span>
+                    </div>
                 </div>
-                <div class="mt-4">
-                    <span class="block text-[13.5px] font-bold text-[#152811] leading-snug">Chat Admin WA</span>
-                    <span id="bioWaSub" class="block text-[11px] text-[#3d5c34] font-medium mt-0.5 nf-num truncate">0895-0801-1241</span>
-                    <span class="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-[#3b6c1e]">
-                        <span>Tanya stok</span>
-                        <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+                <svg class="w-4 h-4 text-white/95 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M5 12h14"/>
+                    <path d="m12 5 7 7-7 7"/>
+                </svg>
+            </a>
+
+            <!-- Link 2: Parsel Custom -->
+            <a href="index.html?order=parsel" data-rel-href="index.html?order=parsel" class="nf-link-card flex items-center justify-between gap-3 w-full min-h-[60px] px-4 py-3 rounded-[18px]">
+                <div class="flex items-center gap-3.5 min-w-0">
+                    <span class="w-10 h-10 rounded-xl bg-[#eef6e7] text-[#3b6c1e] flex items-center justify-center flex-shrink-0">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="3" y="8" width="18" height="4" rx="1"/>
+                            <path d="M12 8v13"/>
+                            <path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/>
+                            <path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>
                         </svg>
                     </span>
-                </div>
-            </a>
-        </section>
-
-        <!-- 4. SOCIAL PROFILE PREVIEW CARDS (INSTAGRAM & TIKTOK) -->
-        <section class="space-y-2.5">
-            <div class="flex items-center justify-between px-0.5">
-                <h2 class="text-[13px] font-bold tracking-[-0.01em] text-[#151e13]">Media Sosial Resmi</h2>
-                <span class="text-[11px] font-medium text-[#7f8a7c]">Update buah datang tiap hari</span>
-            </div>
-
-            <!-- INSTAGRAM PROFILE PREVIEW CARD -->
-            <a href="https://instagram.com/nutrifresh.id" target="_blank" rel="noopener noreferrer" class="nf-card block rounded-2xl p-3.5 space-y-3">
-                <div class="flex items-center justify-between gap-2.5">
-                    <div class="flex items-center gap-2.5 min-w-0">
-                        <!-- Avatar with IG Story Ring -->
-                        <div class="nf-ig-ring w-11 h-11 rounded-full flex-shrink-0">
-                            <div class="w-full h-full rounded-full bg-white p-1 flex items-center justify-center overflow-hidden">
-                                <img src="icon.png" alt="IG NutriFresh" class="w-full h-full object-contain rounded-full" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://nutrifresh.my.id/icon.png';}">
-                            </div>
-                        </div>
-                        <div class="min-w-0">
-                            <div class="flex items-center gap-1.5">
-                                <span class="text-[13px] font-bold text-[#151e13] truncate">@nutrifresh.id</span>
-                                <!-- IG Glyph -->
-                                <svg class="w-3.5 h-3.5 text-[#d62976] flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <rect width="20" height="20" x="2" y="2" rx="5" ry="5"/>
-                                    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/>
-                                    <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/>
-                                </svg>
-                            </div>
-                            <p class="text-[11px] text-[#586455] truncate mt-0.5">Instagram · Buah segar, jus &amp; parsel harian</p>
-                        </div>
-                    </div>
-                    <span class="px-3 py-1.5 rounded-full bg-[#151e13] text-white text-[11px] font-semibold flex-shrink-0">Ikuti</span>
-                </div>
-
-                <!-- Mini 3-Photo IG Feed Preview -->
-                <div id="bioIgPreviewGrid" class="grid grid-cols-3 gap-1.5">
-                    <div class="aspect-square rounded-xl overflow-hidden bg-[#f1f3ef]">
-                        <img src="https://nutrifresh.my.id/assets/catalog/blueberry.jpg" alt="Postingan IG NutriFresh 1" loading="lazy" class="w-full h-full object-cover">
-                    </div>
-                    <div class="aspect-square rounded-xl overflow-hidden bg-[#f1f3ef]">
-                        <img src="https://nutrifresh.my.id/assets/catalog/jus-strawberry.jpg" alt="Postingan IG NutriFresh 2" loading="lazy" class="w-full h-full object-cover">
-                    </div>
-                    <div class="aspect-square rounded-xl overflow-hidden bg-[#f1f3ef]">
-                        <img src="https://nutrifresh.my.id/assets/catalog/parcel-piringan.jpg" alt="Postingan IG NutriFresh 3" loading="lazy" class="w-full h-full object-cover">
+                    <div class="min-w-0 text-left">
+                        <span class="block text-[13.5px] font-bold text-[#141d12] leading-tight truncate">Pesan Parsel &amp; Paket Custom</span>
+                        <span class="block text-[11.5px] text-[#52604f] font-medium mt-0.5 truncate">Pre-Order keranjang, piringan &amp; box</span>
                     </div>
                 </div>
-            </a>
-
-            <!-- TIKTOK PROFILE PREVIEW CARD (SLEEK DARK ACCENT LIKE REAL TIKTOK) -->
-            <a href="https://tiktok.com/@nutri.fresh.id" target="_blank" rel="noopener noreferrer" class="block rounded-2xl bg-[#141a15] hover:bg-[#1a221b] border border-[#243025] p-3.5 space-y-3 text-white shadow-[0_8px_22px_-12px_rgba(15,23,16,0.45)] transition active:scale-[0.985]">
-                <div class="flex items-center justify-between gap-2.5">
-                    <div class="flex items-center gap-2.5 min-w-0">
-                        <div class="relative w-11 h-11 rounded-full bg-white p-1.5 flex items-center justify-center flex-shrink-0 ring-2 ring-white/15">
-                            <img src="icon.png" alt="TikTok NutriFresh" class="w-full h-full object-contain rounded-full" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://nutrifresh.my.id/icon.png';}">
-                        </div>
-                        <div class="min-w-0">
-                            <div class="flex items-center gap-1.5">
-                                <span class="text-[13px] font-bold text-white truncate">@nutri.fresh.id</span>
-                                <svg class="w-3.5 h-3.5 text-white/85 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/>
-                                </svg>
-                            </div>
-                            <p class="text-[11px] text-white/65 truncate mt-0.5">TikTok · Spill buah datang, durian &amp; rakit parsel</p>
-                        </div>
-                    </div>
-                    <span class="px-3 py-1.5 rounded-full bg-white text-[#141a15] text-[11px] font-bold flex-shrink-0">Tonton</span>
-                </div>
-
-                <!-- Mini 3 Vertical Video-Style Previews -->
-                <div id="bioTtPreviewGrid" class="grid grid-cols-3 gap-1.5">
-                    <div class="aspect-[4/5] rounded-xl overflow-hidden bg-white/10 relative">
-                        <img src="https://nutrifresh.my.id/assets/catalog/durian-musangking.jpg" alt="Video Durian NutriFresh" loading="lazy" class="w-full h-full object-cover">
-                        <div class="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent"></div>
-                        <span class="absolute bottom-1.5 left-1.5 right-1.5 flex items-center gap-1 text-[10px] font-semibold text-white leading-none">
-                            <svg class="w-2.5 h-2.5 fill-current flex-shrink-0" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-                            <span class="truncate">Durian</span>
-                        </span>
-                    </div>
-                    <div class="aspect-[4/5] rounded-xl overflow-hidden bg-white/10 relative">
-                        <img src="https://nutrifresh.my.id/assets/catalog/jus-alpukat.jpg" alt="Video Jus Segar NutriFresh" loading="lazy" class="w-full h-full object-cover">
-                        <div class="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent"></div>
-                        <span class="absolute bottom-1.5 left-1.5 right-1.5 flex items-center gap-1 text-[10px] font-semibold text-white leading-none">
-                            <svg class="w-2.5 h-2.5 fill-current flex-shrink-0" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-                            <span class="truncate">Jus Segar</span>
-                        </span>
-                    </div>
-                    <div class="aspect-[4/5] rounded-xl overflow-hidden bg-white/10 relative">
-                        <img src="https://nutrifresh.my.id/assets/catalog/buket-buah.jpg" alt="Video Parsel NutriFresh" loading="lazy" class="w-full h-full object-cover">
-                        <div class="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent"></div>
-                        <span class="absolute bottom-1.5 left-1.5 right-1.5 flex items-center gap-1 text-[10px] font-semibold text-white leading-none">
-                            <svg class="w-2.5 h-2.5 fill-current flex-shrink-0" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-                            <span class="truncate">Parsel</span>
-                        </span>
-                    </div>
-                </div>
-            </a>
-        </section>
-
-        <!-- 5. GROUPED UTILITY LINKS (APP & MAPS) -->
-        <section class="bg-white border border-[#e4e6dc] rounded-2xl overflow-hidden divide-y divide-[#eff1ea] shadow-[0_2px_10px_-6px_rgba(21,30,19,0.06)]">
-            <!-- Download Aplikasi -->
-            <a id="bioDownloadLink" href="download.html" data-rel-href="download.html" class="nf-row flex items-center justify-between gap-3 px-4 py-3.5 min-h-[58px]">
-                <div class="flex items-center gap-3 min-w-0">
-                    <span class="w-9 h-9 rounded-xl bg-[#eef6e7] text-[#3f7320] flex items-center justify-center flex-shrink-0">
-                        <svg id="bioDownloadIcon" class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <rect x="5" y="2" width="14" height="20" rx="2" ry="2"/>
-                            <line x1="12" y1="18" x2="12.01" y2="18"/>
-                        </svg>
-                    </span>
-                    <div class="min-w-0">
-                        <div class="flex items-center gap-2">
-                            <span class="text-[13px] font-bold text-[#151e13] truncate">Download Aplikasi NutriFresh</span>
-                            <span id="bioDownloadBadge" class="text-[10px] font-bold text-[#3b6c1e] bg-[#eef6e7] px-1.5 py-0.5 rounded flex-shrink-0">Gratis</span>
-                        </div>
-                        <p id="bioDownloadSub" class="text-[11px] text-[#586455] truncate mt-0.5">Android (.APK) &amp; iPhone · Notif timbangan &amp; kurir</p>
-                    </div>
-                </div>
-                <svg class="w-4 h-4 text-[#93a090] flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <svg class="w-4 h-4 text-[#8c9a88] flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="m9 18 6-6-6-6"/>
                 </svg>
             </a>
 
-            <!-- Lokasi Google Maps -->
-            <a id="bioMapsLink" href="https://maps.app.goo.gl/kx6SCtu4TwH8Bnzn8" target="_blank" rel="noopener noreferrer" class="nf-row flex items-center justify-between gap-3 px-4 py-3.5 min-h-[58px]">
-                <div class="flex items-center gap-3 min-w-0">
-                    <span class="w-9 h-9 rounded-xl bg-[#eef6e7] text-[#3f7320] flex items-center justify-center flex-shrink-0">
-                        <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <!-- Link 3: Chat Admin WA -->
+            <a id="bioWaLink" href="https://wa.me/6289508011241?text=Halo%20NutriFresh%2C%20saya%20dari%20link%20bio%20mau%20tanya%20stok%20%2F%20pesan%20buah%20segar%20hari%20ini" target="_blank" rel="noopener noreferrer" class="nf-link-card flex items-center justify-between gap-3 w-full min-h-[60px] px-4 py-3 rounded-[18px]">
+                <div class="flex items-center gap-3.5 min-w-0">
+                    <span class="w-10 h-10 rounded-xl bg-[#eef6e7] text-[#3b6c1e] flex items-center justify-center flex-shrink-0">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+                        </svg>
+                    </span>
+                    <div class="min-w-0 text-left">
+                        <span class="block text-[13.5px] font-bold text-[#141d12] leading-tight truncate">Chat Admin via WhatsApp</span>
+                        <span id="bioWaSub" class="block text-[11.5px] text-[#52604f] font-medium mt-0.5 nf-num truncate">0895-0801-1241 · Tanya stok &amp; kirim</span>
+                    </div>
+                </div>
+                <svg class="w-4 h-4 text-[#8c9a88] flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M7 17 17 7"/><path d="M7 7h10v10"/>
+                </svg>
+            </a>
+
+            <!-- Link 4: Download Aplikasi -->
+            <a id="bioDownloadLink" href="download.html" data-rel-href="download.html" class="nf-link-card flex items-center justify-between gap-3 w-full min-h-[60px] px-4 py-3 rounded-[18px]">
+                <div class="flex items-center gap-3.5 min-w-0">
+                    <span class="w-10 h-10 rounded-xl bg-[#eef6e7] text-[#3b6c1e] flex items-center justify-center flex-shrink-0">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="5" y="2" width="14" height="20" rx="2" ry="2"/>
+                            <line x1="12" y1="18" x2="12.01" y2="18"/>
+                        </svg>
+                    </span>
+                    <div class="min-w-0 text-left">
+                        <div class="flex items-center gap-2">
+                            <span class="text-[13.5px] font-bold text-[#141d12] leading-tight truncate">Download Aplikasi NutriFresh</span>
+                            <span id="bioDownloadBadge" class="text-[10px] font-bold text-[#3b6c1e] bg-[#eef6e7] px-1.5 py-0.5 rounded flex-shrink-0">Gratis</span>
+                        </div>
+                        <span id="bioDownloadSub" class="block text-[11.5px] text-[#52604f] font-medium mt-0.5 truncate">Android (.APK) &amp; iPhone · Notif timbangan &amp; kurir</span>
+                    </div>
+                </div>
+                <svg class="w-4 h-4 text-[#8c9a88] flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m9 18 6-6-6-6"/>
+                </svg>
+            </a>
+
+            <!-- Link 5: Lokasi Google Maps -->
+            <a id="bioMapsLink" href="https://maps.app.goo.gl/kx6SCtu4TwH8Bnzn8" target="_blank" rel="noopener noreferrer" class="nf-link-card flex items-center justify-between gap-3 w-full min-h-[60px] px-4 py-3 rounded-[18px]">
+                <div class="flex items-center gap-3.5 min-w-0">
+                    <span class="w-10 h-10 rounded-xl bg-[#eef6e7] text-[#3b6c1e] flex items-center justify-center flex-shrink-0">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/>
                             <line x1="9" y1="3" x2="9" y2="18"/>
                             <line x1="15" y1="6" x2="15" y2="21"/>
                         </svg>
                     </span>
-                    <div class="min-w-0">
-                        <span class="block text-[13px] font-bold text-[#151e13] truncate">Lokasi Toko (Google Maps)</span>
-                        <p id="bioAddressSub" class="text-[11px] text-[#586455] truncate mt-0.5">Jl. Rinjani, Perumahan Pertamina, Sidanegara</p>
+                    <div class="min-w-0 text-left">
+                        <span class="block text-[13.5px] font-bold text-[#141d12] leading-tight truncate">Lokasi Toko (Google Maps)</span>
+                        <span id="bioAddressSub" class="block text-[11.5px] text-[#52604f] font-medium mt-0.5 truncate">Jl. Rinjani, Perumahan Pertamina, Sidanegara</span>
                     </div>
                 </div>
-                <svg class="w-4 h-4 text-[#93a090] flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <svg class="w-4 h-4 text-[#8c9a88] flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M7 17 17 7"/><path d="M7 7h10v10"/>
                 </svg>
             </a>
+        </nav>
+
+        <!-- 4. OFFICIAL LIVE EMBEDS (REAL INSTAGRAM & TIKTOK PROFILE, FOLLOWERS & LATEST POSTS) -->
+        <section class="mt-5 nf-surface rounded-[22px] p-3.5 space-y-3" aria-label="Profil resmi Instagram dan TikTok">
+            <div class="flex items-center justify-between gap-2 px-0.5">
+                <h2 class="text-[13px] font-bold tracking-[-0.01em] text-[#141d12]">Aktivitas Media Sosial</h2>
+                <span class="text-[11px] font-medium text-[#667563]">Langsung dari akun resmi</span>
+            </div>
+
+            <!-- 2-Tab Switcher: Instagram | TikTok -->
+            <div role="tablist" aria-label="Pilih media sosial" class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#eff2ec]">
+                <button type="button" id="tabBtnIg" role="tab" aria-selected="true" aria-controls="panelIg" onclick="switchSocialTab('ig')" class="nf-social-tab min-h-[38px] rounded-lg text-[12px] font-semibold flex items-center justify-center gap-1.5">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect width="20" height="20" x="2" y="2" rx="5" ry="5"/>
+                        <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/>
+                        <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/>
+                    </svg>
+                    <span>Instagram</span>
+                </button>
+                <button type="button" id="tabBtnTt" role="tab" aria-selected="false" aria-controls="panelTt" onclick="switchSocialTab('tt')" class="nf-social-tab min-h-[38px] rounded-lg text-[12px] font-semibold flex items-center justify-center gap-1.5">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/>
+                    </svg>
+                    <span>TikTok</span>
+                </button>
+            </div>
+
+            <!-- PANEL INSTAGRAM (OFFICIAL EMBED) -->
+            <div id="panelIg" role="tabpanel" aria-labelledby="tabBtnIg" class="space-y-2.5">
+                <div class="rounded-2xl overflow-hidden border border-[#e6ebe0] bg-[#fafbf9]">
+                    <div id="igEmbedHost" class="w-full min-h-[430px] relative">
+                        <iframe
+                            id="igEmbedFrame"
+                            src="https://www.instagram.com/nutrifresh.id/embed"
+                            title="Profil Instagram resmi @nutrifresh.id"
+                            class="w-full h-[450px] border-0 bg-white block"
+                            loading="lazy"
+                            scrolling="no"
+                            allowtransparency="true"
+                        ></iframe>
+                    </div>
+                </div>
+                <a href="https://instagram.com/nutrifresh.id" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-1.5 w-full min-h-[42px] rounded-xl bg-[#f3f5f1] hover:bg-[#e8ede3] text-[12px] font-semibold text-[#141d12] transition">
+                    <span>Buka @nutrifresh.id di Instagram</span>
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M7 17 17 7"/><path d="M7 7h10v10"/>
+                    </svg>
+                </a>
+            </div>
+
+            <!-- PANEL TIKTOK (OFFICIAL CREATOR EMBED) -->
+            <div id="panelTt" role="tabpanel" aria-labelledby="tabBtnTt" class="hidden space-y-2.5">
+                <div class="rounded-2xl overflow-hidden border border-[#e6ebe0] bg-white">
+                    <div id="ttEmbedHost" class="w-full min-h-[340px] flex items-center justify-center p-1">
+                        <blockquote
+                            class="tiktok-embed"
+                            cite="https://www.tiktok.com/@nutri.fresh.id"
+                            data-unique-id="nutri.fresh.id"
+                            data-embed-type="creator"
+                            style="max-width: 100%; min-width: 260px; margin: 0 auto;"
+                        >
+                            <section>
+                                <a target="_blank" rel="noopener noreferrer" href="https://www.tiktok.com/@nutri.fresh.id?refer=creator_embed" class="text-xs font-semibold text-[#141d12] underline">
+                                    Memuat profil TikTok @nutri.fresh.id...
+                                </a>
+                            </section>
+                        </blockquote>
+                    </div>
+                </div>
+                <a href="https://tiktok.com/@nutri.fresh.id" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-1.5 w-full min-h-[42px] rounded-xl bg-[#141d12] hover:bg-[#1f2d1c] text-[12px] font-semibold text-white transition">
+                    <span>Buka @nutri.fresh.id di TikTok</span>
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M7 17 17 7"/><path d="M7 7h10v10"/>
+                    </svg>
+                </a>
+            </div>
         </section>
 
         <!-- FOOTER -->
-        <footer class="pt-1 text-center">
-            <p class="text-[11px] text-[#7f8a7c] font-medium">
+        <footer class="pt-6 text-center">
+            <p class="text-[11px] text-white/75 font-medium tracking-[0.01em]">
                 nutrifresh.my.id · Sidanegara, Cilacap Tengah
             </p>
         </footer>
     </main>
 
     <!-- TOAST FEEDBACK -->
-    <div id="bioToast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-[#151e13] text-white px-4 py-2.5 rounded-full shadow-lg text-xs font-semibold flex items-center gap-2 opacity-0 translate-y-2 pointer-events-none transition-all duration-200">
+    <div id="bioToast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-[#141d12] border border-white/15 text-white px-4 py-2.5 rounded-full shadow-lg text-xs font-semibold flex items-center gap-2 opacity-0 translate-y-2 pointer-events-none transition-all duration-200">
         <span class="w-2 h-2 rounded-full bg-[#8bc34a]"></span>
         <span id="bioToastText">Link disalin</span>
     </div>
@@ -419,7 +439,7 @@
         const BIO_BASE_ORIGIN = 'https://nutrifresh.my.id';
         const IS_LOCAL_PREVIEW = (location.protocol !== 'http:' && location.protocol !== 'https:');
 
-        // Jika dibuka langsung dari file lokal / ZArchiver, arahkan tombol relatif ke domain resmi
+        // Jika dibuka langsung lewat pratinjau file lokal / ZArchiver, arahkan tautan relatif ke domain resmi
         if (IS_LOCAL_PREVIEW) {
             document.querySelectorAll('a[data-rel-href]').forEach((a) => {
                 const rel = a.getAttribute('data-rel-href') || '';
@@ -427,7 +447,42 @@
                 else if (rel.startsWith('index.html?')) a.href = BIO_BASE_ORIGIN + '/' + rel.slice('index.html'.length);
                 else if (rel === 'download.html') a.href = BIO_BASE_ORIGIN + '/download';
             });
+
+            // Embed resmi IG/TikTok membutuhkan origin HTTPS publik (nutrifresh.my.id/bio)
+            const igHost = document.getElementById('igEmbedHost');
+            const ttHost = document.getElementById('ttEmbedHost');
+            if (igHost) {
+                igHost.className = 'w-full px-4 py-8 text-center space-y-1.5 bg-[#fafbf9]';
+                igHost.innerHTML = '<p class="text-[12.5px] font-bold text-[#141d12]">Embed Profil Resmi @nutrifresh.id</p><p class="text-[11.5px] text-[#52604f] leading-relaxed">Pengikut &amp; postingan terbaru dari Instagram otomatis termuat saat halaman dibuka online di <strong>nutrifresh.my.id/bio</strong>.</p>';
+            }
+            if (ttHost) {
+                ttHost.className = 'w-full px-4 py-8 text-center space-y-1.5 bg-[#fafbf9]';
+                ttHost.innerHTML = '<p class="text-[12.5px] font-bold text-[#141d12]">Embed Profil Resmi @nutri.fresh.id</p><p class="text-[11.5px] text-[#52604f] leading-relaxed">Pengikut &amp; video terbaru dari TikTok otomatis termuat saat halaman dibuka online di <strong>nutrifresh.my.id/bio</strong>.</p>';
+            }
         }
+
+        let ttScriptLoaded = false;
+        function ensureTikTokEmbedLoaded() {
+            if (IS_LOCAL_PREVIEW || ttScriptLoaded) return;
+            ttScriptLoaded = true;
+            const s = document.createElement('script');
+            s.src = 'https://www.tiktok.com/embed.js';
+            s.async = true;
+            document.body.appendChild(s);
+        }
+
+        window.switchSocialTab = function(tab) {
+            const isIg = (tab !== 'tt');
+            const btnIg = document.getElementById('tabBtnIg');
+            const btnTt = document.getElementById('tabBtnTt');
+            const panIg = document.getElementById('panelIg');
+            const panTt = document.getElementById('panelTt');
+            if (btnIg) btnIg.setAttribute('aria-selected', isIg ? 'true' : 'false');
+            if (btnTt) btnTt.setAttribute('aria-selected', isIg ? 'false' : 'true');
+            if (panIg) panIg.classList.toggle('hidden', !isIg);
+            if (panTt) panTt.classList.toggle('hidden', isIg);
+            if (!isIg) ensureTikTokEmbedLoaded();
+        };
 
         function showBioToast(msg) {
             const el = document.getElementById('bioToast');
@@ -463,62 +518,6 @@
             }
         }
 
-        function escapeBioHtml(s) {
-            return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
-        }
-
-        function formatBioRupiah(n) {
-            return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(Math.round(Number(n) || 0));
-        }
-
-        function formatBioUnit(u) {
-            if (u === 'Gram' || u === 'Kg' || u === 'kg') return 'Kg';
-            if (u === 'ml') return 'Liter';
-            return u || 'Pcs';
-        }
-
-        // Render langsung 6 buah segar pilihan (0ms — tetap segar meski dibuka lokal atau sinyal lambat)
-        const CURATED_SHOWCASE = [
-            { name: 'Anggur Shine Muscat', category: 'Buah Impor', price: 38000, unit: 'Pack', img: 'https://nutrifresh.my.id/assets/catalog/anggur-muscat-pack.jpg' },
-            { name: 'Peach Segar', category: 'Buah Impor', price: 55000, unit: 'Pack', img: 'https://nutrifresh.my.id/assets/catalog/peach.jpg' },
-            { name: 'Durian Musangking', category: 'Buah Impor', price: 190000, unit: 'Gram', img: 'https://nutrifresh.my.id/assets/catalog/durian-musangking.jpg' },
-            { name: 'Blueberry Pack', category: 'Buah Impor', price: 50000, unit: 'Pack', img: 'https://nutrifresh.my.id/assets/catalog/blueberry.jpg' },
-            { name: 'Jus Mangga Segar', category: 'Jus Alami', price: 15000, unit: 'Cup', img: 'https://nutrifresh.my.id/assets/catalog/jus-mangga.jpg' },
-            { name: 'Persimmon Manis', category: 'Buah Impor', price: 50000, unit: 'Gram', img: 'https://nutrifresh.my.id/assets/catalog/persimmon.jpg' }
-        ];
-
-        window.renderBioShowcaseCards = function(items) {
-            const track = document.getElementById('bioShowcaseTrack');
-            if (!track || !Array.isArray(items) || items.length === 0) return;
-            const targetHref = IS_LOCAL_PREVIEW ? (BIO_BASE_ORIGIN + '/') : 'index.html';
-            track.innerHTML = items.map(p => {
-                const cleanName = String(p.name || '').replace('[OBRAL]', '').trim();
-                const isObral = !!(p.isObral || String(p.name || '').startsWith('[OBRAL]'));
-                const unitLbl = formatBioUnit(p.unit);
-                const imgUrl = String(p.img || '').startsWith('assets/') ? `${BIO_BASE_ORIGIN}/${p.img}` : p.img;
-                const cleanCat = String(p.category || 'Buah Segar').replace(/^[^\w\s]+\s*/u, '');
-                return `
-                    <a href="${targetHref}" class="nf-card snap-start flex-shrink-0 w-[136px] rounded-2xl overflow-hidden flex flex-col">
-                        <div class="aspect-[4/3] bg-[#eff3eb] relative overflow-hidden">
-                            <img src="${escapeBioHtml(imgUrl)}" alt="${escapeBioHtml(cleanName)}" loading="lazy" class="w-full h-full object-cover" onerror="this.closest('a').remove();">
-                            ${isObral ? '<span class="absolute top-2 left-2 bg-[#dc2626] text-white text-[9.5px] font-bold px-1.5 py-0.5 rounded-md">Obral</span>' : ''}
-                        </div>
-                        <div class="p-2.5 flex-1 flex flex-col justify-between gap-1.5">
-                            <div>
-                                <span class="block text-[9.5px] font-semibold uppercase tracking-wide text-[#558b2f] truncate">${escapeBioHtml(cleanCat)}</span>
-                                <span class="block text-[12px] font-semibold text-[#151e13] line-clamp-2 leading-snug mt-0.5">${escapeBioHtml(cleanName)}</span>
-                            </div>
-                            <div class="nf-num leading-none">
-                                <span class="text-[12.5px] font-bold ${isObral ? 'text-[#dc2626]' : 'text-[#936C38]'}">${formatBioRupiah(p.price)}</span><span class="text-[10px] text-[#7f8a7c] font-medium">/${escapeBioHtml(unitLbl)}</span>
-                            </div>
-                        </div>
-                    </a>
-                `;
-            }).join('');
-        };
-
-        window.renderBioShowcaseCards(CURATED_SHOWCASE);
-
         // Deteksi jam buka WIB secara instan (sebelum module load)
         (function initInstantClockStatus() {
             try {
@@ -532,13 +531,13 @@
                 const dot = document.getElementById('bioStatusDot');
                 const txt = document.getElementById('bioStatusText');
                 if (dot && txt) {
-                    dot.className = `w-2 h-2 rounded-full flex-shrink-0 ${isOpen ? 'bg-[#4f8a2b]' : 'bg-[#b45309]'}`;
+                    dot.className = `w-2 h-2 rounded-full flex-shrink-0 ${isOpen ? 'bg-[#8bc34a]' : 'bg-[#f59e0b]'}`;
                     txt.textContent = isOpen ? 'Buka · 07.00–21.00 WIB' : 'Tutup · Buka 07.00 WIB';
                 }
             } catch (_e) {}
         })();
 
-        // Sesuaikan teks tombol Download sesuai perangkat pengunjung
+        // Sesuaikan label tombol Download sesuai perangkat pengunjung
         (function adaptDeviceDownloadCta() {
             const ua = navigator.userAgent || '';
             const isAndroid = /Android/i.test(ua);
@@ -624,7 +623,7 @@
             const dotEl = document.getElementById('bioStatusDot');
             const txtEl = document.getElementById('bioStatusText');
             if (dotEl && txtEl) {
-                dotEl.className = `w-2 h-2 rounded-full flex-shrink-0 ${isOpen ? 'bg-[#4f8a2b]' : 'bg-[#b45309]'}`;
+                dotEl.className = `w-2 h-2 rounded-full flex-shrink-0 ${isOpen ? 'bg-[#8bc34a]' : 'bg-[#f59e0b]'}`;
                 txtEl.textContent = isOpen ? `Buka · ${openStr}–${closeStr} WIB` : `Tutup · Buka ${openStr} WIB`;
             }
 
@@ -632,7 +631,7 @@
             const waLink = document.getElementById('bioWaLink');
             if (waLink) waLink.href = `https://wa.me/${wa62}?text=${waMsg}`;
             const waSub = document.getElementById('bioWaSub');
-            if (waSub) waSub.textContent = formatLocalPhone(wa62);
+            if (waSub) waSub.textContent = `${formatLocalPhone(wa62)} · Tanya stok & kirim`;
 
             const mapsLink = document.getElementById('bioMapsLink');
             const miniMaps = document.getElementById('bioMiniMapsLink');
@@ -654,79 +653,28 @@
             }
         }
 
-        function getFruitFamily(name) {
-            const n = String(name || '').replace('[OBRAL]', '').trim().toLowerCase();
-            return n.split(/[\s(/]+/)[0] || n;
-        }
-
-        function syncLiveShowcase(items) {
+        function updateLiveProductCount(items) {
             if (!Array.isArray(items) || items.length === 0) return;
-            const activeFruits = items.filter(p =>
+            const activeCount = items.filter(p =>
                 p && p.active !== false &&
                 p.category !== '📦 Bahan & Perlengkapan' &&
                 Number(p.price) > 0 &&
-                (Number(p.stock) > 0 || p.category === '🍹 Aneka Jus Buah') &&
-                typeof p.img === 'string' &&
-                p.img.trim() !== '' &&
-                !p.img.includes('placehold.co')
-            );
-            if (activeFruits.length === 0) return;
-
-            const countBadge = document.getElementById('bioLiveCountBadge');
-            if (countBadge) countBadge.textContent = `${activeFruits.length} produk segar tersedia hari ini`;
-
-            const obralItems = activeFruits.filter(p => p.isObral || String(p.name || '').startsWith('[OBRAL]'));
-            const imporItems = activeFruits.filter(p => !obralItems.includes(p) && p.category === 'Buah Impor');
-            const lokalItems = activeFruits.filter(p => !obralItems.includes(p) && p.category === 'Buah Lokal');
-            const jusItems   = activeFruits.filter(p => !obralItems.includes(p) && (p.category === '🍹 Aneka Jus Buah' || p.category === 'Buah Potong / Pack'));
-            const otherItems = activeFruits.filter(p => !obralItems.includes(p) && !imporItems.includes(p) && !lokalItems.includes(p) && !jusItems.includes(p));
-
-            const sortFresh = (arr) => [...arr].sort((a, b) => {
-                const aDur = String(a.name || '').toLowerCase().includes('durian') ? 1 : 0;
-                const bDur = String(b.name || '').toLowerCase().includes('durian') ? 1 : 0;
-                if (aDur !== bDur) return aDur - bDur;
-                return (Number(b.price) || 0) - (Number(a.price) || 0);
-            });
-
-            const durianHighlight = activeFruits
-                .filter(p => String(p.name || '').toLowerCase().includes('durian'))
-                .sort((a, b) => (Number(b.price) || 0) - (Number(a.price) || 0));
-
-            const buckets = [obralItems, sortFresh(imporItems), sortFresh(lokalItems), durianHighlight, sortFresh(jusItems), sortFresh(otherItems)];
-            const picked = [];
-            const seenImgs = new Set();
-            const seenFamilies = new Set();
-
-            for (let pass = 0; pass < 4 && picked.length < 6; pass++) {
-                for (const bucket of buckets) {
-                    if (picked.length >= 6) break;
-                    const candidate = bucket.find(p => {
-                        const imgKey = String(p.img || '').trim();
-                        const fam = getFruitFamily(p.name);
-                        return !seenImgs.has(imgKey) && !seenFamilies.has(fam);
-                    });
-                    if (candidate) {
-                        seenImgs.add(String(candidate.img || '').trim());
-                        seenFamilies.add(getFruitFamily(candidate.name));
-                        picked.push(candidate);
-                    }
-                }
-            }
-            if (picked.length > 0 && typeof window.renderBioShowcaseCards === 'function') {
-                window.renderBioShowcaseCards(picked);
+                (Number(p.stock) > 0 || p.category === '🍹 Aneka Jus Buah' || p.category === 'Parsel & Gift')
+            ).length;
+            if (activeCount > 0) {
+                const countBadge = document.getElementById('bioLiveCountBadge');
+                if (countBadge) countBadge.textContent = `${activeCount} produk segar tersedia hari ini`;
             }
         }
 
-        // 1. Apply local cache immediately if available
         applyStoreSettings(DEFAULT_SETTINGS);
         try {
             const cachedSet = localStorage.getItem('nutrifresh_offline_set');
             if (cachedSet) applyStoreSettings(JSON.parse(cachedSet));
             const cachedInv = localStorage.getItem('nutrifresh_offline_inv');
-            if (cachedInv) syncLiveShowcase(JSON.parse(cachedInv));
+            if (cachedInv) updateLiveProductCount(JSON.parse(cachedInv));
         } catch (_e) {}
 
-        // 2. Live background sync from Supabase
         (async function syncLiveBioData() {
             if (!isSupabaseConfigured()) return;
             try {
@@ -745,7 +693,7 @@
                 }
                 if (invSnap.status === 'fulfilled' && invSnap.value && Array.isArray(invSnap.value.docs)) {
                     const list = invSnap.value.docs.map(d => ({ id: d.id, ...d.data() }));
-                    syncLiveShowcase(list);
+                    updateLiveProductCount(list);
                 }
             } catch (err) {
                 console.warn('[Bio] Sync skipped:', err?.message || err);
