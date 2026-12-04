@@ -1,5 +1,5 @@
-const SW_VERSION = 'v156.11';
-const CACHE_NAME = 'nutrifresh-v156.11';
+const SW_VERSION = 'v156.14';
+const CACHE_NAME = 'nutrifresh-v156.14';
 const CDN_CACHE_NAME = 'nutrifresh-cdn-static-v1';
 const CACHEABLE_CDN_HOSTS = [
   'cdn.tailwindcss.com',
@@ -15,6 +15,7 @@ const CORE_ASSETS = [
   '/download.html',
   '/download-staff.html',
   '/download-owner.html',
+  '/bio.html',
   '/supabase-adapter.js',
   '/nutri-theme.css',
   '/native-bridge.js',
@@ -55,6 +56,7 @@ function getCanonicalCacheKey(pathname) {
   if (p === '/download' || p === '/download.html') return '/download.html';
   if (p === '/download-staff' || p === '/download-staff.html') return '/download-staff.html';
   if (p === '/download-owner' || p === '/download-owner.html') return '/download-owner.html';
+  if (p === '/bio' || p === '/bio.html') return '/bio.html';
   return pathname;
 }
 
