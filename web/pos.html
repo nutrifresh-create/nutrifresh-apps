@@ -9342,15 +9342,47 @@ Setelah dikonfirmasi, tombol "Selesaikan & Terbitkan Resi" akan langsung terbuka
                 if (!tx) return;
                 const btn = document.getElementById('btnDigSendWaLink');
                 const prevHtml = btn ? btn.innerHTML : '';
-                if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Membuka WA...</span>'; }
+                if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Menyiapkan...</span>'; }
                 try {
                     const ph = await this.resolveDigitalReceiptWaTarget(tx);
-                    // Hanya 1 link resmi nutrifresh.my.id (bebas link panjang supabase.co!)
-                    const msg = this.buildDigitalReceiptWaText(tx, true);
+                    const canvas = await this.renderTransactionReceiptToCanvas(tx);
+                    const filename = `Resi_NutriFresh_${tx.id}.png`;
+                    const dataUrl = canvas.toDataURL('image/png');
+                    const captionWithLink = this.buildDigitalReceiptWaText(tx, true);
+                    const captionClean = this.buildDigitalReceiptWaText(tx, false);
+
+                    // 1. Android Native APK: langsung kirim FILE FOTO PNG ke WhatsApp (+ caption rapi)
+                    if (window.NfAndroidNative && typeof window.NfAndroidNative.sharePngToWhatsApp === 'function') {
+                        const natRes = String(window.NfAndroidNative.sharePngToWhatsApp(filename, dataUrl, ph || '', captionClean) || '');
+                        if (natRes === 'OK' || natRes.startsWith('OK:')) return;
+                    }
+
+                    // 2. Mobile Browser yang mendukung Web Share File: kirim file gambar PNG langsung
+                    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+                    if (blob && navigator.canShare && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')) {
+                        try {
+                            const file = new File([blob], filename, { type: 'image/png' });
+                            if (navigator.canShare({ files: [file] })) {
+                                await navigator.share({ title: `Struk NutriFresh ${tx.id}`, text: captionClean, files: [file] });
+                                return;
+                            }
+                        } catch (shareErr) {
+                            if (shareErr && shareErr.name === 'AbortError') return;
+                        }
+                    }
+
+                    // 3. Desktop / Fallback: salin PNG ke clipboard (tinggal Ctrl+V) & buka chat WA 1 link bersih
+                    let copiedImg = false;
+                    if (blob && !window.NfAndroidNative && navigator.clipboard && window.ClipboardItem) {
+                        try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); copiedImg = true; } catch (_e) {}
+                    }
                     const url = ph
-                        ? `https://wa.me/${ph}?text=${encodeURIComponent(msg)}`
-                        : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+                        ? `https://wa.me/${ph}?text=${encodeURIComponent(captionWithLink)}`
+                        : `https://wa.me/?text=${encodeURIComponent(captionWithLink)}`;
                     window.open(url, '_blank', 'noopener,noreferrer');
+                    if (copiedImg) {
+                        this.showAlert('Gambar struk PNG sudah disalin! Di WhatsApp Web tinggal tekan Ctrl+V untuk langsung menempel fotonya.');
+                    }
                 } finally {
                     if (btn) { btn.disabled = false; btn.innerHTML = prevHtml; }
                 }
@@ -15643,7 +15675,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v156.20';
+        window.__NF_APP_VERSION = 'v156.21';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;

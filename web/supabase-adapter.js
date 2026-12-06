@@ -10,7 +10,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 export const SUPABASE_CONFIG = {
     url: "https://dsidhlpgdanmgndrbksx.supabase.co",
-    anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRzaWRobHBnZGFubWduZHJia3N4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUyMzU4MjksImV4cCI6MjExMDgxMTgyOX0.lMPZB67yKcaT55sJjSZG-p0QJuuEc4Tfvez3GA_GA7o"
+    anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRzaWRobHBnZGFubWduZHJia3N4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUyMzU4MjksImV4cCI6MjExMDgxMTgyOX0.lMPZB67yKcaT55sJjSZG-p0QJuuEc4Tfvez3GA_GA7o",
+    googleWebClientId: "" // Opsional: isi Web Client ID Google jika tidak diset lewat GitHub Secret GOOGLE_WEB_CLIENT_ID
 };
 
 export const TENANT_ID = "nutrifresh";
@@ -1774,8 +1775,74 @@ export async function signInWithPopup(authObj, provider) {
         return await __completeNativeOAuthSession(authObj, callbackPayload);
     }
 
-    // 2. NATIVE ANDROID (CAPACITOR .APK) — External Chrome + Deep Link id.my.nutrifresh.pos://login-callback
-    if (typeof window !== "undefined" && window.NfAndroidNative?.openExternalAuth) {
+    // 2. NATIVE ANDROID (CAPACITOR .APK) — OPSI 1: Native Google Sign-In In-App (Credential Manager)
+    //    + CADANGAN OTOMATIS OPSI 2: Chrome Custom Tabs (tetap mengambang di dalam aplikasi)
+    if (typeof window !== "undefined" && window.NfAndroidNative && (window.NfAndroidNative.signInGoogleNative || window.NfAndroidNative.openInAppAuthTab || window.NfAndroidNative.openExternalAuth)) {
+        // 2A. Coba Opsi 1 (Native Google Sign-In In-App — tanpa membuka Chrome sama sekali)
+        if (typeof window.NfAndroidNative.signInGoogleNative === "function") {
+            let webClientId = (SUPABASE_CONFIG.googleWebClientId || "").trim();
+            if (!webClientId && typeof window.NfAndroidNative.getGoogleWebClientId === "function") {
+                try { webClientId = String(window.NfAndroidNative.getGoogleWebClientId() || "").trim(); } catch (_) {}
+            }
+            if (webClientId) {
+                try {
+                    const bytes = new Uint8Array(16);
+                    (window.crypto || crypto).getRandomValues(bytes);
+                    const rawNonce = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+                    let hashedNonce = "";
+                    try {
+                        const digest = await (window.crypto || crypto).subtle.digest("SHA-256", new TextEncoder().encode(rawNonce));
+                        hashedNonce = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+                    } catch (_) { hashedNonce = ""; }
+
+                    const nativeRes = await new Promise((resolve) => {
+                        let settled = false;
+                        const finish = (val) => {
+                            if (settled) return;
+                            settled = true;
+                            clearTimeout(timer);
+                            window.__nfHandleNativeGoogleIdToken = null;
+                            resolve(val);
+                        };
+                        const timer = setTimeout(() => finish({ ok: false, fallback: true, error: "Timeout Native Google Sign-In" }), 90000);
+                        window.__nfHandleNativeGoogleIdToken = (rawJson) => {
+                            try { finish(JSON.parse(String(rawJson || "{}"))); }
+                            catch (_) { finish({ ok: false, fallback: true, error: "Respon token Google tidak valid" }); }
+                        };
+                        try {
+                            window.NfAndroidNative.signInGoogleNative(webClientId, hashedNonce);
+                        } catch (callErr) {
+                            finish({ ok: false, fallback: true, error: callErr?.message || "Bridge error" });
+                        }
+                    });
+
+                    if (nativeRes && nativeRes.ok && nativeRes.idToken) {
+                        const signInPayload = hashedNonce
+                            ? { provider: "google", token: nativeRes.idToken, nonce: rawNonce }
+                            : { provider: "google", token: nativeRes.idToken };
+                        let { data: idData, error: idErr } = await supabase.auth.signInWithIdToken(signInPayload);
+                        if (idErr && hashedNonce && /nonce/i.test(String(idErr.message || ""))) {
+                            ({ data: idData, error: idErr } = await supabase.auth.signInWithIdToken({ provider: "google", token: nativeRes.idToken }));
+                        }
+                        if (!idErr && (idData?.session?.user || idData?.user)) {
+                            const mapped = mapSupabaseUser(idData?.session?.user || idData?.user);
+                            authObj.currentUser = mapped;
+                            return { user: mapped };
+                        }
+                        console.warn("[NutriFresh] signInWithIdToken fallback ke Custom Tabs:", idErr?.message || idErr);
+                    } else if (nativeRes && nativeRes.cancelled) {
+                        throw new Error("Login Google dibatalkan.");
+                    } else {
+                        console.warn("[NutriFresh] Opsi 1 Native Google fallback otomatis ke Opsi 2 Custom Tabs:", nativeRes?.error || "");
+                    }
+                } catch (opt1Err) {
+                    if (/dibatalkan/i.test(String(opt1Err?.message || ""))) throw opt1Err;
+                    console.warn("[NutriFresh] Opsi 1 exception, beralih ke Opsi 2 Custom Tabs:", opt1Err?.message || opt1Err);
+                }
+            }
+        }
+
+        // 2B. Cadangan Otomatis Opsi 2: Chrome Custom Tabs (mengambang di dalam aplikasi & tutup otomatis)
         const scheme = window.__NF_ANDROID_SCHEME__ || "id.my.nutrifresh.pos";
         const redirectTo = `${scheme}://login-callback`;
         const { data, error } = await supabase.auth.signInWithOAuth({
@@ -1804,7 +1871,11 @@ export async function signInWithPopup(authObj, provider) {
                 }
             };
             try {
-                window.NfAndroidNative.openExternalAuth(data.url);
+                if (typeof window.NfAndroidNative.openInAppAuthTab === "function") {
+                    window.NfAndroidNative.openInAppAuthTab(data.url);
+                } else {
+                    window.NfAndroidNative.openExternalAuth(data.url);
+                }
             } catch (e) {
                 clearTimeout(timeoutId);
                 window.__nfPendingOAuthResolve = null;
@@ -2546,6 +2617,67 @@ export async function cleanupExpiredOrderMediaRpc(days = 30) {
     } catch (_) {}
     const { data, error } = await supabase.rpc("nf_cleanup_old_order_media", {
         p_days: cleanDays,
+        p_tenant_id: TENANT_ID
+    });
+    if (error) throw error;
+    return data;
+}
+
+// =========================================================================
+// RESET PIN MEMBER MANDIRI VIA OTP EMAIL (v156.21 — TANPA BEBANI ADMIN)
+// =========================================================================
+export async function memberLookupRecoveryEmailRpc(identifier) {
+    if (!supabase) throw new Error("Koneksi Supabase belum aktif.");
+    const { data, error } = await supabase.rpc("nf_member_lookup_recovery_email", {
+        p_identifier: String(identifier || "").trim(),
+        p_tenant_id: TENANT_ID
+    });
+    if (error) throw error;
+    return data || { found: false };
+}
+
+export async function memberSendResetPinOtpEmail(email) {
+    if (!supabase) throw new Error("Koneksi Supabase belum aktif.");
+    const cleanEmail = String(email || "").trim().toLowerCase();
+    if (!cleanEmail || !cleanEmail.includes("@")) {
+        throw new Error("Alamat email tidak valid.");
+    }
+    const { error } = await supabase.auth.signInWithOtp({
+        email: cleanEmail,
+        options: { shouldCreateUser: true }
+    });
+    if (error) throw error;
+    return { ok: true, email: cleanEmail };
+}
+
+export async function memberVerifyOtpAndResetPinRpc({ email, otpCode, newPin }) {
+    if (!supabase) throw new Error("Koneksi Supabase belum aktif.");
+    const cleanEmail = String(email || "").trim().toLowerCase();
+    const cleanOtp = String(otpCode || "").replace(/\D/g, "").trim();
+    const cleanPin = String(newPin || "").trim();
+    if (!cleanEmail || !cleanEmail.includes("@")) throw new Error("Alamat email tidak valid.");
+    if (cleanOtp.length < 6) throw new Error("Kode OTP harus 6 digit angka dari email Anda.");
+    if (!/^[0-9]{6}$/.test(cleanPin)) throw new Error("PIN baru harus tepat 6 digit angka.");
+
+    let { error: verErr } = await supabase.auth.verifyOtp({
+        email: cleanEmail,
+        token: cleanOtp,
+        type: "email"
+    });
+    if (verErr) {
+        const retry = await supabase.auth.verifyOtp({
+            email: cleanEmail,
+            token: cleanOtp,
+            type: "magiclink"
+        });
+        verErr = retry.error;
+    }
+    if (verErr) {
+        throw new Error("Kode OTP salah atau sudah kedaluwarsa. Silakan minta kode baru.");
+    }
+
+    const { data, error } = await supabase.rpc("nf_member_reset_pin_via_email_otp", {
+        p_new_pin: cleanPin,
         p_tenant_id: TENANT_ID
     });
     if (error) throw error;
