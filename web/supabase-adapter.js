@@ -11,7 +11,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 export const SUPABASE_CONFIG = {
     url: "https://dsidhlpgdanmgndrbksx.supabase.co",
     anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRzaWRobHBnZGFubWduZHJia3N4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUyMzU4MjksImV4cCI6MjExMDgxMTgyOX0.lMPZB67yKcaT55sJjSZG-p0QJuuEc4Tfvez3GA_GA7o",
-    googleWebClientId: "" // Opsional: isi Web Client ID Google jika tidak diset lewat GitHub Secret GOOGLE_WEB_CLIENT_ID
+    googleWebClientId: "458092033684-aicptmd1m4fe4ctvcmilj6l3fe6bjfpd.apps.googleusercontent.com"
 };
 
 export const TENANT_ID = "nutrifresh";
