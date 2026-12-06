@@ -1018,6 +1018,8 @@ SMART_PERM_AND_UPDATER_FIELDS = r"""
         runOnUiThread(() -> {
             try {
                 if (this.bridge != null && this.bridge.getWebView() != null) {
+                    this.bridge.getWebView().setVerticalScrollBarEnabled(false);
+                    this.bridge.getWebView().setHorizontalScrollBarEnabled(false);
                     String js = "if(window.__nfApplySystemInsets){window.__nfApplySystemInsets(" + nfInsetTopDp + "," + nfInsetBottomDp + ");}";
                     this.bridge.getWebView().evaluateJavascript(js, null);
                 }
