@@ -6,7 +6,6 @@ on:
     paths:
       - 'web/pos.html'
       - 'web/office.html'
-      - 'web/sw.js'
       - 'web/native-bridge.js'
       - 'web/supabase-adapter.js'
       - 'web/nutri-theme.css'
