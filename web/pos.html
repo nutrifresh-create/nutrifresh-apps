@@ -3879,7 +3879,7 @@
                                     </div>
                                     <div class="flex flex-wrap gap-2 flex-shrink-0">
                                         <button type="button" onclick="app.connectBluetoothPrinter()" class="bg-blue-600 hover:bg-blue-700 text-white font-extrabold px-3.5 py-2 rounded-xl shadow-sm transition flex items-center"><i class="fa-brands fa-bluetooth-b mr-1.5"></i> Hubungkan Bluetooth</button>
-                                        <button type="button" onclick="app.connectUsbPrinter()" class="bg-slate-800 hover:bg-slate-700 text-white font-extrabold px-3.5 py-2 rounded-xl shadow-sm transition flex items-center"><i class="fa-brands fa-usb mr-1.5"></i> Hubungkan USB</button>
+                                        <button type="button" id="btnSetConnectUsb" onclick="app.connectUsbPrinter()" class="bg-slate-800 hover:bg-slate-700 text-white font-extrabold px-3.5 py-2 rounded-xl shadow-sm transition flex items-center"><i class="fa-brands fa-usb mr-1.5"></i> Hubungkan USB</button>
                                         <button type="button" onclick="app.testDirectPrinter()" class="bg-nutri-green hover:bg-nutri-dark text-white font-extrabold px-3 py-2 rounded-xl shadow-sm transition flex items-center"><i class="fa-solid fa-vial mr-1"></i> Tes Cetak</button>
                                         <button type="button" id="btnDisconnectPrinterSet" onclick="app.disconnectDirectPrinter()" class="hidden bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-bold px-3 py-2 rounded-xl transition">Putuskan</button>
                                     </div>
@@ -4605,15 +4605,15 @@
                     <span class="text-sm font-black text-gray-900 mt-0.5 block" id="modalPrinterStatusText">Belum Terhubung (Mode Browser)</span>
                 </div>
                 <div class="grid grid-cols-2 gap-2.5">
-                    <button type="button" onclick="app.connectBluetoothPrinter()" class="bg-blue-600 hover:bg-blue-700 text-white font-extrabold py-3 px-3 rounded-2xl shadow-sm transition flex flex-col items-center justify-center space-y-1">
+                    <button type="button" id="btnModalConnectBt" onclick="app.connectBluetoothPrinter()" class="bg-blue-600 hover:bg-blue-700 text-white font-extrabold py-3 px-3 rounded-2xl shadow-sm transition flex flex-col items-center justify-center space-y-1">
                         <i class="fa-brands fa-bluetooth-b text-xl"></i>
                         <span>Hubungkan Bluetooth</span>
                         <span class="text-[10px] font-normal text-blue-100">HP Android / Laptop</span>
                     </button>
-                    <button type="button" onclick="app.connectUsbPrinter()" class="bg-slate-800 hover:bg-slate-700 text-white font-extrabold py-3 px-3 rounded-2xl shadow-sm transition flex flex-col items-center justify-center space-y-1">
+                    <button type="button" id="btnModalConnectUsb" onclick="app.connectUsbPrinter()" class="bg-slate-800 hover:bg-slate-700 text-white font-extrabold py-3 px-3 rounded-2xl shadow-sm transition flex flex-col items-center justify-center space-y-1">
                         <i class="fa-brands fa-usb text-xl"></i>
                         <span>Hubungkan Kabel USB</span>
-                        <span class="text-[10px] font-normal text-slate-300">PC Kasir / OTG HP</span>
+                        <span class="text-[10px] font-normal text-slate-300">Khusus PC Kasir</span>
                     </button>
                 </div>
                 <label class="flex items-center gap-2 bg-amber-50/80 border border-amber-200 px-3 py-2 rounded-xl cursor-pointer select-none text-[11px] font-semibold text-amber-950">
@@ -9211,13 +9211,15 @@ Setelah dikonfirmasi, tombol "Selesaikan & Terbitkan Resi" akan langsung terbuka
                     }
                 }
 
-                // 3. Android WebView fallback (saat <a download> diblokir WebView & savePngBase64 belum ada): upload ke Storage lalu buka di browser eksternal
+                // 3. Android WebView fallback (saat savePngBase64 native belum terpasang di APK): upload ke Storage dengan parameter ?download= agar Chrome langsung mengunduh file PNG (tidak hanya membuka halaman web)
                 const isAndroidWebView = !!(window.NfAndroidNative || window.__NF_NATIVE_APP__ === 'pos');
                 if (isAndroidWebView && !this.state.isOfflineMode && navigator.onLine) {
                     try {
                         const url = await uploadDataUrlToStorage(dataUrl, storageFolder, filename.replace(/\.png$/i, ''));
                         if (url && /^https?:\/\//i.test(url)) {
-                            window.open(url, '_blank', 'noopener,noreferrer');
+                            const sep = url.includes('?') ? '&' : '?';
+                            const dlUrl = `${url}${sep}download=${encodeURIComponent(filename)}`;
+                            window.open(dlUrl, '_blank', 'noopener,noreferrer');
                             return true;
                         }
                     } catch (upErr) {
@@ -9259,7 +9261,7 @@ Setelah dikonfirmasi, tombol "Selesaikan & Terbitkan Resi" akan langsung terbuka
                 }
                 return finalPh;
             },
-            buildDigitalReceiptWaText(tx, imgUrl = '') {
+            buildDigitalReceiptWaText(tx, includeResiLink = true) {
                 const resiLink = `${this.getPublicSiteOrigin()}/?resi=${encodeURIComponent(tx.id)}&k=${encodeURIComponent(tx.receiptToken || '')}`;
                 const rawNm = String(tx.customerName || '').trim();
                 const hasNm = rawNm && rawNm !== '-' && rawNm.toLowerCase() !== 'pelanggan';
@@ -9267,7 +9269,9 @@ Setelah dikonfirmasi, tombol "Selesaikan & Terbitkan Resi" akan langsung terbuka
                 const items = Array.isArray(tx.items) ? tx.items : [];
                 const itemLines = items.slice(0, 12).map(it => `- ${it.name} (${this.formatStockDisplay(it.qty, it.unit)}) = ${this.formatCurrency(it.subtotal)}`).join('\n');
                 const moreNote = items.length > 12 ? `\n...dan ${items.length - 12} item lainnya` : '';
-                return `${greet},\nTerima kasih sudah berbelanja di *NutriFresh*!\n\nNo. Nota: *${tx.id}*\n${itemLines}${moreNote}\n\nTotal Bayar: *${this.formatCurrency(tx.total)}* (${tx.paymentMethod || 'Tunai'} — LUNAS)\n${Number(tx.pointsEarned) > 0 ? `Poin didapat: +${tx.pointsEarned} Poin (Saldo: ${tx.pointsAfter} Poin)\n` : ''}${imgUrl ? `\nGambar Struk (PNG):\n${imgUrl}\n` : ''}\nResi Digital Resmi:\n${resiLink}`;
+                const ptsLine = Number(tx.pointsEarned) > 0 ? `Poin didapat: +${tx.pointsEarned} Poin (Saldo: ${tx.pointsAfter} Poin)\n` : '';
+                const linkLine = includeResiLink ? `\nResi Digital:\n${resiLink}` : '';
+                return `${greet},\nTerima kasih sudah berbelanja di *NutriFresh*!\n\nNo. Nota: *${tx.id}*\n${itemLines}${moreNote}\n\nTotal Bayar: *${this.formatCurrency(tx.total)}* (${tx.paymentMethod || 'Tunai'} — LUNAS)\n${ptsLine}${linkLine}`.trim();
             },
             async downloadActiveDigitalReceiptPng() {
                 const tx = this.state.activeDigitalReceiptTx;
@@ -9291,36 +9295,39 @@ Setelah dikonfirmasi, tombol "Selesaikan & Terbitkan Resi" akan langsung terbuka
                     const ph = await this.resolveDigitalReceiptWaTarget(tx);
                     const canvas = await this.renderTransactionReceiptToCanvas(tx);
                     const filename = `Resi_NutriFresh_${tx.id}.png`;
-                    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+                    const dataUrl = canvas.toDataURL('image/png');
+                    const captionNoLink = this.buildDigitalReceiptWaText(tx, false);
 
-                    // 1. Jika browser HP mendukung kirim file gambar langsung ke WA via Web Share
+                    // 1. Android APK Native Intent: kirim FILE GAMBAR PNG langsung ke WhatsApp (tanpa link!)
+                    if (window.NfAndroidNative && typeof window.NfAndroidNative.sharePngToWhatsApp === 'function') {
+                        try {
+                            const natRes = String(window.NfAndroidNative.sharePngToWhatsApp(filename, dataUrl, ph || '', captionNoLink) || '');
+                            if (natRes === 'OK' || natRes.startsWith('OK:')) return;
+                        } catch (natErr) {
+                            console.warn('[POS] sharePngToWhatsApp fallback:', natErr?.message || natErr);
+                        }
+                    }
+
+                    // 2. Chrome Android / iOS Safari: Web Share File langsung kirim gambar PNG ke WhatsApp
+                    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
                     if (blob && navigator.canShare) {
                         const file = new File([blob], filename, { type: 'image/png' });
                         if (navigator.canShare({ files: [file] })) {
-                            const shortText = this.buildDigitalReceiptWaText(tx, '');
-                            await navigator.share({ title: `Struk NutriFresh ${tx.id}`, text: shortText, files: [file] });
+                            await navigator.share({ title: `Struk NutriFresh ${tx.id}`, text: captionNoLink, files: [file] });
                             return;
                         }
                     }
 
-                    // 2. Jika di Android APK: simpan gambar PNG ke Galeri (jika ada bridge) + upload gambar ke Storage lalu langsung buka chat WA nomor pelanggan
-                    let savedGallery = false;
-                    if (window.NfAndroidNative && typeof window.NfAndroidNative.savePngBase64 === 'function') {
-                        try {
-                            const res = String(window.NfAndroidNative.savePngBase64(filename, canvas.toDataURL('image/png')) || '');
-                            savedGallery = res.startsWith('OK:');
-                        } catch (_e) {}
-                    }
-                    // Di PC/Desktop modern: otomatis salin gambar PNG ke clipboard supaya tinggal Ctrl+V di WhatsApp Web!
+                    // 3. PC / Desktop: salin gambar PNG ke clipboard (tinggal Ctrl+V di WhatsApp Web) & buka chat bersih tanpa link supabase
+                    let copiedImg = false;
                     if (blob && !window.NfAndroidNative && navigator.clipboard && window.ClipboardItem) {
-                        try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); } catch (_e) {}
+                        try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); copiedImg = true; } catch (_e) {}
                     }
-                    const imgUrl = await this.ensureReceiptPngUploaded(tx);
-                    const msg = this.buildDigitalReceiptWaText(tx, imgUrl);
-                    const url = ph ? `https://wa.me/${ph}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+                    const msgClean = this.buildDigitalReceiptWaText(tx, true);
+                    const url = ph ? `https://wa.me/${ph}?text=${encodeURIComponent(msgClean)}` : `https://wa.me/?text=${encodeURIComponent(msgClean)}`;
                     window.open(url, '_blank', 'noopener,noreferrer');
-                    if (savedGallery) {
-                        this.showAlert('WhatsApp dibuka & gambar struk PNG juga sudah tersimpan di Galeri (Pictures/NutriFresh) jika ingin langsung dilampirkan.');
+                    if (copiedImg) {
+                        this.showAlert('Gambar struk PNG sudah disalin ke clipboard! Di WhatsApp Web tinggal tekan Ctrl+V untuk langsung menempel gambar.');
                     }
                 } catch (err) {
                     if (err && err.name === 'AbortError') return;
@@ -9334,11 +9341,11 @@ Setelah dikonfirmasi, tombol "Selesaikan & Terbitkan Resi" akan langsung terbuka
                 if (!tx) return;
                 const btn = document.getElementById('btnDigSendWaLink');
                 const prevHtml = btn ? btn.innerHTML : '';
-                if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Mengirim...</span>'; }
+                if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Membuka WA...</span>'; }
                 try {
                     const ph = await this.resolveDigitalReceiptWaTarget(tx);
-                    const imgUrl = await this.ensureReceiptPngUploaded(tx);
-                    const msg = this.buildDigitalReceiptWaText(tx, imgUrl);
+                    // Hanya 1 link resmi nutrifresh.my.id (bebas link panjang supabase.co!)
+                    const msg = this.buildDigitalReceiptWaText(tx, true);
                     const url = ph
                         ? `https://wa.me/${ph}?text=${encodeURIComponent(msg)}`
                         : `https://wa.me/?text=${encodeURIComponent(msg)}`;
@@ -12343,6 +12350,11 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                 this.updateDirectPrinterStatusUI();
                 const chk = document.getElementById('chkPrinterSkipLogo');
                 if (chk) chk.checked = localStorage.getItem('nutri_escpos_skip_logo') === '1';
+                const isAndroidApk = !!(window.NfAndroidNative || window.__NF_NATIVE_APP__ === 'pos');
+                const usbBtn = document.getElementById('btnModalConnectUsb');
+                const btBtn = document.getElementById('btnModalConnectBt');
+                if (usbBtn) usbBtn.classList.toggle('hidden', isAndroidApk);
+                if (btBtn) btBtn.classList.toggle('col-span-2', isAndroidApk);
                 document.getElementById('directPrinterModal').classList.remove('hidden');
             },
 
@@ -12366,6 +12378,8 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                 const batchHint = document.getElementById('batchLabelPrinterTargetHint');
                 if (batchHint) batchHint.textContent = `Target: ${lbl}`;
 
+                const isAndroidApk = !!(window.NfAndroidNative || window.__NF_NATIVE_APP__ === 'pos');
+                document.getElementById('btnSetConnectUsb')?.classList.toggle('hidden', isAndroidApk);
                 ['btnDisconnectPrinterSet', 'btnDisconnectPrinterModal'].forEach(id => {
                     document.getElementById(id)?.classList.toggle('hidden', !connected);
                 });
@@ -12478,7 +12492,10 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                 }
 
                 if (!navigator.usb) {
-                    return this.showAlert("Browser ini belum mendukung WebUSB.\nGunakan Google Chrome / Microsoft Edge di PC atau HP Android (dengan kabel OTG).");
+                    const isAndroidApk = !!(window.NfAndroidNative || window.__NF_NATIVE_APP__ === 'pos');
+                    return this.showAlert(isAndroidApk
+                        ? "Kabel USB tidak digunakan di Aplikasi HP Android.\nSilakan tekan tombol biru \"Hubungkan Bluetooth\" (pastikan printer sudah dipasangkan di Pengaturan Bluetooth HP)."
+                        : "Browser ini belum mendukung WebUSB.\nGunakan Aplikasi POS Desktop Windows atau Google Chrome / Microsoft Edge di PC.");
                 }
                 try {
                     const device = await navigator.usb.requestDevice({ filters: [] });
@@ -15625,7 +15642,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v156.18';
+        window.__NF_APP_VERSION = 'v156.19';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;
