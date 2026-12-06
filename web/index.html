@@ -3390,6 +3390,64 @@
             color: #d1fae5 !important;
         }
     </style>
+    <style id="nfForgotPinModalV15625">
+        #forgotPinModal {
+            background: rgba(15, 23, 42, 0.58) !important;
+        }
+        #forgotPinModal > div {
+            background: #ffffff !important;
+            border: 1px solid #e2e8f0 !important;
+            border-radius: 24px !important;
+            box-shadow: 0 24px 60px -14px rgba(15, 23, 42, 0.34) !important;
+        }
+        html[data-theme="dark"] #forgotPinModal > div {
+            background: #0f172a !important;
+            border-color: rgba(255, 255, 255, 0.12) !important;
+        }
+        #forgotPinModal .nf-fp-stepbar {
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        html[data-theme="dark"] #forgotPinModal .nf-fp-stepbar {
+            background: #111827;
+            border-bottom-color: #1f2937;
+        }
+        #forgotPinModal .nf-fp-footer {
+            background: #f8fafc;
+            border-top: 1px solid #e2e8f0;
+        }
+        html[data-theme="dark"] #forgotPinModal .nf-fp-footer {
+            background: #111827;
+            border-top-color: #1f2937;
+            color: #cbd5e1;
+        }
+        #forgotPinModal input:not([type="hidden"]) {
+            border-radius: 12px !important;
+            background: #ffffff !important;
+            border: 1.5px solid #cbd5e1 !important;
+            color: #0f172a !important;
+            transition: border-color 0.16s ease, box-shadow 0.16s ease !important;
+        }
+        #forgotPinModal input:not([type="hidden"]):focus {
+            border-color: #4f8a2b !important;
+            box-shadow: 0 0 0 3px rgba(79, 138, 43, 0.16) !important;
+        }
+        html[data-theme="dark"] #forgotPinModal input:not([type="hidden"]) {
+            background: #1e293b !important;
+            border-color: #334155 !important;
+            color: #f8fafc !important;
+        }
+        #forgotPinModal .nf-fp-cta {
+            border-radius: 12px !important;
+        }
+        #forgotPinModal #memForgotNewPinInput::placeholder,
+        #forgotPinModal #memForgotNewPin2Input::placeholder {
+            letter-spacing: normal !important;
+            font-family: 'Inter', sans-serif !important;
+            font-weight: 500 !important;
+            font-size: 12px !important;
+        }
+    </style>
 </head>
 <body class="text-gray-800 h-screen flex flex-col overflow-hidden">
     
@@ -4013,69 +4071,7 @@
                                         <i class="fa-solid fa-circle-question mr-1"></i> Lupa PIN 6 Digit?
                                     </button>
                                 </div>
-                                <!-- Reset PIN Mandiri via OTP Email (Tanpa Hubungi Admin) -->
-                                <div id="memForgotPinBox" class="hidden bg-amber-50/90 border border-amber-200 rounded-2xl p-3.5 space-y-2.5 text-[11px] text-amber-950">
-                                    <div class="flex items-center justify-between gap-2">
-                                        <p class="font-extrabold flex items-center gap-1.5"><i class="fa-solid fa-envelope-open-text text-amber-600"></i><span>Reset PIN Mandiri via OTP Email</span></p>
-                                        <button type="button" onclick="document.getElementById('memForgotPinBox').classList.add('hidden')" class="text-amber-700 hover:text-amber-950 font-bold text-[10px]">Tutup</button>
-                                    </div>
-
-                                    <input type="hidden" id="memForgotResolvedEmail">
-
-                                    <!-- Step 1/3: Masukkan Email atau No. WA terdaftar -->
-                                    <div id="memForgotStep1" class="space-y-2">
-                                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-700">Langkah 1 dari 3 • Kirim Kode OTP</div>
-                                        <p class="text-[11px] text-amber-900 leading-snug">Masukkan <strong>Email (Gmail)</strong> atau <strong>Nomor WA</strong> yang terdaftar — kami kirim kode OTP ke email Anda.</p>
-                                        <input type="text" id="memForgotIdentifierInput" class="w-full px-3 py-2 border border-amber-300 rounded-xl bg-white text-xs font-semibold outline-none" placeholder="Email (nama@gmail.com) atau No. WA">
-                                        <button type="button" id="btnSendResetPinOtp" onclick="app.submitSendResetPinOtp()" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-extrabold py-2.5 rounded-xl shadow-sm transition flex items-center justify-center gap-1.5">
-                                            <i class="fa-solid fa-paper-plane"></i><span>Kirim Kode OTP ke Email</span>
-                                        </button>
-                                    </div>
-
-                                    <!-- Step 2/3: Isi & Cek Kode OTP Dulu -->
-                                    <div id="memForgotStep2" class="hidden space-y-2">
-                                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">Langkah 2 dari 3 • Verifikasi Kode OTP</div>
-                                        <div class="bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-xl p-2 text-[10.5px] leading-snug">
-                                            <i class="fa-solid fa-envelope-circle-check text-emerald-600 mr-1"></i>Kode OTP telah dikirim ke <strong id="memForgotTargetEmailLabel">-</strong>. Masukkan kodenya dulu untuk melanjutkan.
-                                        </div>
-                                        <div>
-                                            <label class="block font-bold text-gray-700 mb-1">Kode OTP dari Email *</label>
-                                            <input type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" id="memForgotOtpInput" class="w-full px-3 py-2.5 border-2 border-emerald-400 rounded-xl bg-white font-mono font-black text-center text-base tracking-[0.32em] outline-none" placeholder="Masukkan kode OTP">
-                                        </div>
-                                        <button type="button" id="btnVerifyResetPinOtpOnly" onclick="app.submitVerifyResetPinOtpOnly()" class="w-full bg-nutri-green hover:bg-nutri-dark text-white font-extrabold py-2.5 rounded-xl shadow-sm transition flex items-center justify-center gap-1.5">
-                                            <i class="fa-solid fa-shield-check"></i><span>Verifikasi Kode OTP</span>
-                                        </button>
-                                        <button type="button" onclick="app.resetForgotPinForm()" class="w-full text-[10.5px] font-bold text-amber-800 hover:underline py-1">
-                                            ← Ganti Email / Kirim Ulang OTP
-                                        </button>
-                                    </div>
-
-                                    <!-- Step 3/3: Buat PIN Baru (Hanya Muncul Jika OTP Benar) -->
-                                    <div id="memForgotStep3" class="hidden space-y-2">
-                                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">Langkah 3 dari 3 • Buat PIN Baru</div>
-                                        <div class="bg-emerald-50 border border-emerald-300 text-emerald-900 rounded-xl p-2 text-[10.5px] leading-snug font-semibold">
-                                            <i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i>Kode OTP benar &amp; terverifikasi! Silakan buat PIN baru 6 angka untuk akun <strong id="memForgotVerifiedEmailLabel">-</strong>.
-                                        </div>
-                                        <div class="grid grid-cols-2 gap-2">
-                                            <div>
-                                                <label class="block font-bold text-gray-700 mb-1">PIN Baru (6 Angka) *</label>
-                                                <input type="password" inputmode="numeric" maxlength="6" id="memForgotNewPinInput" class="w-full px-2.5 py-2 border-2 border-emerald-400 rounded-xl bg-white font-mono font-black text-center tracking-widest outline-none" placeholder="••••••">
-                                            </div>
-                                            <div>
-                                                <label class="block font-bold text-gray-700 mb-1">Ulangi PIN Baru *</label>
-                                                <input type="password" inputmode="numeric" maxlength="6" id="memForgotNewPin2Input" class="w-full px-2.5 py-2 border-2 border-emerald-400 rounded-xl bg-white font-mono font-black text-center tracking-widest outline-none" placeholder="••••••">
-                                            </div>
-                                        </div>
-                                        <button type="button" id="btnSaveResetPinNew" onclick="app.submitApplyResetPinAfterOtp()" class="w-full bg-nutri-green hover:bg-nutri-dark text-white font-extrabold py-2.5 rounded-xl shadow-sm transition flex items-center justify-center gap-1.5">
-                                            <i class="fa-solid fa-key"></i><span>Simpan PIN Baru &amp; Masuk</span>
-                                        </button>
-                                    </div>
-
-                                    <div class="pt-1.5 border-t border-amber-200/80 flex items-center justify-between gap-2 text-[10px] text-amber-900">
-                                        <span>Belum menautkan email di akun WA?</span>
-                                        <button type="button" onclick="app.requestResetPinViaWhatsApp()" class="font-extrabold text-green-700 hover:underline whitespace-nowrap"><i class="fa-brands fa-whatsapp mr-0.5"></i>Bantuan Admin</button>
-                                    </div>
-                                </div>
+                                <!-- Reset PIN Mandiri dibuka via Pop-up Khusus #forgotPinModal -->
                             </div>
 
                             <!-- PANEL DAFTAR BARU (WA + NAMA + PIN 6 DIGIT + ALAMAT OPSIONAL, TANPA TGL LAHIR) -->
@@ -5052,6 +5048,105 @@
         </div>
     </div>
 
+    <!-- MODAL POP-UP KHUSUS RESET PIN MANDIRI VIA OTP EMAIL (v156.25) -->
+    <div id="forgotPinModal" onclick="if(event.target===this)app.closeMemberForgotPinModal()" class="fixed inset-0 bg-black/60 z-[95] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm mx-auto overflow-hidden border border-gray-200 flex flex-col max-h-[90vh]">
+            <!-- Header Hijau Brand -->
+            <div class="nf-page-topbar px-4 py-3.5 flex items-center justify-between gap-2.5 flex-shrink-0">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center text-white text-sm flex-shrink-0">
+                        <i class="fa-solid fa-key"></i>
+                    </span>
+                    <div class="min-w-0">
+                        <h3 class="text-sm font-extrabold leading-tight truncate">Reset PIN Member</h3>
+                        <p class="text-[11px] truncate">Verifikasi mandiri via OTP Email</p>
+                    </div>
+                </div>
+                <button type="button" onclick="app.closeMemberForgotPinModal()" aria-label="Tutup" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center transition flex-shrink-0">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
+
+            <!-- Indikator 3 Tahap -->
+            <div class="nf-fp-stepbar px-4 py-2.5 grid grid-cols-3 gap-1.5 text-[10.5px] font-bold flex-shrink-0">
+                <div id="forgotPinStepPill-1" class="flex items-center justify-center gap-1 py-1 px-1.5 rounded-lg bg-[#eef6e7] text-nutri-dark border border-green-300 font-extrabold">
+                    <span class="w-4 h-4 rounded-full bg-nutri-green text-white text-[9px] font-black flex items-center justify-center flex-shrink-0">1</span>
+                    <span class="truncate">Email/WA</span>
+                </div>
+                <div id="forgotPinStepPill-2" class="flex items-center justify-center gap-1 py-1 px-1.5 rounded-lg bg-white text-gray-400 border border-gray-200">
+                    <span class="w-4 h-4 rounded-full bg-gray-200 text-gray-500 text-[9px] font-black flex items-center justify-center flex-shrink-0">2</span>
+                    <span class="truncate">Cek OTP</span>
+                </div>
+                <div id="forgotPinStepPill-3" class="flex items-center justify-center gap-1 py-1 px-1.5 rounded-lg bg-white text-gray-400 border border-gray-200">
+                    <span class="w-4 h-4 rounded-full bg-gray-200 text-gray-500 text-[9px] font-black flex items-center justify-center flex-shrink-0">3</span>
+                    <span class="truncate">PIN Baru</span>
+                </div>
+            </div>
+
+            <!-- Body -->
+            <div class="p-5 space-y-3.5 text-xs overflow-y-auto flex-1">
+                <input type="hidden" id="memForgotResolvedEmail">
+
+                <!-- Step 1/3: Masukkan Email atau No. WA terdaftar -->
+                <div id="memForgotStep1" class="space-y-3">
+                    <p class="text-xs text-gray-600 leading-relaxed">Masukkan <strong>Email (Gmail)</strong> atau <strong>Nomor WA</strong> yang terdaftar — kami kirim kode OTP ke email Anda.</p>
+                    <div>
+                        <label class="block font-bold text-gray-700 mb-1">Email atau Nomor WhatsApp *</label>
+                        <input type="text" id="memForgotIdentifierInput" onkeydown="if(event.key==='Enter'){ event.preventDefault(); app.submitSendResetPinOtp(); }" class="w-full px-3.5 py-2.5 text-xs font-semibold outline-none" placeholder="Email (nama@gmail.com) atau No. WA">
+                    </div>
+                    <button type="button" id="btnSendResetPinOtp" onclick="app.submitSendResetPinOtp()" class="nf-fp-cta w-full bg-amber-600 hover:bg-amber-700 text-white font-extrabold py-3 px-4 shadow-sm transition flex items-center justify-center gap-2 text-xs">
+                        <i class="fa-solid fa-paper-plane"></i><span>Kirim Kode OTP ke Email</span>
+                    </button>
+                </div>
+
+                <!-- Step 2/3: Isi & Cek Kode OTP Dulu -->
+                <div id="memForgotStep2" class="hidden space-y-3">
+                    <div class="bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-xl p-3 text-[11px] leading-snug">
+                        <i class="fa-solid fa-envelope-circle-check text-emerald-600 mr-1"></i>Kode OTP telah dikirim ke <strong id="memForgotTargetEmailLabel">-</strong>. Cek Kotak Masuk atau folder Spam lalu masukkan kodenya di bawah ini.
+                    </div>
+                    <div>
+                        <label class="block font-bold text-gray-700 mb-1">Kode OTP dari Email *</label>
+                        <input type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" id="memForgotOtpInput" onkeydown="if(event.key==='Enter'){ event.preventDefault(); app.submitVerifyResetPinOtpOnly(); }" class="w-full px-3 py-2.5 font-mono font-black text-center text-lg tracking-[0.35em] outline-none" placeholder="000000">
+                    </div>
+                    <button type="button" id="btnVerifyResetPinOtpOnly" onclick="app.submitVerifyResetPinOtpOnly()" class="nf-fp-cta w-full bg-nutri-green hover:bg-nutri-dark text-white font-extrabold py-3 px-4 shadow-sm transition flex items-center justify-center gap-2 text-xs">
+                        <i class="fa-solid fa-shield-check"></i><span>Verifikasi Kode OTP</span>
+                    </button>
+                    <button type="button" onclick="app.resetForgotPinForm()" class="w-full text-[11px] font-bold text-amber-700 hover:underline py-1">
+                        ← Ganti Email / Kirim Ulang OTP
+                    </button>
+                </div>
+
+                <!-- Step 3/3: Buat PIN Baru (Hanya Muncul Jika OTP Benar) -->
+                <div id="memForgotStep3" class="hidden space-y-3">
+                    <div class="bg-emerald-50 border border-emerald-300 text-emerald-900 rounded-xl p-3 text-[11px] leading-snug font-semibold">
+                        <i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i>Kode OTP benar &amp; terverifikasi! Silakan buat PIN baru 6 angka untuk akun <strong id="memForgotVerifiedEmailLabel">-</strong>.
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block font-bold text-gray-700 mb-1">PIN Baru (6 Angka) *</label>
+                            <input type="password" inputmode="numeric" maxlength="6" id="memForgotNewPinInput" class="w-full px-3 py-2.5 font-mono font-black text-center tracking-widest outline-none" placeholder="6 angka">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-gray-700 mb-1">Ulangi PIN Baru *</label>
+                            <input type="password" inputmode="numeric" maxlength="6" id="memForgotNewPin2Input" onkeydown="if(event.key==='Enter'){ event.preventDefault(); app.submitApplyResetPinAfterOtp(); }" class="w-full px-3 py-2.5 font-mono font-black text-center tracking-widest outline-none" placeholder="Ulangi">
+                        </div>
+                    </div>
+                    <button type="button" id="btnSaveResetPinNew" onclick="app.submitApplyResetPinAfterOtp()" class="nf-fp-cta w-full bg-nutri-green hover:bg-nutri-dark text-white font-extrabold py-3 px-4 shadow-sm transition flex items-center justify-center gap-2 text-xs">
+                        <i class="fa-solid fa-key"></i><span>Simpan PIN Baru &amp; Masuk</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Footer Bantuan Admin -->
+            <div class="nf-fp-footer px-5 py-3 flex items-center justify-between gap-2 text-[11px] text-gray-600 flex-shrink-0">
+                <span>Belum menautkan email di akun WA?</span>
+                <button type="button" onclick="app.requestResetPinViaWhatsApp()" class="font-extrabold text-green-700 hover:underline whitespace-nowrap flex items-center gap-1">
+                    <i class="fa-brands fa-whatsapp text-sm"></i><span>Bantuan Admin</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
         <div id="customModal" class="fixed inset-0 bg-black/60 z-[100] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm mx-auto overflow-hidden p-6 border border-gray-100"><h3 class="text-base font-extrabold text-gray-800 mb-2 flex items-center" id="customModalTitle">Informasi</h3><p id="customModalMessage" class="text-xs text-gray-600 mb-4 whitespace-pre-line leading-relaxed"></p><input type="text" id="customModalInput" class="w-full px-3.5 py-2 border rounded-xl outline-none mb-4 hidden text-sm"><div class="flex justify-end space-x-2" id="customModalButtons"></div></div></div>
 
     <!-- PENJAGA SINKRON SEBELUM MODUL ES DIMUAT -->
@@ -5507,6 +5602,11 @@
 
                 document.addEventListener('keydown', (e) => {
                     if (e.key === 'Escape') {
+                        const fpModal = document.getElementById('forgotPinModal');
+                        if (fpModal && !fpModal.classList.contains('hidden')) {
+                            this.closeMemberForgotPinModal();
+                            return;
+                        }
                         ['memberModal', 'customerItemModal', 'customerCartModal', 'parcelPreOrderModal', 'publicReceiptModal', 'iosInstallGuideModal', 'customModal']
                             .forEach(id => document.getElementById(id)?.classList.add('hidden'));
                         if (document.getElementById('customerView')?.classList.contains('nf-search-active')) {
@@ -5535,6 +5635,9 @@
                             return;
                         }
                         user = currentUser;
+                        if (this._forgotPinFlowActive) {
+                            return;
+                        }
                         const isGoogleUser = currentUser.providerData && currentUser.providerData.some(p => p.providerId === 'google.com');
                         if (isGoogleUser && currentUser.email) {
                             let isFromMemberRedirect = false;
@@ -5586,6 +5689,7 @@
             },
 
             async detectStaffSessionLightweight(fbUser) {
+                if (window.__NF_NATIVE_APP__ === 'customer') return;
                 try {
                     const prof = await getMyStaffProfileRpc();
                     if (prof && prof.is_owner) {
@@ -5610,8 +5714,8 @@
                             role: prof.role || 'Karyawan',
                             isOwner: false
                         };
-                        // Jika dibuka dari ikon aplikasi terpasang di HP karyawan (bukan klik tombol Katalog dari POS), langsung arahkan ke Absensi GPS
-                        if (this.isStandaloneApp() && !document.referrer.includes('pos.html')) {
+                        // Jika dibuka dari ikon PWA di browser HP karyawan (bukan APK Pelanggan & bukan klik tombol Katalog dari POS), arahkan ke Absensi GPS
+                        if (this.isStandaloneApp() && !window.__NF_NATIVE_APP__ && !window.NfAndroidNative && !document.referrer.includes('pos.html')) {
                             window.location.href = 'staff.html';
                         }
                     }
@@ -8390,21 +8494,46 @@
                 document.getElementById('memAuthForm-register')?.classList.toggle('hidden', isLogin);
             },
             showMemberForgotPinHelp() {
-                const box = document.getElementById('memForgotPinBox');
-                if (!box) return;
-                const willShow = box.classList.contains('hidden');
-                box.classList.toggle('hidden');
-                if (willShow) {
-                    const ph = (document.getElementById('memLoginPhoneInput')?.value || '').trim();
-                    const idInp = document.getElementById('memForgotIdentifierInput');
-                    if (idInp && !idInp.value.trim() && ph) idInp.value = ph;
+                const modal = document.getElementById('forgotPinModal');
+                if (!modal) return;
+                this.resetForgotPinForm();
+                const ph = (document.getElementById('memLoginPhoneInput')?.value || '').trim();
+                const idInp = document.getElementById('memForgotIdentifierInput');
+                if (idInp && !idInp.value.trim() && ph) idInp.value = ph;
+                modal.classList.remove('hidden');
+                setTimeout(() => { idInp?.focus(); }, 120);
+            },
+            closeMemberForgotPinModal() {
+                this.resetForgotPinForm();
+                document.getElementById('forgotPinModal')?.classList.add('hidden');
+            },
+            updateForgotPinStepIndicator(stepNum = 1) {
+                const s = Math.max(1, Math.min(3, Number(stepNum) || 1));
+                const labels = ['Email/WA', 'Cek OTP', 'PIN Baru'];
+                for (let i = 1; i <= 3; i++) {
+                    const pill = document.getElementById(`forgotPinStepPill-${i}`);
+                    if (!pill) continue;
+                    const isDone = i < s;
+                    const isActive = i === s;
+                    if (isActive) {
+                        pill.className = 'flex items-center justify-center gap-1 py-1 px-1.5 rounded-lg bg-[#eef6e7] text-nutri-dark border border-green-300 font-extrabold';
+                        pill.innerHTML = `<span class="w-4 h-4 rounded-full bg-nutri-green text-white text-[9px] font-black flex items-center justify-center flex-shrink-0">${i}</span><span class="truncate">${labels[i - 1]}</span>`;
+                    } else if (isDone) {
+                        pill.className = 'flex items-center justify-center gap-1 py-1 px-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold';
+                        pill.innerHTML = `<span class="w-4 h-4 rounded-full bg-emerald-600 text-white text-[9px] font-black flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-check text-[8px]"></i></span><span class="truncate">${labels[i - 1]}</span>`;
+                    } else {
+                        pill.className = 'flex items-center justify-center gap-1 py-1 px-1.5 rounded-lg bg-white text-gray-400 border border-gray-200 font-semibold';
+                        pill.innerHTML = `<span class="w-4 h-4 rounded-full bg-gray-200 text-gray-500 text-[9px] font-black flex items-center justify-center flex-shrink-0">${i}</span><span class="truncate">${labels[i - 1]}</span>`;
+                    }
                 }
             },
             resetForgotPinForm() {
                 this._forgotPinOtpVerified = false;
+                this._forgotPinFlowActive = false;
                 document.getElementById('memForgotStep1')?.classList.remove('hidden');
                 document.getElementById('memForgotStep2')?.classList.add('hidden');
                 document.getElementById('memForgotStep3')?.classList.add('hidden');
+                this.updateForgotPinStepIndicator(1);
                 ['memForgotOtpInput', 'memForgotNewPinInput', 'memForgotNewPin2Input'].forEach(id => {
                     const el = document.getElementById(id);
                     if (el) el.value = '';
@@ -8435,6 +8564,7 @@
                     document.getElementById('memForgotStep1')?.classList.add('hidden');
                     document.getElementById('memForgotStep3')?.classList.add('hidden');
                     document.getElementById('memForgotStep2')?.classList.remove('hidden');
+                    this.updateForgotPinStepIndicator(2);
                     document.getElementById('memForgotOtpInput')?.focus();
                     this.showCustomerToast("Kode OTP terkirim! Silakan cek kotak masuk email Anda.");
                 } catch (err) {
@@ -8457,15 +8587,18 @@
                 const btn = document.getElementById('btnVerifyResetPinOtpOnly');
                 const prev = btn ? btn.innerHTML : '';
                 if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Memeriksa OTP...</span>'; }
+                this._forgotPinFlowActive = true;
                 try {
                     await memberVerifyResetPinOtpOnly({ email, otpCode });
                     this._forgotPinOtpVerified = true;
                     document.getElementById('memForgotStep2')?.classList.add('hidden');
                     document.getElementById('memForgotStep3')?.classList.remove('hidden');
+                    this.updateForgotPinStepIndicator(3);
                     document.getElementById('memForgotNewPinInput')?.focus();
                     this.showCustomerToast("Kode OTP benar! Sekarang buat PIN baru 6 angka.");
                 } catch (err) {
                     this._forgotPinOtpVerified = false;
+                    this._forgotPinFlowActive = false;
                     this.showAlert(this.cleanRpcErrorMsg(err));
                 } finally {
                     if (btn) { btn.disabled = false; btn.innerHTML = prev; }
@@ -8487,8 +8620,12 @@
                 try {
                     const res = await memberApplyResetPinAfterOtp({ newPin });
                     if (res && res.member) {
-                        this.resetForgotPinForm();
-                        document.getElementById('memForgotPinBox')?.classList.add('hidden');
+                        // Tutup sesi OTP sementara agar tidak memicu deteksi sesi staf/Google saat reload
+                        if (auth) {
+                            await signOut(auth).catch(() => {});
+                            await signInAnonymously(auth).catch(() => {});
+                        }
+                        this.closeMemberForgotPinModal();
                         this.applyMemberPortalPayload(res, newPin);
                         this.switchMemberPortalTab('card');
                         this.showAlert(`PIN baru berhasil disimpan!\nSelamat datang kembali, ${res.member.name}.`);
@@ -8500,7 +8637,9 @@
                 }
             },
             requestResetPinViaWhatsApp() {
-                const ph = this.formatLocalWaDisplay(document.getElementById('memLoginPhoneInput')?.value || '');
+                const rawForgot = (document.getElementById('memForgotIdentifierInput')?.value || '').trim();
+                const rawPhone = (rawForgot && !rawForgot.includes('@')) ? rawForgot : (document.getElementById('memLoginPhoneInput')?.value || '');
+                const ph = this.formatLocalWaDisplay(rawPhone);
                 const msg = `Halo Admin NutriFresh, saya lupa PIN Member Setia untuk Nomor WhatsApp: ${ph || '(isi nomor WA saya)'}. Mohon bantu reset PIN 6 digit saya ya. Terima kasih!`;
                 window.open(`https://wa.me/${this.normalizeWaPhone(this.state.settings.waNumber || '6289508011241')}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
             },
@@ -9562,7 +9701,7 @@ Voucher "${res.voucherTitle}" (Kode: ${res.voucherCode}) sudah aktif di tab Vouc
                 const btnPortal = document.getElementById('btnAdminPanelReturn');
                 if (btnPortal) btnPortal.classList.toggle('hidden', isCustNativeApk || !this.state.isLoggedIn);
                 const sb = document.getElementById('staffQuickAccessBanner'), mobLabel = document.getElementById('mobMemberLabel'), quickStockBtn = document.getElementById('btnStaffQuickStock');
-                if (this.state.isLoggedIn && this.state.staffAccount) {
+                if (!isCustNativeApk && this.state.isLoggedIn && this.state.staffAccount) {
                     if (sb) sb.classList.remove('hidden');
                     if (document.getElementById('staffBannerRoleBadge')) document.getElementById('staffBannerRoleBadge').textContent = this.state.staffAccount.isOwner ? 'Owner NutriFresh' : (this.state.staffAccount.role || 'Karyawan');
                     if (document.getElementById('staffBannerGreeting')) document.getElementById('staffBannerGreeting').textContent = `Halo, ${this.state.staffAccount.name}!`;
@@ -10280,6 +10419,11 @@ Voucher "${res.voucherTitle}" (Kode: ${res.voucherCode}) sudah aktif di tab Vouc
 
     <script src="./native-bridge.js">        window.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
+                const fp = document.getElementById('forgotPinModal');
+                if (fp && !fp.classList.contains('hidden') && window.app && typeof window.app.closeMemberForgotPinModal === 'function') {
+                    window.app.closeMemberForgotPinModal();
+                    return;
+                }
                 const mm = document.getElementById('memberModal');
                 if (mm && !mm.classList.contains('hidden') && window.app && typeof window.app.closeMemberModal === 'function') {
                     window.app.closeMemberModal();
