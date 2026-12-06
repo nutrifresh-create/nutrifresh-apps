@@ -880,6 +880,7 @@ UPDATE_PATHS_XML = """<?xml version="1.0" encoding="utf-8"?>
     <cache-path name="nf_updates_cache" path="." />
     <external-files-path name="nf_updates_ext" path="." />
     <files-path name="nf_updates_files" path="." />
+    <external-path name="nf_external_pictures" path="Pictures" />
 </paths>
 """
 
@@ -1208,6 +1209,183 @@ SAVE_PNG_BASE64_METHOD = r"""
 """
 
 SMART_PERM_AND_UPDATER_METHODS = r"""
+
+        @JavascriptInterface
+        public String savePngAndNotify(final String filename, final String base64OrDataUrl) {
+            try {
+                if (base64OrDataUrl == null || base64OrDataUrl.trim().isEmpty()) {
+                    return "{\"ok\":false,\"error\":\"Data gambar kosong\"}";
+                }
+                String cleanB64 = base64OrDataUrl.trim();
+                int commaIdx = cleanB64.indexOf(',');
+                if (commaIdx >= 0) cleanB64 = cleanB64.substring(commaIdx + 1);
+                byte[] pngBytes = android.util.Base64.decode(cleanB64, android.util.Base64.DEFAULT);
+                if (pngBytes == null || pngBytes.length < 64) {
+                    return "{\"ok\":false,\"error\":\"Format PNG tidak valid\"}";
+                }
+                String safeName = (filename != null && !filename.trim().isEmpty())
+                    ? filename.trim().replaceAll("[^a-zA-Z0-9._-]", "_")
+                    : ("Resi_NutriFresh_" + System.currentTimeMillis() + ".png");
+                if (!safeName.toLowerCase(java.util.Locale.US).endsWith(".png")) {
+                    safeName = safeName + ".png";
+                }
+
+                android.net.Uri savedUri = null;
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                    android.content.ContentValues values = new android.content.ContentValues();
+                    values.put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, safeName);
+                    values.put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/png");
+                    values.put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, android.os.Environment.DIRECTORY_PICTURES + "/NutriFresh");
+                    values.put(android.provider.MediaStore.Images.Media.IS_PENDING, 1);
+                    android.content.ContentResolver resolver = getContentResolver();
+                    android.net.Uri uri = resolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+                    if (uri == null) return "{\"ok\":false,\"error\":\"Gagal membuat file di Galeri\"}";
+                    java.io.OutputStream out = null;
+                    try {
+                        out = resolver.openOutputStream(uri);
+                        if (out == null) return "{\"ok\":false,\"error\":\"Gagal membuka stream Galeri\"}";
+                        out.write(pngBytes);
+                        out.flush();
+                    } finally {
+                        if (out != null) try { out.close(); } catch (Exception ignored) {}
+                    }
+                    values.clear();
+                    values.put(android.provider.MediaStore.Images.Media.IS_PENDING, 0);
+                    resolver.update(uri, values, null, null);
+                    savedUri = uri;
+                } else {
+                    java.io.File baseDir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_PICTURES);
+                    java.io.File outDir = new java.io.File(baseDir, "NutriFresh");
+                    if (!outDir.exists() && !outDir.mkdirs()) {
+                        outDir = new java.io.File(getExternalFilesDir(android.os.Environment.DIRECTORY_PICTURES), "NutriFresh");
+                        if (!outDir.exists()) outDir.mkdirs();
+                    }
+                    java.io.File outFile = new java.io.File(outDir, safeName);
+                    java.io.FileOutputStream fos = null;
+                    try {
+                        fos = new java.io.FileOutputStream(outFile);
+                        fos.write(pngBytes);
+                        fos.flush();
+                    } finally {
+                        if (fos != null) try { fos.close(); } catch (Exception ignored) {}
+                    }
+                    try {
+                        android.media.MediaScannerConnection.scanFile(
+                            MainActivity.this,
+                            new String[]{ outFile.getAbsolutePath() },
+                            new String[]{ "image/png" },
+                            null
+                        );
+                    } catch (Exception ignored) {}
+                    try {
+                        savedUri = androidx.core.content.FileProvider.getUriForFile(
+                            MainActivity.this,
+                            getPackageName() + ".nfupdateprovider",
+                            outFile
+                        );
+                    } catch (Exception ignored) {}
+                }
+
+                boolean notified = false;
+                try {
+                    NfLiveOrderHelper.ensureChannels(MainActivity.this);
+                    android.app.NotificationManager nm = (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                    if (nm != null && savedUri != null) {
+                        int notifId = 810000 + (int)(System.currentTimeMillis() % 80000L);
+                        int piFlags = android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE;
+
+                        android.content.Intent viewIntent = new android.content.Intent(android.content.Intent.ACTION_VIEW);
+                        viewIntent.setDataAndType(savedUri, "image/png");
+                        viewIntent.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION | android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                        android.app.PendingIntent viewPi = android.app.PendingIntent.getActivity(MainActivity.this, notifId, viewIntent, piFlags);
+
+                        android.content.Intent shareIntent = new android.content.Intent(android.content.Intent.ACTION_SEND);
+                        shareIntent.setType("image/png");
+                        shareIntent.putExtra(android.content.Intent.EXTRA_STREAM, savedUri);
+                        shareIntent.setClipData(android.content.ClipData.newUri(getContentResolver(), "Gambar NutriFresh", savedUri));
+                        shareIntent.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        android.content.Intent shareChooser = android.content.Intent.createChooser(shareIntent, "Bagikan Gambar");
+                        shareChooser.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        android.app.PendingIntent sharePi = android.app.PendingIntent.getActivity(MainActivity.this, notifId + 1, shareChooser, piFlags);
+
+                        android.graphics.Bitmap previewBmp = null;
+                        try {
+                            android.graphics.BitmapFactory.Options bounds = new android.graphics.BitmapFactory.Options();
+                            bounds.inJustDecodeBounds = true;
+                            android.graphics.BitmapFactory.decodeByteArray(pngBytes, 0, pngBytes.length, bounds);
+                            int maxDim = Math.max(bounds.outWidth, bounds.outHeight);
+                            int sample = 1;
+                            while (maxDim / sample > 900) sample *= 2;
+                            android.graphics.BitmapFactory.Options dec = new android.graphics.BitmapFactory.Options();
+                            dec.inSampleSize = sample;
+                            previewBmp = android.graphics.BitmapFactory.decodeByteArray(pngBytes, 0, pngBytes.length, dec);
+                        } catch (Exception ignored) {}
+
+                        androidx.core.app.NotificationCompat.Builder b = new androidx.core.app.NotificationCompat.Builder(MainActivity.this, NfLiveOrderHelper.CH_ALERTS)
+                            .setSmallIcon(NfLiveOrderHelper.getNotifSmallIconRes(MainActivity.this))
+                            .setColor(NfLiveOrderHelper.NOTIF_ACCENT_COLOR)
+                            .setContentTitle("Gambar Tersimpan ✓")
+                            .setContentText("Ketuk untuk membuka • " + safeName)
+                            .setSubText("Pictures/NutriFresh")
+                            .setPriority(androidx.core.app.NotificationCompat.PRIORITY_HIGH)
+                            .setVisibility(androidx.core.app.NotificationCompat.VISIBILITY_PUBLIC)
+                            .setDefaults(androidx.core.app.NotificationCompat.DEFAULT_ALL)
+                            .setAutoCancel(true)
+                            .setContentIntent(viewPi)
+                            .addAction(android.R.drawable.ic_menu_gallery, "Buka", viewPi)
+                            .addAction(android.R.drawable.ic_menu_share, "Bagikan", sharePi);
+
+                        if (previewBmp != null) {
+                            b.setLargeIcon(previewBmp);
+                            b.setStyle(new androidx.core.app.NotificationCompat.BigPictureStyle()
+                                .bigPicture(previewBmp)
+                                .setBigContentTitle("Gambar Tersimpan ✓")
+                                .setSummaryText("Ketuk untuk membuka • " + safeName));
+                        }
+                        nm.notify(notifId, b.build());
+                        notified = true;
+                    }
+                } catch (Exception ignored) {}
+
+                org.json.JSONObject out = new org.json.JSONObject();
+                out.put("ok", true);
+                out.put("filename", safeName);
+                out.put("uri", savedUri != null ? savedUri.toString() : "");
+                out.put("notified", notified);
+                return out.toString();
+            } catch (Exception e) {
+                try {
+                    org.json.JSONObject err = new org.json.JSONObject();
+                    err.put("ok", false);
+                    err.put("error", e.getMessage() != null ? e.getMessage() : "Gagal menyimpan gambar");
+                    return err.toString();
+                } catch (Exception ignored) {
+                    return "{\"ok\":false,\"error\":\"Gagal menyimpan gambar\"}";
+                }
+            }
+        }
+
+        @JavascriptInterface
+        public boolean openSavedImage(final String uriStr) {
+            if (uriStr == null || uriStr.trim().isEmpty()) return false;
+            runOnUiThread(() -> {
+                try {
+                    android.net.Uri uri = android.net.Uri.parse(uriStr.trim());
+                    android.content.Intent viewIntent = new android.content.Intent(android.content.Intent.ACTION_VIEW);
+                    viewIntent.setDataAndType(uri, "image/png");
+                    viewIntent.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION | android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                    try {
+                        startActivity(viewIntent);
+                    } catch (Exception ex) {
+                        android.content.Intent chooser = android.content.Intent.createChooser(viewIntent, "Buka Gambar");
+                        chooser.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        startActivity(chooser);
+                    }
+                } catch (Exception ignored) {}
+            });
+            return true;
+        }
+
 
         @JavascriptInterface
         public String sharePngToWhatsApp(final String filename, final String base64OrDataUrl, final String phone, final String caption) {
