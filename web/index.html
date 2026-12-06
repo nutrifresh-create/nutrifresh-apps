@@ -4963,14 +4963,9 @@
                 </div>
             </div>
             <div id="publicReceiptFooter" class="hidden px-4 py-3.5 border-t bg-white/80 flex flex-col gap-2 flex-shrink-0">
-                <div class="grid grid-cols-2 gap-2">
-                    <button type="button" onclick="app.downloadPublicReceiptPng()" class="bg-nutri-green hover:bg-nutri-dark text-white font-extrabold py-2.5 px-3 text-xs shadow-sm transition flex items-center justify-center gap-1.5">
-                        <i class="fa-solid fa-download"></i> <span>Simpan PNG</span>
-                    </button>
-                    <button type="button" onclick="app.printPublicReceipt()" class="bg-slate-800 hover:bg-slate-700 text-white font-extrabold py-2.5 px-3 text-xs shadow-sm transition flex items-center justify-center gap-1.5">
-                        <i class="fa-solid fa-print"></i> <span>Cetak / PDF</span>
-                    </button>
-                </div>
+                <button type="button" onclick="app.downloadPublicReceiptPng()" class="w-full bg-nutri-green hover:bg-nutri-dark text-white font-extrabold py-3 px-4 rounded-xl text-xs shadow-sm transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-download"></i> <span>Simpan Resi (PNG)</span>
+                </button>
                 <button type="button" onclick="app.closePublicReceiptModal()" class="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold py-2 text-xs transition">
                     Lanjut Belanja di Katalog NutriFresh
                 </button>
@@ -7941,16 +7936,42 @@
                     </div>
                 `;
             },
+            loadReceiptLogoSafe(srcList) {
+                return new Promise((resolve) => {
+                    let idx = 0;
+                    const tryNext = () => {
+                        if (idx >= srcList.length) return resolve(null);
+                        const img = new Image();
+                        img.crossOrigin = 'anonymous';
+                        img.onload = () => (img.naturalWidth > 0 ? resolve(img) : (idx++, tryNext()));
+                        img.onerror = () => { idx++; tryNext(); };
+                        img.src = srcList[idx];
+                    };
+                    tryNext();
+                });
+            },
+            wrapCanvasLines(text, maxChars) {
+                const words = String(text || '').split(/\s+/).filter(Boolean);
+                const lines = [];
+                let cur = '';
+                words.forEach(w => {
+                    if (!cur) cur = w;
+                    else if ((cur.length + 1 + w.length) <= maxChars) cur += ' ' + w;
+                    else { lines.push(cur); cur = w; }
+                });
+                if (cur) lines.push(cur);
+                return lines;
+            },
             async renderPublicReceiptToCanvas(payload) {
                 const r = payload.receipt;
                 const st = payload.store || {};
                 const isTx = payload.kind === 'transaction';
                 const items = Array.isArray(r.items) ? r.items : [];
                 const W = 680;
-                const estH = 440 + (items.length * 64) + (Number(r.pointsEarned) > 0 ? 50 : 0);
+                const estH = 540 + (items.length * 64) + (Number(r.pointsEarned) > 0 ? 50 : 0);
                 const canvas = document.createElement('canvas');
                 canvas.width = W;
-                canvas.height = Math.max(580, estH);
+                canvas.height = Math.max(640, estH);
                 const ctx = canvas.getContext('2d');
 
                 ctx.fillStyle = '#ffffff';
@@ -7961,20 +7982,32 @@
                 ctx.fillRect(0, 0, W, 14);
 
                 let y = 52;
+                const logoImg = await this.loadReceiptLogoSafe(['logo.png', 'iconP.png', 'https://nutrifresh.my.id/logo.png']);
+                if (logoImg && logoImg.naturalWidth > 0) {
+                    const lh = 64;
+                    const lw = Math.round((logoImg.naturalWidth / logoImg.naturalHeight) * lh);
+                    ctx.drawImage(logoImg, Math.round((W - lw) / 2), 24, lw, lh);
+                    y = 108;
+                } else {
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = '#558b2f';
+                    ctx.font = '900 32px Inter, Arial, sans-serif';
+                    ctx.fillText('NUTRIFRESH', W / 2, y);
+                    y += 28;
+                }
                 ctx.textAlign = 'center';
-                ctx.fillStyle = '#558b2f';
-                ctx.font = '900 32px Inter, Arial, sans-serif';
-                ctx.fillText('NUTRIFRESH', W / 2, y);
-                y += 26;
                 ctx.fillStyle = '#475569';
                 ctx.font = '700 16px Inter, Arial, sans-serif';
                 ctx.fillText(st.receiptHeaderSub || 'Fresh & Premium Fruits', W / 2, y);
-                y += 22;
+                y += 20;
                 if (st.shopAddress) {
                     ctx.fillStyle = '#64748b';
                     ctx.font = '500 13px Inter, Arial, sans-serif';
-                    ctx.fillText(String(st.shopAddress).slice(0, 68), W / 2, y);
-                    y += 22;
+                    this.wrapCanvasLines(String(st.shopAddress), 58).slice(0, 3).forEach(line => {
+                        ctx.fillText(line, W / 2, y);
+                        y += 18;
+                    });
+                    y += 6;
                 }
 
                 // Status Pill
@@ -8037,7 +8070,13 @@
                 ctx.fillText(isTx ? 'TOTAL BAYAR' : 'ESTIMASI TOTAL', 36, y);
                 ctx.textAlign = 'right'; ctx.fillStyle = '#936C38'; ctx.font = '900 24px Inter, Arial, sans-serif';
                 ctx.fillText(this.formatCurrency(totalVal), W - 36, y);
-                y += 34;
+                y += 30;
+                if (isTx && r.paymentMethod === 'Tunai') {
+                    ctx.textAlign = 'left'; ctx.fillStyle = '#64748b'; ctx.font = '600 14px Inter, Arial, sans-serif';
+                    ctx.fillText(`Tunai: ${this.formatCurrency(r.cash)}`, 36, y);
+                    ctx.textAlign = 'right'; ctx.fillText(`Kembali: ${this.formatCurrency(r.change)}`, W - 36, y);
+                    y += 28;
+                }
 
                 if (isTx && Number(r.pointsEarned) > 0) {
                     ctx.textAlign = 'center'; ctx.fillStyle = '#b45309'; ctx.font = '800 15px Inter, Arial, sans-serif';
@@ -9417,7 +9456,7 @@ Voucher "${res.voucherTitle}" (Kode: ${res.voucherCode}) sudah aktif di tab Vouc
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v156.11';
+        window.__NF_APP_VERSION = 'v156.20';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
