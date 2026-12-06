@@ -984,6 +984,30 @@ NOTIF_COLORS_XML_TEMPLATE = """<?xml version="1.0" encoding="utf-8"?>
 
 SMART_PERM_AND_UPDATER_FIELDS = r"""
     private static final String NF_UPDATE_MANIFEST_URL = "__UPDATE_MANIFEST_URL__";
+    private static final String NF_GOOGLE_WEB_CLIENT_ID = "__GOOGLE_WEB_CLIENT_ID__";
+    private static final String NF_BRAND_COLOR_HEX = "__BRAND_BG_HEX__";
+
+    private boolean nfIsPackageInstalled(String pkgName) {
+        try {
+            getPackageManager().getPackageInfo(pkgName, 0);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private void nfEmitGoogleIdTokenResult(final String jsonStr) {
+        runOnUiThread(() -> {
+            try {
+                if (this.bridge != null && this.bridge.getWebView() != null) {
+                    this.bridge.getWebView().evaluateJavascript(
+                        "if(window.__nfHandleNativeGoogleIdToken){window.__nfHandleNativeGoogleIdToken(" + org.json.JSONObject.quote(jsonStr) + ");}",
+                        null
+                    );
+                }
+            } catch (Exception ignored) {}
+        });
+    }
     private final java.util.concurrent.atomic.AtomicBoolean nfUpdateDownloading = new java.util.concurrent.atomic.AtomicBoolean(false);
     private android.webkit.WebView nfHiddenPrintWebView = null;
     private volatile int nfInsetTopDp = 0;
@@ -1108,6 +1132,304 @@ SMART_PERM_AND_UPDATER_FIELDS = r"""
     public class NfAndroidNativeBridge {"""
 
 SMART_PERM_AND_UPDATER_METHODS = r"""
+
+        @JavascriptInterface
+        public String savePngBase64(final String filename, final String base64OrDataUrl) {
+            try {
+                if (base64OrDataUrl == null || base64OrDataUrl.trim().isEmpty()) {
+                    return "ERR:Data gambar kosong";
+                }
+                String cleanB64 = base64OrDataUrl.trim();
+                int commaIdx = cleanB64.indexOf(',');
+                if (commaIdx >= 0) cleanB64 = cleanB64.substring(commaIdx + 1);
+                byte[] pngBytes = android.util.Base64.decode(cleanB64, android.util.Base64.DEFAULT);
+                if (pngBytes == null || pngBytes.length < 64) {
+                    return "ERR:Format PNG tidak valid";
+                }
+                String safeName = (filename != null && !filename.trim().isEmpty())
+                    ? filename.trim().replaceAll("[^a-zA-Z0-9._-]", "_")
+                    : ("Resi_NutriFresh_" + System.currentTimeMillis() + ".png");
+                if (!safeName.toLowerCase(java.util.Locale.US).endsWith(".png")) {
+                    safeName = safeName + ".png";
+                }
+
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                    android.content.ContentValues values = new android.content.ContentValues();
+                    values.put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, safeName);
+                    values.put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/png");
+                    values.put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, android.os.Environment.DIRECTORY_PICTURES + "/NutriFresh");
+                    values.put(android.provider.MediaStore.Images.Media.IS_PENDING, 1);
+                    android.content.ContentResolver resolver = getContentResolver();
+                    android.net.Uri uri = resolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+                    if (uri == null) return "ERR:Gagal membuat file di Galeri";
+                    java.io.OutputStream out = null;
+                    try {
+                        out = resolver.openOutputStream(uri);
+                        if (out == null) return "ERR:Gagal membuka stream Galeri";
+                        out.write(pngBytes);
+                        out.flush();
+                    } finally {
+                        if (out != null) try { out.close(); } catch (Exception ignored) {}
+                    }
+                    values.clear();
+                    values.put(android.provider.MediaStore.Images.Media.IS_PENDING, 0);
+                    resolver.update(uri, values, null, null);
+                    return "OK:" + safeName;
+                } else {
+                    java.io.File baseDir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_PICTURES);
+                    java.io.File outDir = new java.io.File(baseDir, "NutriFresh");
+                    if (!outDir.exists() && !outDir.mkdirs()) {
+                        outDir = new java.io.File(getExternalFilesDir(android.os.Environment.DIRECTORY_PICTURES), "NutriFresh");
+                        if (!outDir.exists()) outDir.mkdirs();
+                    }
+                    java.io.File outFile = new java.io.File(outDir, safeName);
+                    java.io.FileOutputStream fos = null;
+                    try {
+                        fos = new java.io.FileOutputStream(outFile);
+                        fos.write(pngBytes);
+                        fos.flush();
+                    } finally {
+                        if (fos != null) try { fos.close(); } catch (Exception ignored) {}
+                    }
+                    try {
+                        android.media.MediaScannerConnection.scanFile(
+                            MainActivity.this,
+                            new String[]{ outFile.getAbsolutePath() },
+                            new String[]{ "image/png" },
+                            null
+                        );
+                    } catch (Exception ignored) {}
+                    return "OK:" + safeName;
+                }
+            } catch (Exception e) {
+                return "ERR:" + (e.getMessage() != null ? e.getMessage() : "Gagal menyimpan gambar");
+            }
+        }
+
+        @JavascriptInterface
+        public String sharePngToWhatsApp(final String filename, final String base64OrDataUrl, final String phone, final String caption) {
+            try {
+                if (base64OrDataUrl == null || base64OrDataUrl.trim().isEmpty()) {
+                    return "ERR:Data gambar kosong";
+                }
+                String cleanB64 = base64OrDataUrl.trim();
+                int commaIdx = cleanB64.indexOf(',');
+                if (commaIdx >= 0) cleanB64 = cleanB64.substring(commaIdx + 1);
+                byte[] pngBytes = android.util.Base64.decode(cleanB64, android.util.Base64.DEFAULT);
+                if (pngBytes == null || pngBytes.length < 64) {
+                    return "ERR:Format PNG tidak valid";
+                }
+                String safeName = (filename != null && !filename.trim().isEmpty())
+                    ? filename.trim().replaceAll("[^a-zA-Z0-9._-]", "_")
+                    : ("Resi_NutriFresh_" + System.currentTimeMillis() + ".png");
+                if (!safeName.toLowerCase(java.util.Locale.US).endsWith(".png")) {
+                    safeName = safeName + ".png";
+                }
+
+                java.io.File shareDir = new java.io.File(getCacheDir(), "nf_shares");
+                if (!shareDir.exists()) shareDir.mkdirs();
+                // Bersihkan file share lama (> 20 file) agar cache tetap ringan
+                try {
+                    java.io.File[] existing = shareDir.listFiles();
+                    if (existing != null && existing.length > 20) {
+                        java.util.Arrays.sort(existing, (a, b) -> Long.compare(a.lastModified(), b.lastModified()));
+                        for (int i = 0; i < existing.length - 12; i++) existing[i].delete();
+                    }
+                } catch (Exception ignored) {}
+
+                java.io.File shareFile = new java.io.File(shareDir, safeName);
+                java.io.FileOutputStream fos = null;
+                try {
+                    fos = new java.io.FileOutputStream(shareFile);
+                    fos.write(pngBytes);
+                    fos.flush();
+                } finally {
+                    if (fos != null) try { fos.close(); } catch (Exception ignored) {}
+                }
+
+                final android.net.Uri contentUri = androidx.core.content.FileProvider.getUriForFile(
+                    MainActivity.this,
+                    getPackageName() + ".nfupdateprovider",
+                    shareFile
+                );
+                final String cleanPhone = (phone != null) ? phone.replaceAll("[^0-9]", "") : "";
+                final String cleanCaption = (caption != null) ? caption.trim() : "";
+
+                runOnUiThread(() -> {
+                    try {
+                        android.content.Intent sendIntent = new android.content.Intent(android.content.Intent.ACTION_SEND);
+                        sendIntent.setType("image/png");
+                        sendIntent.putExtra(android.content.Intent.EXTRA_STREAM, contentUri);
+                        sendIntent.setClipData(android.content.ClipData.newUri(getContentResolver(), "Struk NutriFresh", contentUri));
+                        if (!cleanCaption.isEmpty()) {
+                            sendIntent.putExtra(android.content.Intent.EXTRA_TEXT, cleanCaption);
+                        }
+                        if (cleanPhone.length() >= 10) {
+                            sendIntent.putExtra("jid", cleanPhone + "@s.whatsapp.net");
+                        }
+                        sendIntent.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION | android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+
+                        boolean hasWa = nfIsPackageInstalled("com.whatsapp");
+                        boolean hasWaBiz = nfIsPackageInstalled("com.whatsapp.w4b");
+
+                        if (hasWa && !hasWaBiz) {
+                            sendIntent.setPackage("com.whatsapp");
+                            startActivity(sendIntent);
+                        } else if (hasWaBiz && !hasWa) {
+                            sendIntent.setPackage("com.whatsapp.w4b");
+                            startActivity(sendIntent);
+                        } else if (hasWa && hasWaBiz) {
+                            android.content.Intent waBizIntent = new android.content.Intent(sendIntent);
+                            waBizIntent.setPackage("com.whatsapp.w4b");
+                            sendIntent.setPackage("com.whatsapp");
+                            android.content.Intent chooser = android.content.Intent.createChooser(sendIntent, "Kirim Struk ke WhatsApp");
+                            chooser.putExtra(android.content.Intent.EXTRA_INITIAL_INTENTS, new android.content.Intent[]{ waBizIntent });
+                            chooser.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                            startActivity(chooser);
+                        } else {
+                            android.content.Intent chooser = android.content.Intent.createChooser(sendIntent, "Bagikan Gambar Struk");
+                            chooser.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                            startActivity(chooser);
+                        }
+                    } catch (Exception ex) {
+                        try {
+                            android.content.Intent fallback = new android.content.Intent(android.content.Intent.ACTION_SEND);
+                            fallback.setType("image/png");
+                            fallback.putExtra(android.content.Intent.EXTRA_STREAM, contentUri);
+                            fallback.setClipData(android.content.ClipData.newUri(getContentResolver(), "Struk NutriFresh", contentUri));
+                            if (!cleanCaption.isEmpty()) fallback.putExtra(android.content.Intent.EXTRA_TEXT, cleanCaption);
+                            fallback.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION | android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                            android.content.Intent chooser = android.content.Intent.createChooser(fallback, "Kirim Gambar Struk");
+                            chooser.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                            startActivity(chooser);
+                        } catch (Exception ignored) {}
+                    }
+                });
+                return "OK";
+            } catch (Exception e) {
+                return "ERR:" + (e.getMessage() != null ? e.getMessage() : "Gagal membagikan gambar");
+            }
+        }
+
+        @JavascriptInterface
+        public void openInAppAuthTab(final String url) {
+            if (url == null || url.trim().isEmpty()) return;
+            runOnUiThread(() -> {
+                try {
+                    androidx.browser.customtabs.CustomTabColorSchemeParams colorParams =
+                        new androidx.browser.customtabs.CustomTabColorSchemeParams.Builder()
+                            .setToolbarColor(android.graphics.Color.parseColor(NF_BRAND_COLOR_HEX))
+                            .build();
+                    androidx.browser.customtabs.CustomTabsIntent customTabsIntent =
+                        new androidx.browser.customtabs.CustomTabsIntent.Builder()
+                            .setDefaultColorSchemeParams(colorParams)
+                            .setShowTitle(true)
+                            .setUrlBarHidingEnabled(true)
+                            .build();
+                    customTabsIntent.launchUrl(MainActivity.this, android.net.Uri.parse(url.trim()));
+                } catch (Exception e) {
+                    try {
+                        android.content.Intent fallback = new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url.trim()));
+                        fallback.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(fallback);
+                    } catch (Exception ignored) {}
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public String getGoogleWebClientId() {
+            return NF_GOOGLE_WEB_CLIENT_ID != null ? NF_GOOGLE_WEB_CLIENT_ID : "";
+        }
+
+        @JavascriptInterface
+        public void signInGoogleNative(final String webClientId, final String hashedNonce) {
+            final String clientId = (webClientId != null && !webClientId.trim().isEmpty())
+                ? webClientId.trim()
+                : (NF_GOOGLE_WEB_CLIENT_ID != null ? NF_GOOGLE_WEB_CLIENT_ID.trim() : "");
+            if (clientId.isEmpty()) {
+                nfEmitGoogleIdTokenResult("{\"ok\":false,\"fallback\":true,\"error\":\"Web Client ID belum diset\"}");
+                return;
+            }
+            runOnUiThread(() -> {
+                try {
+                    androidx.credentials.CredentialManager cm = androidx.credentials.CredentialManager.create(MainActivity.this);
+                    com.google.android.libraries.identity.googleid.GetGoogleIdOption.Builder optBuilder =
+                        new com.google.android.libraries.identity.googleid.GetGoogleIdOption.Builder()
+                            .setFilterByAuthorizedAccounts(false)
+                            .setServerClientId(clientId)
+                            .setAutoSelectEnabled(false);
+                    if (hashedNonce != null && !hashedNonce.trim().isEmpty()) {
+                        optBuilder.setNonce(hashedNonce.trim());
+                    }
+                    androidx.credentials.GetCredentialRequest request =
+                        new androidx.credentials.GetCredentialRequest.Builder()
+                            .addCredentialOption(optBuilder.build())
+                            .build();
+                    cm.getCredentialAsync(
+                        MainActivity.this,
+                        request,
+                        new android.os.CancellationSignal(),
+                        androidx.core.content.ContextCompat.getMainExecutor(MainActivity.this),
+                        new androidx.credentials.CredentialManagerCallback<androidx.credentials.GetCredentialResponse, androidx.credentials.exceptions.GetCredentialException>() {
+                            @Override
+                            public void onResult(androidx.credentials.GetCredentialResponse result) {
+                                try {
+                                    androidx.credentials.Credential cred = result.getCredential();
+                                    if (cred instanceof androidx.credentials.CustomCredential
+                                        && com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(cred.getType())) {
+                                        com.google.android.libraries.identity.googleid.GoogleIdTokenCredential gCred =
+                                            com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.createFrom(cred.getData());
+                                        org.json.JSONObject out = new org.json.JSONObject();
+                                        out.put("ok", true);
+                                        out.put("idToken", gCred.getIdToken());
+                                        out.put("email", gCred.getId());
+                                        nfEmitGoogleIdTokenResult(out.toString());
+                                        return;
+                                    }
+                                    nfEmitGoogleIdTokenResult("{\"ok\":false,\"fallback\":true,\"error\":\"Tipe kredensial tidak didukung\"}");
+                                } catch (Exception ex) {
+                                    try {
+                                        org.json.JSONObject err = new org.json.JSONObject();
+                                        err.put("ok", false);
+                                        err.put("fallback", true);
+                                        err.put("error", ex.getMessage() != null ? ex.getMessage() : "Gagal membaca token Google");
+                                        nfEmitGoogleIdTokenResult(err.toString());
+                                    } catch (Exception ignored) {}
+                                }
+                            }
+
+                            @Override
+                            public void onError(androidx.credentials.exceptions.GetCredentialException e) {
+                                try {
+                                    org.json.JSONObject err = new org.json.JSONObject();
+                                    err.put("ok", false);
+                                    if (e instanceof androidx.credentials.exceptions.GetCredentialCancellationException) {
+                                        err.put("cancelled", true);
+                                        err.put("fallback", false);
+                                        err.put("error", "Login Google dibatalkan.");
+                                    } else {
+                                        err.put("cancelled", false);
+                                        err.put("fallback", true);
+                                        err.put("error", e.getMessage() != null ? e.getMessage() : "Credential Manager tidak tersedia");
+                                    }
+                                    nfEmitGoogleIdTokenResult(err.toString());
+                                } catch (Exception ignored) {}
+                            }
+                        }
+                    );
+                } catch (Throwable t) {
+                    try {
+                        org.json.JSONObject err = new org.json.JSONObject();
+                        err.put("ok", false);
+                        err.put("fallback", true);
+                        err.put("error", t.getMessage() != null ? t.getMessage() : "Native Google Sign-In tidak didukung di perangkat ini");
+                        nfEmitGoogleIdTokenResult(err.toString());
+                    } catch (Exception ignored) {}
+                }
+            });
+        }
+
         @JavascriptInterface
         public String getSystemInsetsJson() {
             try {
@@ -1596,6 +1918,17 @@ def main():
                 g_txt = before_bt + after_bt
         marker.write_text("release", encoding="utf-8")
         print(f"[signing] Permanent Release Keystore configured! versionCode={ver_code}, versionName={ver_name}")
+        try:
+            import subprocess
+            kt = subprocess.run(
+                ["keytool", "-list", "-v", "-keystore", str(ks_file), "-alias", key_alias, "-storepass", ks_pass],
+                capture_output=True, text=True, timeout=15
+            )
+            for ln in (kt.stdout or "").splitlines():
+                if "SHA1:" in ln or "SHA-1:" in ln or "SHA256:" in ln:
+                    print(f"[signing-fingerprint] {pkg_id} -> {ln.strip()}")
+        except Exception as _kt_err:
+            print(f"[signing-fingerprint] Skip keytool inspect: {_kt_err}")
     else:
         print(f"[signing] ANDROID_KEYSTORE_BASE64 not set yet -> fallback to debug signing (versionCode={ver_code})")
 
@@ -1687,6 +2020,19 @@ def main():
             m_txt = m_txt.replace("<application", "\n    ".join(missing_perms) + "\n    <application", 1)
             added_names = [p.split('"')[1] for p in missing_perms]
             print(f"[perms] Added manifest permissions: {added_names}")
+
+        if "<queries>" not in m_txt:
+            queries_xml = (
+                '    <queries>\n'
+                '        <package android:name="com.whatsapp" />\n'
+                '        <package android:name="com.whatsapp.w4b" />\n'
+                '        <intent>\n'
+                '            <action android:name="android.support.customtabs.action.CustomTabsService" />\n'
+                '        </intent>\n'
+                '    </queries>\n    <application'
+            )
+            m_txt = m_txt.replace("<application", queries_xml, 1)
+            print("[manifest] Added <queries> for WhatsApp, WA Business & Chrome Custom Tabs!")
 
         if "NfUpdateFileProvider" not in m_txt:
             provider_xml = (
@@ -1785,8 +2131,42 @@ def main():
                     "super.onNewIntent(intent);\n        NfLiveOrderHelper.handleLaunchIntent(this, intent);",
                     1,
                 )
+        google_web_client_id = (os.environ.get("GOOGLE_WEB_CLIENT_ID") or "").strip()
+        if not google_web_client_id:
+            try:
+                gs_raw = (os.environ.get("FIREBASE_GOOGLE_SERVICES_JSON") or "").strip()
+                gs_obj = None
+                if gs_raw:
+                    gs_txt = gs_raw if gs_raw.startswith("{") else base64.b64decode(gs_raw).decode("utf-8", errors="ignore")
+                    gs_obj = json.loads(gs_txt)
+                elif (app_root / "google-services.json").exists():
+                    gs_obj = json.loads((app_root / "google-services.json").read_text(encoding="utf-8"))
+                if isinstance(gs_obj, dict):
+                    for cli in gs_obj.get("client", []):
+                        for oc in cli.get("oauth_client", []):
+                            if int(oc.get("client_type", 0)) == 3 and oc.get("client_id"):
+                                google_web_client_id = str(oc["client_id"]).strip()
+                                break
+                        if google_web_client_id:
+                            break
+                        other_oc = (((cli.get("services") or {}).get("appinvite_service") or {}).get("other_platform_oauth_client") or [])
+                        for oc in other_oc:
+                            if int(oc.get("client_type", 0)) == 3 and oc.get("client_id"):
+                                google_web_client_id = str(oc["client_id"]).strip()
+                                break
+                        if google_web_client_id:
+                            break
+            except Exception as _gs_err:
+                print(f"[auth] Optional google-services.json web client lookup skipped: {_gs_err}")
+        print(f"[auth] Native Google Sign-In Web Client ID detected: {'YES' if google_web_client_id else 'NOT SET (auto-fallback Custom Tabs)'}")
+
         if "downloadAndInstallUpdate" not in ma and "    public class NfAndroidNativeBridge {" in ma:
-            fields_block = SMART_PERM_AND_UPDATER_FIELDS.replace("__UPDATE_MANIFEST_URL__", update_manifest_url)
+            fields_block = (
+                SMART_PERM_AND_UPDATER_FIELDS
+                .replace("__UPDATE_MANIFEST_URL__", update_manifest_url)
+                .replace("__GOOGLE_WEB_CLIENT_ID__", google_web_client_id)
+                .replace("__BRAND_BG_HEX__", brand_bg_hex)
+            )
             ma = ma.replace("    public class NfAndroidNativeBridge {", fields_block, 1)
             ma = ma.replace(
                 "    public class NfAndroidNativeBridge {",
@@ -1987,6 +2367,18 @@ def main():
         print(f"[fcm] Firebase Cloud Messaging v147 (Zero-Duplicate + Live Order + Direct Reply) enabled for {pkg_id}!")
     else:
         print(f"[fcm] FIREBASE_GOOGLE_SERVICES_JSON not configured yet -> skipped cleanly (build continues).")
+
+    extra_deps = [
+        'implementation "androidx.browser:browser:1.8.0"',
+        'implementation "androidx.credentials:credentials:1.3.0"',
+        'implementation "androidx.credentials:credentials-play-services-auth:1.3.0"',
+        'implementation "com.google.android.libraries.identity.googleid:googleid:1.1.1"',
+    ]
+    missing_deps = [d for d in extra_deps if d.split('"')[1].split(':')[1] not in g_txt]
+    if missing_deps:
+        dep_block = "\n    " + "\n    ".join(missing_deps)
+        g_txt = re.sub(r"(dependencies\s*\{)", lambda m: m.group(1) + dep_block, g_txt, count=1)
+        print(f"[deps] Added Android Custom Tabs & Credential Manager dependencies ({len(missing_deps)} libs)!")
 
     app_gradle.write_text(g_txt, encoding="utf-8")
 
