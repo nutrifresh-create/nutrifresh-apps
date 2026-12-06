@@ -150,6 +150,87 @@
             .nf-enter { animation: none; }
         }
     </style>
+    <script>
+        (function(){
+            try {
+                if (window.NfAndroidNative || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '')) {
+                    document.documentElement.classList.add('nf-hide-scrollbars');
+                }
+            } catch (_) {}
+        })();
+    </script>
+    <style id="nfHybridScrollbarV15626">
+        /* ==============================================================
+           NUTRIFRESH v156.26 — OPSI 1 HIBRIDA SCROLLBAR (ZERO LAYOUT SHIFT)
+           - HP / Tablet / Android APK / iPhone: Scrollbar hilang 100%
+           - PC / Laptop / Windows .exe (Mouse): Scrollbar tipis + scrollbar-gutter: stable
+           ============================================================== */
+        .no-scrollbar::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
+        .no-scrollbar { -ms-overflow-style: none !important; scrollbar-width: none !important; }
+
+        /* 1. HP, Tablet Sentuh, Android APK & Layar < 768px: Hilangkan seluruh scrollbar visual */
+        @media (hover: none), (pointer: coarse), (max-width: 767px) {
+            html, body, *, *::before, *::after {
+                scrollbar-width: none !important;
+                -ms-overflow-style: none !important;
+            }
+            html::-webkit-scrollbar,
+            body::-webkit-scrollbar,
+            *::-webkit-scrollbar {
+                display: none !important;
+                width: 0 !important;
+                height: 0 !important;
+                background: transparent !important;
+            }
+        }
+        html.nf-hide-scrollbars,
+        html.nf-hide-scrollbars body,
+        html.nf-hide-scrollbars * {
+            scrollbar-width: none !important;
+            -ms-overflow-style: none !important;
+        }
+        html.nf-hide-scrollbars::-webkit-scrollbar,
+        html.nf-hide-scrollbars body::-webkit-scrollbar,
+        html.nf-hide-scrollbars *::-webkit-scrollbar {
+            display: none !important;
+            width: 0 !important;
+            height: 0 !important;
+            background: transparent !important;
+        }
+
+        /* 2. Desktop PC / Laptop / Windows .exe (Mouse): Scrollbar tipis rapi & anti-goyang */
+        @media (hover: hover) and (pointer: fine) and (min-width: 768px) {
+            html:not(.nf-hide-scrollbars)::-webkit-scrollbar,
+            html:not(.nf-hide-scrollbars) *::-webkit-scrollbar {
+                width: 6px;
+                height: 6px;
+            }
+            html:not(.nf-hide-scrollbars)::-webkit-scrollbar-track,
+            html:not(.nf-hide-scrollbars) *::-webkit-scrollbar-track {
+                background: transparent;
+            }
+            html:not(.nf-hide-scrollbars)::-webkit-scrollbar-thumb,
+            html:not(.nf-hide-scrollbars) *::-webkit-scrollbar-thumb {
+                background: rgba(148, 163, 184, 0.42);
+                border-radius: 999px;
+            }
+            html:not(.nf-hide-scrollbars)::-webkit-scrollbar-thumb:hover,
+            html:not(.nf-hide-scrollbars) *::-webkit-scrollbar-thumb:hover {
+                background: rgba(100, 116, 139, 0.65);
+            }
+            html:not(.nf-hide-scrollbars):has(body.nf-office-page),
+            html:not(.nf-hide-scrollbars) #mainContent,
+            html:not(.nf-hide-scrollbars) #memberModalBodyScroll,
+            html:not(.nf-hide-scrollbars) #custOrdersListContainer,
+            html:not(.nf-hide-scrollbars) #custItemScrollBody,
+            html:not(.nf-hide-scrollbars) #adminContentArea,
+            html:not(.nf-hide-scrollbars) #posSettingsDetailCol,
+            html:not(.nf-hide-scrollbars) #posCartItems,
+            html:not(.nf-hide-scrollbars) .overflow-y-auto:not(.no-scrollbar) {
+                scrollbar-gutter: stable;
+            }
+        }
+    </style>
 </head>
 <body class="antialiased selection:bg-[#9ccc65]/30 selection:text-white">
 

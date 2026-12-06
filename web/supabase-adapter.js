@@ -11,7 +11,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 export const SUPABASE_CONFIG = {
     url: "https://dsidhlpgdanmgndrbksx.supabase.co",
     anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRzaWRobHBnZGFubWduZHJia3N4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUyMzU4MjksImV4cCI6MjExMDgxMTgyOX0.lMPZB67yKcaT55sJjSZG-p0QJuuEc4Tfvez3GA_GA7o",
-    googleWebClientId: "458092033684-aicptmd1m4fe4ctvcmilj6l3fe6bjfpd.apps.googleusercontent.com" // Opsional: isi Web Client ID Google jika tidak diset lewat GitHub Secret GOOGLE_WEB_CLIENT_ID
+    googleWebClientId: "" // Opsional: isi Web Client ID Google jika tidak diset lewat GitHub Secret GOOGLE_WEB_CLIENT_ID
 };
 
 export const TENANT_ID = "nutrifresh";
@@ -2695,3 +2695,21 @@ export async function memberVerifyOtpAndResetPinRpc({ email, otpCode, newPin }) 
     await memberVerifyResetPinOtpOnly({ email, otpCode });
     return await memberApplyResetPinAfterOtp({ newPin });
 }
+
+// =========================================================================
+// NUTRIFRESH v156.26 — OPSI 1 HIBRIDA SCROLLBAR (OTOMATIS DI SELURUH APP)
+// Berlaku otomatis untuk index.html, pos.html, staff.html & office.html
+// =========================================================================
+(function installHybridScrollbarPolicy() {
+    if (typeof document === "undefined" || typeof window === "undefined") return;
+    try {
+        if (window.NfAndroidNative || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "")) {
+            document.documentElement.classList.add("nf-hide-scrollbars");
+        }
+        if (document.getElementById("nfHybridScrollbarV15626")) return;
+        const st = document.createElement("style");
+        st.id = "nfHybridScrollbarV15626";
+        st.textContent = '        /* ==============================================================\n           NUTRIFRESH v156.26 — OPSI 1 HIBRIDA SCROLLBAR (ZERO LAYOUT SHIFT)\n           - HP / Tablet / Android APK / iPhone: Scrollbar hilang 100%\n           - PC / Laptop / Windows .exe (Mouse): Scrollbar tipis + scrollbar-gutter: stable\n           ============================================================== */\n        .no-scrollbar::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }\n        .no-scrollbar { -ms-overflow-style: none !important; scrollbar-width: none !important; }\n\n        /* 1. HP, Tablet Sentuh, Android APK & Layar < 768px: Hilangkan seluruh scrollbar visual */\n        @media (hover: none), (pointer: coarse), (max-width: 767px) {\n            html, body, *, *::before, *::after {\n                scrollbar-width: none !important;\n                -ms-overflow-style: none !important;\n            }\n            html::-webkit-scrollbar,\n            body::-webkit-scrollbar,\n            *::-webkit-scrollbar {\n                display: none !important;\n                width: 0 !important;\n                height: 0 !important;\n                background: transparent !important;\n            }\n        }\n        html.nf-hide-scrollbars,\n        html.nf-hide-scrollbars body,\n        html.nf-hide-scrollbars * {\n            scrollbar-width: none !important;\n            -ms-overflow-style: none !important;\n        }\n        html.nf-hide-scrollbars::-webkit-scrollbar,\n        html.nf-hide-scrollbars body::-webkit-scrollbar,\n        html.nf-hide-scrollbars *::-webkit-scrollbar {\n            display: none !important;\n            width: 0 !important;\n            height: 0 !important;\n            background: transparent !important;\n        }\n\n        /* 2. Desktop PC / Laptop / Windows .exe (Mouse): Scrollbar tipis rapi & anti-goyang */\n        @media (hover: hover) and (pointer: fine) and (min-width: 768px) {\n            html:not(.nf-hide-scrollbars)::-webkit-scrollbar,\n            html:not(.nf-hide-scrollbars) *::-webkit-scrollbar {\n                width: 6px;\n                height: 6px;\n            }\n            html:not(.nf-hide-scrollbars)::-webkit-scrollbar-track,\n            html:not(.nf-hide-scrollbars) *::-webkit-scrollbar-track {\n                background: transparent;\n            }\n            html:not(.nf-hide-scrollbars)::-webkit-scrollbar-thumb,\n            html:not(.nf-hide-scrollbars) *::-webkit-scrollbar-thumb {\n                background: rgba(148, 163, 184, 0.42);\n                border-radius: 999px;\n            }\n            html:not(.nf-hide-scrollbars)::-webkit-scrollbar-thumb:hover,\n            html:not(.nf-hide-scrollbars) *::-webkit-scrollbar-thumb:hover {\n                background: rgba(100, 116, 139, 0.65);\n            }\n            html:not(.nf-hide-scrollbars):has(body.nf-office-page),\n            html:not(.nf-hide-scrollbars) #mainContent,\n            html:not(.nf-hide-scrollbars) #memberModalBodyScroll,\n            html:not(.nf-hide-scrollbars) #custOrdersListContainer,\n            html:not(.nf-hide-scrollbars) #custItemScrollBody,\n            html:not(.nf-hide-scrollbars) #adminContentArea,\n            html:not(.nf-hide-scrollbars) #posSettingsDetailCol,\n            html:not(.nf-hide-scrollbars) #posCartItems,\n            html:not(.nf-hide-scrollbars) .overflow-y-auto:not(.no-scrollbar) {\n                scrollbar-gutter: stable;\n            }\n        }';
+        (document.head || document.documentElement).appendChild(st);
+    } catch (_) {}
+})();
