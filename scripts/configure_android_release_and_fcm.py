@@ -1131,8 +1131,7 @@ SMART_PERM_AND_UPDATER_FIELDS = r"""
 
     public class NfAndroidNativeBridge {"""
 
-SMART_PERM_AND_UPDATER_METHODS = r"""
-
+SAVE_PNG_BASE64_METHOD = r"""
         @JavascriptInterface
         public String savePngBase64(final String filename, final String base64OrDataUrl) {
             try {
@@ -1205,6 +1204,10 @@ SMART_PERM_AND_UPDATER_METHODS = r"""
                 return "ERR:" + (e.getMessage() != null ? e.getMessage() : "Gagal menyimpan gambar");
             }
         }
+
+"""
+
+SMART_PERM_AND_UPDATER_METHODS = r"""
 
         @JavascriptInterface
         public String sharePngToWhatsApp(final String filename, final String base64OrDataUrl, final String phone, final String caption) {
@@ -2168,9 +2171,15 @@ def main():
                 .replace("__BRAND_BG_HEX__", brand_bg_hex)
             )
             ma = ma.replace("    public class NfAndroidNativeBridge {", fields_block, 1)
+            methods_block = SMART_PERM_AND_UPDATER_METHODS
+            if "savePngBase64(" not in ma:
+                methods_block = SAVE_PNG_BASE64_METHOD + methods_block
+                print(f"[v156.22] Injected savePngBase64 into {ma_path.name}!")
+            else:
+                print(f"[v156.22] Skipped savePngBase64 (already defined in {ma_path.name})!")
             ma = ma.replace(
                 "    public class NfAndroidNativeBridge {",
-                "    public class NfAndroidNativeBridge {" + SMART_PERM_AND_UPDATER_METHODS,
+                "    public class NfAndroidNativeBridge {" + methods_block,
                 1,
             )
             print(f"[v147] Injected Live Order, Smart Permissions & In-App Self-Updater into {ma_path.name}!")
