@@ -1576,11 +1576,11 @@
             white-space: nowrap !important;
         }
 
-        /* Member 3 sub-tab: 1 baris 3 kolom rapi tanpa membengkak 2 baris */
+        /* Member 4 sub-tab: rapi di HP & Desktop */
         html body #content-member_promo .nf-slide-track,
         html body #mpSubTabBar {
             display: grid !important;
-            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
             gap: 4px !important;
             width: 100%;
             border-radius: 14px !important;
@@ -1593,9 +1593,15 @@
             background: #1e293b !important;
             border-color: #334155 !important;
         }
+        @media (min-width: 640px) {
+            html body #content-member_promo .nf-slide-track,
+            html body #mpSubTabBar {
+                grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+            }
+        }
         html body #mpSubTabBar > button {
             border-radius: 10px !important;
-            padding: 7px 6px !important;
+            padding: 7px 8px !important;
             font-size: 11px !important;
             text-align: center !important;
             justify-content: center !important;
@@ -2786,13 +2792,13 @@
                                         </select>
                                     </div>
 
-                                    <!-- INPUT REGULER / MEMBER -->
-                                    <div id="posBuyerPhoneWrap" class="sm:col-span-4 relative hidden">
-                                        <input type="tel" id="posCustomerPhone" autocomplete="off" oninput="app.handlePosMemberLookup(this.value, 'phone')" onfocus="app.handlePosMemberLookup(this.value, 'phone')" onkeydown="if(event.key==='Enter'){ event.preventDefault(); app.lookupPosMemberDirect(this.value); }" class="w-full px-2.5 py-1.5 border border-amber-300 rounded-xl text-xs bg-white focus:ring-1 focus:ring-amber-500 outline-none font-mono" placeholder="No. WA / Scan QR MEM-...">
+                                    <!-- INPUT REGULER / MEMBER (NO. WA & NAMA SELALU TERSEDIA UNTUK STRUK WA & SIMPAN DATA) -->
+                                    <div id="posBuyerPhoneWrap" class="sm:col-span-4 relative">
+                                        <input type="tel" id="posCustomerPhone" autocomplete="off" oninput="app.handlePosMemberLookup(this.value, 'phone')" onfocus="app.handlePosMemberLookup(this.value, 'phone')" onkeydown="if(event.key==='Enter'){ event.preventDefault(); app.lookupPosMemberDirect(this.value); }" class="w-full px-2.5 py-1.5 border border-gray-200 rounded-xl text-xs bg-white focus:ring-1 focus:ring-nutri-green outline-none font-mono" placeholder="No. WA (Opsional, struk WA)">
                                     </div>
-                                    <div id="posBuyerNameWrap" class="sm:col-span-8 flex items-center space-x-1 relative">
+                                    <div id="posBuyerNameWrap" class="sm:col-span-4 flex items-center space-x-1 relative">
                                         <input type="text" id="posCustomerName" autocomplete="off" oninput="app.handlePosMemberLookup(this.value, 'name')" onfocus="app.handlePosMemberLookup(this.value, 'name')" class="w-full px-2.5 py-1.5 border border-gray-200 rounded-xl text-xs bg-white focus:ring-1 focus:ring-nutri-green outline-none" placeholder="Nama Pelanggan (Opsional)">
-                                        <span id="posMemberStatusBadge" class="text-[10px] font-extrabold bg-green-100 text-green-700 px-1.5 py-1 rounded-lg hidden flex-shrink-0" title="Member Terdaftar">✓</span>
+                                        <span id="posMemberStatusBadge" class="text-[10px] font-extrabold bg-green-100 text-green-700 px-1.5 py-1 rounded-lg hidden flex-shrink-0" title="Pelanggan Tersimpan">✓</span>
                                     </div>
 
                                     <!-- DROPDOWN KARYAWAN TERDAFTAR -->
@@ -2848,7 +2854,7 @@
 
                                 <div id="posPlatformFeeContainer" class="hidden bg-blue-50/70 px-2.5 py-1.5 rounded-xl border border-blue-200 flex items-center justify-between gap-2">
                                     <span class="text-[11px] font-bold text-blue-900"><i class="fa-solid fa-percent mr-1"></i> Potongan Komisi Aplikasi (Rp):</span>
-                                    <input type="number" id="posPlatformFeeInput" min="0" value="0" class="w-28 px-2 py-1 border border-blue-300 rounded-lg text-xs font-bold text-right text-red-600 bg-white outline-none" placeholder="0">
+                                    <input type="text" inputmode="numeric" autocomplete="off" id="posPlatformFeeInput" value="0" oninput="app.formatCurrencyInputEl(this, { allowZero: true })" class="w-28 px-2 py-1 border border-blue-300 rounded-lg text-xs font-bold text-right text-red-600 bg-white outline-none nf-num" placeholder="0">
                                 </div>
                             </div>
 
@@ -3439,8 +3445,9 @@
                                 <h2 class="text-sm md:text-base font-extrabold text-gray-800 flex items-center"><i class="fa-solid fa-crown text-amber-500 mr-2"></i> Member Setia, Promo Poin & Daftar Reseller</h2>
                                 <p class="text-[11px] text-gray-500">Kelola poin member, reset PIN member, katalog hadiah poin (Jus/Voucher), dan daftar reseller terdaftar.</p>
                             </div>
-                            <div id="mpSubTabBar" class="grid grid-cols-3 gap-1 w-full sm:w-auto">
-                                <button type="button" id="mpSubBtn-members" onclick="app.switchMemberPromoSubTab('members')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-nutri-dark shadow-sm transition">Member</button>
+                            <div id="mpSubTabBar" class="grid grid-cols-2 sm:grid-cols-4 gap-1 w-full sm:w-auto">
+                                <button type="button" id="mpSubBtn-members" onclick="app.switchMemberPromoSubTab('members')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-nutri-dark shadow-sm transition">Pelanggan</button>
+                                <button type="button" id="mpSubBtn-broadcast" onclick="app.switchMemberPromoSubTab('broadcast')" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-gray-600 transition"><i class="fa-brands fa-whatsapp text-green-600 mr-1"></i>Broadcast</button>
                                 <button type="button" id="mpSubBtn-rewards" onclick="app.switchMemberPromoSubTab('rewards')" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-gray-600 transition">Hadiah Poin</button>
                                 <button type="button" id="mpSubBtn-resellers" onclick="app.switchMemberPromoSubTab('resellers')" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-gray-600 transition">Reseller</button>
                             </div>
@@ -3453,8 +3460,14 @@
                                     <h4 class="text-xs font-extrabold text-amber-950 flex items-center"><i class="fa-solid fa-star text-amber-500 mr-1.5"></i> Aturan Poin & Member Aktif</h4>
                                     <p class="text-[11px] text-amber-900 mt-0.5" id="memberPromoRuleSummaryText">Belanja Rp 1.000 = 1 Poin • Tukar 50 Poin = Rp 1.000 (100 Poin = Rp 2.000).</p>
                                 </div>
-                                <div class="flex items-center space-x-2">
-                                    <input type="text" id="crmMemberSearchInput" oninput="app.renderReports()" placeholder="Cari nama / No. WA member..." class="px-3 py-1.5 border border-amber-300 rounded-xl text-xs bg-white outline-none">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <select id="crmMemberTypeFilter" onchange="app.renderReports()" class="px-2.5 py-1.5 border border-amber-300 rounded-xl text-xs bg-white font-bold outline-none">
+                                        <option value="ALL">Semua Pelanggan</option>
+                                        <option value="MEMBER">Khusus Member Akun</option>
+                                        <option value="REGULER">Reguler (Non-Akun)</option>
+                                    </select>
+                                    <input type="text" id="crmMemberSearchInput" oninput="app.renderReports()" placeholder="Cari nama / No. WA..." class="px-3 py-1.5 border border-amber-300 rounded-xl text-xs bg-white outline-none">
+                                    <button type="button" onclick="app.switchMemberPromoSubTab('broadcast')" class="bg-green-600 hover:bg-green-700 text-white px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap"><i class="fa-solid fa-bullhorn mr-1"></i>Broadcast Promo</button>
                                     <button type="button" onclick="app.switchAdminTab('pengaturan'); app.switchSettingsGroup('memberpromo', 'memberaturan');" class="bg-amber-500 hover:bg-amber-600 text-white px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap">Atur Poin & WA</button>
                                 </div>
                             </div>
@@ -3474,6 +3487,79 @@
                                             </tr>
                                         </thead>
                                         <tbody id="crmMembersTable" class="divide-y divide-gray-100 text-xs"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- SUB-TAB 1B: BROADCAST PROMO BESAR VIA WHATSAPP -->
+                        <div id="mpSubPane-broadcast" class="hidden p-4 space-y-4 text-xs">
+                            <div class="bg-gradient-to-r from-emerald-50 to-green-50 border border-emerald-200 p-4 rounded-2xl space-y-3">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div>
+                                        <h4 class="font-extrabold text-emerald-950 text-sm flex items-center"><i class="fa-solid fa-bullhorn text-emerald-600 mr-2"></i> Broadcast Promo Besar ke Pelanggan (WhatsApp)</h4>
+                                        <p class="text-[11px] text-emerald-800 mt-0.5">Kirim promo terpersonalisasi 1-klik ke Member maupun Pelanggan Reguler yang nomor WA-nya tersimpan, atau salin daftar nomor untuk Broadcast List WA HP toko.</p>
+                                    </div>
+                                    <span id="broadcastTargetCountBadge" class="px-3 py-1 rounded-full bg-white border border-emerald-300 text-emerald-900 font-black text-[11px] nf-num">0 Pelanggan</span>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                    <div>
+                                        <label class="block font-bold text-gray-700 mb-1">Target Penerima</label>
+                                        <select id="broadcastSegmentSelect" onchange="app.renderBroadcastQueue()" class="w-full px-3 py-2 border border-emerald-300 rounded-xl bg-white font-bold text-xs outline-none">
+                                            <option value="ALL">Semua Pelanggan (Member + Reguler)</option>
+                                            <option value="MEMBER">Khusus Member Akun</option>
+                                            <option value="REGULER">Khusus Pelanggan Reguler (Non-Akun)</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block font-bold text-gray-700 mb-1">Minimal Total Belanja (Rp)</label>
+                                        <input type="text" inputmode="numeric" autocomplete="off" id="broadcastMinSpendInput" oninput="app.formatCurrencyInputEl(this); app.renderBroadcastQueue();" class="w-full px-3 py-2 border border-emerald-300 rounded-xl bg-white font-bold text-xs outline-none nf-num" placeholder="0 (Semua)">
+                                    </div>
+                                    <div>
+                                        <label class="block font-bold text-gray-700 mb-1">Cari Nama / Nomor WA</label>
+                                        <input type="text" id="broadcastSearchInput" oninput="app.renderBroadcastQueue()" class="w-full px-3 py-2 border border-emerald-300 rounded-xl bg-white text-xs outline-none" placeholder="Filter antrean...">
+                                    </div>
+                                </div>
+
+                                <div class="space-y-1.5">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <label class="font-bold text-gray-700">Isi Pesan Promo Besar:</label>
+                                        <div class="flex flex-wrap items-center gap-1">
+                                            <button type="button" onclick="app.insertBroadcastToken('{nama}')" class="px-2 py-0.5 rounded-lg bg-white border border-emerald-300 text-emerald-900 font-bold text-[10px]">+ {nama}</button>
+                                            <button type="button" onclick="app.insertBroadcastToken('{poin}')" class="px-2 py-0.5 rounded-lg bg-white border border-emerald-300 text-emerald-900 font-bold text-[10px]">+ {poin}</button>
+                                            <button type="button" onclick="app.insertBroadcastToken('https://nutrifresh.my.id/')" class="px-2 py-0.5 rounded-lg bg-white border border-emerald-300 text-emerald-900 font-bold text-[10px]">+ Link Katalog</button>
+                                            <button type="button" onclick="app.saveBroadcastTemplate()" class="px-2.5 py-0.5 rounded-lg bg-emerald-600 text-white font-bold text-[10px]">Simpan Template</button>
+                                        </div>
+                                    </div>
+                                    <textarea id="broadcastPromoMsgInput" rows="4" oninput="app.persistBroadcastDraft()" class="w-full px-3.5 py-2.5 border border-emerald-300 rounded-xl bg-white text-xs leading-relaxed outline-none" placeholder="Halo Kak {nama}, sedang ada PROMO BESAR buah segar di NutriFresh hari ini! Cek harga & stok langsung di https://nutrifresh.my.id/"></textarea>
+                                </div>
+
+                                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <button type="button" onclick="app.copyBroadcastNumbers()" class="bg-slate-800 hover:bg-slate-700 text-white font-extrabold px-3.5 py-2 rounded-xl text-xs shadow-sm transition flex items-center gap-1.5"><i class="fa-solid fa-copy"></i><span>Salin Semua No. WA</span></button>
+                                        <button type="button" onclick="app.copyBroadcastPromoText()" class="bg-white hover:bg-gray-50 text-gray-800 border border-gray-300 font-extrabold px-3 py-2 rounded-xl text-xs transition flex items-center gap-1.5"><i class="fa-regular fa-message"></i><span>Salin Pesan</span></button>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <span id="broadcastProgressText" class="text-[11px] font-extrabold text-emerald-900 nf-num">Terkirim: 0 / 0</span>
+                                        <button type="button" onclick="app.resetBroadcastSentState()" class="text-[11px] font-bold text-red-600 hover:underline px-2 py-1">Reset Centang</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="border border-gray-200 rounded-2xl overflow-hidden">
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-left border-collapse">
+                                        <thead>
+                                            <tr class="bg-gray-100 text-gray-600 text-xs uppercase tracking-wider">
+                                                <th class="p-3 font-bold">Pelanggan & No. WA</th>
+                                                <th class="p-3 font-bold">Jenis</th>
+                                                <th class="p-3 font-bold">Total Belanja</th>
+                                                <th class="p-3 font-bold text-center">Status</th>
+                                                <th class="p-3 font-bold text-center">Kirim 1-Klik</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="broadcastQueueTableBody" class="divide-y divide-gray-100 text-xs"></tbody>
                                     </table>
                                 </div>
                             </div>
@@ -4159,7 +4245,7 @@
                         <label class="font-extrabold text-indigo-950 text-xs" id="posModalCustomPriceLabel">Harga Khusus / Kg (Rp):</label>
                         <span class="text-[10px] font-bold text-indigo-700 bg-white px-2 py-0.5 rounded-lg border border-indigo-200" id="posModalNormalPriceRef">Normal: Rp 0</span>
                     </div>
-                    <input type="number" inputmode="numeric" step="500" min="0" id="posModalCustomPriceInput" oninput="app.recalculatePosItemModal()" onkeydown="if(event.key==='Enter'){ event.preventDefault(); app.confirmPosItemModal(); }" class="w-full px-3 py-2 border-2 border-indigo-400 rounded-xl font-black text-base text-right text-indigo-950 bg-white outline-none" placeholder="Ketik harga persetujuan Owner...">
+                    <input type="text" inputmode="numeric" autocomplete="off" id="posModalCustomPriceInput" oninput="app.formatCurrencyInputEl(this); app.recalculatePosItemModal()" onkeydown="if(event.key==='Enter'){ event.preventDefault(); app.confirmPosItemModal(); }" class="w-full px-3 py-2 border-2 border-indigo-400 rounded-xl font-black text-base text-right text-indigo-950 bg-white outline-none nf-num" placeholder="Ketik harga persetujuan Owner...">
                     <p id="posModalLowPriceWarn" class="hidden text-[10px] font-extrabold text-amber-800 bg-amber-100 px-2 py-1 rounded-lg"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Harga sangat rendah — pastikan sesuai persetujuan Owner.</p>
                 </div>
 
@@ -4193,7 +4279,7 @@
 
                 <div id="posModalNominalSection" class="hidden space-y-2">
                     <label class="block font-extrabold text-gray-700">Nominal Pembelian Pelanggan (Kelipatan Rp 1.000):</label>
-                    <input type="number" inputmode="numeric" step="1000" min="1000" id="posModalNominalInput" oninput="app.recalculatePosItemModal()" onkeydown="if(event.key==='Enter'){ event.preventDefault(); app.confirmPosItemModal(); }" class="w-full py-2.5 px-3.5 text-right border-2 border-blue-400 rounded-xl font-black text-lg text-blue-800 outline-none" placeholder="Contoh: 15000">
+                    <input type="text" inputmode="numeric" autocomplete="off" id="posModalNominalInput" oninput="app.formatCurrencyInputEl(this); app.recalculatePosItemModal()" onkeydown="if(event.key==='Enter'){ event.preventDefault(); app.confirmPosItemModal(); }" class="w-full py-2.5 px-3.5 text-right border-2 border-blue-400 rounded-xl font-black text-lg text-blue-800 outline-none nf-num" placeholder="Contoh: 15.000">
                     <p class="text-[11px] text-blue-700 font-bold" id="posModalConvertedWeightHint">Setara berat: 0 gr</p>
                 </div>
 
@@ -4201,11 +4287,11 @@
                     <div class="col-span-5">
                         <label class="block font-bold text-gray-600 mb-1">Diskon Item</label>
                         <div class="flex">
-                            <select id="posModalDiscType" onchange="app.recalculatePosItemModal()" aria-label="Jenis diskon" class="px-2 py-2 border border-r-0 rounded-l-xl bg-gray-50 font-bold text-xs outline-none">
+                            <select id="posModalDiscType" onchange="app.onPosModalDiscTypeChange()" aria-label="Jenis diskon" class="px-2 py-2 border border-r-0 rounded-l-xl bg-gray-50 font-bold text-xs outline-none">
                                 <option value="nominal">Rp</option>
                                 <option value="percent">%</option>
                             </select>
-                            <input type="number" min="0" id="posModalDiscVal" oninput="app.recalculatePosItemModal()" class="w-full px-2 py-2 border rounded-r-xl font-bold text-xs outline-none" placeholder="0">
+                            <input type="text" inputmode="numeric" autocomplete="off" id="posModalDiscVal" oninput="app.onPosModalDiscValInput(this)" class="w-full px-2 py-2 border rounded-r-xl font-bold text-xs outline-none nf-num" placeholder="0">
                         </div>
                     </div>
                     <div class="col-span-7">
@@ -4483,7 +4569,7 @@
     <div id="restockModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden border border-gray-100"><div class="p-4 border-b bg-gray-50 flex justify-between items-center"><h3 class="text-base font-bold text-gray-800">Catat Kulakan & Pasokan Masuk</h3><button type="button" onclick="document.getElementById('restockModal').classList.add('hidden')" class="text-gray-400 hover:text-red-500 p-1"><i class="fa-solid fa-xmark text-xl"></i></button></div><div class="p-5 space-y-3.5 text-xs max-h-[85vh] overflow-y-auto"><input type="hidden" id="restockFruitId"><div class="bg-amber-50/70 p-3 rounded-xl border border-amber-200"><h4 class="font-extrabold text-sm text-gray-800" id="restockFruitNameDisplay">-</h4><div class="flex justify-between items-center mt-1 text-gray-600 font-semibold"><span>Stok Sekarang:</span><span class="font-bold text-gray-800" id="restockCurrentStockDisplay">0</span></div></div><div><label class="block font-bold text-gray-700 mb-1">Pilih Supplier / Agen *</label><select id="restockSupplierSelect" class="w-full px-3 py-2 border rounded-xl text-xs bg-white font-bold outline-none"><option value="Pasar Induk / Tunai Umum">Pasar Induk / Tunai Umum</option></select></div><div class="grid grid-cols-2 gap-3"><div><div class="flex items-center justify-between mb-1"><label class="font-bold text-gray-700">Jumlah Masuk *</label><select id="restockInputUnitMode" onchange="app.calculateRestockTotal()" class="text-[11px] font-extrabold bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded border border-amber-300 outline-none"><option value="Kg">Kg</option><option value="gr">gr</option></select></div><input type="number" step="any" id="restockQtyInput" oninput="app.calculateRestockTotal()" class="w-full px-3 py-2 border-2 rounded-xl font-bold text-sm outline-none"></div><div><label class="block font-bold text-gray-700 mb-1" id="restockUnitCostLabel">Harga Modal / Kg (Rp)</label><input type="number" id="restockUnitCostInput" oninput="app.calculateRestockTotal()" class="w-full px-3 py-2 border-2 rounded-xl font-bold text-sm outline-none"></div></div><div class="grid grid-cols-2 gap-3"><div><label class="block font-bold text-gray-700 mb-1">Status Pembayaran *</label><select id="restockPaymentStatus" onchange="document.getElementById('restockDueDateContainer').style.display = this.value === 'Tempo' ? 'block' : 'none'" class="w-full px-3 py-2 border rounded-xl text-xs bg-white font-bold outline-none"><option value="Lunas">Lunas</option><option value="Tempo">Tempo</option></select></div><div id="restockDueDateContainer" style="display:none;"><label class="block font-bold text-red-700 mb-1">Tanggal Jatuh Tempo *</label><input type="date" id="restockDueDateInput" class="w-full px-3 py-1.5 border border-red-300 rounded-xl text-xs font-bold bg-red-50/40 outline-none"></div></div><div class="p-3 rounded-xl border bg-gray-50 space-y-1"><div class="flex justify-between items-center"><span class="text-gray-600 font-bold">Total Nilai Belanja:</span><span class="text-sm font-black text-nutri-brown" id="restockTotalCostDisplay">Rp 0</span></div><div id="restockAvgCostRow" class="flex justify-between items-center"><span class="text-gray-600 font-bold">Modal Rata-Rata Baru:</span><span class="text-xs font-extrabold text-blue-700" id="restockAvgCostDisplay">Rp 0</span></div><div class="flex justify-between items-center"><span class="text-gray-600 font-bold">Stok Akhir Toko:</span><span class="text-sm font-extrabold text-nutri-green" id="restockFinalStockDisplay">0</span></div></div><button type="button" onclick="app.processRestockFruit()" class="w-full bg-nutri-brown text-white font-extrabold py-3 rounded-xl shadow text-xs">Simpan Kulakan & Aktifkan Produk</button></div></div></div>
     <div id="manageStockActionModal" class="fixed inset-0 bg-black/60 z-[72] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden border border-gray-100"><div class="p-4 border-b bg-gray-50 flex justify-between items-center"><div><h3 class="text-sm font-extrabold text-gray-800" id="manageActionProdName">Kelola Produk</h3><p class="text-[11px] text-gray-500" id="manageActionProdMeta">Stok: 0</p></div><button type="button" onclick="document.getElementById('manageStockActionModal').classList.add('hidden')" class="text-gray-400 hover:text-red-500 p-1"><i class="fa-solid fa-xmark text-lg"></i></button></div><div class="p-4 space-y-3 text-xs"><input type="hidden" id="manageActionProdId"><div id="manageActionFruitBtns" class="grid grid-cols-2 gap-2.5"><button type="button" onclick="app.triggerManageAction('timbang')" class="p-3 rounded-2xl border border-blue-200 bg-blue-50/70 text-left"><span class="font-extrabold text-blue-800 block">Timbang Ulang</span><span class="text-[11px] text-blue-600">Sesuaikan berat fisik</span></button><button type="button" onclick="app.triggerManageAction('promo')" class="p-3 rounded-2xl border border-rose-200 bg-rose-50/70 text-left"><span class="font-extrabold text-rose-800 block">Terbitkan Promo</span><span class="text-[11px] text-rose-600">Buat harga obral</span></button><button type="button" onclick="app.triggerManageAction('rusak')" class="p-3 rounded-2xl border border-red-200 bg-red-50/70 text-left"><span class="font-extrabold text-red-800 block">Buah Rusak</span><span class="text-[11px] text-red-600">Catat busuk / susut</span></button><button type="button" onclick="app.triggerManageAction('grade')" class="p-3 rounded-2xl border border-amber-200 bg-amber-50/70 text-left"><span class="font-extrabold text-amber-900 block">Pecah Grade</span><span class="text-[11px] text-amber-700">Buat varian Grade A/B/C</span></button><button type="button" onclick="app.triggerManageAction('barcode')" class="p-2.5 rounded-2xl border border-slate-200 bg-slate-50 text-center font-extrabold text-slate-800"><i class="fa-solid fa-print mr-1"></i> Cetak Barcode</button><button type="button" onclick="app.triggerManageAction('barcode_png')" class="p-2.5 rounded-2xl border border-emerald-200 bg-emerald-50 text-center font-extrabold text-emerald-800"><i class="fa-solid fa-download mr-1"></i> Unduh Label PNG</button></div><div id="manageActionParcelUnpackBox" class="hidden"><button type="button" onclick="app.triggerManageAction('bongkar_parsel')" class="w-full p-3.5 rounded-2xl border border-purple-200 bg-purple-50 text-left flex items-center justify-between"><div><span class="font-extrabold text-purple-900 block">Bongkar 1 Parsel ke Rak Eceran</span><span class="text-[11px] text-purple-700">Kembalikan isi buah & keranjang ke stok eceran</span></div><i class="fa-solid fa-rotate-left text-purple-600"></i></button></div><div id="manageActionSupplyBtns" class="hidden"><button type="button" onclick="app.triggerManageAction('pakai')" class="w-full p-3.5 rounded-2xl border border-indigo-200 bg-indigo-50 text-left flex items-center justify-between"><div><span class="font-extrabold text-indigo-900 block">Catat Pemakaian Bahan / Perlengkapan</span><span class="text-[11px] text-indigo-700">Kurangi stok gudang</span></div><i class="fa-solid fa-chevron-right text-indigo-500"></i></button></div><div class="pt-1"><button type="button" onclick="app.triggerManageAction('kartustok')" class="w-full p-2.5 rounded-2xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 font-extrabold text-xs flex items-center justify-center transition"><i class="fa-solid fa-clock-rotate-left mr-1.5 text-emerald-600"></i> Lihat Kartu Stok (Riwayat Masuk/Keluar)</button></div><div id="manageActionMasterBtns" class="pt-2 border-t flex items-center gap-2"><button type="button" onclick="app.triggerManageAction('edit')" class="flex-1 py-2.5 px-3 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold">Edit Detail</button><button type="button" onclick="app.triggerManageAction('delete')" class="py-2.5 px-3.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 font-bold">Hapus</button></div></div></div></div>
     <div id="productModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden border border-gray-100"><div class="p-4 border-b flex justify-between items-center bg-gray-50/80"><h3 class="text-base font-extrabold text-gray-800" id="modalTitle">Tambah Produk / Bahan Baru</h3><button type="button" onclick="app.closeEditModal()" class="text-gray-400 hover:text-red-500 p-1"><i class="fa-solid fa-xmark text-xl"></i></button></div><div class="p-5 space-y-3.5 max-h-[82vh] overflow-y-auto text-xs"><input type="hidden" id="editId"><div class="flex items-center justify-between bg-nutri-light/70 p-3 rounded-2xl border border-green-200"><div><span class="font-extrabold text-gray-800 block">Status Tayang di Kasir & Katalog</span><span class="text-[11px] text-gray-500">Non-aktifkan jika buah sedang luar musim</span></div><label class="inline-flex items-center cursor-pointer"><input type="checkbox" id="editActive" class="w-4 h-4 text-nutri-green rounded"><span class="ml-1.5 font-extrabold text-nutri-dark">Aktif</span></label></div><div><label class="block font-bold text-gray-700 mb-1">Nama Produk / Bahan *</label><input type="text" id="editName" class="w-full px-3.5 py-2 border rounded-xl text-sm outline-none"></div><div class="grid grid-cols-2 gap-3"><div><label class="block font-bold text-gray-700 mb-1">Kategori</label><select id="editCategory" class="w-full px-3 py-2 border rounded-xl text-xs bg-white font-semibold outline-none" onchange="app.handleProductCategoryModalChange()"><option value="Buah Lokal">🥭 Buah Lokal</option><option value="Buah Impor">🍎 Buah Impor</option><option value="🍹 Aneka Jus Buah">🍹 Aneka Jus Buah</option><option value="Buah Potong / Pack">🥗 Buah Potong / Pack</option><option value="Parsel & Gift">🎁 Parsel & Gift</option><option value="📦 Bahan & Perlengkapan">📦 Bahan & Perlengkapan</option></select></div><div><label class="block font-bold text-gray-700 mb-1">Satuan Dasar Stok</label><select id="editUnit" onchange="app.handleProductCategoryModalChange()" class="w-full px-3 py-2 border rounded-xl text-xs bg-white font-semibold outline-none"><option value="Gram">Gram (Timbangan)</option><option value="ml">ml (Mililiter Cair)</option><option value="Cup">Cup (Gelas Jus)</option><option value="Pack">Pack / Mika</option><option value="Pcs">Pcs / Buah</option><option value="Box">Box / Dus</option></select></div></div><div class="grid grid-cols-2 gap-3"><div id="editCostFieldWrap"><label class="block font-bold text-gray-700 mb-1" id="editCostLabel">Harga Modal / Kg (Rp)</label><input type="number" id="editCost" oninput="app.updateProductMarginPreview()" class="w-full px-3.5 py-2 border rounded-xl text-sm bg-gray-50 outline-none"></div><div id="editPriceFieldWrap"><label class="block font-bold text-gray-700 mb-1" id="editPriceLabel">Harga Jual / Kg (Rp)</label><input type="number" id="editPrice" oninput="app.updateProductMarginPreview()" class="w-full px-3.5 py-2 border rounded-xl text-sm font-bold text-nutri-brown outline-none"></div></div><div id="editMarginPreviewBox" class="hidden bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-xl flex justify-between items-center text-[11px] font-bold text-emerald-800"><span>Estimasi Laba:</span><span id="editMarginPreviewText">Rp 0 (0%)</span></div><div class="grid grid-cols-2 gap-3"><div><div class="flex items-center justify-between mb-1"><label class="font-bold text-gray-700">Stok Awal</label><select id="editStockInputMode" class="text-[10px] font-bold bg-gray-100 px-1.5 py-0.5 rounded border outline-none"><option value="Kg">Kg</option><option value="gr">gr</option></select></div><input type="number" step="any" id="editStock" class="w-full px-3.5 py-2 border rounded-xl text-sm outline-none"></div><div><label class="block font-bold text-gray-700 mb-1" id="editMinStockLabel">Batas Stok Minimum (Kg)</label><input type="number" step="any" id="editMinStock" class="w-full px-3.5 py-2 border rounded-xl text-sm outline-none"></div></div><div id="bundlePromoEditBox" class="bg-rose-50/70 border border-rose-200/90 p-3 rounded-2xl space-y-2"><span class="font-extrabold text-rose-800 text-xs block">Promo Paket / Beli Banyak (Opsional)</span><div class="grid grid-cols-2 gap-2.5"><div><label class="block text-[11px] font-bold text-gray-700 mb-1">Minimal Beli</label><input type="number" step="1" min="0" id="editBundleQty" class="w-full px-3 py-1.5 border border-rose-200 rounded-xl text-xs bg-white font-bold outline-none"></div><div><label class="block text-[11px] font-bold text-gray-700 mb-1">Total Harga Paket (Rp)</label><input type="number" min="0" id="editBundlePrice" class="w-full px-3 py-1.5 border border-rose-200 rounded-xl text-xs bg-white font-extrabold text-nutri-brown outline-none"></div></div></div><div><label class="block font-bold text-gray-700 mb-1 flex justify-between items-center"><span>Kode Barcode PLU (5 Digit)</span><button onclick="app.generateStructuredBarcode()" class="text-nutri-green hover:underline text-[11px] font-bold" type="button">Generate PLU</button></label><input type="text" id="editBarcode" class="w-full px-3.5 py-2 border rounded-xl text-sm font-mono outline-none"></div><div><label class="block font-bold text-gray-700 mb-1">Foto Produk / Kemasan</label><div class="flex items-center space-x-3"><div class="w-16 h-16 bg-gray-100 rounded-xl overflow-hidden border border-gray-300 flex items-center justify-center flex-shrink-0"><img id="editImgPreview" src="" alt="" class="w-full h-full object-cover hidden"><i id="editImgIcon" class="fa-solid fa-camera text-gray-400 text-xl"></i></div><div class="flex-1 grid grid-cols-2 gap-2"><input type="file" id="editCamFile" accept="image/*" capture="environment" class="hidden" onchange="app.handleImageUpload(event)"><input type="file" id="editImgFile" accept="image/*" class="hidden" onchange="app.handleImageUpload(event)"><button type="button" onclick="document.getElementById('editCamFile').click()" class="bg-nutri-light text-nutri-dark border border-green-300 py-2 px-2.5 rounded-xl font-bold text-xs flex items-center justify-center">Kamera</button><button type="button" onclick="document.getElementById('editImgFile').click()" class="bg-blue-50 text-blue-700 border border-blue-200 py-2 px-2.5 rounded-xl font-bold text-xs flex items-center justify-center">Galeri</button><label class="col-span-2 flex items-center gap-1.5 text-[11px] font-semibold text-emerald-800 bg-emerald-50/80 border border-emerald-200 px-2.5 py-1.5 rounded-xl cursor-pointer select-none"><input type="checkbox" id="editImgAutoLogo" checked class="w-3.5 h-3.5 text-nutri-green rounded"><span>Otomatis tempel logo NutriFresh (pojok kiri atas)</span></label><input type="hidden" id="editImg"></div></div></div><div class="pt-3 border-t"><button type="button" onclick="app.saveProduct()" class="w-full bg-nutri-brown text-white font-extrabold py-3 rounded-xl shadow text-sm">Simpan ke Database</button></div></div></div></div>
-    <div id="paymentModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden border border-gray-100 max-h-[92vh] flex flex-col"><div class="p-4 border-b bg-gray-50/80 flex justify-between items-center flex-shrink-0"><h3 class="text-base font-bold text-gray-800">Pembayaran Kasir</h3><button type="button" onclick="document.getElementById('paymentModal').classList.add('hidden')" class="text-gray-400 hover:text-red-500 p-1"><i class="fa-solid fa-xmark text-xl"></i></button></div><div class="p-5 overflow-y-auto"><div class="text-center mb-4"><p class="text-xs text-gray-400 font-bold uppercase mb-0.5">Total Tagihan Final</p><p class="text-3xl md:text-4xl font-extrabold text-nutri-brown" id="payTotalDisplay">Rp 0</p></div><div class="mb-4"><label class="block text-xs font-bold text-gray-600 mb-1.5">Pilih Metode Pembayaran:</label><div class="grid grid-cols-4 gap-1.5"><button type="button" onclick="app.setPaymentMethod('Tunai')" id="payTab-Tunai" class="py-2 px-1 text-xs font-bold rounded-xl border text-center bg-nutri-light text-nutri-green border-nutri-green">Tunai</button><button type="button" onclick="app.setPaymentMethod('QRIS')" id="payTab-QRIS" class="py-2 px-1 text-xs font-bold rounded-xl border text-center bg-white text-gray-600">QRIS</button><button type="button" onclick="app.setPaymentMethod('Debit')" id="payTab-Debit" class="py-2 px-1 text-xs font-bold rounded-xl border text-center bg-white text-gray-600">Debit EDC</button><button type="button" onclick="app.setPaymentMethod('Transfer')" id="payTab-Transfer" class="py-2 px-1 text-xs font-bold rounded-xl border text-center bg-white text-gray-600">Transfer</button></div></div><div id="cashPaymentSection" class="space-y-3 mb-4"><div class="grid grid-cols-3 gap-1.5" id="quickCashButtons"></div><div><label class="block text-xs font-bold text-gray-700 mb-1">Uang Diterima (Rp)</label><input type="number" step="1000" id="payCashInput" class="w-full px-3.5 py-2.5 border-2 rounded-xl text-lg font-bold outline-none" placeholder="0" oninput="app.calculateChange()"></div><div class="flex justify-between items-center p-3 bg-gray-100 rounded-xl"><span class="text-xs text-gray-600 font-bold uppercase">Kembalian</span><span class="text-xl font-extrabold text-green-600" id="payChangeDisplay">Rp 0</span></div></div><div id="nonCashPaymentSection" class="hidden space-y-3 mb-4 bg-gray-50 p-3.5 rounded-2xl border text-xs"><div><label class="block font-bold text-gray-700 mb-1">No. Referensi / Pengirim</label><input type="text" id="payNonCashRef" class="w-full px-3 py-2 border rounded-xl text-xs bg-white outline-none"></div><div class="bg-white border-2 border-dashed border-blue-200 rounded-2xl p-3 space-y-2 text-center"><p class="font-bold text-gray-700">Lampirkan Bukti Bayar (Ctrl+V atau Foto)</p><div class="flex items-center justify-center gap-2 pt-1"><input type="file" id="payProofFileInput" accept="image/*" class="hidden" onchange="app.handlePaymentProofFile(event)"><input type="file" id="payProofCamInput" accept="image/*" capture="environment" class="hidden" onchange="app.handlePaymentProofFile(event)"><button type="button" onclick="document.getElementById('payProofFileInput').click()" class="px-3 py-1.5 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 font-bold">Galeri</button><button type="button" onclick="document.getElementById('payProofCamInput').click()" class="px-3 py-1.5 rounded-xl bg-nutri-light text-nutri-dark border border-green-300 font-bold">Kamera</button></div><div id="payProofPreviewBox" class="hidden pt-2"><img id="payProofPreviewImg" src="" alt="" class="max-h-36 mx-auto rounded-xl border"><button type="button" onclick="app.clearPaymentProof()" class="mt-1.5 text-[11px] font-bold text-red-600">Hapus</button></div><input type="hidden" id="payProofDataInput"></div></div><button type="button" onclick="app.processPayment()" id="btnProcessPayment" class="w-full bg-nutri-green text-white font-extrabold py-3.5 rounded-xl shadow-lg text-base">Selesaikan & Cetak Struk</button></div></div></div>
+    <div id="paymentModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden border border-gray-100 max-h-[92vh] flex flex-col"><div class="p-4 border-b bg-gray-50/80 flex justify-between items-center flex-shrink-0"><h3 class="text-base font-bold text-gray-800">Pembayaran Kasir</h3><button type="button" onclick="document.getElementById('paymentModal').classList.add('hidden')" class="text-gray-400 hover:text-red-500 p-1"><i class="fa-solid fa-xmark text-xl"></i></button></div><div class="p-5 overflow-y-auto"><div class="text-center mb-4"><p class="text-xs text-gray-400 font-bold uppercase mb-0.5">Total Tagihan Final</p><p class="text-3xl md:text-4xl font-extrabold text-nutri-brown" id="payTotalDisplay">Rp 0</p></div><div class="mb-4"><label class="block text-xs font-bold text-gray-600 mb-1.5">Pilih Metode Pembayaran:</label><div class="grid grid-cols-4 gap-1.5"><button type="button" onclick="app.setPaymentMethod('Tunai')" id="payTab-Tunai" class="py-2 px-1 text-xs font-bold rounded-xl border text-center bg-nutri-light text-nutri-green border-nutri-green">Tunai</button><button type="button" onclick="app.setPaymentMethod('QRIS')" id="payTab-QRIS" class="py-2 px-1 text-xs font-bold rounded-xl border text-center bg-white text-gray-600">QRIS</button><button type="button" onclick="app.setPaymentMethod('Debit')" id="payTab-Debit" class="py-2 px-1 text-xs font-bold rounded-xl border text-center bg-white text-gray-600">Debit EDC</button><button type="button" onclick="app.setPaymentMethod('Transfer')" id="payTab-Transfer" class="py-2 px-1 text-xs font-bold rounded-xl border text-center bg-white text-gray-600">Transfer</button></div></div><div id="cashPaymentSection" class="space-y-3 mb-4"><div class="grid grid-cols-3 gap-1.5" id="quickCashButtons"></div><div><label class="block text-xs font-bold text-gray-700 mb-1">Uang Diterima (Rp)</label><input type="text" inputmode="numeric" autocomplete="off" id="payCashInput" class="w-full px-3.5 py-2.5 border-2 rounded-xl text-lg font-bold outline-none nf-num" placeholder="0" oninput="app.formatCurrencyInputEl(this); app.calculateChange()"></div><div class="flex justify-between items-center p-3 bg-gray-100 rounded-xl"><span class="text-xs text-gray-600 font-bold uppercase">Kembalian</span><span class="text-xl font-extrabold text-green-600" id="payChangeDisplay">Rp 0</span></div></div><div id="nonCashPaymentSection" class="hidden space-y-3 mb-4 bg-gray-50 p-3.5 rounded-2xl border text-xs"><div><label class="block font-bold text-gray-700 mb-1">No. Referensi / Pengirim</label><input type="text" id="payNonCashRef" class="w-full px-3 py-2 border rounded-xl text-xs bg-white outline-none"></div><div class="bg-white border-2 border-dashed border-blue-200 rounded-2xl p-3 space-y-2 text-center"><p class="font-bold text-gray-700">Lampirkan Bukti Bayar (Ctrl+V atau Foto)</p><div class="flex items-center justify-center gap-2 pt-1"><input type="file" id="payProofFileInput" accept="image/*" class="hidden" onchange="app.handlePaymentProofFile(event)"><input type="file" id="payProofCamInput" accept="image/*" capture="environment" class="hidden" onchange="app.handlePaymentProofFile(event)"><button type="button" onclick="document.getElementById('payProofFileInput').click()" class="px-3 py-1.5 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 font-bold">Galeri</button><button type="button" onclick="document.getElementById('payProofCamInput').click()" class="px-3 py-1.5 rounded-xl bg-nutri-light text-nutri-dark border border-green-300 font-bold">Kamera</button></div><div id="payProofPreviewBox" class="hidden pt-2"><img id="payProofPreviewImg" src="" alt="" class="max-h-36 mx-auto rounded-xl border"><button type="button" onclick="app.clearPaymentProof()" class="mt-1.5 text-[11px] font-bold text-red-600">Hapus</button></div><input type="hidden" id="payProofDataInput"></div></div><button type="button" onclick="app.processPayment()" id="btnProcessPayment" class="w-full bg-nutri-green text-white font-extrabold py-3.5 rounded-xl shadow-lg text-base">Selesaikan & Cetak Struk</button></div></div></div>
     <div id="gradeSplitModal" class="fixed inset-0 bg-black/60 z-[76] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden border border-amber-200"><div class="p-4 border-b bg-gradient-to-r from-amber-500 to-orange-500 text-white flex justify-between items-center"><h3 class="text-sm font-extrabold">Pecah Varian Grade Buah</h3><button type="button" onclick="document.getElementById('gradeSplitModal').classList.add('hidden')" class="text-white/80 hover:text-white p-1"><i class="fa-solid fa-xmark text-lg"></i></button></div><div class="p-5 space-y-3.5 text-xs"><input type="hidden" id="gradeSourceId"><div class="bg-amber-50 p-3 rounded-2xl border border-amber-200"><h4 class="font-extrabold text-sm text-gray-900" id="gradeSourceName">-</h4><span class="text-[11px] text-gray-600" id="gradeSourceStock">Stok: 0</span></div><div class="grid grid-cols-2 gap-3"><div><label class="block font-bold text-gray-700 mb-1">Label Varian Grade *</label><input type="text" id="gradeLabelInput" class="w-full px-3 py-2 border rounded-xl font-bold outline-none" placeholder="Grade B"></div><div><label class="block font-bold text-gray-700 mb-1">Berat Dipisahkan (Gram) *</label><input type="number" step="1" min="1" id="gradeStockInput" class="w-full px-3 py-2 border rounded-xl font-bold outline-none"></div></div><div class="grid grid-cols-2 gap-3"><div id="gradeCostFieldWrap"><label class="block font-bold text-gray-700 mb-1">Harga Modal / Kg (Rp)</label><input type="number" id="gradeCostInput" class="w-full px-3 py-2 border rounded-xl font-bold bg-gray-50 outline-none"></div><div id="gradePriceFieldWrap"><label class="block font-bold text-gray-700 mb-1">Harga Jual / Kg (Rp) *</label><input type="number" id="gradePriceInput" class="w-full px-3 py-2 border rounded-xl font-extrabold text-nutri-brown outline-none"></div></div><div><label class="block font-bold text-gray-700 mb-1">Kode Barcode PLU Baru *</label><input type="text" id="gradeBarcodeInput" class="w-full px-3 py-2 border rounded-xl font-mono font-bold outline-none"></div><button type="button" onclick="app.processGradeSplit()" class="w-full bg-amber-600 text-white font-extrabold py-3 rounded-xl shadow">Buat Varian Grade Baru</button></div></div></div>
     <div id="timbangUlangModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm mx-auto overflow-hidden border border-gray-100"><div class="p-4 border-b bg-gray-50 flex justify-between items-center"><h3 class="text-base font-bold text-gray-800">Timbang Ulang Fisik</h3><button type="button" onclick="document.getElementById('timbangUlangModal').classList.add('hidden')" class="text-gray-400 hover:text-red-500 p-1"><i class="fa-solid fa-xmark text-xl"></i></button></div><div class="p-5 space-y-3.5 text-xs"><input type="hidden" id="tuFruitId"><div class="bg-nutri-light/60 p-3 rounded-xl border border-green-100"><h4 class="font-extrabold text-sm text-gray-800" id="tuFruitNameDisplay">-</h4><div class="flex justify-between items-center mt-1 text-gray-600 font-semibold"><span>Tercatat di Sistem:</span><span class="font-bold text-nutri-brown" id="tuRecordedStockDisplay">0</span></div></div><div><div class="flex items-center justify-between mb-1"><label class="font-bold text-gray-700">Berat Fisik Asli:</label><select id="tuInputUnitMode" onchange="app.calculateTimbangUlangDiff()" class="text-[11px] font-bold bg-gray-100 px-1.5 py-0.5 rounded border outline-none"><option value="Kg">Kg</option><option value="gr">gr</option></select></div><input type="number" step="any" id="tuRealStockInput" oninput="app.calculateTimbangUlangDiff()" class="w-full px-3.5 py-2.5 border-2 rounded-xl font-bold text-base outline-none"></div><div class="p-3 rounded-xl border bg-gray-50 space-y-1"><div class="flex justify-between font-bold text-gray-700"><span>Status Selisih:</span><span id="tuDiffStatusDisplay" class="text-gray-500">-</span></div><div class="flex justify-between text-[11px] text-gray-500"><span>Selisih Berat:</span><span id="tuDiffWeightDisplay" class="font-bold">0</span></div><div id="tuDiffLossRow" class="flex justify-between text-[11px] text-gray-500"><span>Nilai Kerugian Susut:</span><span id="tuDiffLossDisplay" class="font-bold text-red-600">Rp 0</span></div></div><button type="button" onclick="app.processTimbangUlang()" class="w-full bg-nutri-green text-white font-extrabold py-3 rounded-xl shadow text-xs">Simpan Penyesuaian Fisik</button></div></div></div>
     <div id="promoObralModal" class="fixed inset-0 bg-black/60 z-[75] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden border border-red-200"><div class="p-4 border-b bg-gradient-to-r from-red-600 to-amber-600 text-white flex justify-between items-center"><h3 class="text-sm font-extrabold">Terbitkan Promo / Obral</h3><button type="button" onclick="document.getElementById('promoObralModal').classList.add('hidden')" class="text-white/80 hover:text-white p-1"><i class="fa-solid fa-xmark text-lg"></i></button></div><div class="p-5 space-y-3.5 text-xs"><input type="hidden" id="promoFruitId"><div class="bg-red-50/70 p-3 rounded-2xl border border-red-200 flex items-center justify-between"><div><h4 class="font-extrabold text-sm text-gray-900" id="promoFruitNameDisplay">-</h4><span class="text-[11px] text-gray-600 font-semibold" id="promoFruitStockDisplay">Stok: 0</span></div><div class="text-right"><span class="text-[11px] text-gray-500 block">Harga Normal</span><span class="text-sm font-black text-gray-800" id="promoNormalPriceDisplay">Rp 0</span></div></div><div><label class="block font-bold text-gray-700 mb-1">Jumlah Stok untuk Promo (<span id="promoUnitDisplay">gr</span>) *</label><input type="number" step="1" id="promoQtyInput" class="w-full px-3.5 py-2 border-2 border-gray-200 rounded-xl font-bold text-sm outline-none"></div><div class="grid grid-cols-2 bg-gray-100 p-1 rounded-xl"><button type="button" id="btnPromoModePrice" onclick="app.setPromoInputMode('price')" class="py-1.5 rounded-lg text-xs font-extrabold bg-white text-red-600 shadow-sm">💵 Harga Promo (Rp)</button><button type="button" id="btnPromoModePercent" onclick="app.setPromoInputMode('percent')" class="py-1.5 rounded-lg text-xs font-bold text-gray-600">💯 Persen Diskon (%)</button></div><div id="promoPriceInputBox"><label class="block font-bold text-gray-700 mb-1">Harga Jual Promo Baru (Rp) *</label><input type="number" id="promoDirectPriceInput" oninput="app.recalculatePromoPreview()" class="w-full px-3.5 py-2.5 border-2 border-red-300 rounded-xl font-black text-base text-red-600 outline-none"></div><div id="promoPercentInputBox" class="hidden"><label class="block font-bold text-gray-700 mb-1">Persentase Diskon (%) *</label><input type="number" id="promoPercentInput" min="1" max="95" oninput="app.recalculatePromoPreview()" class="w-full px-3.5 py-2.5 border-2 border-red-300 rounded-xl font-black text-base text-red-600 outline-none"></div><div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 flex items-center justify-between"><div><span class="text-[11px] font-bold text-amber-800 block">Tampil di Katalog:</span><span class="text-sm font-black text-red-600" id="promoPreviewFinalPrice">Rp 0</span> <span class="text-[11px] text-gray-400 line-through ml-1" id="promoPreviewOldPrice">Rp 0</span></div></div><button type="button" onclick="app.processPromoObralModal()" class="w-full bg-red-600 text-white font-extrabold py-3 rounded-xl shadow text-xs">Terbitkan ke Etalase Promo</button></div></div></div>
@@ -4491,10 +4577,10 @@
     <div id="supplyUsageModal" class="fixed inset-0 bg-black/60 z-[75] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden border border-indigo-200"><div class="p-4 border-b bg-gradient-to-r from-indigo-600 to-blue-600 text-white flex justify-between items-center"><h3 class="text-sm font-extrabold">Catat Pemakaian Bahan / Perlengkapan</h3><button type="button" onclick="document.getElementById('supplyUsageModal').classList.add('hidden')" class="text-white/80 hover:text-white p-1"><i class="fa-solid fa-xmark text-lg"></i></button></div><div class="p-5 space-y-3.5 text-xs"><input type="hidden" id="supUseItemId"><div class="bg-indigo-50/70 p-3 rounded-2xl border border-indigo-200"><h4 class="font-extrabold text-sm text-gray-900" id="supUseNameDisplay">-</h4><span class="text-[11px] text-gray-600 font-semibold" id="supUseStockDisplay">Stok Gudang: 0</span></div><div><label class="block font-bold text-gray-700 mb-1">Jumlah Dipakai (<span id="supUseUnitDisplay">Pcs</span>) *</label><input type="number" step="1" id="supUseQtyInput" class="w-full px-3.5 py-2.5 border-2 border-indigo-300 rounded-xl font-bold text-sm outline-none"></div><div><label class="block font-bold text-gray-700 mb-1">Keperluan / Bagian Pemakai *</label><input type="text" id="supUseReasonInput" class="w-full px-3.5 py-2 border rounded-xl text-xs outline-none"></div><button type="button" onclick="app.processSupplyUsage()" class="w-full bg-indigo-600 text-white font-extrabold py-3 rounded-xl shadow text-xs">Simpan Pemakaian & Kurangi Stok</button></div></div></div>
     <div id="supplierModal" class="fixed inset-0 bg-black/60 z-[85] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden border border-gray-100"><div class="p-4 border-b bg-gray-50 flex justify-between items-center"><h3 class="text-sm font-extrabold text-gray-800">Tambah Supplier Buah</h3><button type="button" onclick="document.getElementById('supplierModal').classList.add('hidden')" class="text-gray-400 hover:text-red-500 p-1"><i class="fa-solid fa-xmark text-lg"></i></button></div><div class="p-5 space-y-3.5 text-xs"><div><label class="block font-bold text-gray-700 mb-1">Nama Supplier / Agen *</label><input type="text" id="supNameInput" class="w-full px-3.5 py-2 border rounded-xl text-sm outline-none"></div><div><label class="block font-bold text-gray-700 mb-1">Nomor WhatsApp Supplier</label><input type="tel" id="supPhoneInput" class="w-full px-3.5 py-2 border rounded-xl text-xs font-mono outline-none"></div><div><label class="block font-bold text-gray-700 mb-1">Komoditas Utama / Catatan</label><input type="text" id="supNoteInput" class="w-full px-3.5 py-2 border rounded-xl text-xs outline-none"></div><button type="button" onclick="app.saveSupplierAccount()" class="w-full bg-nutri-brown text-white font-extrabold py-3 rounded-xl shadow text-xs">Simpan Data Supplier</button></div></div></div>
     <div id="returnModal" class="fixed inset-0 bg-black/60 z-[80] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden border border-gray-100"><div class="p-4 border-b bg-red-50/70 flex justify-between items-center"><h3 class="text-sm font-extrabold text-red-800">Form Retur Barang</h3><button type="button" onclick="document.getElementById('returnModal').classList.add('hidden')" class="text-gray-400 hover:text-red-500 p-1"><i class="fa-solid fa-xmark text-lg"></i></button></div><div class="p-5 space-y-3.5 text-xs"><input type="hidden" id="retTrxId"><div class="bg-gray-50 p-3 rounded-xl border border-gray-200"><p class="font-extrabold text-gray-800 text-xs" id="retTrxSummary">-</p></div><div><label class="block font-bold text-gray-700 mb-1">Pilih Produk yang Diretur *</label><select id="retItemSelect" onchange="app.updateReturnItemMaxQty()" class="w-full px-3 py-2 border rounded-xl text-xs bg-white font-bold outline-none"></select></div><div class="grid grid-cols-2 gap-3"><div><label class="block font-bold text-gray-700 mb-1">Jumlah Retur (<span id="retUnitLabel">gr</span>) *</label><input type="number" step="1" id="retQtyInput" class="w-full px-3 py-2 border rounded-xl text-sm font-bold outline-none"></div><div><label class="block font-bold text-gray-700 mb-1">Tindak Lanjut *</label><select id="retConditionSelect" class="w-full px-3 py-2 border rounded-xl text-xs bg-white font-bold outline-none"><option value="Layak Jual">✅ Layak Jual (Tukar Baru)</option><option value="Rusak / Refund">💸 Rusak & Refund Uang</option></select></div></div><div><label class="block font-bold text-gray-700 mb-1">Alasan Retur *</label><input type="text" id="retReasonInput" class="w-full px-3.5 py-2 border rounded-xl text-xs outline-none"></div><button type="button" onclick="app.processCustomerReturn()" class="w-full bg-red-600 text-white font-extrabold py-3 rounded-xl shadow text-xs">Proses & Catat Retur</button></div></div></div>
-    <div id="shiftModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden border border-gray-100"><div class="p-4 border-b bg-gray-50 flex justify-between items-center"><h3 class="text-base font-bold text-gray-800" id="shiftModalTitle">Buka & Tutup Kasir (Sinkron Cloud)</h3><button type="button" onclick="document.getElementById('shiftModal').classList.add('hidden')" class="text-gray-400 hover:text-red-500 p-1"><i class="fa-solid fa-xmark text-xl"></i></button></div><div class="p-5 space-y-3.5 text-xs max-h-[85vh] overflow-y-auto"><div id="shiftOpenFormBox" class="space-y-3 bg-nutri-light/70 border border-green-200 p-4 rounded-2xl"><div class="flex items-center space-x-2 text-nutri-dark font-extrabold text-sm"><i class="fa-solid fa-lock-open"></i> <span>Mulai Shift Baru — Buka Kasir</span></div><p class="text-[11px] text-gray-600 leading-relaxed">Hitung uang receh/modal kembalian yang ada di dalam laci saat ini, lalu masukkan angkanya di bawah ini. Status Buka Kasir langsung tersinkronisasi di PC & HP.</p><div><label class="block font-bold text-gray-700 mb-1">Modal Kas Awal di Laci (Rp) *</label><div class="relative"><span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-bold">Rp</span><input type="number" id="shiftInitialCashInput" class="w-full pl-9 pr-3 py-2.5 border-2 border-nutri-green rounded-xl font-black text-base bg-white outline-none" placeholder="200000"></div></div><button type="button" onclick="app.openNewCashierShift()" class="w-full bg-nutri-green hover:bg-nutri-dark text-white font-extrabold py-3 rounded-xl shadow text-xs flex items-center justify-center"><i class="fa-solid fa-check-circle mr-1.5"></i> Buka Kasir & Simpan Modal Awal</button></div><div id="shiftCloseFormBox" class="hidden space-y-3"><div class="bg-gray-50 p-3.5 rounded-2xl border border-gray-200/80 space-y-1.5"><div class="flex justify-between items-center"><span class="text-[11px] font-extrabold text-gray-400 uppercase">Ringkasan Kas Laci Shift Aktif</span><span class="text-[10px] font-bold text-nutri-dark" id="shiftOpenedMetaInfo">-</span></div><div class="flex justify-between text-gray-600"><span>Modal Kas Awal:</span><span class="font-bold text-gray-800" id="shiftModalInitialDisplay">Rp 0</span></div><div class="flex justify-between text-gray-600"><span>Penjualan Tunai Shift Ini:</span><span class="font-bold text-green-700" id="shiftCashSalesDisplay">+ Rp 0</span></div><div class="flex justify-between items-center text-red-600"><span>Pengeluaran Kas Laci: <button type="button" onclick="document.getElementById('shiftModal').classList.add('hidden'); app.openExpenseModal();" class="ml-1 text-[10px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300 px-1.5 py-0.5 rounded-md">+ Catat</button></span><span class="font-bold" id="shiftExpensesDisplay">- Rp 0</span></div><div class="flex justify-between text-blue-700 pt-2 border-t font-black text-sm"><span>Target Fisik Laci Seharusnya:</span><span id="shiftExpectedCashDisplay">Rp 0</span></div></div><div class="bg-amber-50/60 border border-amber-200 rounded-2xl p-3.5 space-y-3"><h4 class="font-extrabold text-amber-900">Hitung Uang Fisik Riil di Laci</h4><div><label class="block font-bold text-gray-700 mb-1">Uang Fisik Riil di Laci (Rp) *</label><input type="number" id="shiftActualCashInput" oninput="app.calculateShiftDiscrepancy()" class="w-full px-3.5 py-2.5 border-2 border-amber-300 rounded-xl font-black text-base bg-white outline-none"></div><div class="p-2.5 rounded-xl bg-white border border-gray-200 flex justify-between items-center"><span class="font-bold text-gray-600">Status Selisih Laci:</span><span class="font-extrabold text-gray-400" id="shiftDiscrepancyDisplay">Belum Diisi</span></div><div class="bg-emerald-50/90 border border-emerald-200 rounded-xl p-2.5 space-y-1.5"><label class="block font-extrabold text-emerald-900 text-[11px]"><i class="fa-solid fa-building-columns mr-1 text-emerald-600"></i> Nominal Disetor ke Kas Perusahaan / Office (Rp)</label><input type="number" id="shiftDepositToOfficeInput" min="0" step="1000" oninput="this.dataset.touched='1'" class="w-full px-3 py-2 border border-emerald-300 rounded-xl font-black text-sm text-emerald-900 bg-white outline-none" placeholder="0 (isi 0 jika belum disetor)"><span class="text-[10px] text-emerald-700 block">Otomatis tercatat di <strong>NutriFresh Office → Buku Kas Perusahaan</strong> saat shift ditutup.</span></div><div><label class="block font-bold text-gray-700 mb-1">Catatan Shift / Keterangan Setoran</label><input type="text" id="shiftCloseNoteInput" class="w-full px-3 py-2 border rounded-xl text-xs bg-white outline-none" placeholder="Misal: Setor Rp 391rb ke Owner, tinggal Rp 200rb modal"></div><button type="button" onclick="app.closeCurrentShift()" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-extrabold py-3 rounded-xl shadow flex items-center justify-center"><i class="fa-solid fa-print mr-1.5"></i> Konfirmasi Tutup Kasir & Cetak Bukti Shift</button></div></div></div></div></div>
-    <div id="expenseModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm mx-auto overflow-hidden border border-gray-100"><div class="p-4 border-b bg-gray-50 flex justify-between items-center"><h3 class="text-base font-bold text-gray-800">Catat Kas Keluar Toko</h3><button type="button" onclick="document.getElementById('expenseModal').classList.add('hidden')" class="text-gray-400 hover:text-red-500 p-1"><i class="fa-solid fa-xmark text-xl"></i></button></div><div class="p-5 space-y-3 text-xs"><div><label class="block font-bold text-gray-700 mb-1">Keperluan Pengeluaran</label><input type="text" id="expenseDescInput" class="w-full px-3.5 py-2 border rounded-xl outline-none text-sm"></div><div><label class="block font-bold text-gray-700 mb-1">Nominal Dikeluarkan (Rp)</label><input type="number" id="expenseAmountInput" class="w-full px-3.5 py-2 border rounded-xl font-bold text-sm outline-none"></div><button type="button" onclick="app.saveExpense()" class="w-full bg-amber-600 text-white font-bold py-3 rounded-xl shadow">Simpan Pengeluaran Kas</button></div></div></div>
+    <div id="shiftModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden border border-gray-100"><div class="p-4 border-b bg-gray-50 flex justify-between items-center"><h3 class="text-base font-bold text-gray-800" id="shiftModalTitle">Buka & Tutup Kasir (Sinkron Cloud)</h3><button type="button" onclick="document.getElementById('shiftModal').classList.add('hidden')" class="text-gray-400 hover:text-red-500 p-1"><i class="fa-solid fa-xmark text-xl"></i></button></div><div class="p-5 space-y-3.5 text-xs max-h-[85vh] overflow-y-auto"><div id="shiftOpenFormBox" class="space-y-3 bg-nutri-light/70 border border-green-200 p-4 rounded-2xl"><div class="flex items-center space-x-2 text-nutri-dark font-extrabold text-sm"><i class="fa-solid fa-lock-open"></i> <span>Mulai Shift Baru — Buka Kasir</span></div><p class="text-[11px] text-gray-600 leading-relaxed">Hitung uang receh/modal kembalian yang ada di dalam laci saat ini, lalu masukkan angkanya di bawah ini. Status Buka Kasir langsung tersinkronisasi di PC & HP.</p><div><label class="block font-bold text-gray-700 mb-1">Modal Kas Awal di Laci (Rp) *</label><div class="relative"><span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-bold">Rp</span><input type="text" inputmode="numeric" autocomplete="off" id="shiftInitialCashInput" oninput="app.formatCurrencyInputEl(this)" class="w-full pl-9 pr-3 py-2.5 border-2 border-nutri-green rounded-xl font-black text-base bg-white outline-none nf-num" placeholder="200.000"></div></div><button type="button" onclick="app.openNewCashierShift()" class="w-full bg-nutri-green hover:bg-nutri-dark text-white font-extrabold py-3 rounded-xl shadow text-xs flex items-center justify-center"><i class="fa-solid fa-check-circle mr-1.5"></i> Buka Kasir & Simpan Modal Awal</button></div><div id="shiftCloseFormBox" class="hidden space-y-3"><div class="bg-gray-50 p-3.5 rounded-2xl border border-gray-200/80 space-y-1.5"><div class="flex justify-between items-center"><span class="text-[11px] font-extrabold text-gray-400 uppercase">Ringkasan Kas Laci Shift Aktif</span><span class="text-[10px] font-bold text-nutri-dark" id="shiftOpenedMetaInfo">-</span></div><div class="flex justify-between text-gray-600"><span>Modal Kas Awal:</span><span class="font-bold text-gray-800" id="shiftModalInitialDisplay">Rp 0</span></div><div class="flex justify-between text-gray-600"><span>Penjualan Tunai Shift Ini:</span><span class="font-bold text-green-700" id="shiftCashSalesDisplay">+ Rp 0</span></div><div class="flex justify-between items-center text-red-600"><span>Pengeluaran Kas Laci: <button type="button" onclick="document.getElementById('shiftModal').classList.add('hidden'); app.openExpenseModal();" class="ml-1 text-[10px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300 px-1.5 py-0.5 rounded-md">+ Catat</button></span><span class="font-bold" id="shiftExpensesDisplay">- Rp 0</span></div><div class="flex justify-between text-blue-700 pt-2 border-t font-black text-sm"><span>Target Fisik Laci Seharusnya:</span><span id="shiftExpectedCashDisplay">Rp 0</span></div></div><div class="bg-amber-50/60 border border-amber-200 rounded-2xl p-3.5 space-y-3"><h4 class="font-extrabold text-amber-900">Hitung Uang Fisik Riil di Laci</h4><div><label class="block font-bold text-gray-700 mb-1">Uang Fisik Riil di Laci (Rp) *</label><input type="text" inputmode="numeric" autocomplete="off" id="shiftActualCashInput" oninput="app.formatCurrencyInputEl(this); app.calculateShiftDiscrepancy()" class="w-full px-3.5 py-2.5 border-2 border-amber-300 rounded-xl font-black text-base bg-white outline-none nf-num" placeholder="0"></div><div class="p-2.5 rounded-xl bg-white border border-gray-200 flex justify-between items-center"><span class="font-bold text-gray-600">Status Selisih Laci:</span><span class="font-extrabold text-gray-400" id="shiftDiscrepancyDisplay">Belum Diisi</span></div><div class="bg-emerald-50/90 border border-emerald-200 rounded-xl p-2.5 space-y-1.5"><label class="block font-extrabold text-emerald-900 text-[11px]"><i class="fa-solid fa-building-columns mr-1 text-emerald-600"></i> Nominal Disetor ke Kas Perusahaan / Office (Rp)</label><input type="text" inputmode="numeric" autocomplete="off" id="shiftDepositToOfficeInput" oninput="this.dataset.touched='1'; app.formatCurrencyInputEl(this, { allowZero: true })" class="w-full px-3 py-2 border border-emerald-300 rounded-xl font-black text-sm text-emerald-900 bg-white outline-none nf-num" placeholder="0 (isi 0 jika belum disetor)"><span class="text-[10px] text-emerald-700 block">Otomatis tercatat di <strong>NutriFresh Office → Buku Kas Perusahaan</strong> saat shift ditutup.</span></div><div><label class="block font-bold text-gray-700 mb-1">Catatan Shift / Keterangan Setoran</label><input type="text" id="shiftCloseNoteInput" class="w-full px-3 py-2 border rounded-xl text-xs bg-white outline-none" placeholder="Misal: Setor Rp 391rb ke Owner, tinggal Rp 200rb modal"></div><button type="button" onclick="app.closeCurrentShift()" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-extrabold py-3 rounded-xl shadow flex items-center justify-center"><i class="fa-solid fa-print mr-1.5"></i> Konfirmasi Tutup Kasir & Cetak Bukti Shift</button></div></div></div></div></div>
+    <div id="expenseModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm mx-auto overflow-hidden border border-gray-100"><div class="p-4 border-b bg-gray-50 flex justify-between items-center"><h3 class="text-base font-bold text-gray-800">Catat Kas Keluar Toko</h3><button type="button" onclick="document.getElementById('expenseModal').classList.add('hidden')" class="text-gray-400 hover:text-red-500 p-1"><i class="fa-solid fa-xmark text-xl"></i></button></div><div class="p-5 space-y-3 text-xs"><div><label class="block font-bold text-gray-700 mb-1">Keperluan Pengeluaran</label><input type="text" id="expenseDescInput" class="w-full px-3.5 py-2 border rounded-xl outline-none text-sm"></div><div><label class="block font-bold text-gray-700 mb-1">Nominal Dikeluarkan (Rp)</label><input type="text" inputmode="numeric" autocomplete="off" id="expenseAmountInput" oninput="app.formatCurrencyInputEl(this)" class="w-full px-3.5 py-2 border rounded-xl font-bold text-sm outline-none nf-num" placeholder="0"></div><button type="button" onclick="app.saveExpense()" class="w-full bg-amber-600 text-white font-bold py-3 rounded-xl shadow">Simpan Pengeluaran Kas</button></div></div></div>
     <div id="ownerPinModal" class="fixed inset-0 bg-black/60 z-[90] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-xs mx-auto overflow-hidden border border-gray-100 text-center p-6"><div class="w-14 h-14 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto mb-3 text-2xl"><i class="fa-solid fa-user-shield"></i></div><h3 class="text-base font-extrabold text-gray-800">Akses Pemilik (Owner)</h3><p class="text-xs text-gray-500 mt-1 mb-4">Masukkan PIN Owner untuk membuka laporan & pengaturan.</p><input type="password" id="inputOwnerPin" maxlength="8" onkeydown="if(event.key==='Enter'){ event.preventDefault(); app.verifyOwnerPin(); }" class="w-full text-center text-2xl font-mono tracking-widest px-3 py-2.5 border-2 rounded-xl border-amber-300 outline-none mb-4" placeholder="••••••"><div class="flex space-x-2"><button type="button" onclick="document.getElementById('ownerPinModal').classList.add('hidden')" class="w-1/2 py-2.5 text-xs font-bold text-gray-600 bg-gray-100 rounded-xl">Batal</button><button type="button" onclick="app.verifyOwnerPin()" class="w-1/2 py-2.5 text-xs font-bold text-white bg-amber-600 rounded-xl shadow">Buka Akses</button></div></div></div>
-    <div id="posDiscountModal" class="fixed inset-0 bg-black/60 z-[70] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm mx-auto overflow-hidden"><div class="p-4 border-b bg-gray-50 flex justify-between items-center"><h3 class="text-sm font-bold text-gray-800">Voucher & Diskon Nota</h3><button type="button" onclick="app.closePosDiscountModal()" class="text-gray-400 hover:text-red-500"><i class="fa-solid fa-xmark text-lg"></i></button></div><div class="p-5 space-y-3.5 text-xs"><div class="grid grid-cols-2 gap-2"><button type="button" id="btnDiscTypeNominal" onclick="app.setPosDiscType('nominal')" class="py-2 text-xs font-bold rounded-xl border bg-nutri-light text-nutri-green border-nutri-green">Nominal (Rp)</button><button type="button" id="btnDiscTypePercent" onclick="app.setPosDiscType('percent')" class="py-2 text-xs font-bold rounded-xl border bg-gray-50 text-gray-600">Persentase (%)</button></div><div><label class="block font-bold text-gray-600 mb-1" id="lblDiscValue">Jumlah Potongan (Rp)</label><input type="number" id="inputDiscValue" class="w-full px-3 py-2 border-2 rounded-xl text-base font-bold outline-none" placeholder="0"></div><div class="flex flex-wrap gap-1.5"><button type="button" onclick="app.quickApplyDisc('nominal', 10000)" class="px-2.5 py-1 text-xs bg-gray-100 rounded-lg font-bold">Rp 10.000</button><button type="button" onclick="app.quickApplyDisc('nominal', 20000)" class="px-2.5 py-1 text-xs bg-gray-100 rounded-lg font-bold">Rp 20.000</button><button type="button" onclick="app.quickApplyDisc('percent', 5)" class="px-2.5 py-1 text-xs bg-gray-100 rounded-lg font-bold">5%</button><button type="button" onclick="app.quickApplyDisc('percent', 10)" class="px-2.5 py-1 text-xs bg-gray-100 rounded-lg font-bold">10%</button></div><div class="pt-3 border-t flex space-x-2"><button type="button" onclick="app.resetPosDiscount()" class="w-1/3 bg-gray-100 text-gray-700 py-2.5 rounded-xl font-bold">Hapus</button><button type="button" onclick="app.savePosDiscount()" class="w-2/3 bg-nutri-green text-white py-2.5 rounded-xl font-bold shadow">Terapkan</button></div></div></div></div>
+    <div id="posDiscountModal" class="fixed inset-0 bg-black/60 z-[70] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm mx-auto overflow-hidden"><div class="p-4 border-b bg-gray-50 flex justify-between items-center"><h3 class="text-sm font-bold text-gray-800">Voucher & Diskon Nota</h3><button type="button" onclick="app.closePosDiscountModal()" class="text-gray-400 hover:text-red-500"><i class="fa-solid fa-xmark text-lg"></i></button></div><div class="p-5 space-y-3.5 text-xs"><div class="grid grid-cols-2 gap-2"><button type="button" id="btnDiscTypeNominal" onclick="app.setPosDiscType('nominal')" class="py-2 text-xs font-bold rounded-xl border bg-nutri-light text-nutri-green border-nutri-green">Nominal (Rp)</button><button type="button" id="btnDiscTypePercent" onclick="app.setPosDiscType('percent')" class="py-2 text-xs font-bold rounded-xl border bg-gray-50 text-gray-600">Persentase (%)</button></div><div><label class="block font-bold text-gray-600 mb-1" id="lblDiscValue">Jumlah Potongan (Rp)</label><input type="text" inputmode="numeric" autocomplete="off" id="inputDiscValue" oninput="app.onOverallDiscValInput(this)" class="w-full px-3 py-2 border-2 rounded-xl text-base font-bold outline-none nf-num" placeholder="0"></div><div class="flex flex-wrap gap-1.5"><button type="button" onclick="app.quickApplyDisc('nominal', 10000)" class="px-2.5 py-1 text-xs bg-gray-100 rounded-lg font-bold">Rp 10.000</button><button type="button" onclick="app.quickApplyDisc('nominal', 20000)" class="px-2.5 py-1 text-xs bg-gray-100 rounded-lg font-bold">Rp 20.000</button><button type="button" onclick="app.quickApplyDisc('percent', 5)" class="px-2.5 py-1 text-xs bg-gray-100 rounded-lg font-bold">5%</button><button type="button" onclick="app.quickApplyDisc('percent', 10)" class="px-2.5 py-1 text-xs bg-gray-100 rounded-lg font-bold">10%</button></div><div class="pt-3 border-t flex space-x-2"><button type="button" onclick="app.resetPosDiscount()" class="w-1/3 bg-gray-100 text-gray-700 py-2.5 rounded-xl font-bold">Hapus</button><button type="button" onclick="app.savePosDiscount()" class="w-2/3 bg-nutri-green text-white py-2.5 rounded-xl font-bold shadow">Terapkan</button></div></div></div></div>
     <div id="viewProofModal" class="fixed inset-0 bg-black/75 z-[95] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden"><div class="p-4 border-b flex justify-between items-center"><h3 class="text-sm font-extrabold text-gray-800">Bukti Pembayaran Non-Tunai</h3><button type="button" onclick="document.getElementById('viewProofModal').classList.add('hidden')" class="text-gray-400 hover:text-red-500"><i class="fa-solid fa-xmark text-lg"></i></button></div><div class="p-4 bg-gray-100 text-center"><img id="viewProofFullImg" src="" alt="Bukti" class="max-h-[70vh] mx-auto rounded-xl shadow"></div></div></div>
 
     <div id="heldBillsModal" class="fixed inset-0 bg-black/60 z-[86] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4">
@@ -4530,6 +4616,10 @@
                         <span class="text-[10px] font-normal text-slate-300">PC Kasir / OTG HP</span>
                     </button>
                 </div>
+                <label class="flex items-center gap-2 bg-amber-50/80 border border-amber-200 px-3 py-2 rounded-xl cursor-pointer select-none text-[11px] font-semibold text-amber-950">
+                    <input type="checkbox" id="chkPrinterSkipLogo" onchange="app.togglePrinterSkipLogo(this.checked)" class="w-3.5 h-3.5 text-nutri-green rounded">
+                    <span>Mode Cepat Tanpa Logo (aktifkan jika Bluetooth sering putus/macet)</span>
+                </label>
                 <div class="flex items-center gap-2 pt-1">
                     <button type="button" onclick="app.testDirectPrinter()" class="flex-1 bg-nutri-green hover:bg-nutri-dark text-white font-extrabold py-2.5 rounded-xl shadow-sm transition"><i class="fa-solid fa-vial mr-1.5"></i> Tes Cetak Struk</button>
                     <button type="button" id="btnDisconnectPrinterModal" onclick="app.disconnectDirectPrinter()" class="hidden px-4 py-2.5 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-bold rounded-xl transition">Putuskan</button>
@@ -4974,21 +5064,28 @@
                 <button type="button" onclick="document.getElementById('digitalReceiptModal').classList.add('hidden')" class="text-white/85 hover:text-white p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
             <div id="digitalReceiptPreviewBody" class="p-4 overflow-y-auto flex-1 text-xs space-y-3 bg-slate-50/70"></div>
-            <div class="p-4 border-t bg-white space-y-2 flex-shrink-0 text-xs">
-                <div class="grid grid-cols-2 gap-2">
-                    <button type="button" onclick="app.downloadActiveDigitalReceiptPng()" class="bg-nutri-green hover:bg-nutri-dark text-white font-extrabold py-2.5 px-3 shadow-sm transition flex items-center justify-center gap-1.5">
-                        <i class="fa-solid fa-image"></i> <span>Unduh Resi PNG</span>
-                    </button>
-                    <button type="button" onclick="app.sendActiveDigitalReceiptWa()" class="bg-green-600 hover:bg-green-700 text-white font-extrabold py-2.5 px-3 shadow-sm transition flex items-center justify-center gap-1.5">
-                        <i class="fa-brands fa-whatsapp text-sm"></i> <span>Kirim Resi WA</span>
-                    </button>
+            <div class="p-4 border-t bg-white space-y-2.5 flex-shrink-0 text-xs">
+                <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
+                    <i class="fa-brands fa-whatsapp text-green-600 text-sm flex-shrink-0"></i>
+                    <input type="tel" id="digReceiptWaInput" class="flex-1 bg-transparent text-xs font-mono font-bold text-gray-800 outline-none" placeholder="No. WA Pelanggan (mis. 0812xxx — opsional)">
                 </div>
                 <div class="grid grid-cols-2 gap-2">
-                    <button type="button" onclick="app.copyActiveDigitalReceiptLink()" class="bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 font-extrabold py-2 px-3 transition flex items-center justify-center gap-1.5">
-                        <i class="fa-solid fa-link"></i> <span>Salin Link Resi</span>
+                    <button type="button" id="btnDigShareWaImg" onclick="app.shareActiveDigitalReceiptImageWa()" class="bg-green-600 hover:bg-green-700 text-white font-extrabold py-2.5 px-3 shadow-sm transition flex items-center justify-center gap-1.5">
+                        <i class="fa-brands fa-whatsapp text-sm"></i> <span>Kirim Gambar WA</span>
                     </button>
-                    <button type="button" onclick="app.reprintActiveDigitalReceipt()" class="bg-slate-800 hover:bg-slate-700 text-white font-extrabold py-2 px-3 transition flex items-center justify-center gap-1.5">
-                        <i class="fa-solid fa-print"></i> <span>Cetak Struk</span>
+                    <button type="button" id="btnDigSendWaLink" onclick="app.sendActiveDigitalReceiptWa()" class="bg-nutri-green hover:bg-nutri-dark text-white font-extrabold py-2.5 px-3 shadow-sm transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-paper-plane text-xs"></i> <span>Kirim WA (Auto)</span>
+                    </button>
+                </div>
+                <div class="grid grid-cols-3 gap-1.5">
+                    <button type="button" id="btnDigDownloadPng" onclick="app.downloadActiveDigitalReceiptPng()" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 font-extrabold py-2 px-2 transition flex items-center justify-center gap-1 text-[11px]">
+                        <i class="fa-solid fa-download"></i> <span>Simpan PNG</span>
+                    </button>
+                    <button type="button" onclick="app.copyActiveDigitalReceiptLink()" class="bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 font-extrabold py-2 px-2 transition flex items-center justify-center gap-1 text-[11px]">
+                        <i class="fa-solid fa-link"></i> <span>Salin Link</span>
+                    </button>
+                    <button type="button" onclick="app.reprintActiveDigitalReceipt()" class="bg-slate-800 hover:bg-slate-700 text-white font-extrabold py-2 px-2 transition flex items-center justify-center gap-1 text-[11px]">
+                        <i class="fa-solid fa-print"></i> <span>Cetak</span>
                     </button>
                 </div>
                 <button type="button" onclick="document.getElementById('digitalReceiptModal').classList.add('hidden')" class="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold py-2 transition">
@@ -6942,8 +7039,134 @@
                 const msg = `Halo Kak ${po.customerName} 🍐, kami dari *NutriFresh* mengonfirmasi Pre-Order *${po.orderCode}* (${this.formatCurrency(po.totalAmount)}). Status saat ini: *${po.orderStatus}* (${po.paymentStatus}). Terima kasih!`;
                 window.open(`https://wa.me/${ph}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
             },
+            getPublicSiteOrigin() {
+                const orig = String(window.location.origin || '').trim();
+                if (!orig || /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0|capacitor)/i.test(orig) || !/^https?:\/\//i.test(orig)) {
+                    return 'https://nutrifresh.my.id';
+                }
+                return orig.replace(/\/+$/, '');
+            },
+            parseRupiahInput(val) {
+                const digits = String(val ?? '').replace(/\D/g, '');
+                return digits ? (parseInt(digits, 10) || 0) : 0;
+            },
+            formatRupiahInputStr(val, allowZero = false) {
+                const digits = String(val ?? '').replace(/\D/g, '');
+                if (!digits) return allowZero ? '0' : '';
+                const num = parseInt(digits, 10) || 0;
+                if (num === 0 && !allowZero) return '';
+                return num.toLocaleString('id-ID');
+            },
+            formatCurrencyInputEl(el, opts = {}) {
+                if (!el) return 0;
+                const allowZero = !!opts.allowZero;
+                const raw = String(el.value || '');
+                const start = (typeof el.selectionStart === 'number') ? el.selectionStart : raw.length;
+                const digitsBefore = raw.slice(0, start).replace(/\D/g, '').length;
+                const formatted = this.formatRupiahInputStr(raw, allowZero);
+                if (el.value !== formatted) {
+                    el.value = formatted;
+                    try {
+                        let pos = 0, seen = 0;
+                        while (pos < formatted.length && seen < digitsBefore) {
+                            if (/\d/.test(formatted[pos])) seen++;
+                            pos++;
+                        }
+                        el.setSelectionRange(pos, pos);
+                    } catch (_e) {}
+                }
+                return this.parseRupiahInput(formatted);
+            },
+            setCurrencyInputVal(idOrEl, numVal, opts = {}) {
+                const el = (typeof idOrEl === 'string') ? document.getElementById(idOrEl) : idOrEl;
+                if (!el) return;
+                const allowZero = !!opts.allowZero;
+                if (numVal === '' || numVal === null || numVal === undefined) {
+                    el.value = allowZero ? '0' : '';
+                    return;
+                }
+                el.value = this.formatRupiahInputStr(Math.round(Number(numVal) || 0), allowZero);
+            },
+            isGuestCustomer(m) {
+                if (!m) return true;
+                if (m.isGuest === true) return true;
+                const tierLow = String(m.tier || '').trim().toLowerCase();
+                return tierLow === 'reguler' || tierLow === 'guest';
+            },
+            async upsertRegularCustomerContact({ phone, name = '', txTotal = 0, incrementVisit = true } = {}) {
+                const normPhone = this.normalizeWaPhone(phone);
+                if (!normPhone || normPhone.length < 10) return null;
+                const cleanName = String(name || '').trim();
+                const validName = (cleanName && cleanName !== '-' && cleanName.toLowerCase() !== 'pelanggan') ? cleanName : '';
+                const nowIso = new Date().toISOString();
+                const existing = (this.state.crmMembers || []).find(m => this.normalizeWaPhone(m.phone || m.id) === normPhone) || null;
+                const addTotal = Math.max(0, Number(txTotal) || 0);
+                const addVisit = incrementVisit ? 1 : 0;
+
+                let payload;
+                if (existing) {
+                    const keepName = (existing.name && existing.name !== '-' && existing.name.toLowerCase() !== 'pelanggan')
+                        ? existing.name
+                        : (validName || existing.name || 'Pelanggan');
+                    payload = {
+                        ...existing,
+                        id: existing.id || normPhone,
+                        phone: normPhone,
+                        name: keepName,
+                        visits: (Number(existing.visits) || 0) + addVisit,
+                        totalSpend: (Number(existing.totalSpend) || 0) + addTotal,
+                        lastVisit: nowIso
+                    };
+                } else {
+                    payload = {
+                        id: normPhone,
+                        phone: normPhone,
+                        name: validName || 'Pelanggan',
+                        tier: 'Reguler',
+                        isGuest: true,
+                        points: 0,
+                        visits: Math.max(1, addVisit),
+                        totalSpend: addTotal,
+                        email: '',
+                        address: '',
+                        createdAt: nowIso,
+                        lastVisit: nowIso
+                    };
+                }
+
+                // Update local cache immediately
+                const idx = (this.state.crmMembers || []).findIndex(m => this.normalizeWaPhone(m.phone || m.id) === normPhone);
+                if (idx >= 0) this.state.crmMembers[idx] = { ...this.state.crmMembers[idx], ...payload };
+                else this.state.crmMembers.unshift(payload);
+
+                if (this.state.isOfflineMode) {
+                    this.saveOfflineState();
+                } else if (user && db) {
+                    try {
+                        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'members', payload.id || normPhone), payload, { merge: true });
+                    } catch (err) {
+                        console.warn('[POS] Simpan kontak pelanggan reguler:', err?.message || err);
+                    }
+                }
+                return payload;
+            },
+            sanitizeEscPosText(str) {
+                return String(str ?? '')
+                    .replace(/\u00A0|\u202F|\u2009/g, ' ')
+                    .replace(/[×✕✖]/g, 'x')
+                    .replace(/[•·●]/g, '-')
+                    .replace(/[—–]/g, '-')
+                    .replace(/[★☆⭐]/g, '*')
+                    .replace(/[…]/g, '...')
+                    .replace(/[“”]/g, '"')
+                    .replace(/[‘’]/g, "'")
+                    .replace(/[^\x20-\x7E\n\r]/g, '');
+            },
+            togglePrinterSkipLogo(checked) {
+                try { localStorage.setItem('nutri_escpos_skip_logo', checked ? '1' : '0'); } catch (_e) {}
+            },
             copyParcelOrderFormLink() {
-                const link = `${window.location.origin}/?order=parsel`;
+                const link = `${this.getPublicSiteOrigin()}/?order=parsel`;
                 navigator.clipboard?.writeText(link)
                     .then(() => this.showAlert(`Link Form Pre-Order Parsel berhasil disalin!\n\n${link}\n\nTinggal tempel & kirim ke chat WhatsApp pelanggan yang mau pesan parsel.`))
                     .catch(() => this.showAlert(`Salin link berikut untuk dikirim ke pelanggan:\n${link}`));
@@ -8192,7 +8415,7 @@
                     this.setPaymentMethod(targetMethod);
                     if (targetMethod === 'Tunai') {
                         const cashInp = document.getElementById('payCashInput');
-                        if (cashInp) { cashInp.value = String(this.state.posTotal || 0); this.calculateChange(); }
+                        if (cashInp) { this.setCurrencyInputVal(cashInp, this.state.posTotal || 0); this.calculateChange(); }
                     } else if (ord.paymentProofUrl) {
                         const proofInp = document.getElementById('payProofDataInput');
                         const prevImg = document.getElementById('payProofPreviewImg');
@@ -8685,7 +8908,7 @@ Setelah dikonfirmasi, tombol "Selesaikan & Terbitkan Resi" akan langsung terbuka
                 msg += `\n*Total Akhir:* ${this.formatCurrency(this.state.posTotal)}\n`;
                 msg += `Pembayaran: *${ord.paymentMethod || 'QRIS'}*\n`;
                 if (ord.receiptToken) {
-                    const trackUrl = `${window.location.origin}/?resi=${encodeURIComponent(ord.orderCode || ord.id)}&k=${encodeURIComponent(ord.receiptToken)}`;
+                    const trackUrl = `${this.getPublicSiteOrigin()}/?resi=${encodeURIComponent(ord.orderCode || ord.id)}&k=${encodeURIComponent(ord.receiptToken)}`;
                     msg += `\n🧾 *Rincian & Resi Digital:*\n${trackUrl}\n`;
                 }
                 msg += `\nApakah sudah sesuai Kak? Jika oke akan langsung kami proses & kirim 🙏`;
@@ -8785,10 +9008,15 @@ Setelah dikonfirmasi, tombol "Selesaikan & Terbitkan Resi" akan langsung terbuka
                 const body = document.getElementById('digitalReceiptPreviewBody');
                 if (heading) heading.textContent = isJustPaid ? '✅ Transaksi Berhasil — Resi Siap!' : `Resi Digital ${tx.id}`;
                 if (sub) sub.textContent = `${tx.customerName || 'Pelanggan'} • ${this.formatCurrency(tx.total)} (${tx.paymentMethod || 'Tunai'})`;
+                const waInp = document.getElementById('digReceiptWaInput');
+                if (waInp) {
+                    const cleanPh = this.normalizeWaPhone(tx.customerPhone && tx.customerPhone !== '-' ? tx.customerPhone : '');
+                    waInp.value = cleanPh ? this.formatLocalWaDisplay(cleanPh) : '';
+                }
                 if (body) {
                     const items = Array.isArray(tx.items) ? tx.items : [];
                     const isVoid = tx.status === 'cancelled';
-                    const resiLink = `${window.location.origin}/?resi=${encodeURIComponent(tx.id)}&k=${encodeURIComponent(tx.receiptToken)}`;
+                    const resiLink = `${this.getPublicSiteOrigin()}/?resi=${encodeURIComponent(tx.id)}&k=${encodeURIComponent(tx.receiptToken)}`;
                     body.innerHTML = `
                         <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm space-y-2.5">
                             <div class="text-center border-b border-dashed border-gray-300 pb-2.5">
@@ -8799,15 +9027,15 @@ Setelah dikonfirmasi, tombol "Selesaikan & Terbitkan Resi" akan langsung terbuka
                             <div class="space-y-1 text-[11px] border-b border-dashed border-gray-200 pb-2">
                                 <div class="flex justify-between"><span class="text-gray-500">No. Nota</span><span class="font-mono font-bold">${this.escapeHtml(tx.id)}</span></div>
                                 <div class="flex justify-between"><span class="text-gray-500">Waktu</span><span>${this.formatDate(new Date(tx.date))}</span></div>
-                                <div class="flex justify-between"><span class="text-gray-500">Pelanggan</span><span class="font-bold">${this.escapeHtml(tx.customerName || '-')}</span></div>
+                                <div class="flex justify-between"><span class="text-gray-500">Pelanggan</span><span class="font-bold">${this.escapeHtml(tx.customerName && tx.customerName !== '-' ? tx.customerName : 'Pelanggan')}</span></div>
                                 <div class="flex justify-between"><span class="text-gray-500">Pembayaran</span><span class="font-bold">${this.escapeHtml(tx.paymentMethod || 'Tunai')}</span></div>
                             </div>
                             <div class="space-y-1.5 border-b border-dashed border-gray-200 pb-2">
-                                ${items.map(it => `<div class="flex justify-between gap-2 text-[11px]"><div><strong>${this.escapeHtml(it.name)}</strong><div class="text-[10px] text-gray-500">${this.formatStockDisplay(it.qty, it.unit)} × ${this.formatCurrency(it.price)}/${this.formatCatalogPriceUnit(it.unit)}</div></div><span class="font-extrabold flex-shrink-0">${this.formatCurrency(it.subtotal)}</span></div>`).join('')}
+                                ${items.map(it => `<div class="flex justify-between gap-2 text-[11px]"><div><strong>${this.escapeHtml(it.name)}</strong><div class="text-[10px] text-gray-500">${this.formatStockDisplay(it.qty, it.unit)} × ${this.formatCurrency(it.price)}/${this.formatCatalogPriceUnit(it.unit)}</div></div><span class="font-extrabold flex-shrink-0 nf-num">${this.formatCurrency(it.subtotal)}</span></div>`).join('')}
                             </div>
                             <div class="space-y-1">
-                                ${Number(tx.totalDiscount) > 0 ? `<div class="flex justify-between text-[11px] text-emerald-700 font-bold"><span>Total Diskon</span><span>- ${this.formatCurrency(tx.totalDiscount)}</span></div>` : ''}
-                                <div class="flex justify-between text-sm font-black text-nutri-brown"><span>TOTAL BAYAR</span><span>${this.formatCurrency(tx.total)}</span></div>
+                                ${Number(tx.totalDiscount) > 0 ? `<div class="flex justify-between text-[11px] text-emerald-700 font-bold"><span>Total Diskon</span><span class="nf-num">- ${this.formatCurrency(tx.totalDiscount)}</span></div>` : ''}
+                                <div class="flex justify-between text-sm font-black text-nutri-brown"><span>TOTAL BAYAR</span><span class="nf-num">${this.formatCurrency(tx.total)}</span></div>
                                 ${Number(tx.pointsEarned) > 0 ? `<div class="text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-xl text-center">⭐ +${tx.pointsEarned} Poin Member (Saldo: ${tx.pointsAfter})</div>` : ''}
                             </div>
                             <div class="pt-1.5 border-t border-gray-100 text-[10px] text-gray-400 font-mono truncate" title="${this.escapeHtml(resiLink)}">
@@ -8931,50 +9159,204 @@ Setelah dikonfirmasi, tombol "Selesaikan & Terbitkan Resi" akan langsung terbuka
                 cropped.getContext('2d').drawImage(canvas, 0, 0);
                 return cropped;
             },
+            async ensureReceiptPngUploaded(tx) {
+                if (!tx) return '';
+                if (tx.receiptImageUrl && /^https?:\/\//i.test(tx.receiptImageUrl)) return tx.receiptImageUrl;
+                const canvas = await this.renderTransactionReceiptToCanvas(tx);
+                let dataUrl = '';
+                try { dataUrl = canvas.toDataURL('image/png'); } catch (_e) { return ''; }
+                if (!dataUrl || this.state.isOfflineMode || !navigator.onLine) return '';
+                try {
+                    const uploaded = await uploadDataUrlToStorage(dataUrl, 'receipts', `resi_${String(tx.id || 'nota').replace(/[^a-zA-Z0-9_-]/g, '')}`);
+                    if (uploaded && /^https?:\/\//i.test(uploaded)) {
+                        tx.receiptImageUrl = uploaded;
+                        return uploaded;
+                    }
+                } catch (upErr) {
+                    console.warn('[POS] Upload resi PNG warning:', upErr?.message || upErr);
+                }
+                return '';
+            },
+            async saveCanvasAsPngReliable(canvas, filename, shareTitle = 'Resi NutriFresh', storageFolder = 'receipts') {
+                let dataUrl = '';
+                try { dataUrl = canvas.toDataURL('image/png'); } catch (e) {
+                    return this.showAlert('Gagal membuat file gambar PNG: ' + (e?.message || e));
+                }
+
+                // 1. Android Native APK: simpan langsung ke Galeri (Pictures/NutriFresh) jika bridge tersedia
+                if (window.NfAndroidNative && typeof window.NfAndroidNative.savePngBase64 === 'function') {
+                    try {
+                        const res = String(window.NfAndroidNative.savePngBase64(filename, dataUrl) || '');
+                        if (res.startsWith('OK:')) {
+                            this.showAlert(`Gambar berhasil disimpan ke Galeri HP!\nFolder: Pictures/NutriFresh/${filename}`);
+                            return true;
+                        }
+                    } catch (natErr) {
+                        console.warn('[POS] savePngBase64 fallback:', natErr?.message || natErr);
+                    }
+                }
+
+                // 2. Mobile Browser / WebView yang mendukung Web Share File
+                let blob = null;
+                try { blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png')); } catch (_e) {}
+                if (blob && navigator.canShare && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')) {
+                    try {
+                        const file = new File([blob], filename, { type: 'image/png' });
+                        if (navigator.canShare({ files: [file] })) {
+                            await navigator.share({ title: shareTitle, files: [file] });
+                            return true;
+                        }
+                    } catch (shareErr) {
+                        if (shareErr && shareErr.name === 'AbortError') return false;
+                    }
+                }
+
+                // 3. Android WebView fallback (saat <a download> diblokir WebView & savePngBase64 belum ada): upload ke Storage lalu buka di browser eksternal
+                const isAndroidWebView = !!(window.NfAndroidNative || window.__NF_NATIVE_APP__ === 'pos');
+                if (isAndroidWebView && !this.state.isOfflineMode && navigator.onLine) {
+                    try {
+                        const url = await uploadDataUrlToStorage(dataUrl, storageFolder, filename.replace(/\.png$/i, ''));
+                        if (url && /^https?:\/\//i.test(url)) {
+                            window.open(url, '_blank', 'noopener,noreferrer');
+                            return true;
+                        }
+                    } catch (upErr) {
+                        console.warn('[POS] Upload PNG fallback warning:', upErr?.message || upErr);
+                    }
+                }
+
+                // 4. Desktop / Chrome Browser standar pakai Blob URL (jauh lebih stabil daripada data: URL)
+                const a = document.createElement('a');
+                a.download = filename;
+                if (blob) {
+                    const objUrl = URL.createObjectURL(blob);
+                    a.href = objUrl;
+                    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+                    setTimeout(() => URL.revokeObjectURL(objUrl), 4000);
+                } else {
+                    a.href = dataUrl;
+                    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+                }
+                return true;
+            },
+            async resolveDigitalReceiptWaTarget(tx) {
+                const rawInput = document.getElementById('digReceiptWaInput')?.value || '';
+                const inputPh = this.normalizeWaPhone(rawInput);
+                const txPh = this.normalizeWaPhone(tx.customerPhone && tx.customerPhone !== '-' ? tx.customerPhone : '');
+                const finalPh = (inputPh && inputPh.length >= 10) ? inputPh : ((txPh && txPh.length >= 10) ? txPh : '');
+                if (finalPh && finalPh !== txPh) {
+                    tx.customerPhone = finalPh;
+                    // Simpan nomor pelanggan reguler jika baru diisi di jendela resi
+                    this.upsertRegularCustomerContact({
+                        phone: finalPh,
+                        name: (tx.customerName && tx.customerName !== '-') ? tx.customerName : '',
+                        txTotal: Number(tx.total) || 0,
+                        incrementVisit: true
+                    }).catch(() => {});
+                    if (!this.state.isOfflineMode && user && db && tx.id) {
+                        updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'transactions', tx.id), { customerPhone: finalPh }).catch(() => {});
+                    }
+                }
+                return finalPh;
+            },
+            buildDigitalReceiptWaText(tx, imgUrl = '') {
+                const resiLink = `${this.getPublicSiteOrigin()}/?resi=${encodeURIComponent(tx.id)}&k=${encodeURIComponent(tx.receiptToken || '')}`;
+                const rawNm = String(tx.customerName || '').trim();
+                const hasNm = rawNm && rawNm !== '-' && rawNm.toLowerCase() !== 'pelanggan';
+                const greet = hasNm ? `Halo Kak *${rawNm}*` : 'Halo Kak';
+                const items = Array.isArray(tx.items) ? tx.items : [];
+                const itemLines = items.slice(0, 12).map(it => `- ${it.name} (${this.formatStockDisplay(it.qty, it.unit)}) = ${this.formatCurrency(it.subtotal)}`).join('\n');
+                const moreNote = items.length > 12 ? `\n...dan ${items.length - 12} item lainnya` : '';
+                return `${greet},\nTerima kasih sudah berbelanja di *NutriFresh*!\n\nNo. Nota: *${tx.id}*\n${itemLines}${moreNote}\n\nTotal Bayar: *${this.formatCurrency(tx.total)}* (${tx.paymentMethod || 'Tunai'} — LUNAS)\n${Number(tx.pointsEarned) > 0 ? `Poin didapat: +${tx.pointsEarned} Poin (Saldo: ${tx.pointsAfter} Poin)\n` : ''}${imgUrl ? `\nGambar Struk (PNG):\n${imgUrl}\n` : ''}\nResi Digital Resmi:\n${resiLink}`;
+            },
             async downloadActiveDigitalReceiptPng() {
                 const tx = this.state.activeDigitalReceiptTx;
                 if (!tx) return;
-                const canvas = await this.renderTransactionReceiptToCanvas(tx);
-                const filename = `Resi_NutriFresh_${tx.id}.png`;
-                // Jika di HP dan mendukung Web Share gambar langsung, tawarkan share / fallback unduh
+                const btn = document.getElementById('btnDigDownloadPng');
+                if (btn) btn.disabled = true;
                 try {
+                    const canvas = await this.renderTransactionReceiptToCanvas(tx);
+                    await this.saveCanvasAsPngReliable(canvas, `Resi_NutriFresh_${tx.id}.png`, `Resi NutriFresh ${tx.id}`, 'receipts');
+                } finally {
+                    if (btn) btn.disabled = false;
+                }
+            },
+            async shareActiveDigitalReceiptImageWa() {
+                const tx = this.state.activeDigitalReceiptTx;
+                if (!tx) return;
+                const btn = document.getElementById('btnDigShareWaImg');
+                const prevHtml = btn ? btn.innerHTML : '';
+                if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Menyiapkan...</span>'; }
+                try {
+                    const ph = await this.resolveDigitalReceiptWaTarget(tx);
+                    const canvas = await this.renderTransactionReceiptToCanvas(tx);
+                    const filename = `Resi_NutriFresh_${tx.id}.png`;
                     const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+
+                    // 1. Jika browser HP mendukung kirim file gambar langsung ke WA via Web Share
                     if (blob && navigator.canShare) {
                         const file = new File([blob], filename, { type: 'image/png' });
                         if (navigator.canShare({ files: [file] })) {
-                            await navigator.share({ title: `Resi NutriFresh ${tx.id}`, text: `Resi belanja NutriFresh (${this.formatCurrency(tx.total)})`, files: [file] });
+                            const shortText = this.buildDigitalReceiptWaText(tx, '');
+                            await navigator.share({ title: `Struk NutriFresh ${tx.id}`, text: shortText, files: [file] });
                             return;
                         }
                     }
-                } catch (shareErr) {
-                    if (shareErr && shareErr.name === 'AbortError') return;
+
+                    // 2. Jika di Android APK: simpan gambar PNG ke Galeri (jika ada bridge) + upload gambar ke Storage lalu langsung buka chat WA nomor pelanggan
+                    let savedGallery = false;
+                    if (window.NfAndroidNative && typeof window.NfAndroidNative.savePngBase64 === 'function') {
+                        try {
+                            const res = String(window.NfAndroidNative.savePngBase64(filename, canvas.toDataURL('image/png')) || '');
+                            savedGallery = res.startsWith('OK:');
+                        } catch (_e) {}
+                    }
+                    // Di PC/Desktop modern: otomatis salin gambar PNG ke clipboard supaya tinggal Ctrl+V di WhatsApp Web!
+                    if (blob && !window.NfAndroidNative && navigator.clipboard && window.ClipboardItem) {
+                        try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); } catch (_e) {}
+                    }
+                    const imgUrl = await this.ensureReceiptPngUploaded(tx);
+                    const msg = this.buildDigitalReceiptWaText(tx, imgUrl);
+                    const url = ph ? `https://wa.me/${ph}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+                    window.open(url, '_blank', 'noopener,noreferrer');
+                    if (savedGallery) {
+                        this.showAlert('WhatsApp dibuka & gambar struk PNG juga sudah tersimpan di Galeri (Pictures/NutriFresh) jika ingin langsung dilampirkan.');
+                    }
+                } catch (err) {
+                    if (err && err.name === 'AbortError') return;
+                    this.showAlert('Gagal menyiapkan gambar struk: ' + (err?.message || err));
+                } finally {
+                    if (btn) { btn.disabled = false; btn.innerHTML = prevHtml; }
                 }
-                const a = document.createElement('a');
-                a.download = filename;
-                a.href = canvas.toDataURL('image/png');
-                document.body.appendChild(a); a.click(); document.body.removeChild(a);
             },
-            sendActiveDigitalReceiptWa() {
+            async sendActiveDigitalReceiptWa() {
                 const tx = this.state.activeDigitalReceiptTx;
                 if (!tx) return;
-                const resiLink = `${window.location.origin}/?resi=${encodeURIComponent(tx.id)}&k=${encodeURIComponent(tx.receiptToken || '')}`;
-                const msg = `Halo Kak *${tx.customerName || 'Pelanggan'}* 🍐\nTerima kasih sudah berbelanja di *NutriFresh*!\n\nNo. Nota: *${tx.id}*\nTotal Bayar: *${this.formatCurrency(tx.total)}* (${tx.paymentMethod || 'Tunai'} — LUNAS)\n${Number(tx.pointsEarned) > 0 ? `⭐ Poin didapat: +${tx.pointsEarned} Poin (Saldo: ${tx.pointsAfter})\n` : ''}\n🧾 *Buka / Simpan Resi Digital (PNG/PDF):*\n${resiLink}`;
-                const ph = this.normalizeWaPhone(tx.customerPhone || '');
-                const url = ph && ph.length >= 10
-                    ? `https://wa.me/${ph}?text=${encodeURIComponent(msg)}`
-                    : `https://wa.me/?text=${encodeURIComponent(msg)}`;
-                window.open(url, '_blank', 'noopener,noreferrer');
+                const btn = document.getElementById('btnDigSendWaLink');
+                const prevHtml = btn ? btn.innerHTML : '';
+                if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Mengirim...</span>'; }
+                try {
+                    const ph = await this.resolveDigitalReceiptWaTarget(tx);
+                    const imgUrl = await this.ensureReceiptPngUploaded(tx);
+                    const msg = this.buildDigitalReceiptWaText(tx, imgUrl);
+                    const url = ph
+                        ? `https://wa.me/${ph}?text=${encodeURIComponent(msg)}`
+                        : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+                    window.open(url, '_blank', 'noopener,noreferrer');
+                } finally {
+                    if (btn) { btn.disabled = false; btn.innerHTML = prevHtml; }
+                }
             },
             copyActiveDigitalReceiptLink() {
                 const tx = this.state.activeDigitalReceiptTx;
                 if (!tx) return;
-                const resiLink = `${window.location.origin}/?resi=${encodeURIComponent(tx.id)}&k=${encodeURIComponent(tx.receiptToken || '')}`;
+                const resiLink = `${this.getPublicSiteOrigin()}/?resi=${encodeURIComponent(tx.id)}&k=${encodeURIComponent(tx.receiptToken || '')}`;
                 navigator.clipboard?.writeText(resiLink)
                     .then(() => this.showAlert(`Link Resi Digital berhasil disalin!\n\n${resiLink}`))
                     .catch(() => this.showAlert(resiLink));
             },
             async reprintActiveDigitalReceipt() {
-                if (this.state.activeDigitalReceiptTx) await this.printReceipt(this.state.activeDigitalReceiptTx);
+                if (this.state.activeDigitalReceiptTx) await this.printReceipt(this.state.activeDigitalReceiptTx, { explicitUserAction: true });
             },
             async downloadBarcodeLabelPng(id) {
                 try { await ensureJsBarcodeLoaded(); } catch (e) { return this.showAlert(e.message || 'Gagal memuat pustaka barcode.'); }
@@ -8982,10 +9364,7 @@ Setelah dikonfirmasi, tombol "Selesaikan & Terbitkan Resi" akan langsung terbuka
                 if (!p || !p.barcode) return this.showAlert('Produk belum memiliki kode barcode PLU!');
                 const { canvas } = await this.renderSingleLabelToCanvas(p);
                 const safeName = String(p.name || 'Label').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 32);
-                const a = document.createElement('a');
-                a.download = `Label_${p.barcode}_${safeName}.png`;
-                a.href = canvas.toDataURL('image/png');
-                document.body.appendChild(a); a.click(); document.body.removeChild(a);
+                await this.saveCanvasAsPngReliable(canvas, `Label_${p.barcode}_${safeName}.png`, `Label ${p.name}`, 'labels');
             },
 
             // ==========================================
@@ -9743,7 +10122,7 @@ isKepalaTokoRole() {
                         const modeTitle = this.state.posBuyerMode === 'karyawan' ? 'Harga Khusus Karyawan' : 'Harga Khusus Reseller';
                         document.getElementById('posModalCustomPriceLabel').textContent = `${modeTitle} / ${this.formatCatalogPriceUnit(product.unit)} (Rp):`;
                         document.getElementById('posModalNormalPriceRef').textContent = `Normal: ${this.formatCurrency(product.price)}`;
-                        customPriceInp.value = (existing && existing.isCustomPrice) ? existing.price : product.price;
+                        this.setCurrencyInputVal(customPriceInp, (existing && existing.isCustomPrice) ? existing.price : product.price);
                     } else {
                         customPriceInp.value = '';
                     }
@@ -9755,13 +10134,18 @@ isKepalaTokoRole() {
                 document.getElementById('posModalPresetGrid').classList.toggle('hidden', !isGram);
                 const discObj = existing?.discount || { type: 'nominal', value: 0 };
                 document.getElementById('posModalDiscType').value = discObj.type || 'nominal';
-                document.getElementById('posModalDiscVal').value = discObj.value || '';
+                if ((discObj.type || 'nominal') === 'nominal') this.setCurrencyInputVal('posModalDiscVal', discObj.value || '');
+                else document.getElementById('posModalDiscVal').value = discObj.value || '';
                 document.getElementById('posModalNoteInput').value = existing?.itemNote || '';
 
                 if (presetScaleNominal && presetScaleNominal > 0) {
                     this.setPosModalInputMode('nominal');
-                    document.getElementById('posModalNominalInput').value = this.roundToThousand(presetScaleNominal);
+                    this.setCurrencyInputVal('posModalNominalInput', this.roundToThousand(presetScaleNominal));
+                } else if (existing && existing.inputMode === 'nominal' && existing.customNominal > 0) {
+                    this.setPosModalInputMode('nominal');
+                    this.setCurrencyInputVal('posModalNominalInput', existing.customNominal);
                 } else {
+                    this.setCurrencyInputVal('posModalNominalInput', '');
                     this.setPosModalInputMode('qty');
                     const defaultQty = presetScaleQty ? Math.min(effStock, presetScaleQty) : (existing ? existing.qty : Math.min(effStock, isGram ? 1000 : 1));
                     document.getElementById('posModalQtyInput').value = defaultQty;
@@ -9790,10 +10174,25 @@ isKepalaTokoRole() {
                 document.getElementById('posModalQtyInput').value = Math.max(1, Math.min(effStock, cur + (delta * step)));
                 this.recalculatePosItemModal();
             },
+            onPosModalDiscTypeChange() {
+                const t = document.getElementById('posModalDiscType')?.value || 'nominal';
+                const el = document.getElementById('posModalDiscVal');
+                if (el) {
+                    if (t === 'nominal') this.formatCurrencyInputEl(el);
+                    else el.value = String(el.value || '').replace(/[^\d.]/g, '');
+                }
+                this.recalculatePosItemModal();
+            },
+            onPosModalDiscValInput(el) {
+                const t = document.getElementById('posModalDiscType')?.value || 'nominal';
+                if (t === 'nominal') this.formatCurrencyInputEl(el);
+                else if (el) el.value = String(el.value || '').replace(/[^\d.]/g, '');
+                this.recalculatePosItemModal();
+            },
             recalculatePosItemModal() {
                 const product = this.state.inventory.find(p => p.id === document.getElementById('posModalProductId').value); if (!product) return;
                 const isSpecialMode = (this.state.posBuyerMode === 'karyawan' || this.state.posBuyerMode === 'reseller');
-                const customPriceVal = isSpecialMode ? Math.max(0, parseInt(document.getElementById('posModalCustomPriceInput')?.value) || 0) : product.price;
+                const customPriceVal = isSpecialMode ? Math.max(0, this.parseRupiahInput(document.getElementById('posModalCustomPriceInput')?.value)) : product.price;
                 const effectivePrice = isSpecialMode ? customPriceVal : (Number(product.price) || 0);
                 const effProd = { ...product, price: effectivePrice };
                 const warnEl = document.getElementById('posModalLowPriceWarn');
@@ -9804,7 +10203,7 @@ isKepalaTokoRole() {
                 let qty = 0, customNominal = null;
                 const divisor = this.getUnitDivisor(product.unit);
                 if (this.state.posModalInputMode === 'nominal') {
-                    const nom = this.roundToThousand(parseInt(document.getElementById('posModalNominalInput').value) || 0);
+                    const nom = this.roundToThousand(this.parseRupiahInput(document.getElementById('posModalNominalInput').value));
                     qty = nom > 0 ? Math.max(1, Math.round((nom / (effectivePrice || 1)) * divisor)) : 0;
                     customNominal = nom;
                     document.getElementById('posModalConvertedWeightHint').textContent = `Setara berat / jumlah: ${this.formatStockDisplay(qty, product.unit)}`;
@@ -9814,7 +10213,8 @@ isKepalaTokoRole() {
                     if (eqBadge) { if (product.unit === 'Gram' && qty >= 1000) { eqBadge.textContent = `= ${this.formatStockDisplay(qty, 'Gram')}`; eqBadge.classList.remove('hidden'); } else eqBadge.classList.add('hidden'); }
                 }
                 const gross = this.calculateLineAmount(effProd, qty, customNominal);
-                const discType = document.getElementById('posModalDiscType').value, discVal = parseFloat(document.getElementById('posModalDiscVal').value) || 0;
+                const discType = document.getElementById('posModalDiscType').value;
+                const discVal = (discType === 'nominal') ? this.parseRupiahInput(document.getElementById('posModalDiscVal').value) : (parseFloat(document.getElementById('posModalDiscVal').value) || 0);
                 const rawDisc = discVal > 0 ? (discType === 'percent' ? (gross * discVal) / 100 : Math.min(gross, discVal)) : 0;
                 const discAmt = rawDisc > 0 ? this.roundToThousand(rawDisc) : 0;
                 document.getElementById('posModalSubtotalDisplay').textContent = this.formatCurrency(Math.max(0, gross - discAmt));
@@ -9826,14 +10226,14 @@ isKepalaTokoRole() {
                 let appliedPrice = Number(product.price) || 0;
                 let isCustomPrice = false;
                 if (isSpecialMode) {
-                    const cp = Math.max(0, parseInt(document.getElementById('posModalCustomPriceInput')?.value) || 0);
+                    const cp = Math.max(0, this.parseRupiahInput(document.getElementById('posModalCustomPriceInput')?.value));
                     if (cp <= 0) return this.showAlert("Masukkan harga khusus yang valid (> Rp 0)!");
                     appliedPrice = cp;
                     isCustomPrice = (cp !== (Number(product.price) || 0));
                 }
                 let qty = 0, customNominal = null;
                 if (this.state.posModalInputMode === 'nominal') {
-                    const nom = this.roundToThousand(parseInt(document.getElementById('posModalNominalInput').value) || 0);
+                    const nom = this.roundToThousand(this.parseRupiahInput(document.getElementById('posModalNominalInput').value));
                     if (nom <= 0) return this.showAlert("Masukkan nominal pembelian (minimal Rp 1.000)!");
                     qty = Math.max(1, Math.round((nom / (appliedPrice || 1)) * divisor));
                     customNominal = nom;
@@ -9843,7 +10243,9 @@ isKepalaTokoRole() {
                     if (qty <= 0) return this.showAlert("Berat / jumlah harus lebih dari 0!");
                     if (qty > effStock) { qty = effStock; this.showAlert(`Stok ${product.name} tersisa ${this.formatStockDisplay(effStock, product.unit)}.`); }
                 }
-                const discType = document.getElementById('posModalDiscType').value, discVal = parseFloat(document.getElementById('posModalDiscVal').value) || 0, itemNote = document.getElementById('posModalNoteInput').value.trim();
+                const discType = document.getElementById('posModalDiscType').value;
+                const discVal = (discType === 'nominal') ? this.parseRupiahInput(document.getElementById('posModalDiscVal').value) : (parseFloat(document.getElementById('posModalDiscVal').value) || 0);
+                const itemNote = document.getElementById('posModalNoteInput').value.trim();
                 const existing = this.state.posCart.find(i => i.id === id);
                 if (existing) {
                     existing.qty = qty; existing.customNominal = customNominal; existing.inputMode = this.state.posModalInputMode;
@@ -9931,12 +10333,15 @@ isKepalaTokoRole() {
                     btn.type = 'button';
                     btn.className = 'w-full px-3.5 py-2 text-left hover:bg-amber-50 transition flex items-center justify-between gap-2 text-xs';
                     btn.onclick = () => this.selectPosMemberSuggestion(m);
+                    const isGuest = this.isGuestCustomer(m);
                     btn.innerHTML = `
                         <div class="min-w-0">
-                            <span class="font-extrabold text-gray-800 block truncate"><i class="fa-solid fa-crown text-amber-500 mr-1"></i> ${this.escapeHtml(m.name || 'Member')}</span>
+                            <span class="font-extrabold text-gray-800 block truncate">${isGuest ? '<i class="fa-solid fa-user text-slate-400 mr-1"></i>' : '<i class="fa-solid fa-crown text-amber-500 mr-1"></i>'} ${this.escapeHtml(m.name || 'Pelanggan')}</span>
                             <span class="text-[11px] font-mono text-gray-500">${this.escapeHtml(localPhone)} ${m.address ? `• ${this.escapeHtml(m.address)}` : ''}</span>
                         </div>
-                        <span class="bg-amber-100 text-amber-900 font-extrabold text-[10px] px-2 py-0.5 rounded-lg flex-shrink-0">${m.points || 0} Poin</span>
+                        ${isGuest
+                            ? '<span class="bg-slate-100 text-slate-700 font-bold text-[10px] px-2 py-0.5 rounded-lg flex-shrink-0">Reguler</span>'
+                            : `<span class="bg-amber-100 text-amber-900 font-extrabold text-[10px] px-2 py-0.5 rounded-lg flex-shrink-0">${m.points || 0} Poin</span>`}
                     `;
                     dropdown.appendChild(btn);
                 });
@@ -9951,7 +10356,9 @@ isKepalaTokoRole() {
                 if (nmInput) nmInput.value = memberObj.name || '';
                 if (badge) badge.classList.remove('hidden');
                 this.hidePosMemberDropdown();
-                this.loadPosMemberLiveDetails(memberObj.phone || memberObj.id);
+                if (!this.isGuestCustomer(memberObj) && this.state.posBuyerMode === 'member') {
+                    this.loadPosMemberLiveDetails(memberObj.phone || memberObj.id);
+                }
                 this.updatePosCartUI();
             },
 
@@ -10147,6 +10554,8 @@ isKepalaTokoRole() {
                     this.state.posPointsRedeemed = 0;
                     this.state.posPointsRedeemRp = 0;
                     this.state.posSelectedVoucher = null;
+                    document.getElementById('posMemberAutoDiscountBanner')?.classList.add('hidden');
+                    document.getElementById('posMemberLoyaltyBar')?.classList.add('hidden');
                 }
 
                 // Cek validitas potongan poin & voucher terhadap subtotal berjalan
@@ -11290,7 +11699,7 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                             const cleanTx = { ...tx, pendingOfflineSync: false, syncedAt: new Date().toISOString(), serverTime: serverTimestamp() };
                             await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'transactions', tx.id), cleanTx, { merge: true });
 
-                            if (entry.memberPhone && entry.memberPhone !== '-' && String(entry.memberPhone).length >= 10) {
+                            if (entry.buyerMode === 'member' && entry.memberPhone && entry.memberPhone !== '-' && String(entry.memberPhone).length >= 10) {
                                 try {
                                     const ptRes = await posSettleMemberTxRpc({
                                         memberPhone: entry.memberPhone,
@@ -11311,6 +11720,13 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                                 } catch (ptErr) {
                                     console.warn('[POS] Sinkron poin member offline:', ptErr?.message || ptErr);
                                 }
+                            } else if (entry.buyerMode === 'reguler' && entry.memberPhone && entry.memberPhone !== '-' && String(entry.memberPhone).length >= 10) {
+                                await this.upsertRegularCustomerContact({
+                                    phone: entry.memberPhone,
+                                    name: entry.customerName || '',
+                                    txTotal: Number(tx.total) || 0,
+                                    incrementVisit: true
+                                }).catch(() => {});
                             }
                         }
                         syncedCount++;
@@ -11699,26 +12115,26 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                 const btnContainer = document.getElementById('quickCashButtons'); btnContainer.innerHTML = '';
                 const suggestions = [this.state.posTotal], r50 = Math.ceil(this.state.posTotal / 50000) * 50000, r100 = Math.ceil(this.state.posTotal / 100000) * 100000;
                 if (!suggestions.includes(r50)) suggestions.push(r50); if (!suggestions.includes(r100)) suggestions.push(r100);
-                suggestions.forEach(val => { const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'bg-gray-100 hover:bg-gray-200 text-gray-700 py-1.5 rounded-xl text-xs font-bold border'; btn.textContent = val === this.state.posTotal ? 'Uang Pas' : this.formatCurrency(val); btn.onclick = () => { document.getElementById('payCashInput').value = val; this.calculateChange(); }; btnContainer.appendChild(btn); });
+                suggestions.forEach(val => { const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'bg-gray-100 hover:bg-gray-200 text-gray-700 py-1.5 rounded-xl text-xs font-bold border nf-num'; btn.textContent = val === this.state.posTotal ? 'Uang Pas' : this.formatCurrency(val); btn.onclick = () => { this.setCurrencyInputVal('payCashInput', val); this.calculateChange(); }; btnContainer.appendChild(btn); });
                 setTimeout(() => document.getElementById('payCashInput').focus(), 100);
             },
             calculateChange() {
-                const cash = parseInt(document.getElementById('payCashInput').value) || 0, change = cash - this.state.posTotal, display = document.getElementById('payChangeDisplay'), btn = document.getElementById('btnProcessPayment');
-                if (change < 0) { display.textContent = 'Kurang: ' + this.formatCurrency(Math.abs(change)); display.className = 'text-xl font-extrabold text-red-500'; btn.disabled = true; }
-                else { display.textContent = this.formatCurrency(change); display.className = 'text-xl font-extrabold text-green-600'; btn.disabled = false; }
+                const cash = this.parseRupiahInput(document.getElementById('payCashInput').value), change = cash - this.state.posTotal, display = document.getElementById('payChangeDisplay'), btn = document.getElementById('btnProcessPayment');
+                if (change < 0) { display.textContent = 'Kurang: ' + this.formatCurrency(Math.abs(change)); display.className = 'text-xl font-extrabold text-red-500 nf-num'; btn.disabled = true; }
+                else { display.textContent = this.formatCurrency(change); display.className = 'text-xl font-extrabold text-green-600 nf-num'; btn.disabled = false; }
             },
             async processPayment() {
                 const btnProc = document.getElementById('btnProcessPayment'); if (btnProc) btnProc.disabled = true;
                 try {
                     const method = this.state.posPaymentMethod; let cashReceived = this.state.posTotal, changeAmount = 0, refNote = '', proofImg = '';
-                    if (method === 'Tunai') { cashReceived = parseInt(document.getElementById('payCashInput').value) || 0; if (cashReceived < this.state.posTotal) return; changeAmount = cashReceived - this.state.posTotal; }
+                    if (method === 'Tunai') { cashReceived = this.parseRupiahInput(document.getElementById('payCashInput').value); if (cashReceived < this.state.posTotal) return; changeAmount = cashReceived - this.state.posTotal; }
                     else { refNote = document.getElementById('payNonCashRef').value.trim(); proofImg = document.getElementById('payProofDataInput').value.trim(); }
-                    const salesChannel = document.getElementById('posSalesChannel')?.value || 'Offline / Toko', platformFee = parseInt(document.getElementById('posPlatformFeeInput')?.value) || 0, customerNameInput = document.getElementById('posCustomerName').value.trim(), memberPhone = this.normalizeWaPhone(document.getElementById('posCustomerPhone')?.value.trim() || ''), now = new Date();
+                    const salesChannel = document.getElementById('posSalesChannel')?.value || 'Offline / Toko', platformFee = this.parseRupiahInput(document.getElementById('posPlatformFeeInput')?.value), customerNameInput = document.getElementById('posCustomerName').value.trim(), memberPhone = this.normalizeWaPhone(document.getElementById('posCustomerPhone')?.value.trim() || ''), now = new Date();
                     let totalCost = 0, totalItemDiscount = 0; const supplyDeductionsMap = {};
                     const buyerMode = this.state.posBuyerMode || 'reguler';
                     const isSpecialBuyer = (buyerMode === 'karyawan' || buyerMode === 'reseller');
                     let finalCustomerName = customerNameInput || '-';
-                    let finalCustomerPhone = (buyerMode === 'member') ? (memberPhone || '-') : '-';
+                    let finalCustomerPhone = (buyerMode === 'member' || buyerMode === 'reguler') ? (memberPhone || '-') : '-';
                     let buyerRefId = '';
                     if (buyerMode === 'karyawan') {
                         const empObj = this.state.employees.find(e => e.id === this.state.posSelectedEmployeeId);
@@ -11814,13 +12230,17 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                     if (this.state.isOfflineMode) {
                         processedItems.forEach(item => { const inv = this.state.inventory.find(x => x.id === item.id); if (inv) inv.stock = Math.max(0, inv.stock - item.qty); });
                         Object.entries(supplyDeductionsMap).forEach(([supId, deductQty]) => { const supInv = this.state.inventory.find(x => x.id === supId); if (supInv) supInv.stock = Math.max(0, supInv.stock - deductQty); });
+                        if (buyerMode === 'reguler' && memberPhone && memberPhone.length >= 10) {
+                            await this.upsertRegularCustomerContact({ phone: memberPhone, name: customerNameInput, txTotal: transaction.total, incrementVisit: true }).catch(() => {});
+                        }
                         this.state.transactions.unshift(transaction); this.recalculateShiftCash(); this.saveOfflineState();
                     } else if (!navigator.onLine) {
                         const queuedTx = enqueueOfflineTx();
-                        await this.printReceipt(queuedTx);
+                        try { await this.printReceipt(queuedTx); } catch (pErr) { console.warn('[POS] Print offline warning:', pErr?.message || pErr); }
                         this.clearPosCart();
                         document.getElementById('paymentModal').classList.add('hidden');
-                        this.showAlert("Koneksi internet terputus — Transaksi disimpan ke ANTREAN OFFLINE & struk tetap dicetak!\nData akan otomatis terkirim ke server begitu sinyal kembali.");
+                        this.openDigitalReceiptModal(queuedTx, true);
+                        this.showAlert("Koneksi internet terputus — Transaksi disimpan ke ANTREAN OFFLINE!\nData otomatis terkirim ke server begitu sinyal kembali.");
                         return;
                     } else if (user) {
                         try {
@@ -11871,6 +12291,14 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                                 } catch (ptErr) {
                                     console.warn("[POS] Settle member points warning:", ptErr?.message || ptErr);
                                 }
+                            } else if (buyerMode === 'reguler' && memberPhone && memberPhone.length >= 10) {
+                                // Simpan data pelanggan non-akun (Reguler) ke daftar pelanggan agar tetap tercatat & bisa dibroadcast / dikirim struk WA
+                                await this.upsertRegularCustomerContact({
+                                    phone: memberPhone,
+                                    name: customerNameInput,
+                                    txTotal: transaction.total,
+                                    incrementVisit: true
+                                }).catch((e) => console.warn("[POS] Simpan kontak reguler:", e?.message || e));
                             } else if (buyerMode === 'reseller' && buyerRefId) {
                                 const resObj = this.state.resellers.find(r => r.id === buyerRefId);
                                 if (resObj) {
@@ -11885,10 +12313,11 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                             const isNetDrop = !navigator.onLine || /failed to fetch|networkerror|load failed|network request failed/i.test(errMsg);
                             if (isNetDrop) {
                                 const queuedTx = enqueueOfflineTx();
-                                await this.printReceipt(queuedTx);
+                                try { await this.printReceipt(queuedTx); } catch (pErr) { console.warn('[POS] Print net-drop warning:', pErr?.message || pErr); }
                                 this.clearPosCart();
                                 document.getElementById('paymentModal').classList.add('hidden');
-                                this.showAlert("Sinyal terputus saat transaksi — Nota masuk ke ANTREAN OFFLINE & struk tetap dicetak!\nOtomatis tersinkronisasi begitu koneksi kembali.");
+                                this.openDigitalReceiptModal(queuedTx, true);
+                                this.showAlert("Sinyal terputus saat transaksi — Nota masuk ke ANTREAN OFFLINE!\nOtomatis tersinkronisasi begitu koneksi kembali.");
                                 return;
                             }
                             throw cloudErr;
@@ -11897,10 +12326,11 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                     const linkedPoIds = Array.from(new Set(processedItems.map(i => i.linkedPoId).filter(Boolean)));
                     if (linkedPoIds.length > 0) { await this.markLinkedParcelOrdersSettled(linkedPoIds, trxId); }
                     if (linkedOnlineOrd && linkedOnlineOrd.id) { await this.markLinkedOnlineOrderSettled(linkedOnlineOrd.id, trxId, transaction.total, processedItems); }
-                    await this.printReceipt(transaction);
+                    // Cetak struk dipisah agar kendala printer TIDAK PERNAH menggagalkan transaksi yang sudah tersimpan!
+                    try { await this.printReceipt(transaction); } catch (printErr) { console.warn("[POS] Print receipt warning:", printErr?.message || printErr); }
                     this.clearPosCart();
                     document.getElementById('paymentModal').classList.add('hidden');
-                    await this.syncInventoryFromServer(false);
+                    await this.syncInventoryFromServer(false).catch(() => {});
                     this.openDigitalReceiptModal(transaction, true);
                 } catch (err) { this.showAlert("Transaksi Gagal: " + (err.message || "Terjadi kesalahan.")); }
                 finally { if (btnProc) btnProc.disabled = false; }
@@ -11911,6 +12341,8 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
             // ==========================================
             openDirectPrinterModal() {
                 this.updateDirectPrinterStatusUI();
+                const chk = document.getElementById('chkPrinterSkipLogo');
+                if (chk) chk.checked = localStorage.getItem('nutri_escpos_skip_logo') === '1';
                 document.getElementById('directPrinterModal').classList.remove('hidden');
             },
 
@@ -11940,8 +12372,55 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
             },
 
             async connectBluetoothPrinter() {
+                // Jalur 1: Android APK Native Bluetooth Classic SPP (jauh lebih stabil untuk printer thermal POS802/RPP02N/Xprinter)
+                if (window.NfAndroidNative && typeof window.NfAndroidNative.listBondedPrinters === 'function') {
+                    try {
+                        if (typeof window.NfAndroidNative.requestBluetoothPermissions === 'function') {
+                            window.NfAndroidNative.requestBluetoothPermissions();
+                        }
+                        const raw = window.NfAndroidNative.listBondedPrinters();
+                        const list = JSON.parse(raw || '[]');
+                        if (!Array.isArray(list) || list.length === 0) {
+                            return this.showAlert("Belum ada printer Bluetooth yang dipasangkan (paired).\n\nBuka Pengaturan HP → Bluetooth → Pasangkan printer thermal terlebih dahulu, lalu tekan tombol ini lagi.");
+                        }
+                        const modalId = 'nfBtFallbackPicker';
+                        document.getElementById(modalId)?.remove();
+                        const wrap = document.createElement('div');
+                        wrap.id = modalId;
+                        wrap.className = 'fixed inset-0 z-[105] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4';
+                        wrap.innerHTML = `
+                            <div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden border border-gray-200">
+                                <div class="p-4 bg-gradient-to-r from-[#4f8a2b] to-[#3f7420] text-white flex items-center justify-between">
+                                    <div><h3 class="text-sm font-extrabold">Pilih Printer Bluetooth</h3><p class="text-[11px] text-green-100">Bluetooth Classic SPP (Tanpa Pop-Up)</p></div>
+                                    <button type="button" id="nfBtCloseBtn" class="w-8 h-8 rounded-full bg-white/20 text-white font-bold">✕</button>
+                                </div>
+                                <div class="p-3.5 space-y-2 max-h-[55vh] overflow-y-auto">
+                                    ${list.map((d, idx) => `<button type="button" data-bt-idx="${idx}" class="w-full text-left p-3 rounded-2xl border border-gray-200 hover:border-nutri-green hover:bg-nutri-light transition flex items-center justify-between gap-2"><div><div class="font-extrabold text-xs text-gray-900">${this.escapeHtml(d.name || 'Thermal Printer')}</div><div class="text-[10px] font-mono text-gray-500">${this.escapeHtml(d.address || '')}</div></div><span class="text-[11px] font-extrabold text-nutri-dark">Pilih</span></button>`).join('')}
+                                </div>
+                            </div>`;
+                        document.body.appendChild(wrap);
+                        wrap.querySelector('#nfBtCloseBtn').onclick = () => wrap.remove();
+                        wrap.addEventListener('click', (ev) => { if (ev.target === wrap) wrap.remove(); });
+                        wrap.querySelectorAll('button[data-bt-idx]').forEach(btn => {
+                            btn.onclick = () => {
+                                const picked = list[Number(btn.getAttribute('data-bt-idx'))];
+                                wrap.remove();
+                                if (!picked || !picked.address) return;
+                                try { localStorage.setItem('nf_native_bt_printer_json', JSON.stringify({ name: picked.name || 'Bluetooth Printer', address: picked.address })); } catch (_e) {}
+                                this.state.directPrinter = { type: 'android_bt', name: picked.name || 'Bluetooth Printer', btAddress: picked.address, btDevice: null, btChar: null, serialPort: null, usbDevice: null, usbEndpoint: null, usbInterface: null };
+                                this.updateDirectPrinterStatusUI();
+                                this.showAlert(`Printer Bluetooth "${picked.name || 'Thermal Printer'}" tersambung!\nKlik "Tes Cetak Struk" untuk memastikan kertas keluar rapi.`);
+                            };
+                        });
+                        return;
+                    } catch (natErr) {
+                        return this.showAlert("Gagal membaca Bluetooth HP: " + (natErr?.message || natErr));
+                    }
+                }
+
+                // Jalur 2: Web Bluetooth (Chrome Android / Laptop BLE)
                 if (!navigator.bluetooth) {
-                    return this.showAlert("Browser ini belum mendukung Web Bluetooth.\nGunakan Google Chrome atau Microsoft Edge di HP Android / Laptop.");
+                    return this.showAlert("Browser ini belum mendukung Web Bluetooth.\nGunakan Aplikasi NutriFresh POS Android atau Google Chrome di Android/Laptop.");
                 }
                 try {
                     const optionalServices = [
@@ -11949,7 +12428,9 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                         '49535343-fe7d-4ae5-8fa9-9fafd205e455',
                         'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
                         '0000ff00-0000-1000-8000-00805f9b34fb',
-                        '0000ffe0-0000-1000-8000-00805f9b34fb'
+                        '0000ffe0-0000-1000-8000-00805f9b34fb',
+                        '0000ae30-0000-1000-8000-00805f9b34fb',
+                        '0000af30-0000-1000-8000-00805f9b34fb'
                     ];
                     const device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices });
                     const server = await device.gatt.connect();
@@ -11961,7 +12442,7 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                         const writable = chars.find(c => c.properties.writeWithoutResponse || c.properties.write);
                         if (writable) { foundChar = writable; break; }
                     }
-                    if (!foundChar) throw new Error("Karakteristik cetak tidak ditemukan pada perangkat Bluetooth ini.");
+                    if (!foundChar) throw new Error("Karakteristik cetak tidak ditemukan (pastikan printer mendukung BLE, atau gunakan Aplikasi POS Android untuk Bluetooth Classic).");
 
                     device.addEventListener('gattserverdisconnected', () => {
                         if (this.state.directPrinter.type === 'bluetooth') {
@@ -12039,14 +12520,33 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                 this.updateDirectPrinterStatusUI();
             },
 
+            uint8ToBase64Safe(bytes) {
+                const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+                let bin = '';
+                const chunk = 0x8000;
+                for (let i = 0; i < u8.length; i += chunk) {
+                    bin += String.fromCharCode.apply(null, u8.subarray(i, i + chunk));
+                }
+                return btoa(bin);
+            },
             async sendBytesToDirectPrinter(bytes) {
                 const dp = this.state.directPrinter;
                 if (!dp || !dp.type) return false;
+                const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
                 try {
+                    if (dp.type === 'android_bt' && window.NfAndroidNative && typeof window.NfAndroidNative.printBase64 === 'function') {
+                        const res = String(window.NfAndroidNative.printBase64(dp.btAddress, this.uint8ToBase64Safe(u8)) || '');
+                        if (res === 'OK' || res.startsWith('OK')) return true;
+                        throw new Error(res || 'Gagal mengirim data ke printer Bluetooth. Pastikan printer menyala & dekat HP.');
+                    }
+                    if (dp.type === 'windows_raw' && window.__TAURI__?.core?.invoke) {
+                        await window.__TAURI__.core.invoke('print_raw_windows', { printerName: dp.name, dataBase64: this.uint8ToBase64Safe(u8) });
+                        return true;
+                    }
                     if (dp.type === 'serial' && dp.serialPort) {
                         if (!dp.serialPort.writable) await dp.serialPort.open({ baudRate: 9600 });
                         const writer = dp.serialPort.writable.getWriter();
-                        try { await writer.write(bytes); } finally { writer.releaseLock(); }
+                        try { await writer.write(u8); } finally { writer.releaseLock(); }
                         return true;
                     }
                     if (dp.type === 'bluetooth') {
@@ -12058,22 +12558,30 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                                 if (found) { ch = found; dp.btChar = found; break; }
                             }
                         }
-                        for (let offset = 0; offset < bytes.length; offset += 100) {
-                            const slice = bytes.slice(offset, offset + 100);
-                            if (ch.properties.writeWithoutResponse) await ch.writeValueWithoutResponse(slice);
-                            else await ch.writeValue(slice);
-                            await new Promise(r => setTimeout(r, 14));
+                        // Gunakan paket 20 byte agar kompatibel dengan semua printer thermal BLE (ATT MTU 23 byte)
+                        const chunkSize = 20;
+                        for (let offset = 0; offset < u8.length; offset += chunkSize) {
+                            const slice = u8.slice(offset, offset + chunkSize);
+                            if (ch.properties.writeWithoutResponse) {
+                                try { await ch.writeValueWithoutResponse(slice); }
+                                catch (_w) { await ch.writeValue(slice); }
+                            } else {
+                                await ch.writeValue(slice);
+                            }
+                            await new Promise(r => setTimeout(r, 18));
                         }
                         return true;
                     }
                     if (dp.type === 'usb') {
                         if (!dp.usbDevice.opened) { await dp.usbDevice.open(); await dp.usbDevice.claimInterface(dp.usbInterface); }
-                        await dp.usbDevice.transferOut(dp.usbEndpoint, bytes);
+                        await dp.usbDevice.transferOut(dp.usbEndpoint, u8);
                         return true;
                     }
                 } catch (err) {
-                    this.showAlert("Koneksi printer terputus (" + (err.message || "Error") + "). Beralih ke cetak browser...");
-                    await this.disconnectDirectPrinter();
+                    this.showAlert("Gagal cetak ke printer (" + (err?.message || "Koneksi terputus") + ").\nPastikan printer menyala, kertas terpasang, dan Bluetooth aktif.");
+                    if (dp.type !== 'android_bt' && dp.type !== 'windows_raw') {
+                        await this.disconnectDirectPrinter();
+                    }
                     return false;
                 }
                 return false;
@@ -12122,19 +12630,25 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
             },
 
             async renderLogoToEscPosBytes(maxWidthPx = 220, maxHeightPx = 76) {
-                const img = await this.loadImageSafe(['iconP.png', 'logo.png']);
-                if (!img) return new Uint8Array(0);
-                const ratio = Math.min(maxWidthPx / img.width, maxHeightPx / img.height, 1);
-                const w = Math.max(8, Math.floor((img.width * ratio) / 8) * 8);
-                const h = Math.max(8, Math.round(img.height * ratio));
-                const canvas = document.createElement('canvas');
-                canvas.width = w;
-                canvas.height = h;
-                const ctx = canvas.getContext('2d');
-                ctx.fillStyle = '#ffffff';
-                ctx.fillRect(0, 0, w, h);
-                ctx.drawImage(img, 0, 0, w, h);
-                return this.buildEscPosRasterCommand(canvas);
+                try {
+                    if (localStorage.getItem('nutri_escpos_skip_logo') === '1') return new Uint8Array(0);
+                    const img = await this.loadImageSafe(['iconP.png', 'logo.png']);
+                    if (!img || !img.width || !img.height) return new Uint8Array(0);
+                    const ratio = Math.min(maxWidthPx / img.width, maxHeightPx / img.height, 1);
+                    const w = Math.max(8, Math.floor((img.width * ratio) / 8) * 8);
+                    const h = Math.max(8, Math.round(img.height * ratio));
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(0, 0, w, h);
+                    ctx.drawImage(img, 0, 0, w, h);
+                    return this.buildEscPosRasterCommand(canvas);
+                } catch (logoErr) {
+                    console.warn('[POS] Skip logo raster ESC/POS:', logoErr?.message || logoErr);
+                    return new Uint8Array(0);
+                }
             },
 
             wrapTextLines(text, maxChars) {
@@ -12163,7 +12677,7 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                 const dashLine = '-'.repeat(lineChars) + '\n';
                 const chunks = [];
                 const pushBytes = (arr) => chunks.push(arr instanceof Uint8Array ? arr : new Uint8Array(arr));
-                const pushText = (str) => pushBytes(enc.encode(str));
+                const pushText = (str) => pushBytes(enc.encode(this.sanitizeEscPosText(str)));
 
                 pushBytes([0x1B, 0x40, 0x1B, 0x61, 0x01]);
                 const logoRaster = await this.renderLogoToEscPosBytes(is80mm ? 260 : 200, is80mm ? 84 : 68);
@@ -12631,11 +13145,19 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                 this.triggerPrintAfterImages(printArea);
             },
 
-            async printReceipt(trx) {
+            async printReceipt(trx, opts = {}) {
                 if (this.state.directPrinter.type) {
                     const bytes = await this.buildEscPosReceiptBytes(trx);
                     const sent = await this.sendBytesToDirectPrinter(bytes);
-                    if (sent) return;
+                    if (sent) return true;
+                }
+                const isAndroidApk = !!(window.NfAndroidNative || window.__NF_NATIVE_APP__ === 'pos');
+                if (isAndroidApk) {
+                    if (opts && opts.explicitUserAction) {
+                        this.openDirectPrinterModal();
+                        this.showAlert("Printer Bluetooth belum terhubung.\nPilih printer Bluetooth di jendela ini agar struk langsung tercetak tanpa pop-up.");
+                    }
+                    return false;
                 }
 
                 const printArea = document.getElementById('printArea');
@@ -12929,12 +13451,24 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                 const specNoticeTxt = document.getElementById('posSpecialModeNoticeText');
                 const loyaltyBar = document.getElementById('posMemberLoyaltyBar');
 
-                if (phWrap) phWrap.classList.toggle('hidden', nextMode !== 'member');
+                const showPhoneAndName = (nextMode === 'member' || nextMode === 'reguler');
+                if (phWrap) {
+                    phWrap.classList.toggle('hidden', !showPhoneAndName);
+                    const phInp = document.getElementById('posCustomerPhone');
+                    if (phInp) {
+                        if (nextMode === 'member') {
+                            phInp.placeholder = 'No. WA / Scan QR MEM-...';
+                            phInp.className = 'w-full px-2.5 py-1.5 border border-amber-300 rounded-xl text-xs bg-white focus:ring-1 focus:ring-amber-500 outline-none font-mono';
+                        } else {
+                            phInp.placeholder = 'No. WA (Opsional, struk WA)';
+                            phInp.className = 'w-full px-2.5 py-1.5 border border-gray-200 rounded-xl text-xs bg-white focus:ring-1 focus:ring-nutri-green outline-none font-mono';
+                        }
+                    }
+                }
                 if (nmWrap) {
-                    nmWrap.classList.toggle('hidden', nextMode === 'karyawan' || nextMode === 'reseller');
-                    nmWrap.className = (nextMode === 'member')
+                    nmWrap.className = showPhoneAndName
                         ? 'sm:col-span-4 flex items-center space-x-1 relative'
-                        : 'sm:col-span-8 flex items-center space-x-1 relative' + ((nextMode === 'karyawan' || nextMode === 'reseller') ? ' hidden' : '');
+                        : 'sm:col-span-4 flex items-center space-x-1 relative hidden';
                 }
                 if (empWrap) empWrap.classList.toggle('hidden', nextMode !== 'karyawan');
                 if (resWrap) resWrap.classList.toggle('hidden', nextMode !== 'reseller');
@@ -13197,7 +13731,7 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
             // --- SUB-TAB MEMBER & PROMO (MEMBERS / REWARDS / RESELLERS) ---
             switchMemberPromoSubTab(sub) {
                 this.state.memberPromoSubTab = sub;
-                ['members', 'rewards', 'resellers'].forEach(k => {
+                ['members', 'broadcast', 'rewards', 'resellers'].forEach(k => {
                     document.getElementById(`mpSubPane-${k}`)?.classList.toggle('hidden', k !== sub);
                     const btn = document.getElementById(`mpSubBtn-${k}`);
                     if (!btn) return;
@@ -13205,8 +13739,137 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                         ? 'px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-nutri-dark shadow-sm transition'
                         : 'px-3 py-1.5 rounded-xl text-xs font-semibold text-gray-600 transition';
                 });
-                if (sub === 'rewards') this.renderPointRewardsTable();
+                if (sub === 'broadcast') this.renderBroadcastQueue();
+                else if (sub === 'rewards') this.renderPointRewardsTable();
                 else if (sub === 'resellers') this.renderResellersTable();
+            },
+            getBroadcastSentSet() {
+                try {
+                    const arr = JSON.parse(localStorage.getItem('nutri_broadcast_sent_phones') || '[]');
+                    return new Set(Array.isArray(arr) ? arr : []);
+                } catch (_e) { return new Set(); }
+            },
+            saveBroadcastSentSet(setObj) {
+                try { localStorage.setItem('nutri_broadcast_sent_phones', JSON.stringify(Array.from(setObj))); } catch (_e) {}
+            },
+            persistBroadcastDraft() {
+                const v = document.getElementById('broadcastPromoMsgInput')?.value || '';
+                try { localStorage.setItem('nutri_broadcast_draft_msg', v); } catch (_e) {}
+            },
+            insertBroadcastToken(tok) {
+                const ta = document.getElementById('broadcastPromoMsgInput');
+                if (!ta) return;
+                const s = ta.selectionStart ?? ta.value.length;
+                const e = ta.selectionEnd ?? ta.value.length;
+                ta.value = ta.value.slice(0, s) + tok + ta.value.slice(e);
+                ta.focus();
+                try { ta.setSelectionRange(s + tok.length, s + tok.length); } catch (_e) {}
+                this.persistBroadcastDraft();
+            },
+            async saveBroadcastTemplate() {
+                const txt = (document.getElementById('broadcastPromoMsgInput')?.value || '').trim();
+                if (!txt) return this.showAlert('Isi pesan promo terlebih dahulu.');
+                this.persistBroadcastDraft();
+                this.state.settings.memberWaTemplate = txt;
+                if (!this.state.isOfflineMode && user && db) {
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'store_settings'), { memberWaTemplate: txt }, { merge: true }).catch(() => {});
+                }
+                this.showAlert('Template pesan broadcast promo berhasil disimpan!');
+            },
+            getFilteredBroadcastRecipients() {
+                const seg = document.getElementById('broadcastSegmentSelect')?.value || 'ALL';
+                const minSpend = this.parseRupiahInput(document.getElementById('broadcastMinSpendInput')?.value);
+                const q = (document.getElementById('broadcastSearchInput')?.value || '').toLowerCase().trim();
+                const seen = new Set();
+                const list = [];
+                (this.state.crmMembers || []).forEach(m => {
+                    const ph = this.normalizeWaPhone(m.phone || m.id || '');
+                    if (!ph || ph.length < 10 || seen.has(ph)) return;
+                    const isGuest = this.isGuestCustomer(m);
+                    if (seg === 'MEMBER' && isGuest) return;
+                    if (seg === 'REGULER' && !isGuest) return;
+                    if (minSpend > 0 && (Number(m.totalSpend) || 0) < minSpend) return;
+                    const nm = String(m.name || 'Pelanggan');
+                    if (q && !nm.toLowerCase().includes(q) && !ph.includes(q) && !this.formatLocalWaDisplay(ph).includes(q)) return;
+                    seen.add(ph);
+                    list.push({ ...m, phone: ph, name: nm, isGuest });
+                });
+                return list.sort((a, b) => (Number(b.totalSpend) || 0) - (Number(a.totalSpend) || 0));
+            },
+            renderBroadcastQueue() {
+                const ta = document.getElementById('broadcastPromoMsgInput');
+                if (ta && !ta.value.trim()) {
+                    const draft = localStorage.getItem('nutri_broadcast_draft_msg') || this.state.settings.memberWaTemplate || `Halo Kak {nama}, sedang ada PROMO BESAR buah segar di *NutriFresh* hari ini!\n\nYuk cek stok & harga buah terbaru langsung di:\nhttps://nutrifresh.my.id/`;
+                    ta.value = draft;
+                }
+                const recipients = this.getFilteredBroadcastRecipients();
+                const sentSet = this.getBroadcastSentSet();
+                let sentCount = 0;
+                recipients.forEach(r => { if (sentSet.has(r.phone)) sentCount++; });
+                const cntBadge = document.getElementById('broadcastTargetCountBadge');
+                if (cntBadge) cntBadge.textContent = `${recipients.length} Pelanggan`;
+                const progEl = document.getElementById('broadcastProgressText');
+                if (progEl) progEl.textContent = `Terkirim: ${sentCount} / ${recipients.length}`;
+
+                const tb = document.getElementById('broadcastQueueTableBody');
+                if (!tb) return;
+                if (recipients.length === 0) {
+                    tb.innerHTML = '<tr><td colspan="5" class="p-6 text-center text-gray-400">Belum ada pelanggan dengan nomor WA yang sesuai filter.</td></tr>';
+                    return;
+                }
+                tb.innerHTML = recipients.map(r => {
+                    const isSent = sentSet.has(r.phone);
+                    const safeName = this.escapeHtml(r.name || 'Pelanggan');
+                    const localPh = this.formatLocalWaDisplay(r.phone);
+                    return `
+                        <tr class="${isSent ? 'bg-emerald-50/60' : ''}">
+                            <td class="p-3 font-bold">${safeName}<div class="text-[11px] font-mono text-gray-500">${this.escapeHtml(localPh)}</div></td>
+                            <td class="p-3">${r.isGuest ? '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold">Reguler</span>' : `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-black">Member (${Number(r.points || 0)} Poin)</span>`}</td>
+                            <td class="p-3 font-bold nf-num">${this.formatCurrency(r.totalSpend || 0)}<div class="text-[10px] text-gray-400">${r.visits || 0}x belanja</div></td>
+                            <td class="p-3 text-center">${isSent ? '<span class="text-emerald-700 font-extrabold"><i class="fa-solid fa-circle-check mr-1"></i>Terkirim</span>' : '<span class="text-gray-400 font-semibold">Belum</span>'}</td>
+                            <td class="p-3 text-center">
+                                <button type="button" onclick="app.sendSingleBroadcastWa('${this.escapeHtml(r.phone)}', '${safeName.replace(/'/g, '&#039;')}', ${Number(r.points) || 0})" class="${isSent ? 'bg-slate-200 hover:bg-slate-300 text-slate-700' : 'bg-green-600 hover:bg-green-700 text-white shadow-sm'} px-3 py-1.5 rounded-xl font-extrabold text-[11px] inline-flex items-center gap-1 transition">
+                                    <i class="fa-brands fa-whatsapp"></i><span>${isSent ? 'Kirim Lagi' : 'Kirim WA'}</span>
+                                </button>
+                            </td>
+                        </tr>`;
+                }).join('');
+            },
+            sendSingleBroadcastWa(phone, name, points) {
+                const norm = this.normalizeWaPhone(phone);
+                if (!norm || norm.length < 10) return this.showAlert('Nomor WA tidak valid.');
+                const rawMsg = (document.getElementById('broadcastPromoMsgInput')?.value || '').trim();
+                if (!rawMsg) return this.showAlert('Tulis pesan promo terlebih dahulu!');
+                const cleanName = (name && name !== '-' && name.toLowerCase() !== 'pelanggan') ? name : '';
+                const msg = rawMsg
+                    .replace(/\{nama\}/gi, cleanName || 'Pelanggan')
+                    .replace(/\{poin\}/gi, String(points || 0))
+                    .replace(/\{katalog\}/gi, this.getPublicSiteOrigin() + '/');
+                const sentSet = this.getBroadcastSentSet();
+                sentSet.add(norm);
+                this.saveBroadcastSentSet(sentSet);
+                this.renderBroadcastQueue();
+                window.open(`https://wa.me/${norm}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+            },
+            copyBroadcastNumbers() {
+                const recipients = this.getFilteredBroadcastRecipients();
+                if (recipients.length === 0) return this.showAlert('Belum ada nomor WA pelanggan untuk disalin.');
+                const text = recipients.map(r => this.formatLocalWaDisplay(r.phone)).join('\n');
+                navigator.clipboard?.writeText(text)
+                    .then(() => this.showAlert(`${recipients.length} nomor WA pelanggan berhasil disalin!\nSiap ditempel ke Broadcast List WhatsApp.`))
+                    .catch(() => this.showAlert(text));
+            },
+            copyBroadcastPromoText() {
+                const rawMsg = (document.getElementById('broadcastPromoMsgInput')?.value || '').trim();
+                if (!rawMsg) return this.showAlert('Pesan promo masih kosong.');
+                const genericMsg = rawMsg.replace(/\{nama\}/gi, 'Pelanggan Setia').replace(/\{poin\}/gi, 'Member').replace(/\{katalog\}/gi, this.getPublicSiteOrigin() + '/');
+                navigator.clipboard?.writeText(genericMsg)
+                    .then(() => this.showAlert('Teks promo berhasil disalin!'))
+                    .catch(() => this.showAlert(genericMsg));
+            },
+            resetBroadcastSentState() {
+                try { localStorage.removeItem('nutri_broadcast_sent_phones'); } catch (_e) {}
+                this.renderBroadcastQueue();
             },
 
             renderPointRewardsTable() {
@@ -13751,12 +14414,42 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
             restoreCustomerCheckoutDraft() {},
             updateCustomerCartBadge() {},
             showCustomerCartModal() { window.location.href = 'index.html'; },
-            openOverallDiscountModal() { document.getElementById('posDiscountModal').classList.remove('hidden'); },
+            openOverallDiscountModal() {
+                this.setPosDiscType(this.state.posDiscount?.type || 'nominal');
+                const v = this.state.posDiscount?.value || 0;
+                if ((this.state.overallDiscTempType || 'nominal') === 'nominal') this.setCurrencyInputVal('inputDiscValue', v || '');
+                else document.getElementById('inputDiscValue').value = v || '';
+                document.getElementById('posDiscountModal').classList.remove('hidden');
+            },
             closePosDiscountModal() { document.getElementById('posDiscountModal').classList.add('hidden'); },
-            setPosDiscType(t) { this.state.overallDiscTempType = t; },
-            quickApplyDisc(t, v) { this.state.overallDiscTempType = t; document.getElementById('inputDiscValue').value = v; },
-            savePosDiscount() { this.state.posDiscount = { type: this.state.overallDiscTempType, value: parseFloat(document.getElementById('inputDiscValue').value) || 0 }; this.closePosDiscountModal(); this.updatePosCartUI(); },
-            resetPosDiscount() { this.state.posDiscount = { type: 'nominal', value: 0 }; this.closePosDiscountModal(); this.updatePosCartUI(); },
+            setPosDiscType(t) {
+                this.state.overallDiscTempType = t;
+                const bN = document.getElementById('btnDiscTypeNominal'), bP = document.getElementById('btnDiscTypePercent'), lbl = document.getElementById('lblDiscValue');
+                if (bN) bN.className = t === 'nominal' ? 'py-2 text-xs font-bold rounded-xl border bg-nutri-light text-nutri-green border-nutri-green' : 'py-2 text-xs font-bold rounded-xl border bg-gray-50 text-gray-600';
+                if (bP) bP.className = t === 'percent' ? 'py-2 text-xs font-bold rounded-xl border bg-nutri-light text-nutri-green border-nutri-green' : 'py-2 text-xs font-bold rounded-xl border bg-gray-50 text-gray-600';
+                if (lbl) lbl.textContent = t === 'percent' ? 'Persentase Potongan (%)' : 'Jumlah Potongan (Rp)';
+                const el = document.getElementById('inputDiscValue');
+                if (el && el.value) {
+                    if (t === 'nominal') this.formatCurrencyInputEl(el);
+                    else el.value = String(el.value).replace(/[^\d.]/g, '');
+                }
+            },
+            onOverallDiscValInput(el) {
+                if ((this.state.overallDiscTempType || 'nominal') === 'nominal') this.formatCurrencyInputEl(el);
+                else if (el) el.value = String(el.value || '').replace(/[^\d.]/g, '');
+            },
+            quickApplyDisc(t, v) {
+                this.setPosDiscType(t);
+                if (t === 'nominal') this.setCurrencyInputVal('inputDiscValue', v);
+                else document.getElementById('inputDiscValue').value = String(v);
+            },
+            savePosDiscount() {
+                const t = this.state.overallDiscTempType || 'nominal';
+                const val = t === 'nominal' ? this.parseRupiahInput(document.getElementById('inputDiscValue').value) : (parseFloat(document.getElementById('inputDiscValue').value) || 0);
+                this.state.posDiscount = { type: t, value: val };
+                this.closePosDiscountModal(); this.updatePosCartUI();
+            },
+            resetPosDiscount() { this.state.posDiscount = { type: 'nominal', value: 0 }; document.getElementById('inputDiscValue').value = ''; this.closePosDiscountModal(); this.updatePosCartUI(); },
 
             // ==========================================
             // BUKA & TUTUP KASIR SINKRON CLOUD + CETAK STRUK SHIFT
@@ -13764,7 +14457,7 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
             openShiftModal(mode = null) {
                 const isOpen = this.state.shift.status === 'open';
                 const targetMode = mode || (isOpen ? 'close' : 'open');
-                document.getElementById('shiftInitialCashInput').value = this.state.shift.initialCash || 200000;
+                this.setCurrencyInputVal('shiftInitialCashInput', this.state.shift.initialCash || 200000, { allowZero: true });
                 document.getElementById('shiftActualCashInput').value = '';
                 const depInp = document.getElementById('shiftDepositToOfficeInput');
                 if (depInp) { depInp.value = ''; depInp.dataset.touched = ''; }
@@ -13788,7 +14481,7 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
             },
             async openNewCashierShift() {
                 return this.runWithActionLock('open_shift', async () => {
-                const initVal = Math.max(0, parseInt(document.getElementById('shiftInitialCashInput').value) || 0);
+                const initVal = Math.max(0, this.parseRupiahInput(document.getElementById('shiftInitialCashInput').value));
                 const nowIso = new Date().toISOString();
                 this.state.shift = {
                     status: 'open',
@@ -13876,14 +14569,14 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
             calculateShiftDiscrepancy() {
                 const initCash = this.state.shift.initialCash || 0;
                 const expected = initCash + (this.state.shift.cashSales || 0) - (this.state.shift.cashExpenses || 0);
-                const raw = document.getElementById('shiftActualCashInput').value;
+                const raw = document.getElementById('shiftActualCashInput').value.trim();
                 if (raw === '') return;
-                const actual = parseInt(raw) || 0;
+                const actual = this.parseRupiahInput(raw);
                 const diff = actual - expected;
                 document.getElementById('shiftDiscrepancyDisplay').textContent = diff === 0 ? '✅ Klop (Rp 0)' : (diff < 0 ? `⚠️ Kurang -${this.formatCurrency(Math.abs(diff))}` : `➕ Lebih +${this.formatCurrency(diff)}`);
                 const depInp = document.getElementById('shiftDepositToOfficeInput');
                 if (depInp && !depInp.dataset.touched) {
-                    depInp.value = Math.max(0, actual - initCash);
+                    this.setCurrencyInputVal(depInp, Math.max(0, actual - initCash), { allowZero: true });
                 }
             },
             async closeCurrentShift() {
@@ -13896,10 +14589,10 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                 if (!this.state.isOfflineMode && !navigator.onLine) {
                     return this.showAlert("TUTUP SHIFT DITAHAN!\n\nKoneksi internet sedang terputus. Sambungkan Wi-Fi atau hotspot HP sebentar agar laporan tutup shift & setoran ke NutriFresh Office tersimpan akurat.");
                 }
-                const raw = document.getElementById('shiftActualCashInput').value; if (raw === '') return this.showAlert("Isi uang fisik riil di laci!");
-                const init = this.state.shift.initialCash || 0, sales = this.state.shift.cashSales || 0, exp = this.state.shift.cashExpenses || 0, expected = init + sales - exp, actual = parseInt(raw) || 0, diff = actual - expected;
+                const raw = document.getElementById('shiftActualCashInput').value.trim(); if (raw === '') return this.showAlert("Isi uang fisik riil di laci!");
+                const init = this.state.shift.initialCash || 0, sales = this.state.shift.cashSales || 0, exp = this.state.shift.cashExpenses || 0, expected = init + sales - exp, actual = this.parseRupiahInput(raw), diff = actual - expected;
                 const nowIso = new Date().toISOString();
-                const depositToOffice = Math.max(0, parseInt(document.getElementById('shiftDepositToOfficeInput')?.value) || 0);
+                const depositToOffice = Math.max(0, this.parseRupiahInput(document.getElementById('shiftDepositToOfficeInput')?.value));
                 const closeNote = document.getElementById('shiftCloseNoteInput').value.trim() || '-';
                 const rec = { id: this.generateUniqueId('SHF'), openedAt: this.state.shift.openedAt || nowIso, closedAt: nowIso, cashierName: this.state.currentCashier, initialCash: init, cashSales: sales, cashExpenses: exp, expectedCash: expected, actualCash: actual, depositToOffice, discrepancy: diff, status: diff === 0 ? 'Klop' : (diff < 0 ? 'Kurang' : 'Lebih'), recordStatus: 'active', note: closeNote };
                 if (this.state.isOfflineMode) { this.state.shiftLogs.unshift(rec); this.saveOfflineState(); } else if (user) await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'shift_logs', rec.id), rec);
@@ -13933,7 +14626,7 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                 const dashLine = '-'.repeat(lineChars) + '\n';
                 const chunks = [];
                 const pushBytes = (arr) => chunks.push(arr instanceof Uint8Array ? arr : new Uint8Array(arr));
-                const pushText = (str) => pushBytes(enc.encode(str));
+                const pushText = (str) => pushBytes(enc.encode(this.sanitizeEscPosText(str)));
 
                 pushBytes([0x1B, 0x40, 0x1B, 0x61, 0x01, 0x1B, 0x45, 0x01]);
                 pushText('NUTRIFRESH\nLAPORAN TUTUP SHIFT KASIR\n');
@@ -14007,9 +14700,13 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                 `;
                 this.triggerPrintAfterImages(printArea);
             },
-            openExpenseModal() { document.getElementById('expenseModal').classList.remove('hidden'); },
+            openExpenseModal() {
+                document.getElementById('expenseDescInput').value = '';
+                document.getElementById('expenseAmountInput').value = '';
+                document.getElementById('expenseModal').classList.remove('hidden');
+            },
             async saveExpense() {
-                const desc = document.getElementById('expenseDescInput').value.trim(), amount = parseInt(document.getElementById('expenseAmountInput').value) || 0;
+                const desc = document.getElementById('expenseDescInput').value.trim(), amount = this.parseRupiahInput(document.getElementById('expenseAmountInput').value);
                 if (!desc || amount <= 0) return this.showAlert("Isi keperluan & nominal!");
                 const rec = { id: this.generateUniqueId('EXP'), date: new Date().toISOString(), cashier: this.state.currentCashier, desc, amount };
                 if (this.state.isOfflineMode) { this.state.expenses.unshift(rec); this.recalculateShiftCash(); this.saveOfflineState(); } else if (user) await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'expenses', rec.id), rec);
@@ -14106,7 +14803,7 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                 this.showAlert(`Retur berhasil dicatat & masuk Audit Trail.${refundNote}`);
                 });
             },
-            async reprintTransaction(id) { const t = this.state.transactions.find(x => x.id === id); if (t) await this.printReceipt(t); },
+            async reprintTransaction(id) { const t = this.state.transactions.find(x => x.id === id); if (t) await this.printReceipt(t, { explicitUserAction: true }); },
             cancelTransaction(id) {
                 const t = this.state.transactions.find(x => x.id === id);
                 if (!t || t.status === 'cancelled') return;
@@ -14623,12 +15320,24 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                         : 'Diskon Member Otomatis di Kasir: Tidak Aktif (Klik "Atur Diskon & WA" di kanan untuk mengaktifkan)';
                 }
                 const mSearch = (document.getElementById('crmMemberSearchInput')?.value || '').toLowerCase().trim();
+                const mTypeFilter = document.getElementById('crmMemberTypeFilter')?.value || 'ALL';
                 const filteredMembers = [...this.state.crmMembers]
-                    .filter(m => !mSearch || (m.name || '').toLowerCase().includes(mSearch) || String(m.phone || '').includes(mSearch))
+                    .filter(m => {
+                        const isGuest = this.isGuestCustomer(m);
+                        if (mTypeFilter === 'MEMBER' && isGuest) return false;
+                        if (mTypeFilter === 'REGULER' && !isGuest) return false;
+                        if (!mSearch) return true;
+                        const ph = String(m.phone || '');
+                        return (m.name || '').toLowerCase().includes(mSearch) || ph.includes(mSearch) || this.formatLocalWaDisplay(ph).includes(mSearch);
+                    })
                     .sort((a, b) => (Number(b.totalSpend) || 0) - (Number(a.totalSpend) || 0));
 
                 const canResetPin = this.hasStoreManagementAccess();
-                document.getElementById('crmMembersTable').innerHTML = filteredMembers.map(m => `<tr><td class="p-3 font-bold">${this.escapeHtml(m.name)}<div class="text-[11px] font-mono text-gray-500">${this.escapeHtml(this.formatLocalWaDisplay(m.phone || '-'))}</div><div class="text-[10px] font-mono text-nutri-dark">${this.escapeHtml(m.memberCode || (m.phone ? 'MEM-' + m.phone : '-'))}</div></td><td class="p-3"><div class="font-mono text-[11px]">${this.escapeHtml(m.email || '-')}</div><span class="inline-block mt-0.5 text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">${this.escapeHtml(m.tier || 'Fresh')}</span></td><td class="p-3">${this.escapeHtml(m.address || '-')}</td><td class="p-3 text-center">${m.visits || 0}x</td><td class="p-3 font-bold">${this.formatCurrency(m.totalSpend || 0)}</td><td class="p-3 text-center font-black text-amber-700">${Number(m.points || 0).toLocaleString('id-ID')}</td><td class="p-3 text-center whitespace-nowrap space-x-1"><button type="button" onclick="app.sendMemberPromoWhatsApp('${this.escapeHtml(m.phone || '')}', '${this.escapeHtml(m.name || '')}', ${m.points || 0})" class="bg-green-500 hover:bg-green-600 text-white px-2.5 py-1.5 rounded-xl font-extrabold text-[11px] shadow-sm inline-flex items-center"><i class="fa-brands fa-whatsapp mr-1"></i> WA</button>${canResetPin && m.phone ? `<button type="button" onclick="app.openResetMemberPinModal('${this.escapeHtml(m.phone)}', '${this.escapeHtml(m.name || 'Member')}')" class="bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 px-2.5 py-1.5 rounded-xl font-extrabold text-[11px] inline-flex items-center"><i class="fa-solid fa-key mr-1"></i> Reset PIN</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="p-4 text-center text-gray-400">Belum ada data member yang cocok.</td></tr>';
+                document.getElementById('crmMembersTable').innerHTML = filteredMembers.map(m => {
+                    const isGuest = this.isGuestCustomer(m);
+                    return `<tr><td class="p-3 font-bold">${this.escapeHtml(m.name || 'Pelanggan')}<div class="text-[11px] font-mono text-gray-500">${this.escapeHtml(this.formatLocalWaDisplay(m.phone || '-'))}</div><div class="text-[10px] font-mono ${isGuest ? 'text-slate-400' : 'text-nutri-dark'}">${isGuest ? 'Non-Akun (Reguler)' : this.escapeHtml(m.memberCode || (m.phone ? 'MEM-' + m.phone : '-'))}</div></td><td class="p-3"><div class="font-mono text-[11px]">${this.escapeHtml(m.email || '-')}</div><span class="inline-block mt-0.5 text-[10px] font-black px-2 py-0.5 rounded-full ${isGuest ? 'bg-slate-100 text-slate-700' : 'bg-amber-100 text-amber-900'}">${isGuest ? 'Reguler' : this.escapeHtml(m.tier || 'Fresh')}</span></td><td class="p-3">${this.escapeHtml(m.address || '-')}</td><td class="p-3 text-center">${m.visits || 0}x</td><td class="p-3 font-bold nf-num">${this.formatCurrency(m.totalSpend || 0)}</td><td class="p-3 text-center font-black ${isGuest ? 'text-gray-400' : 'text-amber-700'}">${isGuest ? '-' : Number(m.points || 0).toLocaleString('id-ID')}</td><td class="p-3 text-center whitespace-nowrap space-x-1"><button type="button" onclick="app.sendMemberPromoWhatsApp('${this.escapeHtml(m.phone || '')}', '${this.escapeHtml(m.name || '')}', ${m.points || 0})" class="bg-green-500 hover:bg-green-600 text-white px-2.5 py-1.5 rounded-xl font-extrabold text-[11px] shadow-sm inline-flex items-center"><i class="fa-brands fa-whatsapp mr-1"></i> WA</button>${canResetPin && m.phone && !isGuest ? `<button type="button" onclick="app.openResetMemberPinModal('${this.escapeHtml(m.phone)}', '${this.escapeHtml(m.name || 'Member')}')" class="bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 px-2.5 py-1.5 rounded-xl font-extrabold text-[11px] inline-flex items-center"><i class="fa-solid fa-key mr-1"></i> Reset PIN</button>` : ''}</td></tr>`;
+                }).join('') || '<tr><td colspan="7" class="p-4 text-center text-gray-400">Belum ada data pelanggan yang cocok.</td></tr>';
+                if (this.state.memberPromoSubTab === 'broadcast') this.renderBroadcastQueue();
                 const ruleEl = document.getElementById('memberPromoRuleSummaryText');
                 if (ruleEl) {
                     const rpPt = Number(this.state.settings.pointsRpPerPoint) || 1000;
@@ -14916,7 +15625,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v156.13';
+        window.__NF_APP_VERSION = 'v156.18';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;
