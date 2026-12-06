@@ -9184,12 +9184,26 @@ Setelah dikonfirmasi, tombol "Selesaikan & Terbitkan Resi" akan langsung terbuka
                     return this.showAlert('Gagal membuat file gambar PNG: ' + (e?.message || e));
                 }
 
-                // 1. Android Native APK: simpan langsung ke Galeri (Pictures/NutriFresh) jika bridge tersedia
+                // 1A. Android Native APK v156.23+: simpan ke Galeri + munculkan notifikasi Android + tombol Buka Gambar
+                if (window.NfAndroidNative && typeof window.NfAndroidNative.savePngAndNotify === 'function') {
+                    try {
+                        const raw = String(window.NfAndroidNative.savePngAndNotify(filename, dataUrl) || '');
+                        const parsed = raw.startsWith('{') ? JSON.parse(raw) : null;
+                        if (parsed && parsed.ok) {
+                            this.showSavedImageModal(parsed.filename || filename, parsed.uri || '', !!parsed.notified);
+                            return true;
+                        }
+                    } catch (natErr) {
+                        console.warn('[POS] savePngAndNotify fallback:', natErr?.message || natErr);
+                    }
+                }
+
+                // 1B. Android Native APK versi sebelumnya: simpan langsung ke Galeri (Pictures/NutriFresh)
                 if (window.NfAndroidNative && typeof window.NfAndroidNative.savePngBase64 === 'function') {
                     try {
                         const res = String(window.NfAndroidNative.savePngBase64(filename, dataUrl) || '');
                         if (res.startsWith('OK:')) {
-                            this.showAlert(`Gambar berhasil disimpan ke Galeri HP!\nFolder: Pictures/NutriFresh/${filename}`);
+                            this.showSavedImageModal(filename, '', false);
                             return true;
                         }
                     } catch (natErr) {
@@ -14105,6 +14119,31 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
 
             closeCustomModal() { document.getElementById('customModal').classList.add('hidden'); document.getElementById('customModalInput').value = ''; this.customModalCallback = null; },
             showAlert(msg) { document.getElementById('customModalTitle').innerHTML = '<i class="fa-solid fa-circle-exclamation text-amber-500 mr-2"></i> Informasi'; document.getElementById('customModalMessage').textContent = msg; document.getElementById('customModalInput').classList.add('hidden'); document.getElementById('customModalButtons').innerHTML = `<button type="button" onclick="app.closeCustomModal()" class="bg-nutri-green text-white px-4 py-2 rounded-xl font-bold text-xs">Tutup</button>`; document.getElementById('customModal').classList.remove('hidden'); },
+            showSavedImageModal(filename, savedUri = '', hasNotif = false) {
+                this._lastSavedImageUri = savedUri || '';
+                document.getElementById('customModalTitle').innerHTML = '<i class="fa-solid fa-circle-check text-emerald-500 mr-2"></i> Gambar Tersimpan';
+                const extra = hasNotif
+                    ? '\n\nNotifikasi unduhan juga muncul di bilah atas HP Anda (ketuk untuk langsung membuka).'
+                    : '';
+                document.getElementById('customModalMessage').textContent = `Gambar berhasil disimpan ke Galeri HP!\nFolder: Pictures/NutriFresh/${filename}${extra}`;
+                document.getElementById('customModalInput').classList.add('hidden');
+                const canOpen = !!(savedUri && window.NfAndroidNative && typeof window.NfAndroidNative.openSavedImage === 'function');
+                const openBtnHtml = canOpen
+                    ? `<button type="button" onclick="app.openLastSavedImage()" class="bg-nutri-green hover:bg-nutri-dark text-white px-4 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5"><i class="fa-solid fa-image"></i><span>Buka Gambar</span></button>`
+                    : '';
+                const closeCls = canOpen
+                    ? 'bg-gray-100 text-gray-700 px-4 py-2 rounded-xl font-bold text-xs'
+                    : 'bg-nutri-green text-white px-4 py-2 rounded-xl font-bold text-xs';
+                document.getElementById('customModalButtons').innerHTML = `${openBtnHtml}<button type="button" onclick="app.closeCustomModal()" class="${closeCls}">Tutup</button>`;
+                document.getElementById('customModal').classList.remove('hidden');
+            },
+            openLastSavedImage() {
+                const uri = this._lastSavedImageUri || '';
+                this.closeCustomModal();
+                if (uri && window.NfAndroidNative && typeof window.NfAndroidNative.openSavedImage === 'function') {
+                    window.NfAndroidNative.openSavedImage(uri);
+                }
+            },
             showConfirm(msg, cb) { document.getElementById('customModalTitle').innerHTML = '<i class="fa-solid fa-triangle-exclamation text-red-500 mr-2"></i> Konfirmasi'; document.getElementById('customModalMessage').textContent = msg; document.getElementById('customModalInput').classList.add('hidden'); this.customModalCallback = cb; document.getElementById('customModalButtons').innerHTML = `<button type="button" onclick="app.closeCustomModal()" class="bg-gray-100 text-gray-700 px-4 py-2 rounded-xl font-bold text-xs">Batal</button><button type="button" onclick="if(app.customModalCallback){const fn=app.customModalCallback;app.closeCustomModal();fn();}" class="bg-red-500 text-white px-4 py-2 rounded-xl font-bold text-xs">Ya, Lanjutkan</button>`; document.getElementById('customModal').classList.remove('hidden'); },
             showPrompt(msg, cb, isNum = true) { document.getElementById('customModalTitle').innerHTML = '<i class="fa-solid fa-circle-question text-blue-500 mr-2"></i> Masukkan Data'; document.getElementById('customModalMessage').textContent = msg; const inp = document.getElementById('customModalInput'); inp.classList.remove('hidden'); inp.value = ''; inp.type = isNum ? 'number' : 'text'; this.customModalCallback = cb; document.getElementById('customModalButtons').innerHTML = `<button type="button" onclick="app.closeCustomModal()" class="bg-gray-100 text-gray-700 px-4 py-2 rounded-xl font-bold text-xs">Batal</button><button type="button" onclick="if(app.customModalCallback){const v=document.getElementById('customModalInput').value;const fn=app.customModalCallback;app.closeCustomModal();fn(v);}" class="bg-blue-600 text-white px-4 py-2 rounded-xl font-bold text-xs">Simpan</button>`; document.getElementById('customModal').classList.remove('hidden'); setTimeout(() => inp.focus(), 100); },
             compressImageBlobToDataUrl(blob, maxW, q, cb) { const r = new FileReader(); r.onload = (ev) => { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); const s = img.width > maxW ? (maxW / img.width) : 1; c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); cb(c.toDataURL('image/jpeg', q)); }; img.src = ev.target.result; }; r.readAsDataURL(blob); },

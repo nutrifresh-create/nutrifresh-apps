@@ -11,7 +11,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 export const SUPABASE_CONFIG = {
     url: "https://dsidhlpgdanmgndrbksx.supabase.co",
     anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRzaWRobHBnZGFubWduZHJia3N4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUyMzU4MjksImV4cCI6MjExMDgxMTgyOX0.lMPZB67yKcaT55sJjSZG-p0QJuuEc4Tfvez3GA_GA7o",
-    googleWebClientId: "458092033684-aicptmd1m4fe4ctvcmilj6l3fe6bjfpd.apps.googleusercontent.com"
+    googleWebClientId: "" // Opsional: isi Web Client ID Google jika tidak diset lewat GitHub Secret GOOGLE_WEB_CLIENT_ID
 };
 
 export const TENANT_ID = "nutrifresh";
@@ -2650,14 +2650,14 @@ export async function memberSendResetPinOtpEmail(email) {
     return { ok: true, email: cleanEmail };
 }
 
-export async function memberVerifyOtpAndResetPinRpc({ email, otpCode, newPin }) {
+export async function memberVerifyResetPinOtpOnly({ email, otpCode }) {
     if (!supabase) throw new Error("Koneksi Supabase belum aktif.");
     const cleanEmail = String(email || "").trim().toLowerCase();
     const cleanOtp = String(otpCode || "").replace(/\D/g, "").trim();
-    const cleanPin = String(newPin || "").trim();
     if (!cleanEmail || !cleanEmail.includes("@")) throw new Error("Alamat email tidak valid.");
-    if (cleanOtp.length < 6) throw new Error("Kode OTP harus 6 digit angka dari email Anda.");
-    if (!/^[0-9]{6}$/.test(cleanPin)) throw new Error("PIN baru harus tepat 6 digit angka.");
+    if (cleanOtp.length < 6 || cleanOtp.length > 8) {
+        throw new Error("Masukkan kode OTP 6–8 digit angka dari email Anda.");
+    }
 
     let { error: verErr } = await supabase.auth.verifyOtp({
         email: cleanEmail,
@@ -2673,8 +2673,15 @@ export async function memberVerifyOtpAndResetPinRpc({ email, otpCode, newPin }) 
         verErr = retry.error;
     }
     if (verErr) {
-        throw new Error("Kode OTP salah atau sudah kedaluwarsa. Silakan minta kode baru.");
+        throw new Error("Kode OTP salah atau sudah kedaluwarsa. Silakan periksa kembali atau minta kode baru.");
     }
+    return { ok: true, email: cleanEmail };
+}
+
+export async function memberApplyResetPinAfterOtp({ newPin }) {
+    if (!supabase) throw new Error("Koneksi Supabase belum aktif.");
+    const cleanPin = String(newPin || "").trim();
+    if (!/^[0-9]{6}$/.test(cleanPin)) throw new Error("PIN baru harus tepat 6 digit angka.");
 
     const { data, error } = await supabase.rpc("nf_member_reset_pin_via_email_otp", {
         p_new_pin: cleanPin,
@@ -2682,4 +2689,9 @@ export async function memberVerifyOtpAndResetPinRpc({ email, otpCode, newPin }) 
     });
     if (error) throw error;
     return data;
+}
+
+export async function memberVerifyOtpAndResetPinRpc({ email, otpCode, newPin }) {
+    await memberVerifyResetPinOtpOnly({ email, otpCode });
+    return await memberApplyResetPinAfterOtp({ newPin });
 }
