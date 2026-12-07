@@ -34,8 +34,8 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path release-exe | Out-Null
-          Copy-Item "desktop/pos-tauri/src-tauri/target/release/nutrifresh-pos.exe" "release-exe/NutriFresh_POS.exe"
-          Copy-Item "desktop/office-tauri/src-tauri/target/release/nutrifresh-office.exe" "release-exe/NutriFresh_Office.exe"
+          Copy-Item "desktop/pos-tauri/src-tauri/target/release/nutrifresh_pos.exe" "release-exe/NutriFresh_POS.exe"
+          Copy-Item "desktop/office-tauri/src-tauri/target/release/nutrifresh_office.exe" "release-exe/NutriFresh_Office.exe"
 
       - name: Upload Windows Desktop (.exe)
         uses: actions/upload-artifact@v4
