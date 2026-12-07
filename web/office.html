@@ -23,7 +23,7 @@
         })();
     </script>
     <title>NutriFresh Office — Portal HRD, Payroll & Keuangan Perusahaan</title>
-    <link rel="manifest" href="manifest.json">
+    <link rel="manifest" href="manifest-office.json">
     <link rel="icon" type="image/png" href="icon-office.png">
     <link rel="apple-touch-icon" href="icon-office.png">
     <meta name="theme-color" content="#0f172a">
@@ -2728,7 +2728,7 @@
                                 <span class="off-menu-ico bg-emerald-50 text-emerald-700"><i class="fa-solid fa-cloud-arrow-down"></i></span>
                                 <div class="min-w-0">
                                     <div class="font-bold text-gray-900 text-[13px] nf-upd-btn-label">Periksa Update Aplikasi</div>
-                                    <div class="text-[11px] text-gray-500 truncate mt-0.5">Cek versi terbaru NutriFresh Office (v156.0)</div>
+                                    <div class="text-[11px] text-gray-500 truncate mt-0.5">Cek versi terbaru NutriFresh Office (v157.0)</div>
                                 </div>
                             </div>
                             <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
@@ -2874,12 +2874,13 @@
             initializeApp, getFirestore, collection, doc, query, where, orderBy, limit, serverTimestamp,
             getDoc, getDocs, setDoc, updateDoc, deleteDoc, runTransaction, onSnapshot,
             GoogleAuthProvider, getAuth, setPersistence, browserLocalPersistence,
-            signInAnonymously, signOut, onAuthStateChanged, signInWithPopup,
+            signOut, onAuthStateChanged, signInWithPopup,
             getMyStaffProfileRpc, setEmployeePinRpc, clearSensitiveLocalStorage,
             logAuditEventRpc, bridgeSettleTempoSyncRpc,
             ensureXlsxLoaded, logClientErrorRpc, installGlobalErrorTracker,
             getBackupReminderState, downloadFullBackupJson,
-            getOfficeCashSummaryRpc, fetchCollectionRangeRpc, getActiveBranchId, registerPushDeviceRpc
+            getOfficeCashSummaryRpc, fetchCollectionRangeRpc, getActiveBranchId,
+            registerPushDeviceRpc, callSendPushEdge, escapeJsAttr, sanitizeSafeUrl
         } from "./supabase-adapter.js";
 
         installGlobalErrorTracker("office.html");
@@ -2950,7 +2951,89 @@
                 leaveQuotas: [],
                 dzikirLogs: [],
                 scheduleWeekStart: '',
-                scheduleDraftMap: {}
+                scheduleDraftMap: {},
+                rangeCache: { ym: '', cashbook: [], transactions: [], waste_logs: [], expenses: [] },
+                liveCache: { cashbook: [], transactions: [], waste_logs: [], expenses: [] }
+            },
+
+            getEffectiveUiRole() {
+                const vr = String(this.state.verifiedRole || 'karyawan').toLowerCase();
+                if (vr === 'owner') {
+                    const sel = String(document.getElementById('viewRoleSelect')?.value || 'owner').toLowerCase();
+                    return ['owner', 'bendahara', 'hr'].includes(sel) ? sel : 'owner';
+                }
+                return ['owner', 'bendahara', 'hr'].includes(vr) ? vr : 'karyawan';
+            },
+
+            hasVerifiedOfficeRole(...roles) {
+                const flat = roles.flat().map(r => String(r || '').toLowerCase()).filter(Boolean);
+                const vr = String(this.state.verifiedRole || '').toLowerCase();
+                if (!['owner', 'bendahara', 'hr'].includes(vr)) return false;
+                if (vr === 'owner') {
+                    return flat.includes(this.getEffectiveUiRole()) || flat.includes('owner');
+                }
+                const multi = Array.isArray(this.state.verifiedRoles) ? this.state.verifiedRoles.map(x => String(x || '').toLowerCase()) : [];
+                return flat.includes(vr) || multi.some(r => flat.includes(r));
+            },
+
+            isStrictVerifiedOwner() {
+                return String(this.state.verifiedRole || '').toLowerCase() === 'owner'
+                    && this.getEffectiveUiRole() === 'owner';
+            },
+
+            getMonthEndDateStr(ym) {
+                const m = /^(\d{4})-(\d{2})$/.exec(String(ym || ''));
+                if (!m) return `${ym}-31`;
+                const lastDay = new Date(Number(m[1]), Number(m[2]), 0).getDate();
+                return `${m[1]}-${m[2]}-${String(lastDay).padStart(2, '0')}`;
+            },
+
+            getWibYearMonth(val) {
+                if (!val) return '';
+                const s = String(val).trim();
+                if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s.slice(0, 7);
+                const d = new Date(s);
+                if (Number.isNaN(d.getTime())) return s.slice(0, 7);
+                const wib = new Date(d.getTime() + (7 * 60 * 60 * 1000));
+                return `${wib.getUTCFullYear()}-${String(wib.getUTCMonth() + 1).padStart(2, '0')}`;
+            },
+
+            mergeLiveAndRange(colKey, incomingLive = null) {
+                if (Array.isArray(incomingLive)) {
+                    this.state.liveCache[colKey] = incomingLive;
+                }
+                const live = Array.isArray(this.state.liveCache?.[colKey]) ? this.state.liveCache[colKey] : [];
+                const ym = document.getElementById('activeMonthInput')?.value || '';
+                const extra = (this.state.rangeCache?.ym === ym && Array.isArray(this.state.rangeCache[colKey]))
+                    ? this.state.rangeCache[colKey]
+                    : [];
+                const map = new Map();
+                extra.forEach(x => { if (x && x.id) map.set(x.id, x); });
+                live.forEach(x => { if (x && x.id) map.set(x.id, x); });
+                return Array.from(map.values());
+            },
+
+            getStaffEmailByIdentity(empId, empName) {
+                const targetId = String(empId || '').trim();
+                const targetName = String(empName || '').trim().toLowerCase();
+                const match = (this.state.empList || []).find(e =>
+                    (targetId && e.id === targetId) ||
+                    (targetName && String(e.name || '').trim().toLowerCase() === targetName)
+                );
+                return (match && match.email && match.email !== '-') ? String(match.email).trim().toLowerCase() : '';
+            },
+
+            sendStaffPushNotice(payload) {
+                if (!payload || !isSupabaseConfigured()) return;
+                callSendPushEdge({ action: 'dispatch_order_push', ...payload }).catch(() => {});
+            },
+
+            escapeJs(str) {
+                return escapeJsAttr(str);
+            },
+
+            safeUrl(url) {
+                return sanitizeSafeUrl(url);
             },
 
             async runWithActionLock(lockKey, fn) {
@@ -3000,39 +3083,36 @@
                 this.state.branchFilter = sel ? (sel.value || 'ALL') : 'ALL';
                 this.renderAll();
                 await this.refreshServerCashSummary();
-                // Tarik catatan kas bulan aktif langsung dari PostgreSQL agar tidak terpotong limit(500)
+                // Tarik catatan kas bulan aktif langsung dari PostgreSQL dengan tanggal akhir akurat & zona waktu WIB
                 const ym = document.getElementById('activeMonthInput')?.value;
                 if (ym && window.__officeCloud && window.__officeCloud.db) {
                     try {
-                        const rows = await fetchCollectionRangeRpc('office_cashbook', {
-                            dateField: 'date',
-                            startVal: `${ym}-01`,
-                            endVal: `${ym}-31`,
-                            branchId: this.state.branchFilter,
-                            maxRows: 2000
-                        });
-                        if (rows.length > 0) {
-                            const map = new Map();
-                            (this.state.cashbook || []).forEach(r => { if (r && r.id) map.set(r.id, r); });
-                            rows.forEach(r => { if (r && r.id) map.set(r.id, r); });
-                            this.state.cashbook = Array.from(map.values()).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
-                            this.scheduleRenderAll();
-                        }
-                        const [txRange, wRange, eRange] = await Promise.all([
-                            fetchCollectionRangeRpc('transactions', { dateField: 'date', startVal: `${ym}-01`, endVal: `${ym}-31T23:59:59`, branchId: this.state.branchFilter, maxRows: 3000 }).catch(() => []),
-                            fetchCollectionRangeRpc('waste_logs', { dateField: 'date', startVal: `${ym}-01`, endVal: `${ym}-31T23:59:59`, branchId: this.state.branchFilter, maxRows: 1500 }).catch(() => []),
-                            fetchCollectionRangeRpc('expenses', { dateField: 'date', startVal: `${ym}-01`, endVal: `${ym}-31T23:59:59`, branchId: this.state.branchFilter, maxRows: 1500 }).catch(() => [])
+                        const endDate = this.getMonthEndDateStr(ym);
+                        const startIso = new Date(`${ym}-01T00:00:00+07:00`).toISOString();
+                        const endIso = new Date(`${endDate}T23:59:59+07:00`).toISOString();
+                        const [rows, txRange, wRange, eRange] = await Promise.all([
+                            fetchCollectionRangeRpc('office_cashbook', {
+                                dateField: 'date',
+                                startVal: `${ym}-01`,
+                                endVal: endDate,
+                                branchId: this.state.branchFilter,
+                                maxRows: 2000
+                            }).catch(() => []),
+                            fetchCollectionRangeRpc('transactions', { dateField: 'date', startVal: startIso, endVal: endIso, branchId: this.state.branchFilter, maxRows: 3000 }).catch(() => []),
+                            fetchCollectionRangeRpc('waste_logs', { dateField: 'date', startVal: startIso, endVal: endIso, branchId: this.state.branchFilter, maxRows: 1500 }).catch(() => []),
+                            fetchCollectionRangeRpc('expenses', { dateField: 'date', startVal: startIso, endVal: endIso, branchId: this.state.branchFilter, maxRows: 1500 }).catch(() => [])
                         ]);
-                        const mergeById = (cur, inc) => {
-                            if (!Array.isArray(inc) || inc.length === 0) return cur;
-                            const m = new Map();
-                            (cur || []).forEach(x => { if (x && x.id) m.set(x.id, x); });
-                            inc.forEach(x => { if (x && x.id) m.set(x.id, x); });
-                            return Array.from(m.values());
+                        this.state.rangeCache = {
+                            ym,
+                            cashbook: Array.isArray(rows) ? rows : [],
+                            transactions: Array.isArray(txRange) ? txRange : [],
+                            waste_logs: Array.isArray(wRange) ? wRange : [],
+                            expenses: Array.isArray(eRange) ? eRange : []
                         };
-                        if (txRange.length) this.state.posTransactions = mergeById(this.state.posTransactions, txRange);
-                        if (wRange.length) this.state.posWasteLogs = mergeById(this.state.posWasteLogs, wRange);
-                        if (eRange.length) this.state.posExpenses = mergeById(this.state.posExpenses, eRange);
+                        this.state.cashbook = this.mergeLiveAndRange('cashbook').sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+                        this.state.posTransactions = this.mergeLiveAndRange('transactions');
+                        this.state.posWasteLogs = this.mergeLiveAndRange('waste_logs');
+                        this.state.posExpenses = this.mergeLiveAndRange('expenses');
                         this.scheduleRenderAll();
                     } catch (err) {
                         console.warn('[Office] Tarik data bulan aktif:', err?.message || err);
@@ -3050,7 +3130,6 @@
                 });
 
                 this.loadState();
-                this.loadFromNutriFreshStore();
                 document.getElementById('overtimeRateInput').value = this.state.overtimeRate;
                 document.getElementById('lateDeductionRateInput').value = this.state.lateDeductionRate;
                 this.populateEmployeeDropdowns();
@@ -3294,12 +3373,12 @@
             },
             getEffectiveAllowedTabs(roleKey = null) {
                 const allTabs = ['ringkasan', 'kewajiban', 'aset', 'hrd', 'absensi_foto', 'jadwal_shift', 'cuti_pinjaman', 'pengumuman', 'payroll', 'karyawan', 'export_excel'];
-                const viewRole = (roleKey || document.getElementById('viewRoleSelect')?.value || 'owner').toLowerCase();
-                if (viewRole === 'owner') return allTabs;
+                const viewRole = roleKey ? String(roleKey).toLowerCase() : this.getEffectiveUiRole();
+                if (viewRole === 'owner' && this.state.verifiedRole === 'owner') return allTabs;
                 const roleKeys = (!roleKey && this.state.verifiedRole !== 'owner' && Array.isArray(this.state.verifiedRoles) && this.state.verifiedRoles.length > 0)
                     ? this.state.verifiedRoles
                     : [viewRole];
-                if (roleKeys.includes('owner')) return allTabs;
+                if (this.state.verifiedRole === 'owner' && roleKeys.includes('owner')) return allTabs;
                 const defaultMap = {
                     bendahara: ['ringkasan', 'kewajiban', 'aset', 'export_excel'],
                     hr: ['hrd', 'absensi_foto', 'jadwal_shift', 'cuti_pinjaman', 'pengumuman', 'payroll', 'karyawan', 'export_excel']
@@ -3373,7 +3452,7 @@
             },
 
             applyRoleView() {
-                const role = (document.getElementById('viewRoleSelect')?.value || 'owner').toLowerCase();
+                const role = this.getEffectiveUiRole();
                 const accessCard = document.getElementById('officeMenuAccessConfigCard');
                 const finGrid = document.getElementById('financeInputGrid');
                 const excelBtn = document.getElementById('btnOfficeExportExcel');
@@ -3471,7 +3550,7 @@
             },
 
             saveOfficeMenuAccess() {
-                if (this.state.verifiedRole !== 'owner' || document.getElementById('viewRoleSelect')?.value !== 'owner') {
+                if (!this.isStrictVerifiedOwner()) {
                     return alert('Pengaturan hak akses menu Office hanya dapat disimpan oleh Owner.');
                 }
                 const nextMap = {
@@ -3498,9 +3577,19 @@
             },
 
             loadState() {
+                // Jangan muat buku kas/gaji/data sensitif dari localStorage sebelum autentikasi Google berhasil
                 try {
                     const raw = localStorage.getItem(OFFICE_STORAGE_KEY);
-                    if (raw) Object.assign(this.state, JSON.parse(raw));
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (parsed && typeof parsed === 'object') {
+                            if (parsed.overtimeRate !== undefined) this.state.overtimeRate = Number(parsed.overtimeRate) || 0;
+                            if (parsed.lateDeductionRate !== undefined) this.state.lateDeductionRate = Number(parsed.lateDeductionRate) || 0;
+                            if (parsed.officeMenuAccess && typeof parsed.officeMenuAccess === 'object') this.state.officeMenuAccess = parsed.officeMenuAccess;
+                            if (Array.isArray(parsed.customRoles)) this.state.customRoles = parsed.customRoles;
+                        }
+                        localStorage.removeItem(OFFICE_STORAGE_KEY);
+                    }
                 } catch (e) { console.warn("[Office] Non-fatal error:", e?.message || e); }
             },
 
@@ -3548,16 +3637,7 @@
 
             applyCloudEmployees(list) {
                 if (!Array.isArray(list)) return;
-                const mergedMap = new Map();
-                this.state.empList.forEach(item => { if (item && item.id) mergedMap.set(item.id, item); });
-                list.forEach(item => {
-                    if (item && item.id) {
-                        const prev = mergedMap.get(item.id) || {};
-                        mergedMap.set(item.id, { ...prev, ...item });
-                    }
-                });
-                const merged = Array.from(mergedMap.values());
-                this.state.empList = merged;
+                this.state.empList = list.filter(item => item && item.id);
                 this.populateEmployeeDropdowns();
                 this.renderMasterEmployeeTable();
                 this.renderPayrollTable();
@@ -3597,7 +3677,8 @@
 
             applyCloudCashbook(list) {
                 if (!Array.isArray(list)) return;
-                this.state.cashbook = list;
+                this.state.cashbook = this.mergeLiveAndRange('cashbook', list)
+                    .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
                 this.saveLocalCache();
                 this.syncBranchFilterDropdown();
                 this.refreshServerCashSummary();
@@ -3718,8 +3799,7 @@
             },
 
             async toggleEmployeeStatus(empId) {
-                const roleView = document.getElementById('viewRoleSelect').value;
-                if (!['owner', 'hr'].includes(roleView)) return alert('Hanya Owner atau HR yang dapat mengubah status karyawan.');
+                if (!this.hasVerifiedOfficeRole('owner', 'hr')) return alert('Hanya Owner atau HR yang dapat mengubah status karyawan.');
                 const emp = this.state.empList.find(e => e.id === empId);
                 if (!emp) return;
                 emp.status = emp.status === 'Non-Aktif' ? 'Aktif' : 'Non-Aktif';
@@ -3733,8 +3813,7 @@
 
             async saveMasterEmployee() {
                 return this.runWithActionLock('off_save_emp', async () => {
-                const roleView = document.getElementById('viewRoleSelect').value;
-                if (!['owner', 'hr'].includes(roleView)) {
+                if (!this.hasVerifiedOfficeRole('owner', 'hr')) {
                     return alert('Pendaftaran atau perubahan data karyawan hanya dapat dilakukan oleh Owner atau HR.');
                 }
                 const editId = document.getElementById('offEmpEditId').value.trim();
@@ -3794,7 +3873,7 @@
             },
 
             async deleteMasterEmployee(empId) {
-                if (document.getElementById('viewRoleSelect').value !== 'owner') {
+                if (!this.isStrictVerifiedOwner()) {
                     return alert('Penghapusan karyawan hanya diizinkan untuk Owner.');
                 }
                 const emp = this.state.empList.find(e => e.id === empId);
@@ -3845,7 +3924,7 @@
                     return;
                 }
 
-                const isOwner = document.getElementById('viewRoleSelect')?.value === 'owner';
+                const isOwner = this.isStrictVerifiedOwner();
                 tb.innerHTML = filtered.map(e => {
                     const isAktif = e.status !== 'Non-Aktif';
                     return `
@@ -3864,11 +3943,11 @@
                                 <span class="text-[11px] font-bold text-gray-400 mt-1 block">${this.escapeHtml(e.branch || 'Cabang 1 - Cilacap Tengah')}</span>
                             </td>
                             <td class="p-3">
-                                <button type="button" onclick="officeApp.toggleEmployeeStatus('${this.escapeHtml(e.id)}')" class="px-2.5 py-1 rounded-full text-[10.5px] font-extrabold cursor-pointer inline-flex items-center gap-1 ${isAktif ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-500 border border-slate-200'}"><i class="fa-solid ${isAktif ? 'fa-circle-check' : 'fa-circle-pause'}"></i><span>${isAktif ? 'Aktif' : 'Non-Aktif'}</span></button>
+                                <button type="button" onclick="officeApp.toggleEmployeeStatus('${this.escapeJs(e.id)}')" class="px-2.5 py-1 rounded-full text-[10.5px] font-extrabold cursor-pointer inline-flex items-center gap-1 ${isAktif ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-500 border border-slate-200'}"><i class="fa-solid ${isAktif ? 'fa-circle-check' : 'fa-circle-pause'}"></i><span>${isAktif ? 'Aktif' : 'Non-Aktif'}</span></button>
                             </td>
                             <td class="p-3 text-center whitespace-nowrap space-x-1">
-                                <button type="button" onclick="officeApp.editMasterEmployee('${this.escapeHtml(e.id)}')" class="px-2 py-1 rounded-lg bg-blue-500/20 hover:bg-blue-500/30 text-blue-300 font-bold text-[11px]">Edit</button>
-                                ${isOwner ? `<button type="button" onclick="officeApp.deleteMasterEmployee('${this.escapeHtml(e.id)}')" class="px-2 py-1 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-300 font-bold text-[11px]"><i class="fa-solid fa-trash-can"></i></button>` : ''}
+                                <button type="button" onclick="officeApp.editMasterEmployee('${this.escapeJs(e.id)}')" class="px-2 py-1 rounded-lg bg-blue-500/20 hover:bg-blue-500/30 text-blue-300 font-bold text-[11px]">Edit</button>
+                                ${isOwner ? `<button type="button" onclick="officeApp.deleteMasterEmployee('${this.escapeJs(e.id)}')" class="px-2 py-1 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-300 font-bold text-[11px]"><i class="fa-solid fa-trash-can"></i></button>` : ''}
                             </td>
                         </tr>
                     `;
@@ -3932,7 +4011,7 @@
             },
 
             addCustomRoleInOffice() {
-                if (!['owner', 'hr'].includes(document.getElementById('viewRoleSelect').value)) {
+                if (!this.hasVerifiedOfficeRole('owner', 'hr')) {
                     return alert('Pengubahan bagian/role hanya dapat dilakukan oleh Owner atau HR.');
                 }
                 const name = (document.getElementById('offNewRoleNameInput')?.value || '').trim();
@@ -3960,7 +4039,7 @@
             },
 
             deleteCustomRoleInOffice(idx) {
-                if (document.getElementById('viewRoleSelect').value !== 'owner') {
+                if (!this.isStrictVerifiedOwner()) {
                     return alert('Hanya Owner yang dapat menghapus bagian/role.');
                 }
                 if (idx < 7) return alert('Bagian bawaan utama tidak dapat dihapus.');
@@ -4009,6 +4088,8 @@
             classifyCashbookGroup(row) {
                 if (!row) return 'OPERASIONAL';
                 if (row.entryGroup) return row.entryGroup;
+                if (row.kind === 'PIUTANG_KARYAWAN') return 'PIUTANG_KARYAWAN';
+                if (row.kind === 'PELUNASAN_PIUTANG') return 'PELUNASAN_PIUTANG';
                 const cat = String(row.category || '').toLowerCase();
                 if (cat.includes('pembelian aset') || String(row.id || '').startsWith('ASTCB-')) return 'CAPEX_ASET';
                 if (cat.includes('modal awal') || cat.includes('suntik owner') || cat.includes('modal owner')) return 'MODAL_OWNER';
@@ -4016,6 +4097,7 @@
                 return 'OPERASIONAL';
             },
             async addTransaction(kind) {
+                if (!this.hasVerifiedOfficeRole('owner', 'bendahara')) return alert('Hanya Owner atau Bendahara yang dapat mencatat mutasi kas.');
                 return this.runWithActionLock('off_add_tx', async () => {
                 const date = (kind === 'SETORAN_TOKO' ? document.getElementById('trfDate') : document.getElementById('expDate')).value;
                 const amount = Number((kind === 'SETORAN_TOKO' ? document.getElementById('trfAmount') : document.getElementById('expAmount')).value) || 0;
@@ -4061,6 +4143,7 @@
             },
 
             async addReserveMutation() {
+                if (!this.hasVerifiedOfficeRole('owner', 'bendahara')) return alert('Hanya Owner atau Bendahara yang dapat mencatat mutasi kas cadangan.');
                 return this.runWithActionLock('off_add_res', async () => {
                 const date = document.getElementById('resDate').value;
                 const dir = document.getElementById('resDirection').value;
@@ -4078,12 +4161,15 @@
                 document.getElementById('resNote').value = '';
                 this.saveLocalCache();
                 this.renderAll();
-                if (window.__officeCloud) await window.__officeCloud.upsertRow('office_cashbook', entry);
+                if (window.__officeCloud) {
+                    await window.__officeCloud.upsertRow('office_cashbook', entry);
+                    this.refreshServerCashSummary();
+                }
                 });
             },
 
             async deleteCashbookEntry(id) {
-                if (document.getElementById('viewRoleSelect').value !== 'owner') return alert('Hanya Owner yang dapat membatalkan (VOID) catatan kas.');
+                if (!this.isStrictVerifiedOwner()) return alert('Hanya Owner yang dapat membatalkan (VOID) catatan kas.');
                 const row = this.state.cashbook.find(x => x.id === id);
                 if (!row || row.status === 'voided') return;
                 const reason = (prompt(`Batalkan (VOID) catatan kas "${row.category}" (${this.formatRp(row.amount)})?\nMasukkan ALASAN pembatalan (wajib tercatat di Audit Trail):`, '') || '').trim();
@@ -4110,6 +4196,7 @@
             },
 
             async addDebtReceivable() {
+                if (!this.hasVerifiedOfficeRole('owner', 'bendahara')) return alert('Pencatatan hutang/piutang memerlukan akses Bendahara atau Owner.');
                 const type = document.getElementById('debtTypeInput').value;
                 const party = document.getElementById('debtPartyInput').value.trim();
                 const amount = Number(document.getElementById('debtAmountInput').value) || 0;
@@ -4133,8 +4220,8 @@
             },
 
             async settleDebtReceivable(id) {
-                return this.runWithActionLock('off_settle_debt', async () => {
-                if (!['owner', 'bendahara'].includes((document.getElementById('viewRoleSelect')?.value || '').toLowerCase())) return alert('Pelunasan memerlukan akses Bendahara atau Owner.');
+                return this.runWithActionLock(`off_settle_debt_${id}`, async () => {
+                if (!this.hasVerifiedOfficeRole('owner', 'bendahara')) return alert('Pelunasan memerlukan akses Bendahara atau Owner.');
                 const item = this.state.debts.find(d => d.id === id);
                 if (!item || item.status === 'Lunas') return;
                 const isFromPos = item.sourceType === 'pos_purchase' && item.sourceRef;
@@ -4147,14 +4234,21 @@
                             actorName: this.state.currentUserName || 'Owner'
                         });
                         item.status = 'Lunas';
+                        this.refreshServerCashSummary();
                         this.renderAll();
                         return alert('Tagihan tempo LUNAS & tersinkron otomatis ke POS Toko serta Buku Kas Perusahaan!');
-                    } catch (e) { console.warn("[Office] Non-fatal error:", e?.message || e); }
+                    } catch (e) {
+                        console.warn("[Office] Gagal sinkron pelunasan tempo POS:", e?.message || e);
+                        logClientErrorRpc({ page: 'office.html', context: 'settleDebtReceivable', message: e?.message || String(e) });
+                        return alert('Gagal mensinkronkan pelunasan hutang tempo ke POS Toko: ' + (e?.message || 'Periksa koneksi internet / status login Anda.'));
+                    }
                 }
 
+                const activeBr = item.branchId || ((this.state.branchFilter && this.state.branchFilter !== 'ALL') ? this.state.branchFilter : getActiveBranchId());
                 item.status = 'Lunas';
                 const cbEntry = {
                     id: 'STL-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5).toUpperCase(),
+                    branchId: activeBr,
                     date: new Date().toISOString().slice(0, 10),
                     kind: item.type === 'PIUTANG_TAGIHAN' ? 'SETORAN_TOKO' : 'BEBAN_PERUSAHAAN',
                     category: item.type === 'PIUTANG_TAGIHAN' ? 'Pelunasan Piutang' : 'Pelunasan Tempo Supplier',
@@ -4168,6 +4262,7 @@
                 if (window.__officeCloud) {
                     await window.__officeCloud.upsertRow('office_debts', item);
                     await window.__officeCloud.upsertRow('office_cashbook', cbEntry);
+                    this.refreshServerCashSummary();
                     await logAuditEventRpc({
                         action: 'SETTLE_OFFICE_DEBT',
                         entityType: 'office_debts',
@@ -4199,8 +4294,8 @@
             },
 
             async addAsset() {
-                const roleNow = (document.getElementById('viewRoleSelect')?.value || '').toLowerCase();
-                if (!['owner', 'bendahara'].includes(roleNow)) return alert('Pencatatan aset memerlukan akses Bendahara atau Owner.');
+                if (!this.hasVerifiedOfficeRole('owner', 'bendahara')) return alert('Pencatatan aset memerlukan akses Bendahara atau Owner.');
+                const roleNow = this.getEffectiveUiRole();
                 const name = document.getElementById('assetNameInput').value.trim();
                 const purchaseDate = document.getElementById('assetDateInput').value;
                 const lifeMonths = Math.max(1, Number(document.getElementById('assetLifeInput').value) || 12);
@@ -4247,12 +4342,13 @@
             },
 
             async deleteAsset(id) {
-                if (document.getElementById('viewRoleSelect').value !== 'owner') return alert('Hanya Owner yang dapat menghapus aset.');
+                return this.runWithActionLock(`off_del_asset_${id}`, async () => {
+                if (!this.isStrictVerifiedOwner()) return alert('Hanya Owner yang dapat membatalkan (VOID) aset.');
                 const assetObj = this.state.assets.find(a => a.id === id);
-                if (!assetObj) return;
-                if (!confirm(`Hapus aset "${assetObj.name}"?\nJika pembelian aset ini tercatat di Buku Kas, catatannya otomatis dibatalkan (VOID) agar saldo Kas Utama kembali normal.`)) return;
+                if (!assetObj || assetObj.status === 'voided') return;
+                const reason = (prompt(`Batalkan (VOID) aset "${assetObj.name}" (${this.formatRp(assetObj.cost)})?\nCatatan Buku Kas terkait (jika ada) ikut di-VOID agar saldo Kas Utama kembali normal.\n\nMasukkan ALASAN pembatalan:`, '') || '').trim();
+                if (!reason) return alert('Alasan pembatalan aset wajib diisi.');
 
-                // Cari & batalkan (VOID) otomatis catatan Buku Kas terkait aset ini!
                 const linkedCb = (this.state.cashbook || []).find(cb =>
                     cb && cb.status !== 'voided' && (
                         (assetObj.cashbookId && cb.id === assetObj.cashbookId) ||
@@ -4263,23 +4359,38 @@
                          String(cb.note || '').includes(assetObj.name))
                     )
                 );
+                const voidedBy = this.state.currentUserName || this.state.currentUserEmail || 'Owner';
+                const voidedAt = new Date().toISOString();
                 if (linkedCb) {
                     linkedCb.status = 'voided';
-                    linkedCb.voidReason = `Otomatis batal karena aset "${assetObj.name}" dihapus Owner`;
-                    linkedCb.voidedBy = this.state.currentUserName || 'Owner';
-                    linkedCb.voidedAt = new Date().toISOString();
+                    linkedCb.voidReason = `Aset "${assetObj.name}" di-VOID: ${reason}`;
+                    linkedCb.voidedBy = voidedBy;
+                    linkedCb.voidedAt = voidedAt;
                 }
 
-                this.state.assets = this.state.assets.filter(a => a.id !== id);
+                assetObj.status = 'voided';
+                assetObj.voidReason = reason;
+                assetObj.voidedBy = voidedBy;
+                assetObj.voidedAt = voidedAt;
                 this.saveLocalCache();
                 this.renderAll();
                 if (window.__officeCloud) {
-                    await window.__officeCloud.deleteRow('office_assets', id);
+                    await window.__officeCloud.upsertRow('office_assets', assetObj);
                     if (linkedCb) {
                         await window.__officeCloud.upsertRow('office_cashbook', linkedCb);
                         this.refreshServerCashSummary();
                     }
+                    await logAuditEventRpc({
+                        action: 'VOID_OFFICE_ASSET',
+                        entityType: 'office_assets',
+                        entityId: id,
+                        summary: `VOID Aset: ${assetObj.name} (${this.formatRp(assetObj.cost)})`,
+                        reason,
+                        actorName: voidedBy,
+                        actorRole: 'Owner'
+                    }).catch(() => {});
                 }
+                });
             },
 
             setHrReqStatusFilter(st) {
@@ -4295,8 +4406,8 @@
             },
 
             async setHrStatus(id, status) {
-                const roleNow = (document.getElementById('viewRoleSelect')?.value || '').toLowerCase();
-                if (!['owner', 'hr'].includes(roleNow)) return alert('Persetujuan pengajuan HR dipegang oleh HR atau Owner.');
+                if (!this.hasVerifiedOfficeRole('owner', 'hr')) return alert('Persetujuan pengajuan HR dipegang oleh HR atau Owner.');
+                const roleNow = this.getEffectiveUiRole();
                 const r = this.state.hrRequests.find(x => x.id === id);
                 if (!r) return;
 
@@ -4338,6 +4449,19 @@
                     } else if (r.type === 'Tukar Shift' && r.swapWithEmpName) {
                         await this.applyApprovedSwapToSchedule(r, actorName, actorRole);
                     }
+                }
+
+                const empEmail = this.getStaffEmailByIdentity(r.employeeId, r.empName);
+                if (empEmail) {
+                    this.sendStaffPushNotice({
+                        target_roles: ['staff'],
+                        target_email: empEmail,
+                        event_type: 'hr_update',
+                        order_id: r.id,
+                        dedupe_key: `hr:${r.id}:${status}`,
+                        title: `${status === 'Disetujui' ? '✅' : '❌'} Pengajuan ${r.type} ${status}`,
+                        body: `${r.date || ''} • ${r.durationLabel || '-'} diproses oleh ${actorName}.`
+                    });
                 }
 
                 this.renderAll();
@@ -4435,16 +4559,21 @@
             },
 
             async updateStaffSalaryCfg(empName, field, val) {
+                if (!this.hasVerifiedOfficeRole('owner', 'hr')) return alert('Hanya Owner atau HR yang dapat mengubah komponen gaji.');
                 const ym = document.getElementById('activeMonthInput').value;
                 const k = `${ym}::${empName}`;
                 if (!this.state.payrollStaffCfg[k]) this.state.payrollStaffCfg[k] = { base: 1500000, allowance: 0 };
                 this.state.payrollStaffCfg[k][field] = Number(val) || 0;
+                const empObj = (this.state.empList || []).find(e => e.name === empName);
                 const prevMeta = (this.state.payrollMeta && this.state.payrollMeta[k]) || {};
+                const activeBr = (this.state.branchFilter && this.state.branchFilter !== 'ALL') ? this.state.branchFilter : getActiveBranchId();
                 const row = {
                     ...prevMeta,
                     id: k,
                     ym,
                     empName,
+                    employeeId: empObj?.id || prevMeta.employeeId || '',
+                    branchId: prevMeta.branchId || activeBr,
                     base: Number(this.state.payrollStaffCfg[k].base) || 0,
                     allowance: Number(this.state.payrollStaffCfg[k].allowance) || 0,
                     isPaid: !!this.state.paidPayrollKeys[k],
@@ -4456,17 +4585,24 @@
             },
 
             async submitPayrollToFinance(empName, netPay) {
-                return this.runWithActionLock('off_submit_payroll', async () => {
-                    const roleNow = (document.getElementById('viewRoleSelect')?.value || '').toLowerCase();
-                    if (!['owner', 'hr'].includes(roleNow)) return alert('Pengajuan transfer gaji dilakukan oleh HR atau Owner.');
+                return this.runWithActionLock(`off_submit_payroll_${empName}`, async () => {
+                    if (!this.hasVerifiedOfficeRole('owner', 'hr')) return alert('Pengajuan transfer gaji dilakukan oleh HR atau Owner.');
                     if (netPay <= 0) return alert('Nominal gaji bersih masih Rp 0.');
                     const ym = document.getElementById('activeMonthInput').value;
                     const k = `${ym}::${empName}`;
+                    const prevMeta = (this.state.payrollMeta && this.state.payrollMeta[k]) || {};
+                    if (this.state.paidPayrollKeys[k] || prevMeta.isPaid || prevMeta.paymentStatus === 'Dibayar') {
+                        return alert(`Gaji ${empName} periode ${ym} sudah DIBAYAR!`);
+                    }
                     if (!confirm(`Ajukan transfer gaji ${empName} (${ym}) sebesar ${this.formatRp(netPay)} ke Bendahara untuk di-ACC & transfer?`)) return;
                     const cfg = this.state.payrollStaffCfg[k] || { base: 1500000, allowance: 0 };
+                    const empObj = (this.state.empList || []).find(e => e.name === empName);
+                    const activeBr = (this.state.branchFilter && this.state.branchFilter !== 'ALL') ? this.state.branchFilter : getActiveBranchId();
                     const actor = this.state.currentUserName || 'HR';
                     const payRow = {
                         id: k, ym, empName,
+                        employeeId: empObj?.id || '',
+                        branchId: prevMeta.branchId || activeBr,
                         base: Number(cfg.base) || 0,
                         allowance: Number(cfg.allowance) || 0,
                         isPaid: false,
@@ -4485,12 +4621,16 @@
             },
 
             async paySalary(empName, netPay, customYm = null) {
-                return this.runWithActionLock('off_pay_salary', async () => {
-                    const roleNow = (document.getElementById('viewRoleSelect')?.value || '').toLowerCase();
-                    if (!['owner', 'bendahara'].includes(roleNow)) return alert('ACC & Transfer gaji dilakukan oleh Bendahara atau Owner.');
+                const ym = customYm || document.getElementById('activeMonthInput').value;
+                const k = `${ym}::${empName}`;
+                return this.runWithActionLock(`off_pay_salary_${k}`, async () => {
+                    if (!this.hasVerifiedOfficeRole('owner', 'bendahara')) return alert('ACC & Transfer gaji dilakukan oleh Bendahara atau Owner.');
+                    const roleNow = this.getEffectiveUiRole();
+                    const prevMeta = (this.state.payrollMeta && this.state.payrollMeta[k]) || {};
+                    if (this.state.paidPayrollKeys[k] || prevMeta.isPaid || prevMeta.paymentStatus === 'Dibayar') {
+                        return alert(`DITOLAK: Gaji ${empName} periode ${ym} sudah tercatat DIBAYAR!`);
+                    }
                     if (netPay <= 0) return alert('Nominal gaji bersih masih Rp 0.');
-                    const ym = customYm || document.getElementById('activeMonthInput').value;
-                    const k = `${ym}::${empName}`;
                     const ref = prompt(`ACC & Transfer Gaji ${empName} (${ym})
 Nominal: ${this.formatRp(netPay)}
 
@@ -4498,14 +4638,24 @@ Masukkan keterangan / no. referensi transfer (misal: TF BCA / Tunai):`, 'Transfe
                     if (ref === null) return;
                     const cleanRef = (ref || '').trim() || 'Transfer';
                     const actor = this.state.currentUserName || (roleNow === 'bendahara' ? 'Bendahara' : 'Owner');
-                    const prevMeta = (this.state.payrollMeta && this.state.payrollMeta[k]) || {};
+                    const empObj = (this.state.empList || []).find(e => e.name === empName);
+                    const activeBr = prevMeta.branchId || ((this.state.branchFilter && this.state.branchFilter !== 'ALL') ? this.state.branchFilter : getActiveBranchId());
                     this.state.paidPayrollKeys[k] = true;
                     const cfg = this.state.payrollStaffCfg[k] || { base: 1500000, allowance: 0 };
+                    const kasbonRp = (this.state.hrRequests || []).filter(r =>
+                        r && r.empName === empName && r.status === 'Disetujui' &&
+                        r.type === 'Kasbon' && r.disbursementStatus === 'Sudah Ditransfer' &&
+                        this.getWibYearMonth(r.date) === ym
+                    ).reduce((s, r) => s + (Number(r.cashAmount) || 0), 0);
+
                     const payRow = {
                         ...prevMeta,
                         id: k, ym, empName,
+                        employeeId: empObj?.id || prevMeta.employeeId || '',
+                        branchId: activeBr,
                         base: Number(cfg.base) || 0,
                         allowance: Number(cfg.allowance) || 0,
+                        kasbonDeducted: kasbonRp,
                         isPaid: true,
                         paymentStatus: 'Dibayar',
                         netPay: Math.round(Number(netPay) || 0),
@@ -4519,18 +4669,58 @@ Masukkan keterangan / no. referensi transfer (misal: TF BCA / Tunai):`, 'Transfe
                     const todayIso = new Date().toISOString().slice(0, 10);
                     const cbEntry = {
                         id: 'PAY-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5).toUpperCase(),
+                        branchId: activeBr,
                         date: todayIso,
                         kind: 'BEBAN_PERUSAHAAN',
                         category: 'Payroll & Gaji',
                         note: `Gaji ${empName} (${ym}) • ${cleanRef} • ACC/TF: ${actor}${prevMeta.submittedBy ? ' (Ajuan HR: ' + prevMeta.submittedBy + ')' : ''}`,
                         amount: Math.round(Number(netPay) || 0)
                     };
-                    this.state.cashbook.unshift(cbEntry);
+                    const kasbonSettlementEntries = [];
+                    if (kasbonRp > 0) {
+                        const baseTs = Date.now();
+                        kasbonSettlementEntries.push({
+                            id: 'PAYK-' + baseTs + 'A',
+                            branchId: activeBr,
+                            date: todayIso,
+                            kind: 'BEBAN_PERUSAHAAN',
+                            category: 'Payroll & Gaji (Potongan Kasbon)',
+                            note: `Beban gaji kompensasi potong kasbon ${empName} (${ym})`,
+                            amount: Math.round(kasbonRp)
+                        });
+                        kasbonSettlementEntries.push({
+                            id: 'PAYK-' + baseTs + 'B',
+                            branchId: activeBr,
+                            date: todayIso,
+                            kind: 'PELUNASAN_PIUTANG',
+                            entryGroup: 'PELUNASAN_PIUTANG',
+                            category: 'Pelunasan Kasbon via Gaji',
+                            note: `Pelunasan kasbon ${empName} dari gaji ${ym}`,
+                            amount: Math.round(kasbonRp)
+                        });
+                    }
+                    this.state.cashbook.unshift(cbEntry, ...kasbonSettlementEntries);
                     this.saveLocalCache();
                     this.renderAll();
                     if (window.__officeCloud) {
                         await window.__officeCloud.upsertRow('office_payroll', payRow);
                         await window.__officeCloud.upsertRow('office_cashbook', cbEntry);
+                        for (const ke of kasbonSettlementEntries) {
+                            await window.__officeCloud.upsertRow('office_cashbook', ke);
+                        }
+                        this.refreshServerCashSummary();
+                    }
+                    const empEmail = this.getStaffEmailByIdentity(empObj?.id, empName);
+                    if (empEmail) {
+                        this.sendStaffPushNotice({
+                            target_roles: ['staff'],
+                            target_email: empEmail,
+                            event_type: 'hr_update',
+                            order_id: payRow.id,
+                            dedupe_key: `pay:${k}`,
+                            title: `💸 Gaji ${ym} Telah Ditransfer!`,
+                            body: `Sebesar ${this.formatRp(netPay)} (${cleanRef}) oleh ${actor}. Cek Slip Gaji Anda di Staff App.`
+                        });
                     }
                     alert(`Gaji ${empName} sebesar ${this.formatRp(netPay)} telah di-ACC & ditransfer!
 Pengeluaran otomatis tercatat di Buku Kas Perusahaan & Slip Gaji Staff.`);
@@ -4538,9 +4728,9 @@ Pengeluaran otomatis tercatat di Buku Kas Perusahaan & Slip Gaji Staff.`);
             },
 
             async disburseHrKasbon(reqId) {
-                return this.runWithActionLock('off_disb_kasbon', async () => {
-                    const roleNow = (document.getElementById('viewRoleSelect')?.value || '').toLowerCase();
-                    if (!['owner', 'bendahara'].includes(roleNow)) return alert('Pencairan / transfer kasbon dilakukan oleh Bendahara atau Owner.');
+                return this.runWithActionLock(`off_disb_kasbon_${reqId}`, async () => {
+                    if (!this.hasVerifiedOfficeRole('owner', 'bendahara')) return alert('Pencairan / transfer kasbon dilakukan oleh Bendahara atau Owner.');
+                    const roleNow = this.getEffectiveUiRole();
                     const r = this.state.hrRequests.find(x => x.id === reqId);
                     if (!r || r.disbursementStatus === 'Sudah Ditransfer') return;
                     const amt = Math.round(Number(r.cashAmount) || 0);
@@ -4552,13 +4742,16 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                     if (ref === null) return;
                     const cleanRef = (ref || '').trim() || 'Transfer';
                     const actor = this.state.currentUserName || (roleNow === 'bendahara' ? 'Bendahara' : 'Owner');
+                    const activeBr = r.branchId || ((this.state.branchFilter && this.state.branchFilter !== 'ALL') ? this.state.branchFilter : getActiveBranchId());
                     r.disbursementStatus = 'Sudah Ditransfer';
                     r.disbursedBy = actor;
                     r.transferRef = cleanRef;
                     const cbEntry = {
                         id: 'KSB-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5).toUpperCase(),
+                        branchId: activeBr,
                         date: new Date().toISOString().slice(0, 10),
-                        kind: 'BEBAN_PERUSAHAAN',
+                        kind: 'PIUTANG_KARYAWAN',
+                        entryGroup: 'PIUTANG_KARYAWAN',
                         category: 'Kasbon Karyawan',
                         note: `Kasbon ${r.empName} (${r.note || '-'}) • ${cleanRef} • TF: ${actor}`,
                         amount: amt
@@ -4569,15 +4762,28 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                     if (window.__officeCloud) {
                         await window.__officeCloud.upsertRow('office_hr_requests', r);
                         await window.__officeCloud.upsertRow('office_cashbook', cbEntry);
+                        this.refreshServerCashSummary();
+                    }
+                    const empEmail = this.getStaffEmailByIdentity(r.employeeId, r.empName);
+                    if (empEmail) {
+                        this.sendStaffPushNotice({
+                            target_roles: ['staff'],
+                            target_email: empEmail,
+                            event_type: 'hr_update',
+                            order_id: r.id,
+                            dedupe_key: `kasbon:${r.id}:tf`,
+                            title: `💸 Kasbon ${this.formatRp(amt)} Ditransfer`,
+                            body: `Dana kasbon ditransfer (${cleanRef}) oleh ${actor}.`
+                        });
                     }
                     alert(`Kasbon ${r.empName} (${this.formatRp(amt)}) selesai ditransfer & otomatis tercatat ke Buku Kas Perusahaan!`);
                 });
             },
 
             async disburseLoan(loanId) {
-                return this.runWithActionLock('off_disb_loan', async () => {
-                    const roleNow = (document.getElementById('viewRoleSelect')?.value || '').toLowerCase();
-                    if (!['owner', 'bendahara'].includes(roleNow)) return alert('Pencairan pinjaman dilakukan oleh Bendahara atau Owner.');
+                return this.runWithActionLock(`off_disb_loan_${loanId}`, async () => {
+                    if (!this.hasVerifiedOfficeRole('owner', 'bendahara')) return alert('Pencairan pinjaman dilakukan oleh Bendahara atau Owner.');
+                    const roleNow = this.getEffectiveUiRole();
                     const l = this.state.loans.find(x => x.id === loanId);
                     if (!l || l.status !== 'Menunggu Pencairan') return;
                     const amt = Math.round(Number(l.totalAmount) || 0);
@@ -4588,13 +4794,16 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                     if (ref === null) return;
                     const cleanRef = (ref || '').trim() || 'Transfer';
                     const actor = this.state.currentUserName || (roleNow === 'bendahara' ? 'Bendahara' : 'Owner');
+                    const activeBr = l.branchId || ((this.state.branchFilter && this.state.branchFilter !== 'ALL') ? this.state.branchFilter : getActiveBranchId());
                     l.status = 'Aktif';
                     l.disbursedBy = actor;
                     l.transferRef = cleanRef;
                     const cbEntry = {
                         id: 'LND-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5).toUpperCase(),
+                        branchId: activeBr,
                         date: new Date().toISOString().slice(0, 10),
-                        kind: 'BEBAN_PERUSAHAAN',
+                        kind: 'PIUTANG_KARYAWAN',
+                        entryGroup: 'PIUTANG_KARYAWAN',
                         category: 'Pinjaman Karyawan',
                         note: `Pencairan Pinjaman ${l.employeeName} (${l.note || '-'}) • ${cleanRef} • TF: ${actor}`,
                         amount: amt
@@ -4605,6 +4814,19 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                     if (window.__officeCloud) {
                         await window.__officeCloud.upsertRow('hr_loans', l);
                         await window.__officeCloud.upsertRow('office_cashbook', cbEntry);
+                        this.refreshServerCashSummary();
+                    }
+                    const empEmail = this.getStaffEmailByIdentity(l.employeeId, l.employeeName);
+                    if (empEmail) {
+                        this.sendStaffPushNotice({
+                            target_roles: ['staff'],
+                            target_email: empEmail,
+                            event_type: 'hr_update',
+                            order_id: l.id,
+                            dedupe_key: `loan:${l.id}:tf`,
+                            title: `💸 Pinjaman ${this.formatRp(amt)} Dicairkan`,
+                            body: `Dana pinjaman dicairkan (${cleanRef}) oleh ${actor}.`
+                        });
                     }
                     alert(`Pinjaman ${l.employeeName} (${this.formatRp(amt)}) dicairkan & otomatis tercatat di Buku Kas Perusahaan!`);
                 });
@@ -4617,8 +4839,7 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                 const totLbl = document.getElementById('bendaharaQueueTotalLabel');
                 if (!card || !listEl) return;
 
-                const roleNow = (document.getElementById('viewRoleSelect')?.value || 'owner').toLowerCase();
-                const canTransfer = ['owner', 'bendahara'].includes(roleNow);
+                const canTransfer = this.hasVerifiedOfficeRole('owner', 'bendahara');
                 const queue = [];
 
                 // 1. Gaji yang diajukan HR ('Diajukan')
@@ -4632,7 +4853,7 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                             sub: `Diajukan HR: ${pm.submittedBy || 'HR'}`,
                             amount: Number(pm.netPay) || 0,
                             actionHtml: canTransfer
-                                ? `<button type="button" onclick="officeApp.paySalary('${this.escapeHtml(pm.empName)}', ${Math.round(Number(pm.netPay) || 0)}, '${this.escapeHtml(pm.ym)}')" class="px-3.5 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[11px] shadow-sm"><i class="fa-solid fa-money-bill-transfer mr-1"></i>ACC &amp; Transfer</button>`
+                                ? `<button type="button" onclick="officeApp.paySalary('${this.escapeJs(pm.empName)}', ${Math.round(Number(pm.netPay) || 0)}, '${this.escapeJs(pm.ym)}')" class="px-3.5 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[11px] shadow-sm"><i class="fa-solid fa-money-bill-transfer mr-1"></i>ACC &amp; Transfer</button>`
                                 : '<span class="text-[10px] font-bold text-amber-700">Menunggu Bendahara</span>'
                         });
                     }
@@ -4649,7 +4870,7 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                             sub: r.note || 'Disetujui HR, menunggu pencairan Bendahara',
                             amount: Number(r.cashAmount) || 0,
                             actionHtml: canTransfer
-                                ? `<button type="button" onclick="officeApp.disburseHrKasbon('${this.escapeHtml(r.id)}')" class="px-3.5 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[11px] shadow-sm"><i class="fa-solid fa-money-bill-transfer mr-1"></i>ACC &amp; Transfer</button>`
+                                ? `<button type="button" onclick="officeApp.disburseHrKasbon('${this.escapeJs(r.id)}')" class="px-3.5 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[11px] shadow-sm"><i class="fa-solid fa-money-bill-transfer mr-1"></i>ACC &amp; Transfer</button>`
                                 : '<span class="text-[10px] font-bold text-amber-700">Menunggu Bendahara</span>'
                         });
                     }
@@ -4666,7 +4887,7 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                             sub: `${l.note || '-'} • Cicilan ${this.formatRp(l.monthlyInstallment || 0)}/bln`,
                             amount: Number(l.totalAmount) || 0,
                             actionHtml: canTransfer
-                                ? `<button type="button" onclick="officeApp.disburseLoan('${this.escapeHtml(l.id)}')" class="px-3.5 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[11px] shadow-sm"><i class="fa-solid fa-money-bill-transfer mr-1"></i>ACC &amp; Cairkan</button>`
+                                ? `<button type="button" onclick="officeApp.disburseLoan('${this.escapeJs(l.id)}')" class="px-3.5 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[11px] shadow-sm"><i class="fa-solid fa-money-bill-transfer mr-1"></i>ACC &amp; Cairkan</button>`
                                 : '<span class="text-[10px] font-bold text-amber-700">Menunggu Bendahara</span>'
                         });
                     }
@@ -4720,13 +4941,13 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                 const scopedDebts = (this.state.debts || []).filter(matchBranch);
 
                 // 1. SALDO KAS & ARUS KAS OFFICE
-                let mainCash = 0, reserveCash = 0;
+                let mainCash = 0, reserveCash = 0, empReceivable = 0;
                 let monthTransferIn = 0, monthOfficeOpExp = 0, monthCapex = 0, monthModalIn = 0, monthPriveOut = 0;
                 const posMap = {};
 
                 scopedCashbook.filter(item => item.status !== 'voided').forEach(item => {
                     const amt = Number(item.amount) || 0;
-                    const inMonth = String(item.date || '').startsWith(ym);
+                    const inMonth = this.getWibYearMonth(item.date) === ym;
                     const grp = this.classifyCashbookGroup(item);
 
                     if (item.kind === 'SETORAN_TOKO') {
@@ -4745,6 +4966,12 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                                 posMap[item.category || 'Beban Lain'] = (posMap[item.category || 'Beban Lain'] || 0) + amt;
                             }
                         }
+                    } else if (item.kind === 'PIUTANG_KARYAWAN') {
+                        mainCash -= amt;
+                        empReceivable += amt;
+                    } else if (item.kind === 'PELUNASAN_PIUTANG') {
+                        mainCash += amt;
+                        empReceivable -= amt;
                     } else if (item.kind === 'KE_CADANGAN') {
                         mainCash -= amt;
                         reserveCash += amt;
@@ -4758,11 +4985,15 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                 if (this.state.serverCashSummary && (this.state.serverCashSummary.branch_filter || 'ALL') === bFilter) {
                     mainCash = Number(this.state.serverCashSummary.main_cash) || 0;
                     reserveCash = Number(this.state.serverCashSummary.reserve_cash) || 0;
+                    if (this.state.serverCashSummary.employee_receivable !== undefined) {
+                        empReceivable = Number(this.state.serverCashSummary.employee_receivable) || 0;
+                    }
                 }
+                empReceivable = Math.max(0, empReceivable);
 
                 // 2. DATA REAL-TIME DARI POS TOKO (OMSET, HPP, BUAH RUSAK, KAS KELUAR POS, STOK BUAH)
                 const posTxMonth = (this.state.posTransactions || []).filter(t =>
-                    t && t.status !== 'cancelled' && matchBranch(t) && String(t.date || '').slice(0, 7) === ym
+                    t && t.status !== 'cancelled' && matchBranch(t) && this.getWibYearMonth(t.date) === ym
                 );
                 let posOmset = 0, posOmsetTunai = 0, posOmsetQris = 0, posOmsetTransfer = 0;
                 let posHpp = 0, posPlatformFee = 0;
@@ -4782,13 +5013,13 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                     return act.includes('Dapur Jus') || act.includes('Produksi Jus') || act.includes('Rakit Parsel') || act.includes('Promo');
                 };
                 const posWasteMonth = (this.state.posWasteLogs || []).filter(w =>
-                    w && w.status !== 'voided' && !isProdLog(w) && matchBranch(w) && String(w.date || '').slice(0, 7) === ym
+                    w && w.status !== 'voided' && !isProdLog(w) && matchBranch(w) && this.getWibYearMonth(w.date) === ym
                 );
                 const posWasteLoss = posWasteMonth.reduce((s, w) => s + (Number(w.totalLoss) || 0), 0);
                 const wasteRatioPct = posOmset > 0 ? (posWasteLoss / posOmset) * 100 : 0;
 
                 const posExpMonth = (this.state.posExpenses || []).filter(e =>
-                    e && e.status !== 'voided' && matchBranch(e) && String(e.date || '').slice(0, 7) === ym
+                    e && e.status !== 'voided' && matchBranch(e) && this.getWibYearMonth(e.date) === ym
                 );
                 const posDrawerExp = posExpMonth.reduce((s, e) => s + (Number(e.amount) || 0), 0);
                 const posOpsTotal = posPlatformFee + posDrawerExp;
@@ -4806,7 +5037,7 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
 
                 // 3. ASET & PENYUSUTAN BULANAN
                 let monthDepTotal = 0, totalBookVal = 0;
-                (this.state.assets || []).forEach(a => {
+                (this.state.assets || []).filter(a => a && a.status !== 'voided').forEach(a => {
                     const dep = this.calcAssetDepreciationForMonth(a, ym);
                     monthDepTotal += dep.monthly;
                     totalBookVal += dep.bookValue;
@@ -4815,7 +5046,7 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
 
                 // 4. HUTANG & PIUTANG
                 const isDebtVoid = (d) => ['VOID', 'voided'].includes(String(d?.status || ''));
-                const unpaidRec = scopedDebts.filter(d => !isDebtVoid(d) && d.type === 'PIUTANG_TAGIHAN' && d.status !== 'Lunas').reduce((s, d) => s + (Number(d.amount) || 0), 0);
+                const unpaidRec = scopedDebts.filter(d => !isDebtVoid(d) && d.type === 'PIUTANG_TAGIHAN' && d.status !== 'Lunas').reduce((s, d) => s + (Number(d.amount) || 0), 0) + empReceivable;
                 const unpaidPay = scopedDebts.filter(d => !isDebtVoid(d) && d.type === 'HUTANG_SUPPLIER' && d.status !== 'Lunas').reduce((s, d) => s + (Number(d.amount) || 0), 0);
 
                 // 5. LABA RUGI & KEKAYAAN BERSIH
@@ -4827,7 +5058,7 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                 const netWorth = totalCash + stockCostVal + totalBookVal + unpaidRec - unpaidPay;
 
                 return {
-                    scopedCashbook, scopedDebts, mainCash, reserveCash, totalCash,
+                    scopedCashbook, scopedDebts, mainCash, reserveCash, totalCash, empReceivable,
                     monthTransferIn, monthOfficeOpExp, monthCapex, monthModalIn, monthPriveOut, posMap,
                     posTxCount: posTxMonth.length, posOmset, posOmsetTunai, posOmsetQris, posOmsetTransfer,
                     posHpp, posWasteLoss, wasteRatioPct, posPlatformFee, posDrawerExp, posOpsTotal,
@@ -4841,12 +5072,13 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                 const bFilter = this.state.branchFilter || 'ALL';
                 const f = this.computeMonthlyFinancials(ym, bFilter);
 
-                // Tabel Aset & Penyusutan
+                // Tabel Aset & Penyusutan (exclude voided)
+                const activeAssets = (this.state.assets || []).filter(a => a && a.status !== 'voided');
                 const assetTb = document.getElementById('assetTableBody');
-                assetTb.innerHTML = this.state.assets.length === 0
+                assetTb.innerHTML = activeAssets.length === 0
                     ? '<tr><td colspan="6" class="p-6 text-center text-gray-400">Belum ada aset perusahaan tercatat.</td></tr>'
                     : '';
-                this.state.assets.forEach(a => {
+                activeAssets.forEach(a => {
                     const dep = this.calcAssetDepreciationForMonth(a, ym);
                     assetTb.innerHTML += `
                         <tr class="hover:bg-gray-50">
@@ -4855,7 +5087,7 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                             <td class="p-3 text-right font-extrabold text-red-600">${this.formatRp(dep.monthly)}</td>
                             <td class="p-3 text-right text-gray-700">${this.formatRp(dep.accum)}</td>
                             <td class="p-3 text-right font-black text-purple-900">${this.formatRp(dep.bookValue)}</td>
-                            <td class="p-3 text-center"><button type="button" onclick="officeApp.deleteAsset('${this.escapeHtml(a.id)}')" class="text-gray-400 hover:text-red-600 p-1"><i class="fa-solid fa-trash-can"></i></button></td>
+                            <td class="p-3 text-center"><button type="button" onclick="officeApp.deleteAsset('${this.escapeJs(a.id)}')" class="text-gray-400 hover:text-red-600 p-1"><i class="fa-solid fa-trash-can"></i></button></td>
                         </tr>
                     `;
                 });
@@ -4930,8 +5162,8 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                 const scope = this.state.cashbookScope || 'month';
                 const qCb = (document.getElementById('cashbookSearchInput')?.value || '').trim().toLowerCase();
                 const allScoped = f.scopedCashbook;
-                const monthOnly = allScoped.filter(x => String(x.date || '').startsWith(ym));
-                const otherMonthActiveCount = allScoped.filter(x => x.status !== 'voided' && !String(x.date || '').startsWith(ym)).length;
+                const monthOnly = allScoped.filter(x => this.getWibYearMonth(x.date) === ym);
+                const otherMonthActiveCount = allScoped.filter(x => x.status !== 'voided' && this.getWibYearMonth(x.date) !== ym).length;
 
                 const noticeBar = document.getElementById('cashbookOtherMonthsNotice');
                 const noticeTxt = document.getElementById('cashbookOtherMonthsText');
@@ -4956,7 +5188,7 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                 document.getElementById('cashbookTableBody').innerHTML = shownCash.length === 0
                     ? `<tr><td colspan="5" class="p-6 text-center text-gray-400">Belum ada transaksi kas ${scope === 'all' ? 'tercatat' : 'pada bulan ' + this.escapeHtml(ym)}.</td></tr>`
                     : shownCash.map(row => {
-                        const isPos = row.kind === 'SETORAN_TOKO' || row.kind === 'DARI_CADANGAN';
+                        const isPos = row.kind === 'SETORAN_TOKO' || row.kind === 'DARI_CADANGAN' || row.kind === 'PELUNASAN_PIUTANG';
                         const isVoid = row.status === 'voided';
                         const isFromPos = row.sourceType === 'pos_shift' || row.sourceType === 'tempo_settlement';
                         const grp = this.classifyCashbookGroup(row);
@@ -4964,8 +5196,12 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                             ? ' <span class="px-1.5 py-0.5 rounded bg-purple-100 text-purple-900 text-[9px] font-black">ASET (NON-BEBAN)</span>'
                             : (grp === 'MODAL_OWNER'
                                 ? ' <span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 text-[9px] font-black">MODAL</span>'
-                                : (grp === 'PRIVE_OWNER' ? ' <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[9px] font-black">PRIVE</span>' : ''));
-                        return `<tr class="hover:bg-gray-50 ${isVoid ? 'opacity-65' : ''}"><td class="p-3 font-mono text-gray-500 whitespace-nowrap">${this.escapeHtml(row.date)}</td><td class="p-3"><div class="flex flex-wrap items-center gap-1"><span class="inline-block whitespace-nowrap px-2 py-0.5 rounded-md text-[10px] font-bold ${isVoid ? 'bg-slate-100 text-slate-500 border border-slate-200' : (isPos ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-700 border border-red-200')}">${this.escapeHtml(row.category)}</span>${grpTag}${isFromPos ? '<span class="inline-block whitespace-nowrap px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200 text-[9px] font-bold">POS</span>' : ''}${isVoid ? '<span class="inline-block whitespace-nowrap px-1.5 py-0.5 rounded bg-red-50 text-red-600 border border-red-200 text-[9px] font-bold">VOID</span>' : ''}</div></td><td class="p-3 text-gray-700"><span class="${isVoid ? 'line-through text-gray-400' : ''}">${this.escapeHtml(row.note)}</span>${isVoid ? `<div class="text-[10px] text-red-500 font-semibold mt-0.5">Batal: ${this.escapeHtml(row.voidReason || '-')}</div>` : ''}</td><td class="p-3 text-right font-bold whitespace-nowrap nf-num ${isVoid ? 'line-through text-gray-400' : (isPos ? 'text-nutri-dark' : 'text-red-600')}">${isPos ? '+' : '-'} ${this.formatRp(row.amount)}</td><td class="p-3 text-center">${isVoid ? '<span class="text-[10px] font-bold text-gray-400">—</span>' : `<button type="button" onclick="officeApp.deleteCashbookEntry('${this.escapeHtml(row.id)}')" title="Batalkan (VOID) Catatan Kas" class="px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 font-semibold text-[10.5px] whitespace-nowrap"><i class="fa-solid fa-ban mr-0.5"></i> Void</button>`}</td></tr>`;
+                                : (grp === 'PRIVE_OWNER'
+                                    ? ' <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[9px] font-black">PRIVE</span>'
+                                    : (grp === 'PIUTANG_KARYAWAN'
+                                        ? ' <span class="px-1.5 py-0.5 rounded bg-orange-100 text-orange-900 text-[9px] font-black">PIUTANG KARYAWAN</span>'
+                                        : (grp === 'PELUNASAN_PIUTANG' ? ' <span class="px-1.5 py-0.5 rounded bg-teal-100 text-teal-900 text-[9px] font-black">PELUNASAN PIUTANG</span>' : ''))));
+                        return `<tr class="hover:bg-gray-50 ${isVoid ? 'opacity-65' : ''}"><td class="p-3 font-mono text-gray-500 whitespace-nowrap">${this.escapeHtml(row.date)}</td><td class="p-3"><div class="flex flex-wrap items-center gap-1"><span class="inline-block whitespace-nowrap px-2 py-0.5 rounded-md text-[10px] font-bold ${isVoid ? 'bg-slate-100 text-slate-500 border border-slate-200' : (isPos ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-700 border border-red-200')}">${this.escapeHtml(row.category)}</span>${grpTag}${isFromPos ? '<span class="inline-block whitespace-nowrap px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200 text-[9px] font-bold">POS</span>' : ''}${isVoid ? '<span class="inline-block whitespace-nowrap px-1.5 py-0.5 rounded bg-red-50 text-red-600 border border-red-200 text-[9px] font-bold">VOID</span>' : ''}</div></td><td class="p-3 text-gray-700"><span class="${isVoid ? 'line-through text-gray-400' : ''}">${this.escapeHtml(row.note)}</span>${isVoid ? `<div class="text-[10px] text-red-500 font-semibold mt-0.5">Batal: ${this.escapeHtml(row.voidReason || '-')}</div>` : ''}</td><td class="p-3 text-right font-bold whitespace-nowrap nf-num ${isVoid ? 'line-through text-gray-400' : (isPos ? 'text-nutri-dark' : 'text-red-600')}">${isPos ? '+' : '-'} ${this.formatRp(row.amount)}</td><td class="p-3 text-center">${isVoid ? '<span class="text-[10px] font-bold text-gray-400">—</span>' : `<button type="button" onclick="officeApp.deleteCashbookEntry('${this.escapeJs(row.id)}')" title="Batalkan (VOID) Catatan Kas" class="px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 font-semibold text-[10.5px] whitespace-nowrap"><i class="fa-solid fa-ban mr-0.5"></i> Void</button>`}</td></tr>`;
                     }).join('');
 
                 const isDebtVoid = (d) => ['VOID', 'voided'].includes(String(d?.status || ''));
@@ -4976,7 +5212,7 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                         const isVoid = isDebtVoid(d);
                         const isPaid = d.status === 'Lunas';
                         const statusCls = isVoid ? 'bg-red-900/60 text-red-300' : (isPaid ? 'bg-green-100 text-nutri-dark' : 'bg-red-100 text-red-700');
-                        return `<tr class="hover:bg-gray-50 ${isVoid ? 'opacity-50 line-through' : ''}"><td class="p-3"><span class="text-[10px] font-black px-2 py-0.5 rounded ${isRec ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-900'}">${isRec ? 'PIUTANG' : 'HUTANG'}</span> <span class="font-extrabold text-gray-900 ml-1">${this.escapeHtml(d.party)}</span>${d.sourceType === 'pos_purchase' ? ' <span class="px-1.5 py-0.5 rounded bg-emerald-900/60 text-emerald-300 text-[9px] font-black">🔗 POS</span>' : ''}<span class="block text-[11px] text-gray-500">${this.escapeHtml(d.note)}</span>${isVoid && d.voidReason ? `<span class="block text-[10px] text-red-400 font-bold">VOID: ${this.escapeHtml(d.voidReason)}</span>` : ''}</td><td class="p-3 font-mono text-gray-600 whitespace-nowrap">${this.escapeHtml(d.dueDate)}</td><td class="p-3 text-right font-black whitespace-nowrap ${isRec ? 'text-blue-700' : 'text-red-600'}">${this.formatRp(d.amount)}</td><td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-black ${statusCls}">${isVoid ? 'VOID' : this.escapeHtml(d.status)}</span></td><td class="p-3 text-center whitespace-nowrap">${isVoid ? '<span class="text-red-400 text-[10px] font-black">VOID</span>' : (isPaid ? '<span class="text-gray-400 text-[11px]">Selesai</span>' : `<button type="button" onclick="officeApp.settleDebtReceivable('${this.escapeHtml(d.id)}')" class="px-2.5 py-1 rounded-lg bg-nutri-green hover:bg-nutri-dark text-white font-bold text-[11px]">Tandai Lunas</button>`)}</td></tr>`;
+                        return `<tr class="hover:bg-gray-50 ${isVoid ? 'opacity-50 line-through' : ''}"><td class="p-3"><span class="text-[10px] font-black px-2 py-0.5 rounded ${isRec ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-900'}">${isRec ? 'PIUTANG' : 'HUTANG'}</span> <span class="font-extrabold text-gray-900 ml-1">${this.escapeHtml(d.party)}</span>${d.sourceType === 'pos_purchase' ? ' <span class="px-1.5 py-0.5 rounded bg-emerald-900/60 text-emerald-300 text-[9px] font-black">🔗 POS</span>' : ''}<span class="block text-[11px] text-gray-500">${this.escapeHtml(d.note)}</span>${isVoid && d.voidReason ? `<span class="block text-[10px] text-red-400 font-bold">VOID: ${this.escapeHtml(d.voidReason)}</span>` : ''}</td><td class="p-3 font-mono text-gray-600 whitespace-nowrap">${this.escapeHtml(d.dueDate)}</td><td class="p-3 text-right font-black whitespace-nowrap ${isRec ? 'text-blue-700' : 'text-red-600'}">${this.formatRp(d.amount)}</td><td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-black ${statusCls}">${isVoid ? 'VOID' : this.escapeHtml(d.status)}</span></td><td class="p-3 text-center whitespace-nowrap">${isVoid ? '<span class="text-red-400 text-[10px] font-black">VOID</span>' : (isPaid ? '<span class="text-gray-400 text-[11px]">Selesai</span>' : `<button type="button" onclick="officeApp.settleDebtReceivable('${this.escapeJs(d.id)}')" class="px-2.5 py-1 rounded-lg bg-nutri-green hover:bg-nutri-dark text-white font-bold text-[11px]">Tandai Lunas</button>`)}</td></tr>`;
                     }).join('');
 
                 const pendingHrCnt = (this.state.hrRequests || []).filter(r => r.status === 'Menunggu').length;
@@ -4988,7 +5224,7 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                 });
                 const curHrFilter = this.state.hrReqStatusFilter || 'ALL';
                 const filteredHrList = (this.state.hrRequests || []).filter(r => curHrFilter === 'ALL' || r.status === curHrFilter);
-                const canApproveHr = ['owner', 'hr'].includes((document.getElementById('viewRoleSelect')?.value || '').toLowerCase());
+                const canApproveHr = this.hasVerifiedOfficeRole('owner', 'hr');
                 document.getElementById('hrRequestsTableBody').innerHTML = filteredHrList.length === 0
                     ? `<tr><td colspan="6" class="p-6 text-center text-gray-400">${curHrFilter === 'ALL' ? 'Belum ada pengajuan dari NutriFresh Staff.' : 'Tidak ada pengajuan berstatus ' + this.escapeHtml(curHrFilter) + '.'}</td></tr>`
                     : filteredHrList.map(r => {
@@ -5015,7 +5251,7 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                         const otEditInput = (canApproveHr && r.type === 'Lembur' && r.status === 'Menunggu')
                             ? `<div class="inline-flex items-center gap-1 mr-1 mb-1"><input type="number" id="offApproveOtHours-${this.escapeHtml(r.id)}" value="${Number(r.hours) || 1}" min="0.5" step="0.5" title="Koreksi jam lembur disetujui" class="w-14 px-1.5 py-1 border border-amber-300 rounded-lg text-center font-extrabold text-[11px] outline-none"><span class="text-[10px] text-gray-500 font-bold">jam</span></div>`
                             : '';
-                        return `<tr class="hover:bg-gray-50"><td class="p-3 font-extrabold text-gray-900">${this.escapeHtml(r.empName)}${r.branch ? `<span class="block text-[10px] font-semibold text-gray-400">${this.escapeHtml(r.branch)}</span>` : ''}</td><td class="p-3"><span class="font-bold">${this.escapeHtml(r.type)}</span><span class="block text-[11px] text-gray-500 font-mono">${this.escapeHtml(r.date)}</span>${extraInfoHtml}</td><td class="p-3 font-bold text-gray-800">${this.escapeHtml(r.durationLabel)}</td><td class="p-3 text-gray-600">${this.escapeHtml(r.note)}</td><td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-black ${cls}">${this.escapeHtml(r.status)}</span>${approverHtml}${r.type === 'Kasbon' && r.status === 'Disetujui' ? `<span class="block mt-1 text-[9.5px] font-extrabold ${r.disbursementStatus === 'Sudah Ditransfer' ? 'text-emerald-700' : 'text-amber-700'}">${r.disbursementStatus === 'Sudah Ditransfer' ? '<i class="fa-solid fa-check mr-1"></i>TF Bendahara' : '<i class="fa-solid fa-hourglass-half mr-1"></i>Tunggu TF Bendahara'}</span>` : ''}</td><td class="p-3 text-center whitespace-nowrap">${canApproveHr ? `${otEditInput}<div class="inline-flex items-center gap-1"><button type="button" onclick="officeApp.setHrStatus('${this.escapeHtml(r.id)}', 'Disetujui')" class="px-2.5 py-1 rounded-full bg-nutri-green hover:bg-nutri-dark text-white font-bold text-[11px]">Setujui</button><button type="button" onclick="officeApp.setHrStatus('${this.escapeHtml(r.id)}', 'Ditolak')" class="px-2.5 py-1 rounded-full bg-red-50 hover:bg-red-100 text-red-600 font-bold text-[11px]">Tolak</button></div>` : '<span class="text-[10px] text-slate-400 font-semibold">Khusus Owner/HR</span>'}</td></tr>`;
+                        return `<tr class="hover:bg-gray-50"><td class="p-3 font-extrabold text-gray-900">${this.escapeHtml(r.empName)}${r.branch ? `<span class="block text-[10px] font-semibold text-gray-400">${this.escapeHtml(r.branch)}</span>` : ''}</td><td class="p-3"><span class="font-bold">${this.escapeHtml(r.type)}</span><span class="block text-[11px] text-gray-500 font-mono">${this.escapeHtml(r.date)}</span>${extraInfoHtml}</td><td class="p-3 font-bold text-gray-800">${this.escapeHtml(r.durationLabel)}</td><td class="p-3 text-gray-600">${this.escapeHtml(r.note)}</td><td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-black ${cls}">${this.escapeHtml(r.status)}</span>${approverHtml}${r.type === 'Kasbon' && r.status === 'Disetujui' ? `<span class="block mt-1 text-[9.5px] font-extrabold ${r.disbursementStatus === 'Sudah Ditransfer' ? 'text-emerald-700' : 'text-amber-700'}">${r.disbursementStatus === 'Sudah Ditransfer' ? '<i class="fa-solid fa-check mr-1"></i>TF Bendahara' : '<i class="fa-solid fa-hourglass-half mr-1"></i>Tunggu TF Bendahara'}</span>` : ''}</td><td class="p-3 text-center whitespace-nowrap">${canApproveHr ? `${otEditInput}<div class="inline-flex items-center gap-1"><button type="button" onclick="officeApp.setHrStatus('${this.escapeJs(r.id)}', 'Disetujui')" class="px-2.5 py-1 rounded-full bg-nutri-green hover:bg-nutri-dark text-white font-bold text-[11px]">Setujui</button><button type="button" onclick="officeApp.setHrStatus('${this.escapeJs(r.id)}', 'Ditolak')" class="px-2.5 py-1 rounded-full bg-red-50 hover:bg-red-100 text-red-600 font-bold text-[11px]">Tolak</button></div>` : '<span class="text-[10px] text-slate-400 font-semibold">Khusus Owner/HR</span>'}</td></tr>`;
                     }).join('');
 
                 if (this.state.activeTab === 'absensi_foto') this.renderOfficeAttendanceTable();
@@ -5050,13 +5286,16 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
             renderPayrollTable() {
                 const ym = document.getElementById('activeMonthInput').value;
                 const emps = this.getRealPayrollEmployeeNames();
+                const roleNow = this.getEffectiveUiRole();
+                const isHrRole = this.hasVerifiedOfficeRole('hr') && roleNow !== 'owner';
+                const canTransferRole = this.hasVerifiedOfficeRole('owner', 'bendahara');
                 document.getElementById('payrollTableBody').innerHTML = emps.map(name => {
-                    const attM = this.state.attList.filter(a => a.employeeName === name && (a.dateStr || '').startsWith(ym));
+                    const attM = this.state.attList.filter(a => a.employeeName === name && this.getWibYearMonth(a.dateStr || a.clockInTime) === ym);
                     const hadir = attM.length;
                     const telat = attM.filter(a => (a.status || '').includes('Terlambat')).length;
-                    const approvedHr = this.state.hrRequests.filter(r => r.empName === name && r.status === 'Disetujui' && (r.date || '').startsWith(ym));
+                    const approvedHr = this.state.hrRequests.filter(r => r.empName === name && r.status === 'Disetujui' && this.getWibYearMonth(r.date) === ym);
                     const lemburJam = approvedHr.filter(r => r.type === 'Lembur').reduce((s, r) => s + (Number(r.hours) || 0), 0);
-                    const kasbonRp = approvedHr.filter(r => r.type === 'Kasbon').reduce((s, r) => s + (Number(r.cashAmount) || 0), 0);
+                    const kasbonRp = approvedHr.filter(r => r.type === 'Kasbon' && r.disbursementStatus === 'Sudah Ditransfer').reduce((s, r) => s + (Number(r.cashAmount) || 0), 0);
                     const cfgKey = `${ym}::${name}`;
                     const cfg = this.state.payrollStaffCfg[cfgKey] || { base: 1500000, allowance: 0 };
                     const overtimeBonus = Math.round(lemburJam * (Number(this.state.overtimeRate) || 0));
@@ -5065,22 +5304,19 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                     const isPaid = !!this.state.paidPayrollKeys[cfgKey];
                     const meta = (this.state.payrollMeta && this.state.payrollMeta[cfgKey]) || {};
                     const pStatus = isPaid ? 'Dibayar' : (meta.paymentStatus || 'Draft');
-                    const roleNow = (document.getElementById('viewRoleSelect')?.value || 'owner').toLowerCase();
-                    const isHrRole = roleNow === 'hr';
-                    const canTransferRole = ['owner', 'bendahara'].includes(roleNow);
 
                     let actionCellHtml = '';
                     if (isPaid) {
                         actionCellHtml = `<span class="px-2.5 py-1 rounded-full bg-green-100 text-nutri-dark font-extrabold text-[10.5px]" title="${this.escapeHtml(meta.transferRef || '')}"><i class="fa-solid fa-check mr-1"></i>Dibayar${meta.paidBy ? ' (' + this.escapeHtml(meta.paidBy) + ')' : ''}</span>`;
                     } else if (pStatus === 'Diajukan') {
                         actionCellHtml = canTransferRole
-                            ? `<button type="button" onclick="officeApp.paySalary('${this.escapeHtml(name)}', ${netPay})" class="px-3 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[11px] shadow-sm transition"><i class="fa-solid fa-money-bill-transfer mr-1"></i>ACC &amp; Transfer</button>`
+                            ? `<button type="button" onclick="officeApp.paySalary('${this.escapeJs(name)}', ${netPay})" class="px-3 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[11px] shadow-sm transition"><i class="fa-solid fa-money-bill-transfer mr-1"></i>ACC &amp; Transfer</button>`
                             : `<span class="px-2.5 py-1 rounded-full bg-sky-100 text-sky-800 font-extrabold text-[10.5px]">Menunggu Bendahara</span>`;
                     } else {
                         if (isHrRole) {
-                            actionCellHtml = `<button type="button" onclick="officeApp.submitPayrollToFinance('${this.escapeHtml(name)}', ${netPay})" class="px-3 py-1.5 rounded-full bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-[11px] shadow-sm transition"><i class="fa-solid fa-paper-plane mr-1"></i>Ajukan ke Bendahara</button>`;
-                        } else if (roleNow === 'owner') {
-                            actionCellHtml = `<button type="button" onclick="officeApp.submitPayrollToFinance('${this.escapeHtml(name)}', ${netPay})" class="px-2.5 py-1.5 rounded-full bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 font-extrabold text-[10.5px] transition">Ajukan</button> <button type="button" onclick="officeApp.paySalary('${this.escapeHtml(name)}', ${netPay})" class="px-3 py-1.5 rounded-full bg-nutri-dark hover:bg-nutri-green text-white font-extrabold text-[11px] transition">ACC &amp; TF</button>`;
+                            actionCellHtml = `<button type="button" onclick="officeApp.submitPayrollToFinance('${this.escapeJs(name)}', ${netPay})" class="px-3 py-1.5 rounded-full bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-[11px] shadow-sm transition"><i class="fa-solid fa-paper-plane mr-1"></i>Ajukan ke Bendahara</button>`;
+                        } else if (roleNow === 'owner' && this.isStrictVerifiedOwner()) {
+                            actionCellHtml = `<button type="button" onclick="officeApp.submitPayrollToFinance('${this.escapeJs(name)}', ${netPay})" class="px-2.5 py-1.5 rounded-full bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 font-extrabold text-[10.5px] transition">Ajukan</button> <button type="button" onclick="officeApp.paySalary('${this.escapeJs(name)}', ${netPay})" class="px-3 py-1.5 rounded-full bg-nutri-dark hover:bg-nutri-green text-white font-extrabold text-[11px] transition">ACC &amp; TF</button>`;
                         } else {
                             actionCellHtml = `<span class="text-[10.5px] text-gray-400 font-bold">Menunggu HR Ajukan</span>`;
                         }
@@ -5091,8 +5327,8 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                     const schSubHtml = schStats.scheduledWork > 0
                         ? `<span class="block text-[9.5px] font-bold text-slate-500 mt-0.5">Jadwal: ${schStats.scheduledWork} • Libur: ${schStats.scheduledOff}</span>${schStats.mangkir > 0 ? `<span class="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-red-100 text-red-700 text-[9.5px] font-black">Mangkir: ${schStats.mangkir}x</span>` : ''}`
                         : '';
-                    return `<tr class="hover:bg-gray-50"><td class="p-3 font-extrabold text-gray-900">${this.escapeHtml(name)}${empObj.branch ? `<span class="block text-[10px] font-semibold text-gray-400">${this.escapeHtml(empObj.branch)}</span>` : ''}</td><td class="p-3 text-center"><span class="font-bold block">${hadir} Hari</span><span class="text-[10px] font-bold text-red-600">Telat: ${telat}x</span>${schSubHtml}</td><td class="p-3 text-center"><span class="font-bold text-nutri-dark block">Lembur: ${lemburJam}j</span><span class="text-[10px] font-bold text-red-600">Kasbon: ${this.formatRp(kasbonRp)}</span></td><td class="p-3"><input type="number" step="50000" value="${cfg.base}" ${roleNow === 'bendahara' ? 'readonly' : ''} onchange="officeApp.updateStaffSalaryCfg('${this.escapeHtml(name)}', 'base', this.value)" class="w-24 px-2 py-1 border rounded-xl font-bold text-right outline-none"></td><td class="p-3"><input type="number" step="10000" value="${cfg.allowance}" ${roleNow === 'bendahara' ? 'readonly' : ''} onchange="officeApp.updateStaffSalaryCfg('${this.escapeHtml(name)}', 'allowance', this.value)" class="w-24 px-2 py-1 border rounded-xl font-bold text-right outline-none"></td><td class="p-3 text-right font-black text-nutri-brown whitespace-nowrap">${this.formatRp(netPay)}</td><td class="p-3 text-center whitespace-nowrap space-x-1">
-                        <button type="button" onclick="officeApp.openPayslipModal('${this.escapeHtml(name)}')" class="px-2.5 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 text-lime-300 border border-slate-700 font-extrabold text-[10.5px] transition">Slip</button>
+                    return `<tr class="hover:bg-gray-50"><td class="p-3 font-extrabold text-gray-900">${this.escapeHtml(name)}${empObj.branch ? `<span class="block text-[10px] font-semibold text-gray-400">${this.escapeHtml(empObj.branch)}</span>` : ''}</td><td class="p-3 text-center"><span class="font-bold block">${hadir} Hari</span><span class="text-[10px] font-bold text-red-600">Telat: ${telat}x</span>${schSubHtml}</td><td class="p-3 text-center"><span class="font-bold text-nutri-dark block">Lembur: ${lemburJam}j</span><span class="text-[10px] font-bold text-red-600">Kasbon: ${this.formatRp(kasbonRp)}</span></td><td class="p-3"><input type="number" step="50000" value="${cfg.base}" ${!this.hasVerifiedOfficeRole('owner', 'hr') ? 'readonly' : ''} onchange="officeApp.updateStaffSalaryCfg('${this.escapeJs(name)}', 'base', this.value)" class="w-24 px-2 py-1 border rounded-xl font-bold text-right outline-none"></td><td class="p-3"><input type="number" step="10000" value="${cfg.allowance}" ${!this.hasVerifiedOfficeRole('owner', 'hr') ? 'readonly' : ''} onchange="officeApp.updateStaffSalaryCfg('${this.escapeJs(name)}', 'allowance', this.value)" class="w-24 px-2 py-1 border rounded-xl font-bold text-right outline-none"></td><td class="p-3 text-right font-black text-nutri-brown whitespace-nowrap">${this.formatRp(netPay)}</td><td class="p-3 text-center whitespace-nowrap space-x-1">
+                        <button type="button" onclick="officeApp.openPayslipModal('${this.escapeJs(name)}')" class="px-2.5 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 text-lime-300 border border-slate-700 font-extrabold text-[10.5px] transition">Slip</button>
                         ${actionCellHtml}
                     </td></tr>`;
                 }).join('');
@@ -5139,10 +5375,10 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
             },
 
             async exportExcelReport() {
-                const role = (document.getElementById('viewRoleSelect')?.value || 'karyawan').toLowerCase();
-                if (role === 'karyawan') {
+                if (!this.hasVerifiedOfficeRole('owner', 'bendahara', 'hr')) {
                     return alert('Ekspor laporan hanya tersedia untuk Owner, Bendahara, atau HR.');
                 }
+                const role = this.getEffectiveUiRole();
                 const exBtn = document.getElementById('btnOfficeExportExcel');
                 const prevExHtml = exBtn ? exBtn.innerHTML : '';
                 if (exBtn) { exBtn.disabled = true; exBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i><span>Memuat Excel...</span>'; }
@@ -5174,7 +5410,7 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                     }, 1200);
                 };
 
-                const cashRows = this.state.cashbook.filter(x => x.status !== 'voided' && (x.date || '').startsWith(ym)).map((r, i) => ({
+                const cashRows = this.state.cashbook.filter(x => x.status !== 'voided' && this.getWibYearMonth(x.date) === ym).map((r, i) => ({
                     'No': i + 1,
                     'Tanggal': r.date,
                     'Jenis': r.kind,
@@ -5193,7 +5429,7 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                     'Keterangan': d.note
                 }));
 
-                const assetRows = this.state.assets.map((a, i) => {
+                const assetRows = (this.state.assets || []).filter(a => a && a.status !== 'voided').map((a, i) => {
                     const dep = this.calcAssetDepreciationForMonth(a, ym);
                     return {
                         'No': i + 1,
@@ -5436,12 +5672,12 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
             openPayslipModal(empName) {
                 const ym = document.getElementById('activeMonthInput')?.value || new Date().toISOString().slice(0, 7);
                 const empObj = this.state.empList.find(e => e.name === empName) || { name: empName, role: 'Karyawan', branch: 'Cabang 1 - Cilacap Tengah' };
-                const attM = this.state.attList.filter(a => a.employeeName === empName && (a.dateStr || '').startsWith(ym));
+                const attM = this.state.attList.filter(a => a.employeeName === empName && this.getWibYearMonth(a.dateStr || a.clockInTime) === ym);
                 const hadir = attM.length;
                 const telat = attM.filter(a => (a.status || '').includes('Terlambat')).length;
-                const approvedHr = this.state.hrRequests.filter(r => r.empName === empName && r.status === 'Disetujui' && (r.date || '').startsWith(ym));
+                const approvedHr = this.state.hrRequests.filter(r => r.empName === empName && r.status === 'Disetujui' && this.getWibYearMonth(r.date) === ym);
                 const lemburJam = approvedHr.filter(r => r.type === 'Lembur').reduce((s, r) => s + (Number(r.hours) || 0), 0);
-                const kasbonRp = approvedHr.filter(r => r.type === 'Kasbon').reduce((s, r) => s + (Number(r.cashAmount) || 0), 0);
+                const kasbonRp = approvedHr.filter(r => r.type === 'Kasbon' && r.disbursementStatus === 'Sudah Ditransfer').reduce((s, r) => s + (Number(r.cashAmount) || 0), 0);
                 const cfgKey = `${ym}::${empName}`;
                 const cfg = this.state.payrollStaffCfg[cfgKey] || { base: 1500000, allowance: 0 };
                 const baseRp = Number(cfg.base) || 0;
@@ -5506,9 +5742,10 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
             },
 
             openAttendancePhotoModal(url, title) {
-                if (!url) return;
+                const cleanUrl = this.safeUrl(url);
+                if (!cleanUrl) return;
                 document.getElementById('officePhotoModalTitle').textContent = title || 'Foto Bukti Absensi';
-                document.getElementById('officePhotoModalImg').src = url;
+                document.getElementById('officePhotoModalImg').src = cleanUrl;
                 document.getElementById('officePhotoModal').classList.remove('hidden');
             },
 
@@ -5552,8 +5789,8 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                         ? `<span class="inline-block mt-0.5 px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[9.5px] font-black"><i class="fa-solid fa-shuffle mr-1"></i>Beda Jadwal${schShift ? ' (Jadwal: ' + this.escapeHtml(schShift) + ')' : ''}</span>`
                         : '';
                     const btns = [
-                        a.photoInUrl ? `<button type="button" onclick="officeApp.openAttendancePhotoModal('${this.escapeHtml(a.photoInUrl)}','Masuk: ${this.escapeHtml(a.employeeName)} (${this.escapeHtml(a.dateStr)})')" class="px-2.5 py-1 rounded-full bg-blue-100 text-blue-700 font-bold text-[10px]"><i class="fa-solid fa-camera mr-1"></i>Masuk</button>` : '',
-                        a.photoOutUrl ? `<button type="button" onclick="officeApp.openAttendancePhotoModal('${this.escapeHtml(a.photoOutUrl)}','Pulang: ${this.escapeHtml(a.employeeName)} (${this.escapeHtml(a.dateStr)})')" class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px]"><i class="fa-solid fa-camera mr-1"></i>Pulang</button>` : ''
+                        this.safeUrl(a.photoInUrl) ? `<button type="button" onclick="officeApp.openAttendancePhotoModal('${this.escapeJs(a.photoInUrl)}','Masuk: ${this.escapeJs(a.employeeName)} (${this.escapeJs(a.dateStr)})')" class="px-2.5 py-1 rounded-full bg-blue-100 text-blue-700 font-bold text-[10px]"><i class="fa-solid fa-camera mr-1"></i>Masuk</button>` : '',
+                        this.safeUrl(a.photoOutUrl) ? `<button type="button" onclick="officeApp.openAttendancePhotoModal('${this.escapeJs(a.photoOutUrl)}','Pulang: ${this.escapeJs(a.employeeName)} (${this.escapeJs(a.dateStr)})')" class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px]"><i class="fa-solid fa-camera mr-1"></i>Pulang</button>` : ''
                     ].filter(Boolean).join(' ');
                     return `
                         <tr class="hover:bg-gray-50">
@@ -5577,7 +5814,7 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
             },
 
             async addAnnouncement() {
-                if (!['owner', 'hr'].includes(document.getElementById('viewRoleSelect')?.value)) return alert('Hanya Owner atau HR yang dapat membuat pengumuman.');
+                if (!this.hasVerifiedOfficeRole('owner', 'hr')) return alert('Hanya Owner atau HR yang dapat membuat pengumuman.');
                 const title = (document.getElementById('annTitleInput')?.value || '').trim();
                 const body = (document.getElementById('annBodyInput')?.value || '').trim();
                 const priority = document.getElementById('annPriorityInput')?.value || 'info';
@@ -5594,9 +5831,18 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                 this.closeOfficeModal('officeAnnModal');
                 this.renderAnnouncementsList();
                 if (window.__officeCloud) await window.__officeCloud.upsertRow('hr_announcements', entry);
+                this.sendStaffPushNotice({
+                    target_roles: ['staff'],
+                    event_type: 'announcement',
+                    order_id: entry.id,
+                    dedupe_key: `ann:${entry.id}`,
+                    title: `${priority === 'urgent' ? '🚨 PENTING: ' : '📢 '}${title}`,
+                    body
+                });
             },
 
             async toggleAnnouncement(id) {
+                if (!this.hasVerifiedOfficeRole('owner', 'hr')) return alert('Hanya Owner atau HR yang dapat mengubah pengumuman.');
                 const a = this.state.announcements.find(x => x.id === id);
                 if (!a) return;
                 a.active = a.active === false;
@@ -5605,6 +5851,7 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
             },
 
             async deleteAnnouncement(id) {
+                if (!this.hasVerifiedOfficeRole('owner', 'hr')) return alert('Hanya Owner atau HR yang dapat menghapus pengumuman.');
                 if (!confirm('Hapus pengumuman ini?')) return;
                 this.state.announcements = this.state.announcements.filter(x => x.id !== id);
                 this.renderAnnouncementsList();
@@ -5630,8 +5877,8 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                                 <p class="text-[11px] text-gray-600 mt-1">${this.escapeHtml(a.body)}</p>
                             </div>
                             <div class="flex items-center gap-1 flex-shrink-0">
-                                <button type="button" onclick="officeApp.toggleAnnouncement('${this.escapeHtml(a.id)}')" class="px-2.5 py-1 rounded-full text-[10px] font-bold ${act ? 'bg-green-100 text-nutri-dark' : 'bg-gray-100 text-gray-600'}">${act ? 'Aktif' : 'Arsip'}</button>
-                                <button type="button" onclick="officeApp.deleteAnnouncement('${this.escapeHtml(a.id)}')" class="px-2 py-1 rounded-full bg-red-50 text-red-600 text-[10px]"><i class="fa-solid fa-trash-can"></i></button>
+                                <button type="button" onclick="officeApp.toggleAnnouncement('${this.escapeJs(a.id)}')" class="px-2.5 py-1 rounded-full text-[10px] font-bold ${act ? 'bg-green-100 text-nutri-dark' : 'bg-gray-100 text-gray-600'}">${act ? 'Aktif' : 'Arsip'}</button>
+                                <button type="button" onclick="officeApp.deleteAnnouncement('${this.escapeJs(a.id)}')" class="px-2 py-1 rounded-full bg-red-50 text-red-600 text-[10px]"><i class="fa-solid fa-trash-can"></i></button>
                             </div>
                         </div>`;
                 }).join('');
@@ -5803,7 +6050,7 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                 return { shiftName: saved?.shiftName || '', note: saved?.note || '', dirty: false, existingId: saved?.id || key };
             },
             cycleScheduleCell(empId, empName, dateStr) {
-                if (!['owner', 'hr'].includes((document.getElementById('viewRoleSelect')?.value || '').toLowerCase())) {
+                if (!this.hasVerifiedOfficeRole('owner', 'hr')) {
                     return alert('Pengaturan jadwal di Office khusus untuk Owner / HR.');
                 }
                 const emp = (this.state.empList || []).find(e => e.id === empId || e.name === empName) || { id: empId, name: empName, branch: 'Cabang 1 - Cilacap Tengah' };
@@ -5837,7 +6084,7 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                 this.renderSchedulesTable();
             },
             copyLastWeekSchedules() {
-                if (!['owner', 'hr'].includes((document.getElementById('viewRoleSelect')?.value || '').toLowerCase())) {
+                if (!this.hasVerifiedOfficeRole('owner', 'hr')) {
                     return alert('Hanya Owner / HR yang dapat menyalin jadwal.');
                 }
                 const weekStart = this.state.scheduleWeekStart || this.getMondayOfDateStr(this.getTodayIsoLocal());
@@ -5871,16 +6118,19 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                 this.renderSchedulesTable();
             },
             async saveScheduleGridChanges() {
+                if (!this.hasVerifiedOfficeRole('owner', 'hr')) return alert('Hanya Owner atau HR yang dapat menyimpan jadwal shift.');
                 const drafts = Object.values(this.state.scheduleDraftMap || {});
                 if (drafts.length === 0) return;
                 const btn = document.getElementById('btnOffSaveSchedGrid');
                 if (btn) btn.disabled = true;
                 try {
+                    const edgeChanges = [];
+                    const affectedStaff = [];
                     for (const d of drafts) {
                         const rowId = d.existingId || d.id;
                         if (!d.shiftName) {
                             this.state.schedules = this.state.schedules.filter(x => x.id !== rowId);
-                            if (window.__officeCloud) await window.__officeCloud.deleteRow('hr_schedules', rowId);
+                            edgeChanges.push({ op: 'delete', id: rowId });
                         } else {
                             const entry = {
                                 id: rowId,
@@ -5895,9 +6145,39 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                             const idx = this.state.schedules.findIndex(x => x.id === rowId);
                             if (idx > -1) this.state.schedules[idx] = entry;
                             else this.state.schedules.unshift(entry);
-                            if (window.__officeCloud) await window.__officeCloud.upsertRow('hr_schedules', entry);
+                            edgeChanges.push({ op: 'upsert', ...entry });
+                            affectedStaff.push({ employeeId: d.employeeId, employeeName: d.employeeName });
                         }
                     }
+                    if (window.__officeCloud?.user && isSupabaseConfigured()) {
+                        const edgeRes = await callSendPushEdge({ action: 'hr_save_schedule_batch', changes: edgeChanges });
+                        if (!edgeRes.ok) {
+                            throw new Error(edgeRes.data?.error || `HTTP ${edgeRes.status}`);
+                        }
+                    } else if (window.__officeCloud) {
+                        for (const ch of edgeChanges) {
+                            if (ch.op === 'delete') await window.__officeCloud.deleteRow('hr_schedules', ch.id);
+                            else {
+                                const { op, ...entry } = ch;
+                                await window.__officeCloud.upsertRow('hr_schedules', entry);
+                            }
+                        }
+                    }
+                    const uniqEmails = new Set();
+                    affectedStaff.forEach(st => {
+                        const em = this.getStaffEmailByIdentity(st.employeeId, st.employeeName);
+                        if (em) uniqEmails.add(em);
+                    });
+                    uniqEmails.forEach(em => {
+                        this.sendStaffPushNotice({
+                            target_roles: ['staff'],
+                            target_email: em,
+                            event_type: 'schedule_update',
+                            dedupe_key: `sched:${Date.now()}:${em}`,
+                            title: '📅 Jadwal Shift Diperbarui',
+                            body: `Ada pembaruan jadwal shift oleh ${this.state.currentUserName || 'HR/Owner'}. Buka NutriFresh Staff untuk detailnya.`
+                        });
+                    });
                     this.state.scheduleDraftMap = {};
                     this.renderAll();
                     alert(`${drafts.length} perubahan jadwal shift berhasil disimpan & langsung tersinkron ke HP karyawan!`);
@@ -5941,7 +6221,7 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                 }
             },
             async saveSchedule() {
-                if (!['owner', 'hr'].includes(document.getElementById('viewRoleSelect')?.value)) return alert('Hanya Owner atau HR yang dapat mengatur jadwal shift.');
+                if (!this.hasVerifiedOfficeRole('owner', 'hr')) return alert('Hanya Owner atau HR yang dapat mengatur jadwal shift.');
                 const rawEmp = (document.getElementById('schedEmpSelect')?.value || '').split('||');
                 const employeeId = rawEmp[0] || '';
                 const employeeName = rawEmp[1] || '';
@@ -5959,13 +6239,33 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                 document.getElementById('schedNoteInput').value = '';
                 this.closeOfficeModal('officeScheduleModal');
                 this.renderSchedulesTable();
-                if (window.__officeCloud) await window.__officeCloud.upsertRow('hr_schedules', entry);
+                if (window.__officeCloud?.user && isSupabaseConfigured()) {
+                    await callSendPushEdge({ action: 'hr_save_schedule_batch', changes: [{ op: 'upsert', ...entry }] }).catch(() => {});
+                } else if (window.__officeCloud) {
+                    await window.__officeCloud.upsertRow('hr_schedules', entry);
+                }
+                const empEmail = this.getStaffEmailByIdentity(employeeId, employeeName);
+                if (empEmail) {
+                    this.sendStaffPushNotice({
+                        target_roles: ['staff'],
+                        target_email: empEmail,
+                        event_type: 'schedule_update',
+                        dedupe_key: `sched:${id}:${shiftName}`,
+                        title: `📅 Jadwal Shift ${date}`,
+                        body: `Shift Anda diatur ke "${shiftName}"${note ? ' (' + note + ')' : ''}.`
+                    });
+                }
             },
 
             async deleteSchedule(id) {
+                if (!this.hasVerifiedOfficeRole('owner', 'hr')) return alert('Hanya Owner atau HR yang dapat menghapus jadwal shift.');
                 this.state.schedules = this.state.schedules.filter(x => x.id !== id);
                 this.renderSchedulesTable();
-                if (window.__officeCloud) await window.__officeCloud.deleteRow('hr_schedules', id);
+                if (window.__officeCloud?.user && isSupabaseConfigured()) {
+                    await callSendPushEdge({ action: 'hr_save_schedule_batch', changes: [{ op: 'delete', id }] }).catch(() => {});
+                } else if (window.__officeCloud) {
+                    await window.__officeCloud.deleteRow('hr_schedules', id);
+                }
             },
 
             renderSchedulesTable() {
@@ -6025,7 +6325,7 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                         const st = cellStyle(sn);
                         const isToday = dt === today;
                         return `<td class="${isToday ? 'is-today-col' : ''}">
-                            <button type="button" onclick="officeApp.cycleScheduleCell('${this.escapeHtml(emp.id)}','${this.escapeHtml(emp.name)}','${dt}')" title="${this.escapeHtml(cell.note || 'Ketuk untuk ubah shift')}" class="nf-shift-cell-btn ${st.cls} ${cell.dirty ? 'is-dirty' : ''}">
+                            <button type="button" onclick="officeApp.cycleScheduleCell('${this.escapeJs(emp.id)}','${this.escapeJs(emp.name)}','${this.escapeJs(dt)}')" title="${this.escapeHtml(cell.note || 'Ketuk untuk ubah shift')}" class="nf-shift-cell-btn ${st.cls} ${cell.dirty ? 'is-dirty' : ''}">
                                 <span>${this.escapeHtml(st.short)}</span>
                                 ${st.sub ? `<span class="text-[8.5px] opacity-80 font-bold">${this.escapeHtml(st.sub)}</span>` : ''}
                             </button>
@@ -6071,7 +6371,7 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
             },
 
             async addLoanRecord() {
-                if (!['owner', 'hr'].includes(document.getElementById('viewRoleSelect')?.value)) return alert('Hanya Owner atau HR yang dapat mencatat pinjaman.');
+                if (!this.hasVerifiedOfficeRole('owner', 'hr')) return alert('Hanya Owner atau HR yang dapat mencatat pinjaman.');
                 const rawEmp = (document.getElementById('loanEmpSelect')?.value || '').split('||');
                 const employeeId = rawEmp[0] || '';
                 const employeeName = rawEmp[1] || '';
@@ -6079,8 +6379,10 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                 const monthlyInstallment = Number(document.getElementById('loanInstallmentInput')?.value) || 0;
                 const note = (document.getElementById('loanNoteInput')?.value || '').trim() || '-';
                 if (!employeeName || totalAmount <= 0) return alert('Pilih karyawan dan isi nominal pinjaman.');
+                const activeBr = (this.state.branchFilter && this.state.branchFilter !== 'ALL') ? this.state.branchFilter : getActiveBranchId();
                 const entry = {
                     id: 'LN-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5).toUpperCase(),
+                    branchId: activeBr,
                     employeeId, employeeName,
                     date: new Date().toISOString().slice(0, 10),
                     totalAmount, paidAmount: 0, monthlyInstallment,
@@ -6097,6 +6399,8 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
             },
 
             async payLoanInstallment(id) {
+                return this.runWithActionLock(`off_pay_loan_${id}`, async () => {
+                if (!this.hasVerifiedOfficeRole('owner', 'bendahara', 'hr')) return alert('Pencatatan cicilan pinjaman memerlukan akses Bendahara, HR, atau Owner.');
                 const l = this.state.loans.find(x => x.id === id);
                 if (!l || l.status === 'Lunas') return;
                 const remain = Math.max(0, (Number(l.totalAmount) || 0) - (Number(l.paidAmount) || 0));
@@ -6108,13 +6412,16 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                 l.paidAmount = Math.min(Number(l.totalAmount) || 0, (Number(l.paidAmount) || 0) + amt);
                 if (l.paidAmount >= (Number(l.totalAmount) || 0)) l.status = 'Lunas';
                 const recCash = confirm(`Cicilan ${this.formatRp(amt)} berhasil dicatat.
-Catat juga sebagai Kas Masuk (Pengembalian Pinjaman) di Buku Kas Perusahaan?`);
+Catat juga sebagai Kas Masuk (Pelunasan Piutang Karyawan) di Buku Kas Perusahaan?`);
                 let cbEntry = null;
                 if (recCash) {
+                    const activeBr = l.branchId || ((this.state.branchFilter && this.state.branchFilter !== 'ALL') ? this.state.branchFilter : getActiveBranchId());
                     cbEntry = {
                         id: 'LNP-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5).toUpperCase(),
+                        branchId: activeBr,
                         date: new Date().toISOString().slice(0, 10),
-                        kind: 'SETORAN_TOKO',
+                        kind: 'PELUNASAN_PIUTANG',
+                        entryGroup: 'PELUNASAN_PIUTANG',
                         category: 'Cicilan Pinjaman Karyawan',
                         note: `Cicilan Pinjaman ${l.employeeName} (${l.note || '-'})`,
                         amount: Math.round(amt)
@@ -6125,12 +6432,16 @@ Catat juga sebagai Kas Masuk (Pengembalian Pinjaman) di Buku Kas Perusahaan?`);
                 this.renderAll();
                 if (window.__officeCloud) {
                     await window.__officeCloud.upsertRow('hr_loans', l);
-                    if (cbEntry) await window.__officeCloud.upsertRow('office_cashbook', cbEntry);
+                    if (cbEntry) {
+                        await window.__officeCloud.upsertRow('office_cashbook', cbEntry);
+                        this.refreshServerCashSummary();
+                    }
                 }
+                });
             },
 
             async saveLeaveQuota() {
-                if (!['owner', 'hr'].includes(document.getElementById('viewRoleSelect')?.value)) return alert('Hanya Owner atau HR yang dapat mengatur jatah cuti.');
+                if (!this.hasVerifiedOfficeRole('owner', 'hr')) return alert('Hanya Owner atau HR yang dapat mengatur jatah cuti.');
                 const rawEmp = (document.getElementById('quotaEmpSelect')?.value || '').split('||');
                 const employeeId = rawEmp[0] || '';
                 const employeeName = rawEmp[1] || '';
@@ -6154,6 +6465,7 @@ Catat juga sebagai Kas Masuk (Pengembalian Pinjaman) di Buku Kas Perusahaan?`);
                     tb.innerHTML = '<tr><td colspan="5" class="p-6 text-center text-gray-400">Belum ada catatan pinjaman karyawan.</td></tr>';
                     return;
                 }
+                const canDisburseLoan = this.hasVerifiedOfficeRole('owner', 'bendahara');
                 tb.innerHTML = this.state.loans.map(l => {
                     const tot = Number(l.totalAmount) || 0;
                     const paid = Number(l.paidAmount) || 0;
@@ -6165,7 +6477,7 @@ Catat juga sebagai Kas Masuk (Pengembalian Pinjaman) di Buku Kas Perusahaan?`);
                             <td class="p-3 text-right font-bold">${this.formatRp(tot)}</td>
                             <td class="p-3 text-right font-bold text-nutri-dark">${this.formatRp(paid)}</td>
                             <td class="p-3 text-right font-black ${done ? 'text-nutri-dark' : 'text-red-600'}">${this.formatRp(rem)}</td>
-                            <td class="p-3 text-center whitespace-nowrap">${l.status === 'Menunggu Pencairan' ? (['owner','bendahara'].includes((document.getElementById('viewRoleSelect')?.value||'').toLowerCase()) ? `<button type="button" onclick="officeApp.disburseLoan('${this.escapeHtml(l.id)}')" class="px-2.5 py-1 rounded-full bg-emerald-600 text-white font-extrabold text-[10px]"><i class="fa-solid fa-money-bill-transfer mr-1"></i>ACC &amp; Cairkan</button>` : '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-black"><i class="fa-solid fa-hourglass-half mr-1"></i>Tunggu Bendahara</span>') : (done ? '<span class="px-2 py-0.5 rounded-full bg-green-100 text-nutri-dark text-[10px] font-black">LUNAS</span>' : `<button type="button" onclick="officeApp.payLoanInstallment('${this.escapeHtml(l.id)}')" class="px-2.5 py-1 rounded-full bg-nutri-green text-white font-bold text-[10px]">+ Cicilan</button>`)}</td>
+                            <td class="p-3 text-center whitespace-nowrap">${l.status === 'Menunggu Pencairan' ? (canDisburseLoan ? `<button type="button" onclick="officeApp.disburseLoan('${this.escapeJs(l.id)}')" class="px-2.5 py-1 rounded-full bg-emerald-600 text-white font-extrabold text-[10px]"><i class="fa-solid fa-money-bill-transfer mr-1"></i>ACC &amp; Cairkan</button>` : '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-black"><i class="fa-solid fa-hourglass-half mr-1"></i>Tunggu Bendahara</span>') : (done ? '<span class="px-2 py-0.5 rounded-full bg-green-100 text-nutri-dark text-[10px] font-black">LUNAS</span>' : `<button type="button" onclick="officeApp.payLoanInstallment('${this.escapeJs(l.id)}')" class="px-2.5 py-1 rounded-full bg-nutri-green text-white font-bold text-[10px]">+ Cicilan</button>`)}</td>
                         </tr>`;
                 }).join('');
             },
@@ -6349,17 +6661,17 @@ Catat juga sebagai Kas Masuk (Pengembalian Pinjaman) di Buku Kas Perusahaan?`);
                         officeApp.state.dzikirLogs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                         if (officeApp.state.activeTab === 'absensi_foto') officeApp.renderOfficeAttendanceTable();
                     }, () => {});
-                    // KONEKSI LIVE POS -> OFFICE (v149: Omset, HPP, Buah Rusak, Kas Keluar Laci & Valuasi Stok Buah)
+                    // KONEKSI LIVE POS -> OFFICE (v157: gabung snapshot live + cache rentang bulan agar histori bulan lalu tidak tertimpa)
                     onSnapshot(query(collection(this.db, "artifacts", appId, "public", "data", "transactions"), orderBy("date", "desc"), limit(1500)), (snap) => {
-                        officeApp.state.posTransactions = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                        officeApp.state.posTransactions = officeApp.mergeLiveAndRange('transactions', snap.docs.map(d => ({ id: d.id, ...d.data() })));
                         officeApp.scheduleRenderAll();
                     }, () => {});
                     onSnapshot(query(collection(this.db, "artifacts", appId, "public", "data", "waste_logs"), orderBy("date", "desc"), limit(800)), (snap) => {
-                        officeApp.state.posWasteLogs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                        officeApp.state.posWasteLogs = officeApp.mergeLiveAndRange('waste_logs', snap.docs.map(d => ({ id: d.id, ...d.data() })));
                         officeApp.scheduleRenderAll();
                     }, () => {});
                     onSnapshot(query(collection(this.db, "artifacts", appId, "public", "data", "expenses"), orderBy("date", "desc"), limit(800)), (snap) => {
-                        officeApp.state.posExpenses = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                        officeApp.state.posExpenses = officeApp.mergeLiveAndRange('expenses', snap.docs.map(d => ({ id: d.id, ...d.data() })));
                         officeApp.scheduleRenderAll();
                     }, () => {});
                     onSnapshot(collection(this.db, "artifacts", appId, "public", "data", "inventory"), (snap) => {
@@ -6452,13 +6764,8 @@ Catat juga sebagai Kas Masuk (Pengembalian Pinjaman) di Buku Kas Perusahaan?`);
                 officeApp.showGate("Anda telah keluar dari sesi Office. Seluruh data sensitif lokal telah dibersihkan.");
             },
             async saveEmployee(empObj) {
-                if (!this.db) return false;
+                if (!this.db || !this.user) return false;
                 try {
-                    if (!this.user && this.auth) {
-                        const c = await signInAnonymously(this.auth).catch(() => null);
-                        if (c && c.user) this.user = c.user;
-                    }
-                    if (!this.user) return false;
                     await setDoc(doc(this.db, "artifacts", appId, "public", "data", "employees", empObj.id), empObj, { merge: true });
                     return true;
                 } catch (e) { return false; }
@@ -6566,7 +6873,7 @@ Catat juga sebagai Kas Masuk (Pengembalian Pinjaman) di Buku Kas Perusahaan?`);
     </div>
 
     <script>
-        window.__NF_APP_VERSION = 'v156.0';
+        window.__NF_APP_VERSION = 'v157.0';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
@@ -7024,7 +7331,9 @@ Catat juga sebagai Kas Masuk (Pengembalian Pinjaman) di Buku Kas Perusahaan?`);
         })();
     </script>
 
-    <script src="./native-bridge.js">        window.addEventListener('keydown', (e) => {
+    <script src="./native-bridge.js"></script>
+    <script>
+        window.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
                 document.querySelectorAll('.off-modal-backdrop:not(.hidden)').forEach(m => m.classList.add('hidden'));
             }

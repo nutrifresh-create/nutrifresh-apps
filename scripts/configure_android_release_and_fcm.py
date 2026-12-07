@@ -2031,7 +2031,7 @@ def main():
 
     # 1. Auto-increment versionCode & versionName from web/sw.js (strictly monotonic across all workflows!)
     run_num = int(os.environ.get("GITHUB_RUN_NUMBER", "1") or "1")
-    sw_major, sw_minor = 155, 0
+    sw_major, sw_minor = 157, 0
     for sw_cand in (Path("web/sw.js"), Path(__file__).resolve().parent.parent / "web" / "sw.js"):
         if sw_cand.exists():
             m_sw = re.search(r"SW_VERSION\s*=\s*['\"]v?(\d+)(?:\.(\d+))?", sw_cand.read_text(encoding="utf-8"))
@@ -2039,7 +2039,7 @@ def main():
                 sw_major = int(m_sw.group(1))
                 sw_minor = int(m_sw.group(2) or 0)
                 break
-    ver_code = (sw_major * 100000) + (sw_minor * 1000) + (run_num % 1000)
+    ver_code = (sw_major * 100000) + (sw_minor * 1000) + max(0, run_num)
     ver_name = f"{sw_major}.{sw_minor}.{run_num}"
 
     gh_repo = (os.environ.get("GITHUB_REPOSITORY") or "nutrifresh-create/nutrifresh-apps").strip()

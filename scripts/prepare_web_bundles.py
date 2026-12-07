@@ -15,6 +15,8 @@ SHARED_ASSETS = [
     "icon-office.png",
     "icon-staff.png",
     "manifest.json",
+    "manifest-pos.json",
+    "manifest-office.json",
     "manifest-staff.json",
 ]
 
@@ -27,6 +29,10 @@ def build_bundle(entry_html: str, app_role: str, scheme: str, out_dir: Path):
         src = WEB_DIR / fn
         if src.exists():
             shutil.copy2(src, out_dir / fn)
+
+    assets_dir = WEB_DIR / "assets"
+    if assets_dir.exists() and assets_dir.is_dir():
+        shutil.copytree(assets_dir, out_dir / "assets", dirs_exist_ok=True)
 
     html = (WEB_DIR / entry_html).read_text(encoding="utf-8")
     marker = f'<script>window.__NF_NATIVE_APP__="{app_role}";window.__NF_ANDROID_SCHEME__="{scheme}";</script>\n'

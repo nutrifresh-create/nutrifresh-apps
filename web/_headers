@@ -1,0 +1,38 @@
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(self), geolocation=(self), microphone=(), bluetooth=(self), usb=(self)
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+
+/sw.js
+  Cache-Control: no-store, max-age=0, must-revalidate
+  Service-Worker-Allowed: /
+
+/manifest.json
+  Cache-Control: public, max-age=0, must-revalidate
+
+/manifest-pos.json
+  Cache-Control: public, max-age=0, must-revalidate
+
+/manifest-office.json
+  Cache-Control: public, max-age=0, must-revalidate
+
+/manifest-staff.json
+  Cache-Control: public, max-age=0, must-revalidate
+
+/*.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/supabase-adapter.js
+  Cache-Control: public, max-age=300, must-revalidate
+
+/native-bridge.js
+  Cache-Control: public, max-age=300, must-revalidate
+
+/nutri-theme.css
+  Cache-Control: public, max-age=300, must-revalidate
+
+/.well-known/*
+  Content-Type: application/json
+  Cache-Control: public, max-age=300, must-revalidate

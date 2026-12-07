@@ -257,7 +257,7 @@
             user-select: none;
             -webkit-touch-callout: none;
         }
-        #liveClock, #courStatReady, #courStatOnWay, #courStatCod, #leaveRemainingVal, #loanRemainingVal, #courierOrdersList {
+        #attLiveClock, #courStatReady, #courStatOnWay, #courStatCodHold, #myLeaveQuotaDisplay, #myLoanRemainDisplay, #courierOrdersList {
             font-variant-numeric: tabular-nums !important;
         }
         html[data-theme="natural"] body header > div,
@@ -651,6 +651,18 @@
                 <span>•</span>
                 <a href="pos.html" class="hover:text-teal-700 underline">Kasir POS</a>
             </div>
+        </div>
+    </div>
+
+    <!-- BANNER UPDATE VERSI AMAN -->
+    <div id="swUpdateBanner" class="hidden bg-slate-900 text-white px-4 py-2.5 text-xs flex items-center justify-between gap-3 z-[10001] border-b border-slate-700 shadow-lg">
+        <div class="flex items-center space-x-2 min-w-0">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping flex-shrink-0"></span>
+            <span class="truncate sm:whitespace-normal"><strong>Pembaruan NutriFresh Staff Tersedia!</strong> Ketuk Muat Ulang untuk memakai versi terbaru.</span>
+        </div>
+        <div class="flex items-center space-x-2 flex-shrink-0">
+            <button type="button" onclick="window.applySwUpdate()" class="bg-teal-600 hover:bg-teal-700 text-white font-extrabold px-3.5 py-1.5 rounded-xl shadow-sm transition">Muat Ulang</button>
+            <button type="button" onclick="document.getElementById('swUpdateBanner').classList.add('hidden')" class="text-slate-400 hover:text-white px-1.5" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button>
         </div>
     </div>
 
@@ -1150,7 +1162,7 @@
                         <p class="text-[11px] text-blue-800 leading-relaxed">Ketuk ikon <strong>Bagikan (Share)</strong> di bilah bawah Safari → pilih <strong>Tambah ke Layar Utama</strong> → <strong>Tambah</strong>. Ikon <strong>NF Staff</strong> akan muncul terpisah dari Katalog.</p>
                     </div>
 
-                    <div class="text-center text-[10.5px] text-gray-400 font-semibold pt-1">NutriFresh Staff • v156.5</div>
+                    <div class="text-center text-[10.5px] text-gray-400 font-semibold pt-1">NutriFresh Staff • v157.0</div>
                     <button type="button" onclick="staffApp.logout()" class="w-full bg-white hover:bg-red-50 text-red-600 border border-red-200 font-bold py-3 rounded-2xl text-xs flex items-center justify-center gap-2 transition">
                         <i class="fa-solid fa-right-from-bracket"></i> <span>Keluar dari Akun Staff</span>
                     </button>
@@ -1467,7 +1479,7 @@
             signOut, onAuthStateChanged, signInWithPopup,
             getMyStaffProfileRpc, clockInServerRpc, clockOutServerRpc,
             uploadDataUrlToStorage, attachAttendancePhotoRpc, courierUpdateDeliveryRpc, staffSendOrderChatRpc, registerPushDeviceRpc,
-            clearSensitiveLocalStorage, installGlobalErrorTracker
+            clearSensitiveLocalStorage, installGlobalErrorTracker, callSendPushEdge, escapeJsAttr, sanitizeSafeUrl
         } from "./supabase-adapter.js";
 
         installGlobalErrorTracker("staff.html");
@@ -1527,6 +1539,12 @@
 
             esc(s) {
                 return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+            },
+            escJs(s) {
+                return escapeJsAttr(s);
+            },
+            safeUrl(u) {
+                return sanitizeSafeUrl(u);
             },
             rp(v) { return 'Rp ' + Math.round(Number(v) || 0).toLocaleString('id-ID'); },
             todayStr() {
@@ -1630,6 +1648,11 @@
             },
 
             async verifyStaffAndBoot(u) {
+                if (!u || !u.email) return;
+                const emailLow = String(u.email || '').toLowerCase();
+                if (this._verifyInFlight === emailLow) return;
+                if (this.state.profile && this.state.profile.email === emailLow && this.state.listenersBound) return;
+                this._verifyInFlight = emailLow;
                 try {
                     const prof = await getMyStaffProfileRpc();
                     if (!prof || (!prof.is_owner && (!prof.is_staff || prof.status === 'Non-Aktif'))) {
@@ -1667,6 +1690,8 @@
                     }
                     this.showLogin('Gagal memverifikasi akun di server: ' + msg);
                     this.hideSplash();
+                } finally {
+                    this._verifyInFlight = null;
                 }
             },
 
@@ -1764,7 +1789,7 @@
                             overtimeRate: this.state.officeConfig?.overtimeRate ?? 15000,
                             lateDeductionRate: this.state.officeConfig?.lateDeductionRate ?? 10000
                         },
-                        schedules: (this.state.schedules || []).slice(0, 150).map(s => ({
+                        schedules: (this.state.schedules || []).filter(s => this.isMyRecord(s)).slice(0, 60).map(s => ({
                             id: s.id, date: s.date || s.schedDate || '', schedDate: s.schedDate || s.date || '',
                             employeeId: s.employeeId || '', employeeName: s.employeeName || '',
                             branch: s.branch || '', shiftName: s.shiftName || '', note: s.note || ''
@@ -1928,6 +1953,33 @@
                         this.renderCourierOrders();
                     }
                 });
+                safeSnap(query(collection(db, 'artifacts', appId, 'public', 'data', 'office_payroll'), limit(300)), (s) => {
+                    this.state.payroll = s.docs.map(d => ({ id: d.id, ...d.data() }));
+                    this.saveReadOnlyCache();
+                    this.renderMyPayslip();
+                });
+                safeSnap(collection(db, 'artifacts', appId, 'public', 'data', 'employees'), (s) => {
+                    const emailLow = (this.state.profile?.email || '').toLowerCase();
+                    this.state.employees = s.docs.map(d => ({ id: d.id, ...d.data() }));
+                    this.state.empRecord = this.state.employees.find(e => (e.email || '').toLowerCase() === emailLow) || null;
+                    this.renderIdentity();
+                    this.renderStandbyToggleUI();
+                    this.populateSwapCoworkerSelect();
+                    this.renderTimPane();
+                });
+                safeSnap(doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'store_settings'), (snap) => {
+                    if (snap.exists()) {
+                        Object.assign(this.state.settings, snap.data());
+                        this.applyTodayScheduleToAttendance();
+                        this.syncStaffReminders();
+                    }
+                });
+                safeSnap(doc(db, 'artifacts', appId, 'public', 'data', 'office_config', 'main_config'), (snap) => {
+                    if (snap.exists()) {
+                        Object.assign(this.state.officeConfig, snap.data());
+                        this.renderMyPayslip();
+                    }
+                });
                 safeSnap(query(collection(db, 'artifacts', appId, 'public', 'data', 'transactions'), orderBy('date', 'desc'), limit(150)), (s) => {
                     this.state.transactions = s.docs.map(d => ({ id: d.id, ...d.data() }));
                     const actEl = document.activeElement;
@@ -1979,6 +2031,7 @@
             // CLOCK, GPS & SHIFT LOGIC
             // =================================================================
             startClock() {
+                if (this._clockTimer) clearInterval(this._clockTimer);
                 const tick = () => {
                     const now = new Date();
                     const el = document.getElementById('attLiveClock');
@@ -1988,7 +2041,7 @@
                     this.updateLateIndicator();
                 };
                 tick();
-                setInterval(tick, 1000);
+                this._clockTimer = setInterval(tick, 1000);
             },
             getMyTodaySchedule() {
                 const today = this.todayStr();
@@ -2195,9 +2248,10 @@
                 document.getElementById('attNoteInput').value = txt;
             },
             openPhotoModal(url, title = 'Foto Bukti Absensi') {
-                if (!url) return;
+                const safe = this.safeUrl(url);
+                if (!safe) return;
                 document.getElementById('staffPhotoModalTitle').textContent = title;
-                document.getElementById('staffPhotoModalImg').src = url;
+                document.getElementById('staffPhotoModalImg').src = safe;
                 document.getElementById('staffPhotoModal').classList.remove('hidden');
             },
 
@@ -2228,22 +2282,26 @@
                         deviceId: this.state.deviceId
                     });
 
+                    let photoWarning = '';
                     // Jika melampirkan foto bukti, unggah ke Storage lalu tempelkan URL-nya
                     if (this.state.pickedPhotoDataUrl && saved && saved.id) {
                         try {
                             const url = await uploadDataUrlToStorage(this.state.pickedPhotoDataUrl, 'attendance', `${saved.id}_in`);
                             if (url && url.startsWith('http')) {
                                 await attachAttendancePhotoRpc({ attendanceId: saved.id, kind: 'in', photoUrl: url });
+                            } else {
+                                photoWarning = '\n⚠️ Catatan: Foto bukti belum tersimpan (gagal unggah).';
                             }
                         } catch (photoErr) {
                             console.warn('[Staff] Foto absen masuk gagal unggah:', photoErr?.message || photoErr);
+                            photoWarning = '\n⚠️ Catatan: Foto bukti gagal diunggah ke server.';
                         }
                     }
 
                     this.clearPickedPhoto();
                     document.getElementById('attNoteInput').value = '';
                     await this.loadAllData();
-                    this.alert(`Absen Masuk Berhasil (${saved?.status || 'Tercatat'})!`);
+                    this.alert(`Absen Masuk Berhasil (${saved?.status || 'Tercatat'})!${photoWarning}`);
                 } catch (e) {
                     this.alert(e?.message || 'Gagal mencatat absen masuk.');
                 } finally {
@@ -2265,20 +2323,24 @@
                         lng: this.state.gps.lng
                     });
 
+                    let photoWarningOut = '';
                     if (this.state.pickedPhotoDataUrl && saved && saved.id) {
                         try {
                             const url = await uploadDataUrlToStorage(this.state.pickedPhotoDataUrl, 'attendance', `${saved.id}_out`);
                             if (url && url.startsWith('http')) {
                                 await attachAttendancePhotoRpc({ attendanceId: saved.id, kind: 'out', photoUrl: url });
+                            } else {
+                                photoWarningOut = '\n⚠️ Catatan: Foto bukti belum tersimpan (gagal unggah).';
                             }
                         } catch (photoErr) {
                             console.warn('[Staff] Foto absen pulang gagal unggah:', photoErr?.message || photoErr);
+                            photoWarningOut = '\n⚠️ Catatan: Foto bukti gagal diunggah ke server.';
                         }
                     }
 
                     this.clearPickedPhoto();
                     await this.loadAllData();
-                    this.alert(`Absen Pulang Berhasil!\nDurasi kerja: ${saved?.durationText || '-'}`);
+                    this.alert(`Absen Pulang Berhasil!\nDurasi kerja: ${saved?.durationText || '-'}${photoWarningOut}`);
                 } catch (e) {
                     this.alert(e?.message || 'Gagal mencatat absen pulang.');
                 } finally {
@@ -2464,7 +2526,9 @@
                     myUpcoming.forEach(sc => {
                         const dtStr = String(sc.date || sc.schedDate || '').trim();
                         if (!/^\d{4}-\d{2}-\d{2}$/.test(dtStr)) return;
-                        const isS2 = String(sc.shiftName || '').toLowerCase().includes('2') || String(sc.shiftName || '').toLowerCase().includes('sore');
+                        const snLow = String(sc.shiftName || '').trim().toLowerCase();
+                        if (!snLow || ['libur', 'cuti', 'izin', 'sakit', 'off'].some(k => snLow.includes(k))) return;
+                        const isS2 = snLow.includes('2') || snLow.includes('sore');
                         const startClock = isS2 ? s2 : s1;
                         const [sh, sm] = startClock.split(':').map(n => parseInt(n, 10) || 0);
                         const [yy, mm, dd] = dtStr.split('-').map(Number);
@@ -2927,22 +2991,8 @@
                 emp.courierStandby = nextVal;
                 this.renderStandbyToggleUI();
                 try {
-                    const sessRes = (supabase && supabase.auth) ? await supabase.auth.getSession() : null;
-                    const accessToken = sessRes?.data?.session?.access_token || '';
-                    const url = (SUPABASE_CONFIG && SUPABASE_CONFIG.url) ? `${SUPABASE_CONFIG.url}/functions/v1/send-push` : '';
-                    const anonKey = (SUPABASE_CONFIG && (SUPABASE_CONFIG.anonKey || SUPABASE_CONFIG.key)) || '';
-                    if (!url || !accessToken) throw new Error('Sesi login belum siap. Silakan segarkan halaman.');
-                    const res = await fetch(url, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'apikey': anonKey,
-                            'Authorization': `Bearer ${accessToken}`
-                        },
-                        body: JSON.stringify({ action: 'toggle_courier_standby', standby: nextVal })
-                    });
-                    const data = await res.json().catch(() => ({}));
-                    if (!res.ok || !data.ok) throw new Error(data.error || 'Gagal menyimpan ke server.');
+                    const res = await callSendPushEdge({ action: 'toggle_courier_standby', standby: nextVal });
+                    if (!res.ok || !res.data?.ok) throw new Error(res.data?.error || 'Gagal menyimpan ke server.');
                 } catch (err) {
                     emp.courierStandby = !nextVal;
                     this.renderStandbyToggleUI();
@@ -3063,7 +3113,7 @@
                         : (isCodWait ? 'border-amber-400' : (isOnWay ? 'border-indigo-300' : (isPoOrd ? 'border-purple-200' : 'border-gray-200')));
 
                     return `
-                        <div onclick="staffApp.openCourierDetailPage('${this.esc(ord.id)}')" class="nf-staff-card rounded-2xl p-3.5 space-y-2.5 border ${cardBorderCls} cursor-pointer active:scale-[0.99] transition">
+                        <div onclick="staffApp.openCourierDetailPage('${this.escJs(ord.id)}')" class="nf-staff-card rounded-2xl p-3.5 space-y-2.5 border ${cardBorderCls} cursor-pointer active:scale-[0.99] transition">
                             <div class="flex items-start justify-between gap-2">
                                 <div class="min-w-0">
                                     <div class="flex items-center gap-1.5 flex-wrap">
@@ -3092,7 +3142,7 @@
                                 </div>
                                 <div class="flex items-center gap-1.5 flex-shrink-0">
                                     ${isReady
-                                        ? `<button type="button" onclick="event.stopPropagation(); staffApp.courierStartDelivery('${this.esc(ord.id)}')" class="px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-extrabold text-[11px] shadow-sm">Mulai Antar</button>`
+                                        ? `<button type="button" onclick="event.stopPropagation(); staffApp.courierStartDelivery('${this.escJs(ord.id)}')" class="px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-extrabold text-[11px] shadow-sm">Mulai Antar</button>`
                                         : `<span class="inline-flex items-center gap-1 text-[11px] font-extrabold text-teal-700"><span>Detail</span> <i class="fa-solid fa-chevron-right text-[9px]"></i></span>`}
                                 </div>
                             </div>
@@ -3210,7 +3260,7 @@
                                     </div>
                                     <div class="flex items-center gap-1 flex-shrink-0">
                                         ${hasMultiDest ? `<a href="${dMaps}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 font-extrabold text-[10px] border border-blue-200">Maps</a>` : ''}
-                                        ${isOnWay && hasMultiDest && !d.delivered ? `<button type="button" onclick="staffApp.courierMarkDestDelivered('${this.esc(ord.id)}', ${dIdx})" class="px-2.5 py-1 rounded-lg bg-nutri-green hover:bg-nutri-dark text-white font-extrabold text-[10px] shadow-sm">Terkirim</button>` : ''}
+                                        ${isOnWay && hasMultiDest && !d.delivered ? `<button type="button" onclick="staffApp.courierMarkDestDelivered('${this.escJs(ord.id)}', ${dIdx})" class="px-2.5 py-1 rounded-lg bg-nutri-green hover:bg-nutri-dark text-white font-extrabold text-[10px] shadow-sm">Terkirim</button>` : ''}
                                     </div>
                                 </div>`;
                             }).join('')}
@@ -3222,11 +3272,14 @@
                         </div>
                     </div>
 
-                    ${parcelPhoto ? `
-                    <div onclick="staffApp.openPhotoLightbox('${this.esc(parcelPhoto)}','Foto Paket #${this.esc(ord.orderCode || ord.id)}')" class="cursor-pointer flex items-center gap-3 bg-emerald-50 border border-emerald-200 rounded-2xl p-2.5">
-                        <img src="${this.esc(parcelPhoto)}" alt="Foto" class="w-14 h-14 rounded-xl object-cover border border-emerald-300 flex-shrink-0">
+                    ${(() => {
+                        const safeParcel = this.safeUrl(parcelPhoto);
+                        return safeParcel ? `
+                    <div onclick="staffApp.openPhotoLightbox('${this.escJs(safeParcel)}','Foto Paket #${this.escJs(ord.orderCode || ord.id)}')" class="cursor-pointer flex items-center gap-3 bg-emerald-50 border border-emerald-200 rounded-2xl p-2.5">
+                        <img src="${this.esc(safeParcel)}" alt="Foto" class="w-14 h-14 rounded-xl object-cover border border-emerald-300 flex-shrink-0">
                         <div class="text-xs font-bold text-emerald-900">Foto Paket / Timbangan Toko <span class="block text-[10.5px] font-normal text-emerald-700">Ketuk untuk memperbesar</span></div>
-                    </div>` : ''}
+                    </div>` : '';
+                    })()}
 
                     <!-- Rincian Buah / Parsel -->
                     <div class="nf-staff-card rounded-2xl p-3.5 space-y-2">
@@ -3241,13 +3294,13 @@
                     <div class="nf-staff-card rounded-2xl p-3.5 space-y-2">
                         <div class="flex items-center justify-between text-[11px] font-extrabold text-slate-700">
                             <span><i class="fa-solid fa-comments text-teal-600 mr-1.5"></i>Chat Pembeli (${chatArr.length})</span>
-                            <button type="button" onclick="staffApp.openCourierFullChat('${this.esc(ord.id)}')" class="px-2.5 py-1 rounded-lg bg-teal-50 text-teal-800 border border-teal-200 font-bold text-[10.5px]"><i class="fa-solid fa-expand mr-1"></i>Perluas</button>
+                            <button type="button" onclick="staffApp.openCourierFullChat('${this.escJs(ord.id)}')" class="px-2.5 py-1 rounded-lg bg-teal-50 text-teal-800 border border-teal-200 font-bold text-[10.5px]"><i class="fa-solid fa-expand mr-1"></i>Perluas</button>
                         </div>
                         <div class="space-y-1 max-h-40 overflow-y-auto pr-0.5">${this.formatCourierChatHtml(ord, 8)}</div>
                         <div class="flex items-end gap-1.5 pt-1">
-                            <button type="button" onclick="staffApp.triggerCourierChatPhoto('${this.esc(ord.id)}')" title="Kirim Foto" class="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-camera text-xs"></i></button>
+                            <button type="button" onclick="staffApp.triggerCourierChatPhoto('${this.escJs(ord.id)}')" title="Kirim Foto" class="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-camera text-xs"></i></button>
                             <textarea id="courChatInp-${this.esc(ord.id)}" rows="2" placeholder="Kabari pembeli (misal: Saya sudah di depan pagar)..." class="flex-1 px-3 py-1.5 text-xs rounded-xl border border-slate-300 bg-white outline-none resize-none leading-snug"></textarea>
-                            <button type="button" onclick="staffApp.sendCourierChat('${this.esc(ord.id)}')" class="px-3.5 h-9 rounded-xl bg-teal-700 text-white font-bold text-xs flex-shrink-0">Kirim</button>
+                            <button type="button" onclick="staffApp.sendCourierChat('${this.escJs(ord.id)}')" class="px-3.5 h-9 rounded-xl bg-teal-700 text-white font-bold text-xs flex-shrink-0">Kirim</button>
                         </div>
                     </div>` : ''}
 
@@ -3267,11 +3320,11 @@
                         foot.innerHTML = `
                             <div class="w-full bg-amber-50 border border-amber-300 text-amber-900 font-bold py-2.5 px-3 rounded-xl text-center text-xs space-y-1">
                                 <div><i class="fa-solid fa-motorcycle text-amber-600 mr-1.5"></i>Dikirim via Ojol (${this.esc(ord.courierName || ord.ojolProvider || 'Maxim')}) — Mode Pantau</div>
-                                ${ord.trackingUrl ? `<a href="${this.esc(ord.trackingUrl)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-[11px] font-extrabold text-blue-700 underline"><i class="fa-solid fa-location-arrow"></i>Buka Link Lacak Driver</a>` : ''}
+                                ${(() => { const st = this.safeUrl(ord.trackingUrl); return st ? `<a href="${this.esc(st)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[11px] font-extrabold text-blue-700 underline"><i class="fa-solid fa-location-arrow"></i>Buka Link Lacak Driver</a>` : ''; })()}
                             </div>`;
                     } else if (isReady) {
                         foot.classList.remove('hidden');
-                        foot.innerHTML = `<button type="button" onclick="staffApp.courierStartDelivery('${this.esc(ord.id)}')" class="w-full bg-teal-700 hover:bg-teal-800 text-white font-extrabold py-3.5 rounded-xl shadow-md transition text-xs sm:text-sm flex items-center justify-center gap-2"><i class="fa-solid fa-motorcycle"></i><span>Ambil &amp; Mulai Antar Sekarang</span></button>`;
+                        foot.innerHTML = `<button type="button" onclick="staffApp.courierStartDelivery('${this.escJs(ord.id)}')" class="w-full bg-teal-700 hover:bg-teal-800 text-white font-extrabold py-3.5 rounded-xl shadow-md transition text-xs sm:text-sm flex items-center justify-center gap-2"><i class="fa-solid fa-motorcycle"></i><span>Ambil &amp; Mulai Antar Sekarang</span></button>`;
                     } else if (isOnWay) {
                         foot.classList.remove('hidden');
                         const isMine = this.isCurrentUserDeliveryOwner(ord);
@@ -3279,12 +3332,12 @@
                             foot.innerHTML = `
                                 <div class="space-y-2">
                                     <div class="flex items-center justify-between gap-2">
-                                        <button type="button" onclick="staffApp.triggerCourierProofPhoto('${this.esc(ord.id)}')" class="flex-1 py-2 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 font-bold text-xs flex items-center justify-center gap-1.5">
+                                        <button type="button" onclick="staffApp.triggerCourierProofPhoto('${this.escJs(ord.id)}')" class="flex-1 py-2 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 font-bold text-xs flex items-center justify-center gap-1.5">
                                             <i class="fa-solid fa-camera"></i><span>${pickedProof ? 'Foto Siap (Ganti)' : 'Foto Serah Terima (Opsional)'}</span>
                                         </button>
-                                        ${pickedProof ? `<img src="${pickedProof}" alt="" class="w-10 h-10 rounded-lg object-cover border">` : ''}
+                                        ${pickedProof ? `<img src="${this.esc(this.safeUrl(pickedProof))}" alt="" class="w-10 h-10 rounded-lg object-cover border">` : ''}
                                     </div>
-                                    <button type="button" onclick="staffApp.courierMarkDelivered('${this.esc(ord.id)}', ${unpaidCod ? 'true' : 'false'})" class="w-full bg-nutri-dark hover:bg-nutri-green text-white font-extrabold py-3.5 rounded-xl shadow-md transition text-xs sm:text-sm flex items-center justify-center gap-2">
+                                    <button type="button" onclick="staffApp.courierMarkDelivered('${this.escJs(ord.id)}', ${unpaidCod ? 'true' : 'false'})" class="w-full bg-nutri-dark hover:bg-nutri-green text-white font-extrabold py-3.5 rounded-xl shadow-md transition text-xs sm:text-sm flex items-center justify-center gap-2">
                                         <i class="fa-solid fa-circle-check"></i><span>${unpaidCod ? 'Sudah Diterima &amp; Uang COD Diterima' : 'Sudah Diterima Pembeli'}</span>
                                     </button>
                                 </div>`;
@@ -3294,7 +3347,7 @@
                                     <div class="w-full bg-indigo-50 border border-indigo-200 text-indigo-900 font-bold py-2.5 px-3 rounded-xl text-center text-xs">
                                         <i class="fa-solid fa-eye text-indigo-600 mr-1.5"></i>Sedang diantar oleh <strong>${this.esc(ord.courierName || 'Kurir')}</strong> (Mode Pantau)
                                     </div>
-                                    ${this.isStaffLeadOrOwner() ? `<button type="button" onclick="staffApp.courierTakeoverDelivery('${this.esc(ord.id)}')" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-extrabold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition"><i class="fa-solid fa-right-left"></i><span>Alihkan / Ambil Alih Antaran (Kepala Toko)</span></button>` : ''}
+                                    ${this.isStaffLeadOrOwner() ? `<button type="button" onclick="staffApp.courierTakeoverDelivery('${this.escJs(ord.id)}')" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-extrabold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition"><i class="fa-solid fa-right-left"></i><span>Alihkan / Ambil Alih Antaran (Kepala Toko)</span></button>` : ''}
                                 </div>`;
                         }
                     } else {
@@ -3360,41 +3413,16 @@
             },
             dispatchOrderPushNow(payload) {
                 try {
-                    const url = (SUPABASE_CONFIG && SUPABASE_CONFIG.url) ? `${SUPABASE_CONFIG.url}/functions/v1/send-push` : '';
-                    const key = (SUPABASE_CONFIG && (SUPABASE_CONFIG.anonKey || SUPABASE_CONFIG.key)) || '';
-                    if (!url || !payload) return;
-                    const hdrs = { 'Content-Type': 'application/json' };
-                    if (key) { hdrs['apikey'] = key; hdrs['Authorization'] = `Bearer ${key}`; }
-                    fetch(url, {
-                        method: 'POST',
-                        headers: hdrs,
-                        body: JSON.stringify({ action: 'dispatch_order_push', ...payload })
-                    }).catch(() => {});
+                    if (!payload) return;
+                    callSendPushEdge({ action: 'dispatch_order_push', ...payload }).catch(() => {});
                 } catch (_) {}
             },
             async courierStartDelivery(orderId) {
                 const cname = this.state.profile?.name || 'Kurir NutriFresh';
                 try {
                     await courierUpdateDeliveryRpc({ orderId, newStatus: 'Diantar Kurir', courierName: cname });
-                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'online_orders', orderId), {
-                        courierEmail: (this.state.profile?.email || '').toLowerCase(),
-                        courierName: cname,
-                        deliveryChannel: 'staff'
-                    }, { merge: true }).catch(() => {});
                     const ord = (this.state.onlineOrders || []).find(o => o.id === orderId);
-                    const grandNow = (Number(ord?.finalTotal) || Number(ord?.estimatedTotal) || 0) + (Number(ord?.shippingFee) || 0);
-                    this.dispatchOrderPushNow({
-                        order_id: orderId,
-                        order_status: 'Diantar Kurir',
-                        courier_name: cname,
-                        receipt_token: ord?.receiptToken || '',
-                        total_text: this.rp(grandNow),
-                        target_roles: ['customer'],
-                        target_phone: ord?.customerPhone || '',
-                        event_type: 'order_status',
-                        title: `🛵 Pesanan Sedang Diantar! #${ord?.orderCode || orderId}`,
-                        body: `Kurir ${cname} sedang menuju alamat Anda.`
-                    });
+                    // Notifikasi Pelanggan sudah otomatis dari DB trigger; kirim push instan tambahan khusus POS
                     this.dispatchOrderPushNow({
                         order_id: orderId,
                         order_status: 'Diantar Kurir',
@@ -3423,6 +3451,7 @@
                     await courierUpdateDeliveryRpc({ orderId, newStatus: nextSt, courierName: cname, proofUrl });
                     const ord = (this.state.onlineOrders || []).find(o => o.id === orderId);
                     const grandDeliv = (Number(ord?.finalTotal) || Number(ord?.estimatedTotal) || 0) + (Number(ord?.shippingFee) || 0);
+                    // Notifikasi POS otomatis dari DB trigger; kirim push selesai antar ke Pelanggan
                     this.dispatchOrderPushNow({
                         order_id: orderId,
                         order_status: nextSt,
@@ -3434,15 +3463,6 @@
                         event_type: 'order_status',
                         title: `📦 Pesanan Telah Diterima! #${ord?.orderCode || orderId}`,
                         body: `Diantar oleh ${cname}. Terima kasih sudah berbelanja di NutriFresh!`
-                    });
-                    this.dispatchOrderPushNow({
-                        order_id: orderId,
-                        order_status: nextSt,
-                        courier_name: cname,
-                        target_roles: ['pos'],
-                        event_type: 'order_status',
-                        title: isCod ? `💵 Antaran COD Selesai #${ord?.orderCode || orderId}` : `✅ Antaran Lunas Selesai #${ord?.orderCode || orderId}`,
-                        body: isCod ? `${cname} telah menyerahkan pesanan. Menunggu setor uang COD ke kasir.` : `${cname} telah menyerahkan pesanan lunas ke pembeli.`
                     });
                     delete this.state.courierProofDataByOrder[orderId];
                     await this.loadAllData();
@@ -3487,8 +3507,9 @@
                 }
             },
             openPhotoLightbox(url, title = 'Pratinjau Foto') {
-                if (!url) return;
-                document.getElementById('staffPhotoLightboxImg').src = url;
+                const safe = this.safeUrl(url);
+                if (!safe) return;
+                document.getElementById('staffPhotoLightboxImg').src = safe;
                 document.getElementById('staffPhotoLightboxTitle').textContent = title;
                 document.getElementById('staffPhotoLightboxModal')?.classList.remove('hidden');
             },
@@ -3498,7 +3519,8 @@
                 return chatArr.slice(-limitCount).map(m => {
                     const isCust = m.sender === 'customer';
                     const tStr = m.at ? new Date(m.at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '';
-                    const imgHtml = m.imageUrl ? `<img src="${this.esc(m.imageUrl)}" onclick="staffApp.openPhotoLightbox('${this.esc(m.imageUrl)}','Foto Chat')" class="mt-1 max-h-36 rounded-xl border cursor-pointer object-cover">` : '';
+                    const safeChat = this.safeUrl(m.imageUrl);
+                    const imgHtml = safeChat ? `<img src="${this.esc(safeChat)}" onclick="staffApp.openPhotoLightbox('${this.escJs(safeChat)}','Foto Chat')" class="mt-1 max-h-36 rounded-xl border cursor-pointer object-cover">` : '';
                     return `<div class="px-2.5 py-1.5 rounded-2xl text-[11px] ${isCust ? 'bg-amber-50 border border-amber-200 text-amber-950' : 'bg-white border border-slate-200 text-slate-800'}"><strong class="${isCust ? 'text-amber-800' : 'text-teal-700'}">${this.esc(m.name || m.sender)}</strong> <span class="text-[9.5px] text-gray-400">${tStr}</span>: <span class="whitespace-pre-line break-words">${this.esc(m.text || '')}</span>${imgHtml}</div>`;
                 }).join('');
             },
@@ -3708,9 +3730,11 @@ Alamat ini akan otomatis tercoret di POS & HP Pelanggan.`)) return;
                     const tIn = a.clockInTime ? new Date(a.clockInTime).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '-';
                     const tOut = a.clockOutTime ? new Date(a.clockOutTime).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : 'Bertugas';
                     const isLate = String(a.status || '').includes('Terlambat');
+                    const safeIn = this.safeUrl(a.photoInUrl);
+                    const safeOut = this.safeUrl(a.photoOutUrl);
                     const photosHtml = [
-                        a.photoInUrl ? `<button type="button" onclick="staffApp.openPhotoModal('${this.esc(a.photoInUrl)}','Foto Masuk ${this.esc(a.dateStr)}')" class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold"><i class="fa-solid fa-camera mr-1"></i>Masuk</button>` : '',
-                        a.photoOutUrl ? `<button type="button" onclick="staffApp.openPhotoModal('${this.esc(a.photoOutUrl)}','Foto Pulang ${this.esc(a.dateStr)}')" class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold"><i class="fa-solid fa-camera mr-1"></i>Pulang</button>` : ''
+                        safeIn ? `<button type="button" onclick="staffApp.openPhotoModal('${this.escJs(safeIn)}','Foto Masuk ${this.escJs(a.dateStr)}')" class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold"><i class="fa-solid fa-camera mr-1"></i>Masuk</button>` : '',
+                        safeOut ? `<button type="button" onclick="staffApp.openPhotoModal('${this.escJs(safeOut)}','Foto Pulang ${this.escJs(a.dateStr)}')" class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold"><i class="fa-solid fa-camera mr-1"></i>Pulang</button>` : ''
                     ].filter(Boolean).join(' ');
                     const dz = this.getMyDzikirForDate(a.dateStr);
                     const dzBadges = [
@@ -4273,22 +4297,7 @@ Alamat ini akan otomatis tercoret di POS & HP Pelanggan.`)) return;
                         shiftName: d.shiftName,
                         note: d.note || ''
                     }));
-                    try {
-                        await this.callEdgeHrAction({ action: 'hr_save_schedule_batch', changes });
-                    } catch (_) {
-                        // Fallback langsung jika Edge Function belum selesai deploy
-                        for (const ch of changes) {
-                            if (ch.op === 'delete') {
-                                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'hr_schedules', ch.id));
-                            } else {
-                                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'hr_schedules', ch.id), {
-                                    id: ch.id, date: ch.date, schedDate: ch.date,
-                                    employeeId: ch.employeeId, employeeName: ch.employeeName,
-                                    branch: ch.branch, shiftName: ch.shiftName, note: ch.note
-                                }, { merge: true });
-                            }
-                        }
-                    }
+                    await this.callEdgeHrAction({ action: 'hr_save_schedule_batch', changes });
                     this.state.timScheduleDraftMap = {};
                     await this.loadAllData();
                     this.alert(`${changes.length} perubahan jadwal shift berhasil disimpan & langsung tersinkron ke Office & HP staf!`);
@@ -4343,7 +4352,7 @@ Alamat ini akan otomatis tercoret di POS & HP Pelanggan.`)) return;
                         else if (sn) { dayStats[dIdx].filled++; oCnt++; }
                         const st = styleOf(sn);
                         return `<td class="${dt === today ? 'is-today-col' : ''}">
-                            <button type="button" onclick="staffApp.cycleTimCell('${this.esc(emp.id)}','${this.esc(emp.name)}','${dt}')" class="stf-shift-cell-btn ${st.cls} ${cell.dirty ? 'is-dirty' : ''}">
+                            <button type="button" onclick="staffApp.cycleTimCell('${this.escJs(emp.id)}','${this.escJs(emp.name)}','${this.escJs(dt)}')" class="stf-shift-cell-btn ${st.cls} ${cell.dirty ? 'is-dirty' : ''}">
                                 <span>${this.esc(st.short)}</span>
                                 ${st.sub ? `<span class="text-[8px] opacity-80">${st.sub}</span>` : ''}
                             </button>
@@ -4413,7 +4422,7 @@ Alamat ini akan otomatis tercoret di POS & HP Pelanggan.`)) return;
                         ? `<div class="flex items-center justify-between gap-2 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2"><span class="text-[11px] font-bold text-gray-700">Jam Lembur Disetujui:</span><div class="flex items-center gap-1.5"><input type="number" id="timApproveOt-${this.esc(r.id)}" value="${Number(r.hours) || 1}" min="0.5" step="0.5" class="w-16 px-2 py-1 rounded-lg border border-amber-300 bg-white font-black text-center outline-none"><span class="text-[11px] font-bold text-gray-500">Jam</span></div></div>`
                         : '';
                     const footerHtml = canAct
-                        ? `<div class="grid grid-cols-2 gap-2 pt-1"><button type="button" onclick="staffApp.reviewTeamRequest('${this.esc(r.id)}','Disetujui')" class="py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-extrabold text-[11px]">✓ Setujui</button><button type="button" onclick="staffApp.reviewTeamRequest('${this.esc(r.id)}','Ditolak')" class="py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-extrabold text-[11px]">✕ Tolak</button></div>`
+                        ? `<div class="grid grid-cols-2 gap-2 pt-1"><button type="button" onclick="staffApp.reviewTeamRequest('${this.escJs(r.id)}','Disetujui')" class="py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-extrabold text-[11px]">✓ Setujui</button><button type="button" onclick="staffApp.reviewTeamRequest('${this.escJs(r.id)}','Ditolak')" class="py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-extrabold text-[11px]">✕ Tolak</button></div>`
                         : (isMine && r.status === 'Menunggu'
                             ? `<div class="text-[10.5px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5"><i class="fa-solid fa-lock mr-1"></i>Pengajuan Anda sendiri — Menunggu ACC HR / Owner</div>`
                             : (r.approvedBy ? `<div class="text-[10.5px] text-gray-500 font-semibold">${r.status === 'Ditolak' ? 'Ditolak' : 'Disetujui'} oleh <strong>${this.esc(r.approvedBy)}</strong> (${this.esc(r.approvedByRole || 'HR')})</div>` : ''));
@@ -4601,7 +4610,7 @@ Alamat ini akan otomatis tercoret di POS & HP Pelanggan.`)) return;
                     if (chk) chk.classList.toggle('hidden', !active);
                 });
                 var meta = document.querySelector('meta[name="theme-color"]');
-                if (meta) meta.setAttribute('content', mode === 'dark' ? '#0b1120' : '#ffffff');
+                if (meta) meta.setAttribute('content', mode === 'dark' ? '#092625' : '#0f766e');
             }
             window.getNutriTheme = getTheme;
             window.setNutriTheme = function(mode) {
@@ -4621,11 +4630,108 @@ Alamat ini akan otomatis tercoret di POS & HP Pelanggan.`)) return;
         })();
     </script>
 
-    <!-- SERVICE WORKER REGISTER (WEB/PWA ONLY) -->
+    <!-- SERVICE WORKER REGISTER + UPDATE BANNER (WEB/PWA ONLY) -->
     <script>
+        window.__NF_APP_VERSION = 'v157.0';
+        window.__NF_PAGE_BOOT_AT = Date.now();
+        window.__nutriWaitingSW = null;
+
+        window.querySwVersion = function(worker) {
+            return new Promise((resolve) => {
+                if (!worker) return resolve(null);
+                let settled = false;
+                const done = (val) => { if (!settled) { settled = true; resolve(val); } };
+                const timer = setTimeout(() => done(null), 600);
+                try {
+                    const mc = new MessageChannel();
+                    mc.port1.onmessage = (ev) => {
+                        clearTimeout(timer);
+                        done(ev && ev.data && ev.data.version ? ev.data.version : null);
+                    };
+                    worker.postMessage({ type: 'GET_VERSION' }, [mc.port2]);
+                } catch (e) {
+                    clearTimeout(timer);
+                    done(null);
+                }
+            });
+        };
+
+        window.showSwUpdateBanner = async function(worker, allowActivated) {
+            try {
+                const lastReload = Number(sessionStorage.getItem('nf_sw_reloaded_at') || 0);
+                if (lastReload && (Date.now() - lastReload) < 15000) return;
+            } catch (e) {}
+            if (worker) {
+                if (!allowActivated && (worker.state === 'activated' || worker.state === 'redundant')) return;
+                const ver = await window.querySwVersion(worker);
+                if (ver && ver === window.__NF_APP_VERSION) return;
+                if (!allowActivated && (worker.state === 'activated' || worker.state === 'redundant')) return;
+                window.__nutriWaitingSW = worker;
+            }
+            const banner = document.getElementById('swUpdateBanner');
+            if (banner) banner.classList.remove('hidden');
+        };
+
+        window.applySwUpdate = async function() {
+            const banner = document.getElementById('swUpdateBanner');
+            if (banner) banner.classList.add('hidden');
+            try { sessionStorage.setItem('nf_sw_reloaded_at', String(Date.now())); } catch (e) {}
+            try {
+                if ('caches' in window) {
+                    const keys = await caches.keys();
+                    await Promise.all(keys.map(k => caches.delete(k)));
+                }
+            } catch (_) {}
+            if (!window.__NF_NATIVE_APP__ && 'serviceWorker' in navigator) {
+                try {
+                    const reg = await navigator.serviceWorker.getRegistration();
+                    const waiting = (reg && reg.waiting) || window.__nutriWaitingSW;
+                    if (waiting && waiting.state !== 'activated' && waiting.state !== 'redundant') {
+                        try { waiting.postMessage({ type: 'SKIP_WAITING' }); } catch (_) {}
+                        await new Promise(r => setTimeout(r, 450));
+                    }
+                } catch (_) {}
+            }
+            window.location.reload();
+        };
+
         if (!window.__NF_NATIVE_APP__ && 'serviceWorker' in navigator) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});
+                navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+                    const evaluateWaiting = (candidate) => {
+                        if (!candidate || !navigator.serviceWorker.controller) return;
+                        setTimeout(() => {
+                            if (reg.waiting && reg.waiting === candidate && candidate.state === 'installed') {
+                                window.showSwUpdateBanner(candidate, false);
+                            }
+                        }, 900);
+                    };
+                    if (reg.waiting && navigator.serviceWorker.controller) evaluateWaiting(reg.waiting);
+                    const watch = (nw) => {
+                        if (!nw) return;
+                        nw.addEventListener('statechange', () => {
+                            if (nw.state === 'installed' && navigator.serviceWorker.controller) evaluateWaiting(nw);
+                        });
+                    };
+                    if (reg.installing) watch(reg.installing);
+                    reg.addEventListener('updatefound', () => watch(reg.installing));
+                    navigator.serviceWorker.addEventListener('controllerchange', async () => {
+                        const ctrl = navigator.serviceWorker.controller;
+                        const ver = await window.querySwVersion(ctrl);
+                        const banner = document.getElementById('swUpdateBanner');
+                        if (!ver || ver === window.__NF_APP_VERSION || (Date.now() - window.__NF_PAGE_BOOT_AT) < 15000) {
+                            if (banner) banner.classList.add('hidden');
+                        } else {
+                            window.showSwUpdateBanner(ctrl, true);
+                        }
+                    });
+                    const check = () => {
+                        reg.update().catch(() => {});
+                        if (reg.waiting && navigator.serviceWorker.controller) evaluateWaiting(reg.waiting);
+                    };
+                    document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+                    window.addEventListener('online', check);
+                }).catch(() => {});
             });
         }
     </script>

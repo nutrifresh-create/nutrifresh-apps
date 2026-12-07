@@ -3556,14 +3556,6 @@
             }
             setTimeout(forceClearSplash, 3200);
             window.addEventListener('error', function() { setTimeout(forceClearSplash, 600); });
-            if ('serviceWorker' in navigator) {
-                navigator.serviceWorker.addEventListener('controllerchange', function() {
-                    var sp = document.getElementById('appSplashLoader');
-                    if (sp && sp.style.display !== 'none' && sp.dataset.hidden !== '1') {
-                        window.location.reload();
-                    }
-                });
-            }
         })();
     </script>
 
@@ -5157,6 +5149,7 @@
             <!-- Body -->
             <div class="p-5 space-y-3.5 text-xs overflow-y-auto flex-1">
                 <input type="hidden" id="memForgotResolvedEmail">
+                <input type="hidden" id="memForgotChallengeId">
 
                 <!-- Step 1/3: Masukkan Email atau No. WA terdaftar -->
                 <div id="memForgotStep1" class="space-y-3">
@@ -5246,6 +5239,7 @@
             memberRegisterPinRpc, memberLoginPinRpc, memberGoogleSyncRpc,
             memberGetPortalRpc, memberUpdateProfileRpc, memberRedeemRewardRpc,
             memberLookupRecoveryEmailRpc, memberSendResetPinOtpEmail, memberVerifyResetPinOtpOnly, memberApplyResetPinAfterOtp, memberVerifyOtpAndResetPinRpc,
+            memberSendResetPinOtpByIdentifierRpc, memberVerifyResetPinChallengeRpc, callSendPushEdge, escapeJsAttr, sanitizeSafeUrl,
             installGlobalErrorTracker, logClientErrorRpc, submitParcelOrderRpc, submitOnlineOrderRpc, getPublicReceiptRpc, customerGetOrdersRpc, customerUploadOrderProofRpc, customerApproveOrderRpc, customerSendOrderChatRpc, uploadDataUrlToStorage, registerPushDeviceRpc
         } from "./supabase-adapter.js";
 
@@ -5514,6 +5508,12 @@
                 if (str === null || str === undefined) return '';
                 return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
             },
+            escapeJs(str) {
+                return escapeJsAttr(str);
+            },
+            safeUrl(url) {
+                return sanitizeSafeUrl(url);
+            },
             normalizeInventoryItem(raw) {
                 const item = { ...raw };
                 if (item.unit === 'Kg' || item.unit === 'kg') {
@@ -5629,8 +5629,16 @@
                 try {
                     const sm = localStorage.getItem('nutri_member_login');
                     if (sm) this.state.customerMember = JSON.parse(sm);
-                    const sp = localStorage.getItem('nutri_member_pin_tok');
-                    if (sp) this.state.memberSessionPin = atob(sp);
+                    const sesTok = localStorage.getItem('nutri_member_session_tok');
+                    if (sesTok) {
+                        this.state.memberSessionPin = sesTok;
+                    } else {
+                        const sp = localStorage.getItem('nutri_member_pin_tok');
+                        if (sp) {
+                            this.state.memberSessionPin = atob(sp);
+                            localStorage.removeItem('nutri_member_pin_tok');
+                        }
+                    }
                 } catch (e) { console.warn("[Katalog] Baca member:", e?.message || e); }
                 try {
                     const cachedSet = localStorage.getItem('nutrifresh_offline_set');
@@ -6028,10 +6036,12 @@
 
                 cardsWrap.innerHTML = items.map((item, idx) => {
                     const isFlash = item.kind === 'flash';
-                    const hasImg = !isFlash && !!(item.imgData && (item.imgData.startsWith('data:image') || item.imgData.startsWith('http://') || item.imgData.startsWith('https://')));
+                    const cleanImg = !isFlash ? this.safeUrl(item.imgData) : '';
+                    const hasImg = !!cleanImg;
                     const hideText = hasImg && !!item.hideTextOverlay;
+                    const cssImg = cleanImg ? cleanImg.replace(/['"\\()\n\r]/g, (ch) => '%' + ch.charCodeAt(0).toString(16).padStart(2, '0').toUpperCase()) : '';
                     const bgStyle = hasImg
-                        ? `background-image:${hideText ? `url('${item.imgData.replace(/'/g, '%27')}')` : `linear-gradient(to right, rgba(15, 23, 42, 0.8), rgba(15, 23, 42, 0.35)), url('${item.imgData.replace(/'/g, '%27')}')`}; background-size:cover; background-position:center;`
+                        ? `background-image:${hideText ? `url('${cssImg}')` : `linear-gradient(to right, rgba(15, 23, 42, 0.8), rgba(15, 23, 42, 0.35)), url('${cssImg}')`}; background-size:cover; background-position:center;`
                         : '';
                     const clickHandler = isFlash
                         ? `app.setCustomerCategory('Obral', true)`
@@ -6335,10 +6345,10 @@
                         const effStock = this.getEffectiveAvailableQty(product), priceUnit = this.formatCatalogPriceUnit(product.unit), origPrice = product.originalPrice || Math.round(product.price * 2), discPercent = product.discountPercent || (origPrice > product.price ? Math.round(((origPrice - product.price) / origPrice) * 100) : 50);
                         const inCart = this.state.customerCart.find(c => c.id === product.id);
                         const bottomActionHtml = inCart
-                            ? `<div class="flex items-center justify-between bg-red-50 border border-red-400 rounded-xl p-1"><button type="button" onclick="app.stepCustomerCardQty('${this.escapeHtml(product.id)}', -1)" class="w-7 h-7 rounded-lg bg-white text-red-600 font-bold shadow-sm active:scale-95 transition flex items-center justify-center">−</button><button type="button" onclick="app.openCustomerItemModal('${this.escapeHtml(product.id)}')" class="flex-1 text-center text-[11px] font-bold text-red-700 px-1 truncate nf-num">${this.formatStockDisplay(inCart.qty, product.unit)}</button><button type="button" onclick="app.stepCustomerCardQty('${this.escapeHtml(product.id)}', 1)" class="w-7 h-7 rounded-lg bg-red-600 text-white font-bold shadow-sm active:scale-95 transition flex items-center justify-center">+</button></div>`
-                            : `<button type="button" onclick="app.openCustomerItemModal('${this.escapeHtml(product.id)}', 'quick')" class="nf-card-add-btn-obral w-full active:scale-[0.98] py-2 rounded-xl text-xs font-bold flex justify-center items-center transition"><i class="fa-solid fa-plus mr-1 text-[10px]"></i> Keranjang</button>`;
+                            ? `<div class="flex items-center justify-between bg-red-50 border border-red-400 rounded-xl p-1"><button type="button" onclick="app.stepCustomerCardQty('${this.escapeJs(product.id)}', -1)" class="w-7 h-7 rounded-lg bg-white text-red-600 font-bold shadow-sm active:scale-95 transition flex items-center justify-center">−</button><button type="button" onclick="app.openCustomerItemModal('${this.escapeJs(product.id)}')" class="flex-1 text-center text-[11px] font-bold text-red-700 px-1 truncate nf-num">${this.formatStockDisplay(inCart.qty, product.unit)}</button><button type="button" onclick="app.stepCustomerCardQty('${this.escapeJs(product.id)}', 1)" class="w-7 h-7 rounded-lg bg-red-600 text-white font-bold shadow-sm active:scale-95 transition flex items-center justify-center">+</button></div>`
+                            : `<button type="button" onclick="app.openCustomerItemModal('${this.escapeJs(product.id)}', 'quick')" class="nf-card-add-btn-obral w-full active:scale-[0.98] py-2 rounded-xl text-xs font-bold flex justify-center items-center transition"><i class="fa-solid fa-plus mr-1 text-[10px]"></i> Keranjang</button>`;
                         const card = document.createElement('div'); card.className = 'modern-prod-card bg-white rounded-2xl overflow-hidden border border-red-200/80 flex flex-col justify-between h-full relative group';
-                        card.innerHTML = `<div class="cursor-pointer" onclick="app.openCustomerItemModal('${this.escapeHtml(product.id)}')"><div class="aspect-[4/3] bg-gray-100 relative overflow-hidden"><img src="${this.escapeHtml(product.img)}" alt="" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.src='https://placehold.co/400x300/ffebee/c62828?text=Buah+Obral'">${this.shouldShowCatalogLogoBadge(product.img) ? `<span class="absolute top-1.5 left-1.5 bg-white/92 backdrop-blur-sm px-2 py-0.5 rounded-xl shadow-sm border border-gray-100 pointer-events-none flex items-center"><img src="logo.png" alt="NutriFresh" class="h-7 sm:h-8 w-auto object-contain"></span>` : ''}<span class="absolute top-2 right-2 bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-lg shadow-sm nf-num">-${discPercent}%</span></div><div class="p-3 pb-2"><div class="flex items-center justify-between gap-1 text-[10px] text-amber-700 font-semibold"><span>Obral Segar</span><span class="nf-num">Sisa ${this.formatStockDisplay(effStock, product.unit)}</span></div><h3 class="font-bold text-gray-900 text-[13px] md:text-sm line-clamp-2 mt-0.5 leading-snug">${this.escapeHtml((product.name || '').replace('[OBRAL]', '').trim())}</h3><div class="mt-2 nf-num"><span class="text-[11px] text-gray-400 line-through block leading-none">${this.formatCurrency(origPrice)}</span><span class="text-sm md:text-[15px] font-extrabold text-red-600">${this.formatCurrency(product.price)}</span><span class="text-[11px] text-gray-500 font-medium">/${priceUnit}</span></div></div></div><div class="px-3 pb-3">${bottomActionHtml}</div>`;
+                        card.innerHTML = `<div class="cursor-pointer" onclick="app.openCustomerItemModal('${this.escapeJs(product.id)}')"><div class="aspect-[4/3] bg-gray-100 relative overflow-hidden"><img src="${this.escapeHtml(this.safeUrl(product.img))}" alt="" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.src='https://placehold.co/400x300/ffebee/c62828?text=Buah+Obral'">${this.shouldShowCatalogLogoBadge(product.img) ? `<span class="absolute top-1.5 left-1.5 bg-white/92 backdrop-blur-sm px-2 py-0.5 rounded-xl shadow-sm border border-gray-100 pointer-events-none flex items-center"><img src="logo.png" alt="NutriFresh" class="h-7 sm:h-8 w-auto object-contain"></span>` : ''}<span class="absolute top-2 right-2 bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-lg shadow-sm nf-num">-${discPercent}%</span></div><div class="p-3 pb-2"><div class="flex items-center justify-between gap-1 text-[10px] text-amber-700 font-semibold"><span>Obral Segar</span><span class="nf-num">Sisa ${this.formatStockDisplay(effStock, product.unit)}</span></div><h3 class="font-bold text-gray-900 text-[13px] md:text-sm line-clamp-2 mt-0.5 leading-snug">${this.escapeHtml((product.name || '').replace('[OBRAL]', '').trim())}</h3><div class="mt-2 nf-num"><span class="text-[11px] text-gray-400 line-through block leading-none">${this.formatCurrency(origPrice)}</span><span class="text-sm md:text-[15px] font-extrabold text-red-600">${this.formatCurrency(product.price)}</span><span class="text-[11px] text-gray-500 font-medium">/${priceUnit}</span></div></div></div><div class="px-3 pb-3">${bottomActionHtml}</div>`;
                         obralGrid.appendChild(card);
                     });
                 } else obralSection.classList.add('hidden');
@@ -6375,12 +6385,12 @@
                             ? `<span class="text-emerald-700 font-bold flex-shrink-0">Dibuat Segar</span>`
                             : `<span class="text-gray-400 font-medium flex-shrink-0 nf-num">${this.formatStockDisplay(effStock, product.unit)}</span>`);
                     const bottomActionHtml = isPoParcel
-                        ? `<button type="button" onclick="app.openParcelPreOrderFromProduct('${this.escapeHtml(product.id)}')" class="nf-card-po-btn w-full active:scale-[0.98] py-2 rounded-xl text-xs font-bold flex justify-center items-center transition"><i class="fa-solid fa-gift mr-1.5 text-[10px]"></i> Pesan Parsel</button>`
+                        ? `<button type="button" onclick="app.openParcelPreOrderFromProduct('${this.escapeJs(product.id)}')" class="nf-card-po-btn w-full active:scale-[0.98] py-2 rounded-xl text-xs font-bold flex justify-center items-center transition"><i class="fa-solid fa-gift mr-1.5 text-[10px]"></i> Pesan Parsel</button>`
                         : (inCart
-                            ? `<div class="flex items-center justify-between bg-nutri-light border border-nutri-green rounded-xl p-1"><button type="button" onclick="app.stepCustomerCardQty('${this.escapeHtml(product.id)}', -1)" class="w-7 h-7 rounded-lg bg-white text-nutri-dark font-bold shadow-sm active:scale-95 transition flex items-center justify-center">−</button><button type="button" onclick="app.openCustomerItemModal('${this.escapeHtml(product.id)}')" class="flex-1 text-center text-[11px] font-bold text-nutri-dark px-1 truncate nf-num">${this.formatStockDisplay(inCart.qty, product.unit)}</button><button type="button" onclick="app.stepCustomerCardQty('${this.escapeHtml(product.id)}', 1)" class="w-7 h-7 rounded-lg bg-nutri-green text-white font-bold shadow-sm active:scale-95 transition flex items-center justify-center">+</button></div>`
-                            : `<button type="button" onclick="app.openCustomerItemModal('${this.escapeHtml(product.id)}', 'quick')" class="nf-card-add-btn w-full active:scale-[0.98] py-2 rounded-xl text-xs font-bold flex justify-center items-center transition"><i class="fa-solid fa-plus mr-1 text-[10px]"></i> Keranjang</button>`);
+                            ? `<div class="flex items-center justify-between bg-nutri-light border border-nutri-green rounded-xl p-1"><button type="button" onclick="app.stepCustomerCardQty('${this.escapeJs(product.id)}', -1)" class="w-7 h-7 rounded-lg bg-white text-nutri-dark font-bold shadow-sm active:scale-95 transition flex items-center justify-center">−</button><button type="button" onclick="app.openCustomerItemModal('${this.escapeJs(product.id)}')" class="flex-1 text-center text-[11px] font-bold text-nutri-dark px-1 truncate nf-num">${this.formatStockDisplay(inCart.qty, product.unit)}</button><button type="button" onclick="app.stepCustomerCardQty('${this.escapeJs(product.id)}', 1)" class="w-7 h-7 rounded-lg bg-nutri-green text-white font-bold shadow-sm active:scale-95 transition flex items-center justify-center">+</button></div>`
+                            : `<button type="button" onclick="app.openCustomerItemModal('${this.escapeJs(product.id)}', 'quick')" class="nf-card-add-btn w-full active:scale-[0.98] py-2 rounded-xl text-xs font-bold flex justify-center items-center transition"><i class="fa-solid fa-plus mr-1 text-[10px]"></i> Keranjang</button>`);
                     const div = document.createElement('div'); div.className = `modern-prod-card bg-white rounded-2xl overflow-hidden border ${inCart ? 'border-nutri-green ring-1 ring-nutri-green/25' : 'border-gray-200/80'} flex flex-col justify-between h-full group`;
-                    div.innerHTML = `<div class="cursor-pointer" onclick="app.openCustomerItemModal('${this.escapeHtml(product.id)}')"><div class="aspect-[4/3] bg-gray-100 relative overflow-hidden"><img src="${this.escapeHtml(product.img)}" alt="" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.src='https://placehold.co/400x300/e2e8f0/64748b?text=Buah+Segar'">${logoCornerBadge}${topRightBadge}</div><div class="p-3 pb-2"><div class="flex items-center justify-between gap-1 text-[10px]"><span class="font-semibold text-nutri-dark uppercase tracking-wide truncate">${this.escapeHtml(cleanCatLabel)}</span>${rightMetaHtml}</div><h3 class="font-bold text-gray-900 text-[13px] md:text-sm line-clamp-2 mt-0.5 leading-snug">${this.escapeHtml(product.name)}</h3><div class="mt-2 nf-num"><span class="text-nutri-brown font-extrabold text-sm md:text-[15px]">${this.formatCurrency(product.price)}</span><span class="text-[11px] text-gray-500 font-medium">/${priceUnit}</span></div></div></div><div class="px-3 pb-3">${bottomActionHtml}</div>`;
+                    div.innerHTML = `<div class="cursor-pointer" onclick="app.openCustomerItemModal('${this.escapeJs(product.id)}')"><div class="aspect-[4/3] bg-gray-100 relative overflow-hidden"><img src="${this.escapeHtml(this.safeUrl(product.img))}" alt="" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.src='https://placehold.co/400x300/e2e8f0/64748b?text=Buah+Segar'">${logoCornerBadge}${topRightBadge}</div><div class="p-3 pb-2"><div class="flex items-center justify-between gap-1 text-[10px]"><span class="font-semibold text-nutri-dark uppercase tracking-wide truncate">${this.escapeHtml(cleanCatLabel)}</span>${rightMetaHtml}</div><h3 class="font-bold text-gray-900 text-[13px] md:text-sm line-clamp-2 mt-0.5 leading-snug">${this.escapeHtml(product.name)}</h3><div class="mt-2 nf-num"><span class="text-nutri-brown font-extrabold text-sm md:text-[15px]">${this.formatCurrency(product.price)}</span><span class="text-[11px] text-gray-500 font-medium">/${priceUnit}</span></div></div></div><div class="px-3 pb-3">${bottomActionHtml}</div>`;
                     regularGrid.appendChild(div);
                 });
             },
@@ -6465,9 +6475,9 @@
                     if (related.length > 0) {
                         relWrap.classList.remove('hidden');
                         relGrid.innerHTML = related.map(rp => `
-                            <div onclick="app.openCustomerItemModal('${this.escapeHtml(rp.id)}', 'full', true)" class="w-32 flex-shrink-0 bg-white rounded-2xl border border-gray-200 overflow-hidden cursor-pointer active:scale-95 transition">
+                            <div onclick="app.openCustomerItemModal('${this.escapeJs(rp.id)}', 'full', true)" class="w-32 flex-shrink-0 bg-white rounded-2xl border border-gray-200 overflow-hidden cursor-pointer active:scale-95 transition">
                                 <div class="aspect-[4/3] bg-gray-100 overflow-hidden">
-                                    <img src="${this.escapeHtml(rp.img)}" alt="" loading="lazy" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/200x150?text=Buah'">
+                                    <img src="${this.escapeHtml(this.safeUrl(rp.img))}" alt="" loading="lazy" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/200x150?text=Buah'">
                                 </div>
                                 <div class="p-2">
                                     <div class="font-bold text-[11px] text-gray-900 line-clamp-2 leading-tight">${this.escapeHtml(rp.name)}</div>
@@ -6658,7 +6668,7 @@
                 this.state.customerCart.forEach(item => {
                     const sub = this.calculateLineAmount(item, item.qty); tot += sub;
                     const thumb = item.img || (this.state.inventory.find(p => p.id === item.id)?.img) || '';
-                    c.innerHTML += `<div class="bg-white p-3 rounded-2xl border border-gray-200/90 space-y-2.5 text-xs"><div class="flex items-start gap-2.5">${thumb ? `<img src="${this.escapeHtml(thumb)}" alt="" class="w-14 h-14 rounded-xl object-cover bg-gray-100 border border-gray-100 flex-shrink-0" onerror="this.style.display='none'">` : ''}<div class="min-w-0 flex-1"><strong class="text-gray-900 text-[13px] block leading-snug line-clamp-2">${this.escapeHtml(item.name)}</strong><span class="text-[11px] text-gray-500 nf-num">${this.formatStockDisplay(item.qty, item.unit)} × ${this.formatCurrency(item.price)}/${this.formatCatalogPriceUnit(item.unit)}</span>${item.unit === 'Gram' && item.weightPref ? `<span class="block text-[10px] text-gray-400 mt-0.5">Timbangan: ${this.escapeHtml(item.weightPref)}</span>` : ''}${item.itemNote ? `<span class="block text-[10.5px] text-amber-700 mt-0.5"><i class="fa-regular fa-note-sticky mr-1"></i>${this.escapeHtml(item.itemNote)}</span>` : ''}</div><span class="font-black text-nutri-brown text-sm flex-shrink-0 nf-num">${this.formatCurrency(sub)}</span></div><div class="flex items-center justify-between pt-2 border-t border-gray-100"><div class="flex items-center gap-2"><button type="button" onclick="app.editCustomerCartItem('${this.escapeHtml(item.id)}')" class="text-nutri-dark font-bold text-[11px] inline-flex items-center gap-1"><i class="fa-regular fa-pen-to-square"></i><span>Catatan</span></button><button type="button" onclick="app.removeCustomerCartItem('${this.escapeHtml(item.id)}')" class="w-7 h-7 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 inline-flex items-center justify-center" title="Hapus"><i class="fa-regular fa-trash-can text-xs"></i></button></div><div class="flex items-center space-x-1.5"><button type="button" onclick="app.stepCustomerCartItemQty('${this.escapeHtml(item.id)}', -1)" class="w-7 h-7 rounded-lg bg-gray-100 hover:bg-red-50 font-black border border-gray-200 flex items-center justify-center">−</button><span class="px-2 py-1 rounded-lg bg-[#eef6e7] text-nutri-dark font-extrabold text-[11px] min-w-[60px] text-center nf-num">${this.formatStockDisplay(item.qty, item.unit)}</span><button type="button" onclick="app.stepCustomerCartItemQty('${this.escapeHtml(item.id)}', 1)" class="w-7 h-7 rounded-lg bg-[#4f8a2b] text-white font-black flex items-center justify-center">+</button></div></div></div>`;
+                    c.innerHTML += `<div class="bg-white p-3 rounded-2xl border border-gray-200/90 space-y-2.5 text-xs"><div class="flex items-start gap-2.5">${thumb ? `<img src="${this.escapeHtml(thumb)}" alt="" class="w-14 h-14 rounded-xl object-cover bg-gray-100 border border-gray-100 flex-shrink-0" onerror="this.style.display='none'">` : ''}<div class="min-w-0 flex-1"><strong class="text-gray-900 text-[13px] block leading-snug line-clamp-2">${this.escapeHtml(item.name)}</strong><span class="text-[11px] text-gray-500 nf-num">${this.formatStockDisplay(item.qty, item.unit)} × ${this.formatCurrency(item.price)}/${this.formatCatalogPriceUnit(item.unit)}</span>${item.unit === 'Gram' && item.weightPref ? `<span class="block text-[10px] text-gray-400 mt-0.5">Timbangan: ${this.escapeHtml(item.weightPref)}</span>` : ''}${item.itemNote ? `<span class="block text-[10.5px] text-amber-700 mt-0.5"><i class="fa-regular fa-note-sticky mr-1"></i>${this.escapeHtml(item.itemNote)}</span>` : ''}</div><span class="font-black text-nutri-brown text-sm flex-shrink-0 nf-num">${this.formatCurrency(sub)}</span></div><div class="flex items-center justify-between pt-2 border-t border-gray-100"><div class="flex items-center gap-2"><button type="button" onclick="app.editCustomerCartItem('${this.escapeJs(item.id)}')" class="text-nutri-dark font-bold text-[11px] inline-flex items-center gap-1"><i class="fa-regular fa-pen-to-square"></i><span>Catatan</span></button><button type="button" onclick="app.removeCustomerCartItem('${this.escapeJs(item.id)}')" class="w-7 h-7 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 inline-flex items-center justify-center" title="Hapus"><i class="fa-regular fa-trash-can text-xs"></i></button></div><div class="flex items-center space-x-1.5"><button type="button" onclick="app.stepCustomerCartItemQty('${this.escapeJs(item.id)}', -1)" class="w-7 h-7 rounded-lg bg-gray-100 hover:bg-red-50 font-black border border-gray-200 flex items-center justify-center">−</button><span class="px-2 py-1 rounded-lg bg-[#eef6e7] text-nutri-dark font-extrabold text-[11px] min-w-[60px] text-center nf-num">${this.formatStockDisplay(item.qty, item.unit)}</span><button type="button" onclick="app.stepCustomerCartItemQty('${this.escapeJs(item.id)}', 1)" class="w-7 h-7 rounded-lg bg-[#4f8a2b] text-white font-black flex items-center justify-center">+</button></div></div></div>`;
                 });
                 const footer1 = document.getElementById('cartStep1Footer');
                 if (this.state.customerCart.length === 0) {
@@ -6815,16 +6825,13 @@
             },
             dispatchOrderPushNow(payload) {
                 try {
-                    const url = (SUPABASE_CONFIG && SUPABASE_CONFIG.url) ? `${SUPABASE_CONFIG.url}/functions/v1/send-push` : '';
-                    const key = (SUPABASE_CONFIG && (SUPABASE_CONFIG.anonKey || SUPABASE_CONFIG.key)) || '';
-                    if (!url || !payload) return;
-                    const hdrs = { 'Content-Type': 'application/json' };
-                    if (key) { hdrs['apikey'] = key; hdrs['Authorization'] = `Bearer ${key}`; }
-                    fetch(url, {
-                        method: 'POST',
-                        headers: hdrs,
-                        body: JSON.stringify({ action: 'dispatch_order_push', ...payload })
-                    }).catch(() => {});
+                    if (!payload) return;
+                    const nextPayload = { ...payload };
+                    if (!nextPayload.receipt_token && nextPayload.order_id) {
+                        const matched = (this.state.myOrdersList || []).find(o => o && (o.id === nextPayload.order_id || o.orderCode === nextPayload.order_id));
+                        if (matched?.receiptToken) nextPayload.receipt_token = matched.receiptToken;
+                    }
+                    callSendPushEdge({ action: 'dispatch_order_push', ...nextPayload }).catch(() => {});
                 } catch (_) {}
             },
             async confirmCustomerOrderReceived(orderId, token) {
@@ -6833,25 +6840,17 @@
                     'Konfirmasi bahwa paket pesanan Anda sudah diterima dengan baik?\n\nSetelah dikonfirmasi, kasir toko akan langsung menerbitkan Resi Digital resmi Anda.',
                     async () => {
                         try {
-                            const url = (SUPABASE_CONFIG && SUPABASE_CONFIG.url) ? `${SUPABASE_CONFIG.url}/functions/v1/send-push` : '';
-                            const key = (SUPABASE_CONFIG && (SUPABASE_CONFIG.anonKey || SUPABASE_CONFIG.key)) || '';
-                            if (!url) throw new Error('Koneksi server belum tersedia.');
-                            const hdrs = { 'Content-Type': 'application/json' };
-                            if (key) { hdrs['apikey'] = key; hdrs['Authorization'] = `Bearer ${key}`; }
-                            const res = await fetch(url, {
-                                method: 'POST',
-                                headers: hdrs,
-                                body: JSON.stringify({ action: 'customer_confirm_received', order_id: orderId, receipt_token: token })
-                            });
-                            const data = await res.json().catch(() => ({}));
-                            if (!res.ok || !data.ok) throw new Error(data.error || 'Gagal mengonfirmasi penerimaan pesanan.');
+                            const res = await callSendPushEdge({ action: 'customer_confirm_received', order_id: orderId, receipt_token: token });
+                            if (!res.ok || !res.data?.ok) throw new Error(res.data?.error || 'Gagal mengonfirmasi penerimaan pesanan.');
                             this.showCustomerToast('Terima kasih! Konfirmasi diterima — kasir segera menerbitkan resi.');
                             this._lastOrdersRenderFp = '';
                             await this.refreshCustomerOrders(true);
                         } catch (err) {
                             this.showAlert('Gagal mengonfirmasi pesanan diterima: ' + (err?.message || err));
                         }
-                    }
+                    },
+                    'Ya, Sudah Terima',
+                    'bg-nutri-green hover:bg-nutri-dark text-white'
                 );
             },
             updateFloatingOrderPillPosition() {
@@ -6929,10 +6928,11 @@
                 const ic = document.getElementById('custOrdersRefreshIcon');
                 if (showSpin && ic) ic.classList.add('fa-spin');
                 try {
-                    const memberPhone = this.normalizeWaPhone(this.state.customerMember?.phone || document.getElementById('custPhone')?.value || '');
+                    const memberPhone = this.normalizeWaPhone(this.state.customerMember?.phone || '');
+                    const memberAuth = memberPhone ? (this.state.memberSessionPin || '') : '';
                     if ((refs.length > 0 || memberPhone.length >= 10) && !this.state.isOfflineMode) {
                         const prevMap = new Map((this.state.myOrdersList || []).map(o => [o.id, o.orderStatus]));
-                        const res = await customerGetOrdersRpc(refs, memberPhone);
+                        const res = await customerGetOrdersRpc(refs, memberPhone, memberAuth);
                         if (res && res.paymentInfo) {
                             this.state.myOrdersPaymentInfo = { ...this.state.myOrdersPaymentInfo, ...res.paymentInfo };
                         }
@@ -7093,10 +7093,11 @@
                 return pm.includes('cash') || pm.includes('tunai') || pm.includes('cod');
             },
             openCustomerPhotoLightbox(url, title = 'Pratinjau Foto') {
-                if (!url) return;
+                const safe = this.safeUrl(url);
+                if (!safe) return this.showCustomerToast('URL foto tidak valid atau tidak aman.');
                 const img = document.getElementById('custPhotoLightboxImg');
                 const ttl = document.getElementById('custPhotoLightboxTitle');
-                if (img) img.src = url;
+                if (img) img.src = safe;
                 if (ttl) ttl.textContent = title;
                 document.getElementById('custPhotoLightboxModal')?.classList.remove('hidden');
             },
@@ -7136,9 +7137,11 @@
                 return chatArr.slice(-limitCount).map(m => {
                     const isMe = m.sender === 'customer';
                     const tStr = m.at ? new Date(m.at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '';
+                    const senderPlain = isMe ? 'Anda' : (m.sender === 'courier' ? (m.name || 'Kurir') : (m.name || 'Toko'));
                     const senderTag = isMe ? 'Anda' : (m.sender === 'courier' ? `<i class="fa-solid fa-motorcycle mr-1"></i>${this.escapeHtml(m.name || 'Kurir')}` : `<i class="fa-solid fa-store mr-1"></i>${this.escapeHtml(m.name || 'Toko')}`);
-                    const imgHtml = m.imageUrl
-                        ? `<img src="${this.escapeHtml(m.imageUrl)}" alt="Foto" onclick="app.openCustomerPhotoLightbox('${this.escapeHtml(m.imageUrl)}','Foto Chat • ${senderTag}')" class="mt-1.5 max-h-44 rounded-xl border border-black/10 cursor-pointer object-cover">`
+                    const safeChatImg = this.safeUrl(m.imageUrl);
+                    const imgHtml = safeChatImg
+                        ? `<img src="${this.escapeHtml(safeChatImg)}" alt="Foto" onclick="app.openCustomerPhotoLightbox('${this.escapeJs(safeChatImg)}','Foto Chat • ${this.escapeJs(senderPlain)}')" class="mt-1.5 max-h-44 rounded-xl border border-black/10 cursor-pointer object-cover">`
                         : (m.imageExpired ? `<div class="mt-1 text-[10px] italic opacity-75"><i class="fa-solid fa-camera mr-1"></i>Foto lama dibersihkan otomatis (&gt;30 hari)</div>` : '');
                     return `<div class="flex ${isMe ? 'justify-end' : 'justify-start'}">
                         <div class="max-w-[86%] rounded-2xl px-3.5 py-2 text-[11.5px] shadow-sm ${isMe ? 'bg-nutri-green text-white rounded-br-sm' : 'bg-white border border-gray-200 text-gray-800 rounded-bl-sm'}">
@@ -7269,6 +7272,7 @@
                 });
                 this.dispatchOrderPushNow({
                     order_id: orderId,
+                    receipt_token: token,
                     target_roles: ['pos', 'staff'],
                     event_type: 'chat',
                     sender_name: cSenderName,
@@ -7368,11 +7372,15 @@
                         <div class="pt-1.5 border-t border-gray-100 space-y-1 text-[11px] text-gray-700">
                             ${dests.map(d => `<div><i class="fa-solid fa-location-dot text-nutri-dark mr-1"></i>${d.qty || 1}x ${this.escapeHtml(d.address || '-')}</div>`).join('')}
                         </div>` : (ord.address ? `<div class="pt-1.5 border-t border-gray-100 text-[11px] text-gray-700 leading-relaxed"><i class="fa-solid fa-location-dot text-nutri-dark mr-1.5"></i>${this.escapeHtml(ord.address)}</div>` : '')}
-                        ${(weighPhoto || ord.deliveryProofUrl) ? `
+                        ${(() => {
+                            const safeWeigh = this.safeUrl(weighPhoto);
+                            const safeDeliv = this.safeUrl(ord.deliveryProofUrl);
+                            return (safeWeigh || safeDeliv) ? `
                         <div class="pt-2 border-t border-gray-100 flex flex-wrap gap-2">
-                            ${weighPhoto ? `<button type="button" onclick="app.openCustomerPhotoLightbox('${this.escapeHtml(weighPhoto)}','Foto Timbangan / Paket')" class="px-3 py-1.5 rounded-xl bg-emerald-50 text-nutri-dark border border-green-200 font-bold text-[11px] inline-flex items-center gap-1.5"><i class="fa-solid fa-camera"></i><span>Foto Timbangan</span></button>` : ''}
-                            ${ord.deliveryProofUrl ? `<button type="button" onclick="app.openCustomerPhotoLightbox('${this.escapeHtml(ord.deliveryProofUrl)}','Bukti Serah Terima Kurir')" class="px-3 py-1.5 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 font-bold text-[11px] inline-flex items-center gap-1.5"><i class="fa-solid fa-image"></i><span>Foto Bukti Antar</span></button>` : ''}
-                        </div>` : ''}
+                            ${safeWeigh ? `<button type="button" onclick="app.openCustomerPhotoLightbox('${this.escapeJs(safeWeigh)}','Foto Timbangan / Paket')" class="px-3 py-1.5 rounded-xl bg-emerald-50 text-nutri-dark border border-green-200 font-bold text-[11px] inline-flex items-center gap-1.5"><i class="fa-solid fa-camera"></i><span>Foto Timbangan</span></button>` : ''}
+                            ${safeDeliv ? `<button type="button" onclick="app.openCustomerPhotoLightbox('${this.escapeJs(safeDeliv)}','Bukti Serah Terima Kurir')" class="px-3 py-1.5 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 font-bold text-[11px] inline-flex items-center gap-1.5"><i class="fa-solid fa-image"></i><span>Foto Bukti Antar</span></button>` : ''}
+                        </div>` : '';
+                        })()}
                     </div>
 
                     <!-- 3. Rincian Produk & Biaya -->
@@ -7415,10 +7423,10 @@
                         ? 'flex-1 py-3 px-4 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold text-xs flex items-center justify-center gap-1.5 transition'
                         : 'nf-card-add-btn flex-1 py-3 px-4 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition';
                     foot.innerHTML = `
-                        <button type="button" onclick="app.openPublicReceiptModal('${this.escapeHtml(ord.linkedTxId || ord.id)}','${this.escapeHtml(ord.receiptToken || '')}')" class="px-4 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs inline-flex items-center justify-center gap-1.5 transition">
+                        <button type="button" onclick="app.openPublicReceiptModal('${this.escapeJs(ord.linkedTxId || ord.id)}','${this.escapeJs(ord.receiptToken || '')}')" class="px-4 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs inline-flex items-center justify-center gap-1.5 transition">
                             <i class="fa-regular fa-file-lines"></i> <span>Lihat Resi</span>
                         </button>
-                        <button type="button" onclick="app.closeCustomerOrderDetailPage(); app.reorderCustomerOrder('${this.escapeHtml(ord.id)}')" class="${reorderCls}">
+                        <button type="button" onclick="app.closeCustomerOrderDetailPage(); app.reorderCustomerOrder('${this.escapeJs(ord.id)}')" class="${reorderCls}">
                             <i class="fa-solid fa-rotate-right text-[11px]"></i> <span>Pesan Ulang</span>
                         </button>
                     `;
@@ -7585,7 +7593,7 @@
                             : 'nf-card-add-btn px-3 py-1.5 rounded-xl text-[11px] font-bold transition flex items-center gap-1.5';
                         return `
                         <div class="bg-white rounded-2xl border border-gray-200 p-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] space-y-2.5">
-                            <div class="flex items-start justify-between gap-2.5 cursor-pointer active:opacity-80 transition" onclick="app.openCustomerOrderDetailPage('${this.escapeHtml(ord.id)}')">
+                            <div class="flex items-start justify-between gap-2.5 cursor-pointer active:opacity-80 transition" onclick="app.openCustomerOrderDetailPage('${this.escapeJs(ord.id)}')">
                                 <div class="min-w-0 flex-1">
                                     <div class="flex items-center gap-1.5 flex-wrap">
                                         ${isPoHist ? '<span class="px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 border border-purple-200/80 text-[10px] font-bold">PO Parsel</span>' : ''}
@@ -7602,8 +7610,8 @@
                             </div>
 
                             <div class="flex items-center justify-between gap-2 pt-2 border-t border-gray-100">
-                                <button type="button" onclick="app.openPublicReceiptModal('${this.escapeHtml(ord.linkedTxId || ord.id)}','${this.escapeHtml(ord.receiptToken || '')}')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] transition flex items-center gap-1.5"><i class="fa-regular fa-file-lines"></i> <span>Lihat Resi</span></button>
-                                <button type="button" onclick="app.reorderCustomerOrder('${this.escapeHtml(ord.id)}')" class="${reorderBtnCls}"><i class="fa-solid fa-rotate-right text-[10px]"></i> <span>Pesan Ulang</span></button>
+                                <button type="button" onclick="app.openPublicReceiptModal('${this.escapeJs(ord.linkedTxId || ord.id)}','${this.escapeJs(ord.receiptToken || '')}')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] transition flex items-center gap-1.5"><i class="fa-regular fa-file-lines"></i> <span>Lihat Resi</span></button>
+                                <button type="button" onclick="app.reorderCustomerOrder('${this.escapeJs(ord.id)}')" class="${reorderBtnCls}"><i class="fa-solid fa-rotate-right text-[10px]"></i> <span>Pesan Ulang</span></button>
                             </div>
                         </div>`;
                     }
@@ -7668,29 +7676,32 @@
 
                             ${ord.cashierNote ? `<div class="bg-blue-50 border border-blue-200 rounded-xl px-3 py-2 text-[11px] text-blue-900"><strong>Catatan Toko:</strong> ${this.escapeHtml(ord.cashierNote)}</div>` : ''}
 
-                            ${poPhotoUrl ? `
-                            <div onclick="app.openCustomerPhotoLightbox('${this.escapeHtml(poPhotoUrl)}','${isPoOrd ? 'Foto Parsel Jadi' : 'Foto Hasil Timbangan'} • #${this.escapeHtml(ord.orderCode || ord.id)}')" class="cursor-pointer flex items-center gap-3 bg-emerald-50 border border-emerald-200 rounded-2xl p-2.5 text-[11px] hover:bg-emerald-100/70 transition">
-                                <img src="${this.escapeHtml(poPhotoUrl)}" alt="Foto" class="w-14 h-14 rounded-xl object-cover border border-emerald-300 flex-shrink-0">
+                            ${(() => {
+                                const safePoPhoto = this.safeUrl(poPhotoUrl);
+                                return safePoPhoto ? `
+                            <div onclick="app.openCustomerPhotoLightbox('${this.escapeJs(safePoPhoto)}','${isPoOrd ? 'Foto Parsel Jadi' : 'Foto Hasil Timbangan'} • #${this.escapeJs(ord.orderCode || ord.id)}')" class="cursor-pointer flex items-center gap-3 bg-emerald-50 border border-emerald-200 rounded-2xl p-2.5 text-[11px] hover:bg-emerald-100/70 transition">
+                                <img src="${this.escapeHtml(safePoPhoto)}" alt="Foto" class="w-14 h-14 rounded-xl object-cover border border-emerald-300 flex-shrink-0">
                                 <div class="min-w-0 flex-1">
                                     <span class="font-extrabold text-emerald-900 block"><i class="fa-solid ${isPoOrd ? 'fa-gift' : 'fa-scale-balanced'} mr-1"></i> ${isPoOrd ? 'Foto Parsel Selesai Dirakit' : 'Foto Hasil Timbangan Toko'}</span>
                                     <span class="text-[10px] text-emerald-700">Ketuk foto untuk memperbesar</span>
                                 </div>
                                 <i class="fa-solid fa-magnifying-glass-plus text-emerald-600 text-sm pr-1"></i>
-                            </div>` : ''}
+                            </div>` : '';
+                            })()}
 
                             ${needPay ? `
                             <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-3 space-y-2.5">
                                 <div class="font-extrabold text-amber-950 text-xs flex items-center gap-1.5"><i class="fa-solid fa-scale-balanced text-amber-600"></i> Buah Selesai Ditimbang! Total Final: ${this.formatCurrency(grandTotal)}</div>
                                 ${isCod ? `
                                     <p class="text-[11px] text-amber-900 leading-relaxed">Metode Anda <strong>Cash / Tunai (COD)</strong>. Cek berat &amp; total final di atas — jika ada tambahan atau perubahan, tulis di <strong>Chat Pesanan</strong> di bawah sebelum menyetujui.</p>
-                                    <button type="button" onclick="app.approveCustomerOrder('${this.escapeHtml(ord.id)}','${this.escapeHtml(ord.receiptToken || '')}')" class="w-full bg-nutri-green hover:bg-nutri-dark text-white font-extrabold py-2.5 rounded-full shadow-sm transition text-xs flex items-center justify-center gap-1.5">
+                                    <button type="button" onclick="app.approveCustomerOrder('${this.escapeJs(ord.id)}','${this.escapeJs(ord.receiptToken || '')}')" class="w-full bg-nutri-green hover:bg-nutri-dark text-white font-extrabold py-2.5 rounded-full shadow-sm transition text-xs flex items-center justify-center gap-1.5">
                                         <i class="fa-solid fa-circle-check"></i> <span>Setuju &amp; ${ord.deliveryMode === 'Ambil di Toko' ? 'Siapkan di Toko' : 'Kirim Sekarang (COD)'}</span>
                                     </button>
                                 ` : `
-                                    ${qrisUrl ? `<div class="bg-white p-2.5 rounded-xl border border-amber-200 text-center"><img src="${this.escapeHtml(qrisUrl)}" alt="QRIS NutriFresh" class="max-h-48 mx-auto rounded-lg"><span class="text-[10px] font-bold text-gray-500 block mt-1">Scan QRIS NutriFresh di atas sesuai total final</span></div>` : ''}
+                                    ${(() => { const sq = this.safeUrl(qrisUrl); return sq ? `<div class="bg-white p-2.5 rounded-xl border border-amber-200 text-center"><img src="${this.escapeHtml(sq)}" alt="QRIS NutriFresh" class="max-h-48 mx-auto rounded-lg"><span class="text-[10px] font-bold text-gray-500 block mt-1">Scan QRIS NutriFresh di atas sesuai total final</span></div>` : ''; })()}
                                     ${bankInfo ? `<div class="bg-white p-2.5 rounded-xl border border-amber-200 text-[11px] text-gray-800 whitespace-pre-line font-mono">${this.escapeHtml(bankInfo)}</div>` : ''}
                                     ${(!qrisUrl && !bankInfo) ? `<p class="text-[11px] text-amber-900">Tulis di <strong>Chat Pesanan</strong> di bawah atau hubungi WA Toko untuk meminta QRIS / nomor rekening.</p>` : ''}
-                                    <button type="button" onclick="app.triggerUploadCustomerOrderProof('${this.escapeHtml(ord.id)}','${this.escapeHtml(ord.receiptToken || '')}')" class="w-full bg-nutri-green hover:bg-nutri-dark text-white font-extrabold py-2.5 rounded-full shadow-sm transition text-xs flex items-center justify-center gap-1.5">
+                                    <button type="button" onclick="app.triggerUploadCustomerOrderProof('${this.escapeJs(ord.id)}','${this.escapeJs(ord.receiptToken || '')}')" class="w-full bg-nutri-green hover:bg-nutri-dark text-white font-extrabold py-2.5 rounded-full shadow-sm transition text-xs flex items-center justify-center gap-1.5">
                                         <i class="fa-solid fa-upload"></i> <span>Upload Bukti Transfer / QRIS</span>
                                     </button>
                                 `}
@@ -7712,13 +7723,13 @@
                             <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-3 text-[11px] text-indigo-950 space-y-2">
                                 <div class="flex items-center justify-between gap-2">
                                     <span><i class="fa-solid fa-motorcycle text-indigo-600 mr-1.5"></i><strong>${ord.orderStatus === 'Diantar Ojol' ? 'Driver Ojol' : 'Kurir'}:</strong> ${this.escapeHtml(ord.courierName)}</span>
-                                    ${ord.deliveryProofUrl ? `<a href="${this.escapeHtml(ord.deliveryProofUrl)}" target="_blank" rel="noopener" class="font-extrabold text-indigo-700 underline">Bukti Antar</a>` : ''}
+                                    ${(() => { const sp = this.safeUrl(ord.deliveryProofUrl); return sp ? `<a href="${this.escapeHtml(sp)}" target="_blank" rel="noopener noreferrer" class="font-extrabold text-indigo-700 underline">Bukti Antar</a>` : ''; })()}
                                 </div>
                                 ${ord.orderStatus === 'Diantar Ojol' ? `
                                 <div class="text-[10.5px] text-indigo-800">Belanjaan <strong>${this.escapeHtml(ord.paymentMethod || 'Transfer/QRIS')}</strong> • Ongkir ${this.escapeHtml(ord.ojolProvider || 'Maxim')} dibayar langsung ke driver saat paket sampai.</div>
                                 <div class="flex flex-wrap items-center gap-2 pt-0.5">
-                                    ${ord.trackingUrl ? `<a href="${this.escapeHtml(ord.trackingUrl)}" target="_blank" rel="noopener" class="flex-1 py-2 px-3 rounded-xl bg-white hover:bg-indigo-100 border border-indigo-300 text-indigo-800 font-extrabold text-xs text-center inline-flex items-center justify-center gap-1.5"><i class="fa-solid fa-location-arrow"></i><span>Lacak ${this.escapeHtml(ord.ojolProvider || 'Driver')}</span></a>` : ''}
-                                    <button type="button" onclick="app.confirmCustomerOrderReceived('${this.escapeHtml(ord.id)}','${this.escapeHtml(ord.receiptToken || '')}')" class="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs inline-flex items-center justify-center gap-1.5 shadow-sm transition"><i class="fa-solid fa-circle-check"></i><span>Pesanan Sudah Saya Terima</span></button>
+                                    ${(() => { const st = this.safeUrl(ord.trackingUrl); return st ? `<a href="${this.escapeHtml(st)}" target="_blank" rel="noopener noreferrer" class="flex-1 py-2 px-3 rounded-xl bg-white hover:bg-indigo-100 border border-indigo-300 text-indigo-800 font-extrabold text-xs text-center inline-flex items-center justify-center gap-1.5"><i class="fa-solid fa-location-arrow"></i><span>Lacak ${this.escapeHtml(ord.ojolProvider || 'Driver')}</span></a>` : ''; })()}
+                                    <button type="button" onclick="app.confirmCustomerOrderReceived('${this.escapeJs(ord.id)}','${this.escapeJs(ord.receiptToken || '')}')" class="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs inline-flex items-center justify-center gap-1.5 shadow-sm transition"><i class="fa-solid fa-circle-check"></i><span>Pesanan Sudah Saya Terima</span></button>
                                 </div>` : ''}
                             </div>` : ''}
 
@@ -7726,20 +7737,20 @@
                             <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
                                 <div class="flex items-center justify-between text-[11px] font-extrabold text-slate-700 gap-2">
                                     <span><i class="fa-solid fa-comments text-nutri-green mr-1"></i> Chat Pesanan <span id="custChatCnt-${this.escapeHtml(ord.id)}" class="text-[10px] font-bold text-slate-400 ml-1">${chatArr.length} pesan</span></span>
-                                    <button type="button" onclick="app.openCustomerFullChat('${this.escapeHtml(ord.id)}','${this.escapeHtml(ord.receiptToken || '')}')" class="px-2.5 py-1 rounded-full bg-white hover:bg-emerald-50 text-nutri-dark border border-green-300 font-extrabold text-[10px] shadow-sm transition"><i class="fa-solid fa-expand mr-1"></i>Perluas Chat</button>
+                                    <button type="button" onclick="app.openCustomerFullChat('${this.escapeJs(ord.id)}','${this.escapeJs(ord.receiptToken || '')}')" class="px-2.5 py-1 rounded-full bg-white hover:bg-emerald-50 text-nutri-dark border border-green-300 font-extrabold text-[10px] shadow-sm transition"><i class="fa-solid fa-expand mr-1"></i>Perluas Chat</button>
                                 </div>
                                 <div id="custChatMsgs-${this.escapeHtml(ord.id)}" class="space-y-1.5 max-h-48 overflow-y-auto pr-0.5">${this.formatCustChatMessagesHtml(ord, 15)}</div>
                                 ${!isClosedOrd ? `
                                 <div class="flex items-end gap-1.5 pt-1">
-                                    <button type="button" onclick="app.triggerCustomerChatPhoto('${this.escapeHtml(ord.id)}','${this.escapeHtml(ord.receiptToken || '')}')" title="Kirim Foto" class="w-9 h-9 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 flex items-center justify-center flex-shrink-0 transition"><i class="fa-solid fa-camera text-xs"></i></button>
-                                    <textarea id="custChatInp-${this.escapeHtml(ord.id)}" rows="2" oninput="app.state.custChatDrafts['${this.escapeHtml(ord.id)}']=this.value" placeholder="Tulis pesan / minta ubah buah atau isi parsel..." class="flex-1 px-3 py-2 text-xs rounded-2xl border border-slate-300 bg-white focus:border-nutri-green outline-none resize-none leading-snug">${this.escapeHtml(draftVal)}</textarea>
-                                    <button type="button" onclick="app.sendCustomerOrderChat('${this.escapeHtml(ord.id)}','${this.escapeHtml(ord.receiptToken || '')}')" class="px-3.5 h-9 rounded-full bg-nutri-green hover:bg-nutri-dark text-white font-extrabold text-xs flex-shrink-0 transition">Kirim</button>
+                                    <button type="button" onclick="app.triggerCustomerChatPhoto('${this.escapeJs(ord.id)}','${this.escapeJs(ord.receiptToken || '')}')" title="Kirim Foto" class="w-9 h-9 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 flex items-center justify-center flex-shrink-0 transition"><i class="fa-solid fa-camera text-xs"></i></button>
+                                    <textarea id="custChatInp-${this.escapeHtml(ord.id)}" rows="2" oninput="app.state.custChatDrafts['${this.escapeJs(ord.id)}']=this.value" placeholder="Tulis pesan / minta ubah buah atau isi parsel..." class="flex-1 px-3 py-2 text-xs rounded-2xl border border-slate-300 bg-white focus:border-nutri-green outline-none resize-none leading-snug">${this.escapeHtml(draftVal)}</textarea>
+                                    <button type="button" onclick="app.sendCustomerOrderChat('${this.escapeJs(ord.id)}','${this.escapeJs(ord.receiptToken || '')}')" class="px-3.5 h-9 rounded-full bg-nutri-green hover:bg-nutri-dark text-white font-extrabold text-xs flex-shrink-0 transition">Kirim</button>
                                 </div>` : ''}
                             </div>
 
                             <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-gray-100">
-                                <button type="button" onclick="app.openPublicReceiptModal('${this.escapeHtml(ord.linkedTxId || ord.id)}','${this.escapeHtml(ord.receiptToken || '')}')" class="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-[11px] transition"><i class="fa-solid fa-file-invoice mr-1"></i> Resi Digital</button>
-                                <button type="button" onclick="app.openCustomerOrderWaHelp('${this.escapeHtml(ord.orderCode || ord.id)}')" class="px-3 py-1.5 rounded-full bg-green-50 hover:bg-green-100 text-green-700 border border-green-200 font-extrabold text-[11px] transition"><i class="fa-brands fa-whatsapp mr-1"></i> WA Toko</button>
+                                <button type="button" onclick="app.openPublicReceiptModal('${this.escapeJs(ord.linkedTxId || ord.id)}','${this.escapeJs(ord.receiptToken || '')}')" class="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-[11px] transition"><i class="fa-solid fa-file-invoice mr-1"></i> Resi Digital</button>
+                                <button type="button" onclick="app.openCustomerOrderWaHelp('${this.escapeJs(ord.orderCode || ord.id)}')" class="px-3 py-1.5 rounded-full bg-green-50 hover:bg-green-100 text-green-700 border border-green-200 font-extrabold text-[11px] transition"><i class="fa-brands fa-whatsapp mr-1"></i> WA Toko</button>
                             </div>
                         </div>`;
                 }).join('');
@@ -7749,14 +7760,7 @@
                 try {
                     this.showCustomerToast('Mengirim persetujuan timbangan...');
                     await customerApproveOrderRpc({ orderId, token });
-                    this.dispatchOrderPushNow({
-                        order_id: orderId,
-                        target_roles: ['pos'],
-                        event_type: 'order_status',
-                        order_status: 'Disetujui — Siap Kirim',
-                        title: `✅ Pelanggan Setujui Timbangan #${orderId}`,
-                        body: 'Pelanggan telah menyetujui hasil timbangan. Segera siapkan pesanan!'
-                    });
+                    // Notifikasi ke POS ditangani otomatis oleh DB trigger nf_enqueue_order_push_trg
                     this.showCustomerToast('Persetujuan terkirim! Pesanan segera diproses.');
                     await this.refreshCustomerOrders(true);
                 } catch (err) {
@@ -7819,14 +7823,7 @@
                                 if (uploaded && uploaded.startsWith('http')) finalUrl = uploaded;
                             } catch (_) {}
                             await customerUploadOrderProofRpc({ orderId, token, proofUrl: finalUrl });
-                            this.dispatchOrderPushNow({
-                                order_id: orderId,
-                                target_roles: ['pos'],
-                                event_type: 'order_status',
-                                order_status: 'Menunggu Verifikasi Bayar',
-                                title: `🧾 Bukti Bayar Masuk #${orderId}`,
-                                body: 'Pelanggan mengunggah bukti transfer/QRIS. Silakan cek & verifikasi di POS.'
-                            });
+                            // Notifikasi ke POS ditangani otomatis oleh DB trigger nf_enqueue_order_push_trg
                             this.showCustomerToast('Bukti transfer terkirim ke kasir!');
                             await this.refreshCustomerOrders(true);
                         } catch (err) {
@@ -7888,15 +7885,7 @@
                     };
                     this.saveCustomerOrderRef(newOrderObj.id, newOrderObj.receiptToken, newOrderObj);
                     if (window.__nfSyncFcmToken) window.__nfSyncFcmToken({ phone });
-                    this.dispatchOrderPushNow({
-                        order_id: newOrderObj.id,
-                        target_roles: ['pos'],
-                        event_type: 'order_status',
-                        order_status: 'Menunggu Timbang',
-                        title: `🛒 Order Baru #${newOrderObj.orderCode}`,
-                        body: `${name} (${delivery}) • Estimasi ${this.formatCurrency(estimatedTotal)}`
-                    });
-
+                    // Notifikasi order baru ke POS otomatis dikirim oleh DB trigger nf_enqueue_order_push_trg
                     this.state.customerCart = [];
                     this.state.selectedCartVoucher = null;
                     this.persistCustomerCart();
@@ -8025,15 +8014,20 @@
                 msg += `Pembayaran: ${payment}\n`;
                 if (savedToCloud) msg += `\n🧾 *Resi & Status Digital:*\n${receiptUrl}`;
 
-                if (savedToCloud) this.saveCustomerOrderRef(orderCode, receiptToken, localRec);
-                this.state.customerCart = [];
-                this.state.selectedCartVoucher = null;
-                this.persistCustomerCart();
-                this.updateCustomerCartBadge();
-                this.renderCustomerProducts();
-                document.getElementById('customerCartModal').classList.add('hidden');
-                this.showCustomerToast(`Order ${orderCode} masuk ke kasir NutriFresh!`);
-                window.open(`https://wa.me/${this.normalizeWaPhone(this.state.settings.waNumber || '6289508011241')}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+                if (savedToCloud) {
+                    this.saveCustomerOrderRef(orderCode, receiptToken, localRec);
+                    this.state.customerCart = [];
+                    this.state.selectedCartVoucher = null;
+                    this.persistCustomerCart();
+                    this.updateCustomerCartBadge();
+                    this.renderCustomerProducts();
+                    document.getElementById('customerCartModal').classList.add('hidden');
+                    this.showCustomerToast(`Order ${orderCode} tersimpan & diteruskan ke WhatsApp Toko!`);
+                    window.open(`https://wa.me/${this.normalizeWaPhone(this.state.settings.waNumber || '6289508011241')}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+                } else {
+                    this.showCustomerToast('Gagal simpan ke server (koneksi offline) — lanjutkan kirim pesanan lewat WhatsApp.');
+                    window.open(`https://wa.me/${this.normalizeWaPhone(this.state.settings.waNumber || '6289508011241')}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+                }
             },
 
             // ==========================================
@@ -8418,16 +8412,24 @@
                 const raw = String(err?.message || err || 'Terjadi kesalahan.');
                 return raw.replace(/^[A-Z0-9_]+:\s*/i, '');
             },
-            applyMemberPortalPayload(payload, savePin = null) {
+            applyMemberPortalPayload(payload, saveToken = null) {
                 if (!payload || !payload.member) return;
                 this.state.memberPortalData = payload;
                 this.state.customerMember = payload.member;
                 try {
                     localStorage.setItem('nutri_member_login', JSON.stringify(payload.member));
-                    if (savePin !== null) {
-                        this.state.memberSessionPin = savePin;
-                        if (savePin) localStorage.setItem('nutri_member_pin_tok', btoa(savePin));
-                        else localStorage.removeItem('nutri_member_pin_tok');
+                    localStorage.removeItem('nutri_member_pin_tok');
+                    const opaqueTok = payload.sessionToken
+                        ? ('SES:' + String(payload.sessionToken))
+                        : (typeof saveToken === 'string' && saveToken.startsWith('SES:') ? saveToken : null);
+                    if (opaqueTok) {
+                        this.state.memberSessionPin = opaqueTok;
+                        localStorage.setItem('nutri_member_session_tok', opaqueTok);
+                    } else if (saveToken === '') {
+                        this.state.memberSessionPin = '';
+                        localStorage.removeItem('nutri_member_session_tok');
+                    } else if (typeof saveToken === 'string' && saveToken) {
+                        this.state.memberSessionPin = saveToken;
                     }
                 } catch (e) { console.warn("[Katalog] Simpan sesi member:", e?.message || e); }
                 this.hideWebEntryChoiceModal();
@@ -8574,9 +8576,14 @@
                 modal.classList.remove('hidden');
                 setTimeout(() => { idInp?.focus(); }, 120);
             },
-            closeMemberForgotPinModal() {
+            async closeMemberForgotPinModal() {
+                const hadFlow = !!this._forgotPinFlowActive;
                 this.resetForgotPinForm();
                 document.getElementById('forgotPinModal')?.classList.add('hidden');
+                if (hadFlow && auth && !this.state.isLoggedIn && !this.state.customerMember) {
+                    await signOut(auth).catch(() => {});
+                    await signInAnonymously(auth).catch(() => {});
+                }
             },
             updateForgotPinStepIndicator(stepNum = 1) {
                 const s = Math.max(1, Math.min(3, Number(stepNum) || 1));
@@ -8601,6 +8608,9 @@
             resetForgotPinForm() {
                 this._forgotPinOtpVerified = false;
                 this._forgotPinFlowActive = false;
+                this._forgotPinChallengeId = '';
+                const cidEl = document.getElementById('memForgotChallengeId');
+                if (cidEl) cidEl.value = '';
                 document.getElementById('memForgotStep1')?.classList.remove('hidden');
                 document.getElementById('memForgotStep2')?.classList.add('hidden');
                 document.getElementById('memForgotStep3')?.classList.add('hidden');
@@ -8617,17 +8627,18 @@
                 const prev = btn ? btn.innerHTML : '';
                 if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Mengirim OTP...</span>'; }
                 try {
-                    const lookup = await memberLookupRecoveryEmailRpc(raw);
-                    if (!lookup || !lookup.found) {
+                    const res = await memberSendResetPinOtpByIdentifierRpc(raw);
+                    if (!res || !res.found) {
                         return this.showAlert("Akun member dengan Email / No. WA tersebut belum ditemukan. Silakan periksa kembali atau daftar baru.");
                     }
-                    if (!lookup.hasEmail || !lookup.email) {
+                    if (!res.hasEmail || !res.challengeId) {
                         return this.showAlert("Nomor WA ini belum memiliki email tertaut di sistem.\nKlik 'Bantuan Admin' di bawah untuk reset PIN via WhatsApp toko.");
                     }
-                    await memberSendResetPinOtpEmail(lookup.email);
                     this._forgotPinOtpVerified = false;
-                    document.getElementById('memForgotResolvedEmail').value = lookup.email;
-                    const masked = lookup.maskedEmail || lookup.email;
+                    this._forgotPinChallengeId = res.challengeId;
+                    const cidEl = document.getElementById('memForgotChallengeId');
+                    if (cidEl) cidEl.value = res.challengeId;
+                    const masked = res.maskedEmail || '-';
                     const lbl = document.getElementById('memForgotTargetEmailLabel');
                     if (lbl) lbl.textContent = masked;
                     const lbl3 = document.getElementById('memForgotVerifiedEmailLabel');
@@ -8650,9 +8661,9 @@
                 }
             },
             async submitVerifyResetPinOtpOnly() {
-                const email = (document.getElementById('memForgotResolvedEmail')?.value || '').trim().toLowerCase();
+                const challengeId = this._forgotPinChallengeId || (document.getElementById('memForgotChallengeId')?.value || '').trim();
                 const otpCode = (document.getElementById('memForgotOtpInput')?.value || '').replace(/\D/g, '').trim();
-                if (!email) return this.showAlert("Sesi reset tidak ditemukan. Silakan ulangi kirim OTP.");
+                if (!challengeId) return this.showAlert("Sesi reset tidak ditemukan. Silakan ulangi kirim OTP.");
                 if (otpCode.length < 6 || otpCode.length > 8) return this.showAlert("Masukkan kode OTP 6–8 digit dari email Anda.");
 
                 const btn = document.getElementById('btnVerifyResetPinOtpOnly');
@@ -8660,7 +8671,7 @@
                 if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Memeriksa OTP...</span>'; }
                 this._forgotPinFlowActive = true;
                 try {
-                    await memberVerifyResetPinOtpOnly({ email, otpCode });
+                    await memberVerifyResetPinChallengeRpc({ challengeId, otpCode });
                     this._forgotPinOtpVerified = true;
                     document.getElementById('memForgotStep2')?.classList.add('hidden');
                     document.getElementById('memForgotStep3')?.classList.remove('hidden');
@@ -8691,13 +8702,13 @@
                 try {
                     const res = await memberApplyResetPinAfterOtp({ newPin });
                     if (res && res.member) {
-                        // Tutup sesi OTP sementara agar tidak memicu deteksi sesi staf/Google saat reload
                         if (auth) {
                             await signOut(auth).catch(() => {});
                             await signInAnonymously(auth).catch(() => {});
                         }
-                        this.closeMemberForgotPinModal();
-                        this.applyMemberPortalPayload(res, newPin);
+                        this._forgotPinFlowActive = false;
+                        await this.closeMemberForgotPinModal();
+                        this.applyMemberPortalPayload(res, res.sessionToken ? ('SES:' + res.sessionToken) : '');
                         this.switchMemberPortalTab('card');
                         this.showAlert(`PIN baru berhasil disimpan!\nSelamat datang kembali, ${res.member.name}.`);
                     }
@@ -8797,6 +8808,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                         this.state.memberSessionPin = '';
                         localStorage.removeItem('nutri_member_login');
                         localStorage.removeItem('nutri_member_pin_tok');
+                        localStorage.removeItem('nutri_member_session_tok');
                         this.updateCustomerHeader();
                         this.openMemberModal();
                     }
@@ -8967,7 +8979,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                                     </div>
                                     <div class="text-right flex-shrink-0">
                                         <span class="block text-sm font-black text-amber-700">${Number(r.pointsCost).toLocaleString('id-ID')} Poin</span>
-                                        <button type="button" onclick="app.redeemMemberReward('${this.escapeHtml(r.id)}', '${this.escapeHtml(r.title)}', ${Number(r.pointsCost)})" ${enough ? '' : 'disabled'} class="mt-1.5 px-3 py-1.5 rounded-xl font-extrabold text-[11px] transition ${enough ? 'bg-nutri-green hover:bg-nutri-dark text-white shadow-sm' : 'bg-gray-100 text-gray-400 cursor-not-allowed'}">
+                                        <button type="button" onclick="app.redeemMemberReward('${this.escapeJs(r.id)}', '${this.escapeJs(r.title)}', ${Number(r.pointsCost)})" ${enough ? '' : 'disabled'} class="mt-1.5 px-3 py-1.5 rounded-xl font-extrabold text-[11px] transition ${enough ? 'bg-nutri-green hover:bg-nutri-dark text-white shadow-sm' : 'bg-gray-100 text-gray-400 cursor-not-allowed'}">
                                             ${enough ? 'Tukar Poin' : 'Poin Kurang'}
                                         </button>
                                     </div>
@@ -8996,7 +9008,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                                         </div>
                                         <span class="text-[10px] font-black px-2 py-0.5 rounded-full flex-shrink-0 ${isActive ? 'bg-green-100 text-nutri-dark' : 'bg-gray-200 text-gray-600'}">${isActive ? 'AKTIF' : (v.status === 'used' ? 'TERPAKAI' : 'HABIS')}</span>
                                     </div>
-                                    ${isActive ? `<div class="pt-1.5 border-t flex items-center justify-between gap-2"><span class="text-[10px] text-gray-500">Sebutkan kode ke kasir atau:</span><button type="button" onclick="app.applyMemberVoucherToCart('${this.escapeHtml(v.id)}')" class="bg-rose-600 hover:bg-rose-700 text-white font-extrabold px-3 py-1.5 rounded-xl text-[11px] transition">Pakai di Pesanan WA</button></div>` : ''}
+                                    ${isActive ? `<div class="pt-1.5 border-t flex items-center justify-between gap-2"><span class="text-[10px] text-gray-500">Sebutkan kode ke kasir atau:</span><button type="button" onclick="app.applyMemberVoucherToCart('${this.escapeJs(v.id)}')" class="bg-rose-600 hover:bg-rose-700 text-white font-extrabold px-3 py-1.5 rounded-xl text-[11px] transition">Pakai di Pesanan WA</button></div>` : ''}
                                 </div>
                             `;
                         }).join('');
@@ -9039,21 +9051,21 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                 document.getElementById('memProfPinSectionTitle').textContent = mem.hasPin ? 'Ganti PIN 6 Digit (Opsional)' : 'Buat PIN 6 Digit (Opsional — untuk login via WA)';
                 if (this.state.memberPortalTab === 'card') this.renderMemberQrCode();
             },
-            async redeemMemberReward(rewardId, title, cost) {
+            redeemMemberReward(rewardId, title, cost) {
                 const mem = this.state.customerMember;
                 if (!mem) return;
-                if (!confirm(`Tukar ${cost} Poin untuk "${title}"?`)) return;
-                try {
-                    const res = await memberRedeemRewardRpc({ phone: mem.phone, rewardId, pin: this.state.memberSessionPin || '' });
-                    if (res && res.portal) {
-                        this.applyMemberPortalPayload(res.portal);
-                        this.switchMemberPortalTab('vouchers');
-                        this.showAlert(`Berhasil menukar poin!
-Voucher "${res.voucherTitle}" (Kode: ${res.voucherCode}) sudah aktif di tab Voucher Saya.`);
+                this.showConfirm(`Tukar ${Number(cost) || 0} Poin untuk "${title}"?`, async () => {
+                    try {
+                        const res = await memberRedeemRewardRpc({ phone: mem.phone, rewardId, pin: this.state.memberSessionPin || '' });
+                        if (res && res.portal) {
+                            this.applyMemberPortalPayload(res.portal);
+                            this.switchMemberPortalTab('vouchers');
+                            this.showAlert(`Berhasil menukar poin!\nVoucher "${res.voucherTitle}" (Kode: ${res.voucherCode}) sudah aktif di tab Voucher Saya.`);
+                        }
+                    } catch (err) {
+                        this.showAlert(this.cleanRpcErrorMsg(err));
                     }
-                } catch (err) {
-                    this.showAlert(this.cleanRpcErrorMsg(err));
-                }
+                }, 'Ya, Tukar Poin', 'bg-nutri-green hover:bg-nutri-dark text-white');
             },
             async saveMemberProfileUpdate() {
                 const mem = this.state.customerMember;
@@ -9094,6 +9106,7 @@ Voucher "${res.voucherTitle}" (Kode: ${res.voucherCode}) sudah aktif di tab Vouc
                 this.state.selectedCartVoucher = null;
                 localStorage.removeItem('nutri_member_login');
                 localStorage.removeItem('nutri_member_pin_tok');
+                localStorage.removeItem('nutri_member_session_tok');
                 if (!this.state.isOfflineMode && auth && auth.currentUser && !auth.currentUser.isAnonymous && !this.state.isLoggedIn) {
                     await signOut(auth).catch((err) => console.warn("[Katalog] signOut:", err?.message || err));
                     await signInAnonymously(auth).catch((err) => console.warn("[Katalog] signInAnon:", err?.message || err));
@@ -9226,7 +9239,7 @@ Voucher "${res.voucherTitle}" (Kode: ${res.voucherCode}) sudah aktif di tab Vouc
                 }
                 wrap.innerHTML = avail.map(p => {
                     const selected = this.state.poSelectedFruits.includes(p.name);
-                    const safeJs = this.escapeHtml(p.name).replace(/'/g, "\'");
+                    const safeJs = this.escapeJs(p.name);
                     return `<button type="button" onclick="app.togglePoSelectedFruit('${safeJs}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold border transition ${selected ? 'bg-nutri-green text-white border-nutri-dark shadow-sm' : 'bg-white text-gray-700 border-gray-200 hover:border-nutri-green'}">${selected ? '✓ ' : '+ '}${this.escapeHtml(p.name)}</button>`;
                 }).join('');
             },
@@ -9685,19 +9698,12 @@ Voucher "${res.voucherTitle}" (Kode: ${res.voucherCode}) sudah aktif di tab Vouc
                     items: items.map((it, iIdx) => ({ id: `POITEM-${orderCode}-${iIdx}`, name: it.parcelType, qty: it.qty || 1, unit: 'Pcs', price: it.unitPrice || 0, subtotal: it.subtotal || ((it.qty || 1) * (it.unitPrice || 0)) })),
                     destinations: flatDests, orderChat: [], createdAt: new Date().toISOString()
                 };
-                this.saveCustomerOrderRef(orderCode, receiptToken, poOnlineSnap);
-                this.renderCustomerOrderIndicators();
-                if (window.__nfSyncFcmToken) window.__nfSyncFcmToken({ phone });
                 if (savedToCloud) {
-                    this.dispatchOrderPushNow({
-                        order_id: orderCode,
-                        target_roles: ['pos'],
-                        event_type: 'order_status',
-                        order_status: 'PO Menunggu Konfirmasi',
-                        skip_live_order: true,
-                        title: `🎁 PO Parsel Baru #${orderCode}`,
-                        body: `${name}${institution ? ' (' + institution + ')' : ''} • Jadwal ${firstDate} ${firstTime} • ${this.formatCurrency(totalAmount)}`
-                    });
+                    this.saveCustomerOrderRef(orderCode, receiptToken, poOnlineSnap);
+                    this.renderCustomerOrderIndicators();
+                    if (window.__nfSyncFcmToken) window.__nfSyncFcmToken({ phone });
+                } else {
+                    this.showCustomerToast('PO belum tersimpan ke server (koneksi offline) — lanjutkan kirim via WhatsApp.');
                 }
 
                 const poRecord = {
@@ -9842,6 +9848,20 @@ Voucher "${res.voucherTitle}" (Kode: ${res.voucherCode}) sudah aktif di tab Vouc
                 document.getElementById('customModalButtons').innerHTML = `<button type="button" onclick="app.closeCustomModal()" class="bg-nutri-green text-white px-4 py-2 rounded-xl font-bold text-xs">Tutup</button>`;
                 document.getElementById('customModal').classList.remove('hidden');
             },
+            showConfirm(msg, onConfirm, confirmLabel = 'Ya, Hapus', confirmCls = 'bg-red-600 hover:bg-red-700 text-white') {
+                this._pendingConfirmCb = typeof onConfirm === 'function' ? onConfirm : null;
+                document.getElementById('customModalTitle').innerHTML = '<i class="fa-solid fa-circle-question text-amber-500 mr-2"></i> Konfirmasi';
+                document.getElementById('customModalMessage').textContent = String(msg || '');
+                document.getElementById('customModalInput').classList.add('hidden');
+                document.getElementById('customModalButtons').innerHTML = `<button type="button" onclick="app.closeCustomModal()" class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-xl font-bold text-xs">Batal</button><button type="button" onclick="app._runPendingConfirm()" class="${confirmCls} px-4 py-2 rounded-xl font-bold text-xs">${this.escapeHtml(confirmLabel)}</button>`;
+                document.getElementById('customModal').classList.remove('hidden');
+            },
+            _runPendingConfirm() {
+                const cb = this._pendingConfirmCb;
+                this._pendingConfirmCb = null;
+                this.closeCustomModal();
+                if (typeof cb === 'function') cb();
+            },
             showSavedImageModal(filename, savedUri = '', hasNotif = false) {
                 this._lastSavedImageUri = savedUri || '';
                 document.getElementById('customModalTitle').innerHTML = '<i class="fa-solid fa-circle-check text-emerald-500 mr-2"></i> Resi Tersimpan';
@@ -9884,7 +9904,7 @@ Voucher "${res.voucherTitle}" (Kode: ${res.voucherCode}) sudah aktif di tab Vouc
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v156.21';
+        window.__NF_APP_VERSION = 'v157.0';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
@@ -9935,7 +9955,7 @@ Voucher "${res.voucherTitle}" (Kode: ${res.voucherCode}) sudah aktif di tab Vouc
                 }
             } catch (e) { console.warn("[SW] Cache clear:", e?.message || e); }
 
-            if ('serviceWorker' in navigator) {
+            if (!window.__NF_NATIVE_APP__ && 'serviceWorker' in navigator) {
                 try {
                     const reg = await navigator.serviceWorker.getRegistration();
                     const waiting = (reg && reg.waiting) || window.__nutriWaitingSW;
@@ -9954,7 +9974,7 @@ Voucher "${res.voucherTitle}" (Kode: ${res.voucherCode}) sudah aktif di tab Vouc
             window.location.reload();
         };
 
-        if ('serviceWorker' in navigator) {
+        if (!window.__NF_NATIVE_APP__ && 'serviceWorker' in navigator) {
             window.addEventListener('load', () => {
                 navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
                     const evaluateWaiting = (candidate) => {
@@ -10356,19 +10376,6 @@ Voucher "${res.voucherTitle}" (Kode: ${res.voucherCode}) sudah aktif di tab Vouc
                     btn.classList.toggle('nf-theme-pill-active', active);
                     btn.setAttribute('aria-pressed', active ? 'true' : 'false');
                 });
-                var offBtn = document.getElementById('btnOfficeThemeToggle');
-                if (offBtn) {
-                    if (mode === 'glass') {
-                        offBtn.innerHTML = '<i class="fa-solid fa-sparkles text-sky-300 sm:mr-1"></i><span class="hidden sm:inline">Glass</span>';
-                        offBtn.title = 'Tema: Glass (klik untuk ganti ke Natural / Dark)';
-                    } else if (mode === 'dark') {
-                        offBtn.innerHTML = '<i class="fa-solid fa-moon text-amber-300 sm:mr-1"></i><span class="hidden sm:inline">Dark</span>';
-                        offBtn.title = 'Tema: Dark (klik untuk ganti ke Glass / Natural)';
-                    } else {
-                        offBtn.innerHTML = '<i class="fa-solid fa-leaf text-lime-300 sm:mr-1"></i><span class="hidden sm:inline">Natural</span>';
-                        offBtn.title = 'Tema: Natural (klik untuk ganti ke Dark / Glass)';
-                    }
-                }
                 updateMetaThemeColor(mode);
             }
 
@@ -10488,7 +10495,9 @@ Voucher "${res.voucherTitle}" (Kode: ${res.voucherCode}) sudah aktif di tab Vouc
         })();
     </script>
 
-    <script src="./native-bridge.js">        window.addEventListener('keydown', (e) => {
+    <script src="./native-bridge.js"></script>
+    <script>
+        window.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
                 const fp = document.getElementById('forgotPinModal');
                 if (fp && !fp.classList.contains('hidden') && window.app && typeof window.app.closeMemberForgotPinModal === 'function') {

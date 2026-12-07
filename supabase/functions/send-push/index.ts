@@ -1,14 +1,12 @@
-// Supabase Edge Function: send-push (NutriFresh v156.0)
-// Fitur lengkap:
-// 1. Direct Reply dari notifikasi Android (action: "direct_reply")
+// Supabase Edge Function: send-push (NutriFresh v157.0)
+// Fitur lengkap + Security Hardening v157:
+// 0. Health Ping (ping: true) & Pembersihan Fisik Media Storage (action: "cleanup_expired_media", Owner JWT)
+// 0B. Pemulihan PIN Member via OTP Server-Side tanpa membocorkan email utuh (member_send_reset_otp / member_verify_reset_otp)
+// 1. Direct Reply terverifikasi (action: "direct_reply")
 // 2. Konfirmasi Pesanan Diterima oleh Pelanggan untuk Ojol/Maxim (action: "customer_confirm_received")
-// 3. Dispatch Push Instan dari POS / Katalog / Staff (action: "dispatch_order_push")
-// 4. Smart Shift-Aware Staff Routing:
-//    - Owner & Kepala Toko: SELALU dapat notifikasi (termasuk saat libur/di rumah)
-//    - Kasir & Kurir: Hanya saat sedang bertugas (sudah Absen Masuk & belum Pulang, tidak Izin/Cuti) atau Siaga Antar ON
-//    - Fallback otomatis jika semua Kurir sedang izin/tidak masuk -> alihkan ke tim bertugas + Siaga Antar + Kepala Toko
-//    - Notifikasi HR Pribadi (Shift, Pengumuman, Cuti/Kasbon, Slip Gaji): Tetap masuk kapan saja
-// 5. Database Webhook INSERT dari tabel public.nf_push_outbox
+// 3. Dispatch Push Instan terautentikasi (action: "dispatch_order_push" — Staff JWT / Service Role / Customer Order Token)
+// 4. Smart Shift-Aware Staff Routing (fix kolom req_type/req_date)
+// 5. Database Webhook INSERT dari tabel public.nf_push_outbox (wajib Service Role Authorization)
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -75,6 +73,100 @@ async function getGoogleAccessToken(sa: { client_email: string; private_key: str
   return cachedOAuthToken;
 }
 
+function escapeTgHtml(str: unknown): string {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function normPhone(raw: unknown): string {
+  const d = String(raw || "").replace(/\D/g, "");
+  if (!d) return "";
+  if (d.startsWith("0")) return "62" + d.slice(1);
+  if (d.startsWith("8")) return "62" + d;
+  return d;
+}
+
+function maskEmail(email: string): string {
+  const clean = String(email || "").trim().toLowerCase();
+  const at = clean.indexOf("@");
+  if (at <= 1) return "***";
+  const local = clean.slice(0, at);
+  const domain = clean.slice(at);
+  if (local.length <= 2) return local.slice(0, 1) + "***" + domain;
+  return local.slice(0, 2) + "*".repeat(Math.min(5, local.length - 2)) + domain;
+}
+
+function deriveBranchId(branchName: string, fallback = "cabang-1"): string {
+  const raw = String(branchName || "").trim().toLowerCase();
+  if (!raw) return fallback;
+  const m = raw.match(/cabang[\s_-]*([a-z0-9]+)/i);
+  if (m) return `cabang-${m[1]}`;
+  if (/^[a-z0-9_-]{2,40}$/i.test(raw)) return raw;
+  return fallback;
+}
+
+function isServiceRoleRequest(req: Request, serviceKey: string): boolean {
+  if (!serviceKey) return false;
+  const authHeader = req.headers.get("authorization") || req.headers.get("Authorization") || "";
+  const token = authHeader.replace(/^Bearer\s+/i, "").trim();
+  const apiKey = (req.headers.get("apikey") || "").trim();
+  return (token !== "" && token === serviceKey) || (apiKey !== "" && apiKey === serviceKey);
+}
+
+async function computeStaffReplyToken(secret: string, orderId: string, staffRole: string): Promise<string> {
+  if (!secret || !orderId) return "";
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`nf_reply:${orderId}:${staffRole}`));
+  const hex = Array.from(new Uint8Array(sig)).map((b) => b.toString(16).padStart(2, "0")).join("");
+  return "STF-" + hex.slice(0, 24).toUpperCase();
+}
+
+async function verifyAuthenticatedStaff(sb: any, req: Request, tenantId: string): Promise<{ ok: boolean; email: string; isOwner: boolean; name: string }> {
+  if (!sb) return { ok: false, email: "", isOwner: false, name: "" };
+  const authHeader = req.headers.get("authorization") || req.headers.get("Authorization") || "";
+  const jwt = authHeader.replace(/^Bearer\s+/i, "").trim();
+  if (!jwt) return { ok: false, email: "", isOwner: false, name: "" };
+  try {
+    const { data: userRes, error: userErr } = await sb.auth.getUser(jwt);
+    const email = String(userRes?.user?.email || "").trim().toLowerCase();
+    if (userErr || !email) return { ok: false, email: "", isOwner: false, name: "" };
+    const [empRes, srRes, secRes] = await Promise.all([
+      sb.from("nf_employees").select("id, name, email, role, status, data").eq("tenant_id", tenantId),
+      sb.from("nf_staff_roles").select("email, active").eq("tenant_id", tenantId),
+      sb.from("nf_settings").select("data").eq("id", "security_config").limit(1),
+    ]);
+    const ownerEmail = String(secRes.data?.[0]?.data?.ownerEmail || "").trim().toLowerCase();
+    if (ownerEmail && email === ownerEmail) {
+      return { ok: true, email, isOwner: true, name: "Owner NutriFresh" };
+    }
+    const emp = (empRes.data || []).find((e: any) =>
+      String(e.email || e.data?.email || "").trim().toLowerCase() === email &&
+      String(e.status || e.data?.status || "Aktif") !== "Non-Aktif"
+    );
+    if (emp) {
+      return { ok: true, email, isOwner: false, name: String(emp.name || emp.data?.name || email.split("@")[0]) };
+    }
+    const sr = (srRes.data || []).find((r: any) =>
+      String(r.email || "").trim().toLowerCase() === email && r.active !== false
+    );
+    if (sr) {
+      return { ok: true, email, isOwner: false, name: email.split("@")[0] };
+    }
+    return { ok: false, email, isOwner: false, name: "" };
+  } catch (_) {
+    return { ok: false, email: "", isOwner: false, name: "" };
+  }
+}
+
 function getTodayWibDateStr(): string {
   const nowWib = new Date(Date.now() + 7 * 3600 * 1000);
   return nowWib.toISOString().slice(0, 10);
@@ -138,17 +230,22 @@ async function fetchOrderJson(sb: any, orderId: string): Promise<{ id: string; d
   return { id: row.id, data: merged };
 }
 
-function populateOrderEnrichment(
+async function populateOrderEnrichment(
   fcmData: Record<string, string>,
   ordId: string,
   oData: Record<string, unknown>,
   targetRole: string,
   isChat: boolean,
   fallbackBody: string,
+  serviceKey = "",
 ) {
   const status = String(oData.orderStatus || oData.order_status || "Menunggu Timbang");
   const grand = (Number(oData.finalTotal) || Number(oData.estimatedTotal) || 0) + (Number(oData.shippingFee) || 0);
-  const rTok = String(oData.receiptToken || oData.receipt_token || "");
+  let rTok = String(oData.receiptToken || oData.receipt_token || "");
+  if ((targetRole === "pos" || targetRole === "staff") && serviceKey) {
+    const replyRole = targetRole === "staff" ? "courier" : "store";
+    rTok = await computeStaffReplyToken(serviceKey, ordId, replyRole);
+  }
   fcmData.order_id = ordId;
   fcmData.order_code = String(oData.orderCode || oData.order_code || ordId);
   fcmData.order_status = status;
@@ -201,7 +298,7 @@ async function resolveEligibleStaffEmails(
     const [empRes, attRes, hrRes, secRes] = await Promise.all([
       sb.from("nf_employees").select("id, name, email, role, status, data").eq("tenant_id", tenantId),
       sb.from("nf_attendance").select("id, employee_id, employee_name, date_str, clock_in_time, clock_out_time, data").eq("tenant_id", tenantId).eq("date_str", todayWib),
-      sb.from("nf_office_hr_requests").select("id, emp_name, type, status, date, data").eq("tenant_id", tenantId).eq("status", "Disetujui"),
+      sb.from("nf_office_hr_requests").select("id, emp_name, req_type, status, req_date, data").eq("tenant_id", tenantId).eq("status", "Disetujui"),
       sb.from("nf_settings").select("data").eq("id", "security_config").limit(1),
     ]);
 
@@ -222,9 +319,9 @@ async function resolveEligibleStaffEmails(
     const onLeaveNames = new Set<string>();
     const onLeaveEmails = new Set<string>();
     for (const r of (hrRes.data || [])) {
-      const t = String(r.type || r.data?.type || "").toLowerCase();
+      const t = String(r.req_type || r.data?.type || "").toLowerCase();
       if (!["cuti", "izin", "sakit"].some((k) => t.includes(k))) continue;
-      const startDate = String(r.date || r.data?.date || "").slice(0, 10);
+      const startDate = String(r.req_date || r.data?.date || "").slice(0, 10);
       const endDate = String(r.data?.endDate || startDate).slice(0, 10);
       if (startDate && todayWib >= startDate && todayWib <= (endDate || startDate)) {
         const nm = String(r.emp_name || r.data?.empName || "").trim().toLowerCase();
@@ -340,7 +437,7 @@ async function sendToRoleTargets(opts: {
   if (tgToken && tgChatId && ["pos", "staff", "office"].includes(targetRole) && fcmData.silent_live_only !== "1") {
     try {
       const roleTag = targetRole === "pos" ? "🖥️ POS KASIR" : (targetRole === "staff" ? "🛵 KURIR / STAFF" : "💼 OFFICE");
-      const tgText = `<b>[${roleTag}] ${title}</b>\n${body}`;
+      const tgText = `<b>[${escapeTgHtml(roleTag)}] ${escapeTgHtml(title)}</b>\n${escapeTgHtml(body)}`;
       const tgRes = await fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -431,7 +528,7 @@ async function verifyCallerHrPrivilege(sb: any, req: Request, tenantId: string) 
   if (userErr || !email) return { ok: false, status: 401, error: "Sesi login tidak valid atau kedaluwarsa." };
 
   const [empRes, secRes] = await Promise.all([
-    sb.from("nf_employees").select("id, name, email, role, status, data").eq("tenant_id", tenantId),
+    sb.from("nf_employees").select("id, name, email, role, status, branch, branch_id, data").eq("tenant_id", tenantId),
     sb.from("nf_settings").select("data").eq("id", "security_config").limit(1),
   ]);
   const allEmps = empRes.data || [];
@@ -460,7 +557,7 @@ async function verifyCallerHrPrivilege(sb: any, req: Request, tenantId: string) 
     actorId: empRow ? String(empRow.id) : (isOwner ? "OWNER" : email),
     actorName: String(empRow?.name || empRow?.data?.name || userRes?.user?.user_metadata?.full_name || (isOwner ? "Owner NutriFresh" : email.split("@")[0])),
     actorRoleLabel: isOwner ? "Owner" : (isHr ? "HR / SDM" : "Kepala Toko"),
-    actorBranch: String(empRow?.data?.branch || "Cabang 1 - Cilacap Tengah"),
+    actorBranch: String(empRow?.branch || empRow?.data?.branch || "Cabang 1 - Cilacap Tengah"),
   };
 }
 
@@ -469,7 +566,10 @@ Deno.serve(async (req: Request) => {
     return new Response("ok", { headers: CORS_HEADERS });
   }
   try {
-    const payload = await req.json();
+    const payload = await req.json().catch(() => ({}));
+    if (payload?.ping === true || payload?.action === "ping") {
+      return new Response(JSON.stringify({ ok: true, pong: true, version: "v157.0" }), { headers: CORS_HEADERS });
+    }
     const supabaseUrl = (Deno.env.get("SUPABASE_URL") || "").trim();
     const serviceKey = (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "").trim();
     const anonKey = (Deno.env.get("SUPABASE_ANON_KEY") || "").trim();
@@ -482,16 +582,147 @@ Deno.serve(async (req: Request) => {
       ? createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } })
       : null;
 
+    // 0A. PEMBERSIHAN MEDIA ORDER KEDALUWARSA + HAPUS FILE FISIK DI STORAGE (KHUSUS OWNER / SERVICE ROLE)
+    if (payload?.action === "cleanup_expired_media") {
+      if (!sb) return new Response(JSON.stringify({ ok: false, error: "Supabase env missing" }), { status: 500, headers: CORS_HEADERS });
+      const isSrv = isServiceRoleRequest(req, serviceKey);
+      if (!isSrv) {
+        const caller = await verifyCallerHrPrivilege(sb, req, tenantId);
+        if (!caller.ok || !caller.isOwner) {
+          return new Response(JSON.stringify({ ok: false, error: "Akses ditolak: pembersihan media khusus Owner." }), { status: 403, headers: CORS_HEADERS });
+        }
+      }
+      const cleanDays = Math.max(7, Math.min(365, parseInt(String(payload.days || "30"), 10) || 30));
+      const { data: rpcRes, error: rpcErr } = await sb.rpc("nf_cleanup_old_order_media", {
+        p_days: cleanDays,
+        p_tenant_id: tenantId,
+      });
+      if (rpcErr) {
+        return new Response(JSON.stringify({ ok: false, error: rpcErr.message }), { status: 500, headers: CORS_HEADERS });
+      }
+      const paths: string[] = Array.isArray(rpcRes?.storagePaths) ? rpcRes.storagePaths.filter((p: any) => typeof p === "string" && p.length > 0) : [];
+      let deletedFiles = 0;
+      for (let i = 0; i < paths.length; i += 50) {
+        const chunk = paths.slice(i, i + 50);
+        const { data: remData, error: remErr } = await sb.storage.from("nutrifresh-media").remove(chunk);
+        if (!remErr) deletedFiles += Array.isArray(remData) ? remData.length : chunk.length;
+      }
+      return new Response(JSON.stringify({
+        ok: true,
+        days: cleanDays,
+        cleanedOrders: Number(rpcRes?.cleanedOrders || 0),
+        deletedFiles,
+      }), { headers: CORS_HEADERS });
+    }
+
+    // 0B. PEMULIHAN PIN MEMBER VIA OTP SERVER-SIDE (TANPA MEMBOCORKAN EMAIL UTUH KE ANON)
+    if (payload?.action === "member_send_reset_otp") {
+      if (!sb || !supabaseUrl || !anonKey) {
+        return new Response(JSON.stringify({ ok: false, error: "Supabase env missing" }), { status: 500, headers: CORS_HEADERS });
+      }
+      const rawId = String(payload.identifier || "").trim();
+      if (!rawId) {
+        return new Response(JSON.stringify({ ok: false, error: "Masukkan Email atau Nomor WA yang terdaftar." }), { status: 400, headers: CORS_HEADERS });
+      }
+      let memberRow: any = null;
+      if (rawId.includes("@")) {
+        const em = rawId.toLowerCase();
+        const { data } = await sb.from("nf_members").select("id, email, phone").eq("tenant_id", tenantId).ilike("email", em).limit(1);
+        memberRow = data?.[0] || null;
+      } else {
+        const ph = normPhone(rawId);
+        if (ph.length >= 10) {
+          const { data } = await sb.from("nf_members").select("id, email, phone").eq("tenant_id", tenantId).or(`phone.eq.${ph},id.eq.${ph}`).limit(1);
+          memberRow = data?.[0] || null;
+        }
+      }
+      if (!memberRow) {
+        return new Response(JSON.stringify({ ok: true, found: false, hasEmail: false }), { headers: CORS_HEADERS });
+      }
+      const foundEmail = String(memberRow.email || "").trim().toLowerCase();
+      if (!foundEmail || !foundEmail.includes("@")) {
+        return new Response(JSON.stringify({ ok: true, found: true, hasEmail: false }), { headers: CORS_HEADERS });
+      }
+      const masked = maskEmail(foundEmail);
+      const challengeId = "RCH-" + crypto.randomUUID().replace(/-/g, "");
+      const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+
+      await sb.from("nf_recovery_challenges").delete().lt("expires_at", new Date().toISOString());
+      const { error: chErr } = await sb.from("nf_recovery_challenges").insert({
+        id: challengeId,
+        tenant_id: tenantId,
+        member_id: String(memberRow.id),
+        email: foundEmail,
+        masked_email: masked,
+        expires_at: expiresAt,
+      });
+      if (chErr) {
+        return new Response(JSON.stringify({ ok: false, error: chErr.message }), { status: 500, headers: CORS_HEADERS });
+      }
+
+      const authClient = createClient(supabaseUrl, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+      const { error: otpErr } = await authClient.auth.signInWithOtp({
+        email: foundEmail,
+        options: { shouldCreateUser: true },
+      });
+      if (otpErr) {
+        return new Response(JSON.stringify({ ok: false, error: otpErr.message }), { status: 400, headers: CORS_HEADERS });
+      }
+      return new Response(JSON.stringify({
+        ok: true,
+        found: true,
+        hasEmail: true,
+        maskedEmail: masked,
+        challengeId,
+      }), { headers: CORS_HEADERS });
+    }
+
+    if (payload?.action === "member_verify_reset_otp") {
+      if (!sb || !supabaseUrl || !anonKey) {
+        return new Response(JSON.stringify({ ok: false, error: "Supabase env missing" }), { status: 500, headers: CORS_HEADERS });
+      }
+      const challengeId = String(payload.challenge_id || "").trim();
+      const otpCode = String(payload.otp_code || "").replace(/\D/g, "").trim();
+      if (!challengeId || otpCode.length < 6 || otpCode.length > 8) {
+        return new Response(JSON.stringify({ ok: false, error: "Kode OTP 6–8 digit tidak valid." }), { status: 400, headers: CORS_HEADERS });
+      }
+      const { data: chRows } = await sb
+        .from("nf_recovery_challenges")
+        .select("*")
+        .eq("id", challengeId)
+        .eq("tenant_id", tenantId)
+        .is("used_at", null)
+        .limit(1);
+      const ch = chRows?.[0];
+      if (!ch || new Date(ch.expires_at).getTime() < Date.now()) {
+        return new Response(JSON.stringify({ ok: false, error: "Sesi OTP sudah kedaluwarsa. Silakan minta kode OTP baru." }), { status: 400, headers: CORS_HEADERS });
+      }
+      const authClient = createClient(supabaseUrl, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+      let ver = await authClient.auth.verifyOtp({ email: ch.email, token: otpCode, type: "email" });
+      if (ver.error) {
+        ver = await authClient.auth.verifyOtp({ email: ch.email, token: otpCode, type: "magiclink" });
+      }
+      if (ver.error || !ver.data?.session) {
+        return new Response(JSON.stringify({ ok: false, error: "Kode OTP salah atau kedaluwarsa. Periksa kembali inbox Anda." }), { status: 400, headers: CORS_HEADERS });
+      }
+      await sb.from("nf_recovery_challenges").update({ used_at: new Date().toISOString() }).eq("id", challengeId);
+      return new Response(JSON.stringify({
+        ok: true,
+        maskedEmail: ch.masked_email,
+        access_token: ver.data.session.access_token,
+        refresh_token: ver.data.session.refresh_token,
+      }), { headers: CORS_HEADERS });
+    }
+
     // 1. DIRECT REPLY DARI NOTIFIKASI ANDROID
     if (payload?.action === "direct_reply") {
       if (!sb) return new Response(JSON.stringify({ ok: false, error: "Supabase env missing" }), { status: 500, headers: CORS_HEADERS });
       const orderId = String(payload.order_id || "").replace(/^#/, "").trim();
       const receiptToken = String(payload.receipt_token || "").trim().toUpperCase();
-      const senderRole = String(payload.sender_role || "customer").trim();
-      const senderName = String(payload.sender_name || (senderRole === "customer" ? "Pelanggan" : "Toko NutriFresh")).trim();
-      const message = String(payload.message || "").trim();
+      const requestedRole = String(payload.sender_role || "customer").trim().toLowerCase();
+      const message = String(payload.message || "").trim().slice(0, 1000);
 
-      if (!orderId || !receiptToken || !message) {
+      if (!orderId || !message) {
         return new Response(JSON.stringify({ ok: false, error: "Data balasan tidak lengkap" }), { status: 400, headers: CORS_HEADERS });
       }
       const ordRec = await fetchOrderJson(sb, orderId);
@@ -500,8 +731,27 @@ Deno.serve(async (req: Request) => {
       }
       const curData = ordRec.data;
       const expectedTok = String(curData.receiptToken || curData.receipt_token || "").trim().toUpperCase();
-      if (!expectedTok || expectedTok !== receiptToken) {
-        return new Response(JSON.stringify({ ok: false, error: "Token verifikasi pesanan tidak cocok" }), { status: 403, headers: CORS_HEADERS });
+
+      let senderRole = "customer";
+      let senderName = String(curData.customerName || "Pelanggan").trim().slice(0, 80);
+
+      if (requestedRole === "store" || requestedRole === "courier") {
+        // Balasan sebagai Toko/Kurir wajib JWT Staf aktif, Service Role, atau HMAC Staff Reply Token dari FCM perangkat staf
+        const isSrv = isServiceRoleRequest(req, serviceKey);
+        const expectedStaffTok = await computeStaffReplyToken(serviceKey, ordRec.id, requestedRole);
+        const validStaffTok = Boolean(expectedStaffTok && receiptToken && receiptToken === expectedStaffTok);
+        const staffAuth = (isSrv || validStaffTok)
+          ? { ok: true, name: String(payload.sender_name || (requestedRole === "courier" ? "Kurir NutriFresh" : "Toko NutriFresh")) }
+          : await verifyAuthenticatedStaff(sb, req, tenantId);
+        if (!staffAuth.ok) {
+          return new Response(JSON.stringify({ ok: false, error: "Akses ditolak: balasan sebagai staf wajib login staf aktif." }), { status: 401, headers: CORS_HEADERS });
+        }
+        senderRole = requestedRole;
+        senderName = String(payload.sender_name || staffAuth.name || (senderRole === "courier" ? "Kurir NutriFresh" : "Toko NutriFresh")).trim().slice(0, 80);
+      } else {
+        if (!receiptToken || !expectedTok || expectedTok !== receiptToken) {
+          return new Response(JSON.stringify({ ok: false, error: "Token verifikasi pesanan tidak cocok" }), { status: 403, headers: CORS_HEADERS });
+        }
       }
 
       const chatArr = Array.isArray(curData.orderChat) ? [...curData.orderChat] : [];
@@ -518,7 +768,7 @@ Deno.serve(async (req: Request) => {
 
       const { error: updErr } = await sb
         .from("nf_online_orders")
-        .update({ data: curData, updated_at: new Date().toISOString() })
+        .update({ order_chat: chatArr, data: curData, updated_at: new Date().toISOString() })
         .eq("id", ordRec.id);
       if (updErr) {
         return new Response(JSON.stringify({ ok: false, error: updErr.message }), { status: 500, headers: CORS_HEADERS });
@@ -547,7 +797,7 @@ Deno.serve(async (req: Request) => {
           chat_text: message,
           reply_apikey: anonKey,
         };
-        populateOrderEnrichment(fcmData, ordRec.id, curData, tRole, true, notifBody);
+        await populateOrderEnrichment(fcmData, ordRec.id, curData, tRole, true, notifBody, serviceKey);
         await sendToRoleTargets({
           sb, fcmSaRaw, tgToken, tgChatId, tenantId,
           targetRole: tRole, targetPhone, targetEmail: "", allowedEmails: allowedStaff,
@@ -594,7 +844,7 @@ Deno.serve(async (req: Request) => {
 
       const { error: updErr } = await sb
         .from("nf_online_orders")
-        .update({ order_status: nextStatus, data: curData, updated_at: new Date().toISOString() })
+        .update({ order_status: nextStatus, order_chat: chatArr, data: curData, updated_at: new Date().toISOString() })
         .eq("id", ordRec.id);
       if (updErr) {
         return new Response(JSON.stringify({ ok: false, error: updErr.message }), { status: 500, headers: CORS_HEADERS });
@@ -617,7 +867,7 @@ Deno.serve(async (req: Request) => {
         dedupe_key: `custrecv:${ordRec.id}`,
         reply_apikey: anonKey,
       };
-      populateOrderEnrichment(fcmData, ordRec.id, curData, "pos", false, posBody);
+      await populateOrderEnrichment(fcmData, ordRec.id, curData, "pos", false, posBody, serviceKey);
       await sendToRoleTargets({
         sb, fcmSaRaw, tgToken, tgChatId, tenantId,
         targetRole: "pos", targetPhone: "", targetEmail: "",
@@ -750,9 +1000,11 @@ Deno.serve(async (req: Request) => {
         .update({
           status: nextStatus,
           hours: finalHours,
+          disbursement_status: curData.disbursementStatus ?? row.disbursement_status ?? null,
           data: curData,
           updated_at: nowIso,
         })
+        .eq("tenant_id", tenantId)
         .eq("id", reqId);
       if (updErr) {
         return new Response(JSON.stringify({ ok: false, error: updErr.message }), { status: 500, headers: CORS_HEADERS });
@@ -783,7 +1035,7 @@ Deno.serve(async (req: Request) => {
             await sb.from("nf_hr_schedules").upsert({
               id: schId,
               tenant_id: tenantId,
-              branch_id: "cabang-1",
+              branch_id: String(targetEmpObj?.branch_id || deriveBranchId(targetBranch)),
               sched_date: dt,
               employee_id: schData.employeeId || null,
               employee_name: targetEmpName,
@@ -791,7 +1043,7 @@ Deno.serve(async (req: Request) => {
               note: schNote,
               data: schData,
               updated_at: nowIso,
-            }, { onConflict: "id" });
+            }, { onConflict: "tenant_id,id" });
           }
         } else if (reqType === "Tukar Shift" && curData.swapWithEmpName) {
           const empAId = targetEmpId || targetEmpObj?.id || "";
@@ -826,7 +1078,7 @@ Deno.serve(async (req: Request) => {
             {
               id: idA,
               tenant_id: tenantId,
-              branch_id: "cabang-1",
+              branch_id: String(targetEmpObj?.branch_id || deriveBranchId(targetBranch)),
               sched_date: reqDate,
               employee_id: empAId || null,
               employee_name: empAName,
@@ -838,16 +1090,16 @@ Deno.serve(async (req: Request) => {
             {
               id: idB,
               tenant_id: tenantId,
-              branch_id: "cabang-1",
+              branch_id: String(empBObj?.branch_id || deriveBranchId(String(empBObj?.branch || empBObj?.data?.branch || targetBranch))),
               sched_date: reqDate,
               employee_id: realBId || null,
               employee_name: empBName,
               shift_name: shiftA,
               note: noteB,
-              data: { id: idB, date: reqDate, schedDate: reqDate, employeeId: realBId, employeeName: empBName, branch: String(empBObj?.data?.branch || targetBranch), shiftName: shiftA, note: noteB, autoFromHrId: reqId, updatedAt: nowIso },
+              data: { id: idB, date: reqDate, schedDate: reqDate, employeeId: realBId, employeeName: empBName, branch: String(empBObj?.branch || empBObj?.data?.branch || targetBranch), shiftName: shiftA, note: noteB, autoFromHrId: reqId, updatedAt: nowIso },
               updated_at: nowIso,
             },
-          ], { onConflict: "id" });
+          ], { onConflict: "tenant_id,id" });
         }
       }
 
@@ -925,6 +1177,7 @@ Deno.serve(async (req: Request) => {
       const { error: insErr } = await sb.from("nf_office_hr_requests").upsert({
         id: reqId,
         tenant_id: tenantId,
+        branch_id: String(targetEmpObj?.branch_id || deriveBranchId(targetBranch)),
         emp_name: empName,
         req_type: "Lembur",
         req_date: dateStr,
@@ -934,7 +1187,7 @@ Deno.serve(async (req: Request) => {
         note: entryData.note,
         data: entryData,
         updated_at: nowIso,
-      }, { onConflict: "id" });
+      }, { onConflict: "tenant_id,id" });
       if (insErr) {
         return new Response(JSON.stringify({ ok: false, error: insErr.message }), { status: 500, headers: CORS_HEADERS });
       }
@@ -1006,7 +1259,7 @@ Deno.serve(async (req: Request) => {
           toUpsert.push({
             id,
             tenant_id: tenantId,
-            branch_id: "cabang-1",
+            branch_id: String(empObj?.branch_id || deriveBranchId(empBranch)),
             sched_date: date,
             employee_id: rowData.employeeId || null,
             employee_name: empName,
@@ -1019,33 +1272,60 @@ Deno.serve(async (req: Request) => {
       }
 
       if (toUpsert.length > 0) {
-        const { error: uErr } = await sb.from("nf_hr_schedules").upsert(toUpsert, { onConflict: "id" });
+        const { error: uErr } = await sb.from("nf_hr_schedules").upsert(toUpsert, { onConflict: "tenant_id,id" });
         if (uErr) return new Response(JSON.stringify({ ok: false, error: uErr.message }), { status: 500, headers: CORS_HEADERS });
       }
       if (toDeleteIds.length > 0) {
-        const { error: dErr } = await sb.from("nf_hr_schedules").delete().in("id", toDeleteIds);
+        if (!caller.isOwner && !caller.isHr) {
+          const { data: existingDel } = await sb.from("nf_hr_schedules").select("id, branch_id, data").eq("tenant_id", tenantId).in("id", toDeleteIds);
+          for (const ex of (existingDel || [])) {
+            const exBr = String(ex.data?.branch || ex.branch_id || caller.actorBranch);
+            if (normalizeBranchKey(exBr) !== normalizeBranchKey(caller.actorBranch)) {
+              return new Response(JSON.stringify({ ok: false, error: "Tidak dapat menghapus jadwal milik cabang lain." }), { status: 403, headers: CORS_HEADERS });
+            }
+          }
+        }
+        const { error: dErr } = await sb.from("nf_hr_schedules").delete().eq("tenant_id", tenantId).in("id", toDeleteIds);
         if (dErr) return new Response(JSON.stringify({ ok: false, error: dErr.message }), { status: 500, headers: CORS_HEADERS });
       }
 
       return new Response(JSON.stringify({ ok: true, saved: toUpsert.length, deleted: toDeleteIds.length }), { headers: CORS_HEADERS });
     }
 
-    // 3. DISPATCH ORDER PUSH INSTAN DARI APLIKASI (POS / KATALOG / STAFF)
+    // 3. DISPATCH ORDER PUSH INSTAN DARI APLIKASI (TERAUTENTIKASI: STAFF JWT / SERVICE ROLE / CUSTOMER ORDER TOKEN)
     if (payload?.action === "dispatch_order_push") {
+      if (!sb) return new Response(JSON.stringify({ ok: false, error: "Supabase env missing" }), { status: 500, headers: CORS_HEADERS });
       const orderId = String(payload.order_id || "").replace(/^#/, "").trim();
-      const targetRoles: string[] = Array.isArray(payload.target_roles)
+      const rawTargetRoles: string[] = Array.isArray(payload.target_roles)
         ? payload.target_roles.map((r: any) => String(r || "").toLowerCase()).filter(Boolean)
         : [String(payload.target_role || "").toLowerCase()].filter(Boolean);
-      const targetPhone = String(payload.target_phone || "").replace(/\D/g, "");
+      const isSrv = isServiceRoleRequest(req, serviceKey);
+      const staffAuth = isSrv ? { ok: true, isOwner: true, email: "", name: "System" } : await verifyAuthenticatedStaff(sb, req, tenantId);
+
+      const ordRec = orderId ? await fetchOrderJson(sb, orderId) : null;
+      const oData = ordRec?.data || {};
+      let targetRoles = rawTargetRoles;
+
+      if (!staffAuth.ok) {
+        // Klien anon (pelanggan) HANYA boleh memicu push menuju POS/Staff untuk pesanan nyata dengan receipt_token cocok!
+        const reqTok = String(payload.receipt_token || "").trim().toUpperCase();
+        const expectedTok = String(oData.receiptToken || oData.receipt_token || "").trim().toUpperCase();
+        if (!ordRec || !reqTok || !expectedTok || reqTok !== expectedTok) {
+          return new Response(JSON.stringify({ ok: false, error: "Unauthorized: autentikasi staf atau token pesanan diperlukan." }), { status: 401, headers: CORS_HEADERS });
+        }
+        targetRoles = rawTargetRoles.filter((r) => r === "pos" || r === "staff");
+        if (targetRoles.length === 0) {
+          return new Response(JSON.stringify({ ok: false, error: "Forbidden target role" }), { status: 403, headers: CORS_HEADERS });
+        }
+      }
+
+      const targetPhone = String(payload.target_phone || oData.customerPhone || "").replace(/\D/g, "");
       const targetEmail = String(payload.target_email || "").trim().toLowerCase();
       const assignedEmail = String(payload.assigned_email || "").trim().toLowerCase();
       const staffRoutingMode = String(payload.staff_routing_mode || "auto").trim().toLowerCase();
       const eventType = String(payload.event_type || "order_status");
-      const title = String(payload.title || "NutriFresh");
-      const body = String(payload.body || "");
-
-      const ordRec = sb && orderId ? await fetchOrderJson(sb, orderId) : null;
-      const oData = ordRec?.data || {};
+      const title = String(payload.title || "NutriFresh").slice(0, 140);
+      const body = String(payload.body || "").slice(0, 500);
       const statusNow = String(payload.order_status || oData.orderStatus || "");
       const dedupeKey = String(payload.dedupe_key || `${eventType}:${orderId}:${statusNow}:${Math.floor(Date.now() / 15000)}`);
       const isChat = eventType === "chat";
@@ -1086,7 +1366,7 @@ Deno.serve(async (req: Request) => {
         if (payload.total_text) fcmData.total_text = String(payload.total_text);
 
         if (ordRec) {
-          populateOrderEnrichment(fcmData, ordRec.id, oData, tRole, isChat, body);
+          await populateOrderEnrichment(fcmData, ordRec.id, oData, tRole, isChat, body, serviceKey);
         }
 
         perRoleResults[tRole] = await sendToRoleTargets({
@@ -1099,7 +1379,10 @@ Deno.serve(async (req: Request) => {
       return new Response(JSON.stringify({ ok: true, results: perRoleResults }), { headers: CORS_HEADERS });
     }
 
-    // 4. WEBHOOK INSERT DARI public.nf_push_outbox (HR SHIFT, PENGUMUMAN, ACC, DLL.)
+    // 4. WEBHOOK INSERT DARI public.nf_push_outbox (WAJIB SERVICE ROLE AUTHORIZATION)
+    if (!isServiceRoleRequest(req, serviceKey)) {
+      return new Response(JSON.stringify({ ok: false, error: "Unauthorized webhook caller" }), { status: 401, headers: CORS_HEADERS });
+    }
     const rec = payload?.record || payload;
     if (!rec || !rec.title) {
       return new Response(JSON.stringify({ ok: false, reason: "empty payload" }), { status: 400, headers: CORS_HEADERS });
@@ -1131,7 +1414,7 @@ Deno.serve(async (req: Request) => {
     if (sb && isOperationalOrder) {
       const ordRec = await fetchOrderJson(sb, refId);
       if (ordRec) {
-        populateOrderEnrichment(fcmData, ordRec.id, ordRec.data, targetRole, false, body);
+        await populateOrderEnrichment(fcmData, ordRec.id, ordRec.data, targetRole, false, body, serviceKey);
       }
     }
 

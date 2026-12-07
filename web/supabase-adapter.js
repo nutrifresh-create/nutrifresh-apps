@@ -996,6 +996,98 @@ export async function batchAdjustStockAtomicRpc({
     return data;
 }
 
+export async function posCommitTransactionRpc({
+    tx,
+    deductions = [],
+    member = null,
+    linkedPoIds = [],
+    linkedOnlineId = null,
+    resellerId = null,
+    preventNegative = true
+}) {
+    if (!supabase) throw new Error("Supabase belum terkonfigurasi.");
+    const cleanDeductions = (deductions || []).map((it) => ({
+        product_id: String(it.productId || it.product_id || ""),
+        delta_qty: Math.round(Number(it.deltaQty ?? it.delta_qty) || 0),
+        ...(it.reason ? { reason: String(it.reason) } : {})
+    })).filter((it) => it.product_id && it.delta_qty !== 0);
+
+    const { data, error } = await supabase.rpc("nf_pos_commit_transaction", {
+        p_tx: tx || {},
+        p_deductions: cleanDeductions,
+        p_member: member || null,
+        p_linked_po_ids: Array.isArray(linkedPoIds) ? linkedPoIds.map(String) : [],
+        p_linked_online_id: linkedOnlineId ? String(linkedOnlineId) : null,
+        p_reseller_id: resellerId ? String(resellerId) : null,
+        p_prevent_negative: !!preventNegative,
+        p_tenant_id: TENANT_ID,
+        p_branch_id: getActiveBranchId()
+    });
+    if (error) throw error;
+    if (data && Array.isArray(data.stockResults)) {
+        data.stockResults.forEach((res) => {
+            if (res && res.product_id) {
+                notifyLocalPatch("inventory", res.product_id, {
+                    stock: Number(res.stock_after),
+                    ...(res.cost_after !== undefined ? { cost: Number(res.cost_after) } : {})
+                });
+            }
+        });
+    }
+    if (tx && tx.id) {
+        notifyLocalListeners("transactions", "UPSERT", String(tx.id), tx);
+    }
+    return data || { ok: true };
+}
+
+export async function getAuthBearerToken() {
+    const anon = SUPABASE_CONFIG.anonKey || SUPABASE_CONFIG.key || "";
+    try {
+        if (supabase?.auth?.getSession) {
+            const { data } = await supabase.auth.getSession();
+            if (data?.session?.access_token) return data.session.access_token;
+        }
+    } catch (_) {}
+    return anon;
+}
+
+export async function callSendPushEdge(bodyPayload = {}) {
+    const url = `${SUPABASE_CONFIG.url}/functions/v1/send-push`;
+    const anon = SUPABASE_CONFIG.anonKey || SUPABASE_CONFIG.key || "";
+    const bearer = await getAuthBearerToken();
+    const res = await fetch(url, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            ...(anon ? { apikey: anon } : {}),
+            ...(bearer ? { Authorization: `Bearer ${bearer}` } : {})
+        },
+        body: JSON.stringify({ tenant_id: TENANT_ID, ...bodyPayload })
+    });
+    const json = await res.json().catch(() => ({}));
+    return { ok: res.ok, status: res.status, data: json };
+}
+
+export function escapeJsAttr(str) {
+    return String(str ?? "")
+        .replace(/\\/g, "\\\\")
+        .replace(/'/g, "\\'")
+        .replace(/"/g, "&quot;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/\r/g, "\\r")
+        .replace(/\n/g, "\\n");
+}
+
+export function sanitizeSafeUrl(url) {
+    const raw = String(url ?? "").trim();
+    if (!raw) return "";
+    if (/^https?:\/\/[^\s"'<>`]+$/i.test(raw)) return raw;
+    if (/^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(raw)) return raw;
+    if (/^\.?\/[A-Za-z0-9_./-]+$/.test(raw)) return raw;
+    return "";
+}
+
 export async function getServerTimestampRpc() {
     if (!supabase) return new Date().toISOString();
     const { data, error } = await supabase.rpc("nf_server_now");
@@ -1116,6 +1208,16 @@ export async function clockOutServerRpc({ employeeId, lat, lng }) {
 const SENSITIVE_STORAGE_KEYS = [
     "nutri_staff_session_hint",
     "nutri_terminal_active_employee",
+    "nutri_store_terminal_mode",
+    "nutri_pos_offline_session",
+    "nutri_pos_offline_queue",
+    "nutri_pos_cart_draft",
+    "nutri_pos_held_bills",
+    "nutri_online_orders_local",
+    "nutri_parcel_orders_local",
+    "nutri_member_login",
+    "nutri_member_pin_tok",
+    "nutri_member_session_tok",
     "nutrifresh_offline_emp",
     "nutrifresh_offline_tx",
     "nutrifresh_offline_att",
@@ -2482,10 +2584,14 @@ export async function attachAttendancePhotoRpc({ attendanceId, kind = "in", phot
 // =========================================================================
 // TAHAP 3 (v138) — LIVE TRACKING ORDER PELANGGAN & UPLOAD BUKTI BAYAR
 // =========================================================================
-export async function customerGetOrdersRpc(refs = [], phone = "") {
+export async function customerGetOrdersRpc(refs = [], phone = "", memberAuth = "") {
     if (!supabase) return { ok: false, orders: [], paymentInfo: {} };
     const cleanRefs = Array.isArray(refs) ? refs.filter((r) => r && r.id && r.token).slice(0, 30) : [];
     const cleanPhone = String(phone || "").replace(/\D/g, "");
+    const cleanAuth = String(memberAuth || "").trim();
+    if (cleanAuth && cleanPhone) {
+        cleanRefs.push({ memberAuth: cleanAuth });
+    }
     const { data, error } = await supabase.rpc("nf_customer_get_orders", {
         p_refs: cleanRefs,
         p_tenant_id: TENANT_ID,
@@ -2597,30 +2703,66 @@ export async function courierUpdateDeliveryRpc({ orderId, newStatus, courierName
 
 export async function cleanupExpiredOrderMediaRpc(days = 30) {
     if (!supabase) throw new Error("Supabase belum terkonfigurasi.");
-    const cleanDays = Math.max(7, parseInt(days, 10) || 30);
-    // Panggil Edge Function send-push (punya service_role) agar file fisik di Storage ikut terhapus!
+    const cleanDays = Math.max(7, Math.min(365, parseInt(days, 10) || 30));
+    // Panggil Edge Function send-push dengan JWT Owner agar file fisik di Storage ikut terhapus!
     try {
-        const url = `${SUPABASE_CONFIG.url}/functions/v1/send-push`;
-        const key = SUPABASE_CONFIG.anonKey || SUPABASE_CONFIG.key || "";
-        const res = await fetch(url, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                ...(key ? { apikey: key, Authorization: `Bearer ${key}` } : {})
-            },
-            body: JSON.stringify({ action: "cleanup_expired_media", days: cleanDays, tenant_id: TENANT_ID })
-        });
-        if (res.ok) {
-            const j = await res.json();
-            if (j && j.ok) return j;
+        const edgeRes = await callSendPushEdge({ action: "cleanup_expired_media", days: cleanDays });
+        if (edgeRes.ok && edgeRes.data && edgeRes.data.ok) {
+            return edgeRes.data;
         }
-    } catch (_) {}
+        if (edgeRes.status === 401 || edgeRes.status === 403) {
+            throw new Error(edgeRes.data?.error || "Akses ditolak: pembersihan media hanya untuk Owner.");
+        }
+    } catch (e) {
+        if (String(e?.message || "").includes("Akses ditolak")) throw e;
+    }
     const { data, error } = await supabase.rpc("nf_cleanup_old_order_media", {
         p_days: cleanDays,
         p_tenant_id: TENANT_ID
     });
     if (error) throw error;
     return data;
+}
+
+// =========================================================================
+// RESET PIN MEMBER MANDIRI VIA OTP EMAIL SERVER-SIDE (v157.0 — AMAN TANPA LEAK EMAIL)
+// =========================================================================
+export async function memberSendResetPinOtpByIdentifierRpc(identifier) {
+    if (!supabase) throw new Error("Koneksi Supabase belum aktif.");
+    const rawId = String(identifier || "").trim();
+    if (!rawId) throw new Error("Masukkan Email atau Nomor WA yang terdaftar.");
+    const res = await callSendPushEdge({
+        action: "member_send_reset_otp",
+        identifier: rawId
+    });
+    if (!res.ok || !res.data?.ok) {
+        throw new Error(res.data?.error || "Gagal mengirim kode OTP pemulihan.");
+    }
+    return res.data;
+}
+
+export async function memberVerifyResetPinChallengeRpc({ challengeId, otpCode }) {
+    if (!supabase) throw new Error("Koneksi Supabase belum aktif.");
+    const cleanCid = String(challengeId || "").trim();
+    const cleanOtp = String(otpCode || "").replace(/\D/g, "").trim();
+    if (!cleanCid) throw new Error("Sesi OTP tidak ditemukan. Minta kode OTP baru.");
+    if (cleanOtp.length < 6 || cleanOtp.length > 8) {
+        throw new Error("Masukkan kode OTP 6–8 digit angka dari email Anda.");
+    }
+    const res = await callSendPushEdge({
+        action: "member_verify_reset_otp",
+        challenge_id: cleanCid,
+        otp_code: cleanOtp
+    });
+    if (!res.ok || !res.data?.ok || !res.data?.access_token) {
+        throw new Error(res.data?.error || "Kode OTP salah atau kedaluwarsa. Periksa kembali inbox Anda.");
+    }
+    const { error: sessErr } = await supabase.auth.setSession({
+        access_token: res.data.access_token,
+        refresh_token: res.data.refresh_token
+    });
+    if (sessErr) throw sessErr;
+    return { ok: true, maskedEmail: res.data.maskedEmail || "" };
 }
 
 // =========================================================================
