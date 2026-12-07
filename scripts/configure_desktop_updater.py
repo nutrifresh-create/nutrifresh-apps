@@ -143,11 +143,8 @@ async fn download_and_install_desktop_update(
     app: tauri::AppHandle,
 ) -> Result<String, String> {
     let url = exe_url.trim().to_string();
-    if !(url.starts_with("https://github.com/")
-        || url.starts_with("https://objects.githubusercontent.com/")
-        || url.starts_with("https://release-assets.githubusercontent.com/"))
-    {
-        return Err("URL unduhan .exe tidak valid.".to_string());
+    if !url.starts_with("https://github.com/nutrifresh-create/nutrifresh-apps/releases/download/") {
+        return Err("URL unduhan .exe tidak valid atau bukan dari rilis resmi NutriFresh.".to_string());
     }
 
     let current_exe_raw = std::env::current_exe()

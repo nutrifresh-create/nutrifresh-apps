@@ -1,5 +1,5 @@
-// Supabase Edge Function: send-push (NutriFresh v157.0)
-// Fitur lengkap + Security Hardening v157:
+// Supabase Edge Function: send-push (NutriFresh v157.1)
+// Fitur lengkap + Security Hardening v157.1:
 // 0. Health Ping (ping: true) & Pembersihan Fisik Media Storage (action: "cleanup_expired_media", Owner JWT)
 // 0B. Pemulihan PIN Member via OTP Server-Side tanpa membocorkan email utuh (member_send_reset_otp / member_verify_reset_otp)
 // 1. Direct Reply terverifikasi (action: "direct_reply")
@@ -10,12 +10,43 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const CORS_HEADERS: Record<string, string> = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Content-Type": "application/json",
-};
+const ALLOWED_ORIGINS = new Set([
+  "https://nutrifresh.my.id",
+  "https://office.nutrifresh.my.id",
+  "https://localhost",
+  "http://localhost",
+  "capacitor://localhost",
+  "tauri://localhost",
+  "http://tauri.localhost",
+  "https://tauri.localhost",
+]);
+
+function getCorsHeaders(req: Request): Record<string, string> {
+  const origin = String(req.headers.get("origin") || "").trim();
+  let allowOrigin = "https://nutrifresh.my.id";
+  if (ALLOWED_ORIGINS.has(origin) || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/i.test(origin)) {
+    allowOrigin = origin;
+  }
+  return {
+    "Access-Control-Allow-Origin": allowOrigin,
+    "Vary": "Origin",
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Content-Type": "application/json",
+  };
+}
+
+function timingSafeEqualStr(a: string, b: string): boolean {
+  const s1 = String(a || "");
+  const s2 = String(b || "");
+  if (!s1 || !s2) return false;
+  const maxLen = Math.max(s1.length, s2.length);
+  let diff = s1.length ^ s2.length;
+  for (let i = 0; i < maxLen; i++) {
+    diff |= (s1.charCodeAt(i % s1.length) ^ s2.charCodeAt(i % s2.length));
+  }
+  return diff === 0;
+}
 
 let cachedOAuthToken = "";
 let cachedOAuthExp = 0;
@@ -113,7 +144,7 @@ function isServiceRoleRequest(req: Request, serviceKey: string): boolean {
   const authHeader = req.headers.get("authorization") || req.headers.get("Authorization") || "";
   const token = authHeader.replace(/^Bearer\s+/i, "").trim();
   const apiKey = (req.headers.get("apikey") || "").trim();
-  return (token !== "" && token === serviceKey) || (apiKey !== "" && apiKey === serviceKey);
+  return timingSafeEqualStr(token, serviceKey) || timingSafeEqualStr(apiKey, serviceKey);
 }
 
 async function computeStaffReplyToken(secret: string, orderId: string, staffRole: string): Promise<string> {
@@ -142,7 +173,7 @@ async function verifyAuthenticatedStaff(sb: any, req: Request, tenantId: string)
     const [empRes, srRes, secRes] = await Promise.all([
       sb.from("nf_employees").select("id, name, email, role, status, data").eq("tenant_id", tenantId),
       sb.from("nf_staff_roles").select("email, active").eq("tenant_id", tenantId),
-      sb.from("nf_settings").select("data").eq("id", "security_config").limit(1),
+      sb.from("nf_settings").select("data").eq("tenant_id", tenantId).eq("id", "security_config").limit(1),
     ]);
     const ownerEmail = String(secRes.data?.[0]?.data?.ownerEmail || "").trim().toLowerCase();
     if (ownerEmail && email === ownerEmail) {
@@ -204,14 +235,26 @@ function buildItemsSummary(oData: Record<string, unknown>): string {
   return parts.join(", ");
 }
 
-async function fetchOrderJson(sb: any, orderId: string): Promise<{ id: string; data: Record<string, unknown> } | null> {
+async function fetchOrderJson(sb: any, orderId: string, tenantId = "nutrifresh"): Promise<{ id: string; data: Record<string, unknown> } | null> {
   if (!sb || !orderId) return null;
   const cleanId = String(orderId).replace(/^#/, "").trim();
-  const { data } = await sb
+  if (!/^[A-Za-z0-9_-]{3,64}$/.test(cleanId)) return null;
+  const cols = "id, order_code, receipt_token, customer_name, customer_phone, delivery_mode, order_status, estimated_total, final_total, shipping_fee, data";
+  let { data } = await sb
     .from("nf_online_orders")
-    .select("id, order_code, receipt_token, customer_name, customer_phone, delivery_mode, order_status, estimated_total, final_total, shipping_fee, data")
-    .or(`id.eq.${cleanId},order_code.eq.${cleanId}`)
+    .select(cols)
+    .eq("tenant_id", tenantId)
+    .eq("id", cleanId)
     .limit(1);
+  if (!data || data.length === 0) {
+    const resCode = await sb
+      .from("nf_online_orders")
+      .select(cols)
+      .eq("tenant_id", tenantId)
+      .eq("order_code", cleanId)
+      .limit(1);
+    data = resCode.data;
+  }
   if (!data || data.length === 0) return null;
   const row = data[0];
   const merged: Record<string, unknown> = {
@@ -299,7 +342,7 @@ async function resolveEligibleStaffEmails(
       sb.from("nf_employees").select("id, name, email, role, status, data").eq("tenant_id", tenantId),
       sb.from("nf_attendance").select("id, employee_id, employee_name, date_str, clock_in_time, clock_out_time, data").eq("tenant_id", tenantId).eq("date_str", todayWib),
       sb.from("nf_office_hr_requests").select("id, emp_name, req_type, status, req_date, data").eq("tenant_id", tenantId).eq("status", "Disetujui"),
-      sb.from("nf_settings").select("data").eq("id", "security_config").limit(1),
+      sb.from("nf_settings").select("data").eq("tenant_id", tenantId).eq("id", "security_config").limit(1),
     ]);
 
     const emps = (empRes.data || []).filter((e: any) => {
@@ -448,6 +491,7 @@ async function sendToRoleTargets(opts: {
   }
 
   if (!fcmSaRaw || !sb) return out;
+  if (targetRole === "customer" && !targetPhone) return out;
 
   let q = sb.from("nf_push_devices").select("token, user_email").eq("tenant_id", tenantId);
   if (targetRole) q = q.eq("app_role", targetRole);
@@ -493,7 +537,7 @@ async function sendToRoleTargets(opts: {
       });
       if (r.ok) return true;
       const errTxt = await r.text();
-      if (errTxt.includes("UNREGISTERED") || errTxt.includes("INVALID_ARGUMENT")) {
+      if (errTxt.includes("UNREGISTERED") || errTxt.includes("registration-token-not-registered")) {
         await sb.from("nf_push_devices").delete().eq("token", token);
       }
       return false;
@@ -529,7 +573,7 @@ async function verifyCallerHrPrivilege(sb: any, req: Request, tenantId: string) 
 
   const [empRes, secRes] = await Promise.all([
     sb.from("nf_employees").select("id, name, email, role, status, branch, branch_id, data").eq("tenant_id", tenantId),
-    sb.from("nf_settings").select("data").eq("id", "security_config").limit(1),
+    sb.from("nf_settings").select("data").eq("tenant_id", tenantId).eq("id", "security_config").limit(1),
   ]);
   const allEmps = empRes.data || [];
   const ownerEmail = String(secRes.data?.[0]?.data?.ownerEmail || "").trim().toLowerCase();
@@ -537,7 +581,7 @@ async function verifyCallerHrPrivilege(sb: any, req: Request, tenantId: string) 
   const roles = empRow ? parseRoleList(empRow) : [];
   const roleJoined = roles.join(" ");
 
-  const isOwner = Boolean((ownerEmail && email === ownerEmail) || roleJoined.includes("owner") || roleJoined.includes("pemilik"));
+  const isOwner = Boolean(ownerEmail && email === ownerEmail);
   const isHr = Boolean(roleJoined.includes("hr") || roleJoined.includes("sdm") || roleJoined.includes("personalia"));
   const isHead = Boolean(roleJoined.includes("kepala toko"));
   const isActive = !empRow || String(empRow.status || empRow.data?.status || "Aktif") !== "Non-Aktif";
@@ -562,13 +606,14 @@ async function verifyCallerHrPrivilege(sb: any, req: Request, tenantId: string) 
 }
 
 Deno.serve(async (req: Request) => {
+  const CORS_HEADERS = getCorsHeaders(req);
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: CORS_HEADERS });
   }
   try {
     const payload = await req.json().catch(() => ({}));
     if (payload?.ping === true || payload?.action === "ping") {
-      return new Response(JSON.stringify({ ok: true, pong: true, version: "v157.0" }), { headers: CORS_HEADERS });
+      return new Response(JSON.stringify({ ok: true, pong: true, version: "v157.1" }), { headers: CORS_HEADERS });
     }
     const supabaseUrl = (Deno.env.get("SUPABASE_URL") || "").trim();
     const serviceKey = (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "").trim();
@@ -576,7 +621,8 @@ Deno.serve(async (req: Request) => {
     const tgToken = (Deno.env.get("TELEGRAM_BOT_TOKEN") || "").trim();
     const tgChatId = (Deno.env.get("TELEGRAM_CHAT_ID") || "").trim();
     const fcmSaRaw = (Deno.env.get("FIREBASE_SERVICE_ACCOUNT_JSON") || "").trim();
-    const tenantId = String(payload?.tenant_id || payload?.record?.tenant_id || "nutrifresh");
+    const rawTenant = String(payload?.tenant_id || payload?.record?.tenant_id || "nutrifresh").trim();
+    const tenantId = isServiceRoleRequest(req, serviceKey) && /^[a-z0-9_-]{2,32}$/i.test(rawTenant) ? rawTenant : "nutrifresh";
 
     const sb = (supabaseUrl && serviceKey)
       ? createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } })
@@ -627,7 +673,10 @@ Deno.serve(async (req: Request) => {
       let memberRow: any = null;
       if (rawId.includes("@")) {
         const em = rawId.toLowerCase();
-        const { data } = await sb.from("nf_members").select("id, email, phone").eq("tenant_id", tenantId).ilike("email", em).limit(1);
+        if (!/^[^\s@%_]+@[^\s@%_]+\.[^\s@%_]+$/.test(em)) {
+          return new Response(JSON.stringify({ ok: false, error: "Format email tidak valid." }), { status: 400, headers: CORS_HEADERS });
+        }
+        const { data } = await sb.from("nf_members").select("id, email, phone").eq("tenant_id", tenantId).eq("email", em).limit(1);
         memberRow = data?.[0] || null;
       } else {
         const ph = normPhone(rawId);
@@ -643,11 +692,23 @@ Deno.serve(async (req: Request) => {
       if (!foundEmail || !foundEmail.includes("@")) {
         return new Response(JSON.stringify({ ok: true, found: true, hasEmail: false }), { headers: CORS_HEADERS });
       }
+
+      const nowIso = new Date().toISOString();
+      await sb.from("nf_recovery_challenges").delete().lt("expires_at", nowIso);
+      const { count: recentCnt } = await sb
+        .from("nf_recovery_challenges")
+        .select("id", { count: "exact", head: true })
+        .eq("tenant_id", tenantId)
+        .eq("member_id", String(memberRow.id))
+        .gte("expires_at", nowIso);
+      if ((recentCnt || 0) >= 3) {
+        return new Response(JSON.stringify({ ok: false, error: "Terlalu banyak permintaan OTP. Tunggu beberapa menit sebelum mencoba lagi." }), { status: 429, headers: CORS_HEADERS });
+      }
+
       const masked = maskEmail(foundEmail);
       const challengeId = "RCH-" + crypto.randomUUID().replace(/-/g, "");
       const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
 
-      await sb.from("nf_recovery_challenges").delete().lt("expires_at", new Date().toISOString());
       const { error: chErr } = await sb.from("nf_recovery_challenges").insert({
         id: challengeId,
         tenant_id: tenantId,
@@ -655,9 +716,10 @@ Deno.serve(async (req: Request) => {
         email: foundEmail,
         masked_email: masked,
         expires_at: expiresAt,
+        attempt_count: 0,
       });
       if (chErr) {
-        return new Response(JSON.stringify({ ok: false, error: chErr.message }), { status: 500, headers: CORS_HEADERS });
+        return new Response(JSON.stringify({ ok: false, error: "Gagal membuat sesi OTP." }), { status: 500, headers: CORS_HEADERS });
       }
 
       const authClient = createClient(supabaseUrl, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -666,7 +728,7 @@ Deno.serve(async (req: Request) => {
         options: { shouldCreateUser: true },
       });
       if (otpErr) {
-        return new Response(JSON.stringify({ ok: false, error: otpErr.message }), { status: 400, headers: CORS_HEADERS });
+        return new Response(JSON.stringify({ ok: false, error: "Gagal mengirim kode OTP email." }), { status: 400, headers: CORS_HEADERS });
       }
       return new Response(JSON.stringify({
         ok: true,
@@ -697,15 +759,29 @@ Deno.serve(async (req: Request) => {
       if (!ch || new Date(ch.expires_at).getTime() < Date.now()) {
         return new Response(JSON.stringify({ ok: false, error: "Sesi OTP sudah kedaluwarsa. Silakan minta kode OTP baru." }), { status: 400, headers: CORS_HEADERS });
       }
+      const attempts = Number(ch.attempt_count || 0);
+      if (attempts >= 5) {
+        return new Response(JSON.stringify({ ok: false, error: "Batas percobaan OTP terlampaui. Minta kode OTP baru." }), { status: 429, headers: CORS_HEADERS });
+      }
       const authClient = createClient(supabaseUrl, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
       let ver = await authClient.auth.verifyOtp({ email: ch.email, token: otpCode, type: "email" });
       if (ver.error) {
         ver = await authClient.auth.verifyOtp({ email: ch.email, token: otpCode, type: "magiclink" });
       }
       if (ver.error || !ver.data?.session) {
+        await sb.from("nf_recovery_challenges").update({ attempt_count: attempts + 1 }).eq("id", challengeId).eq("tenant_id", tenantId);
         return new Response(JSON.stringify({ ok: false, error: "Kode OTP salah atau kedaluwarsa. Periksa kembali inbox Anda." }), { status: 400, headers: CORS_HEADERS });
       }
-      await sb.from("nf_recovery_challenges").update({ used_at: new Date().toISOString() }).eq("id", challengeId);
+      const { data: consumed, error: consErr } = await sb
+        .from("nf_recovery_challenges")
+        .update({ used_at: new Date().toISOString() })
+        .eq("id", challengeId)
+        .eq("tenant_id", tenantId)
+        .is("used_at", null)
+        .select("id");
+      if (consErr || !consumed || consumed.length === 0) {
+        return new Response(JSON.stringify({ ok: false, error: "Kode OTP sudah pernah digunakan." }), { status: 400, headers: CORS_HEADERS });
+      }
       return new Response(JSON.stringify({
         ok: true,
         maskedEmail: ch.masked_email,
@@ -725,9 +801,9 @@ Deno.serve(async (req: Request) => {
       if (!orderId || !message) {
         return new Response(JSON.stringify({ ok: false, error: "Data balasan tidak lengkap" }), { status: 400, headers: CORS_HEADERS });
       }
-      const ordRec = await fetchOrderJson(sb, orderId);
+      const ordRec = await fetchOrderJson(sb, orderId, tenantId);
       if (!ordRec) {
-        return new Response(JSON.stringify({ ok: false, error: "Pesanan tidak ditemukan" }), { status: 404, headers: CORS_HEADERS });
+        return new Response(JSON.stringify({ ok: false, error: "Pesanan tidak ditemukan atau token verifikasi tidak cocok" }), { status: 403, headers: CORS_HEADERS });
       }
       const curData = ordRec.data;
       const expectedTok = String(curData.receiptToken || curData.receipt_token || "").trim().toUpperCase();
@@ -736,10 +812,9 @@ Deno.serve(async (req: Request) => {
       let senderName = String(curData.customerName || "Pelanggan").trim().slice(0, 80);
 
       if (requestedRole === "store" || requestedRole === "courier") {
-        // Balasan sebagai Toko/Kurir wajib JWT Staf aktif, Service Role, atau HMAC Staff Reply Token dari FCM perangkat staf
         const isSrv = isServiceRoleRequest(req, serviceKey);
         const expectedStaffTok = await computeStaffReplyToken(serviceKey, ordRec.id, requestedRole);
-        const validStaffTok = Boolean(expectedStaffTok && receiptToken && receiptToken === expectedStaffTok);
+        const validStaffTok = timingSafeEqualStr(receiptToken, expectedStaffTok);
         const staffAuth = (isSrv || validStaffTok)
           ? { ok: true, name: String(payload.sender_name || (requestedRole === "courier" ? "Kurir NutriFresh" : "Toko NutriFresh")) }
           : await verifyAuthenticatedStaff(sb, req, tenantId);
@@ -749,8 +824,8 @@ Deno.serve(async (req: Request) => {
         senderRole = requestedRole;
         senderName = String(payload.sender_name || staffAuth.name || (senderRole === "courier" ? "Kurir NutriFresh" : "Toko NutriFresh")).trim().slice(0, 80);
       } else {
-        if (!receiptToken || !expectedTok || expectedTok !== receiptToken) {
-          return new Response(JSON.stringify({ ok: false, error: "Token verifikasi pesanan tidak cocok" }), { status: 403, headers: CORS_HEADERS });
+        if (!timingSafeEqualStr(receiptToken, expectedTok)) {
+          return new Response(JSON.stringify({ ok: false, error: "Pesanan tidak ditemukan atau token verifikasi tidak cocok" }), { status: 403, headers: CORS_HEADERS });
         }
       }
 
@@ -769,6 +844,7 @@ Deno.serve(async (req: Request) => {
       const { error: updErr } = await sb
         .from("nf_online_orders")
         .update({ order_chat: chatArr, data: curData, updated_at: new Date().toISOString() })
+        .eq("tenant_id", tenantId)
         .eq("id", ordRec.id);
       if (updErr) {
         return new Response(JSON.stringify({ ok: false, error: updErr.message }), { status: 500, headers: CORS_HEADERS });
@@ -777,7 +853,7 @@ Deno.serve(async (req: Request) => {
       const targetRoles = senderRole === "customer" ? ["pos", "staff"] : ["customer"];
       const notifTitle = `💬 Pesan dari ${senderName} (#${curData.orderCode || ordRec.id})`;
       const notifBody = message;
-      const targetPhone = String(curData.customerPhone || "").replace(/\D/g, "");
+      const targetPhone = normPhone(curData.customerPhone || "");
 
       for (const tRole of targetRoles) {
         let allowedStaff: string[] | null = null;
@@ -815,18 +891,28 @@ Deno.serve(async (req: Request) => {
       if (!orderId || !receiptToken) {
         return new Response(JSON.stringify({ ok: false, error: "Order ID & token wajib diisi" }), { status: 400, headers: CORS_HEADERS });
       }
-      const ordRec = await fetchOrderJson(sb, orderId);
+      const ordRec = await fetchOrderJson(sb, orderId, tenantId);
       if (!ordRec) {
-        return new Response(JSON.stringify({ ok: false, error: "Pesanan tidak ditemukan" }), { status: 404, headers: CORS_HEADERS });
+        return new Response(JSON.stringify({ ok: false, error: "Pesanan tidak ditemukan atau token verifikasi tidak cocok" }), { status: 403, headers: CORS_HEADERS });
       }
       const curData = ordRec.data;
       const expectedTok = String(curData.receiptToken || curData.receipt_token || "").trim().toUpperCase();
-      if (!expectedTok || expectedTok !== receiptToken) {
-        return new Response(JSON.stringify({ ok: false, error: "Token verifikasi pesanan tidak cocok" }), { status: 403, headers: CORS_HEADERS });
+      if (!timingSafeEqualStr(receiptToken, expectedTok)) {
+        return new Response(JSON.stringify({ ok: false, error: "Pesanan tidak ditemukan atau token verifikasi tidak cocok" }), { status: 403, headers: CORS_HEADERS });
+      }
+
+      const curStatus = String(curData.orderStatus || "");
+      const allowedPrevStatuses = ["Diantar Ojol", "Diantar Kurir", "Siap Diambil", "Dikirim"];
+      if (!allowedPrevStatuses.includes(curStatus)) {
+        return new Response(JSON.stringify({ ok: false, error: `Pesanan berstatus "${curStatus || "-"}" belum dapat dikonfirmasi diterima.` }), { status: 400, headers: CORS_HEADERS });
       }
 
       const pmLow = String(curData.paymentMethod || "").toLowerCase();
-      const isCod = (pmLow.includes("cash") || pmLow.includes("tunai") || pmLow.includes("cod")) && String(curData.paymentStatus || "") !== "Lunas";
+      const isPaid = String(curData.paymentStatus || "").trim().toLowerCase() === "lunas" || curData.isPaid === true;
+      const isCod = (pmLow.includes("cash") || pmLow.includes("tunai") || pmLow.includes("cod")) && !isPaid;
+      if (!isCod && !isPaid) {
+        return new Response(JSON.stringify({ ok: false, error: "Pembayaran belum diverifikasi lunas oleh kasir." }), { status: 400, headers: CORS_HEADERS });
+      }
       const nextStatus = isCod ? "Terkirim • Tunggu Setor COD" : "Terkirim • Lunas";
       const chatArr = Array.isArray(curData.orderChat) ? [...curData.orderChat] : [];
       chatArr.push({
@@ -845,6 +931,7 @@ Deno.serve(async (req: Request) => {
       const { error: updErr } = await sb
         .from("nf_online_orders")
         .update({ order_status: nextStatus, order_chat: chatArr, data: curData, updated_at: new Date().toISOString() })
+        .eq("tenant_id", tenantId)
         .eq("id", ordRec.id);
       if (updErr) {
         return new Response(JSON.stringify({ ok: false, error: updErr.message }), { status: 500, headers: CORS_HEADERS });
@@ -852,7 +939,9 @@ Deno.serve(async (req: Request) => {
 
       // Sync PO Parsel mirror if applicable
       if (String(ordRec.id).startsWith("PO-") || curData.isParcelOrder) {
-        await sb.from("nf_parcel_orders").update({ order_status: nextStatus, updated_at: new Date().toISOString() }).eq("id", ordRec.id).catch(() => {});
+        try {
+          await sb.from("nf_parcel_orders").update({ order_status: nextStatus, updated_at: new Date().toISOString() }).eq("tenant_id", tenantId).eq("id", ordRec.id);
+        } catch (_) {}
       }
 
       // Notify POS Kasir immediately
@@ -895,14 +984,17 @@ Deno.serve(async (req: Request) => {
       const nextStandby = Boolean(payload.standby);
       const { data: emps, error: empErr } = await sb
         .from("nf_employees")
-        .select("id, email, data")
+        .select("id, email, status, data")
         .eq("tenant_id", tenantId);
       if (empErr) {
         return new Response(JSON.stringify({ ok: false, error: empErr.message }), { status: 500, headers: CORS_HEADERS });
       }
-      const empRow = (emps || []).find((e: any) => String(e.email || e.data?.email || "").trim().toLowerCase() === userEmail);
+      const empRow = (emps || []).find((e: any) =>
+        String(e.email || e.data?.email || "").trim().toLowerCase() === userEmail &&
+        String(e.status || e.data?.status || "Aktif") !== "Non-Aktif"
+      );
       if (!empRow) {
-        return new Response(JSON.stringify({ ok: false, error: "Data karyawan tidak ditemukan untuk akun ini." }), { status: 404, headers: CORS_HEADERS });
+        return new Response(JSON.stringify({ ok: false, error: "Data karyawan aktif tidak ditemukan untuk akun ini." }), { status: 403, headers: CORS_HEADERS });
       }
       const nowIso = new Date().toISOString();
       const nextData = {
@@ -913,6 +1005,7 @@ Deno.serve(async (req: Request) => {
       const { error: updErr } = await sb
         .from("nf_employees")
         .update({ data: nextData, updated_at: nowIso })
+        .eq("tenant_id", tenantId)
         .eq("id", empRow.id);
       if (updErr) {
         return new Response(JSON.stringify({ ok: false, error: updErr.message }), { status: 500, headers: CORS_HEADERS });
@@ -936,12 +1029,16 @@ Deno.serve(async (req: Request) => {
       const { data: rows, error: fetchErr } = await sb
         .from("nf_office_hr_requests")
         .select("*")
+        .eq("tenant_id", tenantId)
         .eq("id", reqId)
         .limit(1);
       if (fetchErr || !rows || rows.length === 0) {
         return new Response(JSON.stringify({ ok: false, error: "Data pengajuan tidak ditemukan." }), { status: 404, headers: CORS_HEADERS });
       }
       const row = rows[0];
+      if (String(row.status || "Menunggu") !== "Menunggu") {
+        return new Response(JSON.stringify({ ok: false, error: `Pengajuan ini sudah berstatus "${row.status}".` }), { status: 400, headers: CORS_HEADERS });
+      }
       const curData: Record<string, any> = (row.data && typeof row.data === "object") ? { ...row.data } : {};
       const reqType = String(row.req_type || curData.type || "");
       const targetEmpId = String(curData.employeeId || "");
@@ -973,14 +1070,15 @@ Deno.serve(async (req: Request) => {
       let finalHours = Number(row.hours ?? curData.hours ?? 0) || 0;
       if (reqType === "Lembur" && nextStatus === "Disetujui" && payload.approved_hours !== undefined && payload.approved_hours !== null) {
         const parsedH = Number(payload.approved_hours);
-        if (!Number.isNaN(parsedH) && parsedH > 0) {
-          if (curData.requestedHours === undefined && parsedH !== finalHours) {
-            curData.requestedHours = finalHours;
-          }
-          finalHours = Math.round(parsedH * 2) / 2;
-          curData.hours = finalHours;
-          curData.durationLabel = `${finalHours} Jam`;
+        if (Number.isNaN(parsedH) || parsedH <= 0 || parsedH > 16) {
+          return new Response(JSON.stringify({ ok: false, error: "Jam lembur disetujui harus antara 0.5 hingga 16 jam." }), { status: 400, headers: CORS_HEADERS });
         }
+        if (curData.requestedHours === undefined && parsedH !== finalHours) {
+          curData.requestedHours = finalHours;
+        }
+        finalHours = Math.round(parsedH * 2) / 2;
+        curData.hours = finalHours;
+        curData.durationLabel = `${finalHours} Jam`;
       }
 
       curData.status = nextStatus;
@@ -1129,16 +1227,19 @@ Deno.serve(async (req: Request) => {
       const dateStr = String(payload.date || "").slice(0, 10);
       const hours = Math.round((Number(payload.hours) || 0) * 2) / 2;
       const note = String(payload.note || "").trim();
-      if (!empName || !dateStr || hours <= 0 || !note) {
-        return new Response(JSON.stringify({ ok: false, error: "Lengkapi nama karyawan, tanggal, jumlah jam (>0), dan alasan lembur." }), { status: 400, headers: CORS_HEADERS });
+      if (!empName || !dateStr || hours <= 0 || hours > 16 || !note) {
+        return new Response(JSON.stringify({ ok: false, error: "Lengkapi nama karyawan, tanggal, jumlah jam (0.5–16 jam), dan alasan lembur." }), { status: 400, headers: CORS_HEADERS });
       }
 
       const targetEmpObj = (caller.allEmps || []).find((e: any) =>
         (empId && String(e.id) === empId) ||
         String(e.name || e.data?.name || "").trim().toLowerCase() === empName.toLowerCase()
       ) || null;
+      if (!caller.isOwner && !caller.isHr && !targetEmpObj) {
+        return new Response(JSON.stringify({ ok: false, error: "Karyawan tidak terdaftar di database." }), { status: 404, headers: CORS_HEADERS });
+      }
       const targetEmail = String(targetEmpObj?.email || targetEmpObj?.data?.email || "").trim().toLowerCase();
-      const targetBranch = String(targetEmpObj?.data?.branch || caller.actorBranch);
+      const targetBranch = String(targetEmpObj?.branch || targetEmpObj?.data?.branch || caller.actorBranch);
 
       if (!caller.isOwner && !caller.isHr) {
         const isSelf = (targetEmail && targetEmail === caller.email) ||
@@ -1233,7 +1334,10 @@ Deno.serve(async (req: Request) => {
           (empId && String(e.id) === empId) ||
           (empName && String(e.name || e.data?.name || "").trim().toLowerCase() === empName.toLowerCase())
         ) || null;
-        const empBranch = String(ch.branch || empObj?.data?.branch || caller.actorBranch);
+        if (!caller.isOwner && !caller.isHr && !empObj) {
+          return new Response(JSON.stringify({ ok: false, error: `Karyawan tidak terdaftar (${empName || empId}).` }), { status: 403, headers: CORS_HEADERS });
+        }
+        const empBranch = String(empObj?.branch || empObj?.data?.branch || ch.branch || caller.actorBranch);
 
         if (!caller.isOwner && !caller.isHr) {
           if (normalizeBranchKey(empBranch) !== normalizeBranchKey(caller.actorBranch)) {
@@ -1302,7 +1406,7 @@ Deno.serve(async (req: Request) => {
       const isSrv = isServiceRoleRequest(req, serviceKey);
       const staffAuth = isSrv ? { ok: true, isOwner: true, email: "", name: "System" } : await verifyAuthenticatedStaff(sb, req, tenantId);
 
-      const ordRec = orderId ? await fetchOrderJson(sb, orderId) : null;
+      const ordRec = orderId ? await fetchOrderJson(sb, orderId, tenantId) : null;
       const oData = ordRec?.data || {};
       let targetRoles = rawTargetRoles;
 
@@ -1310,7 +1414,7 @@ Deno.serve(async (req: Request) => {
         // Klien anon (pelanggan) HANYA boleh memicu push menuju POS/Staff untuk pesanan nyata dengan receipt_token cocok!
         const reqTok = String(payload.receipt_token || "").trim().toUpperCase();
         const expectedTok = String(oData.receiptToken || oData.receipt_token || "").trim().toUpperCase();
-        if (!ordRec || !reqTok || !expectedTok || reqTok !== expectedTok) {
+        if (!ordRec || !timingSafeEqualStr(reqTok, expectedTok)) {
           return new Response(JSON.stringify({ ok: false, error: "Unauthorized: autentikasi staf atau token pesanan diperlukan." }), { status: 401, headers: CORS_HEADERS });
         }
         targetRoles = rawTargetRoles.filter((r) => r === "pos" || r === "staff");
@@ -1319,14 +1423,19 @@ Deno.serve(async (req: Request) => {
         }
       }
 
-      const targetPhone = String(payload.target_phone || oData.customerPhone || "").replace(/\D/g, "");
-      const targetEmail = String(payload.target_email || "").trim().toLowerCase();
-      const assignedEmail = String(payload.assigned_email || "").trim().toLowerCase();
-      const staffRoutingMode = String(payload.staff_routing_mode || "auto").trim().toLowerCase();
-      const eventType = String(payload.event_type || "order_status");
-      const title = String(payload.title || "NutriFresh").slice(0, 140);
+      const targetPhone = normPhone(payload.target_phone || oData.customerPhone || "");
+      const targetEmail = staffAuth.ok ? String(payload.target_email || "").trim().toLowerCase() : "";
+      const assignedEmail = staffAuth.ok ? String(payload.assigned_email || "").trim().toLowerCase() : "";
+      const staffRoutingMode = staffAuth.ok ? String(payload.staff_routing_mode || "auto").trim().toLowerCase() : "auto";
+      const rawEventType = String(payload.event_type || "order_status");
+      const eventType = staffAuth.ok ? rawEventType : (rawEventType === "chat" ? "chat" : "order_status");
+      const title = staffAuth.ok
+        ? String(payload.title || "NutriFresh").slice(0, 140)
+        : (eventType === "chat"
+          ? `💬 Pesan dari ${String(oData.customerName || "Pelanggan").slice(0, 40)} (#${oData.orderCode || orderId})`
+          : `📦 Update Pesanan #${oData.orderCode || orderId}`).slice(0, 140);
       const body = String(payload.body || "").slice(0, 500);
-      const statusNow = String(payload.order_status || oData.orderStatus || "");
+      const statusNow = String(oData.orderStatus || payload.order_status || "");
       const dedupeKey = String(payload.dedupe_key || `${eventType}:${orderId}:${statusNow}:${Math.floor(Date.now() / 15000)}`);
       const isChat = eventType === "chat";
 
@@ -1388,7 +1497,7 @@ Deno.serve(async (req: Request) => {
       return new Response(JSON.stringify({ ok: false, reason: "empty payload" }), { status: 400, headers: CORS_HEADERS });
     }
     const targetRole = String(rec.target_role || "").toLowerCase();
-    const targetPhone = String(rec.target_phone || "").replace(/\D/g, "");
+    const targetPhone = normPhone(rec.target_phone || "");
     const targetEmail = String(rec.target_email || "").trim().toLowerCase();
     const title = String(rec.title || "NutriFresh");
     const body = String(rec.body || "");
@@ -1412,7 +1521,7 @@ Deno.serve(async (req: Request) => {
     };
 
     if (sb && isOperationalOrder) {
-      const ordRec = await fetchOrderJson(sb, refId);
+      const ordRec = await fetchOrderJson(sb, refId, tenantId);
       if (ordRec) {
         await populateOrderEnrichment(fcmData, ordRec.id, ordRec.data, targetRole, false, body, serviceKey);
       }
@@ -1431,6 +1540,6 @@ Deno.serve(async (req: Request) => {
     return new Response(JSON.stringify({ ok: true, ...res }), { headers: CORS_HEADERS });
   } catch (err) {
     console.error("[send-push] Fatal error:", String(err));
-    return new Response(JSON.stringify({ ok: false, error: String(err) }), { status: 500, headers: CORS_HEADERS });
+    return new Response(JSON.stringify({ ok: false, error: "Terjadi kesalahan internal server." }), { status: 500, headers: CORS_HEADERS });
   }
 });

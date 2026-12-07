@@ -1,11 +1,14 @@
-const SW_VERSION = 'v157.0';
-const CACHE_NAME = 'nutrifresh-v157.0';
-const CDN_CACHE_NAME = 'nutrifresh-cdn-static-v157';
+const SW_VERSION = 'v157.1';
+const CACHE_NAME = 'nutrifresh-v157.1';
+const CDN_CACHE_NAME = 'nutrifresh-cdn-static-v1571';
 const CACHEABLE_CDN_HOSTS = [
   'cdn.tailwindcss.com',
   'cdnjs.cloudflare.com',
   'fonts.googleapis.com',
-  'fonts.gstatic.com'
+  'fonts.gstatic.com',
+  'esm.sh',
+  'unpkg.com',
+  'cdn.jsdelivr.net'
 ];
 const CORE_ASSETS = [
   '/',
@@ -85,11 +88,10 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME && k !== CDN_CACHE_NAME).map((k) => caches.delete(k)))
-    )
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME && k !== CDN_CACHE_NAME).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 self.addEventListener('message', (event) => {
@@ -187,7 +189,7 @@ self.addEventListener('fetch', (event) => {
           const fallbackHome = await cache.match('/');
           if (fallbackHome) return await toCleanResponse(fallbackHome);
         }
-        return fetch(event.request.url, { redirect: 'follow', credentials: 'same-origin' });
+        return new Response('Offline', { status: 503, headers: { 'Content-Type': 'text/plain' } });
       })
     );
     return;

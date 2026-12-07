@@ -1162,7 +1162,7 @@
                         <p class="text-[11px] text-blue-800 leading-relaxed">Ketuk ikon <strong>Bagikan (Share)</strong> di bilah bawah Safari → pilih <strong>Tambah ke Layar Utama</strong> → <strong>Tambah</strong>. Ikon <strong>NF Staff</strong> akan muncul terpisah dari Katalog.</p>
                     </div>
 
-                    <div class="text-center text-[10.5px] text-gray-400 font-semibold pt-1">NutriFresh Staff • v157.0</div>
+                    <div class="text-center text-[10.5px] text-gray-400 font-semibold pt-1">NutriFresh Staff • v157.1</div>
                     <button type="button" onclick="staffApp.logout()" class="w-full bg-white hover:bg-red-50 text-red-600 border border-red-200 font-bold py-3 rounded-2xl text-xs flex items-center justify-center gap-2 transition">
                         <i class="fa-solid fa-right-from-bracket"></i> <span>Keluar dari Akun Staff</span>
                     </button>
@@ -1872,7 +1872,13 @@
             bindRealtime() {
                 if (this.state.listenersBound || !db) return;
                 this.state.listenersBound = true;
-                const safeSnap = (ref, cb) => { try { onSnapshot(ref, cb, () => {}); } catch (_) {} };
+                if (!Array.isArray(this._unsubs)) this._unsubs = [];
+                const safeSnap = (ref, cb) => {
+                    try {
+                        const unsub = onSnapshot(ref, cb, () => {});
+                        if (typeof unsub === 'function') this._unsubs.push(unsub);
+                    } catch (_) {}
+                };
 
                 safeSnap(query(collection(db, 'artifacts', appId, 'public', 'data', 'attendance'), orderBy('clockInTime', 'desc'), limit(250)), (s) => {
                     this.state.attendance = s.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -2174,9 +2180,13 @@
                     (pos) => {
                         const lat = pos.coords.latitude;
                         const lng = pos.coords.longitude;
-                        const s = this.state.settings;
-                        const dist = this.haversineMeters(lat, lng, Number(s.storeLat) || -7.705366, Number(s.storeLng) || 109.014959);
-                        const maxRad = Number(s.storeRadiusMeters) || 50;
+                        const s = this.state.settings || {};
+                        const empBr = String(this.state.empRecord?.branchId || this.state.empRecord?.branch || getActiveBranchId() || '').trim();
+                        const brCfg = (s.branches && typeof s.branches === 'object') ? (s.branches[empBr] || s.branches[getActiveBranchId()] || {}) : {};
+                        const targetLat = Number(brCfg.storeLat ?? s.storeLat) || -7.705366;
+                        const targetLng = Number(brCfg.storeLng ?? s.storeLng) || 109.014959;
+                        const dist = this.haversineMeters(lat, lng, targetLat, targetLng);
+                        const maxRad = Number(brCfg.storeRadiusMeters ?? s.storeRadiusMeters) || 50;
                         const valid = dist <= maxRad;
                         this.state.gps = { status: valid ? 'valid' : 'out_of_range', lat, lng, distance: dist };
                         icon.className = valid ? 'w-9 h-9 rounded-xl bg-green-100 text-nutri-dark flex items-center justify-center flex-shrink-0 text-sm' : 'w-9 h-9 rounded-xl bg-red-100 text-red-600 flex items-center justify-center flex-shrink-0 text-sm';
@@ -4581,10 +4591,25 @@ Alamat ini akan otomatis tercoret di POS & HP Pelanggan.`)) return;
             },
 
             async logout() {
+                if (Array.isArray(this._unsubs)) {
+                    for (const u of this._unsubs) { try { if (typeof u === 'function') u(); } catch (_) {} }
+                    this._unsubs = [];
+                }
+                this.state.listenersBound = false;
                 clearSensitiveLocalStorage();
                 try { localStorage.removeItem('nf_staff_readonly_cache_v1'); } catch (_) {}
                 if (auth) await signOut(auth).catch(() => {});
                 this.state.profile = null;
+                this.state.empRecord = null;
+                this.state.employees = [];
+                this.state.attendance = [];
+                this.state.payroll = [];
+                this.state.hrRequests = [];
+                this.state.onlineOrders = [];
+                this.state.schedules = [];
+                this.state.announcements = [];
+                this.state.loans = [];
+                this.state.dzikirLogs = [];
                 this.showLogin('Anda telah keluar dari akun NutriFresh Staff.');
             }
         };
@@ -4632,7 +4657,7 @@ Alamat ini akan otomatis tercoret di POS & HP Pelanggan.`)) return;
 
     <!-- SERVICE WORKER REGISTER + UPDATE BANNER (WEB/PWA ONLY) -->
     <script>
-        window.__NF_APP_VERSION = 'v157.0';
+        window.__NF_APP_VERSION = 'v157.1';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 

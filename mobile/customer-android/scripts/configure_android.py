@@ -178,9 +178,13 @@ public class MainActivity extends BridgeActivity {
 
         @JavascriptInterface
         public void openExternalUrl(String url) {
+            if (url == null || url.trim().isEmpty()) return;
+            final String cleanUrl = url.trim();
+            final String low = cleanUrl.toLowerCase(java.util.Locale.ROOT);
+            if (!(low.startsWith("https://") || low.startsWith("http://") || low.startsWith("mailto:") || low.startsWith("tel:") || low.startsWith("whatsapp:"))) return;
             runOnUiThread(() -> {
                 try {
-                    Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                    Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(cleanUrl));
                     i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                     startActivity(i);
                 } catch (Exception ignored) {}

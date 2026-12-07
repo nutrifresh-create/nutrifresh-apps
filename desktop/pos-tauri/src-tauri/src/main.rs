@@ -7,7 +7,11 @@ use std::time::{Duration, Instant};
 
 #[tauri::command]
 fn open_external_url(url: String) -> Result<(), String> {
-    webbrowser::open(&url).map_err(|e| format!("Gagal membuka browser: {e}"))
+    let clean = url.trim();
+    if !(clean.starts_with("https://") || clean.starts_with("http://")) {
+        return Err("Skema URL eksternal tidak diizinkan.".to_string());
+    }
+    webbrowser::open(clean).map_err(|e| format!("Gagal membuka browser: {e}"))
 }
 
 #[tauri::command]
@@ -23,6 +27,13 @@ fn run_oauth_loopback(auth_url: String) -> Result<String, String> {
     listener
         .set_nonblocking(true)
         .map_err(|e| format!("Gagal set nonblocking: {e}"))?;
+
+    let nonce_num = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0)
+        ^ ((std::process::id() as u128) << 64);
+    let flow_nonce = format!("nf_{:x}", nonce_num);
 
     webbrowser::open(&auth_url)
         .map_err(|e| format!("Gagal membuka browser untuk login Google: {e}"))?;
@@ -77,32 +88,41 @@ fn run_oauth_loopback(auth_url: String) -> Result<String, String> {
                     } else {
                         String::new()
                     };
+                    let expected_prefix = format!("{}:::", flow_nonce);
+                    if !body.starts_with(&expected_prefix) {
+                        let resp = "HTTP/1.1 403 Forbidden\r\nContent-Type: text/plain\r\nContent-Length: 9\r\nConnection: close\r\n\r\nForbidden";
+                        let _ = stream.write_all(resp.as_bytes());
+                        let _ = stream.flush();
+                        continue;
+                    }
+                    let clean_payload = body[expected_prefix.len()..].to_string();
                     let resp = "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 2\r\nConnection: close\r\n\r\nOK";
                     let _ = stream.write_all(resp.as_bytes());
                     let _ = stream.flush();
-                    if !body.trim().is_empty() {
-                        return Ok(body);
+                    if !clean_payload.trim().is_empty() {
+                        return Ok(clean_payload);
                     }
                 } else if first_line.starts_with("GET /auth-callback") {
-                    let html = r#"<!DOCTYPE html>
+                    let html = format!(r#"<!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8"><title>NutriFresh Login Berhasil</title>
-<style>body{font-family:Segoe UI,Arial,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#f4f9f1;color:#0f172a;text-align:center;}
-.card{background:#fff;padding:32px 38px;border-radius:22px;box-shadow:0 14px 36px rgba(0,0,0,.1);border:1px solid #bbf7d0;max-width:400px;}
-h2{color:#558b2f;margin:0 0 8px;font-size:20px;}p{margin:0;color:#475569;font-size:13.5px;line-height:1.5;}</style></head>
+<style>body{{font-family:Segoe UI,Arial,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#f4f9f1;color:#0f172a;text-align:center;}}
+.card{{background:#fff;padding:32px 38px;border-radius:22px;box-shadow:0 14px 36px rgba(0,0,0,.1);border:1px solid #bbf7d0;max-width:400px;}}
+h2{{color:#558b2f;margin:0 0 8px;font-size:20px;}}p{{margin:0;color:#475569;font-size:13.5px;line-height:1.5;}}</style></head>
 <body><div class="card"><h2 id="st">Menyelesaikan Login Google...</h2><p id="sub">Mohon tunggu sebentar.</p></div>
 <script>
-(async function(){
-  try {
-    var payload = (window.location.search || '') + '|||' + (window.location.hash || '');
-    await fetch('/auth-complete', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: payload });
+(async function(){{
+  try {{
+    var payload = {nonce_js} + ':::' + (window.location.search || '') + '|||' + (window.location.hash || '');
+    var res = await fetch('/auth-complete', {{ method: 'POST', headers: {{ 'Content-Type': 'text/plain' }}, body: payload }});
+    if (!res.ok) throw new Error('Token sesi tidak cocok');
     document.getElementById('st').textContent = 'Login Google Berhasil!';
     document.getElementById('sub').innerHTML = 'Silakan tutup tab ini dan kembali ke aplikasi <strong>NutriFresh</strong>.';
-  } catch (e) {
+  }} catch (e) {{
     document.getElementById('st').textContent = 'Gagal mengirim sesi';
     document.getElementById('sub').textContent = String(e);
-  }
-})();
-</script></body></html>"#;
+  }}
+}})();
+</script></body></html>"#, nonce_js = format!("\"{}\"", flow_nonce));
                     let resp = format!(
                         "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
                         html.len(),

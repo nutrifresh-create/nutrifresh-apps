@@ -694,7 +694,8 @@
         function applyStoreSettings(st) {
             const s = { ...DEFAULT_SETTINGS, ...(st || {}) };
             const wa62 = normalizeWa(s.waNumber);
-            const gmaps = (s.gmapsUrl || DEFAULT_SETTINGS.gmapsUrl).trim();
+            const rawGmaps = (s.gmapsUrl || DEFAULT_SETTINGS.gmapsUrl).trim();
+            const gmaps = /^https?:\/\/[^\s"'<>`]+$/i.test(rawGmaps) ? rawGmaps : DEFAULT_SETTINGS.gmapsUrl;
             const addr = (s.shopAddress || DEFAULT_SETTINGS.shopAddress).trim();
             const hours = (s.shopHours || DEFAULT_SETTINGS.shopHours).trim();
 

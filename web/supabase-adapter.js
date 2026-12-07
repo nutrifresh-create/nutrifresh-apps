@@ -1084,7 +1084,7 @@ export function sanitizeSafeUrl(url) {
     if (!raw) return "";
     if (/^https?:\/\/[^\s"'<>`]+$/i.test(raw)) return raw;
     if (/^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(raw)) return raw;
-    if (/^\.?\/[A-Za-z0-9_./-]+$/.test(raw)) return raw;
+    if (!raw.startsWith("//") && !raw.includes("..") && !raw.includes("\\") && !raw.includes(":") && /^[A-Za-z0-9_./-]+$/.test(raw)) return raw;
     return "";
 }
 
@@ -1208,6 +1208,7 @@ export async function clockOutServerRpc({ employeeId, lat, lng }) {
 const SENSITIVE_STORAGE_KEYS = [
     "nutri_staff_session_hint",
     "nutri_terminal_active_employee",
+    "nutri_terminal_pin_hashes",
     "nutri_store_terminal_mode",
     "nutri_pos_offline_session",
     "nutri_pos_offline_queue",
@@ -2365,9 +2366,13 @@ export async function memberLoginPinRpc({ phone, pin }) {
     const { data, error } = await supabase.rpc("nf_member_login_pin", {
         p_phone: String(phone || "").trim(),
         p_pin: String(pin || "").trim(),
-        p_tenant_id: TENANT_ID
+        p_tenant_id: TENANT_ID,
+        p_soft_error: true
     });
     if (error) throw error;
+    if (data && data.ok === false) {
+        throw new Error(data.error || "WRONG_PIN: PIN 6 digit salah.");
+    }
     return data;
 }
 

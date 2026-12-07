@@ -2679,21 +2679,16 @@
                 <div class="space-y-1.5">
                     <span class="px-1 text-[10.5px] font-extrabold uppercase tracking-wider text-gray-500 block">Tampilan &amp; Tema Office</span>
                     <div class="bg-white rounded-2xl border border-gray-200/80 p-4 space-y-3 shadow-sm">
-                        <div class="grid grid-cols-3 gap-2.5">
-                            <button type="button" data-theme-card="natural" onclick="window.setNutriTheme && window.setNutriTheme('natural')" class="p-3 rounded-xl border border-gray-200 hover:border-nutri-green text-left transition">
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <button type="button" data-theme-card="natural" onclick="window.setNutriTheme && window.setNutriTheme('natural')" class="nf-theme-card p-3 rounded-xl border border-gray-200 hover:border-nutri-green text-left transition">
                                 <div class="w-8 h-8 rounded-lg bg-lime-100 text-nutri-dark flex items-center justify-center mb-2"><i class="fa-solid fa-sun"></i></div>
                                 <div class="font-extrabold text-gray-900 text-xs">Natural</div>
                                 <div class="text-[10px] text-gray-500 mt-0.5">Terang &amp; ringan</div>
                             </button>
-                            <button type="button" data-theme-card="dark" onclick="window.setNutriTheme && window.setNutriTheme('dark')" class="p-3 rounded-xl border border-gray-200 hover:border-nutri-green text-left transition">
+                            <button type="button" data-theme-card="dark" onclick="window.setNutriTheme && window.setNutriTheme('dark')" class="nf-theme-card p-3 rounded-xl border border-gray-200 hover:border-nutri-green text-left transition">
                                 <div class="w-8 h-8 rounded-lg bg-slate-800 text-sky-300 flex items-center justify-center mb-2"><i class="fa-solid fa-moon"></i></div>
                                 <div class="font-extrabold text-gray-900 text-xs">Dark</div>
                                 <div class="text-[10px] text-gray-500 mt-0.5">Gelap fokus</div>
-                            </button>
-                            <button type="button" data-theme-card="glass" onclick="window.setNutriTheme && window.setNutriTheme('glass')" class="p-3 rounded-xl border border-gray-200 hover:border-nutri-green text-left transition">
-                                <div class="w-8 h-8 rounded-lg bg-slate-900 text-emerald-300 flex items-center justify-center mb-2"><i class="fa-solid fa-layer-group"></i></div>
-                                <div class="font-extrabold text-gray-900 text-xs">Glass</div>
-                                <div class="text-[10px] text-gray-500 mt-0.5">Kaca elegan</div>
                             </button>
                         </div>
                         <button type="button" id="btnOfficeThemeToggle" onclick="window.toggleNutriTheme()" class="hidden">Tema</button>
@@ -2728,7 +2723,7 @@
                                 <span class="off-menu-ico bg-emerald-50 text-emerald-700"><i class="fa-solid fa-cloud-arrow-down"></i></span>
                                 <div class="min-w-0">
                                     <div class="font-bold text-gray-900 text-[13px] nf-upd-btn-label">Periksa Update Aplikasi</div>
-                                    <div class="text-[11px] text-gray-500 truncate mt-0.5">Cek versi terbaru NutriFresh Office (v157.0)</div>
+                                    <div class="text-[11px] text-gray-500 truncate mt-0.5">Cek versi terbaru NutriFresh Office (v157.1)</div>
                                 </div>
                             </div>
                             <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
@@ -4085,12 +4080,16 @@
                 if (ba) ba.className = this.state.cashbookScope === 'all' ? 'px-3 py-1 rounded-full text-[11px] font-extrabold bg-nutri-green text-white transition' : 'px-3 py-1 rounded-full text-[11px] font-bold text-gray-600 transition';
                 this.renderAll();
             },
+            getWibTodayStr() {
+                return new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+            },
             classifyCashbookGroup(row) {
                 if (!row) return 'OPERASIONAL';
                 if (row.entryGroup) return row.entryGroup;
                 if (row.kind === 'PIUTANG_KARYAWAN') return 'PIUTANG_KARYAWAN';
                 if (row.kind === 'PELUNASAN_PIUTANG') return 'PELUNASAN_PIUTANG';
                 const cat = String(row.category || '').toLowerCase();
+                if (cat.includes('pelunasan tempo') || cat.includes('hutang supplier')) return 'PELUNASAN_HUTANG_SUPPLIER';
                 if (cat.includes('pembelian aset') || String(row.id || '').startsWith('ASTCB-')) return 'CAPEX_ASET';
                 if (cat.includes('modal awal') || cat.includes('suntik owner') || cat.includes('modal owner')) return 'MODAL_OWNER';
                 if (cat.includes('prive') || cat.includes('tarik untung')) return 'PRIVE_OWNER';
@@ -4245,23 +4244,26 @@
                 }
 
                 const activeBr = item.branchId || ((this.state.branchFilter && this.state.branchFilter !== 'ALL') ? this.state.branchFilter : getActiveBranchId());
-                item.status = 'Lunas';
                 const cbEntry = {
                     id: 'STL-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5).toUpperCase(),
                     branchId: activeBr,
-                    date: new Date().toISOString().slice(0, 10),
+                    date: this.getWibTodayStr(),
                     kind: item.type === 'PIUTANG_TAGIHAN' ? 'SETORAN_TOKO' : 'BEBAN_PERUSAHAAN',
+                    entryGroup: item.type === 'PIUTANG_TAGIHAN' ? 'PELUNASAN_PIUTANG' : 'PELUNASAN_HUTANG_SUPPLIER',
                     category: item.type === 'PIUTANG_TAGIHAN' ? 'Pelunasan Piutang' : 'Pelunasan Tempo Supplier',
                     note: `${item.party} (${item.note})`,
                     amount: Number(item.amount) || 0,
                     status: 'active'
                 };
-                this.state.cashbook.unshift(cbEntry);
-                this.saveLocalCache();
-                this.renderAll();
+                const prevStatus = item.status;
+                item.status = 'Lunas';
                 if (window.__officeCloud) {
-                    await window.__officeCloud.upsertRow('office_debts', item);
-                    await window.__officeCloud.upsertRow('office_cashbook', cbEntry);
+                    const okDebt = await window.__officeCloud.upsertRow('office_debts', item);
+                    const okCb = okDebt ? await window.__officeCloud.upsertRow('office_cashbook', cbEntry) : false;
+                    if (!okDebt || !okCb) {
+                        item.status = prevStatus;
+                        return alert('Gagal menyimpan pelunasan ke server. Periksa hak akses (Owner/Bendahara) atau koneksi internet Anda.');
+                    }
                     this.refreshServerCashSummary();
                     await logAuditEventRpc({
                         action: 'SETTLE_OFFICE_DEBT',
@@ -4273,6 +4275,9 @@
                         actorRole: 'Owner'
                     });
                 }
+                this.state.cashbook.unshift(cbEntry);
+                this.saveLocalCache();
+                this.renderAll();
                 });
             },
 
@@ -4426,6 +4431,8 @@
 
                 const actorName = this.state.currentUserName || (roleNow === 'owner' ? 'Owner' : 'HR / SDM');
                 const actorRole = roleNow === 'owner' ? 'Owner' : 'HR / SDM';
+                const prevStatus = r.status;
+                const prevDisb = r.disbursementStatus;
                 r.status = status;
                 r.approvedBy = actorName;
                 r.approvedByRole = actorRole;
@@ -4439,8 +4446,15 @@
                     }
                 }
 
+                if (window.__officeCloud) {
+                    const okHr = await window.__officeCloud.upsertRow('office_hr_requests', r);
+                    if (!okHr) {
+                        r.status = prevStatus;
+                        r.disbursementStatus = prevDisb;
+                        return alert('Gagal menyimpan status pengajuan ke server. Pastikan akun Anda punya akses HR/Owner dan bukan menyetujui pengajuan sendiri.');
+                    }
+                }
                 this.saveLocalCache();
-                if (window.__officeCloud) await window.__officeCloud.upsertRow('office_hr_requests', r);
 
                 // Sinkron otomatis ke Papan Jadwal Shift saat Cuti / Izin / Sakit / Tukar Shift disetujui!
                 if (status === 'Disetujui') {
@@ -4666,7 +4680,7 @@ Masukkan keterangan / no. referensi transfer (misal: TF BCA / Tunai):`, 'Transfe
                     if (!this.state.payrollMeta) this.state.payrollMeta = {};
                     this.state.payrollMeta[k] = payRow;
 
-                    const todayIso = new Date().toISOString().slice(0, 10);
+                    const todayIso = this.getWibTodayStr();
                     const cbEntry = {
                         id: 'PAY-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5).toUpperCase(),
                         branchId: activeBr,
@@ -4699,17 +4713,25 @@ Masukkan keterangan / no. referensi transfer (misal: TF BCA / Tunai):`, 'Transfe
                             amount: Math.round(kasbonRp)
                         });
                     }
-                    this.state.cashbook.unshift(cbEntry, ...kasbonSettlementEntries);
-                    this.saveLocalCache();
-                    this.renderAll();
                     if (window.__officeCloud) {
-                        await window.__officeCloud.upsertRow('office_payroll', payRow);
-                        await window.__officeCloud.upsertRow('office_cashbook', cbEntry);
-                        for (const ke of kasbonSettlementEntries) {
-                            await window.__officeCloud.upsertRow('office_cashbook', ke);
+                        const okPay = await window.__officeCloud.upsertRow('office_payroll', payRow);
+                        const okCb = okPay ? await window.__officeCloud.upsertRow('office_cashbook', cbEntry) : false;
+                        let okK = okPay && okCb;
+                        if (okK) {
+                            for (const ke of kasbonSettlementEntries) {
+                                if (!(await window.__officeCloud.upsertRow('office_cashbook', ke))) { okK = false; break; }
+                            }
+                        }
+                        if (!okK) {
+                            delete this.state.paidPayrollKeys[k];
+                            this.state.payrollMeta[k] = prevMeta;
+                            return alert('Gagal menyimpan pembayaran gaji ke server. Periksa hak akses Bendahara/Owner atau koneksi internet Anda.');
                         }
                         this.refreshServerCashSummary();
                     }
+                    this.state.cashbook.unshift(cbEntry, ...kasbonSettlementEntries);
+                    this.saveLocalCache();
+                    this.renderAll();
                     const empEmail = this.getStaffEmailByIdentity(empObj?.id, empName);
                     if (empEmail) {
                         this.sendStaffPushNotice({
@@ -4743,27 +4765,32 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                     const cleanRef = (ref || '').trim() || 'Transfer';
                     const actor = this.state.currentUserName || (roleNow === 'bendahara' ? 'Bendahara' : 'Owner');
                     const activeBr = r.branchId || ((this.state.branchFilter && this.state.branchFilter !== 'ALL') ? this.state.branchFilter : getActiveBranchId());
+                    const prevDisb = r.disbursementStatus;
                     r.disbursementStatus = 'Sudah Ditransfer';
                     r.disbursedBy = actor;
                     r.transferRef = cleanRef;
                     const cbEntry = {
                         id: 'KSB-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5).toUpperCase(),
                         branchId: activeBr,
-                        date: new Date().toISOString().slice(0, 10),
+                        date: this.getWibTodayStr(),
                         kind: 'PIUTANG_KARYAWAN',
                         entryGroup: 'PIUTANG_KARYAWAN',
                         category: 'Kasbon Karyawan',
                         note: `Kasbon ${r.empName} (${r.note || '-'}) • ${cleanRef} • TF: ${actor}`,
                         amount: amt
                     };
+                    if (window.__officeCloud) {
+                        const okHr = await window.__officeCloud.upsertRow('office_hr_requests', r);
+                        const okCb = okHr ? await window.__officeCloud.upsertRow('office_cashbook', cbEntry) : false;
+                        if (!okHr || !okCb) {
+                            r.disbursementStatus = prevDisb;
+                            return alert('Gagal menyimpan pencairan kasbon ke server. Periksa hak akses Bendahara/Owner atau koneksi internet Anda.');
+                        }
+                        this.refreshServerCashSummary();
+                    }
                     this.state.cashbook.unshift(cbEntry);
                     this.saveLocalCache();
                     this.renderAll();
-                    if (window.__officeCloud) {
-                        await window.__officeCloud.upsertRow('office_hr_requests', r);
-                        await window.__officeCloud.upsertRow('office_cashbook', cbEntry);
-                        this.refreshServerCashSummary();
-                    }
                     const empEmail = this.getStaffEmailByIdentity(r.employeeId, r.empName);
                     if (empEmail) {
                         this.sendStaffPushNotice({
@@ -4795,27 +4822,32 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                     const cleanRef = (ref || '').trim() || 'Transfer';
                     const actor = this.state.currentUserName || (roleNow === 'bendahara' ? 'Bendahara' : 'Owner');
                     const activeBr = l.branchId || ((this.state.branchFilter && this.state.branchFilter !== 'ALL') ? this.state.branchFilter : getActiveBranchId());
+                    const prevLoanStatus = l.status;
                     l.status = 'Aktif';
                     l.disbursedBy = actor;
                     l.transferRef = cleanRef;
                     const cbEntry = {
                         id: 'LND-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5).toUpperCase(),
                         branchId: activeBr,
-                        date: new Date().toISOString().slice(0, 10),
+                        date: this.getWibTodayStr(),
                         kind: 'PIUTANG_KARYAWAN',
                         entryGroup: 'PIUTANG_KARYAWAN',
                         category: 'Pinjaman Karyawan',
                         note: `Pencairan Pinjaman ${l.employeeName} (${l.note || '-'}) • ${cleanRef} • TF: ${actor}`,
                         amount: amt
                     };
+                    if (window.__officeCloud) {
+                        const okLn = await window.__officeCloud.upsertRow('hr_loans', l);
+                        const okCb = okLn ? await window.__officeCloud.upsertRow('office_cashbook', cbEntry) : false;
+                        if (!okLn || !okCb) {
+                            l.status = prevLoanStatus;
+                            return alert('Gagal menyimpan pencairan pinjaman ke server. Periksa hak akses Bendahara/Owner atau koneksi internet Anda.');
+                        }
+                        this.refreshServerCashSummary();
+                    }
                     this.state.cashbook.unshift(cbEntry);
                     this.saveLocalCache();
                     this.renderAll();
-                    if (window.__officeCloud) {
-                        await window.__officeCloud.upsertRow('hr_loans', l);
-                        await window.__officeCloud.upsertRow('office_cashbook', cbEntry);
-                        this.refreshServerCashSummary();
-                    }
                     const empEmail = this.getStaffEmailByIdentity(l.employeeId, l.employeeName);
                     if (empEmail) {
                         this.sendStaffPushNotice({
@@ -5037,7 +5069,7 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
 
                 // 3. ASET & PENYUSUTAN BULANAN
                 let monthDepTotal = 0, totalBookVal = 0;
-                (this.state.assets || []).filter(a => a && a.status !== 'voided').forEach(a => {
+                (this.state.assets || []).filter(a => a && a.status !== 'voided' && matchBranch(a)).forEach(a => {
                     const dep = this.calcAssetDepreciationForMonth(a, ym);
                     monthDepTotal += dep.monthly;
                     totalBookVal += dep.bookValue;
@@ -6384,7 +6416,7 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                     id: 'LN-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5).toUpperCase(),
                     branchId: activeBr,
                     employeeId, employeeName,
-                    date: new Date().toISOString().slice(0, 10),
+                    date: this.getWibTodayStr(),
                     totalAmount, paidAmount: 0, monthlyInstallment,
                     status: 'Menunggu Pencairan', note
                 };
@@ -6403,15 +6435,19 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                 if (!this.hasVerifiedOfficeRole('owner', 'bendahara', 'hr')) return alert('Pencatatan cicilan pinjaman memerlukan akses Bendahara, HR, atau Owner.');
                 const l = this.state.loans.find(x => x.id === id);
                 if (!l || l.status === 'Lunas') return;
+                if (l.status === 'Menunggu Pencairan') return alert('Pinjaman ini belum dicairkan oleh Bendahara/Owner.');
                 const remain = Math.max(0, (Number(l.totalAmount) || 0) - (Number(l.paidAmount) || 0));
                 const defPay = Math.min(remain, Number(l.monthlyInstallment) || remain);
                 const raw = prompt(`Catat pembayaran cicilan pinjaman ${l.employeeName}\nSisa saat ini: ${this.formatRp(remain)}\nMasukkan nominal cicilan dibayar (Rp):`, String(defPay));
                 if (raw === null) return;
-                const amt = Number(raw) || 0;
+                const amt = Math.min(remain, Math.round(Number(raw) || 0));
                 if (amt <= 0) return alert('Nominal cicilan harus lebih dari 0.');
-                l.paidAmount = Math.min(Number(l.totalAmount) || 0, (Number(l.paidAmount) || 0) + amt);
+                const prevPaid = Number(l.paidAmount) || 0;
+                const prevStatus = l.status;
+                l.paidAmount = Math.min(Number(l.totalAmount) || 0, prevPaid + amt);
                 if (l.paidAmount >= (Number(l.totalAmount) || 0)) l.status = 'Lunas';
-                const recCash = confirm(`Cicilan ${this.formatRp(amt)} berhasil dicatat.
+                const canRecordCash = this.hasVerifiedOfficeRole('owner', 'bendahara');
+                const recCash = canRecordCash && confirm(`Cicilan ${this.formatRp(amt)} berhasil dicatat.
 Catat juga sebagai Kas Masuk (Pelunasan Piutang Karyawan) di Buku Kas Perusahaan?`);
                 let cbEntry = null;
                 if (recCash) {
@@ -6419,24 +6455,27 @@ Catat juga sebagai Kas Masuk (Pelunasan Piutang Karyawan) di Buku Kas Perusahaan
                     cbEntry = {
                         id: 'LNP-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5).toUpperCase(),
                         branchId: activeBr,
-                        date: new Date().toISOString().slice(0, 10),
+                        date: this.getWibTodayStr(),
                         kind: 'PELUNASAN_PIUTANG',
                         entryGroup: 'PELUNASAN_PIUTANG',
                         category: 'Cicilan Pinjaman Karyawan',
                         note: `Cicilan Pinjaman ${l.employeeName} (${l.note || '-'})`,
-                        amount: Math.round(amt)
+                        amount: amt
                     };
-                    this.state.cashbook.unshift(cbEntry);
                 }
+                if (window.__officeCloud) {
+                    const okLn = await window.__officeCloud.upsertRow('hr_loans', l);
+                    const okCb = (!cbEntry || !okLn) ? okLn : await window.__officeCloud.upsertRow('office_cashbook', cbEntry);
+                    if (!okLn || !okCb) {
+                        l.paidAmount = prevPaid;
+                        l.status = prevStatus;
+                        return alert('Gagal menyimpan pembayaran cicilan ke server.');
+                    }
+                    if (cbEntry) this.refreshServerCashSummary();
+                }
+                if (cbEntry) this.state.cashbook.unshift(cbEntry);
                 this.saveLocalCache();
                 this.renderAll();
-                if (window.__officeCloud) {
-                    await window.__officeCloud.upsertRow('hr_loans', l);
-                    if (cbEntry) {
-                        await window.__officeCloud.upsertRow('office_cashbook', cbEntry);
-                        this.refreshServerCashSummary();
-                    }
-                }
                 });
             },
 
@@ -6521,60 +6560,68 @@ Catat juga sebagai Kas Masuk (Pelunasan Piutang Karyawan) di Buku Kas Perusahaan
                     if (typeof this.auth.authStateReady === "function") await this.auth.authStateReady().catch((err) => console.warn("[Office] Async warning:", err?.message || err));
 
                     const resolveSession = async (u) => {
-                        const isGoogle = !!(u && u.providerData && u.providerData.some(p => p.providerId === "google.com"));
-                        const hint = this.getSavedSessionHint();
-
-                        // KEAMANAN PERANGKAT BERSAMA: Jika komputer sedang dalam Mode Perangkat Toko (shift PIN kasir),
-                        // jangan biarkan membuka NutriFresh Office memakai sesi Google yang tertinggal di browser!
-                        let hasTerminalPinActive = false;
-                        try {
-                            hasTerminalPinActive = (localStorage.getItem("nutri_store_terminal_mode") === "true")
-                                && !!localStorage.getItem("nutri_terminal_active_employee");
-                        } catch (e) { console.warn("[Office] Non-fatal error:", e?.message || e); }
-                        if (hasTerminalPinActive) {
-                            this.user = null;
-                            officeApp.showGate("Perangkat ini sedang dalam Mode Shift PIN Kasir Toko. Demi keamanan data perusahaan, buka NutriFresh Office dari HP/komputer pribadi Anda (bukan dari sesi kasir bersama).");
-                            window.__officeSplashReady = true;
-                            if (window.__hideOfficeSplashSmooth) window.__hideOfficeSplashSmooth(true);
-                            return;
+                        const uidKey = (u && u.uid) ? String(u.uid) : 'anon';
+                        if (this._resolvingUid === uidKey && this._bootstrappedUid === uidKey) return;
+                        if (this._resolvingPromise && this._resolvingUid === uidKey) {
+                            return await this._resolvingPromise;
                         }
+                        this._resolvingUid = uidKey;
+                        const runPromise = (async () => {
+                            const isGoogle = !!(u && u.providerData && u.providerData.some(p => p.providerId === "google.com"));
+                            const hint = this.getSavedSessionHint();
 
-                        if (isGoogle && u.email) {
-                            const emailLow = (u.email || "").trim().toLowerCase();
-                            const authCheck = await this.isAuthorizedStaffOrOwner(emailLow, u.uid);
-                            if (!authCheck.allowed) {
-                                try { localStorage.removeItem("nutri_staff_session_hint"); } catch (e) { console.warn("[Office] Non-fatal error:", e?.message || e); }
-                                try { await signOut(this.auth); } catch (e) { console.warn("[Office] Non-fatal error:", e?.message || e); }
+                            let hasTerminalPinActive = false;
+                            try {
+                                hasTerminalPinActive = (localStorage.getItem("nutri_store_terminal_mode") === "true")
+                                    && !!localStorage.getItem("nutri_terminal_active_employee");
+                            } catch (e) { console.warn("[Office] Non-fatal error:", e?.message || e); }
+                            if (hasTerminalPinActive) {
                                 this.user = null;
-                                
-                                officeApp.showGate(authCheck.reason || "Akun Google Anda tidak memiliki akses ke NutriFresh Office.");
+                                officeApp.showGate("Perangkat ini sedang dalam Mode Shift PIN Kasir Toko. Demi keamanan data perusahaan, buka NutriFresh Office dari HP/komputer pribadi Anda (bukan dari sesi kasir bersama).");
                                 window.__officeSplashReady = true;
                                 if (window.__hideOfficeSplashSmooth) window.__hideOfficeSplashSmooth(true);
                                 return;
                             }
-                            this.user = u;
-                            try {
-                                localStorage.setItem("nutri_staff_session_hint", JSON.stringify({
-                                    id: (hint && hint.id) || "", email: emailLow,
-                                    name: u.displayName || (hint && hint.name) || authCheck.name,
-                                    role: authCheck.roleKey || (hint && hint.role) || "Karyawan",
-                                    isOwner: !!authCheck.isOwner, mode: "google", at: Date.now()
-                                }));
-                            } catch (e) { console.warn("[Office] Non-fatal error:", e?.message || e); }
-                            officeApp.hideGate();
-                            
-                            await this.bootstrapOfficeData(u, null);
-                            return;
+
+                            if (isGoogle && u.email) {
+                                const emailLow = (u.email || "").trim().toLowerCase();
+                                const authCheck = await this.isAuthorizedStaffOrOwner(emailLow, u.uid);
+                                if (!authCheck.allowed) {
+                                    try { localStorage.removeItem("nutri_staff_session_hint"); } catch (e) { console.warn("[Office] Non-fatal error:", e?.message || e); }
+                                    try { await signOut(this.auth); } catch (e) { console.warn("[Office] Non-fatal error:", e?.message || e); }
+                                    this.user = null;
+                                    this._bootstrappedUid = null;
+                                    officeApp.showGate(authCheck.reason || "Akun Google Anda tidak memiliki akses ke NutriFresh Office.");
+                                    window.__officeSplashReady = true;
+                                    if (window.__hideOfficeSplashSmooth) window.__hideOfficeSplashSmooth(true);
+                                    return;
+                                }
+                                this.user = u;
+                                try {
+                                    localStorage.setItem("nutri_staff_session_hint", JSON.stringify({
+                                        id: (hint && hint.id) || "", email: emailLow,
+                                        name: u.displayName || (hint && hint.name) || authCheck.name,
+                                        role: authCheck.roleKey || (hint && hint.role) || "Karyawan",
+                                        isOwner: !!authCheck.isOwner, mode: "google", at: Date.now()
+                                    }));
+                                } catch (e) { console.warn("[Office] Non-fatal error:", e?.message || e); }
+                                officeApp.hideGate();
+                                this._bootstrappedUid = uidKey;
+                                await this.bootstrapOfficeData(u, null);
+                                return;
+                            }
+
+                            clearSensitiveLocalStorage();
+                            this.user = u || null;
+                            this._bootstrappedUid = null;
+                            officeApp.showGate("Halaman ini khusus untuk Owner dan karyawan terdaftar. Silakan masuk dengan akun Google terdaftar atau melalui portal toko.");
+                            window.__officeSplashReady = true;
+                            if (window.__hideOfficeSplashSmooth) window.__hideOfficeSplashSmooth(true);
+                        })();
+                        this._resolvingPromise = runPromise;
+                        try { await runPromise; } finally {
+                            if (this._resolvingPromise === runPromise) this._resolvingPromise = null;
                         }
-
-                        // Keamanan Tahap 2B: Jangan izinkan bypass ke Office hanya lewat localStorage tanpa sesi Google terautentikasi
-                        clearSensitiveLocalStorage();
-
-                        this.user = u || null;
-                        
-                        officeApp.showGate("Halaman ini khusus untuk Owner dan karyawan terdaftar. Silakan masuk dengan akun Google terdaftar atau melalui portal toko.");
-                        window.__officeSplashReady = true;
-                        if (window.__hideOfficeSplashSmooth) window.__hideOfficeSplashSmooth(true);
                     };
 
                     await resolveSession(this.auth.currentUser);
@@ -6617,64 +6664,71 @@ Catat juga sebagai Kas Masuk (Pelunasan Piutang Karyawan) di Buku Kas Perusahaan
 
                 if (!this._listenersBound && this.db) {
                     this._listenersBound = true;
-                    onSnapshot(this.configRef, (snap) => {
+                    this._unsubs = [];
+                    const trackSnap = (ref, cb, errCb) => {
+                        try {
+                            const u = onSnapshot(ref, cb, errCb || (() => {}));
+                            if (typeof u === 'function') this._unsubs.push(u);
+                        } catch (_) {}
+                    };
+                    trackSnap(this.configRef, (snap) => {
                         if (snap.exists()) officeApp.applyCloudConfig(snap.data());
                     }, (err) => { console.warn('[Office] Listener error:', err?.message || err); logClientErrorRpc({ page: 'office.html', context: 'onSnapshot', message: err?.message || String(err) }); });
-                    onSnapshot(query(collection(this.db, "artifacts", appId, "public", "data", "office_cashbook"), orderBy("date", "desc"), limit(500)), (snap) => {
+                    trackSnap(query(collection(this.db, "artifacts", appId, "public", "data", "office_cashbook"), orderBy("date", "desc"), limit(500)), (snap) => {
                         officeApp.applyCloudCashbook(snap.docs.map(d => ({ id: d.id, ...d.data() })));
                     }, (err) => { console.warn('[Office] Listener error:', err?.message || err); logClientErrorRpc({ page: 'office.html', context: 'onSnapshot', message: err?.message || String(err) }); });
-                    onSnapshot(query(collection(this.db, "artifacts", appId, "public", "data", "office_debts"), limit(300)), (snap) => {
+                    trackSnap(query(collection(this.db, "artifacts", appId, "public", "data", "office_debts"), limit(300)), (snap) => {
                         officeApp.applyCloudDebts(snap.docs.map(d => ({ id: d.id, ...d.data() })));
                     }, (err) => { console.warn('[Office] Listener error:', err?.message || err); logClientErrorRpc({ page: 'office.html', context: 'onSnapshot', message: err?.message || String(err) }); });
-                    onSnapshot(query(collection(this.db, "artifacts", appId, "public", "data", "office_assets"), limit(200)), (snap) => {
+                    trackSnap(query(collection(this.db, "artifacts", appId, "public", "data", "office_assets"), limit(200)), (snap) => {
                         officeApp.applyCloudAssets(snap.docs.map(d => ({ id: d.id, ...d.data() })));
                     }, (err) => { console.warn('[Office] Listener error:', err?.message || err); logClientErrorRpc({ page: 'office.html', context: 'onSnapshot', message: err?.message || String(err) }); });
-                    onSnapshot(query(collection(this.db, "artifacts", appId, "public", "data", "office_hr_requests"), orderBy("date", "desc"), limit(300)), (snap) => {
+                    trackSnap(query(collection(this.db, "artifacts", appId, "public", "data", "office_hr_requests"), orderBy("date", "desc"), limit(300)), (snap) => {
                         officeApp.applyCloudHrRequests(snap.docs.map(d => ({ id: d.id, ...d.data() })));
                     }, (err) => { console.warn('[Office] Listener error:', err?.message || err); logClientErrorRpc({ page: 'office.html', context: 'onSnapshot', message: err?.message || String(err) }); });
-                    onSnapshot(query(collection(this.db, "artifacts", appId, "public", "data", "office_payroll"), limit(500)), (snap) => {
+                    trackSnap(query(collection(this.db, "artifacts", appId, "public", "data", "office_payroll"), limit(500)), (snap) => {
                         officeApp.applyCloudPayroll(snap.docs.map(d => ({ id: d.id, ...d.data() })));
                     }, (err) => { console.warn('[Office] Listener error:', err?.message || err); logClientErrorRpc({ page: 'office.html', context: 'onSnapshot', message: err?.message || String(err) }); });
-                    onSnapshot(collection(this.db, "artifacts", appId, "public", "data", "employees"), (snap) => {
+                    trackSnap(collection(this.db, "artifacts", appId, "public", "data", "employees"), (snap) => {
                         officeApp.applyCloudEmployees(snap.docs.map(d => ({ id: d.id, ...d.data() })));
                     }, (err) => { console.warn('[Office] Listener error:', err?.message || err); logClientErrorRpc({ page: 'office.html', context: 'onSnapshot', message: err?.message || String(err) }); });
-                    onSnapshot(query(collection(this.db, "artifacts", appId, "public", "data", "attendance"), orderBy("clockInTime", "desc"), limit(500)), (snap) => {
+                    trackSnap(query(collection(this.db, "artifacts", appId, "public", "data", "attendance"), orderBy("clockInTime", "desc"), limit(500)), (snap) => {
                         officeApp.applyCloudAttendance(snap.docs.map(d => ({ id: d.id, ...d.data() })));
                     }, (err) => { console.warn('[Office] Listener error:', err?.message || err); logClientErrorRpc({ page: 'office.html', context: 'onSnapshot', message: err?.message || String(err) }); });
-                    onSnapshot(query(collection(this.db, "artifacts", appId, "public", "data", "hr_announcements"), orderBy("createdAt", "desc"), limit(30)), (snap) => {
+                    trackSnap(query(collection(this.db, "artifacts", appId, "public", "data", "hr_announcements"), orderBy("createdAt", "desc"), limit(30)), (snap) => {
                         officeApp.state.announcements = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                         officeApp.renderAnnouncementsList();
                     }, () => {});
-                    onSnapshot(query(collection(this.db, "artifacts", appId, "public", "data", "hr_schedules"), orderBy("schedDate", "desc"), limit(200)), (snap) => {
+                    trackSnap(query(collection(this.db, "artifacts", appId, "public", "data", "hr_schedules"), orderBy("schedDate", "desc"), limit(200)), (snap) => {
                         officeApp.state.schedules = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                         officeApp.renderSchedulesTable();
                     }, () => {});
-                    onSnapshot(query(collection(this.db, "artifacts", appId, "public", "data", "hr_loans"), limit(150)), (snap) => {
+                    trackSnap(query(collection(this.db, "artifacts", appId, "public", "data", "hr_loans"), limit(150)), (snap) => {
                         officeApp.state.loans = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                         officeApp.renderLoansTable();
                         officeApp.renderBendaharaApprovalQueue();
                     }, () => {});
-                    onSnapshot(query(collection(this.db, "artifacts", appId, "public", "data", "hr_leave_quotas"), limit(150)), (snap) => {
+                    trackSnap(query(collection(this.db, "artifacts", appId, "public", "data", "hr_leave_quotas"), limit(150)), (snap) => {
                         officeApp.state.leaveQuotas = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                     }, () => {});
-                    onSnapshot(query(collection(this.db, "artifacts", appId, "public", "data", "hr_dzikir"), limit(300)), (snap) => {
+                    trackSnap(query(collection(this.db, "artifacts", appId, "public", "data", "hr_dzikir"), limit(300)), (snap) => {
                         officeApp.state.dzikirLogs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                         if (officeApp.state.activeTab === 'absensi_foto') officeApp.renderOfficeAttendanceTable();
                     }, () => {});
                     // KONEKSI LIVE POS -> OFFICE (v157: gabung snapshot live + cache rentang bulan agar histori bulan lalu tidak tertimpa)
-                    onSnapshot(query(collection(this.db, "artifacts", appId, "public", "data", "transactions"), orderBy("date", "desc"), limit(1500)), (snap) => {
+                    trackSnap(query(collection(this.db, "artifacts", appId, "public", "data", "transactions"), orderBy("date", "desc"), limit(1500)), (snap) => {
                         officeApp.state.posTransactions = officeApp.mergeLiveAndRange('transactions', snap.docs.map(d => ({ id: d.id, ...d.data() })));
                         officeApp.scheduleRenderAll();
                     }, () => {});
-                    onSnapshot(query(collection(this.db, "artifacts", appId, "public", "data", "waste_logs"), orderBy("date", "desc"), limit(800)), (snap) => {
+                    trackSnap(query(collection(this.db, "artifacts", appId, "public", "data", "waste_logs"), orderBy("date", "desc"), limit(800)), (snap) => {
                         officeApp.state.posWasteLogs = officeApp.mergeLiveAndRange('waste_logs', snap.docs.map(d => ({ id: d.id, ...d.data() })));
                         officeApp.scheduleRenderAll();
                     }, () => {});
-                    onSnapshot(query(collection(this.db, "artifacts", appId, "public", "data", "expenses"), orderBy("date", "desc"), limit(800)), (snap) => {
+                    trackSnap(query(collection(this.db, "artifacts", appId, "public", "data", "expenses"), orderBy("date", "desc"), limit(800)), (snap) => {
                         officeApp.state.posExpenses = officeApp.mergeLiveAndRange('expenses', snap.docs.map(d => ({ id: d.id, ...d.data() })));
                         officeApp.scheduleRenderAll();
                     }, () => {});
-                    onSnapshot(collection(this.db, "artifacts", appId, "public", "data", "inventory"), (snap) => {
+                    trackSnap(collection(this.db, "artifacts", appId, "public", "data", "inventory"), (snap) => {
                         officeApp.state.posInventory = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                         officeApp.scheduleRenderAll();
                     }, () => {});
@@ -6750,6 +6804,13 @@ Catat juga sebagai Kas Masuk (Pelunasan Piutang Karyawan) di Buku Kas Perusahaan
                 await this.bootstrapOfficeData(u, null);
             },
             async logoutOffice() {
+                if (Array.isArray(this._unsubs)) {
+                    for (const u of this._unsubs) { try { if (typeof u === 'function') u(); } catch (_) {} }
+                    this._unsubs = [];
+                }
+                this._listenersBound = false;
+                this._bootstrappedUid = null;
+                this._resolvingUid = null;
                 clearSensitiveLocalStorage();
                 if (this.auth) { try { await signOut(this.auth); } catch (e) { console.warn("[Office] Non-fatal error:", e?.message || e); } }
                 this.user = null;
@@ -6759,7 +6820,23 @@ Catat juga sebagai Kas Masuk (Pelunasan Piutang Karyawan) di Buku Kas Perusahaan
                 officeApp.state.hrRequests = [];
                 officeApp.state.empList = [];
                 officeApp.state.attList = [];
+                officeApp.state.posTransactions = [];
+                officeApp.state.posWasteLogs = [];
+                officeApp.state.posExpenses = [];
+                officeApp.state.posInventory = [];
+                officeApp.state.payrollMeta = {};
+                officeApp.state.paidPayrollKeys = {};
+                officeApp.state.payrollStaffCfg = {};
+                officeApp.state.loans = [];
+                officeApp.state.schedules = [];
+                officeApp.state.announcements = [];
+                officeApp.state.leaveQuotas = [];
+                officeApp.state.dzikirLogs = [];
+                officeApp.state.serverCashSummary = null;
+                officeApp.state.liveCache = { transactions: [], waste_logs: [], expenses: [] };
+                officeApp.state.rangeCache = { ym: '', transactions: [], waste_logs: [], expenses: [] };
                 officeApp.state.verifiedRole = 'karyawan';
+                officeApp.state.verifiedRoles = [];
                 officeApp.renderAll();
                 officeApp.showGate("Anda telah keluar dari sesi Office. Seluruh data sensitif lokal telah dibersihkan.");
             },
@@ -6873,7 +6950,7 @@ Catat juga sebagai Kas Masuk (Pelunasan Piutang Karyawan) di Buku Kas Perusahaan
     </div>
 
     <script>
-        window.__NF_APP_VERSION = 'v157.0';
+        window.__NF_APP_VERSION = 'v157.1';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 

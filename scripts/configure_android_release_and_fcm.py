@@ -716,7 +716,10 @@ public class NfDirectReplyReceiver extends BroadcastReceiver {
             int httpCode = 0;
             try {
                 String cleanOid = orderId.replace("#", "").trim();
-                String endpoint = (replyUrl != null && replyUrl.startsWith("http")) ? replyUrl : NfLiveOrderHelper.DEFAULT_REPLY_URL;
+                String rawReplyUrl = (replyUrl != null) ? replyUrl.trim() : "";
+                String endpoint = rawReplyUrl.startsWith("https://dsidhlpgdanmgndrbksx.supabase.co/functions/v1/send-push")
+                    ? rawReplyUrl
+                    : NfLiveOrderHelper.DEFAULT_REPLY_URL;
                 JSONObject body = new JSONObject();
                 body.put("action", "direct_reply");
                 body.put("order_id", cleanOid);
@@ -1497,6 +1500,9 @@ SMART_PERM_AND_UPDATER_METHODS = r"""
         @JavascriptInterface
         public void openInAppAuthTab(final String url) {
             if (url == null || url.trim().isEmpty()) return;
+            final String cleanUrl = url.trim();
+            final String lowUrl = cleanUrl.toLowerCase(java.util.Locale.ROOT);
+            if (!(lowUrl.startsWith("https://") || lowUrl.startsWith("http://"))) return;
             runOnUiThread(() -> {
                 try {
                     androidx.browser.customtabs.CustomTabColorSchemeParams colorParams =
@@ -1509,10 +1515,10 @@ SMART_PERM_AND_UPDATER_METHODS = r"""
                             .setShowTitle(true)
                             .setUrlBarHidingEnabled(true)
                             .build();
-                    customTabsIntent.launchUrl(MainActivity.this, android.net.Uri.parse(url.trim()));
+                    customTabsIntent.launchUrl(MainActivity.this, android.net.Uri.parse(cleanUrl));
                 } catch (Exception e) {
                     try {
-                        android.content.Intent fallback = new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url.trim()));
+                        android.content.Intent fallback = new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(cleanUrl));
                         fallback.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
                         startActivity(fallback);
                     } catch (Exception ignored) {}
@@ -1732,7 +1738,10 @@ SMART_PERM_AND_UPDATER_METHODS = r"""
         @JavascriptInterface
         public void checkAppUpdateAsync(final String customUrl) {
             new Thread(() -> {
-                String targetUrl = (customUrl != null && !customUrl.trim().isEmpty()) ? customUrl.trim() : NF_UPDATE_MANIFEST_URL;
+                String cleanCustom = (customUrl != null) ? customUrl.trim() : "";
+                boolean validCustom = cleanCustom.startsWith("https://github.com/nutrifresh-create/nutrifresh-apps/")
+                    || cleanCustom.startsWith("https://api.github.com/repos/nutrifresh-create/nutrifresh-apps/");
+                String targetUrl = validCustom ? cleanCustom : NF_UPDATE_MANIFEST_URL;
                 String sep = targetUrl.contains("?") ? "&" : "?";
                 String finalUrl = targetUrl + sep + "t=" + System.currentTimeMillis();
                 String resultJson = "{\"ok\":false,\"error\":\"Gagal menghubungi server rilis.\"}";
@@ -1785,8 +1794,9 @@ SMART_PERM_AND_UPDATER_METHODS = r"""
 
         @JavascriptInterface
         public void downloadAndInstallUpdate(final String apkUrl) {
-            if (apkUrl == null || !apkUrl.trim().startsWith("http")) {
-                nfEmitUpdateProgress(0, "ERROR", "Alamat unduhan APK tidak valid.");
+            String cleanApkUrl = (apkUrl != null) ? apkUrl.trim() : "";
+            if (!cleanApkUrl.startsWith("https://github.com/nutrifresh-create/nutrifresh-apps/releases/download/")) {
+                nfEmitUpdateProgress(0, "ERROR", "Alamat unduhan APK tidak valid atau bukan rilis resmi NutriFresh.");
                 return;
             }
             if (!nfUpdateDownloading.compareAndSet(false, true)) {
@@ -2282,7 +2292,7 @@ def main():
                 "setupNativeBridge();\n        NfLiveOrderHelper.registerLifecycle(this);",
                 1,
             )
-        if "__nfHandleHardwareBack" not in ma:
+        if "getOnBackPressedDispatcher()" not in ma:
             back_setup = (
                 "setupNativeBridge();\n"
                 "        getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {\n"

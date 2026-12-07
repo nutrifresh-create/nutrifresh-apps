@@ -10186,7 +10186,7 @@ isKepalaTokoRole() {
                 const rankMap = this.getProductSalesRankingMap();
                 const getRankScore = (p) => rankMap[p.id] || rankMap[`NAME::${(p.name || '').trim().toLowerCase()}`] || { count: 0, revenue: 0 };
 
-                let filtered = this.state.inventory.filter(p => p.active !== false && !(p.category === '<i class="fa-solid fa-box mr-1"></i>Bahan & Perlengkapan' && (!p.price || p.price <= 0)));
+                let filtered = this.state.inventory.filter(p => p.active !== false && !(String(p.category || '').includes('Bahan & Perlengkapan') && (!p.price || p.price <= 0)));
                 if (searchKeyword) filtered = filtered.filter(p => p.name.toLowerCase().includes(searchKeyword) || (p.barcode && p.barcode.includes(searchKeyword)));
 
                 filtered.sort((a, b) => {
@@ -11150,7 +11150,7 @@ isKepalaTokoRole() {
                     const retailPrice = Number(c.price) || 0;
                     if (retailPrice > 0) sellBasisUnitCost += Math.round((c.qty / div) * retailPrice);
                     const liveInv = this.state.inventory.find(i => i.id === c.id), needed = c.qty * buildCount, avail = liveInv ? (Number(liveInv.stock) || 0) : 0;
-                    if (avail < needed) shortages.push(`${c.name} (Butuh ${this.formatStockDisplay(needed, c.unit)}, Tersedia ${this.formatStockDisplay(avail, c.unit)})`);
+                    if (avail < needed) shortages.push(`${this.escapeHtml(c.name)} (Butuh ${this.formatStockDisplay(needed, c.unit)}, Tersedia ${this.formatStockDisplay(avail, c.unit)})`);
                 });
                 const rawSuggested = sellBasisUnitCost + serviceFee;
                 this._lastJuiceSuggestedPrice = rawSuggested > 0 ? this.roundToThousand(rawSuggested) : 0;
@@ -11334,7 +11334,7 @@ isKepalaTokoRole() {
                     const retailPrice = Number(c.price) || 0;
                     if (retailPrice > 0) sellBasisUnitTotal += Math.round((c.qty / div) * retailPrice);
                     const liveInv = this.state.inventory.find(i => i.id === c.id), needed = c.qty * buildCount, avail = liveInv ? (Number(liveInv.stock) || 0) : 0;
-                    if (avail < needed) shortages.push(`${c.name} (Butuh ${this.formatStockDisplay(needed, c.unit)}, Tersedia ${this.formatStockDisplay(avail, c.unit)})`);
+                    if (avail < needed) shortages.push(`${this.escapeHtml(c.name)} (Butuh ${this.formatStockDisplay(needed, c.unit)}, Tersedia ${this.formatStockDisplay(avail, c.unit)})`);
                 });
                 const rawSuggested = sellBasisUnitTotal + serviceFee;
                 this._lastParcelSuggestedPrice = rawSuggested > 0 ? this.roundToThousand(rawSuggested) : 0;
@@ -11912,8 +11912,21 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                         }
                         syncedCount++;
                     } catch (err) {
-                        console.warn('[POS] Gagal flush antrean offline:', err?.message || err);
-                        remaining.push(entry);
+                        const msg = String(err?.message || err || '');
+                        console.warn('[POS] Gagal flush antrean offline:', msg);
+                        const isNetErr = /failed to fetch|networkerror|timeout|aborted|offline|502|503|504/i.test(msg);
+                        entry._retryCount = (Number(entry._retryCount) || 0) + 1;
+                        if (!isNetErr && entry._retryCount >= 5) {
+                            try {
+                                const deadRaw = localStorage.getItem('nutri_pos_failed_queue');
+                                const deadList = deadRaw ? JSON.parse(deadRaw) : [];
+                                deadList.push({ ...entry, failedAt: new Date().toISOString(), lastError: msg });
+                                localStorage.setItem('nutri_pos_failed_queue', JSON.stringify(deadList));
+                            } catch (_) {}
+                            if (showFeedback) this.showAlert(`Transaksi ${entry?.transaction?.id || ''} dipindah ke log gagal karena ditolak server (${msg}).`);
+                        } else {
+                            remaining.push(entry);
+                        }
                     }
                 }
                 this.saveOfflinePosQueue(remaining);
@@ -14670,7 +14683,13 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
             },
             savePosDiscount() {
                 const t = this.state.overallDiscTempType || 'nominal';
-                const val = t === 'nominal' ? this.parseRupiahInput(document.getElementById('inputDiscValue').value) : (parseFloat(document.getElementById('inputDiscValue').value) || 0);
+                let val = t === 'nominal' ? this.parseRupiahInput(document.getElementById('inputDiscValue').value) : (parseFloat(document.getElementById('inputDiscValue').value) || 0);
+                if (val < 0 || Number.isNaN(val)) return this.showAlert('Nilai diskon tidak boleh negatif.');
+                if (t === 'percent' && val > 100) return this.showAlert('Diskon persentase maksimal 100%.');
+                if (t === 'nominal') {
+                    const grossSub = (this.state.cart || []).reduce((s, x) => s + (Number(x.subtotal) || 0), 0);
+                    if (grossSub > 0 && val > grossSub) val = grossSub;
+                }
                 this.state.posDiscount = { type: t, value: val };
                 this.closePosDiscountModal(); this.updatePosCartUI();
             },
@@ -14976,7 +14995,7 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                 const tb = document.getElementById('ownerSupplierTableBody'); if (!tb) return;
                 const q = (document.getElementById('supplierSearchInput')?.value || '').toLowerCase().trim();
                 const list = this.state.suppliers.filter(s => !q || (s.name || '').toLowerCase().includes(q) || (s.note || '').toLowerCase().includes(q));
-                tb.innerHTML = list.map(s => `<tr><td class="p-3 font-bold">${this.escapeHtml(s.name)}</td><td class="p-3 font-mono">${this.escapeHtml(s.phone)}</td><td class="p-3">${this.escapeHtml(s.note)}</td><td class="p-3 text-center"><button type="button" onclick="app.deleteSupplierAccount('${s.id}')" class="text-red-500 hover:bg-red-50 p-1.5 rounded-lg"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('') || '<tr><td colspan="4" class="p-4 text-center text-gray-400">Tidak ada supplier yang cocok.</td></tr>';
+                tb.innerHTML = list.map(s => `<tr><td class="p-3 font-bold">${this.escapeHtml(s.name)}</td><td class="p-3 font-mono">${this.escapeHtml(s.phone)}</td><td class="p-3">${this.escapeHtml(s.note)}</td><td class="p-3 text-center"><button type="button" onclick="app.deleteSupplierAccount('${this.escapeJs(s.id)}')" class="text-red-500 hover:bg-red-50 p-1.5 rounded-lg"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('') || '<tr><td colspan="4" class="p-4 text-center text-gray-400">Tidak ada supplier yang cocok.</td></tr>';
             },
             async deleteSupplierAccount(id) { if (!this.state.isOwnerUnlocked) return; if (this.state.isOfflineMode) { this.state.suppliers = this.state.suppliers.filter(s => s.id !== id); this.saveOfflineState(); this.renderSupplierTable(); } else if (user) await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'suppliers', id)); },
             openReturnModal(trxId) {
@@ -15011,6 +15030,9 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                 const maxAllowed = Math.max(0, Math.round(Number(it.qty) || 0) - alreadyReturned);
                 if (qty <= 0 || qty > maxAllowed) return this.showAlert(`Jumlah retur tidak valid! Sisa yang boleh diretur: ${this.formatStockDisplay(maxAllowed, it.unit)}.`);
                 let refundNote = '';
+                const grossSum = (t.items || []).reduce((s, x) => s + (Number(x.subtotal) || 0), 0) || Number(t.total) || 1;
+                const netFactor = Math.min(1, Math.max(0, (Number(t.total) || 0) / grossSum));
+                const refundAmt = Math.round((qty / (Number(it.qty) || 1)) * (Number(it.subtotal) || 0) * netFactor);
                 if (cond === 'Layak Jual') {
                     const isCustomPoItem = !!(it.skipStockDeduction || String(it.id || '').startsWith('POITEM-'));
                     if (!isCustomPoItem && it.id) {
@@ -15024,15 +15046,13 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                 } else {
                     const lossCost = Math.round((qty / this.getUnitDivisor(it.unit)) * (it.cost || 0));
                     await this.saveWasteLogToCloud({ id: this.generateUniqueId('RTR'), date: new Date().toISOString(), cashier: this.state.currentCashier, productId: it.id, productName: it.name, qty, unit: it.unit, costPrice: it.cost || 0, actionType: `Retur Rusak (${t.id}): ${reason}`, totalLoss: lossCost });
-                    // Jika transaksi awal dibayar Tunai, catat refund tunai keluar agar saldo kas laci klop
-                    const refundAmt = Math.round((qty / (Number(it.qty) || 1)) * (Number(it.subtotal) || 0));
-                    if (t.paymentMethod === 'Tunai' && refundAmt > 0) {
-                        const expRec = { id: this.generateUniqueId('REF'), date: new Date().toISOString(), cashier: this.state.currentCashier, desc: `Refund Tunai Retur ${it.name} (${t.id}): ${reason}`, amount: refundAmt, status: 'active' };
-                        if (this.state.isOfflineMode) { this.state.expenses.unshift(expRec); this.saveOfflineState(); }
-                        else if (user) { await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'expenses', expRec.id), expRec); }
-                        this.recalculateShiftCash();
-                        refundNote = `\nRefund tunai ${this.formatCurrency(refundAmt)} otomatis dicatat ke Kas Keluar laci.`;
-                    }
+                }
+                if (t.paymentMethod === 'Tunai' && refundAmt > 0) {
+                    const expRec = { id: this.generateUniqueId('REF'), date: new Date().toISOString(), cashier: this.state.currentCashier, desc: `Refund Tunai Retur ${cond} ${it.name} (${t.id}): ${reason}`, amount: refundAmt, status: 'active' };
+                    if (this.state.isOfflineMode) { this.state.expenses.unshift(expRec); this.saveOfflineState(); }
+                    else if (user) { await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'expenses', expRec.id), expRec); }
+                    this.recalculateShiftCash();
+                    refundNote = `\nRefund tunai ${this.formatCurrency(refundAmt)} otomatis dicatat ke Kas Keluar laci.`;
                 }
                 if (!Array.isArray(t.returns)) t.returns = [];
                 t.returns.push({
@@ -15050,7 +15070,7 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                 if (this.state.isOfflineMode) {
                     this.saveOfflineState();
                 } else if (db && user) {
-                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'transactions', t.id), { returns: t.returns }).catch(() => {});
+                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'transactions', t.id), { returns: t.returns });
                     await logAuditEventRpc({
                         action: 'CUSTOMER_RETURN',
                         entityType: 'transactions',
@@ -15082,7 +15102,22 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                     const stockReturnItems = [];
                     for (const it of (t.items || [])) {
                         const isCustomPoItem = !!(it.skipStockDeduction || String(it.id || '').startsWith('POITEM-'));
-                        if (isCustomPoItem || !it.id) {
+                        if (isCustomPoItem) {
+                            const invMatch = it.id ? (this.state.inventory || []).find(p => p.id === it.id) : null;
+                            if (invMatch && Array.isArray(invMatch.juiceRecipe) && invMatch.juiceRecipe.length > 0) {
+                                const orderCnt = Math.max(1, Number(it.qty) || 1);
+                                for (const comp of invMatch.juiceRecipe) {
+                                    const retQty = Math.round((Number(comp.qty) || 0) * orderCnt);
+                                    if (comp.id && retQty > 0) {
+                                        stockReturnItems.push({ productId: comp.id, deltaQty: retQty, reason: `VOID Bahan Jus (${id}): ${reason}` });
+                                    }
+                                }
+                            } else {
+                                skippedStockCount++;
+                            }
+                            continue;
+                        }
+                        if (!it.id) {
                             skippedStockCount++;
                             continue;
                         }
@@ -15916,7 +15951,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v157.0';
+        window.__NF_APP_VERSION = 'v157.1';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;

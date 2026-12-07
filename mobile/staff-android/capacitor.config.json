@@ -3,7 +3,7 @@
   "appName": "NutriFresh Staff",
   "webDir": "www",
   "android": {
-    "allowMixedContent": true
+    "allowMixedContent": false
   },
   "server": {
     "androidScheme": "https"
