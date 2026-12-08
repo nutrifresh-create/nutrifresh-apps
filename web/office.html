@@ -1925,34 +1925,45 @@
             }
         }
     </style>
-    <style id="nfV1601OfficePolish">
+    <style id="nfV1602OfficePolish">
         /* ==============================================================
-           NUTRIFRESH OFFICE v160.1 — SATURATED FROSTED-GLASS HEADER,
-           UNIFORM CIRCLE BUTTONS, REMOVE STRAY DOCK BAR & FULL-BLEED FOOTER
+           NUTRIFRESH OFFICE v160.2 — SOFT PASTEL FROSTED-GLASS HEADER (ALA v160.0),
+           OVERFLOW-X:CLIP (STICKY BLUR AKTIF!), UNIFORM CIRCLE BTNS & NO STRAY DOCK BAR
            ============================================================== */
         html, body.nf-office-page {
-            overflow-x: hidden !important;
+            overflow-x: clip !important;
         }
         html[data-theme="natural"] body > header#officeTopHeader {
             position: sticky !important;
             top: 0 !important;
             z-index: 40 !important;
-            background: color-mix(in srgb, var(--nf-mood-accent) 85%, transparent) !important;
+            background: linear-gradient(
+                180deg,
+                color-mix(in srgb, var(--nf-mood-top) 88%, transparent) 0%,
+                color-mix(in srgb, var(--nf-mood-mid) 82%, transparent) 100%
+            ) !important;
             -webkit-backdrop-filter: blur(22px) saturate(185%) !important;
             backdrop-filter: blur(22px) saturate(185%) !important;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.24) !important;
-            box-shadow: 0 8px 24px -10px rgba(15, 23, 42, 0.24) !important;
+            border-bottom: 1px solid rgba(15, 23, 42, 0.06) !important;
+            box-shadow: 0 6px 20px -12px rgba(15, 23, 42, 0.14) !important;
+            transition: background 0.35s ease !important;
         }
         html[data-theme="dark"] body > header#officeTopHeader {
             position: sticky !important;
             top: 0 !important;
             z-index: 40 !important;
-            background: color-mix(in srgb, var(--nf-mood-dark-top) 84%, transparent) !important;
+            background: linear-gradient(
+                180deg,
+                color-mix(in srgb, var(--nf-mood-dark-top) 86%, transparent) 0%,
+                color-mix(in srgb, var(--nf-mood-dark-mid) 82%, transparent) 100%
+            ) !important;
             -webkit-backdrop-filter: blur(22px) saturate(185%) !important;
             backdrop-filter: blur(22px) saturate(185%) !important;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
-            box-shadow: 0 10px 26px -10px rgba(0, 0, 0, 0.55) !important;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.09) !important;
+            box-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.48) !important;
+            transition: background 0.35s ease !important;
         }
+        /* Logo bulat putih bersih di Natural & Dark */
         html body > header#officeTopHeader img {
             width: 38px !important;
             height: 38px !important;
@@ -1960,28 +1971,10 @@
             padding: 4px !important;
             background: rgba(255, 255, 255, 0.95) !important;
             border: 1.5px solid rgba(255, 255, 255, 0.98) !important;
-            box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.22) !important;
+            box-shadow: 0 3px 12px -4px rgba(15, 23, 42, 0.16) !important;
         }
-        html[data-theme="natural"] body.nf-office-page > header#officeTopHeader .text-white,
-        html[data-theme="natural"] body.nf-office-page #officeTopHeader .text-white {
-            color: #ffffff !important;
-        }
-        html[data-theme="natural"] body.nf-office-page > header#officeTopHeader #detectedAccountChip,
-        html[data-theme="natural"] body.nf-office-page #officeTopHeader #detectedAccountChip {
-            color: rgba(255, 255, 255, 0.88) !important;
-        }
-        html[data-theme="natural"] body > header#officeTopHeader span.tracking-wider {
-            background: rgba(255, 255, 255, 0.22) !important;
-            color: #ffffff !important;
-            border-color: rgba(255, 255, 255, 0.34) !important;
-        }
-        html[data-theme="natural"] body > header#officeTopHeader > div > div:last-child button {
-            background: rgba(255, 255, 255, 0.22) !important;
-            border: 1px solid rgba(255, 255, 255, 0.34) !important;
-            color: #ffffff !important;
-            border-radius: 9999px !important;
-            box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.16) !important;
-        }
+        /* Fix kotak dobel pada ikon tombol Keluar & Ekspor Excel */
+        html body > header#officeTopHeader > div > div:last-child button i,
         html[data-theme="natural"] body > header#officeTopHeader > div > div:last-child button i,
         html[data-theme="dark"] body > header#officeTopHeader > div > div:last-child button i {
             background: transparent !important;
@@ -1989,28 +1982,12 @@
             box-shadow: none !important;
             padding: 0 !important;
         }
-        html[data-theme="natural"] body > header#officeTopHeader > div > div:last-child button i {
-            color: #ffffff !important;
-        }
-        html[data-theme="natural"] body > header#officeTopHeader > div > div:last-child #btnOfficeExportExcel {
-            background: #ffffff !important;
-            border-color: #ffffff !important;
-            color: var(--nf-mood-accent-strong) !important;
-        }
-        html[data-theme="natural"] body > header#officeTopHeader > div > div:last-child #btnOfficeExportExcel i {
-            color: var(--nf-mood-accent-strong) !important;
-        }
-        html[data-theme="natural"] body > header#officeTopHeader > div > div:last-child button[onclick*="logout"] {
-            background: rgba(254, 226, 226, 0.26) !important;
-            border-color: rgba(254, 202, 202, 0.45) !important;
-            color: #ffffff !important;
-        }
-        html[data-theme="natural"] body > header#officeTopHeader > div > div:last-child button[onclick*="logout"] i {
-            color: #ffffff !important;
+        html[data-theme="natural"] body > header#officeTopHeader > div > div:last-child button {
+            border-radius: 9999px !important;
         }
         html[data-theme="dark"] body > header#officeTopHeader > div > div:last-child button {
-            background: rgba(255, 255, 255, 0.12) !important;
-            border: 1px solid rgba(255, 255, 255, 0.18) !important;
+            background: rgba(30, 41, 59, 0.80) !important;
+            border: 1px solid rgba(255, 255, 255, 0.16) !important;
             color: #f8fafc !important;
             border-radius: 9999px !important;
         }
@@ -2030,14 +2007,19 @@
                 justify-content: center !important;
             }
         }
+        /* Hapus garis hijau nyasar di atas pil aktif dock mobile Office */
         html body #officeMobileDock .office-dock-btn.is-active::before,
         html[data-theme="dark"] body #officeMobileDock .office-dock-btn.is-active::before {
             display: none !important;
             content: none !important;
         }
+        html, body.nf-office-page {
+            min-height: 100dvh !important;
+        }
         @media (max-width: 767px) {
             html body #officeAppShell {
-                padding-bottom: 0 !important;
+                flex: 1 0 auto !important;
+                padding-bottom: 18px !important;
             }
             html[data-theme="natural"] body #officeMobileDock > div {
                 background: color-mix(in srgb, var(--nf-mood-mid) 68%, transparent) !important;
@@ -3213,7 +3195,7 @@
                                 <span class="off-menu-ico bg-emerald-50 text-emerald-700"><i class="fa-solid fa-cloud-arrow-down"></i></span>
                                 <div class="min-w-0">
                                     <div class="font-bold text-gray-900 text-[13px] nf-upd-btn-label">Periksa Update Aplikasi</div>
-                                    <div class="text-[11px] text-gray-500 truncate mt-0.5">Cek versi terbaru NutriFresh Office (v160.0)</div>
+                                    <div class="text-[11px] text-gray-500 truncate mt-0.5">Cek versi terbaru NutriFresh Office (v160.3)</div>
                                 </div>
                             </div>
                             <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
@@ -3328,16 +3310,14 @@
             </div>
         </section>
 
-        <!-- Aksen Buah 3D Multi-Buah ala Alan (Khusus Mobile di balik kapsul navigasi kaca) -->
-        <div class="nf-alan-3d-footer md:hidden" aria-hidden="true">
-            <div class="nf-alan-3d-art-wrap">
-                <img src="assets/alan-fruits-3d.png" alt="" class="nf-alan-3d-art-img" loading="lazy">
-            </div>
-            <span class="nf-alan-3d-badge">
-                <i class="fa-solid fa-leaf"></i> NutriFresh Back Office
-            </span>
-        </div>
         </main>
+    </div>
+
+    <!-- Aksen Buah 3D Acak Depth-of-Field Paling Bawah (Khusus Mobile, Tanpa Teks & Anti-Terpotong) -->
+    <div class="nf-alan-3d-footer md:hidden" aria-hidden="true">
+        <div class="nf-alan-3d-art-wrap">
+            <img src="assets/alan-fruits-3d.png" alt="" class="nf-alan-3d-art-img" loading="lazy">
+        </div>
     </div>
 
     <!-- FLOATING BOTTOM DOCK KHUSUS HP (5 PINTU UTAMA RAPI TANPA GESER — v155.0) -->
@@ -7456,7 +7436,7 @@ Catat juga sebagai Kas Masuk (Pelunasan Piutang Karyawan) di Buku Kas Perusahaan
     </div>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.1';
+        window.__NF_APP_VERSION = 'v160.3';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 

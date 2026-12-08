@@ -47,7 +47,7 @@
     </script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-        html, body { overscroll-behavior-y: none; }
+        html, body { -webkit-overflow-scrolling: touch; }
         body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif; }
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -1014,31 +1014,56 @@
         .nf-staff-orb.is-lg { width: 54px; height: 54px; }
         .nf-staff-orb img { width: 100%; height: 100%; object-fit: cover; display: block; }
     </style>
-    <style id="nfV1601StaffPolish">
+    <style id="nfV1603StaffPolish">
         /* ==============================================================
-           NUTRIFRESH STAFF v160.1 — SATURATED FROSTED-GLASS HEADER,
-           DESKTOP NAV FIX, FULL-BLEED 3D FOOTER, DARK CONTRAST & GLASS DOCK
+           NUTRIFRESH STAFF v160.3 — FIX ANDROID WEBVIEW SCROLL 100% MULUS,
+           SOFT PASTEL FROSTED-GLASS HEADER, FOOTER PALING BAWAH ANTI-POTONG
            ============================================================== */
+        html, body.nf-staff-page {
+            overflow: visible !important;
+            height: auto !important;
+            min-height: 100dvh !important;
+            touch-action: pan-y pinch-zoom;
+        }
+        html body #staffMainView {
+            min-height: 100dvh !important;
+            display: flex;
+            flex-direction: column;
+        }
+        html body #staffMainView.hidden {
+            display: none !important;
+        }
         html[data-theme="natural"] body #staffMainView > header {
             position: sticky !important;
             top: 0 !important;
             z-index: 40 !important;
-            background: color-mix(in srgb, var(--nf-mood-accent) 84%, transparent) !important;
+            background: linear-gradient(
+                180deg,
+                color-mix(in srgb, var(--nf-mood-top) 88%, transparent) 0%,
+                color-mix(in srgb, var(--nf-mood-mid) 82%, transparent) 100%
+            ) !important;
             -webkit-backdrop-filter: blur(22px) saturate(185%) !important;
             backdrop-filter: blur(22px) saturate(185%) !important;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.24) !important;
-            box-shadow: 0 8px 24px -10px rgba(15, 23, 42, 0.24) !important;
+            border-bottom: 1px solid rgba(15, 23, 42, 0.06) !important;
+            box-shadow: 0 6px 20px -12px rgba(15, 23, 42, 0.14) !important;
+            transition: background 0.35s ease !important;
         }
         html[data-theme="dark"] body #staffMainView > header {
             position: sticky !important;
             top: 0 !important;
             z-index: 40 !important;
-            background: color-mix(in srgb, var(--nf-mood-dark-top) 82%, transparent) !important;
+            background: linear-gradient(
+                180deg,
+                color-mix(in srgb, var(--nf-mood-dark-top) 86%, transparent) 0%,
+                color-mix(in srgb, var(--nf-mood-dark-mid) 82%, transparent) 100%
+            ) !important;
             -webkit-backdrop-filter: blur(22px) saturate(185%) !important;
             backdrop-filter: blur(22px) saturate(185%) !important;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
-            box-shadow: 0 10px 26px -10px rgba(0, 0, 0, 0.55) !important;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.09) !important;
+            box-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.48) !important;
+            transition: background 0.35s ease !important;
         }
+        /* Logo bulat putih bersih di Natural & Dark */
         html body #staffMainView > header .nf-staff-header img,
         html[data-theme="natural"] body #staffMainView > header .nf-staff-header img,
         html[data-theme="dark"] body #staffMainView > header .nf-staff-header img {
@@ -1048,42 +1073,20 @@
             padding: 4px !important;
             background: rgba(255, 255, 255, 0.95) !important;
             border: 1.5px solid rgba(255, 255, 255, 0.98) !important;
-            box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.24) !important;
-        }
-        html[data-theme="natural"] body #staffMainView > header #hdrStaffName {
-            color: #ffffff !important;
-        }
-        html[data-theme="natural"] body #staffMainView > header #hdrStaffRole {
-            color: rgba(255, 255, 255, 0.88) !important;
-        }
-        html[data-theme="natural"] body #staffMainView > header span.tracking-wider {
-            background: rgba(255, 255, 255, 0.22) !important;
-            color: #ffffff !important;
-            border-color: rgba(255, 255, 255, 0.34) !important;
-        }
-        html[data-theme="natural"] body #staffMainView > header button {
-            background: rgba(255, 255, 255, 0.22) !important;
-            border: 1px solid rgba(255, 255, 255, 0.34) !important;
-            color: #ffffff !important;
-        }
-        html[data-theme="natural"] body #staffMainView > header button i {
-            color: #ffffff !important;
-        }
-        html[data-theme="dark"] body #staffMainView > header button {
-            background: rgba(255, 255, 255, 0.12) !important;
-            border: 1px solid rgba(255, 255, 255, 0.18) !important;
-            color: #f8fafc !important;
+            box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.16) !important;
         }
         html[data-theme="dark"] body #staffMainView > header button i {
-            color: #f8fafc !important;
+            color: var(--nf-mood-dark-accent) !important;
         }
+        /* Main mengisi ruang atas agar footer buah selalu duduk rapi di paling bawah */
         html body #staffMainView > main {
+            flex: 1 0 auto !important;
             padding-top: 14px !important;
-            padding-bottom: 0 !important;
+            padding-bottom: 18px !important;
         }
         @media (min-width: 1024px) {
             html body #staffMainView > main {
-                padding-bottom: 48px !important;
+                padding-bottom: 32px !important;
             }
             html body #staffMainView > nav,
             html[data-theme="natural"] body #staffMainView > nav,
@@ -1118,9 +1121,6 @@
             background: var(--nf-mood-dark-accent) !important;
             border-color: var(--nf-mood-dark-accent) !important;
             color: #0b1120 !important;
-        }
-        html, body.nf-staff-page {
-            overflow-x: hidden !important;
         }
     </style>
 </head>
@@ -1674,7 +1674,7 @@
                         <p class="text-[11px] text-blue-800 leading-relaxed">Ketuk ikon <strong>Bagikan (Share)</strong> di bilah bawah Safari → pilih <strong>Tambah ke Layar Utama</strong> → <strong>Tambah</strong>. Ikon <strong>NF Staff</strong> akan muncul terpisah dari Katalog.</p>
                     </div>
 
-                    <div class="text-center text-[10.5px] text-gray-400 font-semibold pt-1">NutriFresh Staff • v160.1</div>
+                    <div class="text-center text-[10.5px] text-gray-400 font-semibold pt-1">NutriFresh Staff • v160.3</div>
                     <button type="button" onclick="staffApp.logout()" class="w-full bg-white hover:bg-red-50 text-red-600 border border-red-200 font-bold py-3 rounded-2xl text-xs flex items-center justify-center gap-2 transition">
                         <i class="fa-solid fa-right-from-bracket"></i> <span>Keluar dari Akun Staff</span>
                     </button>
@@ -1870,17 +1870,14 @@
                 </div>
             </section>
 
-            <!-- Aksen Buah 3D Multi-Buah ala Alan (Menyatu di balik kapsul navigasi kaca) -->
-            <div class="nf-alan-3d-footer" aria-hidden="true">
-                <div class="nf-alan-3d-art-wrap">
-                    <img src="assets/alan-fruits-3d.png" alt="" class="nf-alan-3d-art-img" loading="lazy">
-                </div>
-                <span class="nf-alan-3d-badge">
-                    <i class="fa-solid fa-leaf"></i> NutriFresh Staff Portal
-                </span>
-            </div>
-
         </main>
+
+        <!-- Aksen Buah 3D Acak Depth-of-Field Paling Bawah (Tanpa Teks & Anti-Terpotong) -->
+        <div class="nf-alan-3d-footer" aria-hidden="true">
+            <div class="nf-alan-3d-art-wrap">
+                <img src="assets/alan-fruits-3d.png" alt="" class="nf-alan-3d-art-img" loading="lazy">
+            </div>
+        </div>
 
         <!-- FLOATING BOTTOM DOCK -->
         <nav class="fixed bottom-3 inset-x-3 z-40">
@@ -5224,7 +5221,7 @@ Alamat ini akan otomatis tercoret di POS & HP Pelanggan.`)) return;
 
     <!-- SERVICE WORKER REGISTER + UPDATE BANNER (WEB/PWA ONLY) -->
     <script>
-        window.__NF_APP_VERSION = 'v160.1';
+        window.__NF_APP_VERSION = 'v160.3';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 

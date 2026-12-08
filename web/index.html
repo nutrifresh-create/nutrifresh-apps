@@ -4473,13 +4473,14 @@
             }
         }
     </style>
-    <style id="nfV1601Polish">
+    <style id="nfV1602Polish">
         /* ==============================================================
-           NUTRIFRESH KATALOG v160.1 — SATURATED FROSTED-GLASS HEADER,
-           MEMBER & MODAL UNIFICATION, HORIZONTAL UNIFORM BANNER, DARK FIX
+           NUTRIFRESH KATALOG v160.2 — SOFT PASTEL FROSTED-GLASS HEADER (ALA v160.0),
+           MEMBER & ALL MODALS FOLLOW PASTEL THEME + SHARP BACK BUTTON,
+           EXACT HEADER HEIGHT SYNC, FLOATING CART & BADGE FIX, CLEAN BANNER
            ============================================================== */
 
-        /* 1. HEADER GLASS BLUR PEKAT (SEPERTI TOMBOL KERANJANG) + KONTEN SCROLL DI BELAKANGNYA */
+        /* 1. KEMBALIKAN WARNA HEADER PASTEL LEMBUT v160.0 + EFEK GLASS BLUR NYATA */
         html body #customerHeader,
         html[data-theme="natural"] body #customerHeader,
         html[data-theme="natural"] body.nf-header-compact #customerHeader {
@@ -4489,11 +4490,15 @@
             right: 0 !important;
             z-index: 40 !important;
             padding: var(--nf-sat, env(safe-area-inset-top, 0px)) 0 0 0 !important;
-            background: color-mix(in srgb, var(--nf-mood-accent) 84%, transparent) !important;
+            background: linear-gradient(
+                180deg,
+                color-mix(in srgb, var(--nf-mood-top) 88%, transparent) 0%,
+                color-mix(in srgb, var(--nf-mood-mid) 82%, transparent) 100%
+            ) !important;
             -webkit-backdrop-filter: blur(22px) saturate(185%) !important;
             backdrop-filter: blur(22px) saturate(185%) !important;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.24) !important;
-            box-shadow: 0 8px 24px -10px rgba(15, 23, 42, 0.24) !important;
+            border-bottom: 1px solid rgba(15, 23, 42, 0.06) !important;
+            box-shadow: 0 6px 20px -12px rgba(15, 23, 42, 0.14) !important;
             transition: background 0.35s ease !important;
         }
         html[data-theme="dark"] body #customerHeader,
@@ -4504,17 +4509,22 @@
             right: 0 !important;
             z-index: 40 !important;
             padding: var(--nf-sat, env(safe-area-inset-top, 0px)) 0 0 0 !important;
-            background: color-mix(in srgb, var(--nf-mood-dark-top) 82%, transparent) !important;
+            background: linear-gradient(
+                180deg,
+                color-mix(in srgb, var(--nf-mood-dark-top) 86%, transparent) 0%,
+                color-mix(in srgb, var(--nf-mood-dark-mid) 82%, transparent) 100%
+            ) !important;
             -webkit-backdrop-filter: blur(22px) saturate(185%) !important;
             backdrop-filter: blur(22px) saturate(185%) !important;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
-            box-shadow: 0 10px 26px -10px rgba(0, 0, 0, 0.55) !important;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.09) !important;
+            box-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.48) !important;
             transition: background 0.35s ease !important;
         }
+        /* Ruang atas konten diukur presisi oleh ResizeObserver (anti memotong pita Halo Member!) */
         html body #customerView,
         html[data-theme="natural"] body #customerView,
         html[data-theme="dark"] body #customerView {
-            padding-top: var(--nf-hdr-h, 134px) !important;
+            padding-top: var(--nf-hdr-h, calc(152px + var(--nf-sat, env(safe-area-inset-top, 0px)))) !important;
             padding-bottom: 0 !important;
         }
         @media (min-width: 768px) {
@@ -4532,35 +4542,13 @@
             background: rgba(255, 255, 255, 0.94) !important;
             border: 1.5px solid rgba(255, 255, 255, 0.98) !important;
             border-radius: 9999px !important;
-            box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.22) !important;
+            box-shadow: 0 3px 12px -4px rgba(15, 23, 42, 0.14) !important;
             padding: 5px !important;
         }
         html body #customerHeader > div:first-child > button:first-child img {
             border-radius: 9999px !important;
         }
-        /* Tombol kanan header (Promo & Member) di atas header pekat */
-        html[data-theme="natural"] body #customerHeader > div:first-child .nf-alan-ic-btn:not(:first-child) {
-            background: rgba(255, 255, 255, 0.90) !important;
-            border: 1px solid rgba(255, 255, 255, 0.95) !important;
-            box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.18) !important;
-        }
-        html[data-theme="dark"] body #customerHeader > div:first-child .nf-alan-ic-btn:not(:first-child) {
-            background: rgba(255, 255, 255, 0.12) !important;
-            border: 1px solid rgba(255, 255, 255, 0.18) !important;
-            -webkit-backdrop-filter: blur(12px) !important;
-            backdrop-filter: blur(12px) !important;
-        }
-        /* Kolom pencarian & tombol hapus X (anti muncul saat kosong) */
-        html[data-theme="natural"] body #custSearchInput {
-            background: rgba(255, 255, 255, 0.92) !important;
-            border: 1px solid rgba(255, 255, 255, 0.96) !important;
-            color: #181D27 !important;
-        }
-        html[data-theme="dark"] body #custSearchInput {
-            background: rgba(15, 23, 42, 0.68) !important;
-            border: 1px solid rgba(255, 255, 255, 0.16) !important;
-            color: #f8fafc !important;
-        }
+        /* Tombol hapus X pencarian: benar-benar tersembunyi saat kosong */
         html body #customerHeader #btnClearCustSearch.hidden {
             display: none !important;
             visibility: hidden !important;
@@ -4576,77 +4564,26 @@
         html[data-theme="dark"] body #customerHeader #btnClearCustSearch:not(.hidden) {
             color: #cbd5e1 !important;
         }
-        /* Chip kategori di atas header pekat */
-        html[data-theme="natural"] body #stickyCategoryChipsBar > div .cust-chip-pill,
-        html[data-theme="natural"] body #stickyCategoryChipsBar .cust-chip-pill {
-            background: rgba(255, 255, 255, 0.20) !important;
-            color: #ffffff !important;
-            border: 1px solid rgba(255, 255, 255, 0.30) !important;
-            box-shadow: none !important;
-        }
-        html[data-theme="natural"] body #stickyCategoryChipsBar .cust-chip-pill i {
-            color: rgba(255, 255, 255, 0.92) !important;
-        }
-        html[data-theme="natural"] body #stickyCategoryChipsBar > div #chipCat-Obral:not(.nf-chip-active) {
-            background: rgba(255, 237, 213, 0.24) !important;
-            border-color: rgba(254, 215, 170, 0.45) !important;
-            color: #ffffff !important;
-        }
-        html[data-theme="natural"] body #stickyCategoryChipsBar > div .cust-chip-pill.nf-chip-active,
-        html[data-theme="natural"] body #stickyCategoryChipsBar > div #chipCat-Obral.cust-chip-pill.nf-chip-active {
-            background: #ffffff !important;
-            border-color: #ffffff !important;
-            color: var(--nf-mood-accent-strong) !important;
-            box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.24) !important;
-        }
-        html[data-theme="natural"] body #stickyCategoryChipsBar > div .cust-chip-pill.nf-chip-active *,
-        html[data-theme="natural"] body #stickyCategoryChipsBar > div #chipCat-Obral.cust-chip-pill.nf-chip-active * {
-            color: var(--nf-mood-accent-strong) !important;
-        }
-        /* Trust strip tipis di bawah chip */
+        /* Trust strip lembut semi-transparan agar menyatu dengan glass blur header */
         html[data-theme="natural"] .nf-trust-strip {
-            background: rgba(0, 0, 0, 0.14) !important;
-            border-top: 1px solid rgba(255, 255, 255, 0.12) !important;
+            background: rgba(255, 255, 255, 0.62) !important;
+            border-top: 1px solid rgba(15, 23, 42, 0.05) !important;
             border-bottom: none !important;
-        }
-        html[data-theme="natural"] .nf-trust-strip button,
-        html[data-theme="natural"] .nf-trust-strip span,
-        html[data-theme="natural"] .nf-trust-strip i {
-            color: rgba(255, 255, 255, 0.95) !important;
         }
         html[data-theme="dark"] .nf-trust-strip {
-            background: rgba(0, 0, 0, 0.24) !important;
-            border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+            background: rgba(15, 23, 42, 0.56) !important;
+            border-top: 1px solid rgba(255, 255, 255, 0.06) !important;
             border-bottom: none !important;
         }
-        /* Desktop header action pills di atas header pekat */
-        @media (min-width: 768px) {
-            html[data-theme="natural"] body #customerHeader .hidden.md\:flex #cloudStatus,
-            html[data-theme="natural"] body #customerHeader .hidden.md\:flex button[onclick*="setCustomerCategory('Obral'"],
-            html[data-theme="natural"] body #customerHeader .hidden.md\:flex button[onclick*="openCustomerOrdersModal"],
-            html[data-theme="natural"] body #customerHeader .hidden.md\:flex #btnMemberTop {
-                background: rgba(255, 255, 255, 0.90) !important;
-                border: 1px solid rgba(255, 255, 255, 0.96) !important;
-                color: #1e293b !important;
-            }
-            html[data-theme="natural"] body #customerHeader .hidden.md\:flex button[onclick*="showCustomerCartModal"] {
-                background: #ffffff !important;
-                color: var(--nf-mood-accent-strong) !important;
-                border: 1px solid #ffffff !important;
-            }
-            html[data-theme="natural"] body #customerHeader .hidden.md\:flex button[onclick*="showCustomerCartModal"] * {
-                color: var(--nf-mood-accent-strong) !important;
-            }
-        }
 
-        /* 2. BOTTOM DOCK GLASS BLUR NYATA + ANTI-TABRAKAN FLOATING CART BAR */
+        /* 2. BOTTOM DOCK GLASS BLUR NYATA + FLOATING CART BAR GLASS + FIX LENCANA ANGKA KERANJANG */
         @media (max-width: 767px) {
             html[data-theme="natural"] .nf-alan-dock-pill {
                 background: color-mix(in srgb, var(--nf-mood-mid) 68%, transparent) !important;
                 -webkit-backdrop-filter: blur(24px) saturate(195%) !important;
                 backdrop-filter: blur(24px) saturate(195%) !important;
-                border: 1.5px solid rgba(255, 255, 255, 0.84) !important;
-                box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 12px 28px -8px rgba(15, 23, 42, 0.24) !important;
+                border: 1.5px solid rgba(255, 255, 255, 0.86) !important;
+                box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 12px 28px -8px rgba(15, 23, 42, 0.22) !important;
             }
             html[data-theme="dark"] .nf-alan-dock-pill {
                 background: color-mix(in srgb, var(--nf-mood-dark-top) 70%, transparent) !important;
@@ -4656,92 +4593,151 @@
                 box-shadow: 0 14px 30px -6px rgba(0, 0, 0, 0.58) !important;
             }
         }
+        /* Fix lencana kuning angka keranjang: menempel pas di tepi lingkaran (bukan top:-12px) & angka gelap tegas di Dark Mode! */
+        html body #customerView nav#customerBottomNav #mobNav-cart #cartItemCount,
+        html[data-theme="natural"] body #customerView nav#customerBottomNav #mobNav-cart #cartItemCount,
+        html[data-theme="dark"] body #customerView nav#customerBottomNav #mobNav-cart #cartItemCount {
+            top: -2px !important;
+            right: -2px !important;
+            background: #facc15 !important;
+            color: #0f172a !important;
+            font-weight: 900 !important;
+            border: 2px solid #ffffff !important;
+            box-shadow: 0 3px 8px rgba(15, 23, 42, 0.28) !important;
+            z-index: 6 !important;
+        }
+        html[data-theme="dark"] body #customerView nav#customerBottomNav #mobNav-cart #cartItemCount {
+            border-color: #0f172a !important;
+        }
+        /* Floating Cart Bar: Glass blur pekat serasi tombol keranjang + jarak lega di atas dock */
         html body #customerFloatingCartBar {
             bottom: calc(86px + var(--nf-sab, env(safe-area-inset-bottom, 0px))) !important;
+            z-index: 44 !important;
+        }
+        html body #customerFloatingCartBar > button {
+            background: color-mix(in srgb, var(--nf-mood-accent) 82%, transparent) !important;
             -webkit-backdrop-filter: blur(22px) saturate(190%) !important;
             backdrop-filter: blur(22px) saturate(190%) !important;
+            border: 1.5px solid rgba(255, 255, 255, 0.44) !important;
+            box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.35), 0 12px 26px -8px rgba(15, 23, 42, 0.30) !important;
+        }
+        html body #customerFloatingCartBar #floatCartCountBadge {
+            background: #ffffff !important;
+            color: var(--nf-mood-accent-strong) !important;
         }
 
-        /* 3. PENYELARASAN HALAMAN MEMBER (#memberModal), PESANAN, KERANJANG, DETAIL PRODUK, PO PARSEL & TOMBOL KEMBALI ANTI-NYARU */
+        /* 3. HALAMAN MEMBER (#memberModal) & SEMUA MODAL IKUT TEMA PASTEL LEMBUT + TOMBOL KEMBALI TEGAS ANTI-NYARU */
         html body #memberModal > div > div:first-child,
         html[data-theme="natural"] body #memberModal > div > div:first-child,
         html body .nf-page-topbar,
         html[data-theme="natural"] body .nf-page-topbar {
-            background: color-mix(in srgb, var(--nf-mood-accent) 88%, transparent) !important;
-            -webkit-backdrop-filter: blur(22px) saturate(185%) !important;
-            backdrop-filter: blur(22px) saturate(185%) !important;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.22) !important;
-            color: #ffffff !important;
+            background: linear-gradient(
+                180deg,
+                color-mix(in srgb, var(--nf-mood-top) 92%, transparent) 0%,
+                color-mix(in srgb, var(--nf-mood-mid) 88%, transparent) 100%
+            ) !important;
+            -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
+            backdrop-filter: blur(20px) saturate(180%) !important;
+            border-bottom: 1px solid rgba(15, 23, 42, 0.07) !important;
+            color: #181D27 !important;
         }
-        html[data-theme="dark"] body #memberModal > div > div:first-child,
-        html[data-theme="dark"] body .nf-page-topbar {
-            background: color-mix(in srgb, var(--nf-mood-dark-top) 88%, transparent) !important;
-            -webkit-backdrop-filter: blur(22px) saturate(185%) !important;
-            backdrop-filter: blur(22px) saturate(185%) !important;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.14) !important;
-            color: #f8fafc !important;
-        }
-        html body .nf-page-topbar h3,
-        html body .nf-page-topbar h4,
-        html body .nf-page-topbar span,
+        html[data-theme="natural"] body #memberModal > div > div:first-child h3,
+        html[data-theme="natural"] body #memberModal > div > div:first-child h4,
+        html[data-theme="natural"] body #memberModal > div > div:first-child span,
         html[data-theme="natural"] body .nf-page-topbar h3,
         html[data-theme="natural"] body .nf-page-topbar h4,
-        html[data-theme="natural"] body .nf-page-topbar span,
+        html[data-theme="natural"] body .nf-page-topbar span {
+            color: #181D27 !important;
+        }
+        html[data-theme="natural"] body #memberModal > div > div:first-child p,
+        html[data-theme="natural"] body .nf-page-topbar p,
+        html[data-theme="natural"] body #memberModalHeaderSub {
+            color: #475467 !important;
+        }
+        /* Tombol Kembali (<-), Keranjang, & Tutup (X) di Natural Mode: kapsul putih + ikon GELAP tajam (anti nyaru!) */
+        html[data-theme="natural"] body .nf-page-topbar button,
+        html[data-theme="natural"] body .nf-page-topbar .nf-back-btn,
+        html[data-theme="natural"] body #memberModal > div > div:first-child button {
+            background: rgba(255, 255, 255, 0.90) !important;
+            border: 1px solid rgba(15, 23, 42, 0.08) !important;
+            color: #181D27 !important;
+            border-radius: 9999px !important;
+            box-shadow: 0 3px 10px -4px rgba(15, 23, 42, 0.12) !important;
+        }
+        html[data-theme="natural"] body .nf-page-topbar button i,
+        html[data-theme="natural"] body .nf-page-topbar .nf-back-btn i,
+        html[data-theme="natural"] body #memberModal > div > div:first-child button i {
+            color: #181D27 !important;
+        }
+        /* Topbar Modal di Dark Mode: aura gelap mood + tombol kaca gelap + ikon putih tajam */
+        html[data-theme="dark"] body #memberModal > div > div:first-child,
+        html[data-theme="dark"] body .nf-page-topbar {
+            background: linear-gradient(
+                180deg,
+                color-mix(in srgb, var(--nf-mood-dark-top) 92%, transparent) 0%,
+                color-mix(in srgb, var(--nf-mood-dark-mid) 88%, transparent) 100%
+            ) !important;
+            -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
+            backdrop-filter: blur(20px) saturate(180%) !important;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.10) !important;
+            color: #f8fafc !important;
+        }
+        html[data-theme="dark"] body #memberModal > div > div:first-child h3,
+        html[data-theme="dark"] body #memberModal > div > div:first-child h4,
+        html[data-theme="dark"] body #memberModal > div > div:first-child span,
         html[data-theme="dark"] body .nf-page-topbar h3,
         html[data-theme="dark"] body .nf-page-topbar h4,
         html[data-theme="dark"] body .nf-page-topbar span {
-            color: #ffffff !important;
+            color: #f8fafc !important;
         }
-        html body .nf-page-topbar p,
-        html[data-theme="natural"] body .nf-page-topbar p,
+        html[data-theme="dark"] body #memberModal > div > div:first-child p,
         html[data-theme="dark"] body .nf-page-topbar p,
-        html body #memberModalHeaderSub,
-        html[data-theme="natural"] body #memberModalHeaderSub,
         html[data-theme="dark"] body #memberModalHeaderSub {
-            color: rgba(255, 255, 255, 0.86) !important;
+            color: #cbd5e1 !important;
         }
-        /* Tombol Kembali (<-), Keranjang, & Tutup (X) di SEMUA modal: 100% kontras tajam! */
-        html body .nf-page-topbar button,
-        html body .nf-page-topbar .nf-back-btn,
-        html[data-theme="natural"] body .nf-page-topbar button,
-        html[data-theme="natural"] body .nf-page-topbar .nf-back-btn,
         html[data-theme="dark"] body .nf-page-topbar button,
-        html[data-theme="dark"] body .nf-page-topbar .nf-back-btn {
-            background: rgba(255, 255, 255, 0.22) !important;
-            border: 1px solid rgba(255, 255, 255, 0.34) !important;
-            color: #ffffff !important;
+        html[data-theme="dark"] body .nf-page-topbar .nf-back-btn,
+        html[data-theme="dark"] body #memberModal > div > div:first-child button {
+            background: rgba(30, 41, 59, 0.82) !important;
+            border: 1px solid rgba(255, 255, 255, 0.16) !important;
+            color: #f8fafc !important;
             border-radius: 9999px !important;
-            box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.18) !important;
         }
-        html body .nf-page-topbar button i,
-        html body .nf-page-topbar .nf-back-btn i,
-        html[data-theme="natural"] body .nf-page-topbar button i,
-        html[data-theme="natural"] body .nf-page-topbar .nf-back-btn i,
         html[data-theme="dark"] body .nf-page-topbar button i,
-        html[data-theme="dark"] body .nf-page-topbar .nf-back-btn i {
-            color: #ffffff !important;
+        html[data-theme="dark"] body .nf-page-topbar .nf-back-btn i,
+        html[data-theme="dark"] body #memberModal > div > div:first-child button i {
+            color: #f8fafc !important;
         }
-        /* Selaraskan body & tab Portal Member (#memberModal) ke tema dinamis */
+        /* Selaraskan body & tab Portal Member (#memberModal) */
         html[data-theme="natural"] body #memberModal > div {
-            background: var(--nf-mood-mid) !important;
+            background: #f8fafc !important;
         }
         html[data-theme="natural"] body #memberModalBodyScroll {
-            background: linear-gradient(180deg, var(--nf-mood-mid) 0%, #f8fafc 160px) !important;
+            background: #f8fafc !important;
+        }
+        html[data-theme="natural"] body #memberTabsStickyOuter {
+            background: rgba(248, 250, 252, 0.90) !important;
+            -webkit-backdrop-filter: blur(14px) !important;
+            backdrop-filter: blur(14px) !important;
         }
         html[data-theme="natural"] body #memberTabsStickyOuter > div {
-            background: rgba(255, 255, 255, 0.88) !important;
+            background: var(--nf-mood-mid) !important;
             border: 1px solid var(--nf-mood-border) !important;
         }
         html[data-theme="natural"] body #memberPortalContainer .grid.grid-cols-4 button.bg-nutri-light {
-            background: var(--nf-mood-tint) !important;
+            background: #ffffff !important;
             color: var(--nf-mood-accent-strong) !important;
             border-color: var(--nf-mood-border) !important;
+            box-shadow: 0 2px 8px -3px rgba(15, 23, 42, 0.10) !important;
         }
-        html[data-theme="dark"] body #memberModal > div {
-            background: #0b1120 !important;
-        }
+        html[data-theme="dark"] body #memberModal > div,
         html[data-theme="dark"] body #memberModalBodyScroll {
             background: #0b1120 !important;
+        }
+        html[data-theme="dark"] body #memberTabsStickyOuter {
+            background: rgba(11, 17, 32, 0.90) !important;
+            -webkit-backdrop-filter: blur(14px) !important;
+            backdrop-filter: blur(14px) !important;
         }
         html[data-theme="dark"] body #memberTabsStickyOuter > div {
             background: rgba(30, 41, 59, 0.85) !important;
@@ -4756,7 +4752,7 @@
             border-color: rgba(255, 255, 255, 0.18) !important;
         }
 
-        /* 4. HERO BANNER HORIZONTAL-ONLY UNIFORM SIZE + INTEGRATED AUTO-HIDE DOTS */
+        /* 4. HERO BANNER HORIZONTAL-ONLY UNIFORM SIZE + SLIDER DOTS AUTO-HIDE DI KANAN BAWAH (ANTI TABRAK TOMBOL CTA!) */
         html body #heroBannerGridContainer {
             position: relative !important;
             border-radius: 24px !important;
@@ -4825,9 +4821,8 @@
                 max-height: 226px !important;
             }
         }
-        /* Editorial Banner Card Rich Styling */
         .nf-ed-banner {
-            padding: 18px 18px 20px !important;
+            padding: 16px 18px 20px !important;
             align-items: stretch !important;
             justify-content: space-between !important;
             gap: 10px !important;
@@ -4880,12 +4875,12 @@
             text-transform: uppercase;
         }
         .nf-ed-title {
-            font-size: 18px;
+            font-size: 17.5px;
             line-height: 1.18;
             font-weight: 900;
             letter-spacing: -0.02em;
             color: #ffffff;
-            margin-top: 8px;
+            margin-top: 7px;
             display: -webkit-box;
             -webkit-line-clamp: 2;
             -webkit-box-orient: vertical;
@@ -4896,9 +4891,9 @@
         }
         .nf-ed-desc {
             font-size: 11.5px;
-            line-height: 1.38;
+            line-height: 1.36;
             color: rgba(255, 255, 255, 0.88);
-            margin-top: 5px;
+            margin-top: 4px;
             display: -webkit-box;
             -webkit-line-clamp: 2;
             -webkit-box-orient: vertical;
@@ -4909,14 +4904,14 @@
             align-items: center;
             gap: 6px;
             width: fit-content;
-            padding: 7px 15px;
+            padding: 7px 14px;
             border-radius: 9999px;
             background: #ffffff;
             color: #14532d;
             font-size: 11.5px;
             font-weight: 800;
             box-shadow: 0 8px 18px -6px rgba(0, 0, 0, 0.30);
-            margin-top: 10px;
+            margin-top: 8px;
         }
         .nf-ed-banner.nf-ed-red .nf-ed-cta { color: #9a3412; }
         .nf-ed-banner.nf-ed-amber .nf-ed-cta { color: #92400e; }
@@ -4934,8 +4929,8 @@
             .nf-ed-banner-visual { width: 164px; }
         }
         .nf-ed-photo-main {
-            width: 96px;
-            height: 96px;
+            width: 94px;
+            height: 94px;
             border-radius: 22px;
             overflow: hidden;
             border: 3px solid rgba(255, 255, 255, 0.88);
@@ -4945,27 +4940,27 @@
         }
         .nf-ed-photo-sub {
             position: absolute;
-            width: 50px;
-            height: 50px;
+            width: 48px;
+            height: 48px;
             border-radius: 9999px;
             overflow: hidden;
             border: 2.5px solid rgba(255, 255, 255, 0.92);
             box-shadow: 0 10px 20px -6px rgba(0, 0, 0, 0.35);
             left: -8px;
-            bottom: 8px;
+            bottom: 12px;
             transform: rotate(-8deg);
             background: #ffffff;
         }
         @media (min-width: 768px) {
             .nf-ed-photo-main { width: 136px; height: 136px; border-radius: 26px; }
-            .nf-ed-photo-sub { width: 66px; height: 66px; left: -10px; bottom: 10px; }
+            .nf-ed-photo-sub { width: 66px; height: 66px; left: -10px; bottom: 14px; }
         }
         .nf-ed-photo-main img, .nf-ed-photo-sub img {
             width: 100%; height: 100%; object-fit: cover; display: block;
         }
         .nf-ed-tag-chip {
             position: absolute;
-            top: 4px;
+            top: 2px;
             right: -2px;
             background: #fde047;
             color: #1c1917;
@@ -4977,31 +4972,30 @@
             transform: rotate(-6deg);
             white-space: nowrap;
         }
-
-        /* Slider dots MENYATU di dalam bawah banner & HANYA MUNCUL saat digeser! */
+        /* Slider dots menyatu di kanan bawah dalam banner & HANYA muncul saat pengguna menggeser */
         html body #heroBannerGridContainer #heroBannerDeckDots,
         html[data-theme="dark"] body #heroBannerGridContainer #heroBannerDeckDots {
             position: absolute !important;
             top: auto !important;
-            right: auto !important;
+            left: auto !important;
+            right: 14px !important;
             bottom: 10px !important;
-            left: 50% !important;
-            transform: translateX(-50%) !important;
+            transform: none !important;
             z-index: 15 !important;
             display: inline-flex !important;
             flex-direction: row !important;
             align-items: center !important;
             justify-content: center !important;
-            gap: 6px !important;
+            gap: 5px !important;
             width: auto !important;
             height: auto !important;
             margin: 0 !important;
-            padding: 4px 10px !important;
+            padding: 4px 9px !important;
             border-radius: 9999px !important;
-            background: rgba(15, 23, 42, 0.42) !important;
+            background: rgba(15, 23, 42, 0.44) !important;
             -webkit-backdrop-filter: blur(10px) !important;
             backdrop-filter: blur(10px) !important;
-            border: 1px solid rgba(255, 255, 255, 0.18) !important;
+            border: 1px solid rgba(255, 255, 255, 0.20) !important;
             box-shadow: none !important;
             opacity: 0 !important;
             pointer-events: none !important;
@@ -5024,7 +5018,7 @@
             transition: width 0.22s ease, background-color 0.22s ease !important;
         }
         html body #heroBannerGridContainer #heroBannerDeckDots .nf-deck-dot.active {
-            width: 18px !important;
+            width: 16px !important;
             background: #ffffff !important;
         }
 
@@ -5523,12 +5517,11 @@
 
 </footer>
 
-            <!-- AKSEN BUAH 3D MULTI-BUAH ALA ALAN DI BAGIAN PALING BAWAH (MENGINTIP DI BALIK KAPSUL KACA) -->
+            <!-- AKSEN BUAH 3D ACAK DEPTH-OF-FIELD DI BAGIAN PALING BAWAH (TANPA TEKS & ANTI-TERPOTONG) -->
             <div class="nf-alan-3d-footer no-print" aria-hidden="true">
                 <div class="nf-alan-3d-art-wrap">
                     <img src="assets/alan-fruits-3d.png" alt="" class="nf-alan-3d-art-img" loading="lazy">
                 </div>
-                <span class="nf-alan-3d-badge"><i class="fa-solid fa-leaf"></i> Dipilih Segar Setiap Pagi • NutriFresh</span>
             </div>
 
             <!-- TOAST NOTIFIKASI CEPAT ALA APLIKASI -->
@@ -7748,7 +7741,7 @@
                     if (total > 1) {
                         dotsWrap.classList.remove('hidden');
                         dotsWrap.innerHTML = cards.map((_, i) => `<button type="button" onclick="event.stopPropagation(); app.goToBannerDeckIndex(${i}, 1);" aria-label="Banner ${i + 1}" class="nf-deck-dot${i === cur ? ' active' : ''}"></button>`).join('');
-                        if (animDir !== 0 && smooth) this.flashBannerSliderDots();
+                        /* Dots hanya muncul saat pengguna menggeser atau mengetuk slider */
                     } else {
                         dotsWrap.classList.add('hidden');
                         dotsWrap.innerHTML = '';
@@ -11764,7 +11757,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.1';
+        window.__NF_APP_VERSION = 'v160.3';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
@@ -12304,17 +12297,26 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
             function syncHeaderMetrics() {
                 var hdr = document.getElementById('customerHeader');
                 if (!hdr) return;
+                if (document.body && document.body.classList.contains('nf-header-compact')) return;
                 var row1 = hdr.firstElementChild;
-                // offsetHeight kebal terhadap CSS transform -> selalu presisi!
-                var row1H = row1 ? row1.offsetHeight : 33;
-                var fullH = hdr.offsetHeight || 90;
-                if (row1H < 24 || row1H > 56) row1H = 33;
-                if (fullH < 72 || fullH > 210) fullH = 90;
-                var compactH = Math.max(48, fullH - row1H);
+                var row1H = row1 ? Math.ceil(row1.getBoundingClientRect().height) : 52;
+                var fullH = Math.ceil(hdr.getBoundingClientRect().height) || 152;
+                if (row1H < 24 || row1H > 90) row1H = 52;
+                if (fullH < 96 || fullH > 340) fullH = 152;
+                var compactH = Math.max(56, fullH - 34);
                 var rootStyle = document.documentElement.style;
                 rootStyle.setProperty('--nf-row1-h', row1H + 'px');
-                rootStyle.setProperty('--nf-hdr-h', fullH + 'px');
+                rootStyle.setProperty('--nf-hdr-h', (fullH + 4) + 'px');
                 rootStyle.setProperty('--nf-hdr-compact-h', compactH + 'px');
+            }
+            if (typeof ResizeObserver !== 'undefined') {
+                setTimeout(function() {
+                    var hdrObs = document.getElementById('customerHeader');
+                    if (hdrObs && !hdrObs.dataset.nfRoBound) {
+                        hdrObs.dataset.nfRoBound = '1';
+                        new ResizeObserver(function() { syncHeaderMetrics(); }).observe(hdrObs);
+                    }
+                }, 80);
             }
 
             function updateCompactHeader() {
