@@ -372,6 +372,53 @@
     window.__nfOpenCameraScanner = openCameraScannerOverlay;
 
     // =========================================================================
+    // =========================================================================
+    // LIVE THEME TOKEN READER FOR NATIVE POP-OUTS (v160.4 — Natural & Dark)
+    // =========================================================================
+    function getNfThemeTokens() {
+        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        const cs = window.getComputedStyle ? window.getComputedStyle(document.documentElement) : null;
+        const readVar = (name, fallback) => {
+            try {
+                const v = cs ? cs.getPropertyValue(name).trim() : "";
+                return v || fallback;
+            } catch (_) { return fallback; }
+        };
+        const moodTop = readVar("--nf-mood-top", "#E6F5DA");
+        const moodMid = readVar("--nf-mood-mid", "#D6EEC4");
+        const moodAccent = readVar("--nf-mood-accent", "#3F7A20");
+        const moodAccentStrong = readVar("--nf-mood-accent-strong", "#2C5E12");
+        const darkTop = readVar("--nf-mood-dark-top", "#122417");
+        const darkMid = readVar("--nf-mood-dark-mid", "#0F1E15");
+        const darkAccent = readVar("--nf-mood-dark-accent", "#84CC16");
+        return {
+            isDark,
+            cardBg: isDark ? "#0f172a" : "#ffffff",
+            cardBorder: isDark ? "rgba(255,255,255,.15)" : "rgba(15,23,42,.10)",
+            textMain: isDark ? "#f8fafc" : "#181D27",
+            textSub: isDark ? "#94a3b8" : "#475467",
+            noteBg: isDark ? "rgba(30,41,59,.84)" : moodTop,
+            galBg: isDark ? "rgba(30,41,59,.88)" : "#f8fafc",
+            hdrBg: isDark
+                ? `linear-gradient(135deg, ${darkTop}, ${darkMid})`
+                : `linear-gradient(135deg, ${moodTop}, ${moodMid})`,
+            hdrText: isDark ? "#f8fafc" : "#181D27",
+            hdrSubText: isDark ? darkAccent : moodAccentStrong,
+            hdrBadgeBg: isDark ? "rgba(255,255,255,.12)" : "rgba(255,255,255,.78)",
+            hdrIconBg: isDark ? "rgba(255,255,255,.14)" : "rgba(255,255,255,.84)",
+            hdrIconColor: isDark ? darkAccent : moodAccentStrong,
+            accent: isDark ? darkAccent : moodAccent,
+            accentStrong: isDark ? darkAccent : moodAccentStrong,
+            primaryBtnBg: isDark
+                ? `linear-gradient(135deg, ${darkAccent}, #65a30d)`
+                : `linear-gradient(135deg, ${moodAccent}, ${moodAccentStrong})`,
+            primaryBtnText: isDark ? "#0b1120" : "#ffffff",
+            pillVerBg: isDark ? "rgba(0,0,0,.30)" : "rgba(255,255,255,.75)",
+            pillVerText: isDark ? "#f8fafc" : "#181D27",
+            pillVerNext: isDark ? darkAccent : moodAccentStrong
+        };
+    }
+
     // UNIVERSAL PHOTO SOURCE PICKER (KAMERA LANGSUNG vs GALERI — v152.3)
     // =========================================================================
     window.nfShowPhotoSourcePicker = function ({ title = "Ambil / Pilih Foto", onCamera, onGallery } = {}) {
@@ -386,13 +433,13 @@
             } catch (_) {}
         }
 
-        const isDark = document.documentElement.getAttribute("data-theme") === "dark" ||
-            document.body.classList.contains("nf-office-page");
-        const cardBg = isDark ? "#111827" : "#ffffff";
-        const cardBorder = isDark ? "rgba(255,255,255,.16)" : "#e2e8f0";
-        const textMain = isDark ? "#f8fafc" : "#0f172a";
-        const textSub = isDark ? "#94a3b8" : "#64748b";
-        const galBg = isDark ? "#1e293b" : "#f8fafc";
+        const T = getNfThemeTokens();
+        const isDark = T.isDark;
+        const cardBg = T.cardBg;
+        const cardBorder = T.cardBorder;
+        const textMain = T.textMain;
+        const textSub = T.textSub;
+        const galBg = T.galBg;
 
         const modal = document.createElement("div");
         modal.id = "nfPhotoSourceModal";
@@ -403,13 +450,13 @@
             <div style="width:100%;max-width:360px;background:${cardBg};border:1px solid ${cardBorder};border-radius:26px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.45);">
                 <div style="padding:15px 18px;border-bottom:1px solid ${cardBorder};display:flex;align-items:center;justify-content:space-between;gap:8px;">
                     <div style="font-size:14px;font-weight:900;color:${textMain};display:flex;align-items:center;gap:8px;">
-                        <i class="fa-solid fa-camera" style="color:#558b2f;"></i>
+                        <i class="fa-solid fa-camera" style="color:${T.accent};"></i>
                         <span>${escapeHtml(title)}</span>
                     </div>
                     <button type="button" id="nfPhotoPickClose" style="width:28px;height:28px;border-radius:999px;border:none;background:${galBg};color:${textSub};font-weight:900;cursor:pointer;">✕</button>
                 </div>
                 <div style="padding:14px;display:flex;flex-direction:column;gap:9px;">
-                    <button type="button" id="nfPhotoPickCamera" style="width:100%;padding:13px 16px;border-radius:18px;border:none;background:linear-gradient(135deg,#7cb342,#558b2f);color:#fff;font-size:13px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:9px;box-shadow:0 8px 18px -6px rgba(85,139,47,.55);">
+                    <button type="button" id="nfPhotoPickCamera" style="width:100%;padding:13px 16px;border-radius:18px;border:none;background:${T.primaryBtnBg};color:${T.primaryBtnText};font-size:13px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:9px;box-shadow:0 8px 18px -6px rgba(15,23,42,.28);">
                         <i class="fa-solid fa-camera" style="font-size:15px;"></i>
                         <span>Ambil Foto (Kamera Langsung)</span>
                     </button>
@@ -1667,8 +1714,8 @@
         const states = await readPermissionStates(roleKey);
         const keys = Object.keys(states.items);
         const android = isAndroidNative();
-        const isDark = document.documentElement.getAttribute("data-theme") === "dark" ||
-            document.body.classList.contains("nf-office-page");
+        const T = getNfThemeTokens();
+        const isDark = T.isDark;
 
         let modal = document.getElementById("nfPermChecklistModal");
         if (!modal) {
@@ -1917,8 +1964,8 @@
         __nfUpdateDownloadingFlag = false;
         __nfUpdateAwaitingInstallPerm = false;
 
-        const isDark = document.documentElement.getAttribute("data-theme") === "dark" ||
-            document.body.classList.contains("nf-office-page");
+        const T = getNfThemeTokens();
+        const isDark = T.isDark;
         const isForce = !!remoteInfo.force;
 
         document.getElementById("nfAppUpdateModal")?.remove();
@@ -1942,25 +1989,25 @@
 
         modal.innerHTML = `
             <div style="width:100%;max-width:390px;background:${cardBg};border:1px solid ${cardBorder};border-radius:28px;overflow:hidden;box-shadow:0 26px 64px rgba(0,0,0,.48);">
-                <div style="background:linear-gradient(135deg,#558b2f,#0f766e);padding:18px 20px;color:#fff;position:relative;">
+                <div style="background:${T.hdrBg};padding:18px 20px;color:${T.hdrText};position:relative;border-bottom:1px solid ${cardBorder};">
                     <div style="display:flex;align-items:center;gap:12px;">
-                        <div style="width:42px;height:42px;border-radius:14px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0;">
+                        <div style="width:42px;height:42px;border-radius:14px;background:${T.hdrIconBg};color:${T.hdrIconColor};display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0;">
                             <i class="fa-solid fa-cloud-arrow-down"></i>
                         </div>
                         <div style="min-width:0;">
-                            <div style="font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:.06em;opacity:.9;">${isForce ? 'Pembaruan Wajib' : 'Pembaruan Tersedia'}</div>
-                            <div style="font-size:16px;font-weight:900;line-height:1.25;margin-top:1px;">Versi Baru NutriFresh Siap!</div>
+                            <div style="font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:.06em;color:${T.hdrSubText};">${isForce ? 'Pembaruan Wajib' : 'Pembaruan Tersedia'}</div>
+                            <div style="font-size:16px;font-weight:900;line-height:1.25;margin-top:1px;color:${T.hdrText};">Versi Baru NutriFresh Siap!</div>
                         </div>
                     </div>
-                    <div style="margin-top:12px;display:inline-flex;align-items:center;gap:8px;padding:5px 11px;border-radius:999px;background:rgba(0,0,0,.22);font-size:11px;font-weight:800;">
-                        <span>v${escapeHtml(localInfo?.versionName || '1.0')}</span>
-                        <i class="fa-solid fa-arrow-right" style="font-size:10px;opacity:.85;"></i>
-                        <span style="color:#d9f99d;">v${escapeHtml(remoteInfo.versionName || '')}</span>
+                    <div style="margin-top:12px;display:inline-flex;align-items:center;gap:8px;padding:5px 11px;border-radius:999px;background:${T.pillVerBg};color:${T.pillVerText};font-size:11px;font-weight:800;">
+                        <span>v${escapeHtml(localInfo?.versionName || '160.4')}</span>
+                        <i class="fa-solid fa-arrow-right" style="font-size:10px;opacity:.75;"></i>
+                        <span style="color:${T.pillVerNext};">v${escapeHtml(remoteInfo.versionName || '')}</span>
                     </div>
                 </div>
                 <div style="padding:16px 18px;space-y:12px;">
                     <div style="padding:11px 13px;border-radius:16px;background:${noteBg};border:1px solid ${cardBorder};">
-                        <div style="font-size:10.5px;font-weight:900;color:#558b2f;text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px;">Yang Baru di Versi Ini:</div>
+                        <div style="font-size:10.5px;font-weight:900;color:${T.accentStrong};text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px;">Yang Baru di Versi Ini:</div>
                         <div style="font-size:12px;color:${textMain};line-height:1.45;white-space:pre-line;">${escapeHtml(remoteInfo.notes || 'Pembaruan fitur terbaru, notifikasi lebih cepat, dan perbaikan stabilitas.')}</div>
                     </div>
                     <div style="margin-top:10px;font-size:11px;color:${textSub};line-height:1.4;">
@@ -1978,7 +2025,7 @@
                     </div>
                 </div>
                 <div style="padding:0 18px 18px;display:flex;flex-direction:column;gap:8px;">
-                    <button type="button" id="nfUpdPrimaryBtn" style="width:100%;padding:12px 16px;border-radius:999px;border:none;background:linear-gradient(135deg,#7cb342,#558b2f);color:#fff;font-size:13px;font-weight:900;cursor:pointer;box-shadow:0 8px 20px -6px rgba(85,139,47,.55);">
+                    <button type="button" id="nfUpdPrimaryBtn" style="width:100%;padding:12px 16px;border-radius:999px;border:none;background:${T.primaryBtnBg};color:${T.primaryBtnText};font-size:13px;font-weight:900;cursor:pointer;box-shadow:0 8px 20px -6px rgba(15,23,42,.32);display:inline-flex;align-items:center;justify-content:center;gap:6px;">
                         <i class="fa-solid fa-download" style="margin-right:6px;"></i> Perbarui Sekarang
                     </button>
                     <button type="button" id="nfUpdBrowserFallbackBtn" style="display:none;width:100%;padding:10px 14px;border-radius:999px;border:1px solid ${cardBorder};background:transparent;color:${textMain};font-size:11.5px;font-weight:800;cursor:pointer;">
@@ -2060,7 +2107,7 @@
                 }
                 renderAppUpdateModal(local, remote);
             } else if (wasManual) {
-                showUpdateNoticeToast(`Aplikasi sudah versi terbaru (v${local.versionName || '158.0'}) ✓`);
+                showUpdateNoticeToast(`Aplikasi sudah versi terbaru (v${local.versionName || '160.4'}) ✓`);
             }
         } catch (_) {
             if (wasManual) showUpdateNoticeToast("Gagal membaca info versi terbaru.");
@@ -2156,7 +2203,7 @@
             appRole: role,
             platform: "windows",
             versionCode: 0,
-            versionName: String(window.__NF_APP_VERSION || "160.0").replace(/^v/i, ""),
+            versionName: String(window.__NF_APP_VERSION || "160.4").replace(/^v/i, ""),
             exeFileName: role === "office" ? "NutriFresh_Office.exe" : "NutriFresh_POS.exe",
             updateManifestUrl: `https://github.com/nutrifresh-create/nutrifresh-apps/releases/download/latest-desktop/update-desktop-${role}.json`
         };
@@ -2166,8 +2213,8 @@
         __nfUpdateRemoteData = remoteInfo;
         __nfUpdateDownloadingFlag = false;
 
-        const isDark = document.documentElement.getAttribute("data-theme") === "dark" ||
-            document.body.classList.contains("nf-office-page");
+        const T = getNfThemeTokens();
+        const isDark = T.isDark;
         const isForce = !!remoteInfo.force;
         const appLabel = (localInfo?.appRole === "office") ? "NutriFresh Office (.exe)" : "NutriFresh POS (.exe)";
 
@@ -2192,25 +2239,25 @@
 
         modal.innerHTML = `
             <div style="width:100%;max-width:410px;background:${cardBg};border:1px solid ${cardBorder};border-radius:28px;overflow:hidden;box-shadow:0 26px 64px rgba(0,0,0,.48);">
-                <div style="background:linear-gradient(135deg,#558b2f,#0f766e);padding:18px 20px;color:#fff;position:relative;">
+                <div style="background:${T.hdrBg};padding:18px 20px;color:${T.hdrText};position:relative;border-bottom:1px solid ${cardBorder};">
                     <div style="display:flex;align-items:center;gap:12px;">
-                        <div style="width:42px;height:42px;border-radius:14px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0;">
+                        <div style="width:42px;height:42px;border-radius:14px;background:${T.hdrIconBg};color:${T.hdrIconColor};display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0;">
                             <i class="fa-solid fa-desktop"></i>
                         </div>
                         <div style="min-width:0;">
-                            <div style="font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:.06em;opacity:.9;">${isForce ? 'Pembaruan Wajib Windows' : 'Update Desktop Tersedia'}</div>
-                            <div style="font-size:15.5px;font-weight:900;line-height:1.25;margin-top:1px;">${escapeHtml(appLabel)}</div>
+                            <div style="font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:.06em;color:${T.hdrSubText};">${isForce ? 'Pembaruan Wajib Windows' : 'Update Desktop Tersedia'}</div>
+                            <div style="font-size:15.5px;font-weight:900;line-height:1.25;margin-top:1px;color:${T.hdrText};">${escapeHtml(appLabel)}</div>
                         </div>
                     </div>
-                    <div style="margin-top:12px;display:inline-flex;align-items:center;gap:8px;padding:5px 11px;border-radius:999px;background:rgba(0,0,0,.22);font-size:11px;font-weight:800;">
-                        <span>v${escapeHtml(localInfo?.versionName || '158.0')}</span>
-                        <i class="fa-solid fa-arrow-right" style="font-size:10px;opacity:.85;"></i>
-                        <span style="color:#d9f99d;">v${escapeHtml(remoteInfo.versionName || '')}</span>
+                    <div style="margin-top:12px;display:inline-flex;align-items:center;gap:8px;padding:5px 11px;border-radius:999px;background:${T.pillVerBg};color:${T.pillVerText};font-size:11px;font-weight:800;">
+                        <span>v${escapeHtml(localInfo?.versionName || '160.4')}</span>
+                        <i class="fa-solid fa-arrow-right" style="font-size:10px;opacity:.75;"></i>
+                        <span style="color:${T.pillVerNext};">v${escapeHtml(remoteInfo.versionName || '')}</span>
                     </div>
                 </div>
                 <div style="padding:16px 18px;">
                     <div style="padding:11px 13px;border-radius:16px;background:${noteBg};border:1px solid ${cardBorder};">
-                        <div style="font-size:10.5px;font-weight:900;color:#558b2f;text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px;">Yang Baru di Versi Ini:</div>
+                        <div style="font-size:10.5px;font-weight:900;color:${T.accentStrong};text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px;">Yang Baru di Versi Ini:</div>
                         <div style="font-size:12px;color:${textMain};line-height:1.45;white-space:pre-line;">${escapeHtml(remoteInfo.notes || 'Pembaruan fitur dan keamanan terbaru NutriFresh Desktop.')}</div>
                     </div>
                     <div style="margin-top:10px;font-size:11px;color:${textSub};line-height:1.4;">
@@ -2225,7 +2272,7 @@
                     </div>
                 </div>
                 <div style="padding:0 18px 18px;display:flex;flex-direction:column;gap:8px;">
-                    <button type="button" id="nfUpdPrimaryBtn" style="width:100%;padding:12px 16px;border-radius:999px;border:none;background:linear-gradient(135deg,#7cb342,#558b2f);color:#fff;font-size:13px;font-weight:900;cursor:pointer;box-shadow:0 8px 20px -6px rgba(85,139,47,.55);">
+                    <button type="button" id="nfUpdPrimaryBtn" style="width:100%;padding:12px 16px;border-radius:999px;border:none;background:${T.primaryBtnBg};color:${T.primaryBtnText};font-size:13px;font-weight:900;cursor:pointer;box-shadow:0 8px 20px -6px rgba(15,23,42,.32);display:inline-flex;align-items:center;justify-content:center;gap:6px;">
                         <i class="fa-solid fa-download" style="margin-right:6px;"></i> Perbarui &amp; Restart Otomatis
                     </button>
                     <button type="button" id="nfUpdBrowserFallbackBtn" style="display:none;width:100%;padding:10px 14px;border-radius:999px;border:1px solid ${cardBorder};background:transparent;color:${textMain};font-size:11.5px;font-weight:800;cursor:pointer;">
@@ -2328,7 +2375,7 @@
                 renderDesktopUpdateModal(local, remote);
                 return true;
             } else if (manual) {
-                showUpdateNoticeToast(`Aplikasi Desktop sudah versi terbaru (v${local.versionName || "158.0"}) ✓`);
+                showUpdateNoticeToast(`Aplikasi Desktop sudah versi terbaru (v${local.versionName || "160.4"}) ✓`);
             }
         } catch (err) {
             if (manual) {

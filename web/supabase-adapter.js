@@ -3073,3 +3073,77 @@ if (typeof window !== "undefined") {
     };
 }
 
+// ============================================================================
+// UNIVERSAL BUTTON LOADING SPINNER HELPER (v160.4 — Semua Portal NutriFresh)
+// ============================================================================
+(function initNfButtonLoadingHelper() {
+    if (typeof window === 'undefined' || window.nfWithButtonLoading) return;
+
+    function resolveBtnEl(target) {
+        if (!target) return null;
+        if (typeof target === 'string') return document.getElementById(target) || document.querySelector(target);
+        if (target instanceof Element) return target.closest('button, a') || target;
+        if (target.currentTarget instanceof Element) return target.currentTarget.closest('button, a') || target.currentTarget;
+        if (target.target instanceof Element) return target.target.closest('button, a') || target.target;
+        return null;
+    }
+
+    window.nfSetButtonLoading = function nfSetButtonLoading(target, isLoading, loadingText) {
+        const btn = resolveBtnEl(target);
+        if (!btn) return null;
+        if (isLoading) {
+            if (btn.dataset.nfLoading === '1') return btn;
+            btn.dataset.nfLoading = '1';
+            btn.dataset.nfOrigHtml = btn.innerHTML;
+            btn.dataset.nfOrigDisabled = btn.disabled ? '1' : '0';
+            btn.disabled = true;
+            btn.setAttribute('aria-busy', 'true');
+            btn.classList.add('nf-btn-loading');
+            const safeLabel = String(loadingText || '').trim();
+            if (safeLabel) {
+                const escaped = safeLabel.replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+                btn.innerHTML = `<span class="nf-btn-spinner" aria-hidden="true"></span><span>${escaped}</span>`;
+            } else {
+                const hasText = (btn.textContent || '').trim().length > 0;
+                if (hasText) {
+                    btn.innerHTML = `<span class="nf-btn-spinner" aria-hidden="true"></span><span>Memproses...</span>`;
+                } else {
+                    btn.innerHTML = `<span class="nf-btn-spinner" aria-hidden="true"></span>`;
+                }
+            }
+        } else {
+            if (btn.dataset.nfLoading !== '1') return btn;
+            if (typeof btn.dataset.nfOrigHtml === 'string') {
+                btn.innerHTML = btn.dataset.nfOrigHtml;
+            }
+            btn.disabled = btn.dataset.nfOrigDisabled === '1';
+            btn.removeAttribute('aria-busy');
+            btn.classList.remove('nf-btn-loading');
+            delete btn.dataset.nfLoading;
+            delete btn.dataset.nfOrigHtml;
+            delete btn.dataset.nfOrigDisabled;
+        }
+        return btn;
+    };
+
+    window.nfWithButtonLoading = async function nfWithButtonLoading(target, asyncFn, loadingText) {
+        const btn = resolveBtnEl(target);
+        if (btn && btn.dataset.nfLoading === '1') return;
+        window.nfSetButtonLoading(btn, true, loadingText);
+        try {
+            return await asyncFn();
+        } finally {
+            window.nfSetButtonLoading(btn, false);
+        }
+    };
+
+    // Tangkap klik tombol ber-onclick async yang menunggu proses (otomatis spinner bila belum di-handle manual)
+    document.addEventListener('click', function onNfGlobalAsyncBtnClick(ev) {
+        const btn = ev.target && ev.target.closest ? ev.target.closest('button[data-nf-spin]') : null;
+        if (!btn || btn.dataset.nfLoading === '1') return;
+        const label = btn.getAttribute('data-nf-spin') || 'Memproses...';
+        window.nfSetButtonLoading(btn, true, label);
+        const ms = Number(btn.getAttribute('data-nf-spin-ms') || 1800);
+        setTimeout(() => { window.nfSetButtonLoading(btn, false); }, Math.max(400, Math.min(ms, 8000)));
+    }, true);
+})();

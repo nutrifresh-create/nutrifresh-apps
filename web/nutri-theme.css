@@ -1374,13 +1374,13 @@ html body #officeSplashLoader {
     width: 100%;
     max-width: 100%;
     margin: auto 0 0 0;
-    padding: 16px 0 calc(20px + var(--nf-sab, env(safe-area-inset-bottom, 0px)));
+    padding: 14px 0 0 0;
     background: linear-gradient(
         180deg,
         rgba(255, 255, 255, 0) 0%,
-        color-mix(in srgb, var(--nf-mood-top, #E6F5DA) 58%, transparent) 30%,
-        var(--nf-mood-top, #E6F5DA) 68%,
-        color-mix(in srgb, var(--nf-mood-accent, #3F7A20) 20%, var(--nf-mood-top, #E6F5DA)) 100%
+        color-mix(in srgb, var(--nf-mood-top, #E6F5DA) 52%, transparent) 34%,
+        var(--nf-mood-top, #E6F5DA) 72%,
+        color-mix(in srgb, var(--nf-mood-accent, #3F7A20) 18%, var(--nf-mood-top, #E6F5DA)) 100%
     );
     text-align: center;
     transition: background 0.35s ease;
@@ -1392,41 +1392,252 @@ html[data-theme="dark"] .nf-alan-3d-footer {
     background: linear-gradient(
         180deg,
         rgba(11, 17, 32, 0) 0%,
-        color-mix(in srgb, var(--nf-mood-dark-top, #122417) 64%, rgba(11, 17, 32, 0.25)) 32%,
-        var(--nf-mood-dark-top, #122417) 70%,
-        color-mix(in srgb, var(--nf-mood-dark-accent, #84CC16) 14%, var(--nf-mood-dark-top, #122417)) 100%
+        color-mix(in srgb, var(--nf-mood-dark-top, #122417) 58%, rgba(11, 17, 32, 0.22)) 36%,
+        var(--nf-mood-dark-top, #122417) 74%,
+        color-mix(in srgb, var(--nf-mood-dark-accent, #84CC16) 12%, var(--nf-mood-dark-top, #122417)) 100%
     );
 }
 .nf-alan-3d-art-wrap {
     position: relative;
     width: 100%;
-    max-width: 680px;
+    max-width: 760px;
     margin: 0 auto;
+    line-height: 0;
+    font-size: 0;
     pointer-events: none;
     user-select: none;
 }
 .nf-alan-3d-art-img {
     width: 100%;
     height: auto;
-    max-height: 235px;
-    object-fit: cover;
+    max-height: 158px;
+    object-fit: contain;
     object-position: center bottom;
     display: block;
     margin: 0 auto;
     filter: none !important;
 }
 html[data-theme="dark"] .nf-alan-3d-art-img {
-    filter: brightness(0.92) contrast(1.06) saturate(1.04) !important;
+    filter: brightness(0.93) contrast(1.05) saturate(1.05) !important;
 }
 .nf-alan-3d-badge {
     display: none !important;
 }
 @media (min-width: 768px) {
     .nf-alan-3d-footer {
-        padding: 18px 20px 20px;
+        padding: 18px 20px 0 20px;
     }
     .nf-alan-3d-art-img {
         object-fit: contain;
-        max-height: 215px;
+        object-position: center bottom;
+        max-height: 185px;
+    }
+}
+
+/* ============================================================================
+   NUTRIFRESH v160.4 — SMOOTH UI MOTION, THEMED POP-OUTS & LOADING SPINNERS
+   ============================================================================ */
+@keyframes nfBackdropFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+@keyframes nfModalPopIn {
+    from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.96); }
+    to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes nfPanelSlideUp {
+    from { opacity: 0; transform: translate3d(0, 8px, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes nfSpinRing {
+    to { transform: rotate(360deg); }
+}
+
+/* Transisi halus saat menampilkan tampilan, panel, atau pop-out */
+.fade-in:not(.hidden) {
+    animation: nfPanelSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.fixed.inset-0:not(.hidden) {
+    animation: nfBackdropFadeIn 0.22s ease-out both;
+}
+.fixed.inset-0:not(.hidden) > div:first-child {
+    animation: nfModalPopIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+#nfAppUpdateModal,
+#nfPermChecklistModal,
+#nfPhotoSourceModal {
+    animation: nfBackdropFadeIn 0.22s ease-out both;
+}
+#nfAppUpdateModal > div,
+#nfPermChecklistModal > div,
+#nfPhotoSourceModal > div {
+    animation: nfModalPopIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Tema Konsisten Pop-Out (QRIS, Alert, Prompt, Owner PIN, Shift, Expense, Printer) */
+html[data-theme="natural"] #posQrisFullscreenModal > div,
+html[data-theme="natural"] #staffQrisModal > div,
+html[data-theme="natural"] #customModal > div,
+html[data-theme="natural"] #staffAlertModal > div,
+html[data-theme="natural"] #ownerPinModal > div,
+html[data-theme="natural"] #shiftModal > div,
+html[data-theme="natural"] #expenseModal > div,
+html[data-theme="natural"] #heldBillsModal > div,
+html[data-theme="natural"] #directPrinterModal > div,
+html[data-theme="natural"] #posDiscountModal > div {
+    background: color-mix(in srgb, #ffffff 94%, var(--nf-mood-top, #E6F5DA)) !important;
+    border: 1.5px solid color-mix(in srgb, var(--nf-mood-accent, #3F7A20) 20%, rgba(255,255,255,0.9)) !important;
+    box-shadow: 0 24px 60px -16px rgba(15, 23, 42, 0.28) !important;
+    color: #181D27 !important;
+}
+html[data-theme="dark"] #posQrisFullscreenModal > div,
+html[data-theme="dark"] #staffQrisModal > div,
+html[data-theme="dark"] #customModal > div,
+html[data-theme="dark"] #staffAlertModal > div,
+html[data-theme="dark"] #ownerPinModal > div,
+html[data-theme="dark"] #shiftModal > div,
+html[data-theme="dark"] #expenseModal > div,
+html[data-theme="dark"] #heldBillsModal > div,
+html[data-theme="dark"] #directPrinterModal > div,
+html[data-theme="dark"] #posDiscountModal > div {
+    background: color-mix(in srgb, #0f172a 86%, var(--nf-mood-dark-top, #122417)) !important;
+    border: 1.5px solid color-mix(in srgb, var(--nf-mood-dark-accent, #84CC16) 24%, rgba(255,255,255,0.12)) !important;
+    box-shadow: 0 28px 68px -14px rgba(0, 0, 0, 0.68) !important;
+    color: #f8fafc !important;
+}
+
+/* Header Pop-Out QRIS & Modal Ikut Aura Tema Aktif */
+html[data-theme="natural"] #posQrisFullscreenModal > div > div:first-child,
+html[data-theme="natural"] #staffQrisModal > div > div:first-child,
+html[data-theme="natural"] #directPrinterModal > div > div:first-child,
+html[data-theme="natural"] #heldBillsModal > div > div:first-child {
+    background: linear-gradient(
+        135deg,
+        var(--nf-mood-top, #E6F5DA) 0%,
+        var(--nf-mood-mid, #D6EEC4) 100%
+    ) !important;
+    color: #181D27 !important;
+    border-bottom: 1px solid color-mix(in srgb, var(--nf-mood-accent, #3F7A20) 18%, transparent) !important;
+}
+html[data-theme="natural"] #posQrisFullscreenModal > div > div:first-child h3,
+html[data-theme="natural"] #staffQrisModal > div > div:first-child h3,
+html[data-theme="natural"] #directPrinterModal > div > div:first-child h3,
+html[data-theme="natural"] #heldBillsModal > div > div:first-child h3 {
+    color: #181D27 !important;
+}
+html[data-theme="natural"] #posQrisFullscreenModal > div > div:first-child p,
+html[data-theme="natural"] #staffQrisModal > div > div:first-child p {
+    color: var(--nf-mood-accent-strong, #2C5E12) !important;
+}
+html[data-theme="natural"] #posQrisFullscreenModal > div > div:first-child button,
+html[data-theme="natural"] #staffQrisModal > div > div:first-child button,
+html[data-theme="natural"] #directPrinterModal > div > div:first-child button,
+html[data-theme="natural"] #heldBillsModal > div > div:first-child button {
+    background: rgba(255, 255, 255, 0.85) !important;
+    color: #181D27 !important;
+    border: 1px solid rgba(15, 23, 42, 0.08) !important;
+}
+html[data-theme="natural"] #posQrisFullscreenModal > div > div:first-child button i,
+html[data-theme="natural"] #staffQrisModal > div > div:first-child button i {
+    color: #181D27 !important;
+}
+
+html[data-theme="dark"] #posQrisFullscreenModal > div > div:first-child,
+html[data-theme="dark"] #staffQrisModal > div > div:first-child,
+html[data-theme="dark"] #directPrinterModal > div > div:first-child,
+html[data-theme="dark"] #heldBillsModal > div > div:first-child {
+    background: linear-gradient(
+        135deg,
+        var(--nf-mood-dark-top, #122417) 0%,
+        var(--nf-mood-dark-mid, #0F1E15) 100%
+    ) !important;
+    color: #f8fafc !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.10) !important;
+}
+html[data-theme="dark"] #posQrisFullscreenModal > div > div:first-child p,
+html[data-theme="dark"] #staffQrisModal > div > div:first-child p {
+    color: var(--nf-mood-dark-accent, #84CC16) !important;
+}
+html[data-theme="dark"] #posQrisFullscreenModal > div > div:first-child button,
+html[data-theme="dark"] #staffQrisModal > div > div:first-child button {
+    background: rgba(255, 255, 255, 0.14) !important;
+    color: #f8fafc !important;
+}
+html[data-theme="dark"] #posQrisFullscreenModal > div > div:nth-child(2),
+html[data-theme="dark"] #staffQrisModal > div > div:nth-child(2) {
+    background: transparent !important;
+    color: #e2e8f0 !important;
+}
+/* Kartu QRIS tetap putih bersih agar kamera scan selalu 100% terbaca di Dark Mode */
+#posQrisModalImg,
+#staffQrisImg {
+    background: #ffffff !important;
+}
+html[data-theme="natural"] #posQrisFullscreenModal .nf-qris-btn-save {
+    background: var(--nf-mood-top, #E6F5DA) !important;
+    color: var(--nf-mood-accent-strong, #2C5E12) !important;
+    border-color: color-mix(in srgb, var(--nf-mood-accent, #3F7A20) 28%, transparent) !important;
+}
+html[data-theme="natural"] #posQrisFullscreenModal .nf-qris-btn-close,
+html[data-theme="natural"] #staffQrisModal .nf-qris-btn-close,
+html[data-theme="natural"] #staffAlertModal button {
+    background: var(--nf-mood-accent, #3F7A20) !important;
+    color: #ffffff !important;
+}
+html[data-theme="dark"] #posQrisFullscreenModal .nf-qris-btn-save {
+    background: rgba(255, 255, 255, 0.10) !important;
+    color: #f8fafc !important;
+    border-color: rgba(255, 255, 255, 0.18) !important;
+}
+html[data-theme="dark"] #posQrisFullscreenModal .nf-qris-btn-close,
+html[data-theme="dark"] #staffQrisModal .nf-qris-btn-close,
+html[data-theme="dark"] #staffAlertModal button {
+    background: var(--nf-mood-dark-accent, #84CC16) !important;
+    color: #0b1120 !important;
+}
+html[data-theme="dark"] #customModal #customModalTitle,
+html[data-theme="dark"] #ownerPinModal h3 {
+    color: #f8fafc !important;
+}
+html[data-theme="dark"] #customModal #customModalMessage,
+html[data-theme="dark"] #staffAlertModal #staffAlertMsg,
+html[data-theme="dark"] #ownerPinModal p {
+    color: #cbd5e1 !important;
+}
+html[data-theme="dark"] #customModal #customModalInput,
+html[data-theme="dark"] #ownerPinModal #inputOwnerPin {
+    background: rgba(15, 23, 42, 0.86) !important;
+    color: #f8fafc !important;
+    border-color: rgba(255, 255, 255, 0.22) !important;
+}
+
+/* Global Button Loading Spinner State (nfWithButtonLoading / .nf-btn-loading) */
+button.nf-btn-loading,
+a.nf-btn-loading {
+    position: relative !important;
+    pointer-events: none !important;
+    opacity: 0.86 !important;
+    cursor: progress !important;
+}
+.nf-btn-spinner {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border: 2.2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 9999px;
+    animation: nfSpinRing 0.65s linear infinite;
+    flex-shrink: 0;
+    vertical-align: middle;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fade-in:not(.hidden),
+    .fixed.inset-0:not(.hidden),
+    .fixed.inset-0:not(.hidden) > div:first-child,
+    #nfAppUpdateModal, #nfAppUpdateModal > div,
+    #nfPermChecklistModal, #nfPermChecklistModal > div,
+    #nfPhotoSourceModal, #nfPhotoSourceModal > div {
+        animation: none !important;
     }
 }

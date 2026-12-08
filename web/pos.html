@@ -2959,9 +2959,26 @@
         html body:has(#adminTopHeader:not(.hidden)) #adminView {
             padding-top: calc(56px + var(--nf-sat, env(safe-area-inset-top, 0px))) !important;
         }
+        html body:has(#adminTopHeader:not(.hidden)) #adminLogin {
+            margin-top: calc(74px + var(--nf-sat, env(safe-area-inset-top, 0px))) !important;
+            margin-bottom: 36px !important;
+        }
+        html[data-theme="dark"] #adminLogin {
+            background: color-mix(in srgb, #0f172a 88%, var(--nf-mood-dark-top, #122417)) !important;
+            border-color: rgba(255, 255, 255, 0.12) !important;
+        }
+        html[data-theme="dark"] #adminLogin img[src*="icon-pos"] {
+            background: rgba(255, 255, 255, 0.94) !important;
+            padding: 8px !important;
+            border-radius: 22px !important;
+            box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.55) !important;
+        }
         @media (min-width: 768px) {
             html body:has(#adminTopHeader:not(.hidden)) #adminView {
                 padding-top: calc(58px + var(--nf-sat, env(safe-area-inset-top, 0px))) !important;
+            }
+            html body:has(#adminTopHeader:not(.hidden)) #adminLogin {
+                margin-top: calc(82px + var(--nf-sat, env(safe-area-inset-top, 0px))) !important;
             }
         }
         /* Fix kotak dobel pada ikon tombol Keluar di Natural & Dark */
@@ -3110,7 +3127,12 @@
                     <span class="text-[10px] font-extrabold bg-amber-200 text-amber-900 px-2 py-0.5 rounded-full">Tanpa Gmail Pribadi</span>
                 </div>
                 <div>
-                    <label class="block text-[11px] font-bold text-gray-700 mb-1">Pilih Nama Pegawai *</label>
+                    <div class="flex items-center justify-between mb-1 gap-2">
+                        <label class="block text-[11px] font-bold text-gray-700">Pilih Nama Pegawai *</label>
+                        <button type="button" id="btnRefreshTerminalEmployees" onclick="app.refreshTerminalEmployeesList()" class="text-[10.5px] font-extrabold text-amber-800 hover:text-amber-950 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-200/70 hover:bg-amber-200 transition">
+                            <i class="fa-solid fa-arrows-rotate text-[9.5px]"></i><span>Segarkan</span>
+                        </button>
+                    </div>
                     <select id="terminalEmployeeSelect" class="w-full px-3 py-2 border border-amber-300 rounded-xl text-xs bg-white font-extrabold text-gray-800 outline-none">
                         <option value="">-- Memuat Daftar Pegawai --</option>
                     </select>
@@ -3119,8 +3141,9 @@
                     <label class="block text-[11px] font-bold text-gray-700 mb-1">PIN Pribadi Pegawai (4–6 Digit) *</label>
                     <input type="password" id="terminalEmployeePin" maxlength="6" inputmode="numeric" onkeydown="if(event.key==='Enter'){ event.preventDefault(); app.loginWithTerminalPin(); }" class="w-full px-3.5 py-2 border-2 border-amber-300 rounded-xl text-center font-mono text-lg tracking-widest bg-white font-black outline-none" placeholder="••••">
                 </div>
-                <button type="button" onclick="app.loginWithTerminalPin()" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-extrabold py-2.5 px-4 rounded-xl shadow transition text-xs flex items-center justify-center">
-                    <i class="fa-solid fa-key mr-1.5"></i> Masuk Shift dengan PIN Pribadi
+                <div id="terminalPinError" class="hidden text-red-700 text-[11px] font-bold bg-red-50 border border-red-200 rounded-xl p-2.5 leading-snug space-y-2"></div>
+                <button type="button" id="btnTerminalPinLogin" onclick="app.loginWithTerminalPin()" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-extrabold py-2.5 px-4 rounded-xl shadow transition text-xs flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-key"></i><span>Masuk Shift dengan PIN Pribadi</span>
                 </button>
             </div>
 
@@ -5266,9 +5289,9 @@
     <div id="supplyUsageModal" class="fixed inset-0 bg-black/60 z-[75] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden border border-indigo-200"><div class="p-4 border-b bg-gradient-to-r from-indigo-600 to-blue-600 text-white flex justify-between items-center"><h3 class="text-sm font-extrabold">Catat Pemakaian Bahan / Perlengkapan</h3><button type="button" onclick="document.getElementById('supplyUsageModal').classList.add('hidden')" class="text-white/80 hover:text-white p-1"><i class="fa-solid fa-xmark text-lg"></i></button></div><div class="p-5 space-y-3.5 text-xs"><input type="hidden" id="supUseItemId"><div class="bg-indigo-50/70 p-3 rounded-2xl border border-indigo-200"><h4 class="font-extrabold text-sm text-gray-900" id="supUseNameDisplay">-</h4><span class="text-[11px] text-gray-600 font-semibold" id="supUseStockDisplay">Stok Gudang: 0</span></div><div><label class="block font-bold text-gray-700 mb-1">Jumlah Dipakai (<span id="supUseUnitDisplay">Pcs</span>) *</label><input type="number" step="1" id="supUseQtyInput" class="w-full px-3.5 py-2.5 border-2 border-indigo-300 rounded-xl font-bold text-sm outline-none"></div><div><label class="block font-bold text-gray-700 mb-1">Keperluan / Bagian Pemakai *</label><input type="text" id="supUseReasonInput" class="w-full px-3.5 py-2 border rounded-xl text-xs outline-none"></div><button type="button" onclick="app.processSupplyUsage()" class="w-full bg-indigo-600 text-white font-extrabold py-3 rounded-xl shadow text-xs">Simpan Pemakaian & Kurangi Stok</button></div></div></div>
     <div id="supplierModal" class="fixed inset-0 bg-black/60 z-[85] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden border border-gray-100"><div class="p-4 border-b bg-gray-50 flex justify-between items-center"><h3 class="text-sm font-extrabold text-gray-800">Tambah Supplier Buah</h3><button type="button" onclick="document.getElementById('supplierModal').classList.add('hidden')" class="text-gray-400 hover:text-red-500 p-1"><i class="fa-solid fa-xmark text-lg"></i></button></div><div class="p-5 space-y-3.5 text-xs"><div><label class="block font-bold text-gray-700 mb-1">Nama Supplier / Agen *</label><input type="text" id="supNameInput" class="w-full px-3.5 py-2 border rounded-xl text-sm outline-none"></div><div><label class="block font-bold text-gray-700 mb-1">Nomor WhatsApp Supplier</label><input type="tel" id="supPhoneInput" class="w-full px-3.5 py-2 border rounded-xl text-xs font-mono outline-none"></div><div><label class="block font-bold text-gray-700 mb-1">Komoditas Utama / Catatan</label><input type="text" id="supNoteInput" class="w-full px-3.5 py-2 border rounded-xl text-xs outline-none"></div><button type="button" onclick="app.saveSupplierAccount()" class="w-full bg-nutri-brown text-white font-extrabold py-3 rounded-xl shadow text-xs">Simpan Data Supplier</button></div></div></div>
     <div id="returnModal" class="fixed inset-0 bg-black/60 z-[80] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden border border-gray-100"><div class="p-4 border-b bg-red-50/70 flex justify-between items-center"><h3 class="text-sm font-extrabold text-red-800">Form Retur Barang</h3><button type="button" onclick="document.getElementById('returnModal').classList.add('hidden')" class="text-gray-400 hover:text-red-500 p-1"><i class="fa-solid fa-xmark text-lg"></i></button></div><div class="p-5 space-y-3.5 text-xs"><input type="hidden" id="retTrxId"><div class="bg-gray-50 p-3 rounded-xl border border-gray-200"><p class="font-extrabold text-gray-800 text-xs" id="retTrxSummary">-</p></div><div><label class="block font-bold text-gray-700 mb-1">Pilih Produk yang Diretur *</label><select id="retItemSelect" onchange="app.updateReturnItemMaxQty()" class="w-full px-3 py-2 border rounded-xl text-xs bg-white font-bold outline-none"></select></div><div class="grid grid-cols-2 gap-3"><div><label class="block font-bold text-gray-700 mb-1">Jumlah Retur (<span id="retUnitLabel">gr</span>) *</label><input type="number" step="1" id="retQtyInput" class="w-full px-3 py-2 border rounded-xl text-sm font-bold outline-none"></div><div><label class="block font-bold text-gray-700 mb-1">Tindak Lanjut *</label><select id="retConditionSelect" class="w-full px-3 py-2 border rounded-xl text-xs bg-white font-bold outline-none"><option value="Layak Jual">✅ Layak Jual (Tukar Baru)</option><option value="Rusak / Refund">💸 Rusak & Refund Uang</option></select></div></div><div><label class="block font-bold text-gray-700 mb-1">Alasan Retur *</label><input type="text" id="retReasonInput" class="w-full px-3.5 py-2 border rounded-xl text-xs outline-none"></div><button type="button" onclick="app.processCustomerReturn()" class="w-full bg-red-600 text-white font-extrabold py-3 rounded-xl shadow text-xs">Proses & Catat Retur</button></div></div></div>
-    <div id="shiftModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden border border-gray-100"><div class="p-4 border-b bg-gray-50 flex justify-between items-center"><h3 class="text-base font-bold text-gray-800" id="shiftModalTitle">Buka & Tutup Kasir (Sinkron Cloud)</h3><button type="button" onclick="document.getElementById('shiftModal').classList.add('hidden')" class="text-gray-400 hover:text-red-500 p-1"><i class="fa-solid fa-xmark text-xl"></i></button></div><div class="p-5 space-y-3.5 text-xs max-h-[85vh] overflow-y-auto"><div id="shiftOpenFormBox" class="space-y-3 bg-nutri-light/70 border border-green-200 p-4 rounded-2xl"><div class="flex items-center space-x-2 text-nutri-dark font-extrabold text-sm"><i class="fa-solid fa-lock-open"></i> <span>Mulai Shift Baru — Buka Kasir</span></div><p class="text-[11px] text-gray-600 leading-relaxed">Hitung uang receh/modal kembalian yang ada di dalam laci saat ini, lalu masukkan angkanya di bawah ini. Status Buka Kasir langsung tersinkronisasi di PC & HP.</p><div><label class="block font-bold text-gray-700 mb-1">Modal Kas Awal di Laci (Rp) *</label><div class="relative"><span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-bold">Rp</span><input type="text" inputmode="numeric" autocomplete="off" id="shiftInitialCashInput" oninput="app.formatCurrencyInputEl(this)" class="w-full pl-9 pr-3 py-2.5 border-2 border-nutri-green rounded-xl font-black text-base bg-white outline-none nf-num" placeholder="200.000"></div></div><button type="button" onclick="app.openNewCashierShift()" class="w-full bg-nutri-green hover:bg-nutri-dark text-white font-extrabold py-3 rounded-xl shadow text-xs flex items-center justify-center"><i class="fa-solid fa-check-circle mr-1.5"></i> Buka Kasir & Simpan Modal Awal</button></div><div id="shiftCloseFormBox" class="hidden space-y-3"><div class="bg-gray-50 p-3.5 rounded-2xl border border-gray-200/80 space-y-1.5"><div class="flex justify-between items-center"><span class="text-[11px] font-extrabold text-gray-400 uppercase">Ringkasan Kas Laci Shift Aktif</span><span class="text-[10px] font-bold text-nutri-dark" id="shiftOpenedMetaInfo">-</span></div><div class="flex justify-between text-gray-600"><span>Modal Kas Awal:</span><span class="font-bold text-gray-800" id="shiftModalInitialDisplay">Rp 0</span></div><div class="flex justify-between text-gray-600"><span>Penjualan Tunai Shift Ini:</span><span class="font-bold text-green-700" id="shiftCashSalesDisplay">+ Rp 0</span></div><div class="flex justify-between items-center text-red-600"><span>Pengeluaran Kas Laci: <button type="button" onclick="document.getElementById('shiftModal').classList.add('hidden'); app.openExpenseModal();" class="ml-1 text-[10px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300 px-1.5 py-0.5 rounded-md">+ Catat</button></span><span class="font-bold" id="shiftExpensesDisplay">- Rp 0</span></div><div class="flex justify-between text-blue-700 pt-2 border-t font-black text-sm"><span>Target Fisik Laci Seharusnya:</span><span id="shiftExpectedCashDisplay">Rp 0</span></div></div><div class="bg-amber-50/60 border border-amber-200 rounded-2xl p-3.5 space-y-3"><h4 class="font-extrabold text-amber-900">Hitung Uang Fisik Riil di Laci</h4><div><label class="block font-bold text-gray-700 mb-1">Uang Fisik Riil di Laci (Rp) *</label><input type="text" inputmode="numeric" autocomplete="off" id="shiftActualCashInput" oninput="app.formatCurrencyInputEl(this); app.calculateShiftDiscrepancy()" class="w-full px-3.5 py-2.5 border-2 border-amber-300 rounded-xl font-black text-base bg-white outline-none nf-num" placeholder="0"></div><div class="p-2.5 rounded-xl bg-white border border-gray-200 flex justify-between items-center"><span class="font-bold text-gray-600">Status Selisih Laci:</span><span class="font-extrabold text-gray-400" id="shiftDiscrepancyDisplay">Belum Diisi</span></div><div class="bg-emerald-50/90 border border-emerald-200 rounded-xl p-2.5 space-y-1.5"><label class="block font-extrabold text-emerald-900 text-[11px]"><i class="fa-solid fa-building-columns mr-1 text-emerald-600"></i> Nominal Disetor ke Kas Perusahaan / Office (Rp)</label><input type="text" inputmode="numeric" autocomplete="off" id="shiftDepositToOfficeInput" oninput="this.dataset.touched='1'; app.formatCurrencyInputEl(this, { allowZero: true })" class="w-full px-3 py-2 border border-emerald-300 rounded-xl font-black text-sm text-emerald-900 bg-white outline-none nf-num" placeholder="0 (isi 0 jika belum disetor)"><span class="text-[10px] text-emerald-700 block">Otomatis tercatat di <strong>NutriFresh Office → Buku Kas Perusahaan</strong> saat shift ditutup.</span></div><div><label class="block font-bold text-gray-700 mb-1">Catatan Shift / Keterangan Setoran</label><input type="text" id="shiftCloseNoteInput" class="w-full px-3 py-2 border rounded-xl text-xs bg-white outline-none" placeholder="Misal: Setor Rp 391rb ke Owner, tinggal Rp 200rb modal"></div><button type="button" onclick="app.closeCurrentShift()" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-extrabold py-3 rounded-xl shadow flex items-center justify-center"><i class="fa-solid fa-print mr-1.5"></i> Konfirmasi Tutup Kasir & Cetak Bukti Shift</button></div></div></div></div></div>
-    <div id="expenseModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm mx-auto overflow-hidden border border-gray-100"><div class="p-4 border-b bg-gray-50 flex justify-between items-center"><h3 class="text-base font-bold text-gray-800">Catat Kas Keluar Toko</h3><button type="button" onclick="document.getElementById('expenseModal').classList.add('hidden')" class="text-gray-400 hover:text-red-500 p-1"><i class="fa-solid fa-xmark text-xl"></i></button></div><div class="p-5 space-y-3 text-xs"><div><label class="block font-bold text-gray-700 mb-1">Keperluan Pengeluaran</label><input type="text" id="expenseDescInput" class="w-full px-3.5 py-2 border rounded-xl outline-none text-sm"></div><div><label class="block font-bold text-gray-700 mb-1">Nominal Dikeluarkan (Rp)</label><input type="text" inputmode="numeric" autocomplete="off" id="expenseAmountInput" oninput="app.formatCurrencyInputEl(this)" class="w-full px-3.5 py-2 border rounded-xl font-bold text-sm outline-none nf-num" placeholder="0"></div><button type="button" onclick="app.saveExpense()" class="w-full bg-amber-600 text-white font-bold py-3 rounded-xl shadow">Simpan Pengeluaran Kas</button></div></div></div>
-    <div id="ownerPinModal" class="fixed inset-0 bg-black/60 z-[90] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-xs mx-auto overflow-hidden border border-gray-100 text-center p-6"><div class="w-14 h-14 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto mb-3 text-2xl"><i class="fa-solid fa-user-shield"></i></div><h3 class="text-base font-extrabold text-gray-800">Akses Pemilik (Owner)</h3><p class="text-xs text-gray-500 mt-1 mb-4">Masukkan PIN Owner untuk membuka laporan & pengaturan.</p><input type="password" id="inputOwnerPin" maxlength="8" onkeydown="if(event.key==='Enter'){ event.preventDefault(); app.verifyOwnerPin(); }" class="w-full text-center text-2xl font-mono tracking-widest px-3 py-2.5 border-2 rounded-xl border-amber-300 outline-none mb-4" placeholder="••••••"><div class="flex space-x-2"><button type="button" onclick="document.getElementById('ownerPinModal').classList.add('hidden')" class="w-1/2 py-2.5 text-xs font-bold text-gray-600 bg-gray-100 rounded-xl">Batal</button><button type="button" onclick="app.verifyOwnerPin()" class="w-1/2 py-2.5 text-xs font-bold text-white bg-amber-600 rounded-xl shadow">Buka Akses</button></div></div></div>
+    <div id="shiftModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden border border-gray-100"><div class="p-4 border-b bg-gray-50 flex justify-between items-center"><h3 class="text-base font-bold text-gray-800" id="shiftModalTitle">Buka & Tutup Kasir (Sinkron Cloud)</h3><button type="button" onclick="document.getElementById('shiftModal').classList.add('hidden')" class="text-gray-400 hover:text-red-500 p-1"><i class="fa-solid fa-xmark text-xl"></i></button></div><div class="p-5 space-y-3.5 text-xs max-h-[85vh] overflow-y-auto"><div id="shiftOpenFormBox" class="space-y-3 bg-nutri-light/70 border border-green-200 p-4 rounded-2xl"><div class="flex items-center space-x-2 text-nutri-dark font-extrabold text-sm"><i class="fa-solid fa-lock-open"></i> <span>Mulai Shift Baru — Buka Kasir</span></div><p class="text-[11px] text-gray-600 leading-relaxed">Hitung uang receh/modal kembalian yang ada di dalam laci saat ini, lalu masukkan angkanya di bawah ini. Status Buka Kasir langsung tersinkronisasi di PC & HP.</p><div><label class="block font-bold text-gray-700 mb-1">Modal Kas Awal di Laci (Rp) *</label><div class="relative"><span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-bold">Rp</span><input type="text" inputmode="numeric" autocomplete="off" id="shiftInitialCashInput" oninput="app.formatCurrencyInputEl(this)" class="w-full pl-9 pr-3 py-2.5 border-2 border-nutri-green rounded-xl font-black text-base bg-white outline-none nf-num" placeholder="200.000"></div></div><button type="button" data-nf-spin="Membuka Kasir..." onclick="app.openNewCashierShift()" class="w-full bg-nutri-green hover:bg-nutri-dark text-white font-extrabold py-3 rounded-xl shadow text-xs flex items-center justify-center"><i class="fa-solid fa-check-circle mr-1.5"></i> Buka Kasir & Simpan Modal Awal</button></div><div id="shiftCloseFormBox" class="hidden space-y-3"><div class="bg-gray-50 p-3.5 rounded-2xl border border-gray-200/80 space-y-1.5"><div class="flex justify-between items-center"><span class="text-[11px] font-extrabold text-gray-400 uppercase">Ringkasan Kas Laci Shift Aktif</span><span class="text-[10px] font-bold text-nutri-dark" id="shiftOpenedMetaInfo">-</span></div><div class="flex justify-between text-gray-600"><span>Modal Kas Awal:</span><span class="font-bold text-gray-800" id="shiftModalInitialDisplay">Rp 0</span></div><div class="flex justify-between text-gray-600"><span>Penjualan Tunai Shift Ini:</span><span class="font-bold text-green-700" id="shiftCashSalesDisplay">+ Rp 0</span></div><div class="flex justify-between items-center text-red-600"><span>Pengeluaran Kas Laci: <button type="button" onclick="document.getElementById('shiftModal').classList.add('hidden'); app.openExpenseModal();" class="ml-1 text-[10px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300 px-1.5 py-0.5 rounded-md">+ Catat</button></span><span class="font-bold" id="shiftExpensesDisplay">- Rp 0</span></div><div class="flex justify-between text-blue-700 pt-2 border-t font-black text-sm"><span>Target Fisik Laci Seharusnya:</span><span id="shiftExpectedCashDisplay">Rp 0</span></div></div><div class="bg-amber-50/60 border border-amber-200 rounded-2xl p-3.5 space-y-3"><h4 class="font-extrabold text-amber-900">Hitung Uang Fisik Riil di Laci</h4><div><label class="block font-bold text-gray-700 mb-1">Uang Fisik Riil di Laci (Rp) *</label><input type="text" inputmode="numeric" autocomplete="off" id="shiftActualCashInput" oninput="app.formatCurrencyInputEl(this); app.calculateShiftDiscrepancy()" class="w-full px-3.5 py-2.5 border-2 border-amber-300 rounded-xl font-black text-base bg-white outline-none nf-num" placeholder="0"></div><div class="p-2.5 rounded-xl bg-white border border-gray-200 flex justify-between items-center"><span class="font-bold text-gray-600">Status Selisih Laci:</span><span class="font-extrabold text-gray-400" id="shiftDiscrepancyDisplay">Belum Diisi</span></div><div class="bg-emerald-50/90 border border-emerald-200 rounded-xl p-2.5 space-y-1.5"><label class="block font-extrabold text-emerald-900 text-[11px]"><i class="fa-solid fa-building-columns mr-1 text-emerald-600"></i> Nominal Disetor ke Kas Perusahaan / Office (Rp)</label><input type="text" inputmode="numeric" autocomplete="off" id="shiftDepositToOfficeInput" oninput="this.dataset.touched='1'; app.formatCurrencyInputEl(this, { allowZero: true })" class="w-full px-3 py-2 border border-emerald-300 rounded-xl font-black text-sm text-emerald-900 bg-white outline-none nf-num" placeholder="0 (isi 0 jika belum disetor)"><span class="text-[10px] text-emerald-700 block">Otomatis tercatat di <strong>NutriFresh Office → Buku Kas Perusahaan</strong> saat shift ditutup.</span></div><div><label class="block font-bold text-gray-700 mb-1">Catatan Shift / Keterangan Setoran</label><input type="text" id="shiftCloseNoteInput" class="w-full px-3 py-2 border rounded-xl text-xs bg-white outline-none" placeholder="Misal: Setor Rp 391rb ke Owner, tinggal Rp 200rb modal"></div><button type="button" data-nf-spin="Menutup Shift..." onclick="app.closeCurrentShift()" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-extrabold py-3 rounded-xl shadow flex items-center justify-center"><i class="fa-solid fa-print mr-1.5"></i> Konfirmasi Tutup Kasir & Cetak Bukti Shift</button></div></div></div></div></div>
+    <div id="expenseModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm mx-auto overflow-hidden border border-gray-100"><div class="p-4 border-b bg-gray-50 flex justify-between items-center"><h3 class="text-base font-bold text-gray-800">Catat Kas Keluar Toko</h3><button type="button" onclick="document.getElementById('expenseModal').classList.add('hidden')" class="text-gray-400 hover:text-red-500 p-1"><i class="fa-solid fa-xmark text-xl"></i></button></div><div class="p-5 space-y-3 text-xs"><div><label class="block font-bold text-gray-700 mb-1">Keperluan Pengeluaran</label><input type="text" id="expenseDescInput" class="w-full px-3.5 py-2 border rounded-xl outline-none text-sm"></div><div><label class="block font-bold text-gray-700 mb-1">Nominal Dikeluarkan (Rp)</label><input type="text" inputmode="numeric" autocomplete="off" id="expenseAmountInput" oninput="app.formatCurrencyInputEl(this)" class="w-full px-3.5 py-2 border rounded-xl font-bold text-sm outline-none nf-num" placeholder="0"></div><button type="button" data-nf-spin="Menyimpan..." onclick="app.saveExpense()" class="w-full bg-amber-600 text-white font-bold py-3 rounded-xl shadow">Simpan Pengeluaran Kas</button></div></div></div>
+    <div id="ownerPinModal" class="fixed inset-0 bg-black/60 z-[90] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-xs mx-auto overflow-hidden border border-gray-100 text-center p-6"><div class="w-14 h-14 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto mb-3 text-2xl"><i class="fa-solid fa-user-shield"></i></div><h3 class="text-base font-extrabold text-gray-800">Akses Pemilik (Owner)</h3><p class="text-xs text-gray-500 mt-1 mb-4">Masukkan PIN Owner untuk membuka laporan & pengaturan.</p><input type="password" id="inputOwnerPin" maxlength="8" onkeydown="if(event.key==='Enter'){ event.preventDefault(); app.verifyOwnerPin(); }" class="w-full text-center text-2xl font-mono tracking-widest px-3 py-2.5 border-2 rounded-xl border-amber-300 outline-none mb-4" placeholder="••••••"><div class="flex space-x-2"><button type="button" onclick="document.getElementById('ownerPinModal').classList.add('hidden')" class="w-1/2 py-2.5 text-xs font-bold text-gray-600 bg-gray-100 rounded-xl">Batal</button><button type="button" data-nf-spin="Memeriksa..." onclick="app.verifyOwnerPin()" class="w-1/2 py-2.5 text-xs font-bold text-white bg-amber-600 rounded-xl shadow">Buka Akses</button></div></div></div>
     <div id="posDiscountModal" class="fixed inset-0 bg-black/60 z-[70] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm mx-auto overflow-hidden"><div class="p-4 border-b bg-gray-50 flex justify-between items-center"><h3 class="text-sm font-bold text-gray-800">Voucher & Diskon Nota</h3><button type="button" onclick="app.closePosDiscountModal()" class="text-gray-400 hover:text-red-500"><i class="fa-solid fa-xmark text-lg"></i></button></div><div class="p-5 space-y-3.5 text-xs"><div class="grid grid-cols-2 gap-2"><button type="button" id="btnDiscTypeNominal" onclick="app.setPosDiscType('nominal')" class="py-2 text-xs font-bold rounded-xl border bg-nutri-light text-nutri-green border-nutri-green">Nominal (Rp)</button><button type="button" id="btnDiscTypePercent" onclick="app.setPosDiscType('percent')" class="py-2 text-xs font-bold rounded-xl border bg-gray-50 text-gray-600">Persentase (%)</button></div><div><label class="block font-bold text-gray-600 mb-1" id="lblDiscValue">Jumlah Potongan (Rp)</label><input type="text" inputmode="numeric" autocomplete="off" id="inputDiscValue" oninput="app.onOverallDiscValInput(this)" class="w-full px-3 py-2 border-2 rounded-xl text-base font-bold outline-none nf-num" placeholder="0"></div><div class="flex flex-wrap gap-1.5"><button type="button" onclick="app.quickApplyDisc('nominal', 10000)" class="px-2.5 py-1 text-xs bg-gray-100 rounded-lg font-bold">Rp 10.000</button><button type="button" onclick="app.quickApplyDisc('nominal', 20000)" class="px-2.5 py-1 text-xs bg-gray-100 rounded-lg font-bold">Rp 20.000</button><button type="button" onclick="app.quickApplyDisc('percent', 5)" class="px-2.5 py-1 text-xs bg-gray-100 rounded-lg font-bold">5%</button><button type="button" onclick="app.quickApplyDisc('percent', 10)" class="px-2.5 py-1 text-xs bg-gray-100 rounded-lg font-bold">10%</button></div><div class="pt-3 border-t flex space-x-2"><button type="button" onclick="app.resetPosDiscount()" class="w-1/3 bg-gray-100 text-gray-700 py-2.5 rounded-xl font-bold">Hapus</button><button type="button" onclick="app.savePosDiscount()" class="w-2/3 bg-nutri-green text-white py-2.5 rounded-xl font-bold shadow">Terapkan</button></div></div></div></div>
     <div id="posQrisFullscreenModal" onclick="if(event.target===this)this.classList.add('hidden')" class="fixed inset-0 bg-black/80 z-[98] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4">
         <div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden border border-gray-200">
@@ -5282,8 +5305,8 @@
             <div class="p-4 bg-white text-center space-y-3">
                 <img id="posQrisModalImg" src="" alt="QRIS NutriFresh" class="w-full max-h-[66vh] object-contain mx-auto rounded-2xl border border-gray-200 shadow-sm">
                 <div class="grid grid-cols-2 gap-2">
-                    <button type="button" onclick="app.savePosDynamicQrisPng()" class="py-2.5 px-3 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 font-extrabold text-xs"><i class="fa-solid fa-download mr-1"></i>Simpan PNG</button>
-                    <button type="button" onclick="document.getElementById('posQrisFullscreenModal').classList.add('hidden')" class="py-2.5 px-3 rounded-full bg-slate-900 text-white font-extrabold text-xs">Tutup</button>
+                    <button type="button" id="btnPosSaveQrisPng" onclick="app.savePosDynamicQrisPng()" class="nf-qris-btn-save py-2.5 px-3 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 font-extrabold text-xs flex items-center justify-center gap-1"><i class="fa-solid fa-download mr-1"></i>Simpan PNG</button>
+                    <button type="button" onclick="document.getElementById('posQrisFullscreenModal').classList.add('hidden')" class="nf-qris-btn-close py-2.5 px-3 rounded-full bg-slate-900 text-white font-extrabold text-xs">Tutup</button>
                 </div>
             </div>
         </div>
@@ -6362,8 +6385,86 @@
             isCurrentGoogleSessionOwner() {
                 const curEmail = (auth && auth.currentUser && !auth.currentUser.isAnonymous && auth.currentUser.email || '').trim().toLowerCase();
                 if (!curEmail) return false;
+                if (this._cachedOwnerSessionEmail === curEmail && typeof this._cachedIsOwnerRpc === 'boolean') {
+                    return this._cachedIsOwnerRpc;
+                }
+                if (this.state.staffAccount && this.state.staffAccount.isOwner && (this.state.staffAccount.email || '').toLowerCase() === curEmail) {
+                    return true;
+                }
                 const ownerEmail = (this.state.securityConfig?.ownerEmail || this.state.settings?.ownerEmail || '').trim().toLowerCase();
                 return !!(ownerEmail && curEmail === ownerEmail);
+            },
+
+            async resolveIsCurrentGoogleSessionOwner() {
+                const curEmail = (auth && auth.currentUser && !auth.currentUser.isAnonymous && auth.currentUser.email || '').trim().toLowerCase();
+                if (!curEmail) {
+                    this._cachedOwnerSessionEmail = '';
+                    this._cachedIsOwnerRpc = false;
+                    return false;
+                }
+                if (this._cachedOwnerSessionEmail === curEmail && typeof this._cachedIsOwnerRpc === 'boolean') {
+                    return this._cachedIsOwnerRpc;
+                }
+                if (!this.state.isOfflineMode && db && navigator.onLine) {
+                    try {
+                        const prof = await getMyStaffProfileRpc();
+                        if (prof) {
+                            this._cachedOwnerSessionEmail = curEmail;
+                            this._cachedIsOwnerRpc = !!prof.is_owner;
+                            if (prof.is_owner && !this.state.securityConfig.ownerEmail) {
+                                this.state.securityConfig.ownerEmail = curEmail;
+                            }
+                            return this._cachedIsOwnerRpc;
+                        }
+                    } catch (e) { console.warn("[POS] Cek owner RPC:", e?.message || e); }
+                }
+                return this.isCurrentGoogleSessionOwner();
+            },
+
+            showTerminalPinError(msg, showSwitchBtn = false) {
+                const box = document.getElementById('terminalPinError');
+                const errEl = document.getElementById('loginError');
+                if (!msg) {
+                    if (box) { box.innerHTML = ''; box.classList.add('hidden'); }
+                    if (errEl) errEl.classList.add('hidden');
+                    return;
+                }
+                if (box) {
+                    const safe = this.escapeHtml(msg).replace(/\n/g, '<br>');
+                    const extraBtn = showSwitchBtn
+                        ? `<button type="button" onclick="app.switchToTerminalPinLoginScreen()" class="w-full py-2 px-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-[11px] flex items-center justify-center gap-1.5"><i class="fa-solid fa-right-from-bracket"></i><span>Keluarkan Gmail Owner &amp; Siapkan Kasir</span></button>`
+                        : '';
+                    box.innerHTML = `<div class="flex items-start gap-1.5"><i class="fa-solid fa-circle-exclamation mt-0.5 flex-shrink-0"></i><div>${safe}</div></div>${extraBtn}`;
+                    box.classList.remove('hidden');
+                }
+                if (errEl) {
+                    errEl.textContent = msg;
+                    errEl.classList.remove('hidden');
+                }
+            },
+
+            async refreshTerminalEmployeesList() {
+                const btn = document.getElementById('btnRefreshTerminalEmployees');
+                const run = async () => {
+                    if (!this.state.isOfflineMode && !this.hasAuthenticatedGoogleSession()) {
+                        this.populateTerminalEmployeeSelect();
+                        return;
+                    }
+                    if (!db) return;
+                    this._employeesLoading = true;
+                    this.populateTerminalEmployeeSelect();
+                    try {
+                        const s = await getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'employees'));
+                        this.state.employees = s.docs.map(d => ({ id: d.id, ...d.data() }));
+                    } catch (err) {
+                        console.warn("[POS] Refresh pegawai:", err?.message || err);
+                    } finally {
+                        this._employeesLoading = false;
+                        this.populateTerminalEmployeeSelect();
+                    }
+                };
+                if (window.nfWithButtonLoading && btn) return window.nfWithButtonLoading(btn, run, 'Memuat...');
+                return run();
             },
 
             updateStoreTerminalLoginUI() {
@@ -6375,12 +6476,17 @@
                 if (badge) badge.textContent = isTerm ? 'Status Perangkat Ini: Perangkat Kasir Toko (Login PIN Pegawai Aktif)' : 'Status Perangkat Ini: HP / Perangkat Pribadi';
                 const btnDir = document.getElementById('btnToggleStoreTerminalDirect');
                 if (btnDir) btnDir.textContent = isTerm ? 'Matikan Mode Perangkat Toko' : 'Aktifkan Perangkat Toko';
-                this.populateTerminalEmployeeSelect();
-                if (isTerm && this.hasAuthenticatedGoogleSession() && this.state.employees.length === 0 && !this.state.isOfflineMode && db) {
+                if (isTerm && this.hasAuthenticatedGoogleSession() && this.state.employees.length === 0 && !this.state.isOfflineMode && db && !this._employeesLoading) {
+                    this._employeesLoading = true;
+                    this.populateTerminalEmployeeSelect();
                     getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'employees')).then((s) => {
                         this.state.employees = s.docs.map(d => ({ id: d.id, ...d.data() }));
+                    }).catch((err) => console.warn("[POS] Async warning:", err?.message || err)).finally(() => {
+                        this._employeesLoading = false;
                         this.populateTerminalEmployeeSelect();
-                    }).catch((err) => console.warn("[POS] Async warning:", err?.message || err));
+                    });
+                } else {
+                    this.populateTerminalEmployeeSelect();
                 }
             },
 
@@ -6391,14 +6497,20 @@
                     sel.innerHTML = '<option value="">-- Hubungkan Akun Google Khusus Kasir/Staf 1x di Bawah --</option>';
                     return;
                 }
+                if (this._employeesLoading && this.state.employees.length === 0) {
+                    sel.innerHTML = '<option value="">-- Memuat daftar pegawai... --</option>';
+                    return;
+                }
                 const allActive = this.state.employees.filter(e => e.status !== 'Non-Aktif');
                 const realStaff = allActive.filter(e => !(e.name || '').toLowerCase().includes('perangkat kasir'));
                 const activeEmps = realStaff.length > 0 ? realStaff : allActive;
                 if (activeEmps.length === 0) {
-                    sel.innerHTML = '<option value="">-- Belum ada pegawai terdaftar --</option>';
+                    sel.innerHTML = '<option value="">-- Belum ada pegawai terdaftar (klik Segarkan) --</option>';
                     return;
                 }
+                const prevVal = sel.value;
                 sel.innerHTML = '<option value="">-- Pilih Nama Anda --</option>' + activeEmps.map(e => `<option value="${this.escapeHtml(e.id)}">${this.escapeHtml(e.name)} (${this.escapeHtml(e.role || 'Staf')})</option>`).join('');
+                if (prevVal && activeEmps.some(e => e.id === prevVal)) sel.value = prevVal;
             },
 
             promptToggleStoreTerminalMode() {
@@ -6417,9 +6529,17 @@
                         }
                         if (ok) {
                             localStorage.setItem('nutri_store_terminal_mode', nextState ? 'true' : 'false');
+                            this.showTerminalPinError('');
+                            if (nextState) {
+                                const isOwnerSess = !this.state.isOfflineMode && await this.resolveIsCurrentGoogleSessionOwner();
+                                if (isOwnerSess) {
+                                    await this.switchToTerminalPinLoginScreen();
+                                    return;
+                                }
+                            }
                             this.updateStoreTerminalLoginUI();
-                    this.syncMobPosFloatBar();
-                setTimeout(() => this.syncPosNotifyBellUI(), 300);
+                            this.syncMobPosFloatBar();
+                            setTimeout(() => this.syncPosNotifyBellUI(), 300);
                             this.showAlert(nextState ? 'Mode Perangkat Toko AKTIF! Karyawan kini dapat masuk bergantian memakai PIN Pribadi (verifikasi server).' : 'Mode Perangkat Toko dinonaktifkan.');
                         } else {
                             this.showAlert('PIN Owner salah!');
@@ -6433,9 +6553,8 @@
             async switchToTerminalPinLoginScreen() {
                 localStorage.setItem('nutri_store_terminal_mode', 'true');
                 try { sessionStorage.setItem('nutri_terminal_pin_locked', '1'); } catch (e) { console.warn("[POS] Non-fatal error:", e?.message || e); }
-                // KEAMANAN WAJIB: Jika browser sedang login akun Google OWNER, keluarkan akun Google Owner
-                // agar karyawan PIN tidak bisa membuka Office / data Owner lewat sesi Google yang tertinggal!
-                const wasOwnerGoogle = !this.state.isOfflineMode && this.isCurrentGoogleSessionOwner();
+                // KEAMANAN WAJIB: Cek langsung ke server (RPC) apakah sesi Google adalah OWNER
+                const wasOwnerGoogle = !this.state.isOfflineMode && await this.resolveIsCurrentGoogleSessionOwner();
                 clearSensitiveLocalStorage();
                 this.state.isLoggedIn = false;
                 this.state.loginContext = 'store_terminal';
@@ -6444,14 +6563,17 @@
                 this.state.isOwnerUnlocked = false;
                 this.clearPrivateData(!wasOwnerGoogle);
                 if (wasOwnerGoogle && auth) {
+                    this._cachedIsOwnerRpc = false;
+                    this._cachedOwnerSessionEmail = '';
                     try { await signOut(auth); await signInAnonymously(auth); } catch (e) { console.warn("[POS] Non-fatal error:", e?.message || e); }
                 }
+                this.showTerminalPinError('');
                 this.updateStoreTerminalLoginUI();
                 this.updateCustomerHeader();
                 this.showView('login');
                 if (wasOwnerGoogle) {
                     this.showAlert(
-                        'Sesi Google OWNER otomatis dikeluarkan demi keamanan!\n\nUntuk menjalankan Mode Perangkat Toko (Login PIN Shift) secara aman:\n1. Klik tombol hijau "Masuk dengan Akun Gmail" memakai akun Gmail KHUSUS KASIR / STAF (bukan Gmail Owner).\n2. Setelah itu, karyawan dapat bergantian masuk memakai PIN Pribadi tanpa pernah bisa membuka data Keuangan/Office Owner.'
+                        'Mode Perangkat Toko AKTIF & sesi Google OWNER otomatis dikeluarkan demi keamanan!\n\nLangkah 1 kali saja agar Login PIN Shift bisa dipakai:\n1. Klik tombol hijau "Masuk dengan Akun Gmail" memakai akun Gmail KHUSUS KASIR / STAF (mis. akun "Perangkat Kasir", bukan Gmail Owner).\n2. Setelah terhubung, semua pegawai dapat bergantian masuk memakai PIN Pribadi tanpa pernah bisa membuka data Keuangan/Office Owner.'
                     );
                 }
                 setTimeout(() => {
@@ -6476,42 +6598,36 @@
             },
 
             async loginWithTerminalPin() {
-                const errEl = document.getElementById('loginError');
-                errEl.classList.add('hidden');
+                const btn = document.getElementById('btnTerminalPinLogin');
+                this.showTerminalPinError('');
                 if (!this.isStoreTerminalDevice()) return;
                 if (!this.state.isOfflineMode && !this.hasAuthenticatedGoogleSession()) {
-                    errEl.textContent = 'Perangkat toko belum terhubung sesi Google Staf/Kasir. Silakan masuk 1x memakai Gmail Staf/Kasir (bukan Owner) pada tombol hijau di bawah.';
-                    errEl.classList.remove('hidden');
+                    this.showTerminalPinError('Perangkat toko belum terhubung sesi Google Staf/Kasir. Klik tombol hijau "Masuk dengan Akun Gmail" di bawah 1x memakai Gmail khusus Kasir/Staf (bukan Gmail Owner).');
                     return;
                 }
-                if (!this.state.isOfflineMode && this.isCurrentGoogleSessionOwner()) {
-                    errEl.textContent = 'DIBLOKIR DEMI KEAMANAN: Browser ini masih login memakai Gmail OWNER! Klik "Keluar Penuh Akun Google" di bawah lalu hubungkan memakai Gmail khusus Kasir/Staf agar karyawan tidak bisa membuka Office Owner.';
-                    errEl.classList.remove('hidden');
-                    return;
-                }
-                const empId = document.getElementById('terminalEmployeeSelect')?.value;
-                const pin = (document.getElementById('terminalEmployeePin')?.value || '').trim();
-                if (!empId || !pin) {
-                    errEl.textContent = 'Pilih nama pegawai dan masukkan PIN pribadi Anda!';
-                    errEl.classList.remove('hidden');
-                    return;
-                }
-
-                let verifiedEmp = null;
-                try {
+                const runVerify = async () => {
+                    if (!this.state.isOfflineMode && await this.resolveIsCurrentGoogleSessionOwner()) {
+                        this.showTerminalPinError('Browser ini masih login memakai Gmail OWNER! Keluarkan sesi Owner terlebih dahulu lalu hubungkan Gmail khusus Kasir/Staf agar Login PIN Shift aktif.', true);
+                        return null;
+                    }
+                    const empId = document.getElementById('terminalEmployeeSelect')?.value;
+                    const pin = (document.getElementById('terminalEmployeePin')?.value || '').trim();
+                    if (!empId || !pin) {
+                        this.showTerminalPinError('Pilih nama pegawai dan masukkan PIN pribadi Anda (4–6 digit)!');
+                        return null;
+                    }
                     if (!this.state.isOfflineMode && db && navigator.onLine) {
                         const res = await verifyEmployeePinRpc(empId, pin);
                         if (!res || !res.ok || !res.employee) {
-                            errEl.textContent = (res && res.reason) || 'PIN Pribadi pegawai salah! Silakan cek kembali atau hubungi Owner.';
-                            errEl.classList.remove('hidden');
-                            return;
+                            this.showTerminalPinError((res && res.reason) || 'PIN Pribadi pegawai salah! Silakan cek kembali atau hubungi Owner.');
+                            return null;
                         }
-                        verifiedEmp = res.employee;
                         try {
                             const pinHashes = JSON.parse(localStorage.getItem('nutri_terminal_pin_hashes') || '{}');
-                            pinHashes[verifiedEmp.id] = await this.sha256Salted(pin);
+                            pinHashes[res.employee.id] = await this.sha256Salted(pin);
                             localStorage.setItem('nutri_terminal_pin_hashes', JSON.stringify(pinHashes));
                         } catch (e) {}
+                        return res.employee;
                     } else {
                         const emp = this.state.employees.find(e => e.id === empId && e.status !== 'Non-Aktif');
                         if (!emp) throw new Error('Data pegawai tidak ditemukan atau non-aktif.');
@@ -6523,17 +6639,22 @@
                         }
                         const pinMatched = await this.verifyPinAgainstStored(pin, storedPinHash);
                         if (!pinMatched) {
-                            errEl.textContent = 'PIN Pribadi pegawai salah!';
-                            errEl.classList.remove('hidden');
-                            return;
+                            this.showTerminalPinError('PIN Pribadi pegawai salah!');
+                            return null;
                         }
-                        verifiedEmp = emp;
+                        return emp;
                     }
+                };
+                let verifiedEmp = null;
+                try {
+                    verifiedEmp = window.nfWithButtonLoading && btn
+                        ? await window.nfWithButtonLoading(btn, runVerify, 'Memverifikasi PIN...')
+                        : await runVerify();
                 } catch (err) {
-                    errEl.textContent = err.message || 'Gagal memverifikasi PIN di server.';
-                    errEl.classList.remove('hidden');
+                    this.showTerminalPinError(err.message || 'Gagal memverifikasi PIN di server.');
                     return;
                 }
+                if (!verifiedEmp) return;
 
                 try { sessionStorage.removeItem('nutri_terminal_pin_locked'); } catch (e) { console.warn("[POS] Non-fatal error:", e?.message || e); }
                 this.state.isLoggedIn = true;
@@ -6794,6 +6915,9 @@
                             return;
                         }
                         user = currentUser;
+                        if (this._googleLoginInFlight) {
+                            return;
+                        }
                         const isGoogleUser = currentUser.providerData && currentUser.providerData.some(p => p.providerId === 'google.com');
                         let openedAdmin = false;
 
@@ -6886,6 +7010,10 @@
                 try {
                     const profile = await getMyStaffProfileRpc();
 
+                    if (profile) {
+                        this._cachedOwnerSessionEmail = emailLow;
+                        this._cachedIsOwnerRpc = !!profile.is_owner;
+                    }
                     if (profile && profile.is_owner) {
                         const accountObj = {
                             id: 'OWNER', uid: fbUser.uid, email: emailLow,
@@ -6956,8 +7084,12 @@
             async loginWithGoogle() {
                 const errEl = document.getElementById('loginError');
                 const btn = document.getElementById('btnGoogleStaffLogin');
-                errEl.classList.add('hidden');
-                if (btn) btn.disabled = true;
+                this.showTerminalPinError('');
+                if (errEl) errEl.classList.add('hidden');
+                if (this._googleLoginInFlight) return;
+                this._googleLoginInFlight = true;
+                if (window.nfSetButtonLoading && btn) window.nfSetButtonLoading(btn, true, 'Menghubungkan Google...');
+                else if (btn) btn.disabled = true;
 
                 try {
                     if (this.state.isOfflineMode || !auth) {
@@ -6974,6 +7106,7 @@
                     if (status === true) {
                         if (this.isStoreTerminalDevice() && !this.state.staffAccount?.isOwner && (this.state.staffAccount?.name || '').toLowerCase().includes('perangkat kasir')) {
                             await this.switchToTerminalPinLoginScreen();
+                            await this.refreshTerminalEmployeesList();
                             this.showAlert('Akun Perangkat Kasir Toko berhasil terhubung!\nSilakan pilih nama pegawai dan masukkan PIN Pribadi untuk mulai shift.');
                             return;
                         }
@@ -7009,7 +7142,9 @@
                     errEl.textContent = err.message || "Gagal masuk dengan Google.";
                     errEl.classList.remove('hidden');
                 } finally {
-                    if (btn) btn.disabled = false;
+                    this._googleLoginInFlight = false;
+                    if (window.nfSetButtonLoading && btn) window.nfSetButtonLoading(btn, false);
+                    else if (btn) btn.disabled = false;
                 }
             },
 
@@ -16751,7 +16886,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.3';
+        window.__NF_APP_VERSION = 'v160.4';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;
