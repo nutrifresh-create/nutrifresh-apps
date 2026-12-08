@@ -1253,3 +1253,161 @@ html[data-theme="dark"] body.nf-office-page #officeMobileDock > div {
     background: #111827 !important;
     border: 1px solid #1f2937 !important;
 }
+
+/* ============================================================================
+   6. UNIFIED ALAN x UBER EATS v160.0 — MODAL, POP-OUT, MENU, FORM & PC POLISH
+   - Berlaku seragam untuk Katalog, POS, Staff, dan Office (Natural & Dark)
+   ============================================================================ */
+@keyframes nfAlanPopIn {
+    0% { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.985); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+/* Backdrop & Pop-out Card Seragam di Semua Aplikasi */
+html body div[id$="Modal"]:not(.hidden),
+html body div[id$="Overlay"]:not(.hidden) {
+    background-color: rgba(15, 23, 42, 0.50) !important;
+    -webkit-backdrop-filter: blur(8px) saturate(140%) !important;
+    backdrop-filter: blur(8px) saturate(140%) !important;
+}
+html body div[id$="Modal"]:not(.hidden) > div {
+    animation: nfAlanPopIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow: 0 24px 56px -14px rgba(15, 23, 42, 0.32) !important;
+}
+html[data-theme="natural"] body div[id$="Modal"] > div {
+    border: 1px solid rgba(15, 23, 42, 0.08) !important;
+}
+html[data-theme="dark"] body div[id$="Modal"] > div {
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    box-shadow: 0 26px 64px -12px rgba(0, 0, 0, 0.68) !important;
+}
+@media (min-width: 640px) {
+    html body div[id$="Modal"] > div:not(.h-full) {
+        border-radius: 26px !important;
+    }
+}
+@media (max-width: 639px) {
+    html body div[id$="Modal"].items-end > div {
+        border-radius: 26px 26px 0 0 !important;
+    }
+}
+
+/* Tombol Tutup Pop-out Bulat Kaca Halus */
+html[data-theme="natural"] body div[id$="Modal"] button[aria-label*="Tutup"],
+html[data-theme="natural"] body div[id$="Modal"] button:has(> i.fa-xmark) {
+    border-radius: 9999px !important;
+    transition: transform 0.14s ease, background-color 0.18s ease !important;
+}
+html body div[id$="Modal"] button:has(> i.fa-xmark):active {
+    transform: scale(0.92);
+}
+
+/* Konsistensi Input, Select & Textarea di Semua Menu & Modal */
+html[data-theme="natural"] body input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(#custSearchInput),
+html[data-theme="natural"] body select,
+html[data-theme="natural"] body textarea {
+    border-color: #e2e8f0;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+html[data-theme="natural"] body input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus,
+html[data-theme="natural"] body select:focus,
+html[data-theme="natural"] body textarea:focus {
+    border-color: var(--nf-mood-accent, #3F7A20) !important;
+    box-shadow: 0 0 0 3px var(--nf-mood-tint, rgba(63, 122, 32, 0.14)) !important;
+}
+html[data-theme="dark"] body input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus,
+html[data-theme="dark"] body select:focus,
+html[data-theme="dark"] body textarea:focus {
+    border-color: var(--nf-mood-dark-accent, #84CC16) !important;
+    box-shadow: 0 0 0 3px rgba(132, 204, 22, 0.18) !important;
+}
+
+/* Tabel & Angka Rapi di PC maupun HP */
+html body table {
+    font-variant-numeric: tabular-nums;
+}
+html[data-theme="natural"] body table thead th {
+    background-color: var(--nf-mood-mid, #f8fafc);
+    color: #475569;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+}
+html[data-theme="natural"] body table tbody tr:hover {
+    background-color: var(--nf-mood-mid, #f8fafc) !important;
+}
+
+/* Scrollbar Tipis & Modern Khusus Desktop / PC */
+@media (min-width: 768px) {
+    ::-webkit-scrollbar {
+        width: 7px;
+        height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+        background: rgba(100, 116, 139, 0.28);
+        border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+        background: rgba(100, 116, 139, 0.48);
+    }
+}
+
+/* Aksen Buah 3D Multi-Buah ala Alan (Dipakai Seragam di Bawah Katalog, Staff, POS & Office) */
+.nf-alan-3d-footer {
+    position: relative;
+    overflow: hidden;
+    margin-top: 24px;
+    padding: 20px 16px 96px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, var(--nf-mood-top, #E6F5DA) 62%, var(--nf-mood-top, #E6F5DA) 100%);
+    text-align: center;
+    transition: background 0.35s ease;
+}
+html[data-theme="dark"] .nf-alan-3d-footer {
+    background: linear-gradient(180deg, rgba(11, 17, 32, 0) 0%, var(--nf-mood-dark-top, #122417) 64%, var(--nf-mood-dark-top, #122417) 100%);
+}
+.nf-alan-3d-art-wrap {
+    position: relative;
+    max-width: 440px;
+    margin: 0 auto 8px;
+    pointer-events: none;
+    user-select: none;
+}
+.nf-alan-3d-art-img {
+    width: 100%;
+    max-height: 175px;
+    object-fit: contain;
+    display: block;
+    margin: 0 auto;
+    filter: drop-shadow(0 14px 18px rgba(15, 23, 42, 0.14));
+}
+html[data-theme="dark"] .nf-alan-3d-art-img {
+    filter: drop-shadow(0 16px 24px rgba(0, 0, 0, 0.55));
+}
+.nf-alan-3d-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.84);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.94);
+    color: var(--nf-mood-accent-strong, #2E5E15);
+    font-size: 11px;
+    font-weight: 800;
+    box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.12);
+}
+html[data-theme="dark"] .nf-alan-3d-badge {
+    background: rgba(15, 23, 42, 0.74);
+    border-color: rgba(255, 255, 255, 0.16);
+    color: var(--nf-mood-dark-accent, #84CC16);
+}
+@media (min-width: 768px) {
+    .nf-alan-3d-footer {
+        padding: 24px 20px 36px;
+        border-radius: 28px;
+    }
+}

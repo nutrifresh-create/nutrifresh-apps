@@ -58,9 +58,9 @@
         }
     </script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
         html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
-        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif; background-color: #ffffff; }
         .thermal-bw-logo { image-rendering: -webkit-optimize-contrast; image-rendering: crisp-edges; }
         @media screen { #printArea { display: none !important; } }
         @media print {
@@ -2497,6 +2497,424 @@
             display: none !important;
         }
     </style>
+    <style id="nfAlanPosRedesignV160">
+        /* ==============================================================
+           NUTRIFRESH POS v160.0 — ALAN x UBER EATS UNIFIED DESIGN SYSTEM
+           - Warna aura header, kapsul kaca atas & bawah, serta pil menu ikut berubah dinamis
+           - Pil kategori & sub-menu bulat berikon vektor bersih ala Uber Eats (Zero Emoji)
+           ============================================================== */
+        :root {
+            --nf-mood-top: #E6F5DA;
+            --nf-mood-mid: #F6FBF2;
+            --nf-mood-accent: #3F7A20;
+            --nf-mood-accent-strong: #2E5E15;
+            --nf-mood-tint: rgba(63, 122, 32, 0.14);
+            --nf-mood-border: rgba(63, 122, 32, 0.24);
+            --nf-mood-glass: rgba(246, 252, 242, 0.78);
+            --nf-mood-dark-top: #122417;
+            --nf-mood-dark-mid: #0D1712;
+            --nf-mood-dark-accent: #84CC16;
+            --nf-mood-dark-glass: rgba(18, 34, 24, 0.82);
+        }
+        html[data-app-mood="obral"] {
+            --nf-mood-top: #FFE3C8; --nf-mood-mid: #FFF7F0;
+            --nf-mood-accent: #EA580C; --nf-mood-accent-strong: #C2410C;
+            --nf-mood-tint: rgba(234, 88, 12, 0.15); --nf-mood-border: rgba(234, 88, 12, 0.26);
+            --nf-mood-glass: rgba(255, 244, 234, 0.80);
+            --nf-mood-dark-top: #2B160C; --nf-mood-dark-mid: #16100E;
+            --nf-mood-dark-accent: #FB923C; --nf-mood-dark-glass: rgba(38, 22, 14, 0.84);
+        }
+        html[data-app-mood="lokal"] {
+            --nf-mood-top: #D6F8E3; --nf-mood-mid: #F2FDF6;
+            --nf-mood-accent: #15803D; --nf-mood-accent-strong: #166534;
+            --nf-mood-tint: rgba(21, 128, 61, 0.14); --nf-mood-border: rgba(21, 128, 61, 0.25);
+            --nf-mood-glass: rgba(240, 253, 245, 0.80);
+            --nf-mood-dark-top: #0E2619; --nf-mood-dark-mid: #0B1712;
+            --nf-mood-dark-accent: #34D399; --nf-mood-dark-glass: rgba(14, 34, 24, 0.84);
+        }
+        html[data-app-mood="impor"] {
+            --nf-mood-top: #E9E1FF; --nf-mood-mid: #F7F4FF;
+            --nf-mood-accent: #6D28D9; --nf-mood-accent-strong: #5B21B6;
+            --nf-mood-tint: rgba(109, 40, 217, 0.14); --nf-mood-border: rgba(109, 40, 217, 0.26);
+            --nf-mood-glass: rgba(245, 241, 255, 0.80);
+            --nf-mood-dark-top: #1E1538; --nf-mood-dark-mid: #121020;
+            --nf-mood-dark-accent: #A78BFA; --nf-mood-dark-glass: rgba(28, 21, 50, 0.84);
+        }
+        html[data-app-mood="jus"] {
+            --nf-mood-top: #FEF0C3; --nf-mood-mid: #FFFDF3;
+            --nf-mood-accent: #D97706; --nf-mood-accent-strong: #B45309;
+            --nf-mood-tint: rgba(217, 119, 6, 0.15); --nf-mood-border: rgba(217, 119, 6, 0.26);
+            --nf-mood-glass: rgba(255, 250, 232, 0.80);
+            --nf-mood-dark-top: #291E0A; --nf-mood-dark-mid: #16130D;
+            --nf-mood-dark-accent: #FBBF24; --nf-mood-dark-glass: rgba(38, 28, 12, 0.84);
+        }
+        html[data-app-mood="potong"] {
+            --nf-mood-top: #FCDFE9; --nf-mood-mid: #FFF5F8;
+            --nf-mood-accent: #DB2777; --nf-mood-accent-strong: #BE185D;
+            --nf-mood-tint: rgba(219, 39, 119, 0.14); --nf-mood-border: rgba(219, 39, 119, 0.25);
+            --nf-mood-glass: rgba(255, 243, 248, 0.80);
+            --nf-mood-dark-top: #2B1322; --nf-mood-dark-mid: #170F16;
+            --nf-mood-dark-accent: #F472B6; --nf-mood-dark-glass: rgba(40, 18, 32, 0.84);
+        }
+        html[data-app-mood="parsel"] {
+            --nf-mood-top: #FDE7CA; --nf-mood-mid: #FDF8F0;
+            --nf-mood-accent: #B45309; --nf-mood-accent-strong: #92400E;
+            --nf-mood-tint: rgba(180, 83, 9, 0.14); --nf-mood-border: rgba(180, 83, 9, 0.25);
+            --nf-mood-glass: rgba(253, 247, 238, 0.80);
+            --nf-mood-dark-top: #281B0D; --nf-mood-dark-mid: #15110D;
+            --nf-mood-dark-accent: #F59E0B; --nf-mood-dark-glass: rgba(38, 26, 14, 0.84);
+        }
+
+        /* 1. HEADER AURA PASTEL DINAMIS ALA ALAN + KAPSUL KACA ATAS */
+        html body #adminTopHeader,
+        html[data-theme="natural"] body #adminTopHeader {
+            background: linear-gradient(180deg, var(--nf-mood-top) 0%, var(--nf-mood-mid) 100%) !important;
+            border-bottom: 1px solid rgba(15, 23, 42, 0.06) !important;
+            box-shadow: none !important;
+            transition: background 0.35s ease !important;
+        }
+        html[data-theme="dark"] body #adminTopHeader {
+            background: linear-gradient(180deg, var(--nf-mood-dark-top) 0%, var(--nf-mood-dark-mid) 100%) !important;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+        }
+        html[data-theme="natural"] body #adminTopHeader > div > div:last-child a,
+        html[data-theme="natural"] body #adminTopHeader > div > div:last-child button {
+            border-radius: 9999px !important;
+            background: rgba(255, 255, 255, 0.88) !important;
+            -webkit-backdrop-filter: blur(14px) saturate(165%) !important;
+            backdrop-filter: blur(14px) saturate(165%) !important;
+            border: 1px solid rgba(255, 255, 255, 0.96) !important;
+            color: #1e293b !important;
+            box-shadow: 0 3px 10px -4px rgba(15, 23, 42, 0.12) !important;
+        }
+        html[data-theme="natural"] body #adminTopHeader > div > div:last-child a i,
+        html[data-theme="natural"] body #adminTopHeader > div > div:last-child button i {
+            color: #334155 !important;
+        }
+        html[data-theme="natural"] body #adminTopHeader > div > div:last-child #btnPosNotifyBell i { color: #d97706 !important; }
+        html[data-theme="natural"] body #adminTopHeader > div > div:last-child #btnSyncCloudNow i { color: #2563eb !important; }
+        html[data-theme="natural"] body #adminTopHeader > div > div:last-child a[href="office.html"] i { color: #b45309 !important; }
+        html[data-theme="natural"] body #adminTopHeader > div > div:last-child a[href="index.html"],
+        html[data-theme="natural"] body #adminTopHeader > div > div:last-child a[href="index.html"] i {
+            color: var(--nf-mood-accent-strong) !important;
+        }
+        html[data-theme="natural"] body #adminTopHeader > div > div:last-child button[onclick*="logout"],
+        html[data-theme="natural"] body #adminTopHeader > div > div:last-child button[onclick*="logout"] i {
+            background: rgba(254, 242, 242, 0.94) !important;
+            border-color: rgba(254, 202, 202, 0.9) !important;
+            color: #dc2626 !important;
+        }
+        html[data-theme="natural"] body #adminTopHeader #posHeaderBranchBadge {
+            border-radius: 9999px !important;
+            background: var(--nf-mood-tint) !important;
+            color: var(--nf-mood-accent-strong) !important;
+            border: 1px solid var(--nf-mood-border) !important;
+        }
+        html[data-theme="dark"] body #adminTopHeader > div > div:last-child a,
+        html[data-theme="dark"] body #adminTopHeader > div > div:last-child button {
+            border-radius: 9999px !important;
+            background: rgba(30, 41, 59, 0.80) !important;
+            border: 1px solid rgba(255, 255, 255, 0.16) !important;
+            color: #f1f5f9 !important;
+        }
+        html[data-theme="natural"] body #adminView {
+            background: #f8fafc !important;
+        }
+        html[data-theme="natural"] body #adminLogin {
+            border-radius: 28px !important;
+            border: 1px solid rgba(15, 23, 42, 0.06) !important;
+            box-shadow: 0 18px 40px -16px rgba(15, 23, 42, 0.12) !important;
+        }
+
+        /* 2. SIDEBAR DESKTOP & KAPSUL NAVIGASI BAWAH KACA SEMI-TRANSPARAN ALA ALAN */
+        @media (min-width: 768px) {
+            html[data-theme="natural"] body #adminView > div:first-child {
+                background: linear-gradient(180deg, var(--nf-mood-mid) 0%, #ffffff 36%) !important;
+                border-right: 1px solid rgba(15, 23, 42, 0.06) !important;
+                box-shadow: none !important;
+            }
+            html[data-theme="natural"] body #adminView > div:first-child nav {
+                background: transparent !important;
+            }
+            html body #adminView > div:first-child nav button.admin-tab {
+                border-radius: 9999px !important;
+                border-left: none !important;
+                padding: 9px 14px !important;
+                color: #475569 !important;
+                transition: background-color 0.2s ease, color 0.2s ease !important;
+            }
+            html body #adminView > div:first-child nav button.admin-tab.bg-nutri-light,
+            html body #adminView > div:first-child nav button.admin-tab.text-nutri-green {
+                background: var(--nf-mood-tint) !important;
+                color: var(--nf-mood-accent-strong) !important;
+                font-weight: 800 !important;
+                box-shadow: inset 0 0 0 1px var(--nf-mood-border) !important;
+            }
+            html[data-theme="dark"] body #adminView > div:first-child nav button.admin-tab.bg-nutri-light,
+            html[data-theme="dark"] body #adminView > div:first-child nav button.admin-tab.text-nutri-green {
+                background: rgba(255, 255, 255, 0.10) !important;
+                color: var(--nf-mood-dark-accent) !important;
+                box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14) !important;
+            }
+        }
+        @media (max-width: 767px) {
+            html body #adminView > div:first-child nav,
+            html[data-theme="natural"] body #adminView > div:first-child nav {
+                position: fixed !important;
+                left: 12px !important;
+                right: 12px !important;
+                bottom: calc(10px + var(--nf-sab, env(safe-area-inset-bottom, 0px))) !important;
+                z-index: 45 !important;
+                padding: 5px !important;
+                border-radius: 9999px !important;
+                background: var(--nf-mood-glass) !important;
+                -webkit-backdrop-filter: blur(22px) saturate(185%) !important;
+                backdrop-filter: blur(22px) saturate(185%) !important;
+                border: 1.5px solid rgba(255, 255, 255, 0.88) !important;
+                box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 12px 28px -8px rgba(15, 23, 42, 0.22) !important;
+                transition: background 0.35s ease !important;
+            }
+            html[data-theme="dark"] body #adminView > div:first-child nav {
+                background: var(--nf-mood-dark-glass) !important;
+                border: 1.5px solid rgba(255, 255, 255, 0.16) !important;
+                box-shadow: 0 12px 28px -6px rgba(0, 0, 0, 0.55) !important;
+            }
+            html body #adminView > div:first-child nav button.admin-tab {
+                border-radius: 9999px !important;
+                padding: 6px 8px !important;
+                min-width: 56px !important;
+                color: #475569 !important;
+                transition: background-color 0.22s ease, color 0.22s ease !important;
+            }
+            html body #adminView > div:first-child nav button.admin-tab.bg-nutri-light,
+            html body #adminView > div:first-child nav button.admin-tab.text-nutri-green {
+                background: var(--nf-mood-tint) !important;
+                color: var(--nf-mood-accent-strong) !important;
+                font-weight: 800 !important;
+            }
+            html[data-theme="dark"] body #adminView > div:first-child nav button.admin-tab {
+                color: #94a3b8 !important;
+            }
+            html[data-theme="dark"] body #adminView > div:first-child nav button.admin-tab.bg-nutri-light,
+            html[data-theme="dark"] body #adminView > div:first-child nav button.admin-tab.text-nutri-green {
+                background: rgba(255, 255, 255, 0.12) !important;
+                color: var(--nf-mood-dark-accent) !important;
+            }
+            html[data-theme="natural"] body #sidebarCashDrawerBox {
+                background: linear-gradient(90deg, var(--nf-mood-mid), #ffffff) !important;
+                border-bottom: 1px solid rgba(15, 23, 42, 0.06) !important;
+            }
+        }
+
+        /* 3. PIL KATEGORI & SUB-MENU BERSIH ALA UBER EATS DI SELURUH POS */
+        html body #posCategoryChipsBar .nf-pos-cat-chip {
+            display: inline-flex !important;
+            align-items: center !important;
+            gap: 5px !important;
+            border-radius: 9999px !important;
+            padding: 6px 12px !important;
+            font-weight: 700 !important;
+            background: rgba(248, 250, 252, 0.92) !important;
+            border: 1px solid #e2e8f0 !important;
+            color: #334155 !important;
+            transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.12s ease !important;
+        }
+        html body #posCategoryChipsBar .nf-pos-cat-chip.is-active {
+            background: var(--nf-mood-accent) !important;
+            border-color: var(--nf-mood-accent) !important;
+            color: #ffffff !important;
+            box-shadow: 0 4px 12px -4px var(--nf-mood-border) !important;
+        }
+        html body #posCategoryChipsBar .nf-pos-cat-chip.is-active i {
+            color: #ffffff !important;
+        }
+        html[data-theme="dark"] body #posCategoryChipsBar .nf-pos-cat-chip {
+            background: rgba(30, 41, 59, 0.78) !important;
+            border-color: rgba(255, 255, 255, 0.12) !important;
+            color: #e2e8f0 !important;
+        }
+        html[data-theme="dark"] body #posCategoryChipsBar .nf-pos-cat-chip.is-active {
+            background: var(--nf-mood-dark-accent) !important;
+            border-color: var(--nf-mood-dark-accent) !important;
+            color: #0b1120 !important;
+        }
+        html[data-theme="dark"] body #posCategoryChipsBar .nf-pos-cat-chip.is-active i {
+            color: #0b1120 !important;
+        }
+        /* Sub-tab mobile Pilih Buah / Keranjang & sub-tab Laporan/Member/Pengaturan */
+        html body #mobPosTab-products,
+        html body #mobPosTab-cart,
+        html body #mpSubTabBar button,
+        html body [id^="subtab-"] {
+            border-radius: 9999px !important;
+        }
+        html body #mobPosTab-products.bg-nutri-green,
+        html body #mobPosTab-cart.bg-nutri-green {
+            background: var(--nf-mood-accent) !important;
+            color: #ffffff !important;
+        }
+        html body #posRightCartPane {
+            border-top-color: var(--nf-mood-accent) !important;
+            border-radius: 22px !important;
+        }
+        html body #posCartHeaderCount {
+            background: var(--nf-mood-accent) !important;
+        }
+        html body #mobPosFloatingPayBar {
+            background: color-mix(in srgb, var(--nf-mood-accent) 84%, transparent) !important;
+            -webkit-backdrop-filter: blur(20px) saturate(185%) !important;
+            backdrop-filter: blur(20px) saturate(185%) !important;
+            border: 1.5px solid rgba(255, 255, 255, 0.48) !important;
+            box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.4), 0 12px 26px -6px rgba(15, 23, 42, 0.30) !important;
+        }
+        html body .pos-set-nav-btn {
+            border-radius: 16px !important;
+        }
+        html body .pos-set-nav-btn.is-active {
+            background: var(--nf-mood-tint) !important;
+            color: var(--nf-mood-accent-strong) !important;
+            border-color: var(--nf-mood-border) !important;
+        }
+
+        /* 4. TAMPILAN HP POS MIRIP KATALOG (STRIP RINGKAS ALA ALAN + PENCARIAN KAPSUL + KARTU BERSIH) */
+        @media (max-width: 767px) {
+            html[data-theme="natural"] body #adminView {
+                background: #ffffff !important;
+            }
+            html[data-theme="natural"] body #adminView > div:first-child {
+                background: transparent !important;
+                border-bottom: none !important;
+                box-shadow: none !important;
+            }
+            /* Ringkas kartu Petugas + Kas Laci menjadi strip tipis bergaya Trust Strip Katalog */
+            html body #adminView > div:first-child > div > div:first-child {
+                padding: 6px 14px !important;
+                background: var(--nf-mood-mid) !important;
+                border-bottom: 1px solid rgba(15, 23, 42, 0.05) !important;
+            }
+            html body #adminView > div:first-child #activeStaffRoleLabel,
+            html body #adminView > div:first-child #activeStaffEmailDisplay,
+            html body #adminView > div:first-child #cashDrawerDetailDisplay {
+                display: none !important;
+            }
+            html body #sidebarCashDrawerBox {
+                padding: 7px 14px !important;
+                background: #FAFAFA !important;
+                border-bottom: 1px solid #F0F2F5 !important;
+            }
+            html[data-theme="dark"] body #adminView > div:first-child > div > div:first-child {
+                background: var(--nf-mood-dark-mid) !important;
+                border-bottom-color: rgba(255, 255, 255, 0.06) !important;
+            }
+            html[data-theme="dark"] body #sidebarCashDrawerBox {
+                background: #0F172A !important;
+                border-bottom-color: #1E293B !important;
+            }
+            html body #sidebarCashDrawerBox #cashDrawerDisplay {
+                font-size: 13px !important;
+                line-height: 1.2 !important;
+            }
+            html body #btnOwnerToggleMobile,
+            html body #shiftClosedActionBtns button,
+            html body #shiftOpenActionBtns button {
+                border-radius: 9999px !important;
+                padding: 5px 12px !important;
+                font-size: 11px !important;
+            }
+            html body #shiftClosedActionBtns button {
+                background: var(--nf-mood-accent) !important;
+            }
+            html body #adminContentArea {
+                padding: 10px 12px calc(92px + var(--nf-sab, env(safe-area-inset-bottom, 0px))) !important;
+            }
+            /* Kotak pencarian kapsul & pil kategori bersih persis Katalog */
+            html body #posLeftProductsPane > div:first-child {
+                background: transparent !important;
+                border: none !important;
+                box-shadow: none !important;
+                padding: 0 0 6px !important;
+                margin-bottom: 4px !important;
+            }
+            html body #posSearch {
+                border-radius: 9999px !important;
+                height: 40px !important;
+                background: #F4F6F8 !important;
+                border: 1px solid rgba(15, 23, 42, 0.06) !important;
+            }
+            html[data-theme="dark"] body #posSearch {
+                background: rgba(30, 41, 59, 0.78) !important;
+                border-color: rgba(255, 255, 255, 0.14) !important;
+            }
+            html body #posLeftProductsPane > div:last-child {
+                background: transparent !important;
+                border: none !important;
+                box-shadow: none !important;
+                padding: 2px 0 !important;
+            }
+            html body .nf-pos-prod-tile {
+                border-radius: 20px !important;
+                border: 1px solid #EEF0F4 !important;
+                box-shadow: 0 2px 10px -4px rgba(15, 23, 42, 0.08) !important;
+            }
+            html[data-theme="dark"] body .nf-pos-prod-tile {
+                border-color: #1e293b !important;
+            }
+        }
+
+        /* 5. TAMPILAN PC / DESKTOP POS (WORKSTATION KASIR LEGA & PROFESIONAL) */
+        @media (min-width: 1024px) {
+            html body #adminTopHeader > div {
+                padding: 10px 24px !important;
+            }
+            html body #adminView > div:first-child {
+                width: 236px !important;
+                padding: 6px 4px !important;
+            }
+            html body #adminView > div:first-child > div > div:first-child {
+                border-radius: 20px !important;
+                margin: 8px 10px 6px !important;
+                border: 1px solid rgba(15, 23, 42, 0.06) !important;
+                background: rgba(255, 255, 255, 0.85) !important;
+            }
+            html body #sidebarCashDrawerBox {
+                border-radius: 20px !important;
+                margin: 0 10px 10px !important;
+                border: 1px solid var(--nf-mood-border) !important;
+                background: var(--nf-mood-mid) !important;
+            }
+            html[data-theme="dark"] body #adminView > div:first-child > div > div:first-child {
+                background: rgba(30, 41, 59, 0.65) !important;
+                border-color: rgba(255, 255, 255, 0.08) !important;
+            }
+            html[data-theme="dark"] body #sidebarCashDrawerBox {
+                background: rgba(30, 41, 59, 0.55) !important;
+                border-color: rgba(255, 255, 255, 0.10) !important;
+            }
+            html body #adminContentArea {
+                padding: 16px 22px !important;
+            }
+            html body #posLeftProductsPane {
+                width: 54% !important;
+            }
+            html body #posRightCartPane {
+                border-radius: 24px !important;
+                box-shadow: 0 10px 30px -14px rgba(15, 23, 42, 0.12) !important;
+            }
+            html body #posSearch {
+                border-radius: 9999px !important;
+                height: 40px !important;
+            }
+            html body #posProductGrid {
+                grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+                gap: 12px !important;
+            }
+        }
+        @media (min-width: 1280px) {
+            html body #posProductGrid {
+                grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+            }
+        }
+    </style>
 </head>
 <body class="text-gray-800 h-screen flex flex-col overflow-hidden">
     
@@ -2793,8 +3211,8 @@
                                 <div class="flex flex-wrap gap-1.5 mb-2">
                                     <button type="button" onclick="app.applyAttendanceReasonChip('Ambil Stok / Kulakan')" class="px-2.5 py-1 rounded-lg bg-gray-100 hover:bg-nutri-light text-gray-700 text-[11px] font-bold border"><i class="fa-solid fa-truck mr-1"></i>Ambil Stok</button>
                                     <button type="button" onclick="app.applyAttendanceReasonChip('Antar Pesanan Pelanggan')" class="px-2.5 py-1 rounded-lg bg-gray-100 hover:bg-nutri-light text-gray-700 text-[11px] font-bold border"><i class="fa-solid fa-motorcycle mr-1"></i>Antar Pesanan</button>
-                                    <button type="button" onclick="app.applyAttendanceReasonChip('Tukar / Ganti Shift')" class="px-2.5 py-1 rounded-lg bg-gray-100 hover:bg-nutri-light text-gray-700 text-[11px] font-bold border">🔄 Tukar Shift</button>
-                                    <button type="button" onclick="app.applyAttendanceReasonChip('Kendala di Jalan / Izin')" class="px-2.5 py-1 rounded-lg bg-gray-100 hover:bg-nutri-light text-gray-700 text-[11px] font-bold border">⚠️ Kendala Jalan</button>
+                                    <button type="button" onclick="app.applyAttendanceReasonChip('Tukar / Ganti Shift')" class="px-2.5 py-1 rounded-full bg-gray-100 hover:bg-nutri-light text-gray-700 text-[11px] font-bold border"><i class="fa-solid fa-repeat mr-1 text-slate-500"></i>Tukar Shift</button>
+                                    <button type="button" onclick="app.applyAttendanceReasonChip('Kendala di Jalan / Izin')" class="px-2.5 py-1 rounded-full bg-gray-100 hover:bg-nutri-light text-gray-700 text-[11px] font-bold border"><i class="fa-solid fa-triangle-exclamation mr-1 text-amber-600"></i>Kendala Jalan</button>
                                 </div>
                                 <input type="text" id="attNoteInput" class="w-full px-3.5 py-2 border rounded-xl text-xs bg-gray-50 focus:bg-white focus:ring-2 focus:ring-nutri-green outline-none" placeholder="Ketik keterangan tambahan...">
                             </div>
@@ -2875,15 +3293,15 @@
                                         <button type="button" onclick="app.setPosViewMode('list')" id="btnPosModeList" aria-label="Tampilan baris" title="Tampilan Baris" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-gray-600 hover:text-gray-800 transition"><i class="fa-solid fa-list"></i></button>
                                     </div>
                                 </div>
-                                <!-- Filter Kategori Kasir 1-Sentuh -->
+                                <!-- Filter Kategori Kasir 1-Sentuh (Pil Bulat Ikon Vektor ala Uber Eats) -->
                                 <div id="posCategoryChipsBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5">
-                                    <button type="button" data-poscat="Semua" onclick="app.setPosCategory('Semua')" class="nf-pos-cat-chip is-active px-3 py-1 text-[11px]">Semua</button>
-                                    <button type="button" data-poscat="Terlaris" onclick="app.setPosCategory('Terlaris')" class="nf-pos-cat-chip px-3 py-1 text-[11px]"><i class="fa-solid fa-fire text-orange-500 mr-1"></i>Terlaris</button>
-                                    <button type="button" data-poscat="Buah Lokal" onclick="app.setPosCategory('Buah Lokal')" class="nf-pos-cat-chip px-3 py-1 text-[11px]">Buah Lokal</button>
-                                    <button type="button" data-poscat="Buah Impor" onclick="app.setPosCategory('Buah Impor')" class="nf-pos-cat-chip px-3 py-1 text-[11px]">Buah Impor</button>
-                                    <button type="button" data-poscat="Jus" onclick="app.setPosCategory('Jus')" class="nf-pos-cat-chip px-3 py-1 text-[11px]">Aneka Jus</button>
-                                    <button type="button" data-poscat="Potong" onclick="app.setPosCategory('Potong')" class="nf-pos-cat-chip px-3 py-1 text-[11px]">Buah Potong</button>
-                                    <button type="button" data-poscat="Promo" onclick="app.setPosCategory('Promo')" class="nf-pos-cat-chip px-3 py-1 text-[11px]">Obral &amp; Parsel</button>
+                                    <button type="button" data-poscat="Semua" onclick="app.setPosCategory('Semua')" class="nf-pos-cat-chip is-active text-[11px]"><i class="fa-solid fa-border-all"></i><span>Semua</span></button>
+                                    <button type="button" data-poscat="Terlaris" onclick="app.setPosCategory('Terlaris')" class="nf-pos-cat-chip text-[11px]"><i class="fa-solid fa-fire text-orange-500"></i><span>Terlaris</span></button>
+                                    <button type="button" data-poscat="Buah Lokal" onclick="app.setPosCategory('Buah Lokal')" class="nf-pos-cat-chip text-[11px]"><i class="fa-solid fa-seedling text-emerald-600"></i><span>Buah Lokal</span></button>
+                                    <button type="button" data-poscat="Buah Impor" onclick="app.setPosCategory('Buah Impor')" class="nf-pos-cat-chip text-[11px]"><i class="fa-solid fa-globe text-violet-600"></i><span>Buah Impor</span></button>
+                                    <button type="button" data-poscat="Jus" onclick="app.setPosCategory('Jus')" class="nf-pos-cat-chip text-[11px]"><i class="fa-solid fa-blender text-amber-600"></i><span>Aneka Jus</span></button>
+                                    <button type="button" data-poscat="Potong" onclick="app.setPosCategory('Potong')" class="nf-pos-cat-chip text-[11px]"><i class="fa-solid fa-bowl-food text-pink-600"></i><span>Buah Potong</span></button>
+                                    <button type="button" data-poscat="Promo" onclick="app.setPosCategory('Promo')" class="nf-pos-cat-chip text-[11px]"><i class="fa-solid fa-tag text-orange-600"></i><span>Obral &amp; Parsel</span></button>
                                 </div>
                             </div>
                             <span id="posBestSellerCountHint" class="sr-only">Real-Time</span>
@@ -4489,11 +4907,11 @@
                     <div>
                         <label class="block font-bold text-gray-700 mb-1">Tema Warna Kartu</label>
                         <select id="bannerThemeInput" class="w-full px-3 py-2 border rounded-xl text-xs bg-white font-bold outline-none">
-                            <option value="green">🌿 Hijau Segar NutriFresh</option>
-                            <option value="red">🔥 Merah Flash Sale</option>
-                            <option value="amber">🍊 Oranye Hangat</option>
-                            <option value="brown">🤎 Cokelat Premium</option>
-                            <option value="blue">🌊 Biru Segar</option>
+                            <option value="green">Hijau Segar NutriFresh</option>
+                            <option value="red">Merah Flash Sale</option>
+                            <option value="amber">Oranye Hangat</option>
+                            <option value="brown">Cokelat Premium</option>
+                            <option value="blue">Biru Segar</option>
                         </select>
                     </div>
                 </div>
@@ -4511,10 +4929,10 @@
                         <i class="fa-solid fa-hand-pointer text-blue-600 mr-1.5"></i> Aksi Otomatis Saat Banner Diklik Pelanggan
                     </label>
                     <select id="bannerActionTypeInput" onchange="app.handleBannerActionTypeChange()" class="w-full px-3 py-2 border border-blue-200 rounded-xl text-xs bg-white font-bold outline-none">
-                        <option value="catalog">🛍️ Gulir ke Etalase Utama (Semua Produk)</option>
-                        <option value="product">🍇 Langsung Buka Produk Tertentu</option>
-                        <option value="category">📂 Langsung Buka Kategori Tertentu (Jus / Parsel / Obral)</option>
-                        <option value="search">🔍 Langsung Cari Kata Kunci Tertentu (Misal: Anggur Muscat)</option>
+                        <option value="catalog">Gulir ke Etalase Utama (Semua Produk)</option>
+                        <option value="product">Langsung Buka Produk Tertentu</option>
+                        <option value="category">Langsung Buka Kategori Tertentu (Jus / Parsel / Obral)</option>
+                        <option value="search">Langsung Cari Kata Kunci Tertentu (Misal: Anggur Muscat)</option>
                     </select>
                     <div id="bannerActionProductBox" class="hidden">
                         <label class="block text-[11px] font-bold text-blue-900 mb-1">Pilih Produk Tujuan (Hanya Produk Aktif):</label>
@@ -4523,12 +4941,12 @@
                     <div id="bannerActionCategoryBox" class="hidden">
                         <label class="block text-[11px] font-bold text-blue-900 mb-1">Pilih Kategori Tujuan:</label>
                         <select id="bannerActionCategorySelect" class="w-full px-3 py-2 border rounded-xl text-xs bg-white font-semibold outline-none">
-                            <option value="🍹 Aneka Jus Buah">🍹 Aneka Jus Buah</option>
-                            <option value="Parsel & Gift">🎁 Parsel & Gift</option>
-                            <option value="Obral">🔥 Obral Cuci Gudang</option>
-                            <option value="Buah Lokal">🥭 Buah Lokal</option>
-                            <option value="Buah Impor">🍎 Buah Impor</option>
-                            <option value="Buah Potong / Pack">🥗 Buah Potong / Pack</option>
+                            <option value="🍹 Aneka Jus Buah">Aneka Jus Buah</option>
+                            <option value="Parsel & Gift">Parsel &amp; Gift</option>
+                            <option value="Obral">Obral Cuci Gudang</option>
+                            <option value="Buah Lokal">Buah Lokal</option>
+                            <option value="Buah Impor">Buah Impor</option>
+                            <option value="Buah Potong / Pack">Buah Potong / Pack</option>
                         </select>
                     </div>
                     <div id="bannerActionSearchBox" class="hidden">
@@ -10282,11 +10700,21 @@ isKepalaTokoRole() {
                 }
                 this.renderPosProducts(keyword);
             },
+            applyPosMood(mood) {
+                document.documentElement.setAttribute('data-app-mood', mood || 'all');
+            },
             setPosCategory(cat) {
                 this.state.posActiveCategory = cat || 'Semua';
                 document.querySelectorAll('#posCategoryChipsBar [data-poscat]').forEach(btn => {
                     btn.classList.toggle('is-active', btn.getAttribute('data-poscat') === this.state.posActiveCategory);
                 });
+                const catMoodMap = {
+                    'Semua': 'all', 'Terlaris': 'obral', 'Buah Lokal': 'lokal',
+                    'Buah Impor': 'impor', 'Jus': 'jus', 'Potong': 'potong', 'Promo': 'parsel'
+                };
+                if (this.state.currentAdminTab === 'kasir') {
+                    this.applyPosMood(catMoodMap[this.state.posActiveCategory] || 'all');
+                }
                 this.renderPosProducts(document.getElementById('posSearch')?.value.toLowerCase().trim() || '');
             },
             renderPosProducts(searchKeyword = '') {
@@ -14514,6 +14942,16 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                 document.querySelectorAll('.admin-tab').forEach(el => el.classList.remove('bg-nutri-light', 'text-nutri-green', 'md:border-l-4', 'md:border-nutri-green'));
                 document.getElementById(`content-${t}`)?.classList.remove('hidden');
                 document.getElementById(`tab-${t}`)?.classList.add('bg-nutri-light', 'text-nutri-green', 'md:border-l-4', 'md:border-nutri-green');
+                const tabMoodMap = {
+                    absensi: 'lokal', kasir: 'all', po_parsel: 'parsel', stok: 'impor',
+                    laporan: 'jus', karyawan_absensi: 'impor', member_promo: 'obral', pengaturan: 'all'
+                };
+                if (t === 'kasir') {
+                    const catMoodMap = { 'Semua': 'all', 'Terlaris': 'obral', 'Buah Lokal': 'lokal', 'Buah Impor': 'impor', 'Jus': 'jus', 'Potong': 'potong', 'Promo': 'parsel' };
+                    this.applyPosMood(catMoodMap[this.state.posActiveCategory || 'Semua'] || 'all');
+                } else {
+                    this.applyPosMood(tabMoodMap[t] || 'all');
+                }
                 this.syncMobPosFloatBar();
                 if (t === 'absensi') { this.refreshAttendanceGps(); this.renderAttendanceUI(); }
                 else if (t === 'kasir') { this.setPosViewMode(this.state.posViewMode || 'grid'); this.setMobilePosSubTab(this.state.mobilePosSubTab || 'products'); this.updatePosCartUI(); this.updateDirectPrinterStatusUI(); this.recalculateShiftCash(); this.focusPosSearchInput(); }
@@ -16106,7 +16544,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v159.0';
+        window.__NF_APP_VERSION = 'v160.0';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;

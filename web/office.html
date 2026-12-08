@@ -44,8 +44,8 @@
         }
     </script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
-        body { font-family: 'Inter', sans-serif; background-color: #0b1120; color: #e2e8f0; }
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+        body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif; background-color: #0b1120; color: #e2e8f0; }
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
@@ -1608,6 +1608,323 @@
         }
         
     </style>
+    <style id="nfAlanOfficeRedesignV160">
+        /* ==============================================================
+           NUTRIFRESH OFFICE v160.0 — ALAN x UBER EATS UNIFIED DESIGN SYSTEM
+           - Warna aura header, kapsul kaca atas & bawah, sidebar & pil sub-menu ikut berubah sesuai modul aktif
+           - Mendukung Natural (cerah pastel ala Alan) & Dark (gelap elegan) tanpa tabrakan kontras
+           ============================================================== */
+        :root {
+            --nf-mood-top: #E6F5DA; --nf-mood-mid: #F6FBF2;
+            --nf-mood-accent: #3F7A20; --nf-mood-accent-strong: #2E5E15;
+            --nf-mood-tint: rgba(63, 122, 32, 0.14); --nf-mood-border: rgba(63, 122, 32, 0.24);
+            --nf-mood-glass: rgba(246, 252, 242, 0.80);
+            --nf-mood-dark-top: #122417; --nf-mood-dark-mid: #0D1712;
+            --nf-mood-dark-accent: #84CC16; --nf-mood-dark-glass: rgba(18, 34, 24, 0.84);
+        }
+        html[data-app-mood="keuangan"] {
+            --nf-mood-top: #FFE3C8; --nf-mood-mid: #FFF7F0;
+            --nf-mood-accent: #EA580C; --nf-mood-accent-strong: #C2410C;
+            --nf-mood-tint: rgba(234, 88, 12, 0.15); --nf-mood-border: rgba(234, 88, 12, 0.26);
+            --nf-mood-glass: rgba(255, 244, 234, 0.82);
+            --nf-mood-dark-top: #2B160C; --nf-mood-dark-mid: #16100E;
+            --nf-mood-dark-accent: #FB923C; --nf-mood-dark-glass: rgba(38, 22, 14, 0.86);
+        }
+        html[data-app-mood="aset"] {
+            --nf-mood-top: #FDE7CA; --nf-mood-mid: #FDF8F0;
+            --nf-mood-accent: #B45309; --nf-mood-accent-strong: #92400E;
+            --nf-mood-tint: rgba(180, 83, 9, 0.14); --nf-mood-border: rgba(180, 83, 9, 0.25);
+            --nf-mood-glass: rgba(253, 247, 238, 0.82);
+            --nf-mood-dark-top: #281B0D; --nf-mood-dark-mid: #15110D;
+            --nf-mood-dark-accent: #F59E0B; --nf-mood-dark-glass: rgba(38, 26, 14, 0.86);
+        }
+        html[data-app-mood="hr"] {
+            --nf-mood-top: #E9E1FF; --nf-mood-mid: #F7F4FF;
+            --nf-mood-accent: #6D28D9; --nf-mood-accent-strong: #5B21B6;
+            --nf-mood-tint: rgba(109, 40, 217, 0.14); --nf-mood-border: rgba(109, 40, 217, 0.26);
+            --nf-mood-glass: rgba(245, 241, 255, 0.82);
+            --nf-mood-dark-top: #1E1538; --nf-mood-dark-mid: #121020;
+            --nf-mood-dark-accent: #A78BFA; --nf-mood-dark-glass: rgba(28, 21, 50, 0.86);
+        }
+        html[data-app-mood="payroll"] {
+            --nf-mood-top: #D6F8E3; --nf-mood-mid: #F2FDF6;
+            --nf-mood-accent: #15803D; --nf-mood-accent-strong: #166534;
+            --nf-mood-tint: rgba(21, 128, 61, 0.14); --nf-mood-border: rgba(21, 128, 61, 0.25);
+            --nf-mood-glass: rgba(240, 253, 245, 0.82);
+            --nf-mood-dark-top: #0E2619; --nf-mood-dark-mid: #0B1712;
+            --nf-mood-dark-accent: #34D399; --nf-mood-dark-glass: rgba(14, 34, 24, 0.86);
+        }
+        html[data-app-mood="atur"] {
+            --nf-mood-top: #FEF0C3; --nf-mood-mid: #FFFDF3;
+            --nf-mood-accent: #D97706; --nf-mood-accent-strong: #B45309;
+            --nf-mood-tint: rgba(217, 119, 6, 0.15); --nf-mood-border: rgba(217, 119, 6, 0.26);
+            --nf-mood-glass: rgba(255, 250, 232, 0.82);
+            --nf-mood-dark-top: #291E0A; --nf-mood-dark-mid: #16130D;
+            --nf-mood-dark-accent: #FBBF24; --nf-mood-dark-glass: rgba(38, 28, 12, 0.86);
+        }
+
+        /* 1. HEADER AURA PASTEL DINAMIS ALA ALAN + KAPSUL KACA ATAS */
+        html[data-theme="natural"] body.nf-office-page {
+            background: #f8fafc !important;
+            color: #181D27 !important;
+        }
+        html[data-theme="natural"] body > header#officeTopHeader {
+            background: linear-gradient(180deg, var(--nf-mood-top) 0%, var(--nf-mood-mid) 100%) !important;
+            border-bottom: 1px solid rgba(15, 23, 42, 0.06) !important;
+            box-shadow: none !important;
+            transition: background 0.35s ease !important;
+        }
+        html[data-theme="natural"] body.nf-office-page > header#officeTopHeader .text-white,
+        html[data-theme="natural"] body.nf-office-page #officeTopHeader .text-white {
+            color: #181D27 !important;
+        }
+        html[data-theme="natural"] body.nf-office-page > header#officeTopHeader #detectedAccountChip,
+        html[data-theme="natural"] body.nf-office-page #officeTopHeader #detectedAccountChip {
+            color: var(--nf-mood-accent-strong) !important;
+        }
+        html[data-theme="natural"] body > header#officeTopHeader span.tracking-wider {
+            background: var(--nf-mood-tint) !important;
+            color: var(--nf-mood-accent-strong) !important;
+            border-color: var(--nf-mood-border) !important;
+        }
+        html[data-theme="natural"] body > header#officeTopHeader > div > div:last-child button {
+            background: rgba(255, 255, 255, 0.88) !important;
+            -webkit-backdrop-filter: blur(14px) saturate(165%) !important;
+            backdrop-filter: blur(14px) saturate(165%) !important;
+            border: 1px solid rgba(255, 255, 255, 0.96) !important;
+            color: #1e293b !important;
+            box-shadow: 0 3px 10px -4px rgba(15, 23, 42, 0.12) !important;
+        }
+        html[data-theme="natural"] body > header#officeTopHeader > div > div:last-child button i {
+            color: #334155 !important;
+        }
+        html[data-theme="natural"] body > header#officeTopHeader > div > div:last-child button[onclick*="logout"],
+        html[data-theme="natural"] body > header#officeTopHeader > div > div:last-child button[onclick*="logout"] i {
+            background: rgba(254, 242, 242, 0.94) !important;
+            border-color: rgba(254, 202, 202, 0.9) !important;
+            color: #dc2626 !important;
+        }
+        html[data-theme="natural"] body > header#officeTopHeader > div > div:last-child #btnOfficeExportExcel,
+        html[data-theme="natural"] body > header#officeTopHeader > div > div:last-child #btnOfficeExportExcel i {
+            background: var(--nf-mood-accent) !important;
+            border-color: var(--nf-mood-accent) !important;
+            color: #ffffff !important;
+        }
+        html[data-theme="dark"] body > header#officeTopHeader {
+            background: linear-gradient(180deg, var(--nf-mood-dark-top) 0%, var(--nf-mood-dark-mid) 100%) !important;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+            transition: background 0.35s ease !important;
+        }
+
+        /* 2. SIDEBAR DESKTOP & FILTER BAR (NATURAL CERAH ALA ALAN + DARK ELEGAN) */
+        html[data-theme="natural"] body #officeSidebar {
+            background: linear-gradient(180deg, var(--nf-mood-mid) 0%, #ffffff 34%) !important;
+            border: 1px solid #EEF0F4 !important;
+            box-shadow: 0 6px 22px -12px rgba(15, 23, 42, 0.10) !important;
+        }
+        html[data-theme="natural"] body #officeSidebar .office-side-btn {
+            color: #475569 !important;
+            border-left: none !important;
+            border-radius: 9999px !important;
+        }
+        html[data-theme="natural"] body #officeSidebar .office-side-btn:hover {
+            background: rgba(15, 23, 42, 0.04) !important;
+        }
+        html[data-theme="natural"] body #officeSidebar .office-side-btn.is-active {
+            background: var(--nf-mood-tint) !important;
+            color: var(--nf-mood-accent-strong) !important;
+            border-left: none !important;
+            box-shadow: inset 0 0 0 1px var(--nf-mood-border) !important;
+        }
+        html[data-theme="natural"] body #officeSidebar #sideDividerSep,
+        html[data-theme="natural"] body #officeSidebar .border-t {
+            border-color: rgba(15, 23, 42, 0.07) !important;
+        }
+        html[data-theme="dark"] body #officeSidebar .office-side-btn {
+            border-radius: 9999px !important;
+        }
+        html[data-theme="dark"] body #officeSidebar .office-side-btn.is-active {
+            background: rgba(255, 255, 255, 0.10) !important;
+            color: var(--nf-mood-dark-accent) !important;
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14) !important;
+        }
+        html[data-theme="natural"] body #officeContextFilterBar {
+            background: #ffffff !important;
+            border: 1px solid #EEF0F4 !important;
+            border-radius: 22px !important;
+            box-shadow: 0 4px 16px -10px rgba(15, 23, 42, 0.08) !important;
+        }
+        html[data-theme="natural"] body #officeContextFilterBar label {
+            color: #64748b !important;
+        }
+        html[data-theme="natural"] body #officeContextFilterBar input,
+        html[data-theme="natural"] body #officeContextFilterBar select {
+            background: #f8fafc !important;
+            border-color: #e2e8f0 !important;
+            color: #181D27 !important;
+            border-radius: 9999px !important;
+        }
+        html[data-theme="natural"] body #officeContextFilterBar #autoDetectedRolePill {
+            background: var(--nf-mood-tint) !important;
+            color: var(--nf-mood-accent-strong) !important;
+            border-color: var(--nf-mood-border) !important;
+            border-radius: 9999px !important;
+        }
+
+        /* 3. SUB-NAVIGASI PIL BULAT ALA UBER EATS */
+        html body .off-subtab-bar {
+            background: var(--nf-mood-mid) !important;
+            border: 1px solid var(--nf-mood-border) !important;
+            border-radius: 9999px !important;
+            padding: 4px !important;
+            gap: 4px !important;
+        }
+        html body .off-subtab-btn {
+            border-radius: 9999px !important;
+            color: #475569 !important;
+            transition: background-color 0.2s ease, color 0.2s ease !important;
+        }
+        html body .off-subtab-btn.is-active {
+            background: var(--nf-mood-accent) !important;
+            color: #ffffff !important;
+            box-shadow: 0 4px 12px -4px var(--nf-mood-border) !important;
+        }
+        html[data-theme="dark"] body .off-subtab-bar {
+            background: rgba(30, 41, 59, 0.72) !important;
+            border-color: rgba(255, 255, 255, 0.12) !important;
+        }
+        html[data-theme="dark"] body .off-subtab-btn { color: #cbd5e1 !important; }
+        html[data-theme="dark"] body .off-subtab-btn.is-active {
+            background: var(--nf-mood-dark-accent) !important;
+            color: #0b1120 !important;
+        }
+
+        /* 4. KAPSUL NAVIGASI BAWAH KACA SEMI-TRANSPARAN ALA ALAN */
+        @media (max-width: 767px) {
+            html body #officeMobileDock,
+            html[data-theme="natural"] body #officeMobileDock,
+            html[data-theme="dark"] body #officeMobileDock {
+                left: 12px !important;
+                right: 12px !important;
+                bottom: calc(10px + var(--nf-sab, env(safe-area-inset-bottom, 0px))) !important;
+            }
+            html body #officeMobileDock > div,
+            html[data-theme="natural"] body #officeMobileDock > div {
+                border-radius: 9999px !important;
+                padding: 5px !important;
+                background: var(--nf-mood-glass) !important;
+                -webkit-backdrop-filter: blur(22px) saturate(185%) !important;
+                backdrop-filter: blur(22px) saturate(185%) !important;
+                border: 1.5px solid rgba(255, 255, 255, 0.88) !important;
+                box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 12px 28px -8px rgba(15, 23, 42, 0.22) !important;
+                transition: background 0.35s ease !important;
+            }
+            html[data-theme="dark"] body #officeMobileDock > div {
+                border-radius: 9999px !important;
+                padding: 5px !important;
+                background: var(--nf-mood-dark-glass) !important;
+                -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
+                backdrop-filter: blur(22px) saturate(180%) !important;
+                border: 1.5px solid rgba(255, 255, 255, 0.16) !important;
+                box-shadow: 0 12px 28px -6px rgba(0, 0, 0, 0.55) !important;
+                transition: background 0.35s ease !important;
+            }
+        }
+        html[data-theme="natural"] body #officeMobileDock .office-dock-btn {
+            color: #475569 !important;
+            background: transparent !important;
+            border-radius: 9999px !important;
+        }
+        html[data-theme="natural"] body #officeMobileDock .office-dock-btn.is-active {
+            background: var(--nf-mood-tint) !important;
+            color: var(--nf-mood-accent-strong) !important;
+            font-weight: 800 !important;
+        }
+        html[data-theme="dark"] body #officeMobileDock .office-dock-btn {
+            color: #94a3b8 !important;
+            background: transparent !important;
+            border-radius: 9999px !important;
+        }
+        html[data-theme="dark"] body #officeMobileDock .office-dock-btn.is-active {
+            background: rgba(255, 255, 255, 0.12) !important;
+            color: var(--nf-mood-dark-accent) !important;
+        }
+
+        /* 5. TAMPILAN HP OFFICE MIRIP KATALOG (LOGO BULAT KACA + FILTER RINGKAS + BUAH 3D) */
+        @media (max-width: 767px) {
+            html[data-theme="natural"] body.nf-office-page {
+                background: #ffffff !important;
+            }
+            html[data-theme="natural"] body > header#officeTopHeader img {
+                width: 38px !important;
+                height: 38px !important;
+                border-radius: 9999px !important;
+                padding: 4px !important;
+                background: rgba(255, 255, 255, 0.90) !important;
+                border: 1px solid rgba(255, 255, 255, 0.96) !important;
+                box-shadow: 0 3px 12px -4px rgba(15, 23, 42, 0.12) !important;
+            }
+            html body #officeAppShell {
+                padding: 10px 12px calc(18px + var(--nf-sab, env(safe-area-inset-bottom, 0px))) !important;
+            }
+            html body #officeContextFilterBar {
+                padding: 9px 12px !important;
+                border-radius: 20px !important;
+                gap: 8px !important;
+            }
+            html body #officeContextFilterBar > div:first-child {
+                gap: 8px !important;
+            }
+            html body #officeContextFilterBar label {
+                font-size: 9.5px !important;
+                margin-bottom: 1px !important;
+            }
+            html body #officeContextFilterBar input,
+            html body #officeContextFilterBar select {
+                padding: 6px 10px !important;
+                font-size: 11.5px !important;
+            }
+            html[data-theme="natural"] body .office-panel .bg-white {
+                border-radius: 22px !important;
+                border: 1px solid #EEF0F4 !important;
+                box-shadow: 0 4px 16px -10px rgba(15, 23, 42, 0.08) !important;
+            }
+        }
+
+        /* 6. TAMPILAN PC / DESKTOP OFFICE (DASHBOARD EKSEKUTIF SAAS LEGA & TAJAM) */
+        @media (min-width: 1024px) {
+            html body > header#officeTopHeader > div {
+                padding: 10px 26px !important;
+            }
+            html body #officeAppShell {
+                padding: 18px 26px 44px !important;
+                gap: 22px !important;
+            }
+            html body #officeSidebar {
+                width: 256px !important;
+                padding: 14px 12px !important;
+                border-radius: 26px !important;
+                top: 76px !important;
+            }
+            html body #officeSidebar .office-side-btn {
+                padding: 9px 14px !important;
+                font-size: 12.5px !important;
+            }
+            html body #officeContextFilterBar {
+                padding: 10px 16px !important;
+                border-radius: 20px !important;
+            }
+            html[data-theme="natural"] body .office-panel .bg-white {
+                border-radius: 24px !important;
+                border: 1px solid #EEF0F4 !important;
+                box-shadow: 0 6px 24px -14px rgba(15, 23, 42, 0.10) !important;
+            }
+            html body .off-modal-panel {
+                border-radius: 26px !important;
+                box-shadow: 0 24px 60px -16px rgba(15, 23, 42, 0.30) !important;
+            }
+        }
+    </style>
 </head>
 <body class="nf-office-page text-slate-100 min-h-screen flex flex-col bg-[#0b1120] overflow-x-hidden">
     
@@ -1869,7 +2186,7 @@
                 <div class="bg-white rounded-3xl border border-gray-200/80 p-4 shadow-sm border-l-4 border-l-blue-600 flex flex-col justify-between">
                     <div class="flex items-center justify-between gap-2">
                         <span class="text-[10px] sm:text-[11px] font-extrabold text-gray-500 uppercase flex items-center gap-1.5"><i class="fa-solid fa-building-columns text-blue-600"></i><span>Total Kas Perusahaan</span></span>
-                        <span id="cardPosSyncBadge" class="text-[9.5px] font-black px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">🔗 POS Live</span>
+                        <span id="cardPosSyncBadge" class="text-[9.5px] font-black px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200"><i class="fa-solid fa-link mr-1"></i>POS Live</span>
                     </div>
                     <p id="cardMainCash" class="text-xl sm:text-2xl font-black text-blue-700 mt-1.5">Rp 0</p>
                     <div class="flex flex-wrap items-center justify-between gap-1 text-[10.5px] text-gray-500 mt-1">
@@ -2768,7 +3085,7 @@
                                 <span class="off-menu-ico bg-emerald-50 text-emerald-700"><i class="fa-solid fa-cloud-arrow-down"></i></span>
                                 <div class="min-w-0">
                                     <div class="font-bold text-gray-900 text-[13px] nf-upd-btn-label">Periksa Update Aplikasi</div>
-                                    <div class="text-[11px] text-gray-500 truncate mt-0.5">Cek versi terbaru NutriFresh Office (v159.0)</div>
+                                    <div class="text-[11px] text-gray-500 truncate mt-0.5">Cek versi terbaru NutriFresh Office (v160.0)</div>
                                 </div>
                             </div>
                             <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
@@ -2882,6 +3199,16 @@
                 </div>
             </div>
         </section>
+
+        <!-- Aksen Buah 3D Multi-Buah ala Alan (Khusus Mobile di balik kapsul navigasi kaca) -->
+        <div class="nf-alan-3d-footer md:hidden" aria-hidden="true">
+            <div class="nf-alan-3d-art-wrap">
+                <img src="assets/alan-fruits-3d.png" alt="" class="nf-alan-3d-art-img" loading="lazy">
+            </div>
+            <span class="nf-alan-3d-badge">
+                <i class="fa-solid fa-leaf"></i> NutriFresh Back Office
+            </span>
+        </div>
         </main>
     </div>
 
@@ -3452,6 +3779,12 @@
                     tab = allPanels.find(t => this.isTabAllowedForRole(t)) || 'ringkasan';
                 }
                 this.state.activeTab = tab;
+                const officeMoodMap = {
+                    ringkasan: 'all', kewajiban: 'keuangan', aset: 'aset',
+                    hrd: 'hr', absensi_foto: 'hr', jadwal_shift: 'hr', cuti_pinjaman: 'hr', pengumuman: 'hr',
+                    payroll: 'payroll', karyawan: 'atur'
+                };
+                document.documentElement.setAttribute('data-app-mood', officeMoodMap[tab] || 'all');
                 allPanels.forEach(t => {
                     const panel = document.getElementById(`panel-${t}`);
                     if (panel) panel.classList.toggle('hidden', t !== tab);
@@ -5289,7 +5622,7 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                         const isVoid = isDebtVoid(d);
                         const isPaid = d.status === 'Lunas';
                         const statusCls = isVoid ? 'bg-red-900/60 text-red-300' : (isPaid ? 'bg-green-100 text-nutri-dark' : 'bg-red-100 text-red-700');
-                        return `<tr class="hover:bg-gray-50 ${isVoid ? 'opacity-50 line-through' : ''}"><td class="p-3"><span class="text-[10px] font-black px-2 py-0.5 rounded ${isRec ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-900'}">${isRec ? 'PIUTANG' : 'HUTANG'}</span> <span class="font-extrabold text-gray-900 ml-1">${this.escapeHtml(d.party)}</span>${d.sourceType === 'pos_purchase' ? ' <span class="px-1.5 py-0.5 rounded bg-emerald-900/60 text-emerald-300 text-[9px] font-black">🔗 POS</span>' : ''}<span class="block text-[11px] text-gray-500">${this.escapeHtml(d.note)}</span>${isVoid && d.voidReason ? `<span class="block text-[10px] text-red-400 font-bold">VOID: ${this.escapeHtml(d.voidReason)}</span>` : ''}</td><td class="p-3 font-mono text-gray-600 whitespace-nowrap">${this.escapeHtml(d.dueDate)}</td><td class="p-3 text-right font-black whitespace-nowrap ${isRec ? 'text-blue-700' : 'text-red-600'}">${this.formatRp(d.amount)}</td><td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-black ${statusCls}">${isVoid ? 'VOID' : this.escapeHtml(d.status)}</span></td><td class="p-3 text-center whitespace-nowrap">${isVoid ? '<span class="text-red-400 text-[10px] font-black">VOID</span>' : (isPaid ? '<span class="text-gray-400 text-[11px]">Selesai</span>' : `<button type="button" onclick="officeApp.settleDebtReceivable('${this.escapeJs(d.id)}')" class="px-2.5 py-1 rounded-lg bg-nutri-green hover:bg-nutri-dark text-white font-bold text-[11px]">Tandai Lunas</button>`)}</td></tr>`;
+                        return `<tr class="hover:bg-gray-50 ${isVoid ? 'opacity-50 line-through' : ''}"><td class="p-3"><span class="text-[10px] font-black px-2 py-0.5 rounded ${isRec ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-900'}">${isRec ? 'PIUTANG' : 'HUTANG'}</span> <span class="font-extrabold text-gray-900 ml-1">${this.escapeHtml(d.party)}</span>${d.sourceType === 'pos_purchase' ? ' <span class="px-1.5 py-0.5 rounded bg-emerald-900/60 text-emerald-300 text-[9px] font-black"><i class="fa-solid fa-link mr-0.5"></i>POS</span>' : ''}<span class="block text-[11px] text-gray-500">${this.escapeHtml(d.note)}</span>${isVoid && d.voidReason ? `<span class="block text-[10px] text-red-400 font-bold">VOID: ${this.escapeHtml(d.voidReason)}</span>` : ''}</td><td class="p-3 font-mono text-gray-600 whitespace-nowrap">${this.escapeHtml(d.dueDate)}</td><td class="p-3 text-right font-black whitespace-nowrap ${isRec ? 'text-blue-700' : 'text-red-600'}">${this.formatRp(d.amount)}</td><td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-black ${statusCls}">${isVoid ? 'VOID' : this.escapeHtml(d.status)}</span></td><td class="p-3 text-center whitespace-nowrap">${isVoid ? '<span class="text-red-400 text-[10px] font-black">VOID</span>' : (isPaid ? '<span class="text-gray-400 text-[11px]">Selesai</span>' : `<button type="button" onclick="officeApp.settleDebtReceivable('${this.escapeJs(d.id)}')" class="px-2.5 py-1 rounded-lg bg-nutri-green hover:bg-nutri-dark text-white font-bold text-[11px]">Tandai Lunas</button>`)}</td></tr>`;
                     }).join('');
 
                 const pendingHrCnt = (this.state.hrRequests || []).filter(r => r.status === 'Menunggu').length;
@@ -6995,7 +7328,7 @@ Catat juga sebagai Kas Masuk (Pelunasan Piutang Karyawan) di Buku Kas Perusahaan
     </div>
 
     <script>
-        window.__NF_APP_VERSION = 'v159.0';
+        window.__NF_APP_VERSION = 'v160.0';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 

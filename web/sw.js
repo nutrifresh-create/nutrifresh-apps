@@ -1,5 +1,5 @@
-const SW_VERSION = 'v159.0';
-const CACHE_NAME = 'nutrifresh-v159.0';
+const SW_VERSION = 'v160.0';
+const CACHE_NAME = 'nutrifresh-v160.0';
 const CDN_CACHE_NAME = 'nutrifresh-cdn-static-v1580';
 const CACHEABLE_CDN_HOSTS = [
   'cdn.tailwindcss.com',
@@ -20,6 +20,7 @@ const CORE_ASSETS = [
   '/download-owner.html',
   '/bio.html',
   '/assets/bio-bg.jpg',
+  '/assets/alan-fruits-3d.png',
   '/supabase-adapter.js',
   '/nutri-theme.css',
   '/native-bridge.js',

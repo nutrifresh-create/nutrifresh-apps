@@ -46,9 +46,9 @@
         }
     </script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Inter:wght@400;500;600;700;800;900&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
         html, body { overscroll-behavior-y: none; }
-        body { font-family: 'Inter', sans-serif; }
+        body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif; }
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         .fade-in { animation: nfFadeIn 0.2s ease-out; }
@@ -699,6 +699,321 @@
         }
         
     </style>
+    <style id="nfAlanStaffRedesignV160">
+        /* ==============================================================
+           NUTRIFRESH STAFF v160.0 — ALAN x UBER EATS UNIFIED DESIGN SYSTEM
+           - Warna aura header, kapsul kaca atas & bawah, serta pil menu ikut berubah sesuai tab aktif
+           - Sub-tab & chip filter bulat bersih ala Uber Eats (Zero Emoji)
+           - Aksen bola buah 3D halus di bagian paling bawah mengintip di balik kapsul kaca
+           ============================================================== */
+        :root {
+            --nf-mood-top: #E6F5DA; --nf-mood-mid: #F6FBF2;
+            --nf-mood-accent: #3F7A20; --nf-mood-accent-strong: #2E5E15;
+            --nf-mood-tint: rgba(63, 122, 32, 0.14); --nf-mood-border: rgba(63, 122, 32, 0.24);
+            --nf-mood-glass: rgba(246, 252, 242, 0.78);
+            --nf-mood-dark-top: #122417; --nf-mood-dark-mid: #0D1712;
+            --nf-mood-dark-accent: #84CC16; --nf-mood-dark-glass: rgba(18, 34, 24, 0.82);
+        }
+        html[data-app-mood="antaran"] {
+            --nf-mood-top: #E9E1FF; --nf-mood-mid: #F7F4FF;
+            --nf-mood-accent: #6D28D9; --nf-mood-accent-strong: #5B21B6;
+            --nf-mood-tint: rgba(109, 40, 217, 0.14); --nf-mood-border: rgba(109, 40, 217, 0.26);
+            --nf-mood-glass: rgba(245, 241, 255, 0.80);
+            --nf-mood-dark-top: #1E1538; --nf-mood-dark-mid: #121020;
+            --nf-mood-dark-accent: #A78BFA; --nf-mood-dark-glass: rgba(28, 21, 50, 0.84);
+        }
+        html[data-app-mood="pengajuan"] {
+            --nf-mood-top: #FFE3C8; --nf-mood-mid: #FFF7F0;
+            --nf-mood-accent: #EA580C; --nf-mood-accent-strong: #C2410C;
+            --nf-mood-tint: rgba(234, 88, 12, 0.15); --nf-mood-border: rgba(234, 88, 12, 0.26);
+            --nf-mood-glass: rgba(255, 244, 234, 0.80);
+            --nf-mood-dark-top: #2B160C; --nf-mood-dark-mid: #16100E;
+            --nf-mood-dark-accent: #FB923C; --nf-mood-dark-glass: rgba(38, 22, 14, 0.84);
+        }
+        html[data-app-mood="gaji"] {
+            --nf-mood-top: #D6F8E3; --nf-mood-mid: #F2FDF6;
+            --nf-mood-accent: #15803D; --nf-mood-accent-strong: #166534;
+            --nf-mood-tint: rgba(21, 128, 61, 0.14); --nf-mood-border: rgba(21, 128, 61, 0.25);
+            --nf-mood-glass: rgba(240, 253, 245, 0.80);
+            --nf-mood-dark-top: #0E2619; --nf-mood-dark-mid: #0B1712;
+            --nf-mood-dark-accent: #34D399; --nf-mood-dark-glass: rgba(14, 34, 24, 0.84);
+        }
+        html[data-app-mood="tim"] {
+            --nf-mood-top: #FDE7CA; --nf-mood-mid: #FDF8F0;
+            --nf-mood-accent: #B45309; --nf-mood-accent-strong: #92400E;
+            --nf-mood-tint: rgba(180, 83, 9, 0.14); --nf-mood-border: rgba(180, 83, 9, 0.25);
+            --nf-mood-glass: rgba(253, 247, 238, 0.80);
+            --nf-mood-dark-top: #281B0D; --nf-mood-dark-mid: #15110D;
+            --nf-mood-dark-accent: #F59E0B; --nf-mood-dark-glass: rgba(38, 26, 14, 0.84);
+        }
+        html[data-app-mood="profil"] {
+            --nf-mood-top: #FCDFE9; --nf-mood-mid: #FFF5F8;
+            --nf-mood-accent: #DB2777; --nf-mood-accent-strong: #BE185D;
+            --nf-mood-tint: rgba(219, 39, 119, 0.14); --nf-mood-border: rgba(219, 39, 119, 0.25);
+            --nf-mood-glass: rgba(255, 243, 248, 0.80);
+            --nf-mood-dark-top: #2B1322; --nf-mood-dark-mid: #170F16;
+            --nf-mood-dark-accent: #F472B6; --nf-mood-dark-glass: rgba(40, 18, 32, 0.84);
+        }
+
+        html[data-theme="natural"] body.nf-staff-page {
+            background: #ffffff !important;
+        }
+        /* 1. HEADER STAFF PERSIS ALAN BERANDA (EDGE-TO-EDGE PASTEL AURA + TOMBOL BULAT KACA) */
+        html[data-theme="natural"] body #staffMainView > header {
+            background: linear-gradient(180deg, var(--nf-mood-top) 0%, var(--nf-mood-mid) 100%) !important;
+            border-bottom: 1px solid rgba(15, 23, 42, 0.06) !important;
+            padding: calc(8px + var(--nf-sat, env(safe-area-inset-top, 0px))) 14px 10px !important;
+            box-shadow: none !important;
+            transition: background 0.35s ease !important;
+        }
+        html[data-theme="dark"] body #staffMainView > header {
+            background: linear-gradient(180deg, var(--nf-mood-dark-top) 0%, var(--nf-mood-dark-mid) 100%) !important;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+            padding: calc(8px + var(--nf-sat, env(safe-area-inset-top, 0px))) 14px 10px !important;
+        }
+        html[data-theme="natural"] body #staffMainView > header .nf-staff-header,
+        html[data-theme="dark"] body #staffMainView > header .nf-staff-header {
+            background: transparent !important;
+            -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
+            border: none !important;
+            border-radius: 0 !important;
+            padding: 0 !important;
+            box-shadow: none !important;
+            max-width: 1120px !important;
+        }
+        html[data-theme="natural"] body #staffMainView > header .nf-staff-header img {
+            width: 40px !important;
+            height: 40px !important;
+            border-radius: 9999px !important;
+            padding: 5px !important;
+            background: rgba(255, 255, 255, 0.90) !important;
+            border: 1px solid rgba(255, 255, 255, 0.96) !important;
+            box-shadow: 0 3px 12px -4px rgba(15, 23, 42, 0.12) !important;
+        }
+        html[data-theme="natural"] body #staffMainView > header #hdrStaffName {
+            color: #181D27 !important;
+            font-size: 14px !important;
+            letter-spacing: -0.01em !important;
+        }
+        html[data-theme="natural"] body #staffMainView > header #hdrStaffRole {
+            color: var(--nf-mood-accent-strong) !important;
+            font-size: 11px !important;
+        }
+        html[data-theme="natural"] body #staffMainView > header span.tracking-wider {
+            background: rgba(255, 255, 255, 0.78) !important;
+            color: var(--nf-mood-accent-strong) !important;
+            border: 1px solid var(--nf-mood-border) !important;
+            border-radius: 9999px !important;
+            padding: 1px 7px !important;
+        }
+        html[data-theme="natural"] body #staffMainView > header button {
+            width: 40px !important;
+            height: 40px !important;
+            border-radius: 9999px !important;
+            background: rgba(255, 255, 255, 0.88) !important;
+            -webkit-backdrop-filter: blur(16px) saturate(170%) !important;
+            backdrop-filter: blur(16px) saturate(170%) !important;
+            border: 1px solid rgba(255, 255, 255, 0.96) !important;
+            color: var(--nf-mood-accent-strong) !important;
+            box-shadow: 0 3px 12px -4px rgba(15, 23, 42, 0.10) !important;
+        }
+        html[data-theme="natural"] body #staffMainView > header button i {
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+            color: var(--nf-mood-accent-strong) !important;
+            font-size: 14px !important;
+        }
+        html[data-theme="dark"] body #staffMainView > header #hdrStaffName { color: #f8fafc !important; }
+        html[data-theme="dark"] body #staffMainView > header #hdrStaffRole { color: var(--nf-mood-dark-accent) !important; }
+        html[data-theme="dark"] body #staffMainView > header button {
+            width: 40px !important;
+            height: 40px !important;
+            border-radius: 9999px !important;
+            background: rgba(30, 41, 59, 0.78) !important;
+            border: 1px solid rgba(255, 255, 255, 0.16) !important;
+            color: var(--nf-mood-dark-accent) !important;
+        }
+        /* Layout PC/Desktop Staff (Navigasi Kapsul Rapi di Atas + Konten 2 Kolom Lega) */
+        @media (min-width: 1024px) {
+            html body #staffMainView > main {
+                max-width: 1120px !important;
+                padding: 18px 24px 48px !important;
+            }
+            html body #staffMainView > nav,
+            html[data-theme="natural"] body #staffMainView > nav,
+            html[data-theme="dark"] body #staffMainView > nav {
+                position: static !important;
+                top: auto !important;
+                bottom: auto !important;
+                left: auto !important;
+                right: auto !important;
+                order: -1;
+                z-index: 25 !important;
+                padding: 14px 24px 0 !important;
+                max-width: 1120px !important;
+                width: 100% !important;
+                margin: 0 auto !important;
+            }
+            html body #staffMainView > header { order: -2; }
+            html body #staffMainView > nav > #staffBottomDockGrid.nf-staff-dock {
+                max-width: 680px !important;
+                margin: 0 auto !important;
+            }
+            html body #staffMainView > nav .staff-tab-btn {
+                flex-direction: row !important;
+                gap: 7px !important;
+                padding: 9px 14px !important;
+                font-size: 12px !important;
+            }
+            html body #staffMainView > nav .staff-tab-btn i {
+                margin-bottom: 0 !important;
+                font-size: 13px !important;
+            }
+            html body #absSubPane-absen {
+                display: grid !important;
+                grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr) !important;
+                gap: 18px !important;
+                align-items: start !important;
+            }
+            html body #absSubPane-absen > div:first-child {
+                grid-row: span 2;
+            }
+            html body #absSubPane-absen.space-y-4 > :not([hidden]) ~ :not([hidden]) {
+                margin-top: 0 !important;
+            }
+        }
+
+        /* 2. MENU SUB-TAB & FILTER PIL BULAT ALA UBER EATS */
+        .stf-subtab-bar {
+            background: var(--nf-mood-mid) !important;
+            border: 1px solid var(--nf-mood-border) !important;
+            border-radius: 9999px !important;
+            padding: 4px !important;
+        }
+        .stf-subtab-btn {
+            border-radius: 9999px !important;
+            color: #475569 !important;
+            transition: background-color 0.2s ease, color 0.2s ease !important;
+        }
+        .stf-subtab-btn.is-active {
+            background: var(--nf-mood-accent) !important;
+            color: #ffffff !important;
+            box-shadow: 0 4px 12px -4px var(--nf-mood-border) !important;
+        }
+        html[data-theme="dark"] .stf-subtab-bar {
+            background: rgba(30, 41, 59, 0.72) !important;
+            border-color: rgba(255, 255, 255, 0.12) !important;
+        }
+        html[data-theme="dark"] .stf-subtab-btn { color: #cbd5e1 !important; }
+        html[data-theme="dark"] .stf-subtab-btn.is-active {
+            background: var(--nf-mood-dark-accent) !important;
+            color: #0b1120 !important;
+        }
+        .nf-staff-shift-btn.is-selected {
+            border-color: var(--nf-mood-accent) !important;
+            background: var(--nf-mood-mid) !important;
+        }
+        .nf-staff-note-chip.is-picked {
+            background: var(--nf-mood-accent) !important;
+            border-color: var(--nf-mood-accent) !important;
+            color: #ffffff !important;
+        }
+        #pane-antaran [id^="courFilt-"].bg-teal-700 {
+            background: var(--nf-mood-accent) !important;
+            border-color: var(--nf-mood-accent) !important;
+        }
+        html[data-theme="natural"] .nf-staff-card {
+            background: #ffffff !important;
+            border: 1px solid #EEF0F4 !important;
+            box-shadow: 0 4px 18px -10px rgba(15, 23, 42, 0.08) !important;
+            border-radius: 24px !important;
+        }
+
+        /* 3. KAPSUL NAVIGASI BAWAH KACA SEMI-TRANSPARAN ALA ALAN */
+        html body #staffMainView > nav,
+        html[data-theme="natural"] body #staffMainView > nav,
+        html[data-theme="dark"] body #staffMainView > nav {
+            position: fixed !important;
+            left: 12px !important;
+            right: 12px !important;
+            bottom: calc(10px + var(--nf-sab, env(safe-area-inset-bottom, 0px))) !important;
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+            padding: 0 !important;
+            border-radius: 0 !important;
+        }
+        html body #staffMainView > nav > #staffBottomDockGrid.nf-staff-dock,
+        html[data-theme="natural"] body #staffMainView > nav > #staffBottomDockGrid.nf-staff-dock {
+            background: var(--nf-mood-glass) !important;
+            -webkit-backdrop-filter: blur(22px) saturate(185%) !important;
+            backdrop-filter: blur(22px) saturate(185%) !important;
+            border: 1.5px solid rgba(255, 255, 255, 0.88) !important;
+            border-radius: 9999px !important;
+            padding: 5px !important;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 12px 28px -8px rgba(15, 23, 42, 0.22) !important;
+            transition: background 0.35s ease !important;
+        }
+        html[data-theme="dark"] body #staffMainView > nav > #staffBottomDockGrid.nf-staff-dock {
+            background: var(--nf-mood-dark-glass) !important;
+            -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
+            backdrop-filter: blur(22px) saturate(180%) !important;
+            border: 1.5px solid rgba(255, 255, 255, 0.16) !important;
+            border-radius: 9999px !important;
+            padding: 5px !important;
+            box-shadow: 0 12px 28px -6px rgba(0, 0, 0, 0.55) !important;
+        }
+        html body #staffMainView > nav .staff-tab-btn {
+            border-radius: 9999px !important;
+            color: #475569 !important;
+            transition: background-color 0.22s ease, color 0.22s ease !important;
+        }
+        html body #staffMainView > nav .staff-tab-btn.is-active::before {
+            display: none !important;
+        }
+        html body #staffMainView > nav .staff-tab-btn.is-active {
+            background: var(--nf-mood-tint) !important;
+            color: var(--nf-mood-accent-strong) !important;
+            font-weight: 800 !important;
+        }
+        html[data-theme="dark"] body #staffMainView > nav .staff-tab-btn { color: #94a3b8 !important; }
+        html[data-theme="dark"] body #staffMainView > nav .staff-tab-btn.is-active {
+            background: rgba(255, 255, 255, 0.12) !important;
+            color: var(--nf-mood-dark-accent) !important;
+        }
+
+        /* 4. AKSEN BUAH 3D HALUS DI BAGIAN BAWAH STAFF */
+        .nf-staff-bottom-scene {
+            margin-top: 20px;
+            padding: 20px 16px 26px;
+            border-radius: 26px;
+            background: linear-gradient(180deg, rgba(255,255,255,0) 0%, var(--nf-mood-top) 100%);
+            text-align: center;
+            transition: background 0.35s ease;
+        }
+        html[data-theme="dark"] .nf-staff-bottom-scene {
+            background: linear-gradient(180deg, rgba(11,17,32,0) 0%, var(--nf-mood-dark-top) 100%);
+        }
+        .nf-staff-orb-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .nf-staff-orb {
+            width: 44px;
+            height: 44px;
+            border-radius: 9999px;
+            overflow: hidden;
+            border: 2.5px solid rgba(255, 255, 255, 0.92);
+            box-shadow: 0 10px 20px -8px rgba(15, 23, 42, 0.24);
+        }
+        .nf-staff-orb.is-lg { width: 54px; height: 54px; }
+        .nf-staff-orb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    </style>
 </head>
 <body class="nf-staff-page min-h-screen flex flex-col bg-[#f4f7f5] text-slate-900">
 
@@ -1250,7 +1565,7 @@
                         <p class="text-[11px] text-blue-800 leading-relaxed">Ketuk ikon <strong>Bagikan (Share)</strong> di bilah bawah Safari → pilih <strong>Tambah ke Layar Utama</strong> → <strong>Tambah</strong>. Ikon <strong>NF Staff</strong> akan muncul terpisah dari Katalog.</p>
                     </div>
 
-                    <div class="text-center text-[10.5px] text-gray-400 font-semibold pt-1">NutriFresh Staff • v159.0</div>
+                    <div class="text-center text-[10.5px] text-gray-400 font-semibold pt-1">NutriFresh Staff • v160.0</div>
                     <button type="button" onclick="staffApp.logout()" class="w-full bg-white hover:bg-red-50 text-red-600 border border-red-200 font-bold py-3 rounded-2xl text-xs flex items-center justify-center gap-2 transition">
                         <i class="fa-solid fa-right-from-bracket"></i> <span>Keluar dari Akun Staff</span>
                     </button>
@@ -1445,6 +1760,16 @@
                     </div>
                 </div>
             </section>
+
+            <!-- Aksen Buah 3D Multi-Buah ala Alan (Menyatu di balik kapsul navigasi kaca) -->
+            <div class="nf-alan-3d-footer" aria-hidden="true">
+                <div class="nf-alan-3d-art-wrap">
+                    <img src="assets/alan-fruits-3d.png" alt="" class="nf-alan-3d-art-img" loading="lazy">
+                </div>
+                <span class="nf-alan-3d-badge">
+                    <i class="fa-solid fa-leaf"></i> NutriFresh Staff Portal
+                </span>
+            </div>
 
         </main>
 
@@ -2093,6 +2418,7 @@
 
             switchTab(tab) {
                 this.state.activeTab = tab;
+                document.documentElement.setAttribute('data-app-mood', tab || 'absensi');
                 this.closeCourierDetailPage();
                 this.openStaffProfileSub('');
                 ['absensi', 'antaran', 'pengajuan', 'gaji', 'tim', 'profil'].forEach(t => {
@@ -4746,7 +5072,7 @@ Alamat ini akan otomatis tercoret di POS & HP Pelanggan.`)) return;
 
     <!-- SERVICE WORKER REGISTER + UPDATE BANNER (WEB/PWA ONLY) -->
     <script>
-        window.__NF_APP_VERSION = 'v159.0';
+        window.__NF_APP_VERSION = 'v160.0';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 

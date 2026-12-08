@@ -57,9 +57,9 @@
         }
     </script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
         html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
-        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        body { font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif; background-color: #ffffff; }
         .thermal-bw-logo { image-rendering: -webkit-optimize-contrast; image-rendering: crisp-edges; }
         @media screen { #printArea { display: none !important; } }
         @media print {
@@ -3617,6 +3617,862 @@
             }
         }
     </style>
+    <style id="nfAlanUberRedesignV160">
+        /* ==============================================================
+           NUTRIFRESH v160.0 — ALAN x UBER EATS DYNAMIC DESIGN SYSTEM
+           - Warna aura header, kapsul kaca atas & bawah, serta aksen ikut berubah sesuai kategori
+           - Kategori pil bulat berikon ala Uber Eats
+           - Kartu buah borderless bersih dengan foto dominan
+           - Kapsul navigasi bawah semi-transparan (frosted glass) + tombol Keranjang bulat mandiri
+           - Aksen buah 3D lembut di bagian bawah yang mengintip di balik kapsul kaca
+           ============================================================== */
+        :root {
+            --nf-mood-top: #E6F5DA;
+            --nf-mood-mid: #F6FBF2;
+            --nf-mood-accent: #3F7A20;
+            --nf-mood-accent-strong: #2E5E15;
+            --nf-mood-tint: rgba(63, 122, 32, 0.14);
+            --nf-mood-border: rgba(63, 122, 32, 0.24);
+            --nf-mood-glass: rgba(246, 252, 242, 0.74);
+            --nf-mood-dark-top: #122417;
+            --nf-mood-dark-mid: #0D1712;
+            --nf-mood-dark-accent: #84CC16;
+            --nf-mood-dark-glass: rgba(18, 34, 24, 0.76);
+        }
+        html[data-cat-mood="obral"] {
+            --nf-mood-top: #FFE3C8;
+            --nf-mood-mid: #FFF7F0;
+            --nf-mood-accent: #EA580C;
+            --nf-mood-accent-strong: #C2410C;
+            --nf-mood-tint: rgba(234, 88, 12, 0.15);
+            --nf-mood-border: rgba(234, 88, 12, 0.26);
+            --nf-mood-glass: rgba(255, 244, 234, 0.76);
+            --nf-mood-dark-top: #2B160C;
+            --nf-mood-dark-mid: #16100E;
+            --nf-mood-dark-accent: #FB923C;
+            --nf-mood-dark-glass: rgba(38, 22, 14, 0.78);
+        }
+        html[data-cat-mood="lokal"] {
+            --nf-mood-top: #D6F8E3;
+            --nf-mood-mid: #F2FDF6;
+            --nf-mood-accent: #15803D;
+            --nf-mood-accent-strong: #166534;
+            --nf-mood-tint: rgba(21, 128, 61, 0.14);
+            --nf-mood-border: rgba(21, 128, 61, 0.25);
+            --nf-mood-glass: rgba(240, 253, 245, 0.76);
+            --nf-mood-dark-top: #0E2619;
+            --nf-mood-dark-mid: #0B1712;
+            --nf-mood-dark-accent: #34D399;
+            --nf-mood-dark-glass: rgba(14, 34, 24, 0.78);
+        }
+        html[data-cat-mood="impor"] {
+            --nf-mood-top: #E9E1FF;
+            --nf-mood-mid: #F7F4FF;
+            --nf-mood-accent: #6D28D9;
+            --nf-mood-accent-strong: #5B21B6;
+            --nf-mood-tint: rgba(109, 40, 217, 0.14);
+            --nf-mood-border: rgba(109, 40, 217, 0.26);
+            --nf-mood-glass: rgba(245, 241, 255, 0.76);
+            --nf-mood-dark-top: #1E1538;
+            --nf-mood-dark-mid: #121020;
+            --nf-mood-dark-accent: #A78BFA;
+            --nf-mood-dark-glass: rgba(28, 21, 50, 0.78);
+        }
+        html[data-cat-mood="jus"] {
+            --nf-mood-top: #FEF0C3;
+            --nf-mood-mid: #FFFDF3;
+            --nf-mood-accent: #D97706;
+            --nf-mood-accent-strong: #B45309;
+            --nf-mood-tint: rgba(217, 119, 6, 0.15);
+            --nf-mood-border: rgba(217, 119, 6, 0.26);
+            --nf-mood-glass: rgba(255, 250, 232, 0.76);
+            --nf-mood-dark-top: #291E0A;
+            --nf-mood-dark-mid: #16130D;
+            --nf-mood-dark-accent: #FBBF24;
+            --nf-mood-dark-glass: rgba(38, 28, 12, 0.78);
+        }
+        html[data-cat-mood="potong"] {
+            --nf-mood-top: #FCDFE9;
+            --nf-mood-mid: #FFF5F8;
+            --nf-mood-accent: #DB2777;
+            --nf-mood-accent-strong: #BE185D;
+            --nf-mood-tint: rgba(219, 39, 119, 0.14);
+            --nf-mood-border: rgba(219, 39, 119, 0.25);
+            --nf-mood-glass: rgba(255, 243, 248, 0.76);
+            --nf-mood-dark-top: #2B1322;
+            --nf-mood-dark-mid: #170F16;
+            --nf-mood-dark-accent: #F472B6;
+            --nf-mood-dark-glass: rgba(40, 18, 32, 0.78);
+        }
+        html[data-cat-mood="parsel"] {
+            --nf-mood-top: #FDE7CA;
+            --nf-mood-mid: #FDF8F0;
+            --nf-mood-accent: #B45309;
+            --nf-mood-accent-strong: #92400E;
+            --nf-mood-tint: rgba(180, 83, 9, 0.14);
+            --nf-mood-border: rgba(180, 83, 9, 0.25);
+            --nf-mood-glass: rgba(253, 247, 238, 0.76);
+            --nf-mood-dark-top: #281B0D;
+            --nf-mood-dark-mid: #15110D;
+            --nf-mood-dark-accent: #F59E0B;
+            --nf-mood-dark-glass: rgba(38, 26, 14, 0.78);
+        }
+
+        html[data-theme="natural"] body {
+            background-color: #ffffff !important;
+        }
+
+        /* 1. HEADER AURA PASTEL DINAMIS PERSIS ALAN BERANDA + KAPSUL ATAS SEMI-TRANSPARAN */
+        html body #customerHeader,
+        html[data-theme="natural"] body #customerHeader,
+        html.nf-svg-refract body #customerHeader,
+        html body.nf-header-compact #customerHeader,
+        html[data-theme="natural"] body.nf-header-compact #customerHeader,
+        html.nf-svg-refract body.nf-header-compact #customerHeader {
+            padding: var(--nf-sat, env(safe-area-inset-top, 0px)) 0 0 0 !important;
+            background: linear-gradient(180deg, var(--nf-mood-top) 0%, var(--nf-mood-mid) 100%) !important;
+            border-bottom: 1px solid rgba(15, 23, 42, 0.06) !important;
+            box-shadow: none !important;
+            transform: none !important;
+            pointer-events: auto !important;
+            transition: background 0.35s ease !important;
+        }
+        html[data-theme="dark"] body #customerHeader,
+        html[data-theme="dark"] body.nf-header-compact #customerHeader {
+            padding: var(--nf-sat, env(safe-area-inset-top, 0px)) 0 0 0 !important;
+            background: linear-gradient(180deg, var(--nf-mood-dark-top) 0%, var(--nf-mood-dark-mid) 100%) !important;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+            transform: none !important;
+            pointer-events: auto !important;
+        }
+        html body #customerHeader > div:first-child,
+        html[data-theme="natural"] body #customerHeader > div:first-child,
+        html[data-theme="dark"] body #customerHeader > div:first-child,
+        html body.nf-header-compact #customerHeader > div:first-child,
+        html[data-theme="natural"] body.nf-header-compact #customerHeader > div:first-child,
+        html[data-theme="dark"] body.nf-header-compact #customerHeader > div:first-child {
+            background: transparent !important;
+            border: none !important;
+            height: auto !important;
+            max-height: none !important;
+            overflow: visible !important;
+            opacity: 1 !important;
+            pointer-events: auto !important;
+            transform: none !important;
+            padding: 10px 14px 8px !important;
+            margin: 0 auto !important;
+        }
+        html body #customerView {
+            padding-top: calc(138px + var(--nf-sat, env(safe-area-inset-top, 0px))) !important;
+        }
+        @media (min-width: 768px) {
+            html body #customerView {
+                padding-top: calc(144px + var(--nf-sat, env(safe-area-inset-top, 0px))) !important;
+            }
+        }
+        /* Saat scroll ke bawah, hanya trust strip tipis yang melipat halus agar pencarian & kategori tetap siap pakai */
+        .nf-trust-strip {
+            max-height: 44px;
+            overflow: hidden;
+            transition: max-height 0.22s ease, opacity 0.18s ease, border-color 0.22s ease;
+        }
+        html body.nf-header-compact #customerHeader .nf-trust-strip {
+            max-height: 0 !important;
+            opacity: 0 !important;
+            border-bottom-width: 0 !important;
+            pointer-events: none !important;
+        }
+        html[data-theme="natural"] body #customerHeader > div:first-child .nf-alan-ic-btn {
+            width: 40px !important;
+            height: 40px !important;
+            padding: 0 !important;
+            border-radius: 9999px !important;
+            background: rgba(255, 255, 255, 0.88) !important;
+            -webkit-backdrop-filter: blur(16px) saturate(170%) !important;
+            backdrop-filter: blur(16px) saturate(170%) !important;
+            border: 1px solid rgba(255, 255, 255, 0.96) !important;
+            box-shadow: 0 3px 12px -4px rgba(15, 23, 42, 0.10) !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            position: relative !important;
+            flex-shrink: 0 !important;
+            transition: transform 0.14s ease, background-color 0.2s ease !important;
+        }
+        html[data-theme="natural"] body #customerHeader > div:first-child .nf-alan-ic-btn.text-rose-600,
+        html[data-theme="natural"] body #customerHeader > div:first-child .nf-alan-ic-btn.text-rose-600 i {
+            color: #e11d48 !important;
+        }
+        html[data-theme="natural"] body #customerHeader > div:first-child #btnMobHeaderMember,
+        html[data-theme="natural"] body #customerHeader > div:first-child #btnMobHeaderMember i {
+            color: #d97706 !important;
+        }
+        .nf-alan-ic-btn:active { transform: scale(0.93); }
+        html[data-theme="dark"] body #customerHeader > div:first-child .nf-alan-ic-btn {
+            width: 40px !important;
+            height: 40px !important;
+            padding: 0 !important;
+            border-radius: 9999px !important;
+            background: rgba(30, 41, 59, 0.78) !important;
+            border: 1px solid rgba(255, 255, 255, 0.16) !important;
+        }
+        html[data-theme="dark"] body #customerHeader > div:first-child .nf-alan-ic-btn.text-rose-600 i {
+            color: #fb7185 !important;
+        }
+        html[data-theme="dark"] body #customerHeader > div:first-child #btnMobHeaderMember i {
+            color: #fbbf24 !important;
+        }
+        html[data-theme="natural"] body #custSearchInput {
+            background: rgba(255, 255, 255, 0.78) !important;
+            -webkit-backdrop-filter: blur(16px) saturate(170%) !important;
+            backdrop-filter: blur(16px) saturate(170%) !important;
+            border: 1px solid rgba(255, 255, 255, 0.92) !important;
+            box-shadow: 0 3px 12px -4px rgba(15, 23, 42, 0.08) !important;
+            color: #181D27 !important;
+            height: 40px !important;
+        }
+        html[data-theme="natural"] body #custSearchInput:focus {
+            background: rgba(255, 255, 255, 0.96) !important;
+            border-color: var(--nf-mood-accent) !important;
+        }
+        html[data-theme="natural"] body #customerHeader .fa-magnifying-glass {
+            color: #64748b !important;
+        }
+        html[data-theme="dark"] body #custSearchInput {
+            background: rgba(30, 41, 59, 0.72) !important;
+            -webkit-backdrop-filter: blur(16px) saturate(170%) !important;
+            backdrop-filter: blur(16px) saturate(170%) !important;
+            border: 1px solid rgba(255, 255, 255, 0.16) !important;
+            color: #f8fafc !important;
+            height: 40px !important;
+        }
+        /* Trust Strip Tipis Bersih (Lokasi • Ongkir • Jam Buka) persis Mockup Alan */
+        .nf-trust-strip {
+            background: #FAFAFA;
+            border-bottom: 1px solid #F0F2F5;
+        }
+        html[data-theme="dark"] .nf-trust-strip {
+            background: #0F172A;
+            border-bottom-color: #1E293B;
+        }
+        .nf-trust-strip button,
+        .nf-trust-strip span {
+            color: #475467 !important;
+        }
+        .nf-trust-strip i {
+            color: var(--nf-mood-accent) !important;
+        }
+        html[data-theme="dark"] .nf-trust-strip button,
+        html[data-theme="dark"] .nf-trust-strip span {
+            color: #cbd5e1 !important;
+        }
+        html[data-theme="dark"] .nf-trust-strip i {
+            color: var(--nf-mood-dark-accent) !important;
+        }
+
+        /* 2. KATEGORI PIL BULAT BERIKON VEKTOR BERSIH (ALA UBER EATS — ZERO EMOJI) */
+        html body #stickyCategoryChipsBar,
+        html[data-theme="natural"] body #stickyCategoryChipsBar,
+        html.nf-svg-refract body #stickyCategoryChipsBar,
+        html body.nf-header-compact #stickyCategoryChipsBar,
+        html[data-theme="natural"] body.nf-header-compact #stickyCategoryChipsBar {
+            position: static !important;
+            top: auto !important;
+            background: transparent !important;
+            -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
+            border-bottom: none !important;
+            padding: 2px 14px 10px !important;
+            margin: 0 auto !important;
+        }
+        html[data-theme="dark"] body #stickyCategoryChipsBar,
+        html[data-theme="dark"] body.nf-header-compact #stickyCategoryChipsBar {
+            position: static !important;
+            top: auto !important;
+            background: transparent !important;
+            border-bottom: none !important;
+            padding: 2px 14px 10px !important;
+            margin: 0 auto !important;
+        }
+        html body #stickyCategoryChipsBar > div .cust-chip-pill,
+        html body #stickyCategoryChipsBar .cust-chip-pill {
+            display: inline-flex !important;
+            align-items: center !important;
+            gap: 6px !important;
+            padding: 7px 13px !important;
+            border-radius: 9999px !important;
+            font-size: 12px !important;
+            font-weight: 700 !important;
+            background: rgba(255, 255, 255, 0.78) !important;
+            -webkit-backdrop-filter: blur(12px) saturate(155%) !important;
+            backdrop-filter: blur(12px) saturate(155%) !important;
+            color: #334155 !important;
+            border: 1px solid rgba(255, 255, 255, 0.88) !important;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05) !important;
+            transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.12s ease !important;
+        }
+        html body #stickyCategoryChipsBar .cust-chip-pill:active {
+            transform: scale(0.95);
+        }
+        html body #stickyCategoryChipsBar .cust-chip-pill i {
+            font-size: 11.5px;
+            color: #64748b;
+            transition: color 0.2s ease;
+        }
+        html body #stickyCategoryChipsBar > div #chipCat-Obral:not(.nf-chip-active),
+        html body #stickyCategoryChipsBar #chipCat-Obral:not(.nf-chip-active) {
+            background: rgba(255, 255, 255, 0.84) !important;
+            border: 1px solid rgba(234, 88, 12, 0.24) !important;
+            color: #c2410c !important;
+        }
+        html body #stickyCategoryChipsBar > div #chipCat-Obral:not(.nf-chip-active) i,
+        html body #stickyCategoryChipsBar #chipCat-Obral:not(.nf-chip-active) i {
+            color: #ea580c !important;
+        }
+        html body #stickyCategoryChipsBar > div .cust-chip-pill.nf-chip-active,
+        html body #stickyCategoryChipsBar > div .cust-chip-pill.nf-chip-active *,
+        html body #stickyCategoryChipsBar > div #chipCat-Obral.cust-chip-pill.nf-chip-active,
+        html body #stickyCategoryChipsBar > div #chipCat-Obral.cust-chip-pill.nf-chip-active *,
+        html[data-theme="natural"] body #stickyCategoryChipsBar > div .cust-chip-pill.nf-chip-active,
+        html[data-theme="natural"] body #stickyCategoryChipsBar > div .cust-chip-pill.nf-chip-active *,
+        html[data-theme="natural"] body #stickyCategoryChipsBar #chipCat-Obral.nf-chip-active,
+        html[data-theme="natural"] body #stickyCategoryChipsBar #chipCat-Obral.nf-chip-active * {
+            color: #ffffff !important;
+        }
+        html body #stickyCategoryChipsBar > div .cust-chip-pill.nf-chip-active,
+        html body #stickyCategoryChipsBar > div #chipCat-Obral.cust-chip-pill.nf-chip-active,
+        html body #stickyCategoryChipsBar #chipCat-Obral.nf-chip-active:not(.bg-red-600),
+        html[data-theme="natural"] body #stickyCategoryChipsBar #chipCat-Obral.nf-chip-active {
+            background: var(--nf-mood-accent) !important;
+            border: 1px solid var(--nf-mood-accent) !important;
+            font-weight: 700 !important;
+            box-shadow: 0 4px 12px -4px var(--nf-mood-border) !important;
+        }
+        html[data-theme="dark"] body #stickyCategoryChipsBar > div .cust-chip-pill,
+        html[data-theme="dark"] body #stickyCategoryChipsBar .cust-chip-pill {
+            background: rgba(30, 41, 59, 0.72) !important;
+            color: #e2e8f0 !important;
+            border-color: rgba(255, 255, 255, 0.12) !important;
+        }
+        html[data-theme="dark"] body #stickyCategoryChipsBar > div #chipCat-Obral:not(.nf-chip-active) {
+            background: rgba(67, 20, 7, 0.55) !important;
+            border-color: rgba(251, 146, 60, 0.34) !important;
+            color: #fdba74 !important;
+        }
+        html[data-theme="dark"] body #stickyCategoryChipsBar .cust-chip-pill i {
+            color: #94a3b8;
+        }
+        html[data-theme="dark"] body #stickyCategoryChipsBar > div .cust-chip-pill.nf-chip-active,
+        html[data-theme="dark"] body #stickyCategoryChipsBar > div #chipCat-Obral.cust-chip-pill.nf-chip-active {
+            background: var(--nf-mood-dark-accent) !important;
+            border-color: var(--nf-mood-dark-accent) !important;
+            color: #0b1120 !important;
+        }
+        html[data-theme="dark"] body #stickyCategoryChipsBar > div .cust-chip-pill.nf-chip-active *,
+        html[data-theme="dark"] body #stickyCategoryChipsBar > div #chipCat-Obral.cust-chip-pill.nf-chip-active * {
+            color: #0b1120 !important;
+        }
+        html body #customerProductGrid button[onclick*="resetCustomerFilters"] {
+            background: var(--nf-mood-accent) !important;
+            border-color: var(--nf-mood-accent) !important;
+            color: #ffffff !important;
+        }
+
+        /* 3. HERO BANNER MODERN ALA ALAN (BERSIH, PASTEL LEMBUT, TANPA TUMPUKAN KARTU KASAR) */
+        html body #heroBannerGridContainer {
+            margin-top: 0 !important;
+            padding-top: 0 !important;
+        }
+        html body #heroBannerDeckCards {
+            min-height: 0 !important;
+            height: auto !important;
+        }
+        html body #heroBannerGridContainer .nf-deck-card.nf-deck-back-1,
+        html body #heroBannerGridContainer .nf-deck-card.nf-deck-back-2,
+        html body #heroBannerGridContainer .nf-deck-card.nf-deck-hidden {
+            display: none !important;
+        }
+        html body #heroBannerGridContainer .nf-deck-card.nf-deck-front {
+            position: relative !important;
+            transform: none !important;
+            opacity: 1 !important;
+            border-radius: 24px !important;
+            box-shadow: none !important;
+        }
+        .nf-alan-hero-card {
+            background: linear-gradient(165deg, var(--nf-mood-top) 0%, #f8fbf7 60%, #f1f6ff 100%) !important;
+            border: 1px solid rgba(15, 23, 42, 0.05) !important;
+            color: #181D27 !important;
+            padding: 20px 18px 18px !important;
+            transition: background 0.35s ease !important;
+        }
+        html[data-theme="dark"] .nf-alan-hero-card {
+            background: linear-gradient(165deg, var(--nf-mood-dark-top) 0%, #111827 100%) !important;
+            border-color: rgba(255, 255, 255, 0.08) !important;
+            color: #f8fafc !important;
+        }
+        .nf-alan-hero-card .nf-hero-art-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            margin-bottom: 14px;
+        }
+        .nf-alan-hero-card .nf-hero-voucher {
+            background: linear-gradient(135deg, #F97316 0%, #FB7185 100%);
+            color: #ffffff;
+            padding: 11px 20px;
+            border-radius: 14px;
+            transform: rotate(-5deg);
+            box-shadow: 0 12px 24px -10px rgba(249, 115, 22, 0.45);
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            border: 1.5px dashed rgba(255, 255, 255, 0.5);
+        }
+        .nf-alan-hero-card .nf-hero-orb {
+            width: 48px;
+            height: 48px;
+            border-radius: 9999px;
+            overflow: hidden;
+            border: 3px solid #ffffff;
+            box-shadow: 0 8px 18px -6px rgba(15, 23, 42, 0.22);
+            flex-shrink: 0;
+        }
+        .nf-alan-hero-card .nf-hero-orb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .nf-alan-hero-card .nf-hero-cta {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            background: #ffffff !important;
+            color: var(--nf-mood-accent-strong) !important;
+            font-size: 12.5px;
+            font-weight: 800;
+            padding: 9px 18px;
+            border-radius: 9999px;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+        }
+        html[data-theme="dark"] .nf-alan-hero-card .nf-hero-cta {
+            background: rgba(255, 255, 255, 0.12) !important;
+            color: #ffffff !important;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+        html body #heroBannerDeckDots {
+            position: static !important;
+            flex-direction: row !important;
+            justify-content: center !important;
+            transform: none !important;
+            margin-top: 8px !important;
+            background: transparent !important;
+            padding: 0 !important;
+            gap: 6px !important;
+        }
+        html body #heroBannerDeckDots button {
+            width: 6px !important;
+            height: 6px !important;
+            border-radius: 9999px !important;
+            background: #cbd5e1 !important;
+        }
+        html body #heroBannerDeckDots button.is-active {
+            width: 18px !important;
+            background: var(--nf-mood-accent) !important;
+        }
+        /* Kartu Parsel Minimalis Bersih ala Alan */
+        html[data-theme="natural"] body #parcelPreOrderCtaCard {
+            background: #ffffff !important;
+            border: 1px solid #EEF0F4 !important;
+            border-radius: 18px !important;
+            box-shadow: 0 2px 10px -4px rgba(15, 23, 42, 0.06) !important;
+            padding: 12px 14px !important;
+        }
+        html[data-theme="dark"] body #parcelPreOrderCtaCard {
+            background: #111827 !important;
+            border: 1px solid #1f2937 !important;
+            border-radius: 18px !important;
+            padding: 12px 14px !important;
+        }
+        html body #parcelPreOrderCtaCard > div > div:first-child {
+            background: var(--nf-mood-tint) !important;
+            color: var(--nf-mood-accent-strong) !important;
+            box-shadow: none !important;
+        }
+        html body #parcelPreOrderCtaCard button {
+            background: transparent !important;
+            color: var(--nf-mood-accent-strong) !important;
+            box-shadow: none !important;
+            padding: 6px 8px !important;
+        }
+        html[data-theme="dark"] body #parcelPreOrderCtaCard > div > div:first-child {
+            background: rgba(255, 255, 255, 0.08) !important;
+            color: var(--nf-mood-dark-accent) !important;
+        }
+        html[data-theme="dark"] body #parcelPreOrderCtaCard button {
+            color: var(--nf-mood-dark-accent) !important;
+        }
+        html[data-theme="natural"] body #guestMemberInviteBanner > div {
+            background: #ffffff !important;
+            border: 1px solid #EEF0F4 !important;
+            border-radius: 16px !important;
+            box-shadow: 0 2px 10px -4px rgba(15, 23, 42, 0.06) !important;
+        }
+        html[data-theme="natural"] body #guestMemberInviteBanner button {
+            background: var(--nf-mood-tint) !important;
+            color: var(--nf-mood-accent-strong) !important;
+            border: 1px solid var(--nf-mood-border) !important;
+            box-shadow: none !important;
+        }
+
+        /* 4. KARTU PRODUK BORDERLESS ALA ALAN (FOTO BESAR BERSIH) */
+        html[data-theme="natural"] body .modern-prod-card,
+        html[data-theme="dark"] body .modern-prod-card {
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+            border-radius: 0 !important;
+            overflow: visible !important;
+        }
+        .modern-prod-card .nf-prod-photo-box {
+            border-radius: 20px !important;
+            aspect-ratio: 1 / 1 !important;
+            background: #F4F5F7 !important;
+            box-shadow: 0 2px 10px -4px rgba(15, 23, 42, 0.08);
+            overflow: hidden;
+            position: relative;
+        }
+        html[data-theme="dark"] .modern-prod-card .nf-prod-photo-box {
+            background: #162032 !important;
+        }
+        .modern-prod-card.nf-in-cart .nf-prod-photo-box {
+            box-shadow: 0 0 0 2.5px var(--nf-mood-accent), 0 8px 18px -8px var(--nf-mood-border) !important;
+        }
+        .modern-prod-card .nf-card-fab {
+            background: rgba(255, 255, 255, 0.94) !important;
+            color: var(--nf-mood-accent) !important;
+            border: 1px solid rgba(15, 23, 42, 0.06) !important;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14) !important;
+        }
+        .modern-prod-card .nf-fab-step {
+            background: var(--nf-mood-accent) !important;
+            border-color: rgba(255, 255, 255, 0.9) !important;
+        }
+        .modern-prod-card .nf-fab-step .nf-fab-qty {
+            color: #ffffff !important;
+        }
+        .modern-prod-card .nf-fab-step .nf-fab-plus {
+            background: rgba(255, 255, 255, 0.24) !important;
+            color: #ffffff !important;
+        }
+        html[data-theme="dark"] .modern-prod-card .nf-card-fab {
+            background: rgba(15, 23, 42, 0.86) !important;
+            color: var(--nf-mood-dark-accent) !important;
+            border-color: rgba(255, 255, 255, 0.16) !important;
+        }
+
+        /* 5. KAPSUL NAVIGASI BAWAH SEMI-TRANSPARAN ALA ALAN + TOMBOL KERANJANG BULAT MANDIRI */
+        @media (max-width: 767px) {
+            html body #customerView nav#customerBottomNav,
+            html[data-theme="natural"] body #customerView nav#customerBottomNav,
+            html[data-theme="dark"] body #customerView nav#customerBottomNav {
+                position: fixed !important;
+                left: 12px !important;
+                right: 12px !important;
+                bottom: calc(10px + var(--nf-sab, env(safe-area-inset-bottom, 0px))) !important;
+                background: transparent !important;
+                border: none !important;
+                box-shadow: none !important;
+                padding: 0 !important;
+                display: flex !important;
+                align-items: center !important;
+                gap: 10px !important;
+                pointer-events: none !important;
+                z-index: 45 !important;
+            }
+            .nf-alan-dock-pill {
+                pointer-events: auto !important;
+                flex: 1 !important;
+                display: grid !important;
+                grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+                gap: 2px !important;
+                padding: 5px !important;
+                border-radius: 9999px !important;
+                background: var(--nf-mood-glass) !important;
+                -webkit-backdrop-filter: blur(22px) saturate(185%) !important;
+                backdrop-filter: blur(22px) saturate(185%) !important;
+                border: 1.5px solid rgba(255, 255, 255, 0.88) !important;
+                box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 12px 28px -8px rgba(15, 23, 42, 0.22) !important;
+                transition: background 0.35s ease !important;
+            }
+            html[data-theme="dark"] .nf-alan-dock-pill {
+                background: var(--nf-mood-dark-glass) !important;
+                border-color: rgba(255, 255, 255, 0.16) !important;
+                box-shadow: 0 12px 28px -6px rgba(0, 0, 0, 0.55) !important;
+            }
+            .nf-alan-dock-pill > button {
+                width: 100% !important;
+                border-radius: 9999px !important;
+                padding: 6px 2px !important;
+                color: #475569 !important;
+                transition: background-color 0.22s ease, color 0.22s ease !important;
+            }
+            .nf-alan-dock-pill > button.nf-dock-active,
+            .nf-alan-dock-pill > button.text-nutri-green {
+                background: var(--nf-mood-tint) !important;
+                color: var(--nf-mood-accent-strong) !important;
+                font-weight: 800 !important;
+            }
+            html[data-theme="dark"] .nf-alan-dock-pill > button {
+                color: #94a3b8 !important;
+            }
+            html[data-theme="dark"] .nf-alan-dock-pill > button.nf-dock-active,
+            html[data-theme="dark"] .nf-alan-dock-pill > button.text-nutri-green {
+                background: rgba(255, 255, 255, 0.12) !important;
+                color: var(--nf-mood-dark-accent) !important;
+            }
+            html body #customerView nav#customerBottomNav #mobNav-cart.nf-alan-side-cart {
+                pointer-events: auto !important;
+                width: 62px !important;
+                height: 62px !important;
+                min-width: 62px !important;
+                min-height: 62px !important;
+                padding: 0 !important;
+                flex-shrink: 0 !important;
+                border-radius: 9999px !important;
+                background: color-mix(in srgb, var(--nf-mood-accent) 78%, transparent) !important;
+                -webkit-backdrop-filter: blur(22px) saturate(190%) !important;
+                backdrop-filter: blur(22px) saturate(190%) !important;
+                border: 1.5px solid rgba(255, 255, 255, 0.56) !important;
+                box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.45), inset 0 -2px 6px rgba(15, 23, 42, 0.18), 0 12px 28px -6px rgba(15, 23, 42, 0.30) !important;
+                display: flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                position: relative !important;
+                color: #ffffff !important;
+                transition: background 0.35s ease, transform 0.14s ease !important;
+            }
+            html body #customerView nav#customerBottomNav #mobNav-cart.nf-alan-side-cart:active { transform: scale(0.93); }
+            html body #customerView nav#customerBottomNav #mobNav-cart .nf-side-cart-inner {
+                background: transparent !important;
+                box-shadow: none !important;
+                width: auto !important;
+                height: auto !important;
+                display: flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                font-size: 22px !important;
+                color: #ffffff !important;
+            }
+            html body #customerView nav#customerBottomNav #mobNav-cart .nf-side-cart-inner i {
+                color: #ffffff !important;
+                font-size: 22px !important;
+                filter: drop-shadow(0 1px 2px rgba(15, 23, 42, 0.25));
+            }
+            html[data-theme="dark"] body #customerView nav#customerBottomNav #mobNav-cart.nf-alan-side-cart {
+                background: color-mix(in srgb, var(--nf-mood-accent) 82%, transparent) !important;
+                border-color: rgba(255, 255, 255, 0.36) !important;
+            }
+            html body #customerView {
+                padding-bottom: 0 !important;
+            }
+            html body #customerFloatingCartBar {
+                bottom: calc(82px + var(--nf-sab, env(safe-area-inset-bottom, 0px))) !important;
+            }
+        }
+
+        /* 6. AKSEN BUAH 3D LEMBUT DI BAGIAN PALING BAWAH (MENGINTIP DI BALIK KAPSUL KACA ALA ALAN) */
+        .nf-alan-bottom-scene {
+            position: relative;
+            overflow: hidden;
+            margin-top: 24px;
+            padding: 28px 20px 92px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, var(--nf-mood-top) 54%, var(--nf-mood-top) 100%);
+            text-align: center;
+            transition: background 0.35s ease;
+        }
+        html[data-theme="dark"] .nf-alan-bottom-scene {
+            background: linear-gradient(180deg, rgba(11, 17, 32, 0) 0%, var(--nf-mood-dark-top) 62%, var(--nf-mood-dark-top) 100%);
+        }
+        .nf-3d-fruit-stage {
+            position: relative;
+            height: 112px;
+            max-width: 380px;
+            margin: 0 auto 10px;
+        }
+        .nf-3d-orb {
+            position: absolute;
+            border-radius: 9999px;
+            overflow: hidden;
+            border: 3px solid rgba(255, 255, 255, 0.92);
+            box-shadow: inset 0 -10px 18px rgba(15, 23, 42, 0.18), 0 14px 28px -8px rgba(15, 23, 42, 0.24);
+        }
+        .nf-3d-orb::after {
+            content: "";
+            position: absolute;
+            top: 8%;
+            left: 14%;
+            width: 38%;
+            height: 22%;
+            border-radius: 9999px;
+            background: linear-gradient(180deg, rgba(255,255,255,0.62), rgba(255,255,255,0));
+            transform: rotate(-18deg);
+            pointer-events: none;
+        }
+        .nf-3d-orb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .nf-orb-a { width: 68px; height: 68px; left: 8%; top: 22px; transform: rotate(-10deg); }
+        .nf-orb-b { width: 84px; height: 84px; left: 38%; top: 4px; z-index: 3; }
+        .nf-orb-c { width: 66px; height: 66px; right: 10%; top: 24px; transform: rotate(12deg); }
+        .nf-orb-d { width: 42px; height: 42px; left: 26%; top: 68px; filter: blur(0.6px); opacity: 0.92; z-index: 2; }
+        .nf-orb-e { width: 44px; height: 44px; right: 26%; top: 64px; filter: blur(0.6px); opacity: 0.92; z-index: 2; }
+        .nf-3d-leaf-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            border-radius: 9999px;
+            background: rgba(255, 255, 255, 0.82);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.92);
+            color: var(--nf-mood-accent-strong);
+            font-size: 11px;
+            font-weight: 800;
+            box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.12);
+        }
+        html[data-theme="dark"] .nf-3d-leaf-pill {
+            background: rgba(15, 23, 42, 0.72);
+            border-color: rgba(255, 255, 255, 0.16);
+            color: var(--nf-mood-dark-accent);
+        }
+
+        /* 7. PENYELARASAN MENU MODAL & SUB-TAB DALAM KATALOG (MEMBER, PESANAN, KERANJANG, PO PARSEL) */
+        html body #memberPortalContainer .grid.grid-cols-4,
+        html body #customerOrdersModal [role="tablist"],
+        html body #customerCartModal .nf-page-topbar,
+        html body #customerOrdersModal .nf-page-topbar,
+        html body #customerMemberModal .nf-page-topbar,
+        html body #parcelPreOrderModal .nf-page-topbar {
+            transition: background 0.3s ease !important;
+        }
+        html[data-theme="natural"] body .nf-page-topbar {
+            background: linear-gradient(180deg, var(--nf-mood-top) 0%, var(--nf-mood-mid) 100%) !important;
+            border-bottom: 1px solid rgba(15, 23, 42, 0.06) !important;
+            color: #181D27 !important;
+        }
+        html[data-theme="natural"] body .nf-page-topbar h3,
+        html[data-theme="natural"] body .nf-page-topbar h4,
+        html[data-theme="natural"] body .nf-page-topbar span {
+            color: #181D27 !important;
+        }
+        html[data-theme="natural"] body .nf-page-topbar p {
+            color: #475467 !important;
+        }
+        html[data-theme="natural"] body .nf-page-topbar button {
+            background: rgba(255, 255, 255, 0.86) !important;
+            color: #181D27 !important;
+            border: 1px solid rgba(255, 255, 255, 0.94) !important;
+            border-radius: 9999px !important;
+            box-shadow: 0 3px 10px -4px rgba(15, 23, 42, 0.10) !important;
+        }
+        html body #memberPortalContainer .grid.grid-cols-4 button,
+        html body #poTypePills .po-type-btn {
+            border-radius: 9999px !important;
+        }
+        html body #poTypePills .po-type-btn.bg-nutri-green {
+            background: var(--nf-mood-accent) !important;
+            border-color: var(--nf-mood-accent) !important;
+        }
+
+        /* 8. TAMPILAN PC / DESKTOP KATALOG (STOREFRONT MODERN LEGA & PROPORSIONAL) */
+        @media (min-width: 768px) {
+            html body #customerHeader > div:first-child .nf-alan-ic-btn.md\:hidden {
+                display: none !important;
+            }
+            html body #customerHeader > div:first-child .nf-alan-ic-btn.md\:w-auto {
+                width: auto !important;
+                padding: 0 14px !important;
+                height: 42px !important;
+            }
+            html body #customerCategoriesSection {
+                display: none !important;
+            }
+            html[data-theme="natural"] body #customerHeader .hidden.md\:flex button,
+            html[data-theme="natural"] body #customerHeader .hidden.md\:flex #cloudStatus,
+            html[data-theme="natural"] body #customerHeader .hidden.md\:flex #btnMemberTop {
+                height: 40px !important;
+                padding: 0 14px !important;
+                border-radius: 9999px !important;
+                background: rgba(255, 255, 255, 0.88) !important;
+                -webkit-backdrop-filter: blur(14px) saturate(165%) !important;
+                backdrop-filter: blur(14px) saturate(165%) !important;
+                border: 1px solid rgba(255, 255, 255, 0.96) !important;
+                color: #1e293b !important;
+                box-shadow: 0 3px 10px -4px rgba(15, 23, 42, 0.12) !important;
+            }
+            html[data-theme="natural"] body #customerHeader .hidden.md\:flex button *,
+            html[data-theme="natural"] body #customerHeader .hidden.md\:flex #cloudStatus *,
+            html[data-theme="natural"] body #customerHeader .hidden.md\:flex #btnMemberTop * {
+                color: #1e293b !important;
+            }
+            html[data-theme="natural"] body #customerHeader .hidden.md\:flex #cloudStatus i { color: var(--nf-mood-accent) !important; }
+            html[data-theme="natural"] body #customerHeader .hidden.md\:flex button[onclick*="setCustomerCategory('Obral'"] i { color: #e11d48 !important; }
+            html[data-theme="natural"] body #customerHeader .hidden.md\:flex button[onclick*="openCustomerOrdersModal"] i { color: #475569 !important; }
+            html[data-theme="natural"] body #customerHeader .hidden.md\:flex #btnMemberTop i { color: #d97706 !important; }
+            html[data-theme="natural"] body #customerHeader .hidden.md\:flex button[onclick*="showCustomerCartModal"],
+            html[data-theme="natural"] body #customerHeader .hidden.md\:flex button[onclick*="showCustomerCartModal"] * {
+                background: var(--nf-mood-accent) !important;
+                border-color: var(--nf-mood-accent) !important;
+                color: #ffffff !important;
+            }
+            html[data-theme="natural"] body #customerHeader .hidden.md\:flex #deskCartItemCount {
+                background: #fbbf24 !important;
+                color: #0f172a !important;
+            }
+            html[data-theme="natural"] body #customerHeader .hidden.md\:flex #btnAdminPanelReturn.hidden {
+                display: none !important;
+            }
+        }
+        @media (min-width: 1024px) {
+            html body #customerHeader > div:first-child {
+                padding: 12px 28px 8px !important;
+            }
+            html body #stickyCategoryChipsBar {
+                padding: 2px 28px 12px !important;
+            }
+            .nf-alan-hero-card {
+                display: grid !important;
+                grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.85fr) !important;
+                align-items: center !important;
+                gap: 28px !important;
+                padding: 28px 36px !important;
+            }
+            .nf-alan-hero-card .nf-hero-art-row {
+                grid-column: 2;
+                grid-row: 1 / span 3;
+                margin-bottom: 0 !important;
+                justify-content: flex-end !important;
+                gap: 18px !important;
+            }
+            .nf-alan-hero-card .nf-hero-orb {
+                width: 64px !important;
+                height: 64px !important;
+            }
+            .nf-alan-hero-card .nf-hero-voucher {
+                padding: 16px 28px !important;
+            }
+            .nf-alan-hero-card h2,
+            .nf-alan-hero-card p,
+            .nf-alan-hero-card > div:last-child {
+                grid-column: 1;
+            }
+            .modern-prod-card .nf-prod-photo-box img {
+                transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+            }
+            .modern-prod-card:hover .nf-prod-photo-box img {
+                transform: scale(1.045);
+            }
+            .modern-prod-card:hover .nf-prod-photo-box {
+                box-shadow: 0 12px 26px -12px rgba(15, 23, 42, 0.18);
+            }
+        }
+    </style>
 </head>
 <body class="text-gray-800 h-screen flex flex-col overflow-hidden">
     
@@ -3695,62 +4551,77 @@
         </div>
     </div>
 
-    <!-- HEADER MODE KATALOG PELANGGAN (MODERN QUICK-COMMERCE APP & WEB) -->
-    <header id="customerHeader" class="bg-white/95 backdrop-blur-md text-gray-800 z-20 no-print flex-shrink-0 border-b border-gray-200/80 shadow-[0_2px_16px_rgba(15,23,42,0.04)]">
-        <!-- Baris Atas: Pill Lokasi Toko & Status Buka (Persis Gaya Aplikasi Mobile Modern) -->
-        <div class="bg-gradient-to-r from-[#f4f9f1] via-emerald-50/70 to-[#f4f9f1] border-b border-green-100">
-            <div class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-1 flex items-center justify-between gap-2 text-[11px] md:text-xs">
-                <button type="button" onclick="app.openStoreGoogleMaps()" class="flex items-center space-x-1.5 truncate text-left text-gray-700 hover:text-nutri-dark transition group">
-                    <span class="w-5 h-5 rounded-full bg-nutri-green/15 text-nutri-dark flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-location-dot text-[10px]"></i></span>
-                    <span class="text-gray-500 hidden sm:inline">Gerai:</span>
-                    <span class="font-extrabold text-gray-800 truncate group-hover:underline" id="headerDeliveryInfo">Cilacap Tengah • Maps</span>
-                    <i class="fa-solid fa-chevron-right text-[9px] text-gray-400 flex-shrink-0"></i>
-                </button>
-                <div class="flex items-center space-x-2 flex-shrink-0">
-                    <span class="inline-flex items-center bg-white px-2.5 py-0.5 rounded-full text-[10px] md:text-[11px] font-extrabold text-nutri-dark border border-green-200 shadow-sm">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5 animate-pulse"></span>
-                        <span id="headerHoursBadge">07.00 - 21.00 WIB</span>
-                    </span>
-                </div>
-            </div>
-        </div>
-        <!-- Baris Utama: Logo + Search Pill Bulat + Tombol Aksi Modern -->
-        <div class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-2 md:py-2.5 flex items-center gap-2 md:gap-4">
-            <div class="flex items-center space-x-2 flex-shrink-0 cursor-pointer active:scale-95 transition-transform" onclick="app.resetCustomerFilters(); document.getElementById('mainContent').scrollTo({top:0, behavior:'smooth'});">
-                <div class="bg-nutri-light/70 border border-green-200/80 px-2.5 py-1.5 rounded-2xl flex items-center justify-center">
-                    <img src="logo.png" alt="NutriFresh" class="h-7 md:h-9 object-contain" onerror="this.onerror=null; this.outerHTML='<div class=\'text-base md:text-xl font-black text-nutri-brown flex items-center\'><i class=\'fa-solid fa-leaf text-nutri-green mr-1.5\'></i> NutriFresh</div>';">
-                </div>
-            </div>
+    <!-- HEADER MODE KATALOG PELANGGAN (ALAN BERANDA + PIL KATEGORI UBER EATS TANPA EMOJI) -->
+    <header id="customerHeader" class="text-gray-800 z-20 no-print flex-shrink-0">
+        <!-- Baris Utama: Tombol Bulat Logo + Search Kapsul + Ikon Bulat Promo & Member -->
+        <div class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 pt-2.5 pb-2 flex items-center gap-2 md:gap-3.5">
+            <button type="button" onclick="app.resetCustomerFilters(); document.getElementById('mainContent').scrollTo({top:0, behavior:'smooth'});" aria-label="Beranda NutriFresh" class="nf-alan-ic-btn md:w-auto md:px-3">
+                <img src="icon.png" alt="NutriFresh" class="w-6 h-6 object-contain md:hidden" onerror="this.onerror=null; this.src='logo.png';">
+                <img src="logo.png" alt="NutriFresh" class="hidden md:block h-8 object-contain" onerror="this.onerror=null; this.outerHTML='<span class=\'text-base font-black text-nutri-brown\'>NutriFresh</span>';">
+            </button>
             <div class="flex-1 relative">
-                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-nutri-green text-xs md:text-sm"></i>
-                <input type="text" id="custSearchInput" onfocus="app.enterCustomerSearchMode()" onblur="app.handleCustomerSearchBlur()" oninput="app.handleCustomerSearch(this.value)" placeholder="Cari apel fuji, alpukat mentega..." class="w-full pl-9 md:pl-10 pr-8 py-2 text-xs md:text-sm bg-gray-100/90 hover:bg-gray-100 focus:bg-white text-gray-800 font-semibold rounded-full border border-transparent focus:border-nutri-green focus:ring-4 focus:ring-nutri-green/10 outline-none placeholder-gray-400 transition">
+                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-xs md:text-sm pointer-events-none"></i>
+                <input type="text" id="custSearchInput" onfocus="app.enterCustomerSearchMode()" onblur="app.handleCustomerSearchBlur()" oninput="app.handleCustomerSearch(this.value)" placeholder="Cari buah segar, jus..." class="w-full pl-9 md:pl-10 pr-8 py-2 text-xs md:text-sm font-medium rounded-full outline-none placeholder-gray-400 transition">
                 <button type="button" id="btnClearCustSearch" onmousedown="event.preventDefault()" onclick="app.exitCustomerSearchMode(true)" aria-label="Tutup Pencarian" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs"><i class="fa-solid fa-circle-xmark"></i></button>
             </div>
-            <button type="button" id="btnMobHeaderMember" onclick="app.openMemberModal()" class="md:hidden flex-shrink-0 px-2.5 py-1.5 rounded-full text-[11px] font-black inline-flex items-center gap-1 active:scale-95 transition" title="Masuk / Daftar Member">
-                <i class="fa-solid fa-crown text-[10px] text-amber-600"></i>
-                <span id="mobHeaderMemberLabel" class="max-w-[68px] truncate">Masuk</span>
+            <button type="button" onclick="app.setCustomerCategory('Obral', true)" aria-label="Promo dan Obral" title="Promo & Obral" class="nf-alan-ic-btn md:hidden text-rose-600">
+                <i class="fa-solid fa-ticket text-[15px]"></i>
+            </button>
+            <button type="button" id="btnMobHeaderMember" onclick="app.openMemberModal()" aria-label="Masuk atau Profil Member" title="Masuk / Daftar Member" class="nf-alan-ic-btn md:hidden text-amber-600">
+                <i class="fa-solid fa-crown text-[15px]"></i>
+                <span id="mobHeaderMemberLabel" class="sr-only">Masuk</span>
+                <span id="mobHeaderMemberDot" class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500 border border-white"></span>
             </button>
             <div class="hidden md:flex items-center space-x-2 flex-shrink-0">
-                <button type="button" id="cloudStatus" onclick="app.syncInventoryFromServer(true)" title="Sinkronkan data terbaru" class="flex items-center text-[11px] font-bold text-nutri-dark bg-nutri-light hover:bg-green-100 border border-green-200 px-3 py-2 rounded-full transition">
+                <button type="button" id="cloudStatus" onclick="app.syncInventoryFromServer(true)" title="Sinkronkan data terbaru" class="flex items-center text-[11px] font-bold text-nutri-dark bg-white/80 hover:bg-white border border-white px-3 py-2 rounded-full transition shadow-sm">
                     <i class="fa-solid fa-cloud text-nutri-green mr-1.5"></i> Online
                 </button>
-                <button type="button" onclick="app.setCustomerCategory('Obral', true)" class="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-extrabold px-3.5 py-2 rounded-full transition text-xs flex items-center">
-                    <i class="fa-solid fa-fire mr-1.5"></i> Promo
+                <button type="button" onclick="app.setCustomerCategory('Obral', true)" class="bg-white/80 hover:bg-white text-rose-600 border border-white font-bold px-3.5 py-2 rounded-full transition text-xs flex items-center shadow-sm">
+                    <i class="fa-solid fa-ticket mr-1.5"></i> Promo
                 </button>
                 <button type="button" onclick="app.showCustomerCartModal()" class="relative bg-nutri-green hover:bg-nutri-dark text-white font-extrabold px-4 py-2 rounded-full transition text-xs shadow-sm flex items-center">
-                    <i class="fa-solid fa-basket-shopping text-sm mr-1.5"></i> Keranjang
+                    <i class="fa-solid fa-bag-shopping text-sm mr-1.5"></i> Keranjang
                     <span id="deskCartItemCount" class="ml-1.5 bg-amber-400 text-gray-900 text-[10px] font-black px-1.5 py-0.5 rounded-full hidden">0</span>
                 </button>
-                <button type="button" onclick="app.openCustomerOrdersModal()" class="relative bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 font-extrabold px-3.5 py-2 rounded-full transition text-xs flex items-center">
-                    <i class="fa-solid fa-receipt text-blue-600 mr-1.5"></i> Pesanan
+                <button type="button" onclick="app.openCustomerOrdersModal()" class="relative bg-white/80 hover:bg-white text-slate-700 border border-white font-bold px-3.5 py-2 rounded-full transition text-xs flex items-center shadow-sm">
+                    <i class="fa-solid fa-receipt text-slate-500 mr-1.5"></i> Pesanan
                     <span id="deskActiveOrdersCount" class="ml-1.5 bg-blue-600 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full hidden">0</span>
                 </button>
-                <button type="button" id="btnMemberTop" onclick="app.openMemberModal()" class="bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 font-extrabold px-3.5 py-2 rounded-full transition text-xs flex items-center">
-                    <i class="fa-solid fa-crown text-amber-600 mr-1.5"></i> <span id="memberTopLabel">Member</span>
+                <button type="button" id="btnMemberTop" onclick="app.openMemberModal()" class="bg-white/80 hover:bg-white text-amber-800 border border-white font-extrabold px-3.5 py-2 rounded-full transition text-xs flex items-center shadow-sm">
+                    <i class="fa-solid fa-crown text-amber-500 mr-1.5"></i> <span id="memberTopLabel">Member</span>
                 </button>
                 <button type="button" id="btnAdminPanelReturn" onclick="app.openStaffPortalToTab('default')" class="hidden bg-slate-800 hover:bg-slate-900 text-white font-bold px-3.5 py-2 rounded-full transition text-xs shadow-sm">
                     <i class="fa-solid fa-id-badge mr-1.5"></i> Portal
                 </button>
+            </div>
+        </div>
+        <!-- Baris Kategori Pil Bulat ala Uber Eats (Langsung di dalam Aura Header, Tanpa Emoji) -->
+        <div id="stickyCategoryChipsBar" class="max-w-7xl mx-auto">
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+                <button type="button" onclick="app.setCustomerCategory('Semua')" id="chipCat-Semua" class="cust-chip-pill nf-chip-active flex-shrink-0 transition"><i class="fa-solid fa-border-all" aria-hidden="true"></i><span>Semua</span></button>
+                <button type="button" onclick="app.setCustomerCategory('Obral')" id="chipCat-Obral" class="cust-chip-pill flex-shrink-0 transition"><i class="fa-solid fa-tag" aria-hidden="true"></i><span>Obral</span></button>
+                <button type="button" onclick="app.setCustomerCategory('Buah Lokal')" id="chipCat-Buah Lokal" class="cust-chip-pill flex-shrink-0 transition"><i class="fa-solid fa-seedling" aria-hidden="true"></i><span>Buah Lokal</span></button>
+                <button type="button" onclick="app.setCustomerCategory('Buah Impor')" id="chipCat-Buah Impor" class="cust-chip-pill flex-shrink-0 transition"><i class="fa-solid fa-globe" aria-hidden="true"></i><span>Buah Impor</span></button>
+                <button type="button" onclick="app.setCustomerCategory('🍹 Aneka Jus Buah')" id="chipCat-🍹 Aneka Jus Buah" class="cust-chip-pill flex-shrink-0 transition"><i class="fa-solid fa-blender" aria-hidden="true"></i><span>Aneka Jus</span></button>
+                <button type="button" onclick="app.setCustomerCategory('Buah Potong / Pack')" id="chipCat-Buah Potong / Pack" class="cust-chip-pill flex-shrink-0 transition"><i class="fa-solid fa-bowl-food" aria-hidden="true"></i><span>Buah Potong</span></button>
+                <button type="button" onclick="app.setCustomerCategory('Parsel & Gift')" id="chipCat-Parsel & Gift" class="cust-chip-pill flex-shrink-0 transition"><i class="fa-solid fa-gift" aria-hidden="true"></i><span>Parsel</span></button>
+            </div>
+        </div>
+        <!-- Trust Strip Tipis Bersih persis Mockup Alan Beranda -->
+        <div class="nf-trust-strip">
+            <div class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-2 flex items-center justify-between gap-3 text-[11px] font-semibold overflow-x-auto no-scrollbar whitespace-nowrap">
+                <button type="button" onclick="app.openStoreGoogleMaps()" class="inline-flex items-center gap-1.5 flex-shrink-0 hover:underline">
+                    <i class="fa-solid fa-location-dot text-[11px]"></i>
+                    <span id="headerDeliveryInfo">Cilacap Tengah</span>
+                </button>
+                <span class="inline-flex items-center gap-1.5 flex-shrink-0">
+                    <i class="fa-solid fa-truck-fast text-[11px]"></i>
+                    <span id="headerFreeShipInfo">Antar Cepat &amp; Segar</span>
+                </span>
+                <span class="inline-flex items-center gap-1.5 flex-shrink-0">
+                    <i class="fa-solid fa-clock text-[11px]"></i>
+                    <span id="headerHoursBadge">07.00–21.00</span>
+                </span>
             </div>
         </div>
     </header>
@@ -3804,16 +4675,16 @@
                 </div>
             </div>
 
-            <div id="guestMemberInviteBanner" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2.5">
-                <div onclick="app.openMemberModal()" class="cursor-pointer rounded-2xl px-3 py-2 flex items-center justify-between gap-2 shadow-sm active:scale-[0.99] transition">
+            <div id="guestMemberInviteBanner" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2.5">
+                <div onclick="app.openMemberModal()" class="cursor-pointer rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 active:scale-[0.99] transition">
                     <div class="flex items-center gap-2.5 min-w-0">
-                        <span class="w-8 h-8 rounded-xl bg-amber-400 text-amber-950 flex items-center justify-center text-xs shadow-sm flex-shrink-0"><i class="fa-solid fa-crown"></i></span>
+                        <span class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xs flex-shrink-0"><i class="fa-solid fa-crown"></i></span>
                         <div class="min-w-0">
-                            <p class="text-xs font-black text-amber-950 leading-tight">Jadi Member Gratis!</p>
-                            <p id="guestMemberBenefitSub" class="nf-guest-mem-sub text-[10.5px] font-semibold text-amber-800 truncate mt-0.5">Belanja dapat poin &amp; tukar diskon</p>
+                            <p class="text-xs font-extrabold text-gray-900 leading-tight">Jadi Member Gratis</p>
+                            <p id="guestMemberBenefitSub" class="nf-guest-mem-sub text-[11px] font-medium text-gray-500 truncate mt-0.5">Kumpulkan poin di setiap pembelian &amp; tukar voucher</p>
                         </div>
                     </div>
-                    <button type="button" onclick="event.stopPropagation(); app.openMemberModal();" class="px-3 py-1.5 rounded-full bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-[11px] shadow-sm flex items-center gap-1 flex-shrink-0 whitespace-nowrap transition">
+                    <button type="button" onclick="event.stopPropagation(); app.openMemberModal();" class="px-3 py-1.5 rounded-full font-extrabold text-[11px] flex items-center gap-1 flex-shrink-0 whitespace-nowrap transition">
                         <span>Gabung</span> <i class="fa-solid fa-chevron-right text-[9px]"></i>
                     </button>
                 </div>
@@ -3935,18 +4806,7 @@
                     </div>
                 </section>
 
-                <!-- BILAH KATEGORI CEPAT MENGAMBANG (STICKY APP CHIPS) -->
-                <div id="stickyCategoryChipsBar" class="sticky top-0 z-10 bg-[#f8fafc]/95 backdrop-blur-md py-2 -mx-4 px-2.5 sm:mx-0 sm:px-0 border-b border-gray-200/60">
-                    <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
-                        <button type="button" onclick="app.setCustomerCategory('Semua')" id="chipCat-Semua" class="cust-chip-pill flex-shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold bg-nutri-green text-white shadow-sm transition">Semua</button>
-                        <button type="button" onclick="app.setCustomerCategory('Obral')" id="chipCat-Obral" class="cust-chip-pill flex-shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-red-600 border border-red-200 hover:bg-red-50 transition"><i class="fa-solid fa-fire"></i><span>Obral</span></button>
-                        <button type="button" onclick="app.setCustomerCategory('Buah Lokal')" id="chipCat-Buah Lokal" class="cust-chip-pill flex-shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-gray-700 border border-gray-200 hover:border-nutri-green transition"><i class="fa-solid fa-seedling"></i><span>Buah Lokal</span></button>
-                        <button type="button" onclick="app.setCustomerCategory('Buah Impor')" id="chipCat-Buah Impor" class="cust-chip-pill flex-shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-gray-700 border border-gray-200 hover:border-nutri-green transition"><i class="fa-solid fa-apple-whole"></i><span>Buah Impor</span></button>
-                        <button type="button" onclick="app.setCustomerCategory('🍹 Aneka Jus Buah')" id="chipCat-🍹 Aneka Jus Buah" class="cust-chip-pill flex-shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-gray-700 border border-gray-200 hover:border-nutri-green transition"><i class="fa-solid fa-blender"></i><span>Aneka Jus</span></button>
-                        <button type="button" onclick="app.setCustomerCategory('Buah Potong / Pack')" id="chipCat-Buah Potong / Pack" class="cust-chip-pill flex-shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-gray-700 border border-gray-200 hover:border-nutri-green transition"><i class="fa-solid fa-bowl-food"></i><span>Buah Potong</span></button>
-                        <button type="button" onclick="app.setCustomerCategory('Parsel & Gift')" id="chipCat-Parsel & Gift" class="cust-chip-pill flex-shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-gray-700 border border-gray-200 hover:border-nutri-green transition"><i class="fa-solid fa-gift"></i><span>Parsel</span></button>
-                    </div>
-                </div>
+                <!-- Kategori cepat sudah dipindahkan ke dalam Header Aura Pastel di atas -->
 
                 <!-- OBRAL (DENGAN COUNTDOWN FLASH SALE REAL-TIME) -->
                 <div id="obralSection" class="hidden">
@@ -4098,6 +4958,14 @@
 
 </footer>
 
+            <!-- AKSEN BUAH 3D MULTI-BUAH ALA ALAN DI BAGIAN PALING BAWAH (MENGINTIP DI BALIK KAPSUL KACA) -->
+            <div class="nf-alan-3d-footer no-print" aria-hidden="true">
+                <div class="nf-alan-3d-art-wrap">
+                    <img src="assets/alan-fruits-3d.png" alt="" class="nf-alan-3d-art-img" loading="lazy">
+                </div>
+                <span class="nf-alan-3d-badge"><i class="fa-solid fa-leaf"></i> Dipilih Segar Setiap Pagi • NutriFresh</span>
+            </div>
+
             <!-- TOAST NOTIFIKASI CEPAT ALA APLIKASI -->
             <div id="nutriToast" class="fixed top-20 left-1/2 -translate-x-1/2 z-[110] bg-slate-900/95 backdrop-blur-md text-white px-4 py-2 rounded-full shadow-xl border border-white/15 text-xs font-extrabold flex items-center space-x-2 opacity-0 -translate-y-2 pointer-events-none">
                 <span class="w-5 h-5 rounded-full bg-nutri-green text-white flex items-center justify-center text-[10px]"><i class="fa-solid fa-check"></i></span>
@@ -4146,12 +5014,17 @@
                 </button>
             </div>
 
-            <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-gray-200 z-40 flex justify-around items-center py-1.5 px-1 pb-[max(0.4rem,env(safe-area-inset-bottom))]">
-                <button type="button" id="mobNav-home" onclick="app.resetCustomerFilters(); window.scrollTo(0,0); document.getElementById('mainContent').scrollTo({top:0, behavior:'smooth'});" class="flex flex-col items-center text-nutri-green font-bold text-[10.5px] w-1/5 transition"><div class="px-3 py-0.5 mb-0.5"><i class="fa-solid fa-house text-[16px]"></i></div><span>Beranda</span></button>
-                <button type="button" id="mobNav-promo" onclick="app.setCustomerCategory('Obral', true)" class="flex flex-col items-center text-slate-500 font-semibold text-[10.5px] w-1/5 transition"><div class="px-3 py-0.5 mb-0.5"><i class="fa-solid fa-tag text-[16px]"></i></div><span>Promo</span></button>
-                <button type="button" id="mobNav-cart" onclick="app.showCustomerCartModal()" class="flex flex-col items-center text-slate-600 font-bold text-[10.5px] relative w-1/5 transition"><div class="nf-center-fab"><i class="fa-solid fa-basket-shopping"></i></div><span>Keranjang</span><span id="cartItemCount" class="absolute top-0 right-3 bg-red-600 text-white text-[9px] font-black min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center hidden shadow nf-num">0</span></button>
-                <button type="button" id="mobNav-orders" onclick="app.openCustomerOrdersModal()" class="flex flex-col items-center text-slate-500 font-semibold text-[10.5px] relative w-1/5 transition"><div class="px-3 py-0.5 mb-0.5"><i class="fa-solid fa-receipt text-[16px]"></i></div><span>Pesanan</span><span id="mobActiveOrdersCount" class="absolute top-0 right-3 bg-nutri-dark text-white text-[9px] font-bold min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center hidden shadow-sm nf-num">0</span></button>
-                <button type="button" id="mobNav-account" onclick="app.openMemberModal()" class="flex flex-col items-center text-slate-500 font-semibold text-[10.5px] w-1/5 transition"><div class="px-3 py-0.5 mb-0.5"><i class="fa-regular fa-user text-[16px]"></i></div><span id="mobMemberLabel">Akun</span></button>
+            <nav id="customerBottomNav" class="md:hidden fixed bottom-0 inset-x-0 z-40 flex items-center">
+                <div class="nf-alan-dock-pill">
+                    <button type="button" id="mobNav-home" onclick="app.resetCustomerFilters(); window.scrollTo(0,0); document.getElementById('mainContent').scrollTo({top:0, behavior:'smooth'});" class="nf-dock-active flex flex-col items-center font-bold text-[10px] transition"><i class="fa-solid fa-house text-[15px] mb-0.5"></i><span>Beranda</span></button>
+                    <button type="button" id="mobNav-promo" onclick="app.setCustomerCategory('Obral', true)" class="flex flex-col items-center font-semibold text-[10px] transition"><i class="fa-solid fa-tag text-[15px] mb-0.5"></i><span>Promo</span></button>
+                    <button type="button" id="mobNav-orders" onclick="app.openCustomerOrdersModal()" class="flex flex-col items-center font-semibold text-[10px] relative transition"><i class="fa-solid fa-receipt text-[15px] mb-0.5"></i><span>Pesanan</span><span id="mobActiveOrdersCount" class="absolute top-0.5 right-2 bg-nutri-dark text-white text-[9px] font-bold min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center hidden shadow-sm nf-num">0</span></button>
+                    <button type="button" id="mobNav-account" onclick="app.openMemberModal()" class="flex flex-col items-center font-semibold text-[10px] transition"><i class="fa-solid fa-crown text-[15px] mb-0.5"></i><span id="mobMemberLabel">Member</span></button>
+                </div>
+                <button type="button" id="mobNav-cart" onclick="app.showCustomerCartModal()" aria-label="Buka Keranjang Belanja" class="nf-alan-side-cart">
+                    <span class="nf-side-cart-inner"><i class="fa-solid fa-bag-shopping"></i></span>
+                    <span id="cartItemCount" class="absolute -top-0.5 -right-0.5 bg-amber-400 text-slate-950 text-[10px] font-black min-w-[20px] h-[20px] px-1 rounded-full flex items-center justify-center hidden shadow border-2 border-white nf-num">0</span>
+                </button>
             </nav>
         </div>
 
@@ -4780,7 +5653,7 @@
                                     <button type="button" onclick="app.selectPoType('Parcel Piringan')" data-potype="Parcel Piringan" class="po-type-btn px-3 py-1.5 text-[11px] font-bold bg-white text-gray-700 border border-gray-200 hover:border-nutri-green transition"><i class="fa-solid fa-plate-wheat mr-1"></i>Parcel Piringan</button>
                                     <button type="button" onclick="app.selectPoType('Parcel Box')" data-potype="Parcel Box" class="po-type-btn px-3 py-1.5 text-[11px] font-bold bg-white text-gray-700 border border-gray-200 hover:border-nutri-green transition"><i class="fa-solid fa-box-open mr-1"></i>Parcel Box</button>
                                     <button type="button" onclick="app.selectPoType('Buket Buah')" data-potype="Buket Buah" class="po-type-btn px-3 py-1.5 text-[11px] font-bold bg-white text-gray-700 border border-gray-200 hover:border-nutri-green transition"><i class="fa-solid fa-spa mr-1"></i>Buket Buah</button>
-                                    <button type="button" onclick="app.selectPoType('Paket Buah Acara')" data-potype="Paket Buah Acara" class="po-type-btn px-3 py-1.5 text-[11px] font-bold bg-white text-gray-700 border border-gray-200 hover:border-nutri-green transition">🥗 Paket Buah / Pack</button>
+                                    <button type="button" onclick="app.selectPoType('Paket Buah Acara')" data-potype="Paket Buah Acara" class="po-type-btn px-3 py-1.5 text-[11px] font-bold bg-white text-gray-700 border border-gray-200 hover:border-nutri-green transition"><i class="fa-solid fa-bowl-food mr-1"></i>Paket Buah / Pack</button>
                                     <button type="button" onclick="app.selectPoType('Custom')" data-potype="Custom" class="po-type-btn px-3 py-1.5 text-[11px] font-bold bg-white text-gray-700 border border-gray-200 hover:border-nutri-green transition"><i class="fa-solid fa-sliders mr-1"></i>Custom</button>
                                 </div>
                                 <input type="text" id="poCustomTypeInput" class="hidden w-full mt-2 px-3.5 py-2 text-xs font-semibold outline-none" placeholder="Tulis bentuk kemasan yang diinginkan...">
@@ -4930,8 +5803,8 @@
                                     <label class="block text-[11px] font-bold text-gray-700 mb-1">Rencana Pembayaran</label>
                                     <select id="poPaymentPlanInput" class="w-full px-3 py-2 text-xs font-bold outline-none">
                                         <option value="Konfirmasi via WA">Konfirmasi &amp; Bayar via WA</option>
-                                        <option value="Transfer / QRIS">📱 Transfer / QRIS</option>
-                                        <option value="Bayar Saat Ambil / Antar">💵 Bayar Saat Ambil / Antar</option>
+                                        <option value="Transfer / QRIS">Transfer / QRIS</option>
+                                        <option value="Bayar Saat Ambil / Antar">Bayar Saat Ambil / Antar</option>
                                     </select>
                                 </div>
                                 <div class="text-left sm:text-right">
@@ -6231,18 +7104,49 @@
                         : `<span class="bg-white text-gray-900 font-extrabold text-[11px] md:text-xs px-3.5 py-1.5 md:px-4 md:py-2 rounded-full shadow hover:bg-amber-50 transition inline-flex items-center"><span>${this.escapeHtml(item.ctaText)}</span> <i class="fa-solid fa-arrow-right ml-1.5 text-[10px]"></i></span>`;
                     const bgIcon = isFlash ? 'fa-bolt text-8xl -right-2 -bottom-3' : 'fa-apple-whole text-[115px] -right-4 -bottom-6 rotate-12';
 
+                    if (hasImg) {
+                        return `
+                            <div data-deck-idx="${idx}" onclick="${clickHandler}" style="${bgStyle}"
+                                 class="nf-deck-card bg-gradient-to-r ${themeMap[item.theme] || themeMap.green} ${padCls} pr-9 md:pr-11 text-white relative overflow-hidden shadow-sm flex flex-col justify-between cursor-pointer">
+                                <div class="relative z-10 max-w-lg ${hideText ? 'invisible' : ''}">
+                                    ${badgeHtml}
+                                    <h2 class="text-base md:text-2xl font-extrabold mt-1.5 leading-tight">${this.escapeHtml(item.title)}</h2>
+                                    ${item.desc ? `<p class="text-[11px] md:text-sm text-white/95 mt-1 opacity-95 leading-snug line-clamp-1 md:line-clamp-2">${this.escapeHtml(item.desc)}</p>` : ''}
+                                </div>
+                                <div class="relative z-10 mt-2.5 md:mt-3.5 flex items-center ${hideText ? 'invisible' : ''}">
+                                    ${ctaHtml}
+                                </div>
+                            </div>
+                        `;
+                    }
+                    const voucherLabel = isFlash ? 'Hemat 50%' : (idx === 0 ? 'Poin Buah' : (item.badge || 'Promo'));
+                    const isFirstDefault = !isFlash && idx === 0 && !this.state.customerMember;
+                    const heroTitle = isFirstDefault ? 'Kumpulkan Poin Buah' : item.title;
+                    const heroDesc = isFirstDefault
+                        ? 'Dapatkan poin di setiap pembelian buah segar, lalu tukarkan langsung jadi voucher potongan belanja.'
+                        : (item.desc || 'Buah segar pilihan setiap hari, ditimbang jujur & dikirim cepat ke rumah Anda.');
+                    const heroAction = isFirstDefault ? `app.openMemberModal()` : clickHandler;
+                    const heroCtaLabel = isFirstDefault ? 'Gabung Member Gratis' : (item.ctaText || 'Belanja Sekarang');
+                    const heroCtaIcon = isFirstDefault ? '<i class="fa-solid fa-crown text-amber-500"></i>' : '<i class="fa-solid fa-arrow-right text-[10px]"></i>';
+
                     return `
-                        <div data-deck-idx="${idx}" onclick="${clickHandler}" style="${bgStyle}"
-                             class="nf-deck-card bg-gradient-to-r ${themeMap[item.theme] || themeMap.green} ${padCls} pr-9 md:pr-11 text-white relative overflow-hidden shadow-md flex flex-col justify-between cursor-pointer">
-                            <div class="relative z-10 max-w-lg ${hideText ? 'invisible' : ''}">
-                                ${badgeHtml}
-                                <h2 class="text-base md:text-2xl font-black mt-1.5 leading-tight">${this.escapeHtml(item.title)}</h2>
-                                ${item.desc ? `<p class="text-[11px] md:text-sm text-white/95 mt-1 opacity-95 leading-snug line-clamp-1 md:line-clamp-2">${this.escapeHtml(item.desc)}</p>` : ''}
+                        <div data-deck-idx="${idx}" onclick="${heroAction}"
+                             class="nf-deck-card nf-alan-hero-card relative overflow-hidden cursor-pointer">
+                            <div class="nf-hero-art-row">
+                                <div class="nf-hero-orb"><img src="assets/catalog/blueberry.jpg" alt="" loading="lazy"></div>
+                                <div class="nf-hero-voucher">
+                                    <strong class="text-lg sm:text-xl font-extrabold tracking-tight">${this.escapeHtml(voucherLabel)}</strong>
+                                    <span class="text-[9px] font-bold uppercase tracking-widest opacity-90" style="writing-mode:vertical-rl;">Voucher</span>
+                                </div>
+                                <div class="nf-hero-orb"><img src="assets/catalog/persimmon.jpg" alt="" loading="lazy"></div>
                             </div>
-                            <div class="relative z-10 mt-2.5 md:mt-3.5 flex items-center ${hideText ? 'invisible' : ''}">
-                                ${ctaHtml}
+                            <h2 class="text-lg md:text-2xl font-extrabold tracking-tight leading-snug">${this.escapeHtml(heroTitle)}</h2>
+                            <p class="text-xs md:text-sm text-gray-600 mt-1 leading-relaxed max-w-md">${this.escapeHtml(heroDesc)}</p>
+                            <div class="mt-3.5 flex items-center">
+                                <span class="nf-hero-cta">
+                                    ${isFirstDefault ? `${heroCtaIcon}<span>${this.escapeHtml(heroCtaLabel)}</span>` : `<span>${this.escapeHtml(heroCtaLabel)}</span>${heroCtaIcon}`}
+                                </span>
                             </div>
-                            ${!hasImg ? `<i class="fa-solid ${bgIcon} text-white/10 absolute pointer-events-none"></i>` : ''}
                         </div>
                     `;
                 }).join('');
@@ -6414,8 +7318,21 @@
                     toast.classList.remove('opacity-100', 'translate-y-0');
                 }, 1700);
             },
+            applyCategoryMood(categoryName) {
+                const map = {
+                    'Semua': 'all',
+                    'Obral': 'obral',
+                    'Buah Lokal': 'lokal',
+                    'Buah Impor': 'impor',
+                    '🍹 Aneka Jus Buah': 'jus',
+                    'Buah Potong / Pack': 'potong',
+                    'Parsel & Gift': 'parsel'
+                };
+                document.documentElement.setAttribute('data-cat-mood', map[categoryName] || 'all');
+            },
             setCustomerCategory(categoryName, shouldScroll = false) {
                 this.state.customerActiveCategory = categoryName;
+                this.applyCategoryMood(categoryName);
                 this.state.customerSearchQuery = '';
                 const searchInp = document.getElementById('custSearchInput');
                 if (searchInp) searchInp.value = ''; document.getElementById('btnClearCustSearch')?.classList.add('hidden');
@@ -6425,26 +7342,15 @@
                 if (activeBtn) activeBtn.className = categoryName === 'Obral' ? 'cust-cat-pill bg-red-50 border-2 border-red-500 p-2.5 rounded-2xl flex flex-col items-center text-center transition shadow-sm' : 'cust-cat-pill bg-nutri-light border-2 border-nutri-green p-2.5 rounded-2xl flex flex-col items-center text-center transition shadow-sm';
 
                 document.querySelectorAll('.cust-chip-pill').forEach(chip => {
-                    const isObralChip = chip.id === 'chipCat-Obral';
-                    chip.className = isObralChip
-                        ? 'cust-chip-pill flex-shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-red-600 border border-red-200 hover:bg-red-50 transition'
-                        : 'cust-chip-pill flex-shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-gray-700 border border-gray-200 hover:border-nutri-green transition';
+                    chip.classList.toggle('nf-chip-active', chip.id === `chipCat-${categoryName}`);
                 });
-                const activeChip = document.getElementById(`chipCat-${categoryName}`);
-                if (activeChip) {
-                    activeChip.className = categoryName === 'Obral'
-                        ? 'cust-chip-pill flex-shrink-0 px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-red-600 text-white shadow-sm transition'
-                        : 'cust-chip-pill flex-shrink-0 px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-nutri-green text-white shadow-sm transition';
-                }
 
                 const navHome = document.getElementById('mobNav-home');
                 const navPromo = document.getElementById('mobNav-promo');
                 if (navHome && navPromo) {
                     const isPromo = categoryName === 'Obral';
-                    navHome.classList.toggle('text-nutri-green', !isPromo);
-                    navHome.classList.toggle('text-slate-500', isPromo);
-                    navPromo.classList.toggle('text-nutri-green', isPromo);
-                    navPromo.classList.toggle('text-slate-500', !isPromo);
+                    navHome.classList.toggle('nf-dock-active', !isPromo);
+                    navPromo.classList.toggle('nf-dock-active', isPromo);
                 }
                 this.renderCustomerProducts();
                 if (shouldScroll) {
@@ -6531,16 +7437,16 @@
                         const effStock = this.getEffectiveAvailableQty(product), priceUnit = this.formatCatalogPriceUnit(product.unit), origPrice = product.originalPrice || Math.round(product.price * 2), discPercent = product.discountPercent || (origPrice > product.price ? Math.round(((origPrice - product.price) / origPrice) * 100) : 50);
                         const inCart = this.state.customerCart.find(c => c.id === product.id);
                         const fabHtml = this.buildCardFabHtml(product, inCart, true);
-                        const card = document.createElement('div'); card.className = 'modern-prod-card bg-white rounded-2xl overflow-hidden border border-red-200/80 flex flex-col justify-between h-full relative group';
-                        card.innerHTML = `<div class="cursor-pointer" onclick="app.openCustomerItemModal('${this.escapeJs(product.id)}')"><div class="aspect-[4/3] bg-gray-100 relative overflow-hidden"><img src="${this.escapeHtml(this.safeUrl(product.img))}" alt="" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.src='https://placehold.co/400x300/ffebee/c62828?text=Buah+Obral'">${this.shouldShowCatalogLogoBadge(product.img) ? `<span class="absolute top-1.5 left-1.5 bg-white/95 px-2 py-0.5 rounded-xl shadow-sm border border-gray-100 pointer-events-none flex items-center"><img src="logo.png" alt="NutriFresh" class="h-6 sm:h-7 w-auto object-contain"></span>` : ''}<span class="absolute top-2 right-2 bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-lg shadow-sm nf-num">-${discPercent}%</span>${fabHtml}</div><div class="p-3 pb-3"><div class="flex items-center justify-between gap-1 text-[10px] text-amber-700 font-semibold"><span>Obral Segar</span><span class="nf-num">Sisa ${this.formatStockDisplay(effStock, product.unit)}</span></div><h3 class="font-bold text-gray-900 text-[13px] md:text-sm line-clamp-2 mt-0.5 leading-snug">${this.escapeHtml((product.name || '').replace('[OBRAL]', '').trim())}</h3><div class="mt-2 nf-num"><span class="text-[11px] text-gray-400 line-through block leading-none">${this.formatCurrency(origPrice)}</span><span class="text-sm md:text-[15px] font-extrabold text-red-600">${this.formatCurrency(product.price)}</span><span class="text-[11px] text-gray-500 font-medium">/${priceUnit}</span></div></div></div>`;
+                        const card = document.createElement('div'); card.className = `modern-prod-card ${inCart ? 'nf-in-cart' : ''} flex flex-col justify-between h-full relative group`;
+                        card.innerHTML = `<div class="cursor-pointer" onclick="app.openCustomerItemModal('${this.escapeJs(product.id)}')"><div class="nf-prod-photo-box"><img src="${this.escapeHtml(this.safeUrl(product.img))}" alt="" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.src='https://placehold.co/400x400/ffebee/c62828?text=Buah+Obral'"><span class="absolute top-2.5 left-2.5 bg-red-600 text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full shadow-sm nf-num">-${discPercent}%</span>${fabHtml}</div><div class="pt-2.5 px-0.5"><div class="flex items-center justify-between gap-1 text-[10.5px] text-orange-600 font-semibold"><span>Obral Segar</span><span class="nf-num">Sisa ${this.formatStockDisplay(effStock, product.unit)}</span></div><h3 class="font-bold text-gray-900 text-[13.5px] md:text-sm line-clamp-2 mt-0.5 leading-snug">${this.escapeHtml((product.name || '').replace('[OBRAL]', '').trim())}</h3><div class="mt-1.5 flex items-baseline gap-1.5 nf-num"><span class="text-sm md:text-[15px] font-extrabold text-red-600">${this.formatCurrency(product.price)}</span><span class="text-[11px] text-gray-400 line-through">${this.formatCurrency(origPrice)}</span></div></div></div>`;
                         obralGrid.appendChild(card);
                     });
                 } else obralSection.classList.add('hidden');
 
                 let regularList = availableProducts;
-                if (this.state.customerActiveCategory === 'Obral') { regularList = obralList; regularTitle.innerHTML = '<i class="fa-solid fa-fire text-red-500 mr-2"></i> Semua Produk Obral'; }
-                else if (this.state.customerActiveCategory !== 'Semua') { regularList = regularList.filter(p => (p.category || 'Buah Lokal') === this.state.customerActiveCategory); regularTitle.innerHTML = `<i class="fa-solid fa-layer-group text-nutri-green mr-2"></i> Kategori: ${this.escapeHtml(this.state.customerActiveCategory)}`; }
-                else { if (obralList.length > 0 && !this.state.customerSearchQuery) regularList = regularList.filter(p => !p.isObral && !(p.name || '').startsWith('[OBRAL]')); regularTitle.innerHTML = '<i class="fa-solid fa-basket-shopping text-nutri-green mr-2"></i> Rekomendasi Segar Hari Ini'; }
+                if (this.state.customerActiveCategory === 'Obral') { regularList = obralList; regularTitle.innerHTML = '<i class="fa-solid fa-tag mr-2" style="color:var(--nf-mood-accent)"></i> Semua Produk Obral'; }
+                else if (this.state.customerActiveCategory !== 'Semua') { const cleanHeadCat = String(this.state.customerActiveCategory || '').replace(/^[^\w\s]+\s*/u, ''); regularList = regularList.filter(p => (p.category || 'Buah Lokal') === this.state.customerActiveCategory); regularTitle.innerHTML = `<i class="fa-solid fa-layer-group mr-2" style="color:var(--nf-mood-accent)"></i> ${this.escapeHtml(cleanHeadCat)}`; }
+                else { if (obralList.length > 0 && !this.state.customerSearchQuery) regularList = regularList.filter(p => !p.isObral && !(p.name || '').startsWith('[OBRAL]')); regularTitle.innerHTML = 'Segar Pilihan Hari Ini'; }
 
                 if (this.state.customerSearchQuery) { regularList = regularList.filter(p => (p.name || '').toLowerCase().includes(this.state.customerSearchQuery)); regularTitle.innerHTML = `<i class="fa-solid fa-magnifying-glass text-nutri-green mr-2"></i> Hasil Pencarian "${this.escapeHtml(this.state.customerSearchQuery)}"`; }
                 if (regularList.length === 0) {
@@ -6573,8 +7479,8 @@
                         ? `<button type="button" onclick="app.openParcelPreOrderFromProduct('${safeId}')" class="nf-card-po-btn w-full active:scale-[0.98] py-2 rounded-xl text-xs font-bold flex justify-center items-center transition"><i class="fa-solid fa-gift mr-1.5 text-[10px]"></i> Pesan Parsel</button>`
                         : '';
                     const fabHtml = isPoParcel ? '' : this.buildCardFabHtml(product, inCart, false);
-                    const div = document.createElement('div'); div.className = `modern-prod-card bg-white rounded-2xl overflow-hidden border ${inCart ? 'border-nutri-green ring-1 ring-nutri-green/25' : 'border-gray-200/80'} flex flex-col justify-between h-full group`;
-                    div.innerHTML = `<div class="cursor-pointer" onclick="app.openCustomerItemModal('${this.escapeJs(product.id)}')"><div class="aspect-[4/3] bg-gray-100 relative overflow-hidden"><img src="${this.escapeHtml(this.safeUrl(product.img))}" alt="" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.src='https://placehold.co/400x300/e2e8f0/64748b?text=Buah+Segar'">${logoCornerBadge}${topRightBadge}${fabHtml}</div><div class="p-3 ${isPoParcel ? 'pb-2' : 'pb-3'}"><div class="flex items-center justify-between gap-1 text-[10px]"><span class="font-semibold text-nutri-dark uppercase tracking-wide truncate">${this.escapeHtml(cleanCatLabel)}</span>${rightMetaHtml}</div><h3 class="font-bold text-gray-900 text-[13px] md:text-sm line-clamp-2 mt-0.5 leading-snug">${this.escapeHtml(product.name)}</h3><div class="mt-2 nf-num"><span class="text-nutri-brown font-extrabold text-sm md:text-[15px]">${this.formatCurrency(product.price)}</span><span class="text-[11px] text-gray-500 font-medium">/${priceUnit}</span></div></div></div>${bottomActionHtml ? `<div class="px-3 pb-3">${bottomActionHtml}</div>` : ''}`;
+                    const div = document.createElement('div'); div.className = `modern-prod-card ${inCart ? 'nf-in-cart' : ''} flex flex-col justify-between h-full group`;
+                    div.innerHTML = `<div class="cursor-pointer" onclick="app.openCustomerItemModal('${this.escapeJs(product.id)}')"><div class="nf-prod-photo-box"><img src="${this.escapeHtml(this.safeUrl(product.img))}" alt="" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.src='https://placehold.co/400x400/e2e8f0/64748b?text=Buah+Segar'"><span class="absolute top-2.5 left-2.5 bg-white/90 backdrop-blur-sm text-gray-800 px-2.5 py-0.5 rounded-full text-[10px] font-bold shadow-sm pointer-events-none">${this.escapeHtml(cleanCatLabel)}</span>${topRightBadge}${fabHtml}</div><div class="pt-2.5 px-0.5 ${isPoParcel ? 'pb-1.5' : 'pb-1'}"><h3 class="font-bold text-gray-900 text-[13.5px] md:text-sm line-clamp-2 leading-snug">${this.escapeHtml(product.name)}</h3><div class="flex items-center justify-between gap-1 text-[11px] text-gray-500 mt-0.5">${rightMetaHtml}</div><div class="mt-1 nf-num"><span class="text-gray-900 font-extrabold text-[14.5px] md:text-[15px]">${this.formatCurrency(product.price)}</span><span class="text-[11px] text-gray-500 font-medium">/${priceUnit}</span></div></div></div>${bottomActionHtml ? `<div class="pt-1">${bottomActionHtml}</div>` : ''}`;
                     regularGrid.appendChild(div);
                 });
             },
@@ -10113,6 +11019,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                     if (document.getElementById('memberTopLabel')) document.getElementById('memberTopLabel').textContent = first;
                     if (mobLabel) mobLabel.textContent = first;
                     if (mobHdrLbl) mobHdrLbl.textContent = first;
+                    document.getElementById('mobHeaderMemberDot')?.classList.add('hidden');
                     document.getElementById('guestMemberInviteBanner')?.classList.add('hidden');
                     document.getElementById('memberGreetingBanner')?.classList.remove('hidden');
                     if (document.getElementById('memberGreetingText')) document.getElementById('memberGreetingText').textContent = `Halo, ${this.state.customerMember.name || first}`;
@@ -10121,7 +11028,9 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                     if (document.getElementById('memberTopLabel')) document.getElementById('memberTopLabel').textContent = "Member Setia";
                     if (mobLabel) mobLabel.textContent = "Member";
                     if (mobHdrLbl) mobHdrLbl.textContent = "Masuk";
-                    document.getElementById('guestMemberInviteBanner')?.classList.remove('hidden');
+                    document.getElementById('mobHeaderMemberDot')?.classList.remove('hidden');
+                    const heroVisible = !document.getElementById('heroBannerGridContainer')?.classList.contains('hidden');
+                    document.getElementById('guestMemberInviteBanner')?.classList.toggle('hidden', heroVisible);
                     document.getElementById('memberGreetingBanner')?.classList.add('hidden');
                 }
             },
@@ -10221,7 +11130,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v159.0';
+        window.__NF_APP_VERSION = 'v160.0';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
