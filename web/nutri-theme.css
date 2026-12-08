@@ -1,26 +1,70 @@
 /* ============================================================================
-   NUTRIFRESH UNIFIED 3-THEME ENGINE (v136)
+   NUTRIFRESH UNIFIED 3-THEME ENGINE & DESIGN SYSTEM TOKENS (v158 Fase 3A)
    Modes: Natural (Default, Solid Terang) | Glass (Ringan 60fps) | Dark (100% Gelap)
    Shared across: index.html, pos.html, office.html, download.html, staff.html
    ============================================================================ */
+
+:root {
+    --nf-brand: #4f8a2b;
+    --nf-brand-dark: #3f7221;
+    --nf-brand-deep: #2d5516;
+    --nf-brand-accent: #68a638;
+    --nf-brand-soft: #eef6e7;
+    --nf-brand-border: #cde3bc;
+    --nf-surface: #f4f6f5;
+    --nf-card: #ffffff;
+    --nf-border: #e5eae7;
+    --nf-radius-card: 18px;
+    --nf-radius-btn: 14px;
+    --nf-radius-pill: 9999px;
+    --nf-shadow-card: 0 4px 14px -6px rgba(15, 23, 42, 0.08);
+    --nf-shadow-btn: 0 6px 16px -6px rgba(63, 114, 33, 0.42);
+}
+
+html[data-theme="dark"] {
+    --nf-surface: #0b1120;
+    --nf-card: #111827;
+    --nf-border: #1f2937;
+    --nf-brand-soft: rgba(79, 138, 43, 0.18);
+    --nf-brand-border: rgba(104, 166, 56, 0.38);
+}
+
+h1, h2, h3 {
+    text-wrap: balance;
+}
+
+:where(button, a, [role="button"]):focus-visible {
+    outline: 2px solid var(--nf-brand);
+    outline-offset: 2px;
+}
+
+.nf-brand-logo-box {
+    background: #ffffff !important;
+    border: 1.5px solid #dce8d3 !important;
+    border-radius: 18px !important;
+    box-shadow: 0 6px 16px -6px rgba(15, 23, 42, 0.14) !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
 
 /* ----------------------------------------------------------------------------
    0. BASE SHARED CONTROLS (Theme Cards & Pills)
    ---------------------------------------------------------------------------- */
 .nf-theme-card {
-    border-radius: 18px !important;
+    border-radius: var(--nf-radius-card) !important;
     border: 1.5px solid #e2e8f0 !important;
     background: #ffffff !important;
     transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.15s ease !important;
     cursor: pointer;
 }
 .nf-theme-card:hover {
-    border-color: #9ccc65 !important;
+    border-color: var(--nf-brand-accent) !important;
 }
 .nf-theme-card.nf-theme-card-active {
-    border: 2px solid #7cb342 !important;
-    background: #f4f9f1 !important;
-    box-shadow: 0 6px 16px -8px rgba(85, 139, 47, 0.34) !important;
+    border: 2px solid var(--nf-brand) !important;
+    background: var(--nf-brand-soft) !important;
+    box-shadow: 0 6px 16px -8px rgba(79, 138, 43, 0.36) !important;
 }
 .nf-theme-pill {
     border-radius: 9999px !important;
@@ -31,9 +75,9 @@
     cursor: pointer;
 }
 .nf-theme-pill.nf-theme-pill-active {
-    background: #7cb342 !important;
+    background: var(--nf-brand) !important;
     color: #ffffff !important;
-    box-shadow: 0 3px 10px -4px rgba(85, 139, 47, 0.45) !important;
+    box-shadow: 0 3px 10px -4px rgba(63, 114, 33, 0.48) !important;
 }
 
 /* Matikan animasi bola aura raksasa 78px di SEMUA tema (0% beban GPU idle!) */
@@ -857,7 +901,7 @@ html[data-theme="natural"] body.nf-office-page > header > div:first-child .text-
     color: #0f172a !important;
 }
 html[data-theme="natural"] body.nf-office-page > header > div:first-child #detectedAccountChip {
-    color: #558b2f !important;
+    color: var(--nf-brand-dark) !important;
 }
 html[data-theme="natural"] body.nf-office-page > header > div:first-child > div:first-child > div:first-child {
     background: #f4f9f1 !important;
@@ -922,6 +966,13 @@ html[data-theme="natural"] body.nf-office-page #payslipModal h3 {
 html[data-theme="natural"] body.nf-office-page #officeMainContainer > div:first-child .text-slate-400,
 html[data-theme="natural"] body.nf-office-page #officeAuthGateModal p {
     color: #64748b !important;
+}
+html[data-theme="natural"] body.nf-office-page #officeAuthGateModal button.bg-nutri-green,
+html[data-theme="natural"] body.nf-office-page #officeAuthGateModal button.bg-nutri-green span,
+html[data-theme="natural"] body.nf-office-page #officeAuthGateModal button.bg-nutri-green i,
+html[data-theme="natural"] body.nf-office-page #officeAuthGateModal .nf-office-gate-btn,
+html[data-theme="natural"] body.nf-office-page #officeAuthGateModal .nf-office-gate-btn > span:last-child {
+    color: #ffffff !important;
 }
 html[data-theme="natural"] body.nf-office-page #autoDetectedRolePill {
     background: #f4f9f1 !important;
@@ -1055,9 +1106,9 @@ html[data-theme="natural"] body.nf-office-page .office-hr-subtab {
     border: 1px solid #cbd5e1 !important;
 }
 html[data-theme="natural"] body.nf-office-page .office-hr-subtab.is-active {
-    background: #7cb342 !important;
+    background: var(--nf-brand) !important;
     color: #ffffff !important;
-    border-color: #65a30d !important;
+    border-color: var(--nf-brand-dark) !important;
 }
 
 /* --- 3B. OFFICE GLASS (KACA GELAP ELEGAN RINGAN 60FPS) --- */

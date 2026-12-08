@@ -1,6 +1,6 @@
-const SW_VERSION = 'v157.1';
-const CACHE_NAME = 'nutrifresh-v157.1';
-const CDN_CACHE_NAME = 'nutrifresh-cdn-static-v1571';
+const SW_VERSION = 'v158.0';
+const CACHE_NAME = 'nutrifresh-v158.0';
+const CDN_CACHE_NAME = 'nutrifresh-cdn-static-v1580';
 const CACHEABLE_CDN_HOSTS = [
   'cdn.tailwindcss.com',
   'cdnjs.cloudflare.com',
@@ -26,6 +26,7 @@ const CORE_ASSETS = [
   '/manifest-staff.json',
   '/manifest-pos.json',
   '/manifest-office.json',
+  '/icon-pos.png',
   '/icon-staff.png',
   '/icon-office.png',
   '/manifest.json',

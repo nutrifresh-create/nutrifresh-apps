@@ -36,10 +36,10 @@
             theme: {
                 extend: {
                     colors: {
-                        'nutri-green': '#7cb342',
-                        'nutri-dark': '#558b2f',
+                        'nutri-green': '#4f8a2b',
+                        'nutri-dark': '#3f7221',
                         'nutri-brown': '#936C38',
-                        'nutri-light': '#f4f9f1'
+                        'nutri-light': '#eef6e7'
                     }
                 }
             }
@@ -393,7 +393,7 @@
             background-image: none !important;
         }
 
-        /* 1. SOLID DEEP TEAL HEADER BAR (BRAND ANCHOR TEGAS & TENANG) */
+        /* 1. SOLID DEEP TEAL HEADER BAR (SUB-BRAND KHUSUS STAFF) */
         html body #staffMainView > header {
             padding: 0 !important;
             background: linear-gradient(135deg, #0f766e 0%, #115e59 100%) !important;
@@ -1162,7 +1162,7 @@
                         <p class="text-[11px] text-blue-800 leading-relaxed">Ketuk ikon <strong>Bagikan (Share)</strong> di bilah bawah Safari → pilih <strong>Tambah ke Layar Utama</strong> → <strong>Tambah</strong>. Ikon <strong>NF Staff</strong> akan muncul terpisah dari Katalog.</p>
                     </div>
 
-                    <div class="text-center text-[10.5px] text-gray-400 font-semibold pt-1">NutriFresh Staff • v157.1</div>
+                    <div class="text-center text-[10.5px] text-gray-400 font-semibold pt-1">NutriFresh Staff • v158.0</div>
                     <button type="button" onclick="staffApp.logout()" class="w-full bg-white hover:bg-red-50 text-red-600 border border-red-200 font-bold py-3 rounded-2xl text-xs flex items-center justify-center gap-2 transition">
                         <i class="fa-solid fa-right-from-bracket"></i> <span>Keluar dari Akun Staff</span>
                     </button>
@@ -4657,7 +4657,7 @@ Alamat ini akan otomatis tercoret di POS & HP Pelanggan.`)) return;
 
     <!-- SERVICE WORKER REGISTER + UPDATE BANNER (WEB/PWA ONLY) -->
     <script>
-        window.__NF_APP_VERSION = 'v157.1';
+        window.__NF_APP_VERSION = 'v158.0';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 

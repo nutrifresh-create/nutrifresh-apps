@@ -27,8 +27,8 @@
         })();
     </script>
     <title>NutriFresh POS — Portal Kasir, Stok & Absensi</title>
-    <link rel="icon" type="image/png" href="icon.png">
-    <link rel="apple-touch-icon" href="icon.png">
+    <link rel="icon" type="image/png" href="icon-pos.png">
+    <link rel="apple-touch-icon" href="icon-pos.png">
     <meta name="theme-color" content="#4f8a2b">
 <!-- PRATINJAU KARTU LINK WHATSAPP / MEDIA SOSIAL -->
 <meta name="description" content="Pesan buah segar lokal & impor, jus buah dingin alami, buah potong, dan parsel buah premium di NutriFresh. Ditimbang jujur & siap antar!">
@@ -48,10 +48,10 @@
             theme: {
                 extend: {
                     colors: {
-                        'nutri-green': '#7cb342',
-                        'nutri-dark': '#558b2f',
+                        'nutri-green': '#4f8a2b',
+                        'nutri-dark': '#3f7221',
                         'nutri-brown': '#936C38',
-                        'nutri-light': '#f4f9f1'
+                        'nutri-light': '#eef6e7'
                     }
                 }
             }
@@ -2494,8 +2494,9 @@
     <!-- HEADER MODE INTERNAL -->
     <header id="adminTopHeader" class="hidden bg-white shadow-sm z-10 no-print flex-shrink-0 border-b border-gray-200">
         <div class="max-w-[1600px] mx-auto px-2.5 sm:px-6 py-2 flex justify-between items-center gap-1.5">
-            <div class="flex items-center gap-1.5 sm:gap-2.5 min-w-0 cursor-pointer flex-shrink-0" onclick="window.location.href='index.html'">
+            <div class="flex items-center gap-1.5 sm:gap-2 min-w-0 cursor-pointer flex-shrink-0" onclick="window.location.href='index.html'">
                 <img src="logo.png" alt="NutriFresh" class="h-7 sm:h-8 md:h-9 w-auto object-contain flex-shrink-0" onerror="this.onerror=null; this.outerHTML='<div class=\'text-base font-extrabold text-nutri-brown flex items-center\'><i class=\'fa-solid fa-leaf text-nutri-green mr-1\'></i> NutriFresh</div>';">
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-black tracking-wider bg-amber-500 text-white border border-amber-300 shadow-sm flex-shrink-0">POS</span>
                 <span id="posHeaderBranchBadge" class="hidden md:inline-block text-[11px] font-extrabold bg-nutri-light text-nutri-green px-2.5 py-0.5 rounded-lg border border-green-200 whitespace-nowrap">Portal Toko • cabang-1</span>
             </div>
             <div class="flex items-center gap-1 sm:gap-2 flex-shrink-0">
@@ -2525,8 +2526,11 @@
         <!-- VIEW 2: LOGIN PORTAL KARYAWAN / OWNER (GMAIL HP & PIN PERANGKAT TOKO) -->
         <div id="adminLogin" class="hidden fade-in max-w-md mx-auto mt-8 md:mt-12 p-6 md:p-7 bg-white rounded-3xl shadow-xl border border-gray-100 mx-4 sm:mx-auto space-y-5">
             <div class="text-center">
-                <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-nutri-light mb-2.5 text-nutri-green shadow-sm"><i class="fa-solid fa-id-badge text-2xl"></i></div>
-                <h2 class="text-xl font-extrabold text-gray-800">Masuk Portal Internal</h2>
+                <img src="icon-pos.png" alt="NutriFresh POS" class="w-20 h-20 mx-auto rounded-2xl shadow-sm object-contain mb-2" onerror="this.onerror=null; this.src='icon.png';">
+                <div>
+                    <span class="inline-block text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-900 border border-amber-300 mb-1.5">Portal Kasir &amp; Operasional</span>
+                </div>
+                <h2 class="text-xl font-extrabold text-gray-800">Masuk NutriFresh POS</h2>
                 <p class="text-gray-500 text-xs mt-1">Pilih metode masuk sesuai perangkat yang Anda gunakan.</p>
             </div>
 
@@ -3812,7 +3816,7 @@
                                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                                     <div class="space-y-2">
                                         <div>
-                                            <label class="block font-bold text-gray-600 mb-1">Minimal Order Gratis Ongkir (Rp) <span class="text-[10px] font-normal text-gray-400">(Khusus Kurir Internal; 0 = Gratis)</span></label>
+                                            <label class="block font-bold text-gray-600 mb-1">Minimal Order Gratis Ongkir (Rp) <span class="text-[10px] font-normal text-gray-400">(Isi &gt; 0 untuk bar progres Gratis Ongkir di Katalog)</span></label>
                                             <input type="number" min="0" step="5000" id="setFreeShippingMinOrder" value="0" class="w-full px-3.5 py-2.5 border rounded-xl text-xs font-extrabold outline-none" placeholder="0">
                                         </div>
                                         <div>
@@ -15951,7 +15955,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v157.1';
+        window.__NF_APP_VERSION = 'v158.0';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;

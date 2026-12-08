@@ -2060,7 +2060,7 @@
                 }
                 renderAppUpdateModal(local, remote);
             } else if (wasManual) {
-                showUpdateNoticeToast(`Aplikasi sudah versi terbaru (v${local.versionName || '157.1'}) ✓`);
+                showUpdateNoticeToast(`Aplikasi sudah versi terbaru (v${local.versionName || '158.0'}) ✓`);
             }
         } catch (_) {
             if (wasManual) showUpdateNoticeToast("Gagal membaca info versi terbaru.");
@@ -2156,7 +2156,7 @@
             appRole: role,
             platform: "windows",
             versionCode: 0,
-            versionName: String(window.__NF_APP_VERSION || "157.1").replace(/^v/i, ""),
+            versionName: String(window.__NF_APP_VERSION || "158.0").replace(/^v/i, ""),
             exeFileName: role === "office" ? "NutriFresh_Office.exe" : "NutriFresh_POS.exe",
             updateManifestUrl: `https://github.com/nutrifresh-create/nutrifresh-apps/releases/download/latest-desktop/update-desktop-${role}.json`
         };
@@ -2203,7 +2203,7 @@
                         </div>
                     </div>
                     <div style="margin-top:12px;display:inline-flex;align-items:center;gap:8px;padding:5px 11px;border-radius:999px;background:rgba(0,0,0,.22);font-size:11px;font-weight:800;">
-                        <span>v${escapeHtml(localInfo?.versionName || '157.1')}</span>
+                        <span>v${escapeHtml(localInfo?.versionName || '158.0')}</span>
                         <i class="fa-solid fa-arrow-right" style="font-size:10px;opacity:.85;"></i>
                         <span style="color:#d9f99d;">v${escapeHtml(remoteInfo.versionName || '')}</span>
                     </div>
@@ -2328,7 +2328,7 @@
                 renderDesktopUpdateModal(local, remote);
                 return true;
             } else if (manual) {
-                showUpdateNoticeToast(`Aplikasi Desktop sudah versi terbaru (v${local.versionName || "157.1"}) ✓`);
+                showUpdateNoticeToast(`Aplikasi Desktop sudah versi terbaru (v${local.versionName || "158.0"}) ✓`);
             }
         } catch (err) {
             if (manual) {
