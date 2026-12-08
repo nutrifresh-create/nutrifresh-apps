@@ -1446,10 +1446,7 @@
         html[data-theme="natural"] body #miniReceivableTotal { color: #15803d !important; }
         html[data-theme="natural"] body #miniPayableTotal { color: #dc2626 !important; }
 
-        /* Rapikan tombol aksi & modal Office (12px presisi, bukan pil lonjong) */
-        html body #officeMainContainer button:not(.office-dock-btn):not([id^="cbScopeBtn-"]):not([id^="hrReqFilter-"]) {
-            border-radius: 11px !important;
-        }
+        /* v160.5: Semua tombol Office diselaraskan berbentuk kapsul oval modern (9999px) */
         html[data-theme="natural"] body #payslipModal > div,
         html[data-theme="natural"] body #officeAuthGateModal > div {
             background: #ffffff !important;
@@ -2034,9 +2031,84 @@
                 border: 1.5px solid rgba(255, 255, 255, 0.18) !important;
             }
         }
+
+        /* === v160.5 OFFICE POLISH: GLASS BLUR NYATA, SEMUA TOMBOL OVAL SERAGAM, KONTRAS EDIT/HAPUS === */
+        html[data-theme="natural"] body.nf-office-page > header#officeTopHeader {
+            background: linear-gradient(
+                180deg,
+                color-mix(in srgb, var(--nf-mood-top) 74%, transparent) 0%,
+                color-mix(in srgb, var(--nf-mood-mid) 66%, transparent) 100%
+            ) !important;
+            -webkit-backdrop-filter: blur(24px) saturate(195%) !important;
+            backdrop-filter: blur(24px) saturate(195%) !important;
+        }
+        html[data-theme="dark"] body.nf-office-page > header#officeTopHeader {
+            background: linear-gradient(
+                180deg,
+                color-mix(in srgb, var(--nf-mood-dark-top) 72%, transparent) 0%,
+                color-mix(in srgb, var(--nf-mood-dark-mid) 64%, transparent) 100%
+            ) !important;
+            -webkit-backdrop-filter: blur(24px) saturate(195%) !important;
+            backdrop-filter: blur(24px) saturate(195%) !important;
+        }
+        @media (max-width: 767px) {
+            html[data-theme="natural"] body.nf-office-page #officeMobileDock > div {
+                background: color-mix(in srgb, var(--nf-mood-mid) 60%, transparent) !important;
+                -webkit-backdrop-filter: blur(24px) saturate(200%) !important;
+                backdrop-filter: blur(24px) saturate(200%) !important;
+                border: 1.5px solid rgba(255, 255, 255, 0.88) !important;
+            }
+            html[data-theme="dark"] body.nf-office-page #officeMobileDock > div {
+                background: color-mix(in srgb, var(--nf-mood-dark-top) 64%, transparent) !important;
+                -webkit-backdrop-filter: blur(24px) saturate(200%) !important;
+                backdrop-filter: blur(24px) saturate(200%) !important;
+                border: 1.5px solid rgba(255, 255, 255, 0.18) !important;
+            }
+            html body.nf-office-page #officeAppShell {
+                padding-bottom: 34px !important;
+            }
+        }
+        /* Seragamkan seluruh tombol aksi, sub-tab & filter di Office menjadi kapsul oval (9999px) — kecuali baris menu, kartu tema & kotak jadwal */
+        html body.nf-office-page #officeMainContainer button:not(.off-menu-row):not(.nf-theme-card):not(.nf-shift-cell-btn),
+        html body.nf-office-page #officeMainContainer .off-subtab-btn,
+        html body.nf-office-page #officeCashActionBtns button {
+            border-radius: 9999px !important;
+        }
+        /* Pill filter aktif otomatis ikut warna mood modul (ungu di HR, oranye di Keuangan, hijau di Kas) */
+        html[data-theme="natural"] body.nf-office-page .nf-mood-pill-active {
+            background: var(--nf-mood-accent) !important;
+            color: #ffffff !important;
+            border: 1px solid var(--nf-mood-accent) !important;
+        }
+        html[data-theme="dark"] body.nf-office-page .nf-mood-pill-active {
+            background: var(--nf-mood-dark-accent) !important;
+            color: #0b1120 !important;
+            border: 1px solid var(--nf-mood-dark-accent) !important;
+        }
+        /* Kontras tajam tombol Edit & Hapus di Daftar Karyawan (Natural & Dark) */
+        html[data-theme="natural"] body.nf-office-page .nf-off-btn-edit {
+            background: #eff6ff !important;
+            color: #1d4ed8 !important;
+            border: 1px solid #bfdbfe !important;
+        }
+        html[data-theme="natural"] body.nf-office-page .nf-off-btn-del {
+            background: #fef2f2 !important;
+            color: #dc2626 !important;
+            border: 1px solid #fecaca !important;
+        }
+        html[data-theme="dark"] body.nf-office-page .nf-off-btn-edit {
+            background: rgba(59, 130, 246, 0.22) !important;
+            color: #93c5fd !important;
+            border: 1px solid rgba(96, 165, 250, 0.35) !important;
+        }
+        html[data-theme="dark"] body.nf-office-page .nf-off-btn-del {
+            background: rgba(239, 68, 68, 0.22) !important;
+            color: #fca5a5 !important;
+            border: 1px solid rgba(248, 113, 113, 0.35) !important;
+        }
     </style>
 </head>
-<body class="nf-office-page text-slate-100 min-h-screen flex flex-col bg-[#0b1120] overflow-x-hidden">
+<body class="nf-office-page text-slate-100 min-h-screen flex flex-col bg-[#0b1120]">
     
     <!-- LAPISAN AURA CAIR CERAH (BRIGHT AMBIENT LIQUID GLASS BACKDROP) -->
     <div class="nf-liquid-bg no-print" aria-hidden="true">
@@ -2565,7 +2637,7 @@
                     </div>
                     <div class="flex flex-wrap items-center gap-1.5">
                         <div class="inline-flex items-center p-0.5 rounded-full bg-gray-200/80 border border-gray-300/60">
-                            <button type="button" id="cbScopeBtn-month" onclick="officeApp.setCashbookScope('month')" class="px-3 py-1 rounded-full text-[11px] font-extrabold bg-nutri-green text-white transition">Bulan Ini</button>
+                            <button type="button" id="cbScopeBtn-month" onclick="officeApp.setCashbookScope('month')" class="nf-mood-pill-active px-3 py-1 rounded-full text-[11px] font-extrabold transition">Bulan Ini</button>
                             <button type="button" id="cbScopeBtn-all" onclick="officeApp.setCashbookScope('all')" class="px-3 py-1 rounded-full text-[11px] font-bold text-gray-600 transition">Semua Waktu</button>
                         </div>
                         <input type="text" id="cashbookSearchInput" oninput="officeApp.renderAll()" placeholder="Cari catatan / aset / gaji..." class="px-3 py-1.5 border rounded-full text-[11px] outline-none w-44">
@@ -2747,7 +2819,7 @@
                         <p class="text-[11px] text-gray-500 mt-0.5">Pengajuan Cuti, Izin, Sakit, Lembur &amp; Kasbon dikirim karyawan lewat aplikasi <strong>NutriFresh Staff</strong>. Lembur &amp; kasbon disetujui otomatis masuk ke Payroll.</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-1.5">
-                        <button type="button" onclick="officeApp.setHrReqStatusFilter('ALL')" id="hrReqFilter-ALL" class="px-3 py-1.5 rounded-full text-[11px] font-extrabold bg-nutri-green text-white shadow-sm">Semua</button>
+                        <button type="button" onclick="officeApp.setHrReqStatusFilter('ALL')" id="hrReqFilter-ALL" class="nf-mood-pill-active px-3 py-1.5 rounded-full text-[11px] font-extrabold shadow-sm">Semua</button>
                         <button type="button" onclick="officeApp.setHrReqStatusFilter('Menunggu')" id="hrReqFilter-Menunggu" class="px-3 py-1.5 rounded-full text-[11px] font-bold bg-gray-100 text-gray-700">Menunggu</button>
                         <button type="button" onclick="officeApp.setHrReqStatusFilter('Disetujui')" id="hrReqFilter-Disetujui" class="px-3 py-1.5 rounded-full text-[11px] font-bold bg-gray-100 text-gray-700">Disetujui</button>
                         <button type="button" onclick="officeApp.setHrReqStatusFilter('Ditolak')" id="hrReqFilter-Ditolak" class="px-3 py-1.5 rounded-full text-[11px] font-bold bg-gray-100 text-gray-700">Ditolak</button>
@@ -3195,7 +3267,7 @@
                                 <span class="off-menu-ico bg-emerald-50 text-emerald-700"><i class="fa-solid fa-cloud-arrow-down"></i></span>
                                 <div class="min-w-0">
                                     <div class="font-bold text-gray-900 text-[13px] nf-upd-btn-label">Periksa Update Aplikasi</div>
-                                    <div class="text-[11px] text-gray-500 truncate mt-0.5">Cek versi terbaru NutriFresh Office (v160.4)</div>
+                                    <div class="text-[11px] text-gray-500 truncate mt-0.5">Cek versi terbaru NutriFresh Office (v160.5)</div>
                                 </div>
                             </div>
                             <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
@@ -4427,8 +4499,8 @@
                                 <button type="button" onclick="officeApp.toggleEmployeeStatus('${this.escapeJs(e.id)}')" class="px-2.5 py-1 rounded-full text-[10.5px] font-extrabold cursor-pointer inline-flex items-center gap-1 ${isAktif ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-500 border border-slate-200'}"><i class="fa-solid ${isAktif ? 'fa-circle-check' : 'fa-circle-pause'}"></i><span>${isAktif ? 'Aktif' : 'Non-Aktif'}</span></button>
                             </td>
                             <td class="p-3 text-center whitespace-nowrap space-x-1">
-                                <button type="button" onclick="officeApp.editMasterEmployee('${this.escapeJs(e.id)}')" class="px-2 py-1 rounded-lg bg-blue-500/20 hover:bg-blue-500/30 text-blue-300 font-bold text-[11px]">Edit</button>
-                                ${isOwner ? `<button type="button" onclick="officeApp.deleteMasterEmployee('${this.escapeJs(e.id)}')" class="px-2 py-1 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-300 font-bold text-[11px]"><i class="fa-solid fa-trash-can"></i></button>` : ''}
+                                <button type="button" onclick="officeApp.editMasterEmployee('${this.escapeJs(e.id)}')" class="nf-off-btn-edit px-3 py-1.5 rounded-full font-extrabold text-[11px] transition">Edit</button>
+                                ${isOwner ? `<button type="button" onclick="officeApp.deleteMasterEmployee('${this.escapeJs(e.id)}')" aria-label="Hapus karyawan" class="nf-off-btn-del px-2.5 py-1.5 rounded-full font-extrabold text-[11px] transition"><i class="fa-solid fa-trash-can"></i></button>` : ''}
                             </td>
                         </tr>
                     `;
@@ -4562,8 +4634,8 @@
                 this.state.cashbookScope = (scope === 'all') ? 'all' : 'month';
                 const bm = document.getElementById('cbScopeBtn-month');
                 const ba = document.getElementById('cbScopeBtn-all');
-                if (bm) bm.className = this.state.cashbookScope === 'month' ? 'px-3 py-1 rounded-full text-[11px] font-extrabold bg-nutri-green text-white transition' : 'px-3 py-1 rounded-full text-[11px] font-bold text-gray-600 transition';
-                if (ba) ba.className = this.state.cashbookScope === 'all' ? 'px-3 py-1 rounded-full text-[11px] font-extrabold bg-nutri-green text-white transition' : 'px-3 py-1 rounded-full text-[11px] font-bold text-gray-600 transition';
+                if (bm) bm.className = this.state.cashbookScope === 'month' ? 'nf-mood-pill-active px-3 py-1 rounded-full text-[11px] font-extrabold transition' : 'px-3 py-1 rounded-full text-[11px] font-bold text-gray-600 transition';
+                if (ba) ba.className = this.state.cashbookScope === 'all' ? 'nf-mood-pill-active px-3 py-1 rounded-full text-[11px] font-extrabold transition' : 'px-3 py-1 rounded-full text-[11px] font-bold text-gray-600 transition';
                 this.renderAll();
             },
             getWibTodayStr() {
@@ -4890,7 +4962,7 @@
                     const b = document.getElementById(`hrReqFilter-${k}`);
                     if (!b) return;
                     b.className = (k === this.state.hrReqStatusFilter)
-                        ? 'px-3 py-1.5 rounded-full text-[11px] font-extrabold bg-nutri-green text-white shadow-sm'
+                        ? 'nf-mood-pill-active px-3 py-1.5 rounded-full text-[11px] font-extrabold shadow-sm'
                         : 'px-3 py-1.5 rounded-full text-[11px] font-bold bg-gray-100 text-gray-700';
                 });
                 this.renderAll();
@@ -7445,7 +7517,7 @@ Catat juga sebagai Kas Masuk (Pelunasan Piutang Karyawan) di Buku Kas Perusahaan
     </div>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.4';
+        window.__NF_APP_VERSION = 'v160.5';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 

@@ -373,7 +373,7 @@
 
     // =========================================================================
     // =========================================================================
-    // LIVE THEME TOKEN READER FOR NATIVE POP-OUTS (v160.4 — Natural & Dark)
+    // LIVE THEME TOKEN READER FOR NATIVE POP-OUTS (v160.5 — Natural & Dark)
     // =========================================================================
     function getNfThemeTokens() {
         const isDark = document.documentElement.getAttribute("data-theme") === "dark";
@@ -2000,7 +2000,7 @@
                         </div>
                     </div>
                     <div style="margin-top:12px;display:inline-flex;align-items:center;gap:8px;padding:5px 11px;border-radius:999px;background:${T.pillVerBg};color:${T.pillVerText};font-size:11px;font-weight:800;">
-                        <span>v${escapeHtml(localInfo?.versionName || '160.4')}</span>
+                        <span>v${escapeHtml(localInfo?.versionName || '160.5')}</span>
                         <i class="fa-solid fa-arrow-right" style="font-size:10px;opacity:.75;"></i>
                         <span style="color:${T.pillVerNext};">v${escapeHtml(remoteInfo.versionName || '')}</span>
                     </div>
@@ -2107,7 +2107,7 @@
                 }
                 renderAppUpdateModal(local, remote);
             } else if (wasManual) {
-                showUpdateNoticeToast(`Aplikasi sudah versi terbaru (v${local.versionName || '160.4'}) ✓`);
+                showUpdateNoticeToast(`Aplikasi sudah versi terbaru (v${local.versionName || '160.5'}) ✓`);
             }
         } catch (_) {
             if (wasManual) showUpdateNoticeToast("Gagal membaca info versi terbaru.");
@@ -2203,7 +2203,7 @@
             appRole: role,
             platform: "windows",
             versionCode: 0,
-            versionName: String(window.__NF_APP_VERSION || "160.4").replace(/^v/i, ""),
+            versionName: String(window.__NF_APP_VERSION || "160.5").replace(/^v/i, ""),
             exeFileName: role === "office" ? "NutriFresh_Office.exe" : "NutriFresh_POS.exe",
             updateManifestUrl: `https://github.com/nutrifresh-create/nutrifresh-apps/releases/download/latest-desktop/update-desktop-${role}.json`
         };
@@ -2250,7 +2250,7 @@
                         </div>
                     </div>
                     <div style="margin-top:12px;display:inline-flex;align-items:center;gap:8px;padding:5px 11px;border-radius:999px;background:${T.pillVerBg};color:${T.pillVerText};font-size:11px;font-weight:800;">
-                        <span>v${escapeHtml(localInfo?.versionName || '160.4')}</span>
+                        <span>v${escapeHtml(localInfo?.versionName || '160.5')}</span>
                         <i class="fa-solid fa-arrow-right" style="font-size:10px;opacity:.75;"></i>
                         <span style="color:${T.pillVerNext};">v${escapeHtml(remoteInfo.versionName || '')}</span>
                     </div>
@@ -2375,7 +2375,7 @@
                 renderDesktopUpdateModal(local, remote);
                 return true;
             } else if (manual) {
-                showUpdateNoticeToast(`Aplikasi Desktop sudah versi terbaru (v${local.versionName || "160.4"}) ✓`);
+                showUpdateNoticeToast(`Aplikasi Desktop sudah versi terbaru (v${local.versionName || "160.5"}) ✓`);
             }
         } catch (err) {
             if (manual) {
@@ -2602,4 +2602,205 @@
             }
         } catch (_) {}
     };
+
+
+    // =========================================================================
+    // NUTRIFRESH v160.5 — UNIVERSAL FLOATING DOCK SLIDE / SCRUB GESTURE
+    // Berlaku di Katalog, POS, Staff, dan Office: gulir/geser jari di atas
+    // kapsul navigasi bawah untuk berpindah antar-menu tanpa harus mengetuk!
+    // =========================================================================
+    (function initNfDockScrubGesture() {
+        var DOCK_SELECTORS = [
+            '#customerBottomNav .nf-alan-dock-pill',
+            '#adminView > div:first-child nav',
+            '#staffBottomDockGrid',
+            '#officeMobileDock > div'
+        ];
+
+        function isVisibleBtn(el) {
+            if (!el || el.disabled) return false;
+            if (el.classList.contains('hidden')) return false;
+            var cs = window.getComputedStyle(el);
+            if (!cs || cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') return false;
+            var r = el.getBoundingClientRect();
+            return r.width > 8 && r.height > 8;
+        }
+
+        function attachScrubToDock(dockEl) {
+            if (!dockEl || dockEl.dataset.nfScrubBound === '1') return;
+            dockEl.dataset.nfScrubBound = '1';
+
+            var pill = null;
+            var startX = 0, startY = 0;
+            var isScrubbing = false;
+            var hoveredBtn = null;
+            var autoScrollRaf = 0;
+            var lastTouchX = 0;
+            var suppressClickUntil = 0;
+
+            function ensurePill() {
+                if (!pill || !pill.isConnected) {
+                    pill = document.createElement('div');
+                    pill.className = 'nf-dock-scrub-pill';
+                    pill.setAttribute('aria-hidden', 'true');
+                    if (window.getComputedStyle(dockEl).position === 'static') {
+                        dockEl.style.position = 'relative';
+                    }
+                    dockEl.appendChild(pill);
+                }
+                return pill;
+            }
+
+            function getButtons() {
+                var arr = Array.prototype.slice.call(dockEl.querySelectorAll(':scope > button'));
+                return arr.filter(isVisibleBtn);
+            }
+
+            function findButtonAtX(clientX) {
+                var btns = getButtons();
+                if (!btns.length) return null;
+                var best = null;
+                var bestDist = Infinity;
+                for (var i = 0; i < btns.length; i++) {
+                    var r = btns[i].getBoundingClientRect();
+                    if (clientX >= r.left && clientX <= r.right) return btns[i];
+                    var cx = (r.left + r.right) * 0.5;
+                    var d = Math.abs(clientX - cx);
+                    if (d < bestDist) {
+                        bestDist = d;
+                        best = btns[i];
+                    }
+                }
+                return best;
+            }
+
+            function highlightButton(btn) {
+                if (hoveredBtn === btn) return;
+                if (hoveredBtn) hoveredBtn.classList.remove('nf-scrub-hover');
+                hoveredBtn = btn;
+                if (hoveredBtn) {
+                    hoveredBtn.classList.add('nf-scrub-hover');
+                    try { if (navigator.vibrate) navigator.vibrate(7); } catch (_e) {}
+                    var p = ensurePill();
+                    var dr = dockEl.getBoundingClientRect();
+                    var br = hoveredBtn.getBoundingClientRect();
+                    var leftPx = (br.left - dr.left) + (dockEl.scrollLeft || 0);
+                    var topPx = (br.top - dr.top) + (dockEl.scrollTop || 0);
+                    p.style.width = Math.round(br.width) + 'px';
+                    p.style.height = Math.round(br.height) + 'px';
+                    p.style.transform = 'translate3d(' + Math.round(leftPx) + 'px,' + Math.round(topPx) + 'px,0)';
+                    p.classList.add('is-visible');
+                }
+            }
+
+            function stopAutoScroll() {
+                if (autoScrollRaf) {
+                    cancelAnimationFrame(autoScrollRaf);
+                    autoScrollRaf = 0;
+                }
+            }
+
+            function runEdgeAutoScroll() {
+                if (!isScrubbing) { stopAutoScroll(); return; }
+                var maxScroll = (dockEl.scrollWidth || 0) - (dockEl.clientWidth || 0);
+                if (maxScroll > 4) {
+                    var dr = dockEl.getBoundingClientRect();
+                    var edge = 42;
+                    if (lastTouchX < dr.left + edge) {
+                        dockEl.scrollLeft = Math.max(0, dockEl.scrollLeft - 6);
+                        var bL = findButtonAtX(lastTouchX);
+                        if (bL) highlightButton(bL);
+                    } else if (lastTouchX > dr.right - edge) {
+                        dockEl.scrollLeft = Math.min(maxScroll, dockEl.scrollLeft + 6);
+                        var bR = findButtonAtX(lastTouchX);
+                        if (bR) highlightButton(bR);
+                    }
+                }
+                autoScrollRaf = requestAnimationFrame(runEdgeAutoScroll);
+            }
+
+            function clearScrub() {
+                stopAutoScroll();
+                isScrubbing = false;
+                dockEl.classList.remove('nf-dock-scrubbing');
+                if (hoveredBtn) hoveredBtn.classList.remove('nf-scrub-hover');
+                hoveredBtn = null;
+                if (pill) pill.classList.remove('is-visible');
+            }
+
+            dockEl.addEventListener('touchstart', function (e) {
+                if (window.innerWidth >= 1024) return;
+                if (!e.touches || e.touches.length !== 1) return;
+                var t = e.touches[0];
+                startX = t.clientX;
+                startY = t.clientY;
+                lastTouchX = t.clientX;
+                isScrubbing = false;
+                hoveredBtn = null;
+            }, { passive: true });
+
+            dockEl.addEventListener('touchmove', function (e) {
+                if (window.innerWidth >= 1024) return;
+                if (!e.touches || e.touches.length !== 1) return;
+                var t = e.touches[0];
+                lastTouchX = t.clientX;
+                var dx = t.clientX - startX;
+                var dy = t.clientY - startY;
+
+                if (!isScrubbing) {
+                    if (Math.abs(dx) < 10) return;
+                    if (Math.abs(dy) > Math.abs(dx) * 1.35) return;
+                    isScrubbing = true;
+                    dockEl.classList.add('nf-dock-scrubbing');
+                    if (!autoScrollRaf) autoScrollRaf = requestAnimationFrame(runEdgeAutoScroll);
+                }
+
+                if (e.cancelable) e.preventDefault();
+                var targetBtn = findButtonAtX(t.clientX);
+                if (targetBtn) highlightButton(targetBtn);
+            }, { passive: false });
+
+            dockEl.addEventListener('touchend', function () {
+                if (!isScrubbing) {
+                    clearScrub();
+                    return;
+                }
+                var picked = hoveredBtn;
+                clearScrub();
+                suppressClickUntil = Date.now() + 260;
+                if (picked && isVisibleBtn(picked)) {
+                    try { picked.click(); } catch (_e) {}
+                }
+            }, { passive: true });
+
+            dockEl.addEventListener('touchcancel', clearScrub, { passive: true });
+
+            dockEl.addEventListener('click', function (e) {
+                if (Date.now() < suppressClickUntil && e.isTrusted) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                }
+            }, true);
+        }
+
+        function scanDocks() {
+            for (var i = 0; i < DOCK_SELECTORS.length; i++) {
+                var el = document.querySelector(DOCK_SELECTORS[i]);
+                if (el) attachScrubToDock(el);
+            }
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', function () {
+                scanDocks();
+                setTimeout(scanDocks, 600);
+                setTimeout(scanDocks, 1800);
+            });
+        } else {
+            scanDocks();
+            setTimeout(scanDocks, 600);
+            setTimeout(scanDocks, 1800);
+        }
+    })();
+
 })();

@@ -70,7 +70,7 @@
             #printArea { display: block !important; position: static !important; left: 0; top: 0; width: 100%; background: #fff; }
         }
         .fade-in { animation: fadeIn 0.2s ease-out; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
         @keyframes nutriSplashBar {
             0% { transform: translateX(-100%); }
             50% { transform: translateX(0%); }
@@ -745,12 +745,7 @@
                 font-size: 10.5px !important;
                 white-space: nowrap !important;
             }
-            /* Otomatis sembunyikan dock saat keyboard HP muncul agar tidak menutup tombol Bayar! */
-            html body.nf-kb-open #adminView > div:first-child nav {
-                transform: translate3d(0, 120px, 0) !important;
-                opacity: 0 !important;
-                pointer-events: none !important;
-            }
+            /* v160.5: Dock bawah POS tetap tampil stabil saat keyboard aktif */
         }
 
         /* Desktop: sidebar & konten diberi padding atas agar konten scroll mulus di bawah floating header */
@@ -2485,11 +2480,7 @@
             html body:has(#mobPosFloatingPayBar:not(.hidden)) #adminContentArea {
                 padding-bottom: calc(138px + env(safe-area-inset-bottom)) !important;
             }
-            html body.nf-kb-open #mobPosFloatingPayBar {
-                transform: translate3d(0, 140px, 0) !important;
-                opacity: 0 !important;
-                pointer-events: none !important;
-            }
+            /* v160.5: Floating pay bar tetap stabil */
         }
         html body #adminTopHeader #posLoggedInHeaderTools.hidden,
         html body #adminTopHeader #btnPosHeaderLogout.hidden,
@@ -3022,6 +3013,80 @@
                 border: 1.5px solid rgba(255, 255, 255, 0.18) !important;
             }
         }
+
+        /* === v160.5 POS POLISH: DARK DOCK IDENTIK NATURAL, OVAL SERAGAM, MEMBER & PO RAPI === */
+        @media (max-width: 767px) {
+            html body #adminView > div:first-child nav,
+            html[data-theme="natural"] body #adminView > div:first-child nav,
+            html[data-theme="dark"] body #adminView > div:first-child nav,
+            html[data-theme="natural"] body #adminView > div:first-child nav.nf-dock-on-dark,
+            html[data-theme="dark"] body #adminView > div:first-child nav.nf-dock-on-dark {
+                position: fixed !important;
+                left: 12px !important;
+                right: 12px !important;
+                bottom: calc(10px + var(--nf-sab, env(safe-area-inset-bottom, 0px))) !important;
+                z-index: 48 !important;
+                height: auto !important;
+                padding: 5px !important;
+                border-radius: 9999px !important;
+                display: flex !important;
+                flex-wrap: nowrap !important;
+                align-items: center !important;
+                gap: 2px !important;
+                overflow-x: auto !important;
+                transform: none !important;
+                opacity: 1 !important;
+                pointer-events: auto !important;
+            }
+            html[data-theme="natural"] body #adminView > div:first-child nav,
+            html[data-theme="natural"] body #adminView > div:first-child nav.nf-dock-on-dark {
+                background: color-mix(in srgb, var(--nf-mood-mid) 64%, transparent) !important;
+                -webkit-backdrop-filter: blur(24px) saturate(195%) !important;
+                backdrop-filter: blur(24px) saturate(195%) !important;
+                border: 1.5px solid rgba(255, 255, 255, 0.88) !important;
+                box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 12px 28px -8px rgba(15, 23, 42, 0.22) !important;
+            }
+            html[data-theme="dark"] body #adminView > div:first-child nav,
+            html[data-theme="dark"] body #adminView > div:first-child nav.nf-dock-on-dark {
+                background: color-mix(in srgb, var(--nf-mood-dark-top) 68%, transparent) !important;
+                -webkit-backdrop-filter: blur(24px) saturate(195%) !important;
+                backdrop-filter: blur(24px) saturate(195%) !important;
+                border: 1.5px solid rgba(255, 255, 255, 0.18) !important;
+                box-shadow: 0 14px 30px -6px rgba(0, 0, 0, 0.58) !important;
+            }
+            html body #adminView > div:first-child nav button.admin-tab {
+                height: 46px !important;
+                min-width: 58px !important;
+                padding: 0 10px !important;
+                border-radius: 9999px !important;
+                flex: 0 0 auto !important;
+            }
+            html body #adminContentArea {
+                padding-bottom: calc(114px + var(--nf-sab, env(safe-area-inset-bottom, 0px))) !important;
+            }
+        }
+        /* Seragamkan pil filter PO, tombol aksi PO, & sub-tab Member menjadi oval kapsul rapi */
+        html body .po-filter-pill,
+        html body #mpSubTabBar button,
+        html body #content-member_promo .bg-amber-50\/80 button,
+        html body #sidebarCashDrawerBox button,
+        html body #btnOwnerToggleMobile,
+        html body #btnOwnerToggle {
+            border-radius: 9999px !important;
+            white-space: nowrap !important;
+        }
+        html body #mpSubTabBar {
+            background: var(--nf-mood-mid) !important;
+            border: 1px solid var(--nf-mood-border) !important;
+        }
+        html[data-theme="dark"] body #mpSubTabBar {
+            background: rgba(30, 41, 59, 0.78) !important;
+            border-color: rgba(255, 255, 255, 0.12) !important;
+        }
+        html body #crmMembersTable td,
+        html body #content-member_promo table th {
+            white-space: nowrap;
+        }
     </style>
 </head>
 <body class="text-gray-800 h-screen flex flex-col overflow-hidden">
@@ -3150,7 +3215,7 @@
             <div class="space-y-3">
                 <button type="button" id="btnGoogleStaffLogin" onclick="app.loginWithGoogle('staff')" class="w-full bg-nutri-green hover:bg-nutri-dark text-white font-extrabold py-3.5 px-4 rounded-2xl transition shadow-lg text-sm flex items-center justify-center space-x-2.5">
                     <span class="w-7 h-7 rounded-full bg-white text-red-500 flex items-center justify-center text-sm shadow-sm"><i class="fa-brands fa-google"></i></span>
-                    <span>Masuk dengan Akun Gmail (HP / Owner)</span>
+                    <span>Masuk dengan Akun Gmail</span>
                 </button>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5 text-[11px]">
@@ -3197,7 +3262,7 @@
         </div>
 
         <!-- VIEW 3: PORTAL INTERNAL -->
-        <div id="adminView" class="hidden fade-in h-full flex flex-col md:flex-row bg-slate-100">
+        <div id="adminView" class="hidden h-full flex flex-col md:flex-row bg-slate-100">
             <!-- SIDEBAR -->
             <div class="w-full md:w-56 bg-white shadow-sm z-10 flex-shrink-0 flex flex-col justify-between border-b md:border-b-0 md:border-r border-gray-200">
                 <div>
@@ -3622,20 +3687,20 @@
                                 <p class="text-[11px] text-gray-500 mt-0.5">Otomatis dikelompokkan per tanggal &amp; diurutkan dari jam paling pagi. Stok buah harian tidak terpotong sebelum dirakit.</p>
                             </div>
                             <div class="flex flex-wrap items-center gap-1.5">
-                                <button type="button" onclick="app.openPosParcelOrderModal()" class="bg-nutri-green hover:bg-nutri-dark text-white font-extrabold text-xs px-3.5 py-2 shadow-sm transition flex items-center gap-1.5">
-                                    <i class="fa-solid fa-plus"></i> <span>Input PO Manual (WA)</span>
+                                <button type="button" onclick="app.openPosParcelOrderModal()" class="rounded-full bg-nutri-green hover:bg-nutri-dark text-white font-extrabold text-xs px-4 py-2 shadow-sm transition flex items-center gap-1.5">
+                                    <i class="fa-solid fa-plus"></i> <span>Input PO Manual</span>
                                 </button>
-                                <button type="button" onclick="app.copyPoScheduleWaRecap()" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 font-extrabold text-xs px-3 py-2 transition flex items-center gap-1.5">
-                                    <i class="fa-brands fa-whatsapp text-green-600 text-sm"></i> <span>Salin Rekap WA</span>
+                                <button type="button" onclick="app.copyPoScheduleWaRecap()" class="rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 font-extrabold text-xs px-3.5 py-2 transition flex items-center gap-1.5">
+                                    <i class="fa-brands fa-whatsapp text-green-600 text-sm"></i> <span>Rekap WA</span>
                                 </button>
-                                <button type="button" onclick="app.copyParcelOrderFormLink()" class="bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 font-extrabold text-xs px-3 py-2 transition flex items-center gap-1.5">
+                                <button type="button" onclick="app.copyParcelOrderFormLink()" class="rounded-full bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 font-extrabold text-xs px-3.5 py-2 transition flex items-center gap-1.5">
                                     <i class="fa-solid fa-link"></i> <span>Link Form</span>
                                 </button>
                             </div>
                         </div>
 
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-gray-100">
-                            <div class="flex flex-wrap items-center gap-1.5">
+                            <div class="flex flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
                                 <button type="button" onclick="app.setPoBoardFilter('active')" id="poFilterBtn-active" class="po-filter-pill px-3 py-1.5 text-xs font-extrabold bg-nutri-green text-white shadow-sm transition">Semua Aktif</button>
                                 <button type="button" onclick="app.setPoBoardFilter('today')" id="poFilterBtn-today" class="po-filter-pill px-3 py-1.5 text-xs font-bold bg-gray-100 text-gray-700 hover:bg-gray-200 transition">Hari Ini</button>
                                 <button type="button" onclick="app.setPoBoardFilter('tomorrow')" id="poFilterBtn-tomorrow" class="po-filter-pill px-3 py-1.5 text-xs font-bold bg-gray-100 text-gray-700 hover:bg-gray-200 transition">Besok</button>
@@ -4125,11 +4190,11 @@
                                 <h2 class="text-sm md:text-base font-extrabold text-gray-800 flex items-center"><i class="fa-solid fa-crown text-amber-500 mr-2"></i> Member Setia, Promo Poin & Daftar Reseller</h2>
                                 <p class="text-[11px] text-gray-500">Kelola poin member, reset PIN member, katalog hadiah poin (Jus/Voucher), dan daftar reseller terdaftar.</p>
                             </div>
-                            <div id="mpSubTabBar" class="grid grid-cols-2 sm:grid-cols-4 gap-1 w-full sm:w-auto">
-                                <button type="button" id="mpSubBtn-members" onclick="app.switchMemberPromoSubTab('members')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-nutri-dark shadow-sm transition">Pelanggan</button>
-                                <button type="button" id="mpSubBtn-broadcast" onclick="app.switchMemberPromoSubTab('broadcast')" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-gray-600 transition"><i class="fa-brands fa-whatsapp text-green-600 mr-1"></i>Broadcast</button>
-                                <button type="button" id="mpSubBtn-rewards" onclick="app.switchMemberPromoSubTab('rewards')" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-gray-600 transition">Hadiah Poin</button>
-                                <button type="button" id="mpSubBtn-resellers" onclick="app.switchMemberPromoSubTab('resellers')" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-gray-600 transition">Reseller</button>
+                            <div id="mpSubTabBar" class="flex flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar w-full sm:w-auto p-1 rounded-full">
+                                <button type="button" id="mpSubBtn-members" onclick="app.switchMemberPromoSubTab('members')" class="flex-shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-nutri-dark shadow-sm transition">Pelanggan</button>
+                                <button type="button" id="mpSubBtn-broadcast" onclick="app.switchMemberPromoSubTab('broadcast')" class="flex-shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-semibold text-gray-600 transition"><i class="fa-brands fa-whatsapp text-green-600 mr-1"></i>Broadcast</button>
+                                <button type="button" id="mpSubBtn-rewards" onclick="app.switchMemberPromoSubTab('rewards')" class="flex-shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-semibold text-gray-600 transition">Hadiah Poin</button>
+                                <button type="button" id="mpSubBtn-resellers" onclick="app.switchMemberPromoSubTab('resellers')" class="flex-shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-semibold text-gray-600 transition">Reseller</button>
                             </div>
                         </div>
 
@@ -5289,9 +5354,9 @@
     <div id="supplyUsageModal" class="fixed inset-0 bg-black/60 z-[75] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden border border-indigo-200"><div class="p-4 border-b bg-gradient-to-r from-indigo-600 to-blue-600 text-white flex justify-between items-center"><h3 class="text-sm font-extrabold">Catat Pemakaian Bahan / Perlengkapan</h3><button type="button" onclick="document.getElementById('supplyUsageModal').classList.add('hidden')" class="text-white/80 hover:text-white p-1"><i class="fa-solid fa-xmark text-lg"></i></button></div><div class="p-5 space-y-3.5 text-xs"><input type="hidden" id="supUseItemId"><div class="bg-indigo-50/70 p-3 rounded-2xl border border-indigo-200"><h4 class="font-extrabold text-sm text-gray-900" id="supUseNameDisplay">-</h4><span class="text-[11px] text-gray-600 font-semibold" id="supUseStockDisplay">Stok Gudang: 0</span></div><div><label class="block font-bold text-gray-700 mb-1">Jumlah Dipakai (<span id="supUseUnitDisplay">Pcs</span>) *</label><input type="number" step="1" id="supUseQtyInput" class="w-full px-3.5 py-2.5 border-2 border-indigo-300 rounded-xl font-bold text-sm outline-none"></div><div><label class="block font-bold text-gray-700 mb-1">Keperluan / Bagian Pemakai *</label><input type="text" id="supUseReasonInput" class="w-full px-3.5 py-2 border rounded-xl text-xs outline-none"></div><button type="button" onclick="app.processSupplyUsage()" class="w-full bg-indigo-600 text-white font-extrabold py-3 rounded-xl shadow text-xs">Simpan Pemakaian & Kurangi Stok</button></div></div></div>
     <div id="supplierModal" class="fixed inset-0 bg-black/60 z-[85] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden border border-gray-100"><div class="p-4 border-b bg-gray-50 flex justify-between items-center"><h3 class="text-sm font-extrabold text-gray-800">Tambah Supplier Buah</h3><button type="button" onclick="document.getElementById('supplierModal').classList.add('hidden')" class="text-gray-400 hover:text-red-500 p-1"><i class="fa-solid fa-xmark text-lg"></i></button></div><div class="p-5 space-y-3.5 text-xs"><div><label class="block font-bold text-gray-700 mb-1">Nama Supplier / Agen *</label><input type="text" id="supNameInput" class="w-full px-3.5 py-2 border rounded-xl text-sm outline-none"></div><div><label class="block font-bold text-gray-700 mb-1">Nomor WhatsApp Supplier</label><input type="tel" id="supPhoneInput" class="w-full px-3.5 py-2 border rounded-xl text-xs font-mono outline-none"></div><div><label class="block font-bold text-gray-700 mb-1">Komoditas Utama / Catatan</label><input type="text" id="supNoteInput" class="w-full px-3.5 py-2 border rounded-xl text-xs outline-none"></div><button type="button" onclick="app.saveSupplierAccount()" class="w-full bg-nutri-brown text-white font-extrabold py-3 rounded-xl shadow text-xs">Simpan Data Supplier</button></div></div></div>
     <div id="returnModal" class="fixed inset-0 bg-black/60 z-[80] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden border border-gray-100"><div class="p-4 border-b bg-red-50/70 flex justify-between items-center"><h3 class="text-sm font-extrabold text-red-800">Form Retur Barang</h3><button type="button" onclick="document.getElementById('returnModal').classList.add('hidden')" class="text-gray-400 hover:text-red-500 p-1"><i class="fa-solid fa-xmark text-lg"></i></button></div><div class="p-5 space-y-3.5 text-xs"><input type="hidden" id="retTrxId"><div class="bg-gray-50 p-3 rounded-xl border border-gray-200"><p class="font-extrabold text-gray-800 text-xs" id="retTrxSummary">-</p></div><div><label class="block font-bold text-gray-700 mb-1">Pilih Produk yang Diretur *</label><select id="retItemSelect" onchange="app.updateReturnItemMaxQty()" class="w-full px-3 py-2 border rounded-xl text-xs bg-white font-bold outline-none"></select></div><div class="grid grid-cols-2 gap-3"><div><label class="block font-bold text-gray-700 mb-1">Jumlah Retur (<span id="retUnitLabel">gr</span>) *</label><input type="number" step="1" id="retQtyInput" class="w-full px-3 py-2 border rounded-xl text-sm font-bold outline-none"></div><div><label class="block font-bold text-gray-700 mb-1">Tindak Lanjut *</label><select id="retConditionSelect" class="w-full px-3 py-2 border rounded-xl text-xs bg-white font-bold outline-none"><option value="Layak Jual">✅ Layak Jual (Tukar Baru)</option><option value="Rusak / Refund">💸 Rusak & Refund Uang</option></select></div></div><div><label class="block font-bold text-gray-700 mb-1">Alasan Retur *</label><input type="text" id="retReasonInput" class="w-full px-3.5 py-2 border rounded-xl text-xs outline-none"></div><button type="button" onclick="app.processCustomerReturn()" class="w-full bg-red-600 text-white font-extrabold py-3 rounded-xl shadow text-xs">Proses & Catat Retur</button></div></div></div>
-    <div id="shiftModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden border border-gray-100"><div class="p-4 border-b bg-gray-50 flex justify-between items-center"><h3 class="text-base font-bold text-gray-800" id="shiftModalTitle">Buka & Tutup Kasir (Sinkron Cloud)</h3><button type="button" onclick="document.getElementById('shiftModal').classList.add('hidden')" class="text-gray-400 hover:text-red-500 p-1"><i class="fa-solid fa-xmark text-xl"></i></button></div><div class="p-5 space-y-3.5 text-xs max-h-[85vh] overflow-y-auto"><div id="shiftOpenFormBox" class="space-y-3 bg-nutri-light/70 border border-green-200 p-4 rounded-2xl"><div class="flex items-center space-x-2 text-nutri-dark font-extrabold text-sm"><i class="fa-solid fa-lock-open"></i> <span>Mulai Shift Baru — Buka Kasir</span></div><p class="text-[11px] text-gray-600 leading-relaxed">Hitung uang receh/modal kembalian yang ada di dalam laci saat ini, lalu masukkan angkanya di bawah ini. Status Buka Kasir langsung tersinkronisasi di PC & HP.</p><div><label class="block font-bold text-gray-700 mb-1">Modal Kas Awal di Laci (Rp) *</label><div class="relative"><span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-bold">Rp</span><input type="text" inputmode="numeric" autocomplete="off" id="shiftInitialCashInput" oninput="app.formatCurrencyInputEl(this)" class="w-full pl-9 pr-3 py-2.5 border-2 border-nutri-green rounded-xl font-black text-base bg-white outline-none nf-num" placeholder="200.000"></div></div><button type="button" data-nf-spin="Membuka Kasir..." onclick="app.openNewCashierShift()" class="w-full bg-nutri-green hover:bg-nutri-dark text-white font-extrabold py-3 rounded-xl shadow text-xs flex items-center justify-center"><i class="fa-solid fa-check-circle mr-1.5"></i> Buka Kasir & Simpan Modal Awal</button></div><div id="shiftCloseFormBox" class="hidden space-y-3"><div class="bg-gray-50 p-3.5 rounded-2xl border border-gray-200/80 space-y-1.5"><div class="flex justify-between items-center"><span class="text-[11px] font-extrabold text-gray-400 uppercase">Ringkasan Kas Laci Shift Aktif</span><span class="text-[10px] font-bold text-nutri-dark" id="shiftOpenedMetaInfo">-</span></div><div class="flex justify-between text-gray-600"><span>Modal Kas Awal:</span><span class="font-bold text-gray-800" id="shiftModalInitialDisplay">Rp 0</span></div><div class="flex justify-between text-gray-600"><span>Penjualan Tunai Shift Ini:</span><span class="font-bold text-green-700" id="shiftCashSalesDisplay">+ Rp 0</span></div><div class="flex justify-between items-center text-red-600"><span>Pengeluaran Kas Laci: <button type="button" onclick="document.getElementById('shiftModal').classList.add('hidden'); app.openExpenseModal();" class="ml-1 text-[10px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300 px-1.5 py-0.5 rounded-md">+ Catat</button></span><span class="font-bold" id="shiftExpensesDisplay">- Rp 0</span></div><div class="flex justify-between text-blue-700 pt-2 border-t font-black text-sm"><span>Target Fisik Laci Seharusnya:</span><span id="shiftExpectedCashDisplay">Rp 0</span></div></div><div class="bg-amber-50/60 border border-amber-200 rounded-2xl p-3.5 space-y-3"><h4 class="font-extrabold text-amber-900">Hitung Uang Fisik Riil di Laci</h4><div><label class="block font-bold text-gray-700 mb-1">Uang Fisik Riil di Laci (Rp) *</label><input type="text" inputmode="numeric" autocomplete="off" id="shiftActualCashInput" oninput="app.formatCurrencyInputEl(this); app.calculateShiftDiscrepancy()" class="w-full px-3.5 py-2.5 border-2 border-amber-300 rounded-xl font-black text-base bg-white outline-none nf-num" placeholder="0"></div><div class="p-2.5 rounded-xl bg-white border border-gray-200 flex justify-between items-center"><span class="font-bold text-gray-600">Status Selisih Laci:</span><span class="font-extrabold text-gray-400" id="shiftDiscrepancyDisplay">Belum Diisi</span></div><div class="bg-emerald-50/90 border border-emerald-200 rounded-xl p-2.5 space-y-1.5"><label class="block font-extrabold text-emerald-900 text-[11px]"><i class="fa-solid fa-building-columns mr-1 text-emerald-600"></i> Nominal Disetor ke Kas Perusahaan / Office (Rp)</label><input type="text" inputmode="numeric" autocomplete="off" id="shiftDepositToOfficeInput" oninput="this.dataset.touched='1'; app.formatCurrencyInputEl(this, { allowZero: true })" class="w-full px-3 py-2 border border-emerald-300 rounded-xl font-black text-sm text-emerald-900 bg-white outline-none nf-num" placeholder="0 (isi 0 jika belum disetor)"><span class="text-[10px] text-emerald-700 block">Otomatis tercatat di <strong>NutriFresh Office → Buku Kas Perusahaan</strong> saat shift ditutup.</span></div><div><label class="block font-bold text-gray-700 mb-1">Catatan Shift / Keterangan Setoran</label><input type="text" id="shiftCloseNoteInput" class="w-full px-3 py-2 border rounded-xl text-xs bg-white outline-none" placeholder="Misal: Setor Rp 391rb ke Owner, tinggal Rp 200rb modal"></div><button type="button" data-nf-spin="Menutup Shift..." onclick="app.closeCurrentShift()" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-extrabold py-3 rounded-xl shadow flex items-center justify-center"><i class="fa-solid fa-print mr-1.5"></i> Konfirmasi Tutup Kasir & Cetak Bukti Shift</button></div></div></div></div></div>
+    <div id="shiftModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden border border-gray-100"><div class="p-4 border-b bg-gray-50 flex justify-between items-center"><h3 class="text-base font-bold text-gray-800" id="shiftModalTitle">Buka & Tutup Kasir (Sinkron Cloud)</h3><button type="button" onclick="document.getElementById('shiftModal').classList.add('hidden')" class="text-gray-400 hover:text-red-500 p-1"><i class="fa-solid fa-xmark text-xl"></i></button></div><div class="p-5 space-y-3.5 text-xs max-h-[85vh] overflow-y-auto"><div id="shiftOpenFormBox" class="space-y-3 bg-nutri-light/70 border border-green-200 p-4 rounded-2xl"><div class="flex items-center space-x-2 text-nutri-dark font-extrabold text-sm"><i class="fa-solid fa-lock-open"></i> <span>Mulai Shift Baru — Buka Kasir</span></div><p class="text-[11px] text-gray-600 leading-relaxed">Hitung uang receh/modal kembalian yang ada di dalam laci saat ini, lalu masukkan angkanya di bawah ini. Status Buka Kasir langsung tersinkronisasi di PC & HP.</p><div><label class="block font-bold text-gray-700 mb-1">Modal Kas Awal di Laci (Rp) *</label><div class="relative"><span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-bold">Rp</span><input type="text" inputmode="numeric" autocomplete="off" id="shiftInitialCashInput" oninput="app.formatCurrencyInputEl(this, { allowZero: true })" class="w-full pl-9 pr-3 py-2.5 border-2 border-nutri-green rounded-xl font-black text-base bg-white outline-none nf-num" placeholder="200.000"></div></div><button type="button" data-nf-spin="Membuka Kasir..." onclick="app.openNewCashierShift()" class="w-full bg-nutri-green hover:bg-nutri-dark text-white font-extrabold py-3 rounded-xl shadow text-xs flex items-center justify-center"><i class="fa-solid fa-check-circle mr-1.5"></i> Buka Kasir & Simpan Modal Awal</button></div><div id="shiftCloseFormBox" class="hidden space-y-3"><div class="bg-gray-50 p-3.5 rounded-2xl border border-gray-200/80 space-y-1.5"><div class="flex justify-between items-center"><span class="text-[11px] font-extrabold text-gray-400 uppercase">Ringkasan Kas Laci Shift Aktif</span><span class="text-[10px] font-bold text-nutri-dark" id="shiftOpenedMetaInfo">-</span></div><div class="flex justify-between text-gray-600"><span>Modal Kas Awal:</span><span class="font-bold text-gray-800" id="shiftModalInitialDisplay">Rp 0</span></div><div class="flex justify-between text-gray-600"><span>Penjualan Tunai Shift Ini:</span><span class="font-bold text-green-700" id="shiftCashSalesDisplay">+ Rp 0</span></div><div class="flex justify-between items-center text-red-600"><span>Pengeluaran Kas Laci: <button type="button" onclick="document.getElementById('shiftModal').classList.add('hidden'); app.openExpenseModal();" class="ml-1 text-[10px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300 px-1.5 py-0.5 rounded-md">+ Catat</button></span><span class="font-bold" id="shiftExpensesDisplay">- Rp 0</span></div><div class="flex justify-between text-blue-700 pt-2 border-t font-black text-sm"><span>Target Fisik Laci Seharusnya:</span><span id="shiftExpectedCashDisplay">Rp 0</span></div></div><div class="bg-amber-50/60 border border-amber-200 rounded-2xl p-3.5 space-y-3"><h4 class="font-extrabold text-amber-900">Hitung Uang Fisik Riil di Laci</h4><div><label class="block font-bold text-gray-700 mb-1">Uang Fisik Riil di Laci (Rp) *</label><input type="text" inputmode="numeric" autocomplete="off" id="shiftActualCashInput" oninput="app.formatCurrencyInputEl(this, { allowZero: true }); app.calculateShiftDiscrepancy()" class="w-full px-3.5 py-2.5 border-2 border-amber-300 rounded-xl font-black text-base bg-white outline-none nf-num" placeholder="0"></div><div class="p-2.5 rounded-xl bg-white border border-gray-200 flex justify-between items-center"><span class="font-bold text-gray-600">Status Selisih Laci:</span><span class="font-extrabold text-gray-400" id="shiftDiscrepancyDisplay">Belum Diisi</span></div><div class="bg-emerald-50/90 border border-emerald-200 rounded-xl p-2.5 space-y-1.5"><label class="block font-extrabold text-emerald-900 text-[11px]"><i class="fa-solid fa-building-columns mr-1 text-emerald-600"></i> Nominal Disetor ke Kas Perusahaan / Office (Rp)</label><input type="text" inputmode="numeric" autocomplete="off" id="shiftDepositToOfficeInput" oninput="this.dataset.touched='1'; app.formatCurrencyInputEl(this, { allowZero: true })" class="w-full px-3 py-2 border border-emerald-300 rounded-xl font-black text-sm text-emerald-900 bg-white outline-none nf-num" placeholder="0 (isi 0 jika belum disetor)"><span class="text-[10px] text-emerald-700 block">Otomatis tercatat di <strong>NutriFresh Office → Buku Kas Perusahaan</strong> saat shift ditutup.</span></div><div><label class="block font-bold text-gray-700 mb-1">Catatan Shift / Keterangan Setoran</label><input type="text" id="shiftCloseNoteInput" class="w-full px-3 py-2 border rounded-xl text-xs bg-white outline-none" placeholder="Misal: Setor Rp 391rb ke Owner, tinggal Rp 200rb modal"></div><button type="button" data-nf-spin="Menutup Shift..." onclick="app.closeCurrentShift()" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-extrabold py-3 rounded-xl shadow flex items-center justify-center"><i class="fa-solid fa-print mr-1.5"></i> Konfirmasi Tutup Kasir & Cetak Bukti Shift</button></div></div></div></div></div>
     <div id="expenseModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm mx-auto overflow-hidden border border-gray-100"><div class="p-4 border-b bg-gray-50 flex justify-between items-center"><h3 class="text-base font-bold text-gray-800">Catat Kas Keluar Toko</h3><button type="button" onclick="document.getElementById('expenseModal').classList.add('hidden')" class="text-gray-400 hover:text-red-500 p-1"><i class="fa-solid fa-xmark text-xl"></i></button></div><div class="p-5 space-y-3 text-xs"><div><label class="block font-bold text-gray-700 mb-1">Keperluan Pengeluaran</label><input type="text" id="expenseDescInput" class="w-full px-3.5 py-2 border rounded-xl outline-none text-sm"></div><div><label class="block font-bold text-gray-700 mb-1">Nominal Dikeluarkan (Rp)</label><input type="text" inputmode="numeric" autocomplete="off" id="expenseAmountInput" oninput="app.formatCurrencyInputEl(this)" class="w-full px-3.5 py-2 border rounded-xl font-bold text-sm outline-none nf-num" placeholder="0"></div><button type="button" data-nf-spin="Menyimpan..." onclick="app.saveExpense()" class="w-full bg-amber-600 text-white font-bold py-3 rounded-xl shadow">Simpan Pengeluaran Kas</button></div></div></div>
-    <div id="ownerPinModal" class="fixed inset-0 bg-black/60 z-[90] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-xs mx-auto overflow-hidden border border-gray-100 text-center p-6"><div class="w-14 h-14 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto mb-3 text-2xl"><i class="fa-solid fa-user-shield"></i></div><h3 class="text-base font-extrabold text-gray-800">Akses Pemilik (Owner)</h3><p class="text-xs text-gray-500 mt-1 mb-4">Masukkan PIN Owner untuk membuka laporan & pengaturan.</p><input type="password" id="inputOwnerPin" maxlength="8" onkeydown="if(event.key==='Enter'){ event.preventDefault(); app.verifyOwnerPin(); }" class="w-full text-center text-2xl font-mono tracking-widest px-3 py-2.5 border-2 rounded-xl border-amber-300 outline-none mb-4" placeholder="••••••"><div class="flex space-x-2"><button type="button" onclick="document.getElementById('ownerPinModal').classList.add('hidden')" class="w-1/2 py-2.5 text-xs font-bold text-gray-600 bg-gray-100 rounded-xl">Batal</button><button type="button" data-nf-spin="Memeriksa..." onclick="app.verifyOwnerPin()" class="w-1/2 py-2.5 text-xs font-bold text-white bg-amber-600 rounded-xl shadow">Buka Akses</button></div></div></div>
+    <div id="ownerPinModal" class="fixed inset-0 bg-black/60 z-[90] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-xs mx-auto overflow-hidden border border-gray-100 text-center p-6"><div class="w-14 h-14 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto mb-3 text-2xl"><i class="fa-solid fa-user-shield"></i></div><h3 class="text-base font-extrabold text-gray-800">Akses Pemilik (Owner)</h3><p class="text-xs text-gray-500 mt-1 mb-4">Masukkan PIN Owner untuk membuka laporan & pengaturan.</p><input type="password" id="inputOwnerPin" maxlength="8" onkeydown="if(event.key==='Enter'){ event.preventDefault(); app.verifyOwnerPin(); }" class="w-full text-center text-2xl font-mono tracking-widest px-3 py-2.5 border-2 rounded-xl border-amber-300 outline-none mb-4" placeholder="••••••"><div class="flex space-x-2"><button type="button" onclick="document.getElementById('ownerPinModal').classList.add('hidden')" class="w-1/2 py-2.5 text-xs font-bold text-gray-600 bg-gray-100 rounded-xl">Batal</button><button type="button" data-nf-spin="Cek..." onclick="app.verifyOwnerPin()" class="w-1/2 py-2.5 text-xs font-bold text-white bg-amber-600 rounded-xl shadow">Buka Akses</button></div></div></div>
     <div id="posDiscountModal" class="fixed inset-0 bg-black/60 z-[70] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm mx-auto overflow-hidden"><div class="p-4 border-b bg-gray-50 flex justify-between items-center"><h3 class="text-sm font-bold text-gray-800">Voucher & Diskon Nota</h3><button type="button" onclick="app.closePosDiscountModal()" class="text-gray-400 hover:text-red-500"><i class="fa-solid fa-xmark text-lg"></i></button></div><div class="p-5 space-y-3.5 text-xs"><div class="grid grid-cols-2 gap-2"><button type="button" id="btnDiscTypeNominal" onclick="app.setPosDiscType('nominal')" class="py-2 text-xs font-bold rounded-xl border bg-nutri-light text-nutri-green border-nutri-green">Nominal (Rp)</button><button type="button" id="btnDiscTypePercent" onclick="app.setPosDiscType('percent')" class="py-2 text-xs font-bold rounded-xl border bg-gray-50 text-gray-600">Persentase (%)</button></div><div><label class="block font-bold text-gray-600 mb-1" id="lblDiscValue">Jumlah Potongan (Rp)</label><input type="text" inputmode="numeric" autocomplete="off" id="inputDiscValue" oninput="app.onOverallDiscValInput(this)" class="w-full px-3 py-2 border-2 rounded-xl text-base font-bold outline-none nf-num" placeholder="0"></div><div class="flex flex-wrap gap-1.5"><button type="button" onclick="app.quickApplyDisc('nominal', 10000)" class="px-2.5 py-1 text-xs bg-gray-100 rounded-lg font-bold">Rp 10.000</button><button type="button" onclick="app.quickApplyDisc('nominal', 20000)" class="px-2.5 py-1 text-xs bg-gray-100 rounded-lg font-bold">Rp 20.000</button><button type="button" onclick="app.quickApplyDisc('percent', 5)" class="px-2.5 py-1 text-xs bg-gray-100 rounded-lg font-bold">5%</button><button type="button" onclick="app.quickApplyDisc('percent', 10)" class="px-2.5 py-1 text-xs bg-gray-100 rounded-lg font-bold">10%</button></div><div class="pt-3 border-t flex space-x-2"><button type="button" onclick="app.resetPosDiscount()" class="w-1/3 bg-gray-100 text-gray-700 py-2.5 rounded-xl font-bold">Hapus</button><button type="button" onclick="app.savePosDiscount()" class="w-2/3 bg-nutri-green text-white py-2.5 rounded-xl font-bold shadow">Terapkan</button></div></div></div></div>
     <div id="posQrisFullscreenModal" onclick="if(event.target===this)this.classList.add('hidden')" class="fixed inset-0 bg-black/80 z-[98] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4">
         <div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden border border-gray-200">
@@ -5823,7 +5888,7 @@
     </div>
 
     <div id="printArea" class="bg-white text-black"></div>
-    <div id="customModal" class="fixed inset-0 bg-black/60 z-[100] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm mx-auto overflow-hidden p-6 border border-gray-100"><h3 class="text-base font-extrabold text-gray-800 mb-2 flex items-center" id="customModalTitle">Informasi</h3><p id="customModalMessage" class="text-xs text-gray-600 mb-4 whitespace-pre-line leading-relaxed"></p><input type="text" id="customModalInput" class="w-full px-3.5 py-2 border rounded-xl outline-none mb-4 hidden text-sm"><div class="flex justify-end space-x-2" id="customModalButtons"></div></div></div>
+    <div id="customModal" class="fixed inset-0 bg-black/60 z-[200] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm mx-auto overflow-hidden p-6 border border-gray-100"><h3 class="text-base font-extrabold text-gray-800 mb-2 flex items-center" id="customModalTitle">Informasi</h3><p id="customModalMessage" class="text-xs text-gray-600 mb-4 whitespace-pre-line leading-relaxed"></p><input type="text" id="customModalInput" class="w-full px-3.5 py-2 border rounded-xl outline-none mb-4 hidden text-sm"><div class="flex justify-end space-x-2" id="customModalButtons"></div></div></div>
 
     <!-- PENJAGA SINKRON SEBELUM MODUL ES DIMUAT -->
     <script>
@@ -6551,11 +6616,11 @@
             },
 
             async switchToTerminalPinLoginScreen() {
-                localStorage.setItem('nutri_store_terminal_mode', 'true');
-                try { sessionStorage.setItem('nutri_terminal_pin_locked', '1'); } catch (e) { console.warn("[POS] Non-fatal error:", e?.message || e); }
                 // KEAMANAN WAJIB: Cek langsung ke server (RPC) apakah sesi Google adalah OWNER
                 const wasOwnerGoogle = !this.state.isOfflineMode && await this.resolveIsCurrentGoogleSessionOwner();
                 clearSensitiveLocalStorage();
+                localStorage.setItem('nutri_store_terminal_mode', 'true');
+                try { sessionStorage.setItem('nutri_terminal_pin_locked', '1'); } catch (e) { console.warn("[POS] Non-fatal error:", e?.message || e); }
                 this.state.isLoggedIn = false;
                 this.state.loginContext = 'store_terminal';
                 this.state.staffAccount = null;
@@ -6577,13 +6642,17 @@
                     );
                 }
                 setTimeout(() => {
+                    const mc = document.getElementById('mainContent');
+                    if (mc) mc.scrollTop = 0;
                     const sel = document.getElementById('terminalEmployeeSelect');
                     if (sel) sel.focus();
                 }, 120);
             },
 
             toggleStoreTerminalModeDirect() {
-                if (!this.state.isOwnerUnlocked) return;
+                if (!this.state.isOwnerUnlocked) {
+                    return this.promptToggleStoreTerminalMode();
+                }
                 const nextState = !this.isStoreTerminalDevice();
                 localStorage.setItem('nutri_store_terminal_mode', nextState ? 'true' : 'false');
                 this.updateStoreTerminalLoginUI();
@@ -7160,6 +7229,7 @@
                         return;
                     }
                     clearSensitiveLocalStorage();
+                    try { localStorage.removeItem('nutri_store_terminal_mode'); } catch (e) {}
                     try { localStorage.removeItem('nutri_pos_offline_session'); } catch (e) {}
                     if (!this.state.isOfflineMode && auth && auth.currentUser) {
                         await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'staff_roles', auth.currentUser.uid), { active: false }, { merge: true }).catch((err) => console.warn("[POS] Async warning:", err?.message || err));
@@ -15264,6 +15334,7 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
             },
             showLogin() { this.state.isLoggedIn ? this.showView('admin') : this.showView('login'); },
             focusPosSearchInput() {
+                if (window.innerWidth < 1024 || ('ontouchstart' in window && navigator.maxTouchPoints > 0)) return;
                 setTimeout(() => {
                     const inp = document.getElementById('posSearch');
                     if (inp && this.state.currentView === 'admin' && this.state.currentAdminTab === 'kasir') {
@@ -16886,7 +16957,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.4';
+        window.__NF_APP_VERSION = 'v160.5';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;
@@ -17166,26 +17237,7 @@ window.openOfficeWithDarkLoader = function(ev) {
             }
         ];
 
-        /* Otomatis sembunyikan dock bawah POS saat keyboard HP aktif agar tidak menutupi tombol Bayar */
-        (function() {
-            var kbTimer = null;
-            document.addEventListener('focusin', function(e) {
-                if (window.innerWidth >= 768) return;
-                if (e.target && /^(INPUT|TEXTAREA|SELECT)$/i.test(e.target.tagName) && e.target.type !== 'checkbox' && e.target.type !== 'radio') {
-                    clearTimeout(kbTimer);
-                    document.body.classList.add('nf-kb-open');
-                }
-            });
-            document.addEventListener('focusout', function() {
-                clearTimeout(kbTimer);
-                kbTimer = setTimeout(function() {
-                    var active = document.activeElement;
-                    if (!active || !/^(INPUT|TEXTAREA|SELECT)$/i.test(active.tagName)) {
-                        document.body.classList.remove('nf-kb-open');
-                    }
-                }, 140);
-            });
-        })();
+        /* v160.5: Keyboard-hide-dock listener dihapus agar dock bawah tidak hilang saat keyboard muncul */
     </script>
 
     <script>

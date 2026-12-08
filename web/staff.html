@@ -1016,7 +1016,7 @@
     </style>
     <style id="nfV1603StaffPolish">
         /* ==============================================================
-           NUTRIFRESH STAFF v160.4 — FIX ANDROID WEBVIEW SCROLL 100% MULUS,
+           NUTRIFRESH STAFF v160.5 — FIX ANDROID WEBVIEW SCROLL 100% MULUS,
            SOFT PASTEL FROSTED-GLASS HEADER, FOOTER PALING BAWAH ANTI-POTONG
            ============================================================== */
         html, body.nf-staff-page {
@@ -1122,6 +1122,59 @@
             border-color: var(--nf-mood-dark-accent) !important;
             color: #0b1120 !important;
         }
+
+        /* === v160.5 STAFF POLISH: RAPAT HEADER, TOMBOL OVAL SERAGAM & WARNA MOOD DINAMIS === */
+        html body #staffMainView > main {
+            padding-top: 8px !important;
+            padding-bottom: 18px !important;
+        }
+        /* Seragamkan seluruh tombol aksi & toolbar Staff menjadi kapsul oval (9999px) — kecuali kartu shift, kartu dzikir, baris menu & grid jadwal */
+        html body #staffMainView main button:not(.nf-staff-shift-btn):not(#btnDzikirPagi):not(#btnDzikirPetang):not(.nf-staff-menu-row):not(.nf-theme-card):not(.stf-shift-cell-btn) {
+            border-radius: 9999px !important;
+        }
+        /* Sambungkan tombol utama & aksen di setiap tab ke warna mood tab aktif */
+        html[data-theme="natural"] body #btnSubmitHrReq,
+        html[data-theme="natural"] body #btnTimSaveSched,
+        html[data-theme="natural"] body #btnTimSubmitOt,
+        html[data-theme="natural"] body #pane-profil .w-12.h-12.bg-teal-700 {
+            background: var(--nf-mood-accent) !important;
+            border-color: var(--nf-mood-accent) !important;
+            color: #ffffff !important;
+        }
+        html[data-theme="dark"] body #btnSubmitHrReq,
+        html[data-theme="dark"] body #btnTimSaveSched,
+        html[data-theme="dark"] body #btnTimSubmitOt {
+            background: var(--nf-mood-dark-accent) !important;
+            border-color: var(--nf-mood-dark-accent) !important;
+            color: #0b1120 !important;
+        }
+        html[data-theme="dark"] body #pane-profil .w-12.h-12.bg-teal-700 {
+            background: var(--nf-mood-dark-accent) !important;
+            color: #0b1120 !important;
+        }
+        html[data-theme="natural"] body #profRole,
+        html[data-theme="natural"] body #pane-tim .text-teal-700 {
+            color: var(--nf-mood-accent-strong) !important;
+        }
+        html[data-theme="dark"] body #profRole,
+        html[data-theme="dark"] body #pane-tim .text-teal-700 {
+            color: var(--nf-mood-dark-accent) !important;
+        }
+        /* Glass blur header sedikit lebih bening agar efek blur terasa nyata seperti Katalog & Office */
+        html[data-theme="natural"] body #staffMainView > header {
+            background: linear-gradient(
+                180deg,
+                color-mix(in srgb, var(--nf-mood-top) 78%, transparent) 0%,
+                color-mix(in srgb, var(--nf-mood-mid) 70%, transparent) 100%
+            ) !important;
+        }
+        html[data-theme="dark"] body #staffMainView > header {
+            background: linear-gradient(
+                180deg,
+                color-mix(in srgb, var(--nf-mood-dark-top) 76%, transparent) 0%,
+                color-mix(in srgb, var(--nf-mood-dark-mid) 68%, transparent) 100%
+            ) !important;
+        }
     </style>
 </head>
 <body class="nf-staff-page min-h-screen flex flex-col bg-[#f4f7f5] text-slate-900">
@@ -1202,7 +1255,7 @@
         </header>
 
         <!-- CONTENT BODY -->
-        <main class="flex-1 max-w-3xl w-full mx-auto px-3 pt-2 pb-24 space-y-4">
+        <main class="flex-1 max-w-3xl w-full mx-auto px-3 pt-2 pb-24 flex flex-col gap-3">
             <!-- Pita Status Mode Offline Baca-Saja (v156.5) -->
             <div id="staffOfflineReadOnlyBanner" class="hidden px-3.5 py-2.5 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 text-[11px] font-bold flex items-start gap-2">
                 <i class="fa-solid fa-wifi text-amber-600 mt-0.5 flex-shrink-0"></i>
@@ -1210,7 +1263,7 @@
             </div>
 
             <!-- TAB 1: ABSENSI GPS + FOTO FLEKSIBEL + PENGUMUMAN -->
-            <section id="pane-absensi" class="staff-pane space-y-4 fade-in">
+            <section id="pane-absensi" class="staff-pane flex flex-col gap-3 fade-in">
                 <!-- Pengumuman Manajemen Aktif -->
                 <div id="staffAnnouncementsWrap" class="hidden space-y-2"></div>
 
@@ -1674,7 +1727,7 @@
                         <p class="text-[11px] text-blue-800 leading-relaxed">Ketuk ikon <strong>Bagikan (Share)</strong> di bilah bawah Safari → pilih <strong>Tambah ke Layar Utama</strong> → <strong>Tambah</strong>. Ikon <strong>NF Staff</strong> akan muncul terpisah dari Katalog.</p>
                     </div>
 
-                    <div class="text-center text-[10.5px] text-gray-400 font-semibold pt-1">NutriFresh Staff • v160.4</div>
+                    <div class="text-center text-[10.5px] text-gray-400 font-semibold pt-1">NutriFresh Staff • v160.5</div>
                     <button type="button" onclick="staffApp.logout()" class="w-full bg-white hover:bg-red-50 text-red-600 border border-red-200 font-bold py-3 rounded-2xl text-xs flex items-center justify-center gap-2 transition">
                         <i class="fa-solid fa-right-from-bracket"></i> <span>Keluar dari Akun Staff</span>
                     </button>
@@ -1890,7 +1943,7 @@
                     <span id="navAntaranBadge" class="hidden absolute top-1 right-2 bg-rose-600 text-white text-[8.5px] font-black min-w-[15px] h-3.5 px-1 rounded-full flex items-center justify-center">0</span>
                 </button>
                 <button type="button" id="nav-pengajuan" onclick="staffApp.switchTab('pengajuan')" class="staff-tab-btn rounded-full py-2 flex flex-col items-center justify-center text-[9.5px] font-bold text-gray-600 transition">
-                    <i class="fa-solid fa-file-signature text-sm mb-0.5"></i><span>Pengajuan</span>
+                    <i class="fa-solid fa-file-signature text-sm mb-0.5"></i><span>Ajuan</span>
                 </button>
                 <button type="button" id="nav-gaji" onclick="staffApp.switchTab('gaji')" class="staff-tab-btn rounded-full py-2 flex flex-col items-center justify-center text-[9.5px] font-bold text-gray-600 transition">
                     <i class="fa-solid fa-wallet text-sm mb-0.5"></i><span>Gaji</span>
@@ -5223,7 +5276,7 @@ Alamat ini akan otomatis tercoret di POS & HP Pelanggan.`)) return;
 
     <!-- SERVICE WORKER REGISTER + UPDATE BANNER (WEB/PWA ONLY) -->
     <script>
-        window.__NF_APP_VERSION = 'v160.4';
+        window.__NF_APP_VERSION = 'v160.5';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 

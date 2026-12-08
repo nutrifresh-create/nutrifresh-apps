@@ -69,7 +69,7 @@
             #printArea { display: block !important; position: static !important; left: 0; top: 0; width: 100%; background: #fff; }
         }
         .fade-in { animation: fadeIn 0.2s ease-out; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
         @keyframes nutriSplashBar {
             0% { transform: translateX(-100%); }
             50% { transform: translateX(0%); }
@@ -2068,18 +2068,7 @@
         html body #customerHeader > div:first-child > div {
             padding: 0 !important;
         }
-        /* Saat scroll ke bawah: sembunyikan baris Alamat Toko & Jam Buka */
-        html body.nf-header-compact #customerHeader > div:first-child {
-            max-height: 0 !important;
-            margin-bottom: 0 !important;
-            opacity: 0 !important;
-            transform: translate3d(0, -10px, 0) !important;
-            overflow: hidden !important;
-            pointer-events: none !important;
-        }
-        html body.nf-header-compact #customerHeader > div:first-child * {
-            pointer-events: none !important;
-        }
+        /* v160.5: header row1 tetap aktif saat scroll (tidak diblokir pointer-events:none) */
 
         /* Header awal: 8px (top) + 28px (row1) + 10px (gap) + 50px (search) = 96px
            + 10px (gap simetris ke Sapa Member) = 106px! */
@@ -2667,18 +2656,7 @@
             transition: opacity 0.18s ease !important;
             will-change: opacity !important;
         }
-        html body.nf-header-compact #customerHeader > div:first-child,
-        html[data-theme="natural"] body.nf-header-compact #customerHeader > div:first-child,
-        html[data-theme="dark"] body.nf-header-compact #customerHeader > div:first-child {
-            height: 33px !important;
-            max-height: none !important;
-            padding: 4px 12px !important;
-            border-bottom-width: 1px !important;
-            margin-bottom: 0 !important;
-            opacity: 0 !important;
-            transform: none !important;
-            pointer-events: none !important;
-        }
+        /* v160.5: v154 compact row1 hide retired */
         html body #customerHeader > div:first-child > div {
             padding: 0 !important;
         }
@@ -3827,7 +3805,7 @@
             padding: 0 !important;
             border-radius: 9999px !important;
             background: rgba(30, 41, 59, 0.78) !important;
-            border: 1px solid rgba(255, 255, 255, 0.16) !important;
+            border: none !important;
         }
         html[data-theme="dark"] body #customerHeader > div:first-child .nf-alan-ic-btn.text-rose-600 i {
             color: #fb7185 !important;
@@ -4955,7 +4933,7 @@
             overflow: hidden;
             border: 3px solid rgba(255, 255, 255, 0.88);
             box-shadow: 0 14px 28px -8px rgba(0, 0, 0, 0.38);
-            transform: rotate(4deg);
+            transform: none;
             background: #ffffff;
         }
         .nf-ed-photo-sub {
@@ -4968,7 +4946,7 @@
             box-shadow: 0 10px 20px -6px rgba(0, 0, 0, 0.35);
             left: -8px;
             bottom: 12px;
-            transform: rotate(-8deg);
+            transform: none;
             background: #ffffff;
         }
         @media (min-width: 768px) {
@@ -4989,7 +4967,7 @@
             padding: 3px 8px;
             border-radius: 9999px;
             box-shadow: 0 6px 14px -4px rgba(0, 0, 0, 0.32);
-            transform: rotate(-6deg);
+            transform: none;
             white-space: nowrap;
         }
         /* Slider dots menyatu di kanan bawah dalam banner & HANYA muncul saat pengguna menggeser */
@@ -5050,6 +5028,39 @@
         html[data-theme="dark"] body #parcelPreOrderCtaCard {
             background: rgba(17, 24, 39, 0.88) !important;
             border: 1px solid rgba(255, 255, 255, 0.10) !important;
+        }
+
+        /* === v160.5 KATALOG POLISH: HEADER CLICK LOCK, WA ICON, DARK FOOTER LOGO, ZERO BANNER PEEK === */
+        html body.nf-header-compact #customerHeader > div:first-child,
+        html body.nf-header-compact #customerHeader > div:first-child * {
+            pointer-events: auto !important;
+        }
+        html body #customerHeader > div:first-child .fa-magnifying-glass {
+            pointer-events: none !important;
+        }
+        html[data-theme="natural"] body #customerHeader > div:first-child #btnMobHeaderWa,
+        html[data-theme="natural"] body #customerHeader > div:first-child #btnMobHeaderWa i {
+            color: #16a34a !important;
+        }
+        html[data-theme="dark"] body #customerHeader > div:first-child #btnMobHeaderWa i {
+            color: #4ade80 !important;
+        }
+        html[data-theme="dark"] body #customerView footer img[src*="logo.png"] {
+            border-radius: 16px !important;
+            padding: 8px 14px !important;
+            background: rgba(255, 255, 255, 0.94) !important;
+            box-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.45) !important;
+        }
+        html body #customerView nav#customerBottomNav {
+            z-index: 48 !important;
+        }
+        html body #heroBannerDeckCards {
+            padding: 0 !important;
+            scroll-padding: 0 !important;
+        }
+        html body #heroBannerDeckCards .nf-deck-card {
+            margin: 0 !important;
+            border-radius: 0 !important;
         }
     </style>
 </head>
@@ -5134,7 +5145,7 @@
     <header id="customerHeader" class="text-gray-800 z-20 no-print flex-shrink-0">
         <!-- Baris Utama: Tombol Bulat Logo + Search Kapsul + Ikon Bulat Promo & Member -->
         <div class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 pt-2.5 pb-2 flex items-center gap-2 md:gap-3.5">
-            <button type="button" onclick="app.resetCustomerFilters(); document.getElementById('mainContent').scrollTo({top:0, behavior:'smooth'});" aria-label="Beranda NutriFresh" class="nf-alan-ic-btn md:w-auto md:px-3">
+            <button type="button" onclick="app.resetCustomerFilters(); var mc=document.getElementById('mainContent'); if(mc){mc.scrollTop=0;} window.scrollTo(0,0); document.body.classList.remove('nf-header-compact');" aria-label="Beranda NutriFresh" class="nf-alan-ic-btn md:w-auto md:px-3">
                 <img src="icon.png" alt="NutriFresh" class="w-6 h-6 object-contain md:hidden" onerror="this.onerror=null; this.src='logo.png';">
                 <img src="logo.png" alt="NutriFresh" class="hidden md:block h-8 object-contain" onerror="this.onerror=null; this.outerHTML='<span class=\'text-base font-black text-nutri-brown\'>NutriFresh</span>';">
             </button>
@@ -5143,8 +5154,8 @@
                 <input type="text" id="custSearchInput" onfocus="app.enterCustomerSearchMode()" onblur="app.handleCustomerSearchBlur()" oninput="app.handleCustomerSearch(this.value)" placeholder="Cari buah segar, jus..." class="w-full pl-9 md:pl-10 pr-8 py-2 text-xs md:text-sm font-medium rounded-full outline-none placeholder-gray-400 transition">
                 <button type="button" id="btnClearCustSearch" onmousedown="event.preventDefault()" onclick="app.exitCustomerSearchMode(true)" aria-label="Tutup Pencarian" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs"><i class="fa-solid fa-circle-xmark"></i></button>
             </div>
-            <button type="button" onclick="app.setCustomerCategory('Obral', true)" aria-label="Promo dan Obral" title="Promo & Obral" class="nf-alan-ic-btn md:hidden text-rose-600">
-                <i class="fa-solid fa-ticket text-[15px]"></i>
+            <button type="button" id="btnMobHeaderWa" onclick="app.openStoreWhatsAppChat()" aria-label="Chat WhatsApp Toko" title="Chat WhatsApp Toko" class="nf-alan-ic-btn md:hidden text-emerald-600">
+                <i class="fa-brands fa-whatsapp text-[18px]"></i>
             </button>
             <button type="button" id="btnMobHeaderMember" onclick="app.openMemberModal()" aria-label="Masuk atau Profil Member" title="Masuk / Daftar Member" class="nf-alan-ic-btn md:hidden text-amber-600">
                 <i class="fa-solid fa-crown text-[15px]"></i>
@@ -5155,8 +5166,8 @@
                 <button type="button" id="cloudStatus" onclick="app.syncInventoryFromServer(true)" title="Sinkronkan data terbaru" class="flex items-center text-[11px] font-bold text-nutri-dark bg-white/80 hover:bg-white border border-white px-3 py-2 rounded-full transition shadow-sm">
                     <i class="fa-solid fa-cloud text-nutri-green mr-1.5"></i> Online
                 </button>
-                <button type="button" onclick="app.setCustomerCategory('Obral', true)" class="bg-white/80 hover:bg-white text-rose-600 border border-white font-bold px-3.5 py-2 rounded-full transition text-xs flex items-center shadow-sm">
-                    <i class="fa-solid fa-ticket mr-1.5"></i> Promo
+                <button type="button" onclick="app.openStoreWhatsAppChat()" class="bg-white/80 hover:bg-white text-emerald-700 border border-white font-bold px-3.5 py-2 rounded-full transition text-xs flex items-center shadow-sm">
+                    <i class="fa-brands fa-whatsapp text-sm mr-1.5 text-emerald-600"></i> Chat WA
                 </button>
                 <button type="button" onclick="app.showCustomerCartModal()" class="relative bg-nutri-green hover:bg-nutri-dark text-white font-extrabold px-4 py-2 rounded-full transition text-xs shadow-sm flex items-center">
                     <i class="fa-solid fa-bag-shopping text-sm mr-1.5"></i> Keranjang
@@ -5178,7 +5189,7 @@
         <div id="stickyCategoryChipsBar" class="max-w-7xl mx-auto">
             <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
                 <button type="button" onclick="app.setCustomerCategory('Semua')" id="chipCat-Semua" class="cust-chip-pill nf-chip-active flex-shrink-0 transition"><i class="fa-solid fa-border-all" aria-hidden="true"></i><span>Semua</span></button>
-                <button type="button" onclick="app.setCustomerCategory('Obral')" id="chipCat-Obral" class="cust-chip-pill flex-shrink-0 transition"><i class="fa-solid fa-tag" aria-hidden="true"></i><span>Obral</span></button>
+                <button type="button" onclick="app.setCustomerCategory('Obral')" id="chipCat-Obral" class="cust-chip-pill flex-shrink-0 transition"><i class="fa-solid fa-bolt" aria-hidden="true"></i><span>Obral</span></button>
                 <button type="button" onclick="app.setCustomerCategory('Buah Lokal')" id="chipCat-Buah Lokal" class="cust-chip-pill flex-shrink-0 transition"><i class="fa-solid fa-seedling" aria-hidden="true"></i><span>Buah Lokal</span></button>
                 <button type="button" onclick="app.setCustomerCategory('Buah Impor')" id="chipCat-Buah Impor" class="cust-chip-pill flex-shrink-0 transition"><i class="fa-solid fa-globe" aria-hidden="true"></i><span>Buah Impor</span></button>
                 <button type="button" onclick="app.setCustomerCategory('🍹 Aneka Jus Buah')" id="chipCat-🍹 Aneka Jus Buah" class="cust-chip-pill flex-shrink-0 transition"><i class="fa-solid fa-blender" aria-hidden="true"></i><span>Aneka Jus</span></button>
@@ -5208,7 +5219,7 @@
 
     <main class="flex-1 overflow-y-auto relative" id="mainContent">
         <!-- VIEW 1: KATALOG PELANGGAN -->
-        <div id="customerView" class="fade-in pb-36 md:pb-12">
+        <div id="customerView" class="pb-36 md:pb-12">
             <!-- BANNER PINTAR 1-KLIK INSTAL APLIKASI (OTOMATIS HILANG JIKA SUDAH TERPASANG / STANDALONE) -->
             <div id="pwaInstallBanner" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3">
                 <div class="bg-gradient-to-r from-emerald-50 via-nutri-light to-amber-50 border border-green-300 rounded-2xl p-3 shadow-sm flex items-center justify-between gap-2.5">
@@ -5594,8 +5605,8 @@
 
             <nav id="customerBottomNav" class="md:hidden fixed bottom-0 inset-x-0 z-40 flex items-center">
                 <div class="nf-alan-dock-pill">
-                    <button type="button" id="mobNav-home" onclick="app.resetCustomerFilters(); window.scrollTo(0,0); document.getElementById('mainContent').scrollTo({top:0, behavior:'smooth'});" class="nf-dock-active flex flex-col items-center font-bold text-[10px] transition"><i class="fa-solid fa-house text-[15px] mb-0.5"></i><span>Beranda</span></button>
-                    <button type="button" id="mobNav-promo" onclick="app.setCustomerCategory('Obral', true)" class="flex flex-col items-center font-semibold text-[10px] transition"><i class="fa-solid fa-tag text-[15px] mb-0.5"></i><span>Promo</span></button>
+                    <button type="button" id="mobNav-home" onclick="app.resetCustomerFilters(); var mc=document.getElementById('mainContent'); if(mc){mc.scrollTop=0;} window.scrollTo(0,0); document.body.classList.remove('nf-header-compact');" class="nf-dock-active flex flex-col items-center font-bold text-[10px] transition"><i class="fa-solid fa-house text-[15px] mb-0.5"></i><span>Beranda</span></button>
+                    <button type="button" id="mobNav-promo" onclick="app.openStoreWhatsAppChat()" class="flex flex-col items-center font-semibold text-[10px] transition"><i class="fa-brands fa-whatsapp text-[16px] mb-0.5"></i><span>Chat WA</span></button>
                     <button type="button" id="mobNav-orders" onclick="app.openCustomerOrdersModal()" class="flex flex-col items-center font-semibold text-[10px] relative transition"><i class="fa-solid fa-receipt text-[15px] mb-0.5"></i><span>Pesanan</span><span id="mobActiveOrdersCount" class="absolute top-0.5 right-2 bg-nutri-dark text-white text-[9px] font-bold min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center hidden shadow-sm nf-num">0</span></button>
                     <button type="button" id="mobNav-account" onclick="app.openMemberModal()" class="flex flex-col items-center font-semibold text-[10px] transition"><i class="fa-solid fa-crown text-[15px] mb-0.5"></i><span id="mobMemberLabel">Member</span></button>
                 </div>
@@ -7914,11 +7925,8 @@
 
                 const navHome = document.getElementById('mobNav-home');
                 const navPromo = document.getElementById('mobNav-promo');
-                if (navHome && navPromo) {
-                    const isPromo = categoryName === 'Obral';
-                    navHome.classList.toggle('nf-dock-active', !isPromo);
-                    navPromo.classList.toggle('nf-dock-active', isPromo);
-                }
+                if (navHome) navHome.classList.add('nf-dock-active');
+                if (navPromo) navPromo.classList.remove('nf-dock-active');
                 this.renderCustomerProducts();
                 if (shouldScroll) {
                     const targetEl = categoryName === 'Obral' ? document.getElementById('obralSection') : document.getElementById('regularCatalogSection');
@@ -10701,6 +10709,10 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                     this.switchMemberPortalTab(this.state.memberPortalTab || 'card');
                     this.refreshMemberPortal(false);
                 } else {
+                    const mTitle = document.getElementById('memberModalHeaderTitle');
+                    const mSub = document.getElementById('memberModalHeaderSub');
+                    if (mTitle) mTitle.textContent = 'Akun & Member';
+                    if (mSub) mSub.textContent = 'Kumpulkan poin tiap belanja & tukar promo';
                     document.getElementById('memberPortalContainer')?.classList.add('hidden');
                     document.getElementById('memberAuthContainer')?.classList.remove('hidden');
                     document.getElementById('memberGoogleLinkPhonePane')?.classList.add('hidden');
@@ -10978,6 +10990,10 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                     await signOut(auth).catch((err) => console.warn("[Katalog] signOut:", err?.message || err));
                     await signInAnonymously(auth).catch((err) => console.warn("[Katalog] signInAnon:", err?.message || err));
                 }
+                const mTitle = document.getElementById('memberModalHeaderTitle');
+                const mSub = document.getElementById('memberModalHeaderSub');
+                if (mTitle) mTitle.textContent = 'Akun & Member';
+                if (mSub) mSub.textContent = 'Kumpulkan poin tiap belanja & tukar promo';
                 document.getElementById('memberModal')?.classList.add('hidden');
                 this.updateCustomerHeader();
                 this.refreshStaffReentryPrompt();
@@ -11779,7 +11795,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.4';
+        window.__NF_APP_VERSION = 'v160.5';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
@@ -12328,7 +12344,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                 var compactH = Math.max(56, fullH - 34);
                 var rootStyle = document.documentElement.style;
                 rootStyle.setProperty('--nf-row1-h', row1H + 'px');
-                rootStyle.setProperty('--nf-hdr-h', (fullH + 4) + 'px');
+                rootStyle.setProperty('--nf-hdr-h', (fullH + 8) + 'px');
                 rootStyle.setProperty('--nf-hdr-compact-h', compactH + 'px');
             }
             if (typeof ResizeObserver !== 'undefined') {

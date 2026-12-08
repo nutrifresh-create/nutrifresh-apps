@@ -1209,7 +1209,6 @@ const SENSITIVE_STORAGE_KEYS = [
     "nutri_staff_session_hint",
     "nutri_terminal_active_employee",
     "nutri_terminal_pin_hashes",
-    "nutri_store_terminal_mode",
     "nutri_pos_offline_session",
     "nutri_pos_offline_queue",
     "nutri_pos_cart_draft",
@@ -3074,7 +3073,7 @@ if (typeof window !== "undefined") {
 }
 
 // ============================================================================
-// UNIVERSAL BUTTON LOADING SPINNER HELPER (v160.4 — Semua Portal NutriFresh)
+// UNIVERSAL BUTTON LOADING SPINNER HELPER (v160.5 — Semua Portal NutriFresh)
 // ============================================================================
 (function initNfButtonLoadingHelper() {
     if (typeof window === 'undefined' || window.nfWithButtonLoading) return;

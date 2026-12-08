@@ -259,11 +259,11 @@ html[data-theme="dark"] body #memberGreetingBanner > div {
 @media (max-width: 767px) {
     html[data-theme="dark"] body #adminView > div:first-child nav,
     html[data-theme="dark"] body #adminView > div:first-child nav.nf-dock-on-dark {
-        background: #111827 !important;
-        -webkit-backdrop-filter: none !important;
-        backdrop-filter: none !important;
-        border: 1px solid #263244 !important;
-        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.58) !important;
+        background: color-mix(in srgb, var(--nf-mood-dark-top, #122417) 70%, transparent) !important;
+        -webkit-backdrop-filter: blur(24px) saturate(195%) !important;
+        backdrop-filter: blur(24px) saturate(195%) !important;
+        border: 1.5px solid rgba(255, 255, 255, 0.18) !important;
+        box-shadow: 0 14px 30px -6px rgba(0, 0, 0, 0.58) !important;
     }
 }
 
@@ -1223,9 +1223,11 @@ html[data-theme="natural"] body.nf-office-page .office-side-btn:not(.is-active):
     color: #0f172a !important;
 }
 html[data-theme="natural"] body.nf-office-page #officeMobileDock > div {
-    background: #ffffff !important;
-    border: 1px solid #dbe3ea !important;
-    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16) !important;
+    background: color-mix(in srgb, var(--nf-mood-mid, #F6FBF2) 64%, transparent) !important;
+    -webkit-backdrop-filter: blur(24px) saturate(195%) !important;
+    backdrop-filter: blur(24px) saturate(195%) !important;
+    border: 1.5px solid rgba(255, 255, 255, 0.88) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 12px 28px -8px rgba(15, 23, 42, 0.22) !important;
 }
 html[data-theme="natural"] body.nf-office-page .office-dock-btn:not(.is-active) {
     color: #475569 !important;
@@ -1247,11 +1249,17 @@ html[data-theme="glass"] body.nf-office-page #officeMobileDock > div {
     border: 1px solid rgba(255, 255, 255, 0.2) !important;
 }
 
-/* DARK (GELAP SOLID TEGAS) */
-html[data-theme="dark"] body.nf-office-page #officeSidebar,
-html[data-theme="dark"] body.nf-office-page #officeMobileDock > div {
+/* DARK: Sidebar tegas, Mobile Dock Frosted Glass Blur Nyata */
+html[data-theme="dark"] body.nf-office-page #officeSidebar {
     background: #111827 !important;
     border: 1px solid #1f2937 !important;
+}
+html[data-theme="dark"] body.nf-office-page #officeMobileDock > div {
+    background: color-mix(in srgb, var(--nf-mood-dark-top, #122417) 66%, transparent) !important;
+    -webkit-backdrop-filter: blur(24px) saturate(195%) !important;
+    backdrop-filter: blur(24px) saturate(195%) !important;
+    border: 1.5px solid rgba(255, 255, 255, 0.18) !important;
+    box-shadow: 0 14px 30px -6px rgba(0, 0, 0, 0.58) !important;
 }
 
 /* ============================================================================
@@ -1354,7 +1362,7 @@ html[data-theme="natural"] body table tbody tr:hover {
     }
 }
 
-/* Aksen Buah 3D Multi-Buah Acak Depth-of-Field ala Alan (v160.3 — Paling Bawah Anti-Terpotong, Tanpa Teks, Ramah Dark Mode) */
+/* Aksen Buah 3D Multi-Buah Acak Depth-of-Field ala Alan (v160.5 — Paling Bawah Anti-Terpotong, Tanpa Teks, Ramah Dark Mode) */
 html[data-theme="dark"],
 html[data-theme="dark"] body {
     background-color: #0b1120 !important;
@@ -1400,7 +1408,7 @@ html[data-theme="dark"] .nf-alan-3d-footer {
 .nf-alan-3d-art-wrap {
     position: relative;
     width: 100%;
-    max-width: 760px;
+    max-width: 100%;
     margin: 0 auto;
     line-height: 0;
     font-size: 0;
@@ -1409,33 +1417,35 @@ html[data-theme="dark"] .nf-alan-3d-footer {
 }
 .nf-alan-3d-art-img {
     width: 100%;
-    height: auto;
-    max-height: 158px;
-    object-fit: contain;
-    object-position: center bottom;
+    height: 176px;
+    object-fit: cover;
+    object-position: 88% bottom;
     display: block;
     margin: 0 auto;
     filter: none !important;
 }
 html[data-theme="dark"] .nf-alan-3d-art-img {
-    filter: brightness(0.93) contrast(1.05) saturate(1.05) !important;
+    filter: brightness(0.92) contrast(1.06) saturate(1.06) !important;
 }
 .nf-alan-3d-badge {
     display: none !important;
 }
 @media (min-width: 768px) {
     .nf-alan-3d-footer {
-        padding: 18px 20px 0 20px;
+        padding: 16px 0 0 0;
+    }
+    .nf-alan-3d-art-wrap {
+        max-width: 1120px;
     }
     .nf-alan-3d-art-img {
+        height: 224px;
         object-fit: contain;
         object-position: center bottom;
-        max-height: 185px;
     }
 }
 
 /* ============================================================================
-   NUTRIFRESH v160.4 — SMOOTH UI MOTION, THEMED POP-OUTS & LOADING SPINNERS
+   NUTRIFRESH v160.5 — SMOOTH UI MOTION, THEMED POP-OUTS & LOADING SPINNERS
    ============================================================================ */
 @keyframes nfBackdropFadeIn {
     from { opacity: 0; }
@@ -1453,9 +1463,9 @@ html[data-theme="dark"] .nf-alan-3d-art-img {
     to { transform: rotate(360deg); }
 }
 
-/* Transisi halus saat menampilkan tampilan, panel, atau pop-out */
+/* Transisi halus: .fade-in HANYA animasi opacity (tanpa transform/fill-mode agar TIDAK membajak position:fixed dock!) */
 .fade-in:not(.hidden) {
-    animation: nfPanelSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: nfBackdropFadeIn 0.22s ease-out;
 }
 .fixed.inset-0:not(.hidden) {
     animation: nfBackdropFadeIn 0.22s ease-out both;
@@ -1640,4 +1650,41 @@ a.nf-btn-loading {
     #nfPhotoSourceModal, #nfPhotoSourceModal > div {
         animation: none !important;
     }
+}
+
+/* ============================================================================
+   NUTRIFRESH v160.5 — UNIVERSAL FLOATING DOCK FINGER-SCRUB PILL (ALL 4 APPS)
+   ============================================================================ */
+.nf-dock-scrub-pill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border-radius: 9999px;
+    background: color-mix(in srgb, var(--nf-mood-accent, #3F7A20) 24%, rgba(255, 255, 255, 0.65));
+    border: 1.5px solid color-mix(in srgb, var(--nf-mood-accent, #3F7A20) 48%, rgba(255, 255, 255, 0.9));
+    box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.85), 0 6px 18px -6px rgba(15, 23, 42, 0.24);
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0;
+    transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), width 0.14s ease, height 0.14s ease, opacity 0.16s ease;
+    will-change: transform, width, opacity;
+}
+html[data-theme="dark"] .nf-dock-scrub-pill {
+    background: color-mix(in srgb, var(--nf-mood-dark-accent, #84CC16) 24%, rgba(30, 41, 59, 0.6));
+    border-color: color-mix(in srgb, var(--nf-mood-dark-accent, #84CC16) 55%, rgba(255, 255, 255, 0.24));
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.22), 0 6px 18px -6px rgba(0, 0, 0, 0.5);
+}
+.nf-dock-scrub-pill.is-visible {
+    opacity: 1;
+}
+.nf-dock-scrubbing > button {
+    position: relative;
+    z-index: 2;
+}
+.nf-dock-scrubbing > button.nf-scrub-hover {
+    transform: scale(1.07) !important;
+    color: var(--nf-mood-accent-strong, #2E5E15) !important;
+}
+html[data-theme="dark"] .nf-dock-scrubbing > button.nf-scrub-hover {
+    color: var(--nf-mood-dark-accent, #84CC16) !important;
 }
