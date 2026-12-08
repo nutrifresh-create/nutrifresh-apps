@@ -4761,6 +4761,22 @@
             border: none !important;
             box-shadow: 0 12px 28px -14px rgba(15, 23, 42, 0.22) !important;
         }
+        html body #heroBannerGridContainer {
+            --nf-banner-h-mob: 196px;
+            --nf-banner-h-desk: 226px;
+        }
+        html body #heroBannerGridContainer.nf-bsize-compact {
+            --nf-banner-h-mob: 168px;
+            --nf-banner-h-desk: 196px;
+        }
+        html body #heroBannerGridContainer.nf-bsize-normal {
+            --nf-banner-h-mob: 196px;
+            --nf-banner-h-desk: 226px;
+        }
+        html body #heroBannerGridContainer.nf-bsize-large {
+            --nf-banner-h-mob: 226px;
+            --nf-banner-h-desk: 262px;
+        }
         html body #heroBannerDeckCards {
             display: flex !important;
             flex-direction: row !important;
@@ -4772,9 +4788,9 @@
             -webkit-overflow-scrolling: touch !important;
             scrollbar-width: none !important;
             gap: 0 !important;
-            height: 196px !important;
-            min-height: 196px !important;
-            max-height: 196px !important;
+            height: var(--nf-banner-h-mob, 196px) !important;
+            min-height: var(--nf-banner-h-mob, 196px) !important;
+            max-height: var(--nf-banner-h-mob, 196px) !important;
         }
         html body #heroBannerDeckCards::-webkit-scrollbar {
             display: none !important;
@@ -4789,9 +4805,9 @@
             width: 100% !important;
             min-width: 100% !important;
             max-width: 100% !important;
-            height: 196px !important;
-            min-height: 196px !important;
-            max-height: 196px !important;
+            height: var(--nf-banner-h-mob, 196px) !important;
+            min-height: var(--nf-banner-h-mob, 196px) !important;
+            max-height: var(--nf-banner-h-mob, 196px) !important;
             position: relative !important;
             inset: auto !important;
             transform: none !important;
@@ -4814,38 +4830,46 @@
             html body #heroBannerGridContainer .nf-deck-card.nf-deck-back-1,
             html body #heroBannerGridContainer .nf-deck-card.nf-deck-back-2,
             html body #heroBannerGridContainer .nf-deck-card.nf-deck-hidden {
-                height: 226px !important;
-                min-height: 226px !important;
-                max-height: 226px !important;
+                height: var(--nf-banner-h-desk, 226px) !important;
+                min-height: var(--nf-banner-h-desk, 226px) !important;
+                max-height: var(--nf-banner-h-desk, 226px) !important;
             }
         }
         .nf-ed-banner {
-            padding: 16px 18px 20px !important;
+            padding: 16px 18px 18px !important;
             align-items: stretch !important;
             justify-content: space-between !important;
-            gap: 10px !important;
+            gap: 8px !important;
             color: #ffffff !important;
             border: 1px solid rgba(255, 255, 255, 0.16) !important;
         }
         .nf-ed-banner.nf-ed-green {
-            background: radial-gradient(circle at 86% 24%, rgba(190, 242, 100, 0.34), transparent 52%),
+            background: radial-gradient(circle at 86% 24%, rgba(190, 242, 100, 0.34), transparent 54%),
                         linear-gradient(128deg, #1b4332 0%, #2d6a4f 48%, #40916c 100%) !important;
         }
         .nf-ed-banner.nf-ed-red {
-            background: radial-gradient(circle at 86% 22%, rgba(253, 224, 71, 0.30), transparent 50%),
+            background: radial-gradient(circle at 86% 22%, rgba(253, 224, 71, 0.30), transparent 52%),
                         linear-gradient(128deg, #7f1d1d 0%, #c2410c 52%, #ea580c 100%) !important;
         }
         .nf-ed-banner.nf-ed-amber {
-            background: radial-gradient(circle at 86% 22%, rgba(254, 240, 138, 0.36), transparent 52%),
+            background: radial-gradient(circle at 86% 22%, rgba(254, 240, 138, 0.36), transparent 54%),
                         linear-gradient(128deg, #78350f 0%, #b45309 50%, #d97706 100%) !important;
         }
         .nf-ed-banner.nf-ed-blue {
-            background: radial-gradient(circle at 86% 22%, rgba(147, 197, 253, 0.32), transparent 52%),
+            background: radial-gradient(circle at 86% 22%, rgba(147, 197, 253, 0.32), transparent 54%),
                         linear-gradient(128deg, #1e1b4b 0%, #3730a3 50%, #4f46e5 100%) !important;
         }
         .nf-ed-banner.nf-ed-brown {
-            background: radial-gradient(circle at 86% 22%, rgba(251, 191, 36, 0.28), transparent 52%),
+            background: radial-gradient(circle at 86% 22%, rgba(251, 191, 36, 0.28), transparent 54%),
                         linear-gradient(128deg, #3b2314 0%, #6d4123 50%, #925b31 100%) !important;
+        }
+        .nf-ed-banner.nf-ed-berry {
+            background: radial-gradient(circle at 86% 22%, rgba(249, 168, 212, 0.32), transparent 54%),
+                        linear-gradient(128deg, #4c1d95 0%, #7e22ce 50%, #be185d 100%) !important;
+        }
+        .nf-ed-banner.nf-ed-teal {
+            background: radial-gradient(circle at 86% 22%, rgba(153, 246, 228, 0.32), transparent 54%),
+                        linear-gradient(128deg, #134e4a 0%, #0f766e 50%, #0d9488 100%) !important;
         }
         .nf-ed-banner-left {
             flex: 1 1 auto;
@@ -4853,13 +4877,15 @@
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            z-index: 2;
+            z-index: 4;
+            position: relative;
         }
         .nf-ed-badge {
             display: inline-flex;
             align-items: center;
             gap: 5px;
             width: fit-content;
+            max-width: 100%;
             padding: 4px 10px;
             border-radius: 9999px;
             background: rgba(255, 255, 255, 0.20);
@@ -4890,7 +4916,7 @@
         .nf-ed-desc {
             font-size: 11.5px;
             line-height: 1.36;
-            color: rgba(255, 255, 255, 0.88);
+            color: rgba(255, 255, 255, 0.90);
             margin-top: 4px;
             display: -webkit-box;
             -webkit-line-clamp: 2;
@@ -4914,61 +4940,81 @@
         .nf-ed-banner.nf-ed-red .nf-ed-cta { color: #9a3412; }
         .nf-ed-banner.nf-ed-amber .nf-ed-cta { color: #92400e; }
         .nf-ed-banner.nf-ed-blue .nf-ed-cta { color: #312e81; }
-        .nf-ed-banner-visual {
-            width: 106px;
+        .nf-ed-banner.nf-ed-brown .nf-ed-cta { color: #5c3419; }
+        .nf-ed-banner.nf-ed-berry .nf-ed-cta { color: #6b21a8; }
+        .nf-ed-banner.nf-ed-teal .nf-ed-cta { color: #115e59; }
+        /* Mode Cutout: Objek buah/jus/parsel penuh TANPA kotak atau background putih */
+        .nf-ed-banner-visual.nf-ed-visual-cutout {
+            width: 132px;
             flex-shrink: 0;
             position: relative;
             display: flex;
-            align-items: center;
+            align-items: flex-end;
             justify-content: center;
-            z-index: 2;
+            margin: -12px -12px -18px 0;
+            z-index: 3;
+            pointer-events: none;
         }
         @media (min-width: 768px) {
-            .nf-ed-banner-visual { width: 164px; }
+            .nf-ed-banner-visual.nf-ed-visual-cutout {
+                width: 215px;
+                margin: -16px -14px -18px 0;
+            }
         }
-        .nf-ed-photo-main {
-            width: 94px;
-            height: 94px;
-            border-radius: 22px;
-            overflow: hidden;
-            border: 3px solid rgba(255, 255, 255, 0.88);
-            box-shadow: 0 14px 28px -8px rgba(0, 0, 0, 0.38);
-            transform: none;
-            background: #ffffff;
-        }
-        .nf-ed-photo-sub {
-            position: absolute;
-            width: 48px;
-            height: 48px;
-            border-radius: 9999px;
-            overflow: hidden;
-            border: 2.5px solid rgba(255, 255, 255, 0.92);
-            box-shadow: 0 10px 20px -6px rgba(0, 0, 0, 0.35);
-            left: -8px;
-            bottom: 12px;
-            transform: none;
-            background: #ffffff;
+        .nf-ed-cutout-img {
+            width: 100%;
+            height: 100%;
+            max-height: 184px;
+            object-fit: contain;
+            object-position: center bottom;
+            display: block;
+            pointer-events: none;
+            user-select: none;
+            filter: drop-shadow(0 14px 20px rgba(0, 0, 0, 0.36));
+            transform-origin: center bottom;
         }
         @media (min-width: 768px) {
-            .nf-ed-photo-main { width: 136px; height: 136px; border-radius: 26px; }
-            .nf-ed-photo-sub { width: 66px; height: 66px; left: -10px; bottom: 14px; }
-        }
-        .nf-ed-photo-main img, .nf-ed-photo-sub img {
-            width: 100%; height: 100%; object-fit: cover; display: block;
+            .nf-ed-cutout-img { max-height: 235px; }
         }
         .nf-ed-tag-chip {
             position: absolute;
-            top: 2px;
-            right: -2px;
+            top: 12px;
+            right: 12px;
+            z-index: 6;
             background: #fde047;
             color: #1c1917;
             font-size: 9.5px;
             font-weight: 900;
-            padding: 3px 8px;
+            padding: 3px 9px;
             border-radius: 9999px;
-            box-shadow: 0 6px 14px -4px rgba(0, 0, 0, 0.32);
-            transform: none;
+            box-shadow: 0 6px 14px -4px rgba(0, 0, 0, 0.34);
             white-space: nowrap;
+            pointer-events: none;
+        }
+        .nf-ed-watermark-icon {
+            position: absolute;
+            right: 12px;
+            bottom: -14px;
+            font-size: 104px;
+            color: rgba(255, 255, 255, 0.13);
+            transform: rotate(-10deg);
+            pointer-events: none;
+            z-index: 1;
+        }
+        @media (min-width: 768px) {
+            .nf-ed-watermark-icon { font-size: 138px; right: 20px; bottom: -18px; }
+        }
+        .nf-ed-poster-card {
+            padding: 0 !important;
+            background-size: cover !important;
+            background-position: center !important;
+            background-repeat: no-repeat !important;
+            border: 1px solid rgba(255, 255, 255, 0.14) !important;
+        }
+        .nf-ed-bg-card {
+            background-size: cover !important;
+            background-position: center !important;
+            background-repeat: no-repeat !important;
         }
         /* Slider dots menyatu di kanan bawah dalam banner & HANYA muncul saat pengguna menggeser */
         html body #heroBannerGridContainer #heroBannerDeckDots,
@@ -6964,6 +7010,7 @@
                     promoActive: true,
                     showFlashSaleCard: true,
                     bannerSize: "normal",
+                    bannerAutoplaySec: 5,
                     catalogTicker: "",
                     promoTitle: "Promo Spesial NutriFresh!",
                     promoDesc: "Buah segar pilihan, jus buah dingin alami, ditimbang jujur & dikirim langsung ke rumah Anda.",
@@ -7460,6 +7507,7 @@
                     try { localStorage.setItem('nutrifresh_offline_inv', JSON.stringify(this.state.inventory)); } catch (e) { console.warn("[Katalog] Cache inventory:", e?.message || e); }
                     this.syncCustomerCartWithInventory();
                     this.renderCustomerProducts();
+                    this.renderActivePromoBanner(true);
                     this.hideAppSplashLoader();
                 }, (err) => console.warn("[Katalog] Inventory listener:", err?.message || err));
             },
@@ -7473,6 +7521,7 @@
                     this.state.inventory = snap.docs.map(d => this.normalizeInventoryItem({ id: d.id, ...d.data() }));
                     this.syncCustomerCartWithInventory();
                     this.renderCustomerProducts();
+                    this.renderActivePromoBanner(true);
                     if (cloudEl && showFeedback) {
                         cloudEl.innerHTML = '<i class="fa-solid fa-check text-nutri-green mr-1.5"></i> Terbaru';
                         setTimeout(() => { if (cloudEl) cloudEl.innerHTML = '<i class="fa-solid fa-cloud text-nutri-green mr-1.5"></i> Online'; }, 1600);
@@ -7500,49 +7549,107 @@
             },
 
             // ==========================================
-            // BANNER PROMO TUMPUKAN KARTU VERTIKAL (v129 — TANPA SLIDE SAMPING)
+            // BANNER PROMO INTERAKTIF & CUTOUT FULL TANPA BACKGROUND (v160.6)
             // ==========================================
+            getLocalTodayIso() {
+                const d = new Date();
+                const y = d.getFullYear();
+                const m = String(d.getMonth() + 1).padStart(2, '0');
+                const day = String(d.getDate()).padStart(2, '0');
+                return `${y}-${m}-${day}`;
+            },
+            normalizePromoSlide(s, idx = 0) {
+                const raw = (s && typeof s === 'object') ? s : {};
+                const imgData = typeof raw.imgData === 'string' ? raw.imgData.trim() : '';
+                let visualMode = raw.visualMode || '';
+                if (!['cutout', 'poster', 'bg_overlay'].includes(visualMode)) {
+                    if (imgData && raw.hideTextOverlay) visualMode = 'poster';
+                    else if (imgData) visualMode = 'bg_overlay';
+                    else visualMode = 'cutout';
+                }
+                const kind = raw.kind === 'flash' ? 'flash' : 'promo';
+                const theme = ['green', 'red', 'amber', 'brown', 'blue', 'berry', 'teal'].includes(raw.theme)
+                    ? raw.theme
+                    : (kind === 'flash' ? 'red' : 'green');
+                return {
+                    id: raw.id || `bnr_${idx}_${kind}`,
+                    kind,
+                    active: raw.active !== false,
+                    autoOnlyWhenObral: !!raw.autoOnlyWhenObral,
+                    badge: raw.badge !== undefined ? String(raw.badge) : (kind === 'flash' ? 'Flash Sale Harian' : 'Info & Promo Toko'),
+                    promoChip: raw.promoChip !== undefined ? String(raw.promoChip) : (kind === 'flash' ? 'Hemat 50%' : ''),
+                    title: raw.title || (kind === 'flash' ? 'Obral Cuci Gudang Hemat s/d 50%' : 'Promo Spesial NutriFresh!'),
+                    desc: raw.desc !== undefined ? String(raw.desc) : '',
+                    theme,
+                    visualMode,
+                    imgData,
+                    cutoutScale: Math.min(150, Math.max(70, Number(raw.cutoutScale) || 108)),
+                    cutoutOffsetY: Math.min(30, Math.max(-30, Number(raw.cutoutOffsetY) || 0)),
+                    hideTextOverlay: visualMode === 'poster' || !!raw.hideTextOverlay,
+                    actionType: raw.actionType || (kind === 'flash' ? 'obral' : 'catalog'),
+                    actionTarget: raw.actionTarget || (kind === 'flash' ? 'Obral' : ''),
+                    ctaText: raw.ctaText !== undefined ? String(raw.ctaText) : (kind === 'flash' ? 'Cek Produk Obral' : 'Belanja Sekarang'),
+                    startDate: raw.startDate || '',
+                    endDate: raw.endDate || ''
+                };
+            },
+            hasAvailableObralStock() {
+                if (!Array.isArray(this.state.inventory) || this.state.inventory.length === 0) return false;
+                return this.state.inventory.some(p =>
+                    p && p.active !== false &&
+                    (p.isObral || (p.name || '').startsWith('[OBRAL]')) &&
+                    p.category !== '📦 Bahan & Perlengkapan' &&
+                    this.getEffectiveAvailableQty(p) > 0
+                );
+            },
+            isBannerSlideLiveNow(slide) {
+                if (!slide || slide.active === false) return false;
+                const today = this.getLocalTodayIso();
+                if (slide.startDate && today < slide.startDate) return false;
+                if (slide.endDate && today > slide.endDate) return false;
+                if (slide.kind === 'flash' && slide.autoOnlyWhenObral) {
+                    if (!this.hasAvailableObralStock()) return false;
+                }
+                return true;
+            },
             ensurePromoSlidesArray() {
                 if (!Array.isArray(this.state.settings.promoSlides) || this.state.settings.promoSlides.length === 0) {
-                    this.state.settings.promoSlides = [{
+                    this.state.settings.promoSlides = [this.normalizePromoSlide({
                         badge: "Info & Promo Toko",
                         title: this.state.settings.promoTitle || "Promo Spesial NutriFresh!",
                         desc: this.state.settings.promoDesc || "Buah segar pilihan, jus buah dingin alami, ditimbang jujur & dikirim langsung ke rumah Anda.",
-                        theme: "green", imgData: "", hideTextOverlay: false, actionType: "catalog", actionTarget: "", ctaText: "Belanja Sekarang"
-                    }];
+                        theme: "green", visualMode: "cutout", imgData: "", hideTextOverlay: false, actionType: "catalog", actionTarget: "", ctaText: "Belanja Sekarang", active: true
+                    }, 0)];
                 }
             },
             getUnifiedBannerDeckItems() {
                 this.ensurePromoSlidesArray();
-                const items = this.state.settings.promoSlides.map((s, idx) => ({
-                    kind: 'promo',
-                    slideIndex: idx,
-                    badge: s.badge || 'Info & Promo Toko',
-                    title: s.title || 'Promo Spesial NutriFresh!',
-                    desc: s.desc || '',
-                    theme: s.theme || 'green',
-                    imgData: s.imgData || '',
-                    hideTextOverlay: !!s.hideTextOverlay,
-                    actionType: s.actionType || 'catalog',
-                    actionTarget: s.actionTarget || '',
-                    ctaText: s.ctaText || 'Belanja Sekarang'
+                const normalized = this.state.settings.promoSlides.map((s, idx) => ({
+                    ...this.normalizePromoSlide(s, idx),
+                    slideIndex: idx
                 }));
-                if (this.state.settings.showFlashSaleCard === true) {
-                    items.push({
-                        kind: 'flash',
-                        slideIndex: -1,
-                        badge: 'Flash Sale Harian',
-                        title: 'Obral Cuci Gudang Hemat s/d 50%',
-                        desc: 'Buah manis siap santap dengan harga miring, stok terbatas!',
-                        theme: 'flash',
-                        imgData: '',
-                        hideTextOverlay: false,
-                        actionType: 'category',
-                        actionTarget: 'Obral',
-                        ctaText: 'Cek Produk Obral'
+                const hasFlashInSlides = normalized.some(s => s.kind === 'flash');
+                if (!hasFlashInSlides && this.state.settings.showFlashSaleCard === true) {
+                    normalized.push({
+                        ...this.normalizePromoSlide({
+                            id: 'flash_sale_default',
+                            kind: 'flash',
+                            active: true,
+                            badge: 'Flash Sale Harian',
+                            promoChip: 'Hemat 50%',
+                            title: 'Obral Cuci Gudang Hemat s/d 50%',
+                            desc: 'Buah manis siap santap dengan harga miring, stok terbatas!',
+                            theme: 'red',
+                            visualMode: 'cutout',
+                            imgData: '',
+                            actionType: 'obral',
+                            actionTarget: 'Obral',
+                            ctaText: 'Cek Produk Obral'
+                        }, normalized.length),
+                        slideIndex: -1
                     });
                 }
-                return items;
+                return normalized.filter(item => this.isBannerSlideLiveNow(item));
             },
             goToBannerDeckIndex(index, animDir = 0) {
                 const items = this.getUnifiedBannerDeckItems();
@@ -7564,7 +7671,8 @@
             restartPromoCarouselTimer() {
                 this.pausePromoCarouselTimer();
                 const items = this.getUnifiedBannerDeckItems();
-                if (this.state.settings.promoActive !== false && items.length > 1) {
+                const sec = Number(this.state.settings.bannerAutoplaySec ?? 5);
+                if (this.state.settings.promoActive !== false && items.length > 1 && sec > 0) {
                     this.state.promoCarouselTimer = setInterval(() => {
                         if (!document.hidden && !document.getElementById('customerView')?.classList.contains('nf-search-active')) {
                             const curItems = this.getUnifiedBannerDeckItems();
@@ -7573,7 +7681,7 @@
                                 this.updateBannerDeckPositions(1);
                             }
                         }
-                    }, 5000);
+                    }, Math.max(2000, sec * 1000));
                 }
             },
             flashBannerSliderDots() {
@@ -7648,108 +7756,127 @@
                     }, 220);
                 }, { passive: true });
             },
-            renderActivePromoBanner() {
+            getBannerWatermarkIcon(item) {
+                if (item.kind === 'flash' || item.actionType === 'obral') return 'fa-fire';
+                if (item.actionType === 'parcel') return 'fa-gift';
+                if (item.actionType === 'whatsapp') return 'fa-brands fa-whatsapp';
+                if (item.actionType === 'category' && String(item.actionTarget || '').toLowerCase().includes('jus')) return 'fa-blender';
+                if (item.actionType === 'category' && String(item.actionTarget || '').toLowerCase().includes('parsel')) return 'fa-gift';
+                return 'fa-apple-whole';
+            },
+            getBannerBadgeIcon(item) {
+                if (item.kind === 'flash' || item.actionType === 'obral') return 'fa-solid fa-fire';
+                if (item.actionType === 'parcel') return 'fa-solid fa-gift';
+                if (item.actionType === 'whatsapp') return 'fa-brands fa-whatsapp';
+                return 'fa-solid fa-leaf';
+            },
+            renderActivePromoBanner(onlyIfChanged = false) {
                 const grid = document.getElementById('heroBannerGridContainer');
                 const cardsWrap = document.getElementById('heroBannerDeckCards');
                 if (!grid || !cardsWrap) return;
 
+                const sizeKey = ['compact', 'normal', 'large'].includes(this.state.settings.bannerSize)
+                    ? this.state.settings.bannerSize
+                    : 'normal';
+                grid.classList.remove('nf-bsize-compact', 'nf-bsize-normal', 'nf-bsize-large');
+                grid.classList.add(`nf-bsize-${sizeKey}`);
+
+                if (this.state.settings.promoActive === false) {
+                    grid.classList.add('hidden');
+                    this.pausePromoCarouselTimer();
+                    return;
+                }
+
                 const items = this.getUnifiedBannerDeckItems();
+                const sig = sizeKey + '|' + JSON.stringify(items.map(x => [x.id, x.title, x.desc, x.badge, x.promoChip, x.theme, x.visualMode, x.imgData, x.cutoutScale, x.cutoutOffsetY, x.ctaText, x.actionType, x.actionTarget]));
+                if (onlyIfChanged && sig === this._lastRenderedBannerSig) return;
+                this._lastRenderedBannerSig = sig;
+                this._activeDeckItems = items;
+
+                if (items.length === 0) {
+                    grid.classList.add('hidden');
+                    this.pausePromoCarouselTimer();
+                    return;
+                }
+                grid.classList.remove('hidden');
+
                 if (this.state.promoCarouselIndex >= items.length) this.state.promoCarouselIndex = 0;
 
-                const sizeMap = {
-                    compact: 'p-3.5 md:p-4',
-                    normal: 'p-3.5 md:p-6',
-                    large: 'p-4 md:p-7'
-                };
-                const padCls = sizeMap[this.state.settings.bannerSize || 'normal'] || sizeMap.normal;
-                const themeMap = {
-                    green: 'from-nutri-green via-[#689f38] to-emerald-700',
-                    red: 'from-red-600 via-rose-600 to-orange-600',
-                    amber: 'from-amber-500 via-orange-500 to-amber-700',
-                    brown: 'from-[#936C38] via-[#7a592e] to-stone-800',
-                    blue: 'from-sky-600 via-blue-600 to-indigo-700',
-                    flash: 'from-red-500 via-rose-600 to-orange-500'
-                };
-
                 cardsWrap.innerHTML = items.map((item, idx) => {
-                    const isFlash = item.kind === 'flash';
-                    const cleanImg = !isFlash ? this.safeUrl(item.imgData) : '';
+                    const edThemeCls = `nf-ed-${item.theme || 'green'}`;
+                    const cleanImg = this.safeUrl(item.imgData);
                     const hasImg = !!cleanImg;
-                    const hideText = hasImg && !!item.hideTextOverlay;
-                    const cssImg = cleanImg ? cleanImg.replace(/['"\\()\n\r]/g, (ch) => '%' + ch.charCodeAt(0).toString(16).padStart(2, '0').toUpperCase()) : '';
-                    const bgStyle = hasImg
-                        ? `background-image:${hideText ? `url('${cssImg}')` : `linear-gradient(to right, rgba(15, 23, 42, 0.8), rgba(15, 23, 42, 0.35)), url('${cssImg}')`}; background-size:cover; background-position:center;`
+                    const cssImg = cleanImg ? cleanImg.replace(/['\"\\()\n\r]/g, (ch) => '%' + ch.charCodeAt(0).toString(16).padStart(2, '0').toUpperCase()) : '';
+                    const chipHtml = item.promoChip && item.promoChip.trim()
+                        ? `<span class="nf-ed-tag-chip">${this.escapeHtml(item.promoChip.trim())}</span>`
                         : '';
-                    const clickHandler = isFlash
-                        ? `app.setCustomerCategory('Obral', true)`
-                        : `app.handlePromoBannerClick(${item.slideIndex})`;
-                    const badgeHtml = isFlash
-                        ? `<span class="inline-flex items-center space-x-1 text-yellow-200 text-[10px] md:text-[11px] font-black uppercase tracking-wider"><i class="fa-solid fa-fire animate-pulse"></i><span>${this.escapeHtml(item.badge)}</span></span>`
-                        : `<span class="bg-amber-400 text-gray-900 text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider shadow-sm">${this.escapeHtml(item.badge)}</span>`;
-                    const ctaHtml = isFlash
-                        ? `<span class="inline-flex items-center bg-white/20 border border-white/40 text-white text-[11px] md:text-xs font-extrabold px-3.5 py-1.5 rounded-full transition">${this.escapeHtml(item.ctaText)} <i class="fa-solid fa-chevron-right ml-1.5 text-[10px]"></i></span>`
-                        : `<span class="bg-white text-gray-900 font-extrabold text-[11px] md:text-xs px-3.5 py-1.5 md:px-4 md:py-2 rounded-full shadow hover:bg-amber-50 transition inline-flex items-center"><span>${this.escapeHtml(item.ctaText)}</span> <i class="fa-solid fa-arrow-right ml-1.5 text-[10px]"></i></span>`;
-                    const bgIcon = isFlash ? 'fa-bolt text-8xl -right-2 -bottom-3' : 'fa-apple-whole text-[115px] -right-4 -bottom-6 rotate-12';
+                    const badgeIcon = this.getBannerBadgeIcon(item);
+                    const ctaHtml = item.ctaText && item.ctaText.trim()
+                        ? `<div><span class="nf-ed-cta"><span>${this.escapeHtml(item.ctaText.trim())}</span><i class="fa-solid fa-arrow-right text-[10px]"></i></span></div>`
+                        : '<div></div>';
 
-                    if (hasImg) {
+                    // Mode 2: Poster Desain Penuh (100% gambar tanpa teks kartu)
+                    if (item.visualMode === 'poster' && hasImg) {
                         return `
-                            <div data-deck-idx="${idx}" onclick="${clickHandler}" style="${bgStyle}"
-                                 class="nf-deck-card bg-gradient-to-r ${themeMap[item.theme] || themeMap.green} ${padCls} pr-9 md:pr-11 text-white relative overflow-hidden shadow-sm flex flex-col justify-between cursor-pointer">
-                                <div class="relative z-10 max-w-lg ${hideText ? 'invisible' : ''}">
-                                    ${badgeHtml}
-                                    <h2 class="text-base md:text-2xl font-extrabold mt-1.5 leading-tight">${this.escapeHtml(item.title)}</h2>
-                                    ${item.desc ? `<p class="text-[11px] md:text-sm text-white/95 mt-1 opacity-95 leading-snug line-clamp-1 md:line-clamp-2">${this.escapeHtml(item.desc)}</p>` : ''}
-                                </div>
-                                <div class="relative z-10 mt-2.5 md:mt-3.5 flex items-center ${hideText ? 'invisible' : ''}">
+                            <div data-deck-idx="${idx}" onclick="app.handlePromoBannerClick(${idx})"
+                                 style="background-image:url('${cssImg}');"
+                                 class="nf-deck-card nf-ed-poster-card cursor-pointer"
+                                 aria-label="${this.escapeHtml(item.title || 'Banner Promo')}">
+                                ${chipHtml}
+                            </div>
+                        `;
+                    }
+
+                    // Mode 3: Foto Latar Penuh + Overlay Gelap agar teks tetap kontras
+                    if (item.visualMode === 'bg_overlay' && hasImg) {
+                        return `
+                            <div data-deck-idx="${idx}" onclick="app.handlePromoBannerClick(${idx})"
+                                 style="background-image:linear-gradient(96deg, rgba(15, 23, 42, 0.86) 0%, rgba(15, 23, 42, 0.54) 58%, rgba(15, 23, 42, 0.22) 100%), url('${cssImg}');"
+                                 class="nf-deck-card nf-ed-banner nf-ed-bg-card ${edThemeCls} cursor-pointer">
+                                ${chipHtml}
+                                <div class="nf-ed-banner-left" style="max-width:78%;">
+                                    <div>
+                                        ${item.badge ? `<span class="nf-ed-badge"><i class="${badgeIcon}"></i><span>${this.escapeHtml(item.badge)}</span></span>` : ''}
+                                        <h2 class="nf-ed-title">${this.escapeHtml(item.title)}</h2>
+                                        ${item.desc ? `<p class="nf-ed-desc">${this.escapeHtml(item.desc)}</p>` : ''}
+                                    </div>
                                     ${ctaHtml}
                                 </div>
                             </div>
                         `;
                     }
-                    const isFirstDefault = !isFlash && idx === 0 && !this.state.customerMember;
-                    const heroTitle = isFirstDefault ? 'Kumpulkan Poin Buah Segar' : (item.title || 'Promo Spesial NutriFresh');
-                    const heroDesc = isFirstDefault
-                        ? 'Belanja buah segar & jus alami tiap hari, kumpulkan poin otomatis untuk potongan di kasir.'
-                        : (item.desc || 'Buah pilihan segar setiap pagi, ditimbang jujur & langsung dikirim ke rumah Anda.');
-                    const heroAction = isFirstDefault ? `app.openMemberModal()` : clickHandler;
-                    const heroCtaLabel = isFirstDefault ? 'Gabung Member' : (item.ctaText || 'Belanja Sekarang');
-                    const heroCtaIcon = isFirstDefault ? '<i class="fa-solid fa-crown text-amber-500"></i>' : '<i class="fa-solid fa-arrow-right text-[10px]"></i>';
-                    const edThemeCls = isFlash ? 'nf-ed-red' : (item.theme === 'amber' ? 'nf-ed-amber' : (item.theme === 'blue' ? 'nf-ed-blue' : (item.theme === 'brown' ? 'nf-ed-brown' : (item.theme === 'red' ? 'nf-ed-red' : 'nf-ed-green'))));
-                    const artPairs = [
-                        ['assets/catalog/anggur-muscat-pack.jpg', 'assets/catalog/mangga-alpukat.jpg', isFirstDefault ? 'Poin Member' : 'Segar Hari Ini'],
-                        ['assets/catalog/blueberry.jpg', 'assets/catalog/persimmon.jpg', 'Hemat 50%'],
-                        ['assets/catalog/parcel-keranjang.jpg', 'assets/catalog/apel-fuji.jpg', 'Promo Pilihan'],
-                        ['assets/catalog/jus-mangga.jpg', 'assets/catalog/jeruk-santang.jpg', 'Jus Alami']
-                    ];
-                    const pair = isFlash ? artPairs[1] : artPairs[idx % artPairs.length];
-                    const badgeIcon = isFlash ? 'fa-fire' : (isFirstDefault ? 'fa-crown' : 'fa-leaf');
+
+                    // Mode 1 (Default): Teks Kiri + Objek Cutout Full Tanpa Background di Kanan
+                    const wmIcon = this.getBannerWatermarkIcon(item);
+                    const wmCls = wmIcon.startsWith('fa-brands') ? wmIcon : `fa-solid ${wmIcon}`;
+                    const scaleVal = ((Number(item.cutoutScale) || 108) / 100).toFixed(2);
+                    const offY = Number(item.cutoutOffsetY) || 0;
+                    const cutoutHtml = hasImg
+                        ? `<div class="nf-ed-banner-visual nf-ed-visual-cutout" aria-hidden="true">
+                               <img src="${cleanImg}" alt="" loading="lazy" class="nf-ed-cutout-img" style="transform:scale(${scaleVal}) translateY(${offY}px);">
+                           </div>`
+                        : `<i class="${wmCls} nf-ed-watermark-icon" aria-hidden="true"></i>`;
 
                     return `
-                        <div data-deck-idx="${idx}" onclick="${heroAction}"
+                        <div data-deck-idx="${idx}" onclick="app.handlePromoBannerClick(${idx})"
                              class="nf-deck-card nf-ed-banner ${edThemeCls} cursor-pointer">
+                            ${chipHtml}
                             <div class="nf-ed-banner-left">
                                 <div>
-                                    <span class="nf-ed-badge"><i class="fa-solid ${badgeIcon}"></i><span>${this.escapeHtml(item.badge || 'Info & Promo')}</span></span>
-                                    <h2 class="nf-ed-title">${this.escapeHtml(heroTitle)}</h2>
-                                    <p class="nf-ed-desc">${this.escapeHtml(heroDesc)}</p>
+                                    ${item.badge ? `<span class="nf-ed-badge"><i class="${badgeIcon}"></i><span>${this.escapeHtml(item.badge)}</span></span>` : ''}
+                                    <h2 class="nf-ed-title">${this.escapeHtml(item.title)}</h2>
+                                    ${item.desc ? `<p class="nf-ed-desc">${this.escapeHtml(item.desc)}</p>` : ''}
                                 </div>
-                                <div>
-                                    <span class="nf-ed-cta">
-                                        ${isFirstDefault ? `${heroCtaIcon}<span>${this.escapeHtml(heroCtaLabel)}</span>` : `<span>${this.escapeHtml(heroCtaLabel)}</span>${heroCtaIcon}`}
-                                    </span>
-                                </div>
+                                ${ctaHtml}
                             </div>
-                            <div class="nf-ed-banner-visual" aria-hidden="true">
-                                <span class="nf-ed-tag-chip">${this.escapeHtml(pair[2])}</span>
-                                <div class="nf-ed-photo-main"><img src="${pair[0]}" alt="" loading="lazy"></div>
-                                <div class="nf-ed-photo-sub"><img src="${pair[1]}" alt="" loading="lazy"></div>
-                            </div>
+                            ${cutoutHtml}
                         </div>
                     `;
                 }).join('');
 
                 this.bindBannerDeckGesturesOnce();
                 this.updateBannerDeckPositions(0, false);
+                this.restartPromoCarouselTimer();
             },
             updateBannerDeckPositions(animDir = 0, smooth = true) {
                 const grid = document.getElementById('heroBannerGridContainer');
@@ -7772,7 +7899,6 @@
                     if (total > 1) {
                         dotsWrap.classList.remove('hidden');
                         dotsWrap.innerHTML = cards.map((_, i) => `<button type="button" onclick="event.stopPropagation(); app.goToBannerDeckIndex(${i}, 1);" aria-label="Banner ${i + 1}" class="nf-deck-dot${i === cur ? ' active' : ''}"></button>`).join('');
-                        /* Dots hanya muncul saat pengguna menggeser atau mengetuk slider */
                     } else {
                         dotsWrap.classList.add('hidden');
                         dotsWrap.innerHTML = '';
@@ -7787,16 +7913,31 @@
                 const targetRect = targetEl.getBoundingClientRect();
                 mainEl.scrollTo({ top: Math.max(0, (targetRect.top - mainRect.top) + mainEl.scrollTop - 120), behavior: 'smooth' });
             },
-            handlePromoBannerClick(explicitSlideIdx = null) {
+            handlePromoBannerClick(explicitDeckIdx = null) {
                 if (Date.now() < (this._suppressBannerClickUntil || 0)) return;
                 window.scrollTo(0, 0);
-                this.ensurePromoSlidesArray();
-                const sIdx = (explicitSlideIdx !== null && explicitSlideIdx !== undefined && explicitSlideIdx >= 0)
-                    ? explicitSlideIdx
+                const list = Array.isArray(this._activeDeckItems) && this._activeDeckItems.length > 0
+                    ? this._activeDeckItems
+                    : this.getUnifiedBannerDeckItems();
+                const dIdx = (explicitDeckIdx !== null && explicitDeckIdx !== undefined && explicitDeckIdx >= 0)
+                    ? explicitDeckIdx
                     : (this.state.promoCarouselIndex || 0);
-                const cur = this.state.settings.promoSlides[sIdx] || this.state.settings.promoSlides[0] || {};
-                const actionType = cur.actionType || 'catalog';
-                const actionTarget = cur.actionTarget || '';
+                const cur = list[dIdx] || list[0] || {};
+                const actionType = cur.actionType || (cur.kind === 'flash' ? 'obral' : 'catalog');
+                const actionTarget = (cur.actionTarget || '').trim();
+
+                if (actionType === 'obral') {
+                    return this.setCustomerCategory('Obral', true);
+                }
+                if (actionType === 'parcel') {
+                    return this.openParcelPreOrderModal();
+                }
+                if (actionType === 'whatsapp') {
+                    const waPhone = this.normalizeWaPhone(this.state.settings.waNumber || '6289508011241');
+                    const msg = actionTarget || `Halo NutriFresh, saya tertarik dengan promo "${cur.title || 'Promo Spesial'}" di katalog!`;
+                    window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+                    return;
+                }
                 if (actionType === 'product' && actionTarget) {
                     const targetProd = this.state.inventory.find(p => p.id === actionTarget);
                     if (!targetProd) return this.showAlert("Maaf, produk promo pada banner ini sudah tidak tersedia.");
@@ -11795,7 +11936,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.5';
+        window.__NF_APP_VERSION = 'v160.6';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 

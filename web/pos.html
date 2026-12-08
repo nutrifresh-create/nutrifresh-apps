@@ -3087,6 +3087,56 @@
         html body #content-member_promo table th {
             white-space: nowrap;
         }
+        /* === v160.6 POS BANNER STUDIO: LIVE PREVIEW 1:1 KATALOG + CUTOUT + TOGGLE === */
+        .nf-ed-banner {
+            display: flex;
+            position: relative;
+            overflow: hidden;
+            border-radius: 20px;
+            padding: 14px 16px 16px;
+            align-items: stretch;
+            justify-content: space-between;
+            gap: 8px;
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            min-height: 162px;
+            height: 168px;
+            box-sizing: border-box;
+        }
+        .nf-ed-banner.nf-ed-green { background: radial-gradient(circle at 86% 24%, rgba(190, 242, 100, 0.34), transparent 54%), linear-gradient(128deg, #1b4332 0%, #2d6a4f 48%, #40916c 100%); }
+        .nf-ed-banner.nf-ed-red { background: radial-gradient(circle at 86% 22%, rgba(253, 224, 71, 0.30), transparent 52%), linear-gradient(128deg, #7f1d1d 0%, #c2410c 52%, #ea580c 100%); }
+        .nf-ed-banner.nf-ed-amber { background: radial-gradient(circle at 86% 22%, rgba(254, 240, 138, 0.36), transparent 54%), linear-gradient(128deg, #78350f 0%, #b45309 50%, #d97706 100%); }
+        .nf-ed-banner.nf-ed-blue { background: radial-gradient(circle at 86% 22%, rgba(147, 197, 253, 0.32), transparent 54%), linear-gradient(128deg, #1e1b4b 0%, #3730a3 50%, #4f46e5 100%); }
+        .nf-ed-banner.nf-ed-brown { background: radial-gradient(circle at 86% 22%, rgba(251, 191, 36, 0.28), transparent 54%), linear-gradient(128deg, #3b2314 0%, #6d4123 50%, #925b31 100%); }
+        .nf-ed-banner.nf-ed-berry { background: radial-gradient(circle at 86% 22%, rgba(249, 168, 212, 0.32), transparent 54%), linear-gradient(128deg, #4c1d95 0%, #7e22ce 50%, #be185d 100%); }
+        .nf-ed-banner.nf-ed-teal { background: radial-gradient(circle at 86% 22%, rgba(153, 246, 228, 0.32), transparent 54%), linear-gradient(128deg, #134e4a 0%, #0f766e 50%, #0d9488 100%); }
+        .nf-ed-banner-left { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; z-index: 4; position: relative; }
+        .nf-ed-badge { display: inline-flex; align-items: center; gap: 4px; width: fit-content; max-width: 100%; padding: 3px 9px; border-radius: 9999px; background: rgba(255,255,255,0.20); border: 1px solid rgba(255,255,255,0.30); color: #fff; font-size: 9px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+        .nf-ed-title { font-size: 16px; line-height: 1.18; font-weight: 900; letter-spacing: -0.02em; color: #fff; margin-top: 6px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .nf-ed-desc { font-size: 11px; line-height: 1.32; color: rgba(255,255,255,0.90); margin-top: 3px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .nf-ed-cta { display: inline-flex; align-items: center; gap: 5px; width: fit-content; padding: 6px 12px; border-radius: 9999px; background: #fff; color: #14532d; font-size: 10.5px; font-weight: 800; box-shadow: 0 6px 14px -5px rgba(0,0,0,0.30); margin-top: 6px; }
+        .nf-ed-banner.nf-ed-red .nf-ed-cta { color: #9a3412; }
+        .nf-ed-banner.nf-ed-amber .nf-ed-cta { color: #92400e; }
+        .nf-ed-banner.nf-ed-blue .nf-ed-cta { color: #312e81; }
+        .nf-ed-banner.nf-ed-brown .nf-ed-cta { color: #5c3419; }
+        .nf-ed-banner.nf-ed-berry .nf-ed-cta { color: #6b21a8; }
+        .nf-ed-banner.nf-ed-teal .nf-ed-cta { color: #115e59; }
+        .nf-ed-banner-visual.nf-ed-visual-cutout { width: 122px; flex-shrink: 0; position: relative; display: flex; align-items: flex-end; justify-content: center; margin: -12px -12px -16px 0; z-index: 3; pointer-events: none; }
+        .nf-ed-cutout-img { width: 100%; height: 100%; max-height: 162px; object-fit: contain; object-position: center bottom; display: block; filter: drop-shadow(0 12px 16px rgba(0,0,0,0.36)); transform-origin: center bottom; }
+        .nf-ed-tag-chip { position: absolute; top: 10px; right: 10px; z-index: 6; background: #fde047; color: #1c1917; font-size: 9px; font-weight: 900; padding: 2.5px 8px; border-radius: 9999px; box-shadow: 0 5px 12px -4px rgba(0,0,0,0.32); white-space: nowrap; }
+        .nf-ed-watermark-icon { position: absolute; right: 10px; bottom: -12px; font-size: 90px; color: rgba(255,255,255,0.14); transform: rotate(-10deg); pointer-events: none; z-index: 1; }
+        .nf-ed-poster-card { padding: 0; background-size: cover; background-position: center; background-repeat: no-repeat; }
+        .nf-ed-bg-card { background-size: cover; background-position: center; background-repeat: no-repeat; }
+        .nf-banner-swatch { width: 30px; height: 30px; border-radius: 9999px; border: 2px solid transparent; cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 11px; }
+        .nf-banner-swatch.is-selected { transform: scale(1.12); box-shadow: 0 0 0 2px #fff, 0 0 0 4px #16a34a; }
+        .nf-banner-mode-btn { flex: 1 1 0; padding: 7px 6px; border-radius: 11px; font-size: 10.5px; font-weight: 800; border: 1.5px solid #e2e8f0; background: #ffffff; color: #475569; transition: all 0.15s ease; text-align: center; }
+        .nf-banner-mode-btn.is-active { background: #ecfdf5; border-color: #16a34a; color: #166534; box-shadow: 0 2px 6px -2px rgba(22,163,74,0.25); }
+        html[data-theme="dark"] .nf-banner-mode-btn { background: rgba(30,41,59,0.8); border-color: rgba(255,255,255,0.14); color: #cbd5e1; }
+        html[data-theme="dark"] .nf-banner-mode-btn.is-active { background: rgba(22,163,74,0.22); border-color: #4ade80; color: #bbf7d0; }
+        .nf-toggle-pill { position: relative; display: inline-flex; align-items: center; width: 42px; height: 24px; border-radius: 9999px; background: #cbd5e1; transition: background-color 0.2s ease; cursor: pointer; border: none; padding: 2px; flex-shrink: 0; }
+        .nf-toggle-pill.is-on { background: #16a34a; }
+        .nf-toggle-pill::after { content: ''; width: 20px; height: 20px; border-radius: 9999px; background: #ffffff; box-shadow: 0 2px 4px rgba(0,0,0,0.22); transition: transform 0.2s ease; transform: translateX(0); }
+        .nf-toggle-pill.is-on::after { transform: translateX(18px); }
     </style>
 </head>
 <body class="text-gray-800 h-screen flex flex-col overflow-hidden">
@@ -4581,40 +4631,60 @@
                         <div id="setSubPane-banner" class="hidden bg-white rounded-2xl shadow-sm border border-gray-200/80 overflow-hidden">
                             <div class="p-3.5 border-b bg-gray-50/70 flex flex-wrap items-center justify-between gap-2">
                                 <div>
-                                    <h3 class="text-xs font-extrabold text-gray-800 uppercase tracking-wider flex items-center"><i class="fa-solid fa-bullhorn text-amber-500 mr-2"></i> Banner Promo & Pengumuman Interaktif</h3>
-                                    <p class="text-[11px] text-gray-500 mt-0.5">Semua banner bertumpuk seperti kartu & berganti otomatis tiap 5 detik (geser atas-bawah di HP atau scroll di PC).</p>
+                                    <h3 class="text-xs font-extrabold text-gray-800 uppercase tracking-wider flex items-center"><i class="fa-solid fa-bullhorn text-amber-500 mr-2"></i> Studio Banner Promo &amp; Pengumuman</h3>
+                                    <p class="text-[11px] text-gray-500 mt-0.5">Kelola banner geser katalog dengan gambar cutout tanpa background, jadwal tayang, urutan, &amp; sembunyikan tanpa hapus.</p>
                                 </div>
-                                <button type="button" onclick="app.openBannerSlideModal()" class="bg-amber-500 hover:bg-amber-600 text-white px-3 py-1.5 rounded-xl text-xs font-extrabold shadow-sm transition flex items-center"><i class="fa-solid fa-plus mr-1"></i> Tambah Banner</button>
+                                <button type="button" onclick="app.openBannerSlideModal()" class="bg-amber-500 hover:bg-amber-600 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold shadow-sm transition flex items-center"><i class="fa-solid fa-plus mr-1.5"></i> Tambah Banner</button>
                             </div>
                             <div class="p-4 space-y-4 text-xs">
-                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-gray-50 p-3 rounded-2xl border border-gray-200/80">
-                                    <div class="flex items-center">
-                                        <input type="checkbox" id="setPromoActive" onchange="app.saveProfileSettings(true)" class="w-4 h-4 text-nutri-green rounded">
-                                        <label for="setPromoActive" class="ml-2 font-bold text-gray-800">Tampilkan Banner Promo</label>
-                                    </div>
-                                    <div class="flex items-center">
-                                        <input type="checkbox" id="setShowFlashSaleCard" onchange="app.saveProfileSettings(true)" class="w-4 h-4 text-red-500 rounded">
-                                        <label for="setShowFlashSaleCard" class="ml-2 font-bold text-gray-800">Tampilkan Banner Flash Sale Obral</label>
+                                <!-- Pengaturan Global Banner -->
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-gray-50 p-3.5 rounded-2xl border border-gray-200/80">
+                                    <div class="flex items-center justify-between sm:justify-start gap-2.5">
+                                        <label for="setPromoActive" class="font-bold text-gray-800 cursor-pointer flex items-center gap-2">
+                                            <input type="checkbox" id="setPromoActive" onchange="app.saveProfileSettings(true)" class="w-4 h-4 text-nutri-green rounded">
+                                            <span>Tampilkan Area Banner</span>
+                                        </label>
+                                        <input type="checkbox" id="setShowFlashSaleCard" class="hidden">
                                     </div>
                                     <div>
-                                        <label class="block text-[11px] font-bold text-gray-600 mb-1">Tinggi Banner</label>
+                                        <label class="block text-[11px] font-bold text-gray-600 mb-1">Tinggi Banner di Katalog</label>
                                         <select id="setBannerSize" onchange="app.saveProfileSettings(true)" class="w-full px-2.5 py-1.5 border rounded-xl text-xs bg-white font-bold outline-none">
                                             <option value="compact">Ringkas (Compact)</option>
                                             <option value="normal">Sedang (Standar)</option>
                                             <option value="large">Besar (Hero Visual)</option>
                                         </select>
                                     </div>
+                                    <div>
+                                        <label class="block text-[11px] font-bold text-gray-600 mb-1">Kecepatan Ganti Otomatis</label>
+                                        <select id="setBannerAutoplaySec" onchange="app.saveProfileSettings(true)" class="w-full px-2.5 py-1.5 border rounded-xl text-xs bg-white font-bold outline-none">
+                                            <option value="4">Cepat (4 Detik)</option>
+                                            <option value="5">Standar (5 Detik)</option>
+                                            <option value="7">Santai (7 Detik)</option>
+                                            <option value="10">Lama (10 Detik)</option>
+                                            <option value="0">Manual (Tidak Geser Otomatis)</option>
+                                        </select>
+                                    </div>
                                 </div>
+
+                                <!-- Pita Pengumuman Atas -->
                                 <div>
                                     <label class="block font-bold text-gray-700 mb-1">Pita Pengumuman Singkat Atas (Opsional)</label>
                                     <div class="flex gap-2">
-                                        <input type="text" id="setCatalogTicker" class="flex-1 px-3.5 py-2 border rounded-xl text-xs bg-gray-50 focus:bg-white outline-none" placeholder="Kosongkan jika tidak ada...">
-                                        <button type="button" onclick="app.saveProfileSettings(false)" class="bg-nutri-green text-white font-extrabold px-4 py-2 rounded-xl text-xs">Simpan</button>
+                                        <input type="text" id="setCatalogTicker" class="flex-1 px-3.5 py-2 border rounded-xl text-xs bg-gray-50 focus:bg-white outline-none" placeholder="Misal: Pengiriman hari ini mulai pukul 08.00 WIB • Durian Montong baru turun!">
+                                        <button type="button" onclick="app.saveProfileSettings(false)" class="bg-nutri-green hover:bg-nutri-dark text-white font-extrabold px-4 py-2 rounded-xl text-xs transition">Simpan</button>
                                     </div>
                                 </div>
-                                <div class="space-y-2">
-                                    <span class="font-bold text-gray-700 block">Daftar Banner Aktif (Tumpukan Kartu):</span>
-                                    <div id="promoSlidesListContainer" class="space-y-2"></div>
+
+                                <!-- Daftar Banner (Termasuk Flash Sale Obral yang Kini Bisa Diedit) -->
+                                <div class="space-y-2.5">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <div class="flex items-center gap-2">
+                                            <span class="font-extrabold text-gray-800">Daftar Banner Katalog</span>
+                                            <span id="bannerCountSummaryBadge" class="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">0 Tayang</span>
+                                        </div>
+                                        <span class="text-[10.5px] text-gray-500">Geser sakelar untuk sembunyikan tanpa hapus • Klik <b>Edit</b> untuk atur foto cutout</span>
+                                    </div>
+                                    <div id="promoSlidesListContainer" class="space-y-2.5"></div>
                                 </div>
                             </div>
                         </div>
@@ -5077,52 +5147,185 @@
         </div>
     </div>
 
-    <!-- MODAL SLIDE BANNER PROMO INTERAKTIF -->
-    <div id="bannerSlideModal" class="fixed inset-0 bg-black/60 z-[85] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4">
-        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden border border-gray-100 max-h-[92vh] flex flex-col">
-            <div class="p-4 border-b bg-gray-50 flex justify-between items-center flex-shrink-0">
-                <h3 class="text-sm font-extrabold text-gray-800 flex items-center" id="bannerModalTitle"><i class="fa-solid fa-bullhorn text-amber-500 mr-2"></i> Tambah Banner Promo</h3>
+    <!-- MODAL STUDIO BANNER PROMO INTERAKTIF (v160.6 — LIVE PREVIEW + CUTOUT WEBP + JADWAL) -->
+    <div id="bannerSlideModal" class="fixed inset-0 bg-black/65 z-[85] hidden flex items-center justify-center fade-in backdrop-blur-sm p-3 sm:p-4">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-lg mx-auto overflow-hidden border border-gray-100 max-h-[94vh] flex flex-col">
+            <div class="px-4 py-3.5 border-b bg-gray-50 flex justify-between items-center flex-shrink-0">
+                <h3 class="text-sm font-extrabold text-gray-800 flex items-center" id="bannerModalTitle"><i class="fa-solid fa-bullhorn text-amber-500 mr-2"></i> Edit Banner Promo</h3>
                 <button type="button" onclick="document.getElementById('bannerSlideModal').classList.add('hidden')" class="text-gray-400 hover:text-red-500 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
-            <div class="p-5 space-y-3.5 text-xs overflow-y-auto">
+
+            <!-- LIVE PREVIEW REAL-TIME (PERSIS TAMPILAN HP PELANGGAN) -->
+            <div class="px-4 pt-3 pb-2.5 bg-slate-100/90 border-b border-gray-200/80 flex-shrink-0">
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-[10px] font-black uppercase tracking-wider text-slate-500 flex items-center gap-1"><i class="fa-solid fa-mobile-screen text-nutri-green"></i> Pratinjau Langsung di Katalog</span>
+                    <span id="bannerPreviewModeLabel" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-slate-600 border border-slate-200">Mode Cutout</span>
+                </div>
+                <div id="bannerLivePreviewStage" class="w-full"></div>
+            </div>
+
+            <div class="p-4 sm:p-5 space-y-4 text-xs overflow-y-auto flex-1">
                 <input type="hidden" id="bannerEditIndex">
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block font-bold text-gray-700 mb-1">Label Kecil (Badge)</label>
-                        <input type="text" id="bannerBadgeInput" class="w-full px-3 py-2 border rounded-xl text-xs outline-none" placeholder="Info & Promo Toko">
+                <input type="hidden" id="bannerKindInput" value="promo">
+                <input type="hidden" id="bannerVisualModeInput" value="cutout">
+                <input type="hidden" id="bannerImageDataInput">
+                <input type="checkbox" id="bannerHideTextOverlay" class="hidden">
+
+                <!-- 1. STATUS TAYANG & JADWAL -->
+                <div class="bg-emerald-50/70 border border-emerald-200/90 p-3 rounded-2xl space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <span class="font-extrabold text-emerald-950 block">Status Tayang Banner</span>
+                            <span id="bannerActiveStatusHint" class="text-[10.5px] text-emerald-800">Aktif tampil di Katalog pelanggan</span>
+                        </div>
+                        <label class="inline-flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" id="bannerActiveInput" checked onchange="app.syncBannerActiveHint()" class="w-4 h-4 text-nutri-green rounded">
+                            <span class="font-black text-emerald-900 text-[11px]">Tayang</span>
+                        </label>
                     </div>
+                    <div id="bannerFlashAutoObralBox" class="hidden pt-2 border-t border-emerald-200/70">
+                        <label class="flex items-start gap-2 cursor-pointer">
+                            <input type="checkbox" id="bannerAutoOnlyObralInput" class="w-4 h-4 text-red-600 rounded mt-0.5">
+                            <span class="text-[11px] font-bold text-rose-900 leading-snug">Tampil otomatis hanya saat ada produk Obral yang masih berstok (jika stok Obral kosong, banner otomatis sembunyi)</span>
+                        </label>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5 pt-1 border-t border-emerald-200/60">
+                        <div>
+                            <label class="block text-[10.5px] font-bold text-gray-700 mb-1">Mulai Tayang (Opsional)</label>
+                            <input type="date" id="bannerStartDateInput" class="w-full px-2.5 py-1.5 border rounded-xl text-xs bg-white outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[10.5px] font-bold text-gray-700 mb-1">Berakhir Tayang (Opsional)</label>
+                            <input type="date" id="bannerEndDateInput" class="w-full px-2.5 py-1.5 border rounded-xl text-xs bg-white outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. VISUAL & FOTO CUTOUT TANPA BACKGROUND -->
+                <div class="bg-amber-50/70 border border-amber-200 p-3.5 rounded-2xl space-y-3">
+                    <div class="flex items-center justify-between">
+                        <label class="font-extrabold text-amber-950 text-xs flex items-center gap-1.5"><i class="fa-solid fa-wand-magic-sparkles text-amber-600"></i> Mode Visual &amp; Gambar</label>
+                        <button type="button" id="btnRemoveBannerImg" onclick="app.clearBannerSlideImage()" class="hidden text-[11px] font-bold text-red-600 hover:underline"><i class="fa-solid fa-xmark mr-0.5"></i> Hapus Gambar</button>
+                    </div>
+
+                    <div class="flex gap-1.5">
+                        <button type="button" id="btnModeCutout" onclick="app.setBannerVisualMode('cutout')" class="nf-banner-mode-btn is-active">Objek Cutout</button>
+                        <button type="button" id="btnModePoster" onclick="app.setBannerVisualMode('poster')" class="nf-banner-mode-btn">Poster Penuh</button>
+                        <button type="button" id="btnModeBgOverlay" onclick="app.setBannerVisualMode('bg_overlay')" class="nf-banner-mode-btn">Foto Latar</button>
+                    </div>
+                    <p id="bannerVisualModeDesc" class="text-[10.5px] text-amber-900/90 leading-snug">Objek buah/jus/parsel tampil penuh di kanan <b>tanpa kotak &amp; tanpa background</b> di atas warna gradasi.</p>
+
+                    <!-- Sumber Gambar: Upload atau Ambil Produk Katalog -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div>
+                            <input type="file" id="bannerImgFileInput" accept="image/*" class="hidden" onchange="app.handleBannerImageUpload(event)">
+                            <button type="button" onclick="document.getElementById('bannerImgFileInput').click()" class="w-full bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 py-2 px-3 rounded-xl font-extrabold text-[11px] flex items-center justify-center gap-1.5 shadow-sm transition">
+                                <i class="fa-solid fa-upload text-amber-600"></i> Upload PNG / Foto
+                            </button>
+                        </div>
+                        <div class="flex gap-1.5">
+                            <select id="bannerSourceProductSelect" class="flex-1 min-w-0 px-2.5 py-2 border border-amber-300 rounded-xl text-[11px] bg-white font-semibold outline-none">
+                                <option value="">Ambil foto produk...</option>
+                            </select>
+                            <button type="button" onclick="app.applyProductPhotoToBanner()" class="bg-amber-500 hover:bg-amber-600 text-white px-2.5 py-2 rounded-xl font-extrabold text-[11px] flex-shrink-0 transition" title="Gunakan Foto Produk">Pakai</button>
+                        </div>
+                    </div>
+
+                    <!-- Alat Cutout (Hapus Latar Putih Otomatis + Skala + Posisi) -->
+                    <div id="bannerCutoutToolsBox" class="hidden bg-white/90 border border-amber-200/90 rounded-xl p-2.5 space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <button type="button" id="btnAutoRemoveBg" onclick="app.autoRemoveBannerWhiteBg()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-xl font-extrabold text-[11px] inline-flex items-center gap-1.5 shadow-sm transition">
+                                <i class="fa-solid fa-scissors"></i> Hapus Latar Putih Otomatis
+                            </button>
+                            <button type="button" id="btnRestoreOrigBannerImg" onclick="app.restoreOriginalBannerImg()" class="hidden text-[11px] font-bold text-slate-600 hover:text-slate-900 underline">Kembalikan Asli</button>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 border-t border-amber-100">
+                            <div>
+                                <div class="flex justify-between text-[10px] font-bold text-gray-600 mb-0.5"><span>Sensitivitas BG</span><span id="bannerBgTolVal">42</span></div>
+                                <input type="range" id="bannerBgToleranceInput" min="15" max="85" value="42" oninput="document.getElementById('bannerBgTolVal').textContent=this.value" class="w-full accent-emerald-600">
+                            </div>
+                            <div id="bannerCutoutScaleWrap">
+                                <div class="flex justify-between text-[10px] font-bold text-gray-600 mb-0.5"><span>Ukuran Objek</span><span id="bannerCutoutScaleVal">108%</span></div>
+                                <input type="range" id="bannerCutoutScaleInput" min="75" max="145" value="108" oninput="document.getElementById('bannerCutoutScaleVal').textContent=this.value+'%'; app.updateBannerLivePreview();" class="w-full accent-amber-500">
+                            </div>
+                            <div id="bannerCutoutOffsetWrap">
+                                <div class="flex justify-between text-[10px] font-bold text-gray-600 mb-0.5"><span>Posisi Naik/Turun</span><span id="bannerCutoutOffsetVal">0px</span></div>
+                                <input type="range" id="bannerCutoutOffsetYInput" min="-24" max="24" value="0" oninput="document.getElementById('bannerCutoutOffsetVal').textContent=this.value+'px'; app.updateBannerLivePreview();" class="w-full accent-amber-500">
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Preview kecil tersembunyi untuk kompatibilitas -->
+                    <img id="bannerImgPreview" src="" alt="" class="hidden">
+                    <i id="bannerImgIcon" class="hidden"></i>
+                </div>
+
+                <!-- 3. TEKS, BADGE & WARNA GRADASI -->
+                <div id="bannerTextFieldsSection" class="space-y-3">
                     <div>
-                        <label class="block font-bold text-gray-700 mb-1">Tema Warna Kartu</label>
-                        <select id="bannerThemeInput" class="w-full px-3 py-2 border rounded-xl text-xs bg-white font-bold outline-none">
+                        <label class="block font-bold text-gray-700 mb-1.5">Tema Warna Gradasi</label>
+                        <div class="flex flex-wrap items-center gap-2" id="bannerThemeSwatches">
+                            <button type="button" data-theme="green" onclick="app.selectBannerTheme('green')" class="nf-banner-swatch is-selected" style="background:linear-gradient(135deg,#1b4332,#40916c);" title="Hijau Segar NutriFresh"><i class="fa-solid fa-check"></i></button>
+                            <button type="button" data-theme="red" onclick="app.selectBannerTheme('red')" class="nf-banner-swatch" style="background:linear-gradient(135deg,#7f1d1d,#ea580c);" title="Merah Flash Sale"></button>
+                            <button type="button" data-theme="amber" onclick="app.selectBannerTheme('amber')" class="nf-banner-swatch" style="background:linear-gradient(135deg,#78350f,#d97706);" title="Oranye Mangga Hangat"></button>
+                            <button type="button" data-theme="brown" onclick="app.selectBannerTheme('brown')" class="nf-banner-swatch" style="background:linear-gradient(135deg,#3b2314,#925b31);" title="Cokelat Parsel Premium"></button>
+                            <button type="button" data-theme="teal" onclick="app.selectBannerTheme('teal')" class="nf-banner-swatch" style="background:linear-gradient(135deg,#134e4a,#0d9488);" title="Toska Jus Alami"></button>
+                            <button type="button" data-theme="berry" onclick="app.selectBannerTheme('berry')" class="nf-banner-swatch" style="background:linear-gradient(135deg,#4c1d95,#be185d);" title="Ungu Anggur &amp; Berry"></button>
+                            <button type="button" data-theme="blue" onclick="app.selectBannerTheme('blue')" class="nf-banner-swatch" style="background:linear-gradient(135deg,#1e1b4b,#4f46e5);" title="Biru Segar Dingin"></button>
+                        </div>
+                        <select id="bannerThemeInput" onchange="app.selectBannerTheme(this.value)" class="hidden">
                             <option value="green">Hijau Segar NutriFresh</option>
                             <option value="red">Merah Flash Sale</option>
                             <option value="amber">Oranye Hangat</option>
                             <option value="brown">Cokelat Premium</option>
+                            <option value="teal">Toska Jus Alami</option>
+                            <option value="berry">Ungu Anggur &amp; Berry</option>
                             <option value="blue">Biru Segar</option>
                         </select>
                     </div>
-                </div>
-                <div>
-                    <label class="block font-bold text-gray-700 mb-1">Judul Utama Banner *</label>
-                    <input type="text" id="bannerTitleInput" class="w-full px-3.5 py-2 border rounded-xl text-sm font-bold outline-none" placeholder="Misal: Beli 3 Pak Anggur Muscat Hanya 100rb!">
-                </div>
-                <div>
-                    <label class="block font-bold text-gray-700 mb-1">Deskripsi / Keterangan Promo</label>
-                    <textarea id="bannerDescInput" rows="2" class="w-full px-3.5 py-2 border rounded-xl text-xs outline-none resize-none" placeholder="Tulis detail promo atau pengumuman..."></textarea>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block font-bold text-gray-700 mb-1">Label Kiri Atas (Badge)</label>
+                            <input type="text" id="bannerBadgeInput" oninput="app.updateBannerLivePreview()" class="w-full px-3 py-2 border rounded-xl text-xs outline-none" placeholder="Misal: SEGAR DAN DINGIN">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-gray-700 mb-1">Chip Promo Kanan (Opsional)</label>
+                            <input type="text" id="bannerPromoChipInput" oninput="app.updateBannerLivePreview()" class="w-full px-3 py-2 border rounded-xl text-xs outline-none" placeholder="Kosongkan jika tanpa chip">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block font-bold text-gray-700 mb-1">Judul Utama Banner *</label>
+                        <input type="text" id="bannerTitleInput" oninput="app.updateBannerLivePreview()" class="w-full px-3.5 py-2 border rounded-xl text-sm font-bold outline-none" placeholder="Misal: Beli 3 Jus Segar hanya 40K">
+                    </div>
+
+                    <div>
+                        <label class="block font-bold text-gray-700 mb-1">Deskripsi Singkat Promo</label>
+                        <textarea id="bannerDescInput" rows="2" oninput="app.updateBannerLivePreview()" class="w-full px-3.5 py-2 border rounded-xl text-xs outline-none resize-none" placeholder="Tulis detail singkat promo..."></textarea>
+                    </div>
+
+                    <div>
+                        <label class="block font-bold text-gray-700 mb-1">Teks Tombol pada Banner (Kosongkan jika tanpa tombol)</label>
+                        <input type="text" id="bannerCtaTextInput" oninput="app.updateBannerLivePreview()" class="w-full px-3 py-2 border rounded-xl text-xs bg-white outline-none" placeholder="Misal: Ambil Jus-mu Sekarang!">
+                    </div>
                 </div>
 
-                <div class="bg-blue-50/80 border border-blue-200 p-3 rounded-2xl space-y-2.5">
+                <!-- 4. AKSI SAAT BANNER DIKLIK -->
+                <div class="bg-blue-50/80 border border-blue-200 p-3.5 rounded-2xl space-y-2.5">
                     <label class="block font-extrabold text-blue-950 text-xs flex items-center">
-                        <i class="fa-solid fa-hand-pointer text-blue-600 mr-1.5"></i> Aksi Otomatis Saat Banner Diklik Pelanggan
+                        <i class="fa-solid fa-hand-pointer text-blue-600 mr-1.5"></i> Aksi Saat Banner Diklik Pelanggan
                     </label>
-                    <select id="bannerActionTypeInput" onchange="app.handleBannerActionTypeChange()" class="w-full px-3 py-2 border border-blue-200 rounded-xl text-xs bg-white font-bold outline-none">
+                    <select id="bannerActionTypeInput" onchange="app.handleBannerActionTypeChange(); app.updateBannerLivePreview();" class="w-full px-3 py-2 border border-blue-200 rounded-xl text-xs bg-white font-bold outline-none">
                         <option value="catalog">Gulir ke Etalase Utama (Semua Produk)</option>
                         <option value="product">Langsung Buka Produk Tertentu</option>
-                        <option value="category">Langsung Buka Kategori Tertentu (Jus / Parsel / Obral)</option>
-                        <option value="search">Langsung Cari Kata Kunci Tertentu (Misal: Anggur Muscat)</option>
+                        <option value="category">Langsung Buka Kategori Tertentu (Jus / Parsel / Buah)</option>
+                        <option value="obral">Langsung Buka Tab Obral / Flash Sale</option>
+                        <option value="parcel">Langsung Buka Form Pre-Order Parsel Custom</option>
+                        <option value="search">Langsung Cari Kata Kunci Tertentu</option>
+                        <option value="whatsapp">Langsung Chat WhatsApp (Pesan Otomatis)</option>
                     </select>
                     <div id="bannerActionProductBox" class="hidden">
-                        <label class="block text-[11px] font-bold text-blue-900 mb-1">Pilih Produk Tujuan (Hanya Produk Aktif):</label>
+                        <label class="block text-[11px] font-bold text-blue-900 mb-1">Pilih Produk Tujuan:</label>
                         <select id="bannerActionProductSelect" class="w-full px-3 py-2 border rounded-xl text-xs bg-white font-semibold outline-none"></select>
                     </div>
                     <div id="bannerActionCategoryBox" class="hidden">
@@ -5140,35 +5343,21 @@
                         <label class="block text-[11px] font-bold text-blue-900 mb-1">Kata Kunci Pencarian Otomatis:</label>
                         <input type="text" id="bannerActionSearchInput" class="w-full px-3 py-2 border rounded-xl text-xs bg-white outline-none" placeholder="Misal: Anggur Muscat">
                     </div>
-                    <div>
-                        <label class="block font-bold text-gray-700 mb-1">Teks Tombol pada Banner</label>
-                        <input type="text" id="bannerCtaTextInput" class="w-full px-3 py-1.5 border rounded-xl text-xs bg-white outline-none" placeholder="Belanja Sekarang">
+                    <div id="bannerActionWaBox" class="hidden">
+                        <label class="block text-[11px] font-bold text-blue-900 mb-1">Teks Pesan WhatsApp Otomatis:</label>
+                        <textarea id="bannerActionWaInput" rows="2" class="w-full px-3 py-2 border rounded-xl text-xs bg-white outline-none resize-none" placeholder="Halo NutriFresh, saya mau pesan promo paket buah..."></textarea>
                     </div>
                 </div>
+            </div>
 
-                <div class="bg-amber-50/70 border border-amber-200 p-3 rounded-2xl space-y-2">
-                    <div class="flex items-center justify-between">
-                        <label class="font-extrabold text-amber-900 text-xs">Gambar Poster Desain Sendiri (Opsional)</label>
-                        <button type="button" id="btnRemoveBannerImg" onclick="app.clearBannerSlideImage()" class="hidden text-[11px] font-bold text-red-600 hover:underline">Hapus Gambar</button>
-                    </div>
-                    <div class="flex items-center space-x-3">
-                        <div class="w-24 h-14 bg-white rounded-xl overflow-hidden border flex items-center justify-center flex-shrink-0">
-                            <img id="bannerImgPreview" src="" alt="" class="w-full h-full object-cover hidden">
-                            <i id="bannerImgIcon" class="fa-solid fa-panorama text-amber-300 text-xl"></i>
-                        </div>
-                        <div class="flex-1 space-y-1.5">
-                            <input type="file" id="bannerImgFileInput" accept="image/*" class="hidden" onchange="app.handleBannerImageUpload(event)">
-                            <button type="button" onclick="document.getElementById('bannerImgFileInput').click()" class="w-full bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 py-1.5 px-3 rounded-xl font-bold text-xs">Pilih Gambar Poster</button>
-                            <div class="flex items-center">
-                                <input type="checkbox" id="bannerHideTextOverlay" class="w-3.5 h-3.5">
-                                <label for="bannerHideTextOverlay" class="ml-1.5 text-[11px] font-bold text-gray-700">Poster penuh tanpa teks</label>
-                            </div>
-                            <input type="hidden" id="bannerImageDataInput">
-                        </div>
-                    </div>
-                </div>
-
-                <button type="button" onclick="app.saveBannerSlide()" class="w-full bg-nutri-green hover:bg-nutri-dark text-white font-extrabold py-3 rounded-xl shadow text-xs">Simpan & Tayangkan Banner</button>
+            <!-- FOOTER AKSI MODAL -->
+            <div class="p-3.5 border-t bg-gray-50 flex flex-wrap items-center justify-between gap-2 flex-shrink-0">
+                <button type="button" id="btnDeleteBannerInModal" onclick="app.deleteCurrentEditingBanner()" class="hidden text-red-600 hover:bg-red-50 border border-red-200 px-3 py-2.5 rounded-xl font-bold text-xs transition inline-flex items-center gap-1">
+                    <i class="fa-solid fa-trash-can"></i> Hapus Permanen
+                </button>
+                <button type="button" onclick="app.saveBannerSlide()" class="flex-1 bg-nutri-green hover:bg-nutri-dark text-white font-extrabold py-2.5 px-4 rounded-xl shadow text-xs transition flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-check"></i> Simpan &amp; Terapkan Banner
+                </button>
             </div>
         </div>
     </div>
@@ -6050,6 +6239,7 @@
                     promoActive: true,
                     showFlashSaleCard: true,
                     bannerSize: "normal",
+                    bannerAutoplaySec: 5,
                     catalogTicker: "",
                     promoTitle: "Promo Spesial NutriFresh!",
                     promoDesc: "Buah segar pilihan, jus buah dingin alami, ditimbang jujur & dikirim langsung ke rumah Anda.",
@@ -11632,55 +11822,245 @@ isKepalaTokoRole() {
             // ==========================================
             // BANNER PROMO INTERAKTIF, AUTO-SLIDE & HAPUS SLIDE
             // ==========================================
+            getLocalTodayIso() {
+                const d = new Date();
+                return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            },
+
+            normalizePromoSlide(s, idx = 0) {
+                const raw = (s && typeof s === 'object') ? s : {};
+                const imgData = typeof raw.imgData === 'string' ? raw.imgData.trim() : '';
+                let visualMode = raw.visualMode || '';
+                if (!['cutout', 'poster', 'bg_overlay'].includes(visualMode)) {
+                    if (imgData && raw.hideTextOverlay) visualMode = 'poster';
+                    else if (imgData) visualMode = 'bg_overlay';
+                    else visualMode = 'cutout';
+                }
+                const kind = raw.kind === 'flash' ? 'flash' : 'promo';
+                const theme = ['green', 'red', 'amber', 'brown', 'blue', 'berry', 'teal'].includes(raw.theme)
+                    ? raw.theme
+                    : (kind === 'flash' ? 'red' : 'green');
+                return {
+                    id: raw.id || `bnr_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+                    kind,
+                    active: raw.active !== false,
+                    autoOnlyWhenObral: !!raw.autoOnlyWhenObral,
+                    badge: raw.badge !== undefined ? String(raw.badge) : (kind === 'flash' ? 'Flash Sale Harian' : 'Info & Promo Toko'),
+                    promoChip: raw.promoChip !== undefined ? String(raw.promoChip) : (kind === 'flash' ? 'Hemat 50%' : ''),
+                    title: raw.title || (kind === 'flash' ? 'Obral Cuci Gudang Hemat s/d 50%' : 'Promo Spesial NutriFresh!'),
+                    desc: raw.desc !== undefined ? String(raw.desc) : '',
+                    theme,
+                    visualMode,
+                    imgData,
+                    cutoutScale: Math.min(150, Math.max(70, Number(raw.cutoutScale) || 108)),
+                    cutoutOffsetY: Math.min(30, Math.max(-30, Number(raw.cutoutOffsetY) || 0)),
+                    hideTextOverlay: visualMode === 'poster' || !!raw.hideTextOverlay,
+                    actionType: raw.actionType || (kind === 'flash' ? 'obral' : 'catalog'),
+                    actionTarget: raw.actionTarget || (kind === 'flash' ? 'Obral' : ''),
+                    ctaText: raw.ctaText !== undefined ? String(raw.ctaText) : (kind === 'flash' ? 'Cek Produk Obral' : 'Belanja Sekarang'),
+                    startDate: raw.startDate || '',
+                    endDate: raw.endDate || ''
+                };
+            },
+
+            getBannerScheduleStatus(slide) {
+                if (!slide || slide.active === false) return { key: 'hidden', label: 'Disembunyikan', cls: 'bg-slate-200 text-slate-600' };
+                const today = this.getLocalTodayIso();
+                if (slide.startDate && today < slide.startDate) return { key: 'scheduled', label: 'Terjadwal', cls: 'bg-blue-100 text-blue-700' };
+                if (slide.endDate && today > slide.endDate) return { key: 'expired', label: 'Berakhir', cls: 'bg-rose-100 text-rose-700' };
+                return { key: 'active', label: 'Tayang', cls: 'bg-emerald-100 text-emerald-800' };
+            },
+
             ensurePromoSlidesArray() {
                 if (!Array.isArray(this.state.settings.promoSlides) || this.state.settings.promoSlides.length === 0) {
-                    this.state.settings.promoSlides = [{
+                    this.state.settings.promoSlides = [this.normalizePromoSlide({
                         badge: "Info & Promo Toko",
                         title: this.state.settings.promoTitle || "Promo Spesial NutriFresh!",
                         desc: this.state.settings.promoDesc || "Buah segar pilihan, jus buah dingin alami, ditimbang jujur & dikirim langsung ke rumah Anda.",
                         theme: "green",
+                        visualMode: "cutout",
                         imgData: "",
                         hideTextOverlay: false,
                         actionType: "catalog",
                         actionTarget: "",
-                        ctaText: "Belanja Sekarang"
-                    }];
+                        ctaText: "Belanja Sekarang",
+                        active: true
+                    }, 0)];
+                } else {
+                    this.state.settings.promoSlides = this.state.settings.promoSlides.map((s, idx) => this.normalizePromoSlide(s, idx));
                 }
+                // Migrasikan Banner Flash Sale Obral agar ikut tampil & bisa diedit penuh di daftar banner
+                if (!this.state.settings.promoSlides.some(s => s.kind === 'flash')) {
+                    this.state.settings.promoSlides.push(this.normalizePromoSlide({
+                        id: 'flash_sale_default',
+                        kind: 'flash',
+                        active: this.state.settings.showFlashSaleCard !== false,
+                        autoOnlyWhenObral: false,
+                        badge: 'Flash Sale Harian',
+                        promoChip: 'Hemat 50%',
+                        title: 'Obral Cuci Gudang Hemat s/d 50%',
+                        desc: 'Buah manis siap santap dengan harga miring, stok terbatas!',
+                        theme: 'red',
+                        visualMode: 'cutout',
+                        imgData: '',
+                        cutoutScale: 108,
+                        cutoutOffsetY: 0,
+                        actionType: 'obral',
+                        actionTarget: 'Obral',
+                        ctaText: 'Cek Produk Obral'
+                    }, this.state.settings.promoSlides.length));
+                }
+            },
+
+            syncShowFlashSaleFlagFromSlides() {
+                const flashSlides = (this.state.settings.promoSlides || []).filter(s => s.kind === 'flash');
+                const anyActive = flashSlides.some(s => s.active !== false);
+                this.state.settings.showFlashSaleCard = anyActive;
+                const chk = document.getElementById('setShowFlashSaleCard');
+                if (chk) chk.checked = anyActive;
             },
 
             renderSettingsPromoSlides() {
                 const c = document.getElementById('promoSlidesListContainer');
                 if (!c) return;
                 this.ensurePromoSlidesArray();
+                this.syncShowFlashSaleFlagFromSlides();
+
                 const actionLabels = {
                     catalog: 'Etalase Utama',
-                    product: 'Buka Produk Tertentu',
-                    category: 'Buka Kategori',
-                    search: 'Cari Kata Kunci'
+                    product: 'Produk',
+                    category: 'Kategori',
+                    obral: 'Tab Obral',
+                    parcel: 'Pre-Order Parsel',
+                    search: 'Cari',
+                    whatsapp: 'Chat WA'
                 };
+                const modeLabels = {
+                    cutout: 'Cutout',
+                    poster: 'Poster Penuh',
+                    bg_overlay: 'Foto Latar'
+                };
+                const themeGradients = {
+                    green: 'linear-gradient(135deg,#1b4332,#40916c)',
+                    red: 'linear-gradient(135deg,#7f1d1d,#ea580c)',
+                    amber: 'linear-gradient(135deg,#78350f,#d97706)',
+                    brown: 'linear-gradient(135deg,#3b2314,#925b31)',
+                    blue: 'linear-gradient(135deg,#1e1b4b,#4f46e5)',
+                    berry: 'linear-gradient(135deg,#4c1d95,#be185d)',
+                    teal: 'linear-gradient(135deg,#134e4a,#0d9488)'
+                };
+
+                const slides = this.state.settings.promoSlides;
+                let liveCount = 0, hiddenCount = 0;
+                slides.forEach(s => {
+                    const st = this.getBannerScheduleStatus(s);
+                    if (st.key === 'active') liveCount++;
+                    else hiddenCount++;
+                });
+                const sumBadge = document.getElementById('bannerCountSummaryBadge');
+                if (sumBadge) {
+                    sumBadge.textContent = `${liveCount} Tayang${hiddenCount > 0 ? ` • ${hiddenCount} Nonaktif` : ''}`;
+                }
+
                 c.innerHTML = '';
-                this.state.settings.promoSlides.forEach((s, i) => {
-                    const actDesc = s.actionType && s.actionType !== 'catalog'
-                        ? `${actionLabels[s.actionType] || s.actionType}${s.actionTarget ? `: "${s.actionTarget}"` : ''}`
-                        : 'Gulir ke Etalase Utama';
+                slides.forEach((s, i) => {
+                    const st = this.getBannerScheduleStatus(s);
+                    const isHidden = s.active === false;
+                    let actDesc = actionLabels[s.actionType] || 'Etalase Utama';
+                    if (s.actionType === 'product' && s.actionTarget) {
+                        const prod = (this.state.inventory || []).find(p => p.id === s.actionTarget);
+                        actDesc = `Produk: ${prod ? prod.name : s.actionTarget}`;
+                    } else if ((s.actionType === 'category' || s.actionType === 'search') && s.actionTarget) {
+                        actDesc = `${actDesc}: ${s.actionTarget}`;
+                    }
+                    const schedTxt = (s.startDate || s.endDate)
+                        ? `${s.startDate || 'Mulai sekarang'} s/d ${s.endDate || 'Seterusnya'}`
+                        : '';
+                    const safeImg = this.safeUrl(s.imgData);
+                    const thumbBg = s.visualMode === 'poster' && safeImg
+                        ? `background-image:url('${safeImg.replace(/['\"\\()\n\r]/g, '')}'); background-size:cover; background-position:center;`
+                        : `background:${themeGradients[s.theme] || themeGradients.green};`;
+                    const thumbInner = safeImg && s.visualMode !== 'poster'
+                        ? `<img src="${safeImg}" alt="" class="w-10 h-10 object-contain drop-shadow-md">`
+                        : (!safeImg ? `<i class="fa-solid ${s.kind === 'flash' ? 'fa-fire' : 'fa-bullhorn'} text-white/75 text-base"></i>` : '');
+
                     const div = document.createElement('div');
-                    div.className = 'p-3 rounded-2xl border border-gray-200 bg-gray-50 flex items-center justify-between gap-3';
+                    div.className = `p-3 rounded-2xl border transition ${isHidden ? 'border-gray-200 bg-gray-100/80 opacity-75' : 'border-gray-200 bg-white shadow-sm'}`;
                     div.innerHTML = `
-                        <div class="min-w-0 flex-1">
-                            <div class="flex items-center space-x-1.5">
-                                <span class="text-[10px] font-black bg-white border border-gray-200 px-2 py-0.5 rounded-md text-gray-700">Banner ${i + 1}</span>
-                                <span class="text-[10px] font-bold bg-blue-50 text-blue-700 px-2 py-0.5 rounded-md truncate">${this.escapeHtml(actDesc)}</span>
+                        <div class="flex items-start gap-3">
+                            <div class="w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0 relative overflow-hidden border border-black/10 ${isHidden ? 'grayscale' : ''}" style="${thumbBg}">
+                                ${thumbInner}
+                                <span class="absolute top-0.5 left-0.5 bg-black/55 text-white text-[9px] font-black px-1.5 py-0.2 rounded-md">#${i + 1}</span>
                             </div>
-                            <p class="font-extrabold text-gray-800 text-xs mt-1 truncate">${this.escapeHtml(s.title)}</p>
-                            <p class="text-[11px] text-gray-500 truncate">${this.escapeHtml(s.desc || '-')}</p>
+                            <div class="min-w-0 flex-1">
+                                <div class="flex flex-wrap items-center gap-1">
+                                    <span class="text-[9.5px] font-black px-2 py-0.5 rounded-full ${st.cls}">${st.label}</span>
+                                    ${s.kind === 'flash' ? '<span class="text-[9.5px] font-black px-2 py-0.5 rounded-full bg-rose-100 text-rose-700"><i class="fa-solid fa-fire mr-0.5"></i>Flash Sale</span>' : ''}
+                                    <span class="text-[9.5px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200/70">${modeLabels[s.visualMode] || 'Cutout'}</span>
+                                    <span class="text-[9.5px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 truncate max-w-[165px]">→ ${this.escapeHtml(actDesc)}</span>
+                                </div>
+                                <p class="font-extrabold text-gray-900 text-xs mt-1 truncate">${this.escapeHtml(s.title)}</p>
+                                <p class="text-[11px] text-gray-500 truncate">${this.escapeHtml(s.desc || (s.visualMode === 'poster' ? 'Poster Desain Penuh' : '-'))}</p>
+                                ${schedTxt ? `<p class="text-[10px] font-bold text-indigo-700 mt-0.5"><i class="fa-regular fa-calendar mr-1"></i>${this.escapeHtml(schedTxt)}</p>` : ''}
+                                ${s.kind === 'flash' && s.autoOnlyWhenObral ? '<p class="text-[10px] font-bold text-rose-600 mt-0.5"><i class="fa-solid fa-bolt mr-1"></i>Otomatis sembunyi jika stok Obral kosong</p>' : ''}
+                            </div>
                         </div>
-                        <div class="flex items-center space-x-1 flex-shrink-0">
-                            <button type="button" onclick="app.openBannerSlideModal(${i})" class="text-blue-600 hover:bg-blue-50 px-2.5 py-1.5 rounded-xl font-bold text-xs transition"><i class="fa-solid fa-pen mr-1"></i> Edit</button>
-                            <button type="button" onclick="app.deleteBannerSlide(${i})" class="text-red-500 hover:bg-red-50 px-2.5 py-1.5 rounded-xl font-bold text-xs transition" title="Hapus Banner"><i class="fa-solid fa-trash-can"></i></button>
+                        <div class="mt-2.5 pt-2 border-t border-gray-100 flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="app.toggleBannerSlideActive(${i})" class="nf-toggle-pill ${!isHidden ? 'is-on' : ''}" title="${isHidden ? 'Tampilkan Banner di Katalog' : 'Sembunyikan Banner'}" aria-label="${isHidden ? 'Tampilkan Banner' : 'Sembunyikan Banner'}"></button>
+                                <span class="text-[11px] font-bold ${isHidden ? 'text-gray-500' : 'text-emerald-700'}">${isHidden ? 'Disembunyikan' : 'Aktif Tayang'}</span>
+                            </div>
+                            <div class="flex items-center gap-1">
+                                <button type="button" onclick="app.moveBannerSlide(${i}, -1)" ${i === 0 ? 'disabled' : ''} class="px-2 py-1.5 rounded-lg border border-gray-200 bg-gray-50 hover:bg-gray-100 text-gray-700 disabled:opacity-35 text-[11px] font-bold transition" title="Geser ke Atas"><i class="fa-solid fa-arrow-up"></i></button>
+                                <button type="button" onclick="app.moveBannerSlide(${i}, 1)" ${i === slides.length - 1 ? 'disabled' : ''} class="px-2 py-1.5 rounded-lg border border-gray-200 bg-gray-50 hover:bg-gray-100 text-gray-700 disabled:opacity-35 text-[11px] font-bold transition" title="Geser ke Bawah"><i class="fa-solid fa-arrow-down"></i></button>
+                                <button type="button" onclick="app.duplicateBannerSlide(${i})" class="px-2.5 py-1.5 rounded-lg border border-gray-200 bg-gray-50 hover:bg-gray-100 text-gray-700 text-[11px] font-bold transition" title="Duplikat Banner"><i class="fa-regular fa-copy"></i></button>
+                                <button type="button" onclick="app.openBannerSlideModal(${i})" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg font-extrabold text-[11px] transition inline-flex items-center gap-1"><i class="fa-solid fa-pen text-[10px]"></i> Edit</button>
+                            </div>
                         </div>
                     `;
                     c.appendChild(div);
                 });
+            },
+
+            async toggleBannerSlideActive(idx) {
+                this.ensurePromoSlidesArray();
+                const s = this.state.settings.promoSlides[idx];
+                if (!s) return;
+                s.active = (s.active === false);
+                this.syncShowFlashSaleFlagFromSlides();
+                this.renderSettingsPromoSlides();
+                this.applySettings();
+                await this.persistSettings();
+            },
+
+            async moveBannerSlide(idx, delta) {
+                this.ensurePromoSlidesArray();
+                const arr = this.state.settings.promoSlides;
+                const next = idx + delta;
+                if (next < 0 || next >= arr.length) return;
+                const tmp = arr[idx];
+                arr[idx] = arr[next];
+                arr[next] = tmp;
+                this.renderSettingsPromoSlides();
+                this.applySettings();
+                await this.persistSettings();
+            },
+
+            async duplicateBannerSlide(idx) {
+                this.ensurePromoSlidesArray();
+                const orig = this.state.settings.promoSlides[idx];
+                if (!orig) return;
+                const copy = this.normalizePromoSlide({
+                    ...orig,
+                    id: `bnr_${Date.now()}_copy`,
+                    kind: 'promo',
+                    title: `${orig.title} (Salinan)`,
+                    active: false
+                }, this.state.settings.promoSlides.length);
+                this.state.settings.promoSlides.splice(idx + 1, 0, copy);
+                this.renderSettingsPromoSlides();
+                await this.persistSettings();
+                this.showAlert("Banner berhasil diduplikat dalam status Disembunyikan. Silakan klik Edit untuk menyesuaikan lalu aktifkan.");
             },
 
             handleBannerActionTypeChange() {
@@ -11688,74 +12068,250 @@ isKepalaTokoRole() {
                 document.getElementById('bannerActionProductBox')?.classList.toggle('hidden', type !== 'product');
                 document.getElementById('bannerActionCategoryBox')?.classList.toggle('hidden', type !== 'category');
                 document.getElementById('bannerActionSearchBox')?.classList.toggle('hidden', type !== 'search');
+                document.getElementById('bannerActionWaBox')?.classList.toggle('hidden', type !== 'whatsapp');
+            },
+
+            selectBannerTheme(theme) {
+                const valid = ['green', 'red', 'amber', 'brown', 'blue', 'berry', 'teal'].includes(theme) ? theme : 'green';
+                const sel = document.getElementById('bannerThemeInput');
+                if (sel) sel.value = valid;
+                document.querySelectorAll('#bannerThemeSwatches .nf-banner-swatch').forEach(btn => {
+                    const isMatch = btn.dataset.theme === valid;
+                    btn.classList.toggle('is-selected', isMatch);
+                    btn.innerHTML = isMatch ? '<i class="fa-solid fa-check"></i>' : '';
+                });
+                this.updateBannerLivePreview();
+            },
+
+            setBannerVisualMode(mode) {
+                const valid = ['cutout', 'poster', 'bg_overlay'].includes(mode) ? mode : 'cutout';
+                const inp = document.getElementById('bannerVisualModeInput');
+                if (inp) inp.value = valid;
+                const chk = document.getElementById('bannerHideTextOverlay');
+                if (chk) chk.checked = (valid === 'poster');
+
+                document.getElementById('btnModeCutout')?.classList.toggle('is-active', valid === 'cutout');
+                document.getElementById('btnModePoster')?.classList.toggle('is-active', valid === 'poster');
+                document.getElementById('btnModeBgOverlay')?.classList.toggle('is-active', valid === 'bg_overlay');
+
+                const descMap = {
+                    cutout: 'Objek buah/jus/parsel tampil penuh di kanan <b>tanpa kotak &amp; tanpa background</b> di atas warna gradasi.',
+                    poster: 'Gambar desain buatan Anda (Canva/Photoshop) tampil penuh 100% tanpa tertutup teks kartu bawaan.',
+                    bg_overlay: 'Foto suasana/produk membentang penuh di belakang dengan gradasi gelap halus di kiri agar teks tetap jelas.'
+                };
+                const descEl = document.getElementById('bannerVisualModeDesc');
+                if (descEl) descEl.innerHTML = descMap[valid];
+
+                const modeLbl = document.getElementById('bannerPreviewModeLabel');
+                if (modeLbl) modeLbl.textContent = valid === 'cutout' ? 'Mode Cutout Tanpa BG' : (valid === 'poster' ? 'Mode Poster Penuh' : 'Mode Foto Latar');
+
+                const hasImg = !!(document.getElementById('bannerImageDataInput')?.value || '').trim();
+                document.getElementById('bannerCutoutToolsBox')?.classList.toggle('hidden', !hasImg || valid !== 'cutout');
+                this.updateBannerLivePreview();
+            },
+
+            syncBannerActiveHint() {
+                const on = !!document.getElementById('bannerActiveInput')?.checked;
+                const hint = document.getElementById('bannerActiveStatusHint');
+                if (hint) hint.textContent = on ? 'Aktif tampil di Katalog pelanggan' : 'Disembunyikan sementara (tersimpan aman, tidak dihapus)';
             },
 
             populateBannerProductSelect(selectedId = '') {
                 const sel = document.getElementById('bannerActionProductSelect');
-                if (!sel) return;
-                sel.innerHTML = '<option value="">-- Pilih Produk di Etalase --</option>';
-                const prods = this.state.inventory
+                const imgSel = document.getElementById('bannerSourceProductSelect');
+                const prods = (this.state.inventory || [])
                     .filter(p => p.category !== '📦 Bahan & Perlengkapan')
                     .sort((a, b) => ((b.active !== false ? 1 : 0) - (a.active !== false ? 1 : 0)) || (a.name || '').localeCompare(b.name || '', 'id'));
-                prods.forEach(p => {
-                    const opt = document.createElement('option');
-                    opt.value = p.id;
-                    const effStock = this.getEffectivePosAvailableQty(p);
-                    const statusSuffix = (p.active === false) ? ' [Non-Aktif]' : (effStock <= 0 ? ' [Stok Habis]' : '');
-                    opt.textContent = `${p.name} (${this.formatCurrency(p.price)})${statusSuffix}`;
-                    sel.appendChild(opt);
-                });
-                if (selectedId) sel.value = selectedId;
+
+                if (sel) {
+                    sel.innerHTML = '<option value="">-- Pilih Produk di Etalase --</option>';
+                    prods.forEach(p => {
+                        const opt = document.createElement('option');
+                        opt.value = p.id;
+                        const effStock = this.getEffectivePosAvailableQty(p);
+                        const statusSuffix = (p.active === false) ? ' [Non-Aktif]' : (effStock <= 0 ? ' [Stok Habis]' : '');
+                        opt.textContent = `${p.name} (${this.formatCurrency(p.price)})${statusSuffix}`;
+                        sel.appendChild(opt);
+                    });
+                    if (selectedId) sel.value = selectedId;
+                }
+                if (imgSel) {
+                    imgSel.innerHTML = '<option value="">Ambil foto produk katalog...</option>';
+                    prods.filter(p => p.img && String(p.img).trim()).forEach(p => {
+                        const opt = document.createElement('option');
+                        opt.value = p.id;
+                        opt.textContent = `${p.name}`;
+                        imgSel.appendChild(opt);
+                    });
+                }
+            },
+
+            updateBannerLivePreview() {
+                const stage = document.getElementById('bannerLivePreviewStage');
+                if (!stage) return;
+                const theme = document.getElementById('bannerThemeInput')?.value || 'green';
+                const visualMode = document.getElementById('bannerVisualModeInput')?.value || 'cutout';
+                const kind = document.getElementById('bannerKindInput')?.value || 'promo';
+                const badge = (document.getElementById('bannerBadgeInput')?.value || '').trim();
+                const promoChip = (document.getElementById('bannerPromoChipInput')?.value || '').trim();
+                const title = (document.getElementById('bannerTitleInput')?.value || '').trim() || 'Judul Promo Anda di Sini';
+                const desc = (document.getElementById('bannerDescInput')?.value || '').trim();
+                const ctaText = (document.getElementById('bannerCtaTextInput')?.value || '').trim();
+                const actionType = document.getElementById('bannerActionTypeInput')?.value || 'catalog';
+                const rawImg = (document.getElementById('bannerImageDataInput')?.value || '').trim();
+                const cleanImg = this.safeUrl(rawImg);
+                const hasImg = !!cleanImg;
+                const cssImg = cleanImg ? cleanImg.replace(/['\"\\()\n\r]/g, (ch) => '%' + ch.charCodeAt(0).toString(16).padStart(2, '0').toUpperCase()) : '';
+                const scaleVal = ((Number(document.getElementById('bannerCutoutScaleInput')?.value) || 108) / 100).toFixed(2);
+                const offY = Number(document.getElementById('bannerCutoutOffsetYInput')?.value) || 0;
+
+                const badgeIcon = (kind === 'flash' || actionType === 'obral') ? 'fa-solid fa-fire'
+                    : (actionType === 'parcel' ? 'fa-solid fa-gift' : (actionType === 'whatsapp' ? 'fa-brands fa-whatsapp' : 'fa-solid fa-leaf'));
+                const wmIcon = (kind === 'flash' || actionType === 'obral') ? 'fa-solid fa-fire'
+                    : (actionType === 'parcel' ? 'fa-solid fa-gift' : (actionType === 'whatsapp' ? 'fa-brands fa-whatsapp' : 'fa-solid fa-apple-whole'));
+
+                const chipHtml = promoChip ? `<span class="nf-ed-tag-chip">${this.escapeHtml(promoChip)}</span>` : '';
+                const ctaHtml = ctaText ? `<div><span class="nf-ed-cta"><span>${this.escapeHtml(ctaText)}</span><i class="fa-solid fa-arrow-right text-[9px]"></i></span></div>` : '<div></div>';
+
+                if (visualMode === 'poster' && hasImg) {
+                    stage.innerHTML = `<div class="nf-ed-banner nf-ed-poster-card" style="background-image:url('${cssImg}');">${chipHtml}</div>`;
+                    return;
+                }
+                if (visualMode === 'bg_overlay' && hasImg) {
+                    stage.innerHTML = `
+                        <div class="nf-ed-banner nf-ed-bg-card nf-ed-${theme}" style="background-image:linear-gradient(96deg, rgba(15, 23, 42, 0.86) 0%, rgba(15, 23, 42, 0.54) 58%, rgba(15, 23, 42, 0.22) 100%), url('${cssImg}');">
+                            ${chipHtml}
+                            <div class="nf-ed-banner-left" style="max-width:78%;">
+                                <div>
+                                    ${badge ? `<span class="nf-ed-badge"><i class="${badgeIcon}"></i><span>${this.escapeHtml(badge)}</span></span>` : ''}
+                                    <div class="nf-ed-title">${this.escapeHtml(title)}</div>
+                                    ${desc ? `<div class="nf-ed-desc">${this.escapeHtml(desc)}</div>` : ''}
+                                </div>
+                                ${ctaHtml}
+                            </div>
+                        </div>`;
+                    return;
+                }
+
+                const cutoutHtml = hasImg
+                    ? `<div class="nf-ed-banner-visual nf-ed-visual-cutout"><img src="${cleanImg}" alt="" class="nf-ed-cutout-img" style="transform:scale(${scaleVal}) translateY(${offY}px);"></div>`
+                    : `<i class="${wmIcon} nf-ed-watermark-icon"></i>`;
+
+                stage.innerHTML = `
+                    <div class="nf-ed-banner nf-ed-${theme}">
+                        ${chipHtml}
+                        <div class="nf-ed-banner-left">
+                            <div>
+                                ${badge ? `<span class="nf-ed-badge"><i class="${badgeIcon}"></i><span>${this.escapeHtml(badge)}</span></span>` : ''}
+                                <div class="nf-ed-title">${this.escapeHtml(title)}</div>
+                                ${desc ? `<div class="nf-ed-desc">${this.escapeHtml(desc)}</div>` : ''}
+                            </div>
+                            ${ctaHtml}
+                        </div>
+                        ${cutoutHtml}
+                    </div>`;
             },
 
             openBannerSlideModal(idx = null) {
                 this.ensurePromoSlidesArray();
                 this.populateBannerProductSelect();
-                this.clearBannerSlideImage();
+                this._bannerOrigImgBeforeCutout = '';
+                this.clearBannerSlideImage(true);
+
+                const delBtn = document.getElementById('btnDeleteBannerInModal');
+                const flashBox = document.getElementById('bannerFlashAutoObralBox');
 
                 if (idx !== null && this.state.settings.promoSlides[idx]) {
-                    const s = this.state.settings.promoSlides[idx];
+                    const s = this.normalizePromoSlide(this.state.settings.promoSlides[idx], idx);
                     document.getElementById('bannerEditIndex').value = String(idx);
-                    document.getElementById('bannerBadgeInput').value = s.badge || 'Info & Promo Toko';
-                    document.getElementById('bannerThemeInput').value = s.theme || 'green';
+                    document.getElementById('bannerKindInput').value = s.kind;
+                    document.getElementById('bannerActiveInput').checked = s.active !== false;
+                    this.syncBannerActiveHint();
+                    if (flashBox) flashBox.classList.toggle('hidden', s.kind !== 'flash');
+                    const autoObralChk = document.getElementById('bannerAutoOnlyObralInput');
+                    if (autoObralChk) autoObralChk.checked = !!s.autoOnlyWhenObral;
+
+                    document.getElementById('bannerStartDateInput').value = s.startDate || '';
+                    document.getElementById('bannerEndDateInput').value = s.endDate || '';
+                    document.getElementById('bannerBadgeInput').value = s.badge || '';
+                    document.getElementById('bannerPromoChipInput').value = s.promoChip || '';
                     document.getElementById('bannerTitleInput').value = s.title || '';
                     document.getElementById('bannerDescInput').value = s.desc || '';
+                    document.getElementById('bannerCtaTextInput').value = s.ctaText || '';
+
                     document.getElementById('bannerActionTypeInput').value = s.actionType || 'catalog';
                     this.handleBannerActionTypeChange();
-
                     if (s.actionType === 'product') this.populateBannerProductSelect(s.actionTarget || '');
                     else if (s.actionType === 'category') document.getElementById('bannerActionCategorySelect').value = s.actionTarget || '🍹 Aneka Jus Buah';
                     else if (s.actionType === 'search') document.getElementById('bannerActionSearchInput').value = s.actionTarget || '';
+                    else if (s.actionType === 'whatsapp') document.getElementById('bannerActionWaInput').value = s.actionTarget || '';
 
-                    document.getElementById('bannerCtaTextInput').value = s.ctaText || 'Belanja Sekarang';
+                    document.getElementById('bannerCutoutScaleInput').value = String(s.cutoutScale || 108);
+                    document.getElementById('bannerCutoutScaleVal').textContent = `${s.cutoutScale || 108}%`;
+                    document.getElementById('bannerCutoutOffsetYInput').value = String(s.cutoutOffsetY || 0);
+                    document.getElementById('bannerCutoutOffsetVal').textContent = `${s.cutoutOffsetY || 0}px`;
+
                     if (s.imgData) {
+                        this._bannerOrigImgBeforeCutout = s.imgData;
                         document.getElementById('bannerImageDataInput').value = s.imgData;
-                        document.getElementById('bannerImgPreview').src = s.imgData;
-                        document.getElementById('bannerImgPreview').classList.remove('hidden');
-                        document.getElementById('bannerImgIcon').classList.add('hidden');
                         document.getElementById('btnRemoveBannerImg').classList.remove('hidden');
                     }
-                    document.getElementById('bannerHideTextOverlay').checked = !!s.hideTextOverlay;
-                    document.getElementById('bannerModalTitle').innerHTML = `<i class="fa-solid fa-pen text-amber-500 mr-2"></i> Edit Banner #${idx + 1}`;
+
+                    this.selectBannerTheme(s.theme || 'green');
+                    this.setBannerVisualMode(s.visualMode || 'cutout');
+
+                    if (delBtn) delBtn.classList.toggle('hidden', this.state.settings.promoSlides.length <= 1);
+                    document.getElementById('bannerModalTitle').innerHTML = s.kind === 'flash'
+                        ? '<i class="fa-solid fa-fire text-rose-500 mr-2"></i> Edit Banner Flash Sale Obral'
+                        : `<i class="fa-solid fa-pen text-amber-500 mr-2"></i> Edit Banner #${idx + 1}`;
                 } else {
                     document.getElementById('bannerEditIndex').value = '';
+                    document.getElementById('bannerKindInput').value = 'promo';
+                    document.getElementById('bannerActiveInput').checked = true;
+                    this.syncBannerActiveHint();
+                    if (flashBox) flashBox.classList.add('hidden');
+                    const autoObralChk = document.getElementById('bannerAutoOnlyObralInput');
+                    if (autoObralChk) autoObralChk.checked = false;
+
+                    document.getElementById('bannerStartDateInput').value = '';
+                    document.getElementById('bannerEndDateInput').value = '';
                     document.getElementById('bannerBadgeInput').value = 'Promo Spesial';
-                    document.getElementById('bannerThemeInput').value = 'green';
+                    document.getElementById('bannerPromoChipInput').value = '';
                     document.getElementById('bannerTitleInput').value = '';
                     document.getElementById('bannerDescInput').value = '';
+                    document.getElementById('bannerCtaTextInput').value = 'Belanja Sekarang';
+
                     document.getElementById('bannerActionTypeInput').value = 'catalog';
                     this.handleBannerActionTypeChange();
                     document.getElementById('bannerActionSearchInput').value = '';
-                    document.getElementById('bannerCtaTextInput').value = 'Belanja Sekarang';
-                    document.getElementById('bannerModalTitle').innerHTML = '<i class="fa-solid fa-plus text-amber-500 mr-2"></i> Tambah Banner Promo';
+                    document.getElementById('bannerActionWaInput').value = '';
+
+                    document.getElementById('bannerCutoutScaleInput').value = '108';
+                    document.getElementById('bannerCutoutScaleVal').textContent = '108%';
+                    document.getElementById('bannerCutoutOffsetYInput').value = '0';
+                    document.getElementById('bannerCutoutOffsetVal').textContent = '0px';
+
+                    this.selectBannerTheme('green');
+                    this.setBannerVisualMode('cutout');
+                    if (delBtn) delBtn.classList.add('hidden');
+                    document.getElementById('bannerModalTitle').innerHTML = '<i class="fa-solid fa-plus text-amber-500 mr-2"></i> Tambah Banner Promo Baru';
                 }
+                this.updateBannerLivePreview();
                 document.getElementById('bannerSlideModal').classList.remove('hidden');
             },
 
             async saveBannerSlide() {
+                const visualMode = document.getElementById('bannerVisualModeInput')?.value || 'cutout';
                 const title = document.getElementById('bannerTitleInput').value.trim();
                 const imgData = document.getElementById('bannerImageDataInput').value.trim();
-                if (!title && !imgData) return this.showAlert("Isi judul banner atau pilih gambar poster promo!");
+                if (!title && !imgData) return this.showAlert("Isi judul banner atau unggah gambar terlebih dahulu!");
+                if (visualMode === 'poster' && !imgData) return this.showAlert("Mode Poster Penuh memerlukan gambar poster. Silakan upload gambar terlebih dahulu.");
+
+                const startDate = document.getElementById('bannerStartDateInput')?.value || '';
+                const endDate = document.getElementById('bannerEndDateInput')?.value || '';
+                if (startDate && endDate && endDate < startDate) {
+                    return this.showAlert("Tanggal Berakhir tidak boleh lebih awal dari Tanggal Mulai Tayang.");
+                }
 
                 const actionType = document.getElementById('bannerActionTypeInput').value || 'catalog';
                 let actionTarget = '';
@@ -11764,27 +12320,44 @@ isKepalaTokoRole() {
                     if (!actionTarget) return this.showAlert("Pilih produk tujuan saat banner diklik!");
                 } else if (actionType === 'category') {
                     actionTarget = document.getElementById('bannerActionCategorySelect').value;
+                } else if (actionType === 'obral') {
+                    actionTarget = 'Obral';
                 } else if (actionType === 'search') {
                     actionTarget = document.getElementById('bannerActionSearchInput').value.trim();
                     if (!actionTarget) return this.showAlert("Isi kata kunci pencarian produk!");
+                } else if (actionType === 'whatsapp') {
+                    actionTarget = document.getElementById('bannerActionWaInput').value.trim();
                 }
 
                 this.ensurePromoSlidesArray();
                 const idx = document.getElementById('bannerEditIndex').value;
-                const obj = {
-                    badge: document.getElementById('bannerBadgeInput').value.trim() || 'Promo Spesial',
+                const existing = (idx !== '' && this.state.settings.promoSlides[parseInt(idx, 10)]) ? this.state.settings.promoSlides[parseInt(idx, 10)] : null;
+                const kind = document.getElementById('bannerKindInput')?.value === 'flash' ? 'flash' : 'promo';
+
+                const obj = this.normalizePromoSlide({
+                    id: existing?.id || `bnr_${Date.now()}`,
+                    kind,
+                    active: !!document.getElementById('bannerActiveInput')?.checked,
+                    autoOnlyWhenObral: kind === 'flash' ? !!document.getElementById('bannerAutoOnlyObralInput')?.checked : false,
+                    badge: document.getElementById('bannerBadgeInput').value.trim(),
+                    promoChip: document.getElementById('bannerPromoChipInput').value.trim(),
                     title: title || 'Promo Spesial NutriFresh',
                     desc: document.getElementById('bannerDescInput').value.trim(),
                     theme: document.getElementById('bannerThemeInput').value || 'green',
+                    visualMode,
                     imgData,
-                    hideTextOverlay: document.getElementById('bannerHideTextOverlay').checked,
+                    cutoutScale: Number(document.getElementById('bannerCutoutScaleInput')?.value) || 108,
+                    cutoutOffsetY: Number(document.getElementById('bannerCutoutOffsetYInput')?.value) || 0,
+                    hideTextOverlay: visualMode === 'poster',
                     actionType,
                     actionTarget,
-                    ctaText: document.getElementById('bannerCtaTextInput').value.trim() || 'Belanja Sekarang'
-                };
+                    ctaText: document.getElementById('bannerCtaTextInput').value.trim(),
+                    startDate,
+                    endDate
+                }, idx !== '' ? parseInt(idx, 10) : this.state.settings.promoSlides.length);
 
                 if (idx !== '') {
-                    const numIdx = parseInt(idx);
+                    const numIdx = parseInt(idx, 10);
                     this.state.settings.promoSlides[numIdx] = obj;
                     this.state.promoCarouselIndex = numIdx;
                 } else {
@@ -11792,48 +12365,264 @@ isKepalaTokoRole() {
                     this.state.promoCarouselIndex = this.state.settings.promoSlides.length - 1;
                 }
 
+                this.syncShowFlashSaleFlagFromSlides();
                 document.getElementById('bannerSlideModal').classList.add('hidden');
                 this.renderSettingsPromoSlides();
                 this.applySettings();
                 await this.persistSettings();
-                this.showAlert("Banner promo berhasil disimpan dan langsung masuk tumpukan katalog!");
+                this.showAlert("Banner promo berhasil disimpan & langsung tersinkron ke Katalog!");
+            },
+
+            deleteCurrentEditingBanner() {
+                const idxStr = document.getElementById('bannerEditIndex')?.value;
+                if (idxStr === '' || idxStr === undefined) return;
+                document.getElementById('bannerSlideModal').classList.add('hidden');
+                this.deleteBannerSlide(parseInt(idxStr, 10));
             },
 
             async deleteBannerSlide(idx) {
                 this.ensurePromoSlidesArray();
                 if (this.state.settings.promoSlides.length <= 1) {
-                    return this.showAlert("Minimal harus ada 1 banner aktif. Silakan edit banner ini atau matikan centang 'Tampilkan Banner Promo'.");
+                    return this.showAlert("Minimal harus ada 1 banner tersimpan. Gunakan sakelar Sembunyikan jika ingin menonaktifkannya sementara.");
                 }
-                this.showConfirm(`Hapus Banner #${idx + 1} (${this.state.settings.promoSlides[idx]?.title || ''})?`, async () => {
+                const target = this.state.settings.promoSlides[idx];
+                this.showConfirm(`Hapus permanen Banner #${idx + 1} (${target?.title || ''})? Jika hanya ingin menonaktifkan sementara, cukup matikan sakelar Tayang.`, async () => {
                     this.state.settings.promoSlides.splice(idx, 1);
                     if (this.state.promoCarouselIndex >= this.state.settings.promoSlides.length) {
                         this.state.promoCarouselIndex = 0;
                     }
+                    this.syncShowFlashSaleFlagFromSlides();
                     this.renderSettingsPromoSlides();
                     this.applySettings();
                     await this.persistSettings();
                 });
             },
 
+            encodeCanvasTransparentWebp(canvas, quality = 0.86) {
+                try {
+                    const webp = canvas.toDataURL('image/webp', quality);
+                    if (webp && webp.startsWith('data:image/webp')) return webp;
+                } catch (e) {}
+                return canvas.toDataURL('image/png');
+            },
+
+            compressBannerImageAlpha(fileOrBlob, maxW, quality, cb) {
+                const r = new FileReader();
+                r.onload = (ev) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const c = document.createElement('canvas');
+                        const s = img.width > maxW ? (maxW / img.width) : 1;
+                        c.width = Math.max(1, Math.round(img.width * s));
+                        c.height = Math.max(1, Math.round(img.height * s));
+                        const ctx = c.getContext('2d');
+                        ctx.clearRect(0, 0, c.width, c.height);
+                        ctx.drawImage(img, 0, 0, c.width, c.height);
+                        cb(this.encodeCanvasTransparentWebp(c, quality));
+                    };
+                    img.src = ev.target.result;
+                };
+                r.readAsDataURL(fileOrBlob);
+            },
+
             handleBannerImageUpload(e) {
                 const f = e.target.files[0];
                 if (!f) return;
-                this.compressImageBlobToDataUrl(f, 720, 0.72, d => {
+                const visualMode = document.getElementById('bannerVisualModeInput')?.value || 'cutout';
+                const maxW = visualMode === 'cutout' ? 680 : 900;
+                this.compressBannerImageAlpha(f, maxW, 0.86, (d) => {
+                    this._bannerOrigImgBeforeCutout = d;
                     document.getElementById('bannerImageDataInput').value = d;
-                    document.getElementById('bannerImgPreview').src = d;
-                    document.getElementById('bannerImgPreview').classList.remove('hidden');
-                    document.getElementById('bannerImgIcon').classList.add('hidden');
-                    document.getElementById('btnRemoveBannerImg').classList.remove('hidden');
+                    document.getElementById('btnRemoveBannerImg')?.classList.remove('hidden');
+                    document.getElementById('btnRestoreOrigBannerImg')?.classList.add('hidden');
+                    document.getElementById('bannerCutoutToolsBox')?.classList.toggle('hidden', visualMode !== 'cutout');
+                    this.updateBannerLivePreview();
                 });
             },
 
-            clearBannerSlideImage() {
-                document.getElementById('bannerImageDataInput').value = '';
+            applyProductPhotoToBanner() {
+                const prodId = document.getElementById('bannerSourceProductSelect')?.value;
+                if (!prodId) return this.showAlert("Pilih produk terlebih dahulu dari daftar foto katalog.");
+                const prod = (this.state.inventory || []).find(p => p.id === prodId);
+                if (!prod || !prod.img) return this.showAlert("Produk tersebut belum memiliki foto.");
+
+                const imgUrl = prod.img;
+                this._bannerOrigImgBeforeCutout = imgUrl;
+                document.getElementById('bannerImageDataInput').value = imgUrl;
+                document.getElementById('btnRemoveBannerImg')?.classList.remove('hidden');
+                document.getElementById('btnRestoreOrigBannerImg')?.classList.add('hidden');
+                const visualMode = document.getElementById('bannerVisualModeInput')?.value || 'cutout';
+                document.getElementById('bannerCutoutToolsBox')?.classList.toggle('hidden', visualMode !== 'cutout');
+                this.updateBannerLivePreview();
+            },
+
+            restoreOriginalBannerImg() {
+                if (!this._bannerOrigImgBeforeCutout) return;
+                document.getElementById('bannerImageDataInput').value = this._bannerOrigImgBeforeCutout;
+                document.getElementById('btnRestoreOrigBannerImg')?.classList.add('hidden');
+                this.updateBannerLivePreview();
+            },
+
+            autoRemoveBannerWhiteBg() {
+                const srcUrl = this._bannerOrigImgBeforeCutout || document.getElementById('bannerImageDataInput')?.value;
+                if (!srcUrl) return this.showAlert("Unggah atau pilih foto terlebih dahulu.");
+                const tol = Number(document.getElementById('bannerBgToleranceInput')?.value) || 42;
+                const btn = document.getElementById('btnAutoRemoveBg');
+                if (btn) btn.disabled = true;
+
+                const img = new Image();
+                if (/^https?:\/\//i.test(srcUrl)) img.crossOrigin = 'anonymous';
+                img.onload = () => {
+                    try {
+                        const maxSide = 640;
+                        const scale = Math.min(1, maxSide / Math.max(img.width || 1, img.height || 1));
+                        const w = Math.max(1, Math.round(img.width * scale));
+                        const h = Math.max(1, Math.round(img.height * scale));
+                        const c = document.createElement('canvas');
+                        c.width = w; c.height = h;
+                        const ctx = c.getContext('2d', { willReadFrequently: true });
+                        ctx.clearRect(0, 0, w, h);
+                        ctx.drawImage(img, 0, 0, w, h);
+                        const imgData = ctx.getImageData(0, 0, w, h);
+                        const d = imgData.data;
+
+                        // Sampel rata-rata warna latar dari tepi/sudut gambar
+                        const corners = [
+                            [1, 1], [w - 2, 1], [1, h - 2], [w - 2, h - 2],
+                            [Math.floor(w / 2), 1], [1, Math.floor(h / 2)], [w - 2, Math.floor(h / 2)]
+                        ];
+                        let sr = 0, sg = 0, sb = 0, sc = 0;
+                        for (const [cx, cy] of corners) {
+                            const ix = Math.max(0, Math.min(w - 1, cx));
+                            const iy = Math.max(0, Math.min(h - 1, cy));
+                            const p = (iy * w + ix) * 4;
+                            if (d[p + 3] > 200) {
+                                sr += d[p]; sg += d[p + 1]; sb += d[p + 2]; sc++;
+                            }
+                        }
+                        if (sc === 0) {
+                            if (btn) btn.disabled = false;
+                            return this.showAlert("Gambar ini sudah memiliki latar belakang transparan!");
+                        }
+                        const bgR = sr / sc, bgG = sg / sc, bgB = sb / sc;
+                        const tolSq = tol * tol * 3;
+                        const softTolSq = (tol + 24) * (tol + 24) * 3;
+
+                        const visited = new Uint8Array(w * h);
+                        const isBg = new Uint8Array(w * h);
+                        const queue = new Int32Array(w * h);
+                        let qHead = 0, qTail = 0;
+
+                        const trySeed = (x, y) => {
+                            const idx = y * w + x;
+                            if (visited[idx]) return;
+                            const p = idx * 4;
+                            const dr = d[p] - bgR, dg = d[p + 1] - bgG, db = d[p + 2] - bgB;
+                            const distSq = dr * dr + dg * dg + db * db;
+                            if (d[p + 3] < 40 || distSq <= tolSq * 1.15) {
+                                visited[idx] = 1;
+                                isBg[idx] = 1;
+                                queue[qTail++] = idx;
+                            }
+                        };
+
+                        for (let x = 0; x < w; x++) { trySeed(x, 0); trySeed(x, h - 1); }
+                        for (let y = 0; y < h; y++) { trySeed(0, y); trySeed(w - 1, y); }
+
+                        while (qHead < qTail) {
+                            const cur = queue[qHead++];
+                            const cx = cur % w;
+                            const cy = (cur - cx) / w;
+                            const neighbors = [
+                                cx > 0 ? cur - 1 : -1,
+                                cx < w - 1 ? cur + 1 : -1,
+                                cy > 0 ? cur - w : -1,
+                                cy < h - 1 ? cur + w : -1
+                            ];
+                            for (let k = 0; k < 4; k++) {
+                                const ni = neighbors[k];
+                                if (ni < 0 || visited[ni]) continue;
+                                const p = ni * 4;
+                                const dr = d[p] - bgR, dg = d[p + 1] - bgG, db = d[p + 2] - bgB;
+                                const distSq = dr * dr + dg * dg + db * db;
+                                if (d[p + 3] < 40 || distSq <= tolSq) {
+                                    visited[ni] = 1;
+                                    isBg[ni] = 1;
+                                    queue[qTail++] = ni;
+                                }
+                            }
+                        }
+
+                        // Hapus piksel latar + haluskan tepi objek (anti-alias feathering)
+                        let minX = w, minY = h, maxX = 0, maxY = 0;
+                        for (let y = 0; y < h; y++) {
+                            for (let x = 0; x < w; x++) {
+                                const idx = y * w + x;
+                                const p = idx * 4;
+                                if (isBg[idx]) {
+                                    d[p + 3] = 0;
+                                } else {
+                                    const touchesBg = (x > 0 && isBg[idx - 1]) || (x < w - 1 && isBg[idx + 1]) || (y > 0 && isBg[idx - w]) || (y < h - 1 && isBg[idx + w]);
+                                    if (touchesBg) {
+                                        const dr = d[p] - bgR, dg = d[p + 1] - bgG, db = d[p + 2] - bgB;
+                                        const distSq = dr * dr + dg * dg + db * db;
+                                        if (distSq < softTolSq) {
+                                            const ratio = Math.max(0, Math.min(1, (Math.sqrt(distSq / 3) - tol * 0.7) / 28));
+                                            d[p + 3] = Math.round(d[p + 3] * ratio);
+                                        }
+                                    }
+                                    if (d[p + 3] > 24) {
+                                        if (x < minX) minX = x;
+                                        if (x > maxX) maxX = x;
+                                        if (y < minY) minY = y;
+                                        if (y > maxY) maxY = y;
+                                    }
+                                }
+                            }
+                        }
+                        ctx.putImageData(imgData, 0, 0);
+
+                        // Auto-crop ruang transparan berlebih agar objek tampil besar & proporsional
+                        let outCanvas = c;
+                        if (maxX > minX + 10 && maxY > minY + 10) {
+                            const pad = Math.round(Math.max(maxX - minX, maxY - minY) * 0.04);
+                            const sx = Math.max(0, minX - pad);
+                            const sy = Math.max(0, minY - pad);
+                            const sw = Math.min(w - sx, (maxX - minX + 1) + pad * 2);
+                            const sh = Math.min(h - sy, (maxY - minY + 1) + pad * 2);
+                            outCanvas = document.createElement('canvas');
+                            outCanvas.width = sw; outCanvas.height = sh;
+                            outCanvas.getContext('2d').drawImage(c, sx, sy, sw, sh, 0, 0, sw, sh);
+                        }
+
+                        const outUrl = this.encodeCanvasTransparentWebp(outCanvas, 0.88);
+                        document.getElementById('bannerImageDataInput').value = outUrl;
+                        document.getElementById('btnRestoreOrigBannerImg')?.classList.remove('hidden');
+                        this.updateBannerLivePreview();
+                    } catch (err) {
+                        console.warn("[POS Banner Cutout]", err);
+                        this.showAlert("Foto dari alamat eksternal dibatasi keamanan browser untuk dihapus latar otomatis. Silakan simpan foto ke galeri lalu unggah via tombol Upload PNG/Foto.");
+                    } finally {
+                        if (btn) btn.disabled = false;
+                    }
+                };
+                img.onerror = () => {
+                    if (btn) btn.disabled = false;
+                    this.showAlert("Gagal memuat gambar untuk diproses.");
+                };
+                img.src = srcUrl;
+            },
+
+            clearBannerSlideImage(silent = false) {
+                const inp = document.getElementById('bannerImageDataInput');
+                if (inp) inp.value = '';
                 const f = document.getElementById('bannerImgFileInput'); if (f) f.value = '';
-                document.getElementById('bannerImgPreview')?.classList.add('hidden');
-                document.getElementById('bannerImgIcon')?.classList.remove('hidden');
+                const sel = document.getElementById('bannerSourceProductSelect'); if (sel) sel.value = '';
+                this._bannerOrigImgBeforeCutout = '';
                 document.getElementById('btnRemoveBannerImg')?.classList.add('hidden');
-                const chk = document.getElementById('bannerHideTextOverlay'); if (chk) chk.checked = false;
+                document.getElementById('btnRestoreOrigBannerImg')?.classList.add('hidden');
+                document.getElementById('bannerCutoutToolsBox')?.classList.add('hidden');
+                if (!silent) this.updateBannerLivePreview();
             },
 
             goToPromoSlide(index) {
@@ -16683,6 +17472,7 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                 document.getElementById('setPromoActive').checked = this.state.settings.promoActive !== false;
                 document.getElementById('setShowFlashSaleCard').checked = this.state.settings.showFlashSaleCard === true;
                 document.getElementById('setBannerSize').value = this.state.settings.bannerSize || 'normal';
+                if (document.getElementById('setBannerAutoplaySec')) document.getElementById('setBannerAutoplaySec').value = String(this.state.settings.bannerAutoplaySec ?? 5);
                 document.getElementById('setCatalogTicker').value = this.state.settings.catalogTicker || '';
                 document.getElementById('setWaNumber').value = this.state.settings.waNumber;
                 document.getElementById('setGmapsUrl').value = this.state.settings.gmapsUrl || '';
@@ -16864,6 +17654,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
                 this.state.settings.promoActive = document.getElementById('setPromoActive').checked;
                 this.state.settings.showFlashSaleCard = document.getElementById('setShowFlashSaleCard').checked;
                 this.state.settings.bannerSize = document.getElementById('setBannerSize').value;
+                if (document.getElementById('setBannerAutoplaySec')) this.state.settings.bannerAutoplaySec = Number(document.getElementById('setBannerAutoplaySec').value);
                 this.state.settings.catalogTicker = document.getElementById('setCatalogTicker').value.trim();
                 this.state.settings.waNumber = document.getElementById('setWaNumber').value.trim();
                 this.state.settings.gmapsUrl = document.getElementById('setGmapsUrl').value.trim();
@@ -16957,7 +17748,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.5';
+        window.__NF_APP_VERSION = 'v160.6';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;
