@@ -1014,6 +1014,115 @@
         .nf-staff-orb.is-lg { width: 54px; height: 54px; }
         .nf-staff-orb img { width: 100%; height: 100%; object-fit: cover; display: block; }
     </style>
+    <style id="nfV1601StaffPolish">
+        /* ==============================================================
+           NUTRIFRESH STAFF v160.1 — SATURATED FROSTED-GLASS HEADER,
+           DESKTOP NAV FIX, FULL-BLEED 3D FOOTER, DARK CONTRAST & GLASS DOCK
+           ============================================================== */
+        html[data-theme="natural"] body #staffMainView > header {
+            position: sticky !important;
+            top: 0 !important;
+            z-index: 40 !important;
+            background: color-mix(in srgb, var(--nf-mood-accent) 84%, transparent) !important;
+            -webkit-backdrop-filter: blur(22px) saturate(185%) !important;
+            backdrop-filter: blur(22px) saturate(185%) !important;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.24) !important;
+            box-shadow: 0 8px 24px -10px rgba(15, 23, 42, 0.24) !important;
+        }
+        html[data-theme="dark"] body #staffMainView > header {
+            position: sticky !important;
+            top: 0 !important;
+            z-index: 40 !important;
+            background: color-mix(in srgb, var(--nf-mood-dark-top) 82%, transparent) !important;
+            -webkit-backdrop-filter: blur(22px) saturate(185%) !important;
+            backdrop-filter: blur(22px) saturate(185%) !important;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
+            box-shadow: 0 10px 26px -10px rgba(0, 0, 0, 0.55) !important;
+        }
+        html body #staffMainView > header .nf-staff-header img,
+        html[data-theme="natural"] body #staffMainView > header .nf-staff-header img,
+        html[data-theme="dark"] body #staffMainView > header .nf-staff-header img {
+            width: 40px !important;
+            height: 40px !important;
+            border-radius: 9999px !important;
+            padding: 4px !important;
+            background: rgba(255, 255, 255, 0.95) !important;
+            border: 1.5px solid rgba(255, 255, 255, 0.98) !important;
+            box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.24) !important;
+        }
+        html[data-theme="natural"] body #staffMainView > header #hdrStaffName {
+            color: #ffffff !important;
+        }
+        html[data-theme="natural"] body #staffMainView > header #hdrStaffRole {
+            color: rgba(255, 255, 255, 0.88) !important;
+        }
+        html[data-theme="natural"] body #staffMainView > header span.tracking-wider {
+            background: rgba(255, 255, 255, 0.22) !important;
+            color: #ffffff !important;
+            border-color: rgba(255, 255, 255, 0.34) !important;
+        }
+        html[data-theme="natural"] body #staffMainView > header button {
+            background: rgba(255, 255, 255, 0.22) !important;
+            border: 1px solid rgba(255, 255, 255, 0.34) !important;
+            color: #ffffff !important;
+        }
+        html[data-theme="natural"] body #staffMainView > header button i {
+            color: #ffffff !important;
+        }
+        html[data-theme="dark"] body #staffMainView > header button {
+            background: rgba(255, 255, 255, 0.12) !important;
+            border: 1px solid rgba(255, 255, 255, 0.18) !important;
+            color: #f8fafc !important;
+        }
+        html[data-theme="dark"] body #staffMainView > header button i {
+            color: #f8fafc !important;
+        }
+        html body #staffMainView > main {
+            padding-top: 14px !important;
+            padding-bottom: 0 !important;
+        }
+        @media (min-width: 1024px) {
+            html body #staffMainView > main {
+                padding-bottom: 48px !important;
+            }
+            html body #staffMainView > nav,
+            html[data-theme="natural"] body #staffMainView > nav,
+            html[data-theme="dark"] body #staffMainView > nav {
+                position: static !important;
+                left: auto !important;
+                right: auto !important;
+                bottom: auto !important;
+                padding: 14px 24px 0 !important;
+            }
+        }
+        @media (max-width: 1023px) {
+            html[data-theme="natural"] body #staffMainView > nav > #staffBottomDockGrid.nf-staff-dock {
+                background: color-mix(in srgb, var(--nf-mood-mid) 68%, transparent) !important;
+                -webkit-backdrop-filter: blur(24px) saturate(195%) !important;
+                backdrop-filter: blur(24px) saturate(195%) !important;
+                border: 1.5px solid rgba(255, 255, 255, 0.86) !important;
+            }
+            html[data-theme="dark"] body #staffMainView > nav > #staffBottomDockGrid.nf-staff-dock {
+                background: color-mix(in srgb, var(--nf-mood-dark-top) 70%, transparent) !important;
+                -webkit-backdrop-filter: blur(24px) saturate(195%) !important;
+                backdrop-filter: blur(24px) saturate(195%) !important;
+                border: 1.5px solid rgba(255, 255, 255, 0.18) !important;
+            }
+        }
+        html[data-theme="dark"] .nf-staff-shift-btn.is-selected {
+            border-color: var(--nf-mood-dark-accent) !important;
+            background: rgba(255, 255, 255, 0.10) !important;
+            color: #f8fafc !important;
+        }
+        html[data-theme="dark"] #pane-antaran [id^="courFilt-"].bg-teal-700 {
+            background: var(--nf-mood-dark-accent) !important;
+            border-color: var(--nf-mood-dark-accent) !important;
+            color: #0b1120 !important;
+        }
+        html, body.nf-staff-page {
+            overflow-x: hidden !important;
+        }
+    </style>
 </head>
 <body class="nf-staff-page min-h-screen flex flex-col bg-[#f4f7f5] text-slate-900">
 
@@ -1565,7 +1674,7 @@
                         <p class="text-[11px] text-blue-800 leading-relaxed">Ketuk ikon <strong>Bagikan (Share)</strong> di bilah bawah Safari → pilih <strong>Tambah ke Layar Utama</strong> → <strong>Tambah</strong>. Ikon <strong>NF Staff</strong> akan muncul terpisah dari Katalog.</p>
                     </div>
 
-                    <div class="text-center text-[10.5px] text-gray-400 font-semibold pt-1">NutriFresh Staff • v160.0</div>
+                    <div class="text-center text-[10.5px] text-gray-400 font-semibold pt-1">NutriFresh Staff • v160.1</div>
                     <button type="button" onclick="staffApp.logout()" class="w-full bg-white hover:bg-red-50 text-red-600 border border-red-200 font-bold py-3 rounded-2xl text-xs flex items-center justify-center gap-2 transition">
                         <i class="fa-solid fa-right-from-bracket"></i> <span>Keluar dari Akun Staff</span>
                     </button>
@@ -1875,6 +1984,23 @@
     </div>
 
     <!-- MODAL ALERT RINGKAS -->
+    <div id="staffQrisModal" onclick="if(event.target===this)this.classList.add('hidden')" class="fixed inset-0 bg-black/80 z-[95] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden border border-gray-200">
+            <div class="p-3.5 bg-emerald-800 text-white flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                    <h3 class="text-sm font-extrabold truncate" id="staffQrisTitle">QRIS NutriFresh</h3>
+                    <p class="text-[11px] text-emerald-100 font-bold truncate nf-num" id="staffQrisSub">Nominal terkunci otomatis</p>
+                </div>
+                <button type="button" onclick="document.getElementById('staffQrisModal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-white/20 text-white flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-4 bg-white text-center space-y-3">
+                <div id="staffQrisLoading" class="py-10 text-xs font-bold text-gray-500">Menyiapkan QRIS...</div>
+                <img id="staffQrisImg" src="" alt="QRIS Dinamis NutriFresh" class="hidden w-full max-h-[65vh] object-contain mx-auto rounded-2xl border border-gray-200 shadow-sm">
+                <p class="text-[11px] text-gray-500 font-semibold leading-snug">Tunjukkan ke pembeli untuk scan. Pastikan pembeli memperlihatkan bukti berhasil / konfirmasi ke kasir.</p>
+                <button type="button" onclick="document.getElementById('staffQrisModal').classList.add('hidden')" class="w-full py-2.5 rounded-full bg-slate-900 text-white font-extrabold text-xs">Tutup</button>
+            </div>
+        </div>
+    </div>
     <div id="staffAlertModal" class="fixed inset-0 bg-black/60 z-[100] hidden flex items-center justify-center p-4 backdrop-blur-sm">
         <div class="bg-white rounded-3xl shadow-2xl w-full max-w-xs p-5 text-center space-y-3.5">
             <div class="w-11 h-11 mx-auto rounded-2xl bg-teal-50 text-teal-700 flex items-center justify-center text-lg"><i class="fa-solid fa-circle-info"></i></div>
@@ -1892,7 +2018,7 @@
             signOut, onAuthStateChanged, signInWithPopup,
             getMyStaffProfileRpc, clockInServerRpc, clockOutServerRpc,
             uploadDataUrlToStorage, attachAttendancePhotoRpc, courierUpdateDeliveryRpc, staffSendOrderChatRpc, registerPushDeviceRpc,
-            clearSensitiveLocalStorage, installGlobalErrorTracker, callSendPushEdge, escapeJsAttr, sanitizeSafeUrl
+            clearSensitiveLocalStorage, installGlobalErrorTracker, DEFAULT_NUTRIFRESH_QRIS_PAYLOAD, renderDynamicQrisCardDataUrl, callSendPushEdge, escapeJsAttr, sanitizeSafeUrl
         } from "./supabase-adapter.js";
 
         installGlobalErrorTracker("staff.html");
@@ -3656,12 +3782,17 @@
                         ${vs.reason ? `<div class="text-[11px] font-extrabold text-red-800 bg-white/85 border border-red-200 rounded-xl px-3 py-1.5">Alasan: ${this.esc(vs.reason)}</div>` : ''}
                         ${vs.voidedBy ? `<div class="text-[10.5px] text-red-700 font-semibold">Diproses oleh: ${this.esc(vs.voidedBy)}</div>` : ''}
                     </div>` : (unpaidCod ? `
-                    <div class="bg-amber-50 border-2 border-amber-400 rounded-2xl p-3.5 flex items-center justify-between gap-2">
-                        <div>
-                            <span class="text-[10.5px] font-black uppercase text-amber-800 block">${dpAmt > 0 ? 'TAGIH SISA COD (SUDAH DP ' + this.rp(dpAmt) + ')' : 'TAGIH TUNAI (COD) KE PEMBELI'}</span>
-                            <span class="text-xl font-black text-amber-950">${this.rp(grand)}</span>
+                    <div class="bg-amber-50 border-2 border-amber-400 rounded-2xl p-3.5 space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <div>
+                                <span class="text-[10.5px] font-black uppercase text-amber-800 block">${dpAmt > 0 ? 'TAGIH SISA COD (SUDAH DP ' + this.rp(dpAmt) + ')' : 'TAGIH TUNAI (COD) KE PEMBELI'}</span>
+                                <span class="text-xl font-black text-amber-950 nf-num">${this.rp(grand)}</span>
+                            </div>
+                            <span class="px-3 py-1 rounded-full bg-amber-500 text-white font-black text-[11px]">COD</span>
                         </div>
-                        <span class="px-3 py-1 rounded-full bg-amber-500 text-white font-black text-[11px]">COD</span>
+                        <button type="button" onclick="staffApp.openCourierDynamicQris(${Math.round(grand)}, '${this.escJs(ord.orderCode || ord.id)}', '${this.escJs(ord.customerName || 'Pembeli')}')" class="w-full py-2 px-3 rounded-xl bg-white hover:bg-emerald-50 text-emerald-900 border border-emerald-300 font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-sm transition">
+                            <i class="fa-solid fa-qrcode text-nutri-green"></i><span>Tampilkan QRIS Nominal Pas (${this.rp(grand)})</span>
+                        </button>
                     </div>` : `
                     <div class="bg-emerald-50 border border-emerald-300 rounded-2xl p-3 flex items-center justify-between gap-2">
                         <div>
@@ -3929,6 +4060,27 @@
                     this.alert('Gagal mengirim pesan: ' + (err?.message || err));
                 } finally {
                     if (inp) inp.disabled = false;
+                }
+            },
+            async openCourierDynamicQris(amount, orderCode = '', custName = '') {
+                const m = document.getElementById('staffQrisModal');
+                const img = document.getElementById('staffQrisImg');
+                const ld = document.getElementById('staffQrisLoading');
+                const ttl = document.getElementById('staffQrisTitle');
+                const sub = document.getElementById('staffQrisSub');
+                const amt = Math.max(0, Math.round(Number(amount) || 0));
+                if (ttl) ttl.textContent = orderCode ? `QRIS #${orderCode}` : 'QRIS NutriFresh';
+                if (sub) sub.textContent = `${custName ? custName + ' • ' : ''}${this.rp(amt)}`;
+                if (img) { img.src = ''; img.classList.add('hidden'); }
+                if (ld) { ld.textContent = 'Menyiapkan QRIS nominal pas...'; ld.classList.remove('hidden'); }
+                if (m) m.classList.remove('hidden');
+                try {
+                    const payload = (this.state.settings?.qrisPayload || DEFAULT_NUTRIFRESH_QRIS_PAYLOAD || '').trim();
+                    const res = await renderDynamicQrisCardDataUrl({ payload, amount: amt, orderCode });
+                    if (img) { img.src = res.dataUrl; img.classList.remove('hidden'); }
+                    if (ld) ld.classList.add('hidden');
+                } catch (err) {
+                    if (ld) ld.textContent = 'Gagal memuat QRIS: ' + (err?.message || err);
                 }
             },
             openPhotoLightbox(url, title = 'Pratinjau Foto') {
@@ -5072,7 +5224,7 @@ Alamat ini akan otomatis tercoret di POS & HP Pelanggan.`)) return;
 
     <!-- SERVICE WORKER REGISTER + UPDATE BANNER (WEB/PWA ONLY) -->
     <script>
-        window.__NF_APP_VERSION = 'v160.0';
+        window.__NF_APP_VERSION = 'v160.1';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 

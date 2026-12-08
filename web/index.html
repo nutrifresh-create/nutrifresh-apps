@@ -4473,6 +4473,571 @@
             }
         }
     </style>
+    <style id="nfV1601Polish">
+        /* ==============================================================
+           NUTRIFRESH KATALOG v160.1 — SATURATED FROSTED-GLASS HEADER,
+           MEMBER & MODAL UNIFICATION, HORIZONTAL UNIFORM BANNER, DARK FIX
+           ============================================================== */
+
+        /* 1. HEADER GLASS BLUR PEKAT (SEPERTI TOMBOL KERANJANG) + KONTEN SCROLL DI BELAKANGNYA */
+        html body #customerHeader,
+        html[data-theme="natural"] body #customerHeader,
+        html[data-theme="natural"] body.nf-header-compact #customerHeader {
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            right: 0 !important;
+            z-index: 40 !important;
+            padding: var(--nf-sat, env(safe-area-inset-top, 0px)) 0 0 0 !important;
+            background: color-mix(in srgb, var(--nf-mood-accent) 84%, transparent) !important;
+            -webkit-backdrop-filter: blur(22px) saturate(185%) !important;
+            backdrop-filter: blur(22px) saturate(185%) !important;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.24) !important;
+            box-shadow: 0 8px 24px -10px rgba(15, 23, 42, 0.24) !important;
+            transition: background 0.35s ease !important;
+        }
+        html[data-theme="dark"] body #customerHeader,
+        html[data-theme="dark"] body.nf-header-compact #customerHeader {
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            right: 0 !important;
+            z-index: 40 !important;
+            padding: var(--nf-sat, env(safe-area-inset-top, 0px)) 0 0 0 !important;
+            background: color-mix(in srgb, var(--nf-mood-dark-top) 82%, transparent) !important;
+            -webkit-backdrop-filter: blur(22px) saturate(185%) !important;
+            backdrop-filter: blur(22px) saturate(185%) !important;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
+            box-shadow: 0 10px 26px -10px rgba(0, 0, 0, 0.55) !important;
+            transition: background 0.35s ease !important;
+        }
+        html body #customerView,
+        html[data-theme="natural"] body #customerView,
+        html[data-theme="dark"] body #customerView {
+            padding-top: var(--nf-hdr-h, 134px) !important;
+            padding-bottom: 0 !important;
+        }
+        @media (min-width: 768px) {
+            html body #customerView,
+            html[data-theme="natural"] body #customerView,
+            html[data-theme="dark"] body #customerView {
+                padding-bottom: 32px !important;
+            }
+        }
+
+        /* Logo bulat putih bersih (anti kotak putih tajam di Dark Mode) */
+        html body #customerHeader > div:first-child > button:first-child,
+        html[data-theme="natural"] body #customerHeader > div:first-child > button:first-child,
+        html[data-theme="dark"] body #customerHeader > div:first-child > button:first-child {
+            background: rgba(255, 255, 255, 0.94) !important;
+            border: 1.5px solid rgba(255, 255, 255, 0.98) !important;
+            border-radius: 9999px !important;
+            box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.22) !important;
+            padding: 5px !important;
+        }
+        html body #customerHeader > div:first-child > button:first-child img {
+            border-radius: 9999px !important;
+        }
+        /* Tombol kanan header (Promo & Member) di atas header pekat */
+        html[data-theme="natural"] body #customerHeader > div:first-child .nf-alan-ic-btn:not(:first-child) {
+            background: rgba(255, 255, 255, 0.90) !important;
+            border: 1px solid rgba(255, 255, 255, 0.95) !important;
+            box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.18) !important;
+        }
+        html[data-theme="dark"] body #customerHeader > div:first-child .nf-alan-ic-btn:not(:first-child) {
+            background: rgba(255, 255, 255, 0.12) !important;
+            border: 1px solid rgba(255, 255, 255, 0.18) !important;
+            -webkit-backdrop-filter: blur(12px) !important;
+            backdrop-filter: blur(12px) !important;
+        }
+        /* Kolom pencarian & tombol hapus X (anti muncul saat kosong) */
+        html[data-theme="natural"] body #custSearchInput {
+            background: rgba(255, 255, 255, 0.92) !important;
+            border: 1px solid rgba(255, 255, 255, 0.96) !important;
+            color: #181D27 !important;
+        }
+        html[data-theme="dark"] body #custSearchInput {
+            background: rgba(15, 23, 42, 0.68) !important;
+            border: 1px solid rgba(255, 255, 255, 0.16) !important;
+            color: #f8fafc !important;
+        }
+        html body #customerHeader #btnClearCustSearch.hidden {
+            display: none !important;
+            visibility: hidden !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
+        }
+        html body #customerHeader #btnClearCustSearch:not(.hidden) {
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+            color: #64748b !important;
+        }
+        html[data-theme="dark"] body #customerHeader #btnClearCustSearch:not(.hidden) {
+            color: #cbd5e1 !important;
+        }
+        /* Chip kategori di atas header pekat */
+        html[data-theme="natural"] body #stickyCategoryChipsBar > div .cust-chip-pill,
+        html[data-theme="natural"] body #stickyCategoryChipsBar .cust-chip-pill {
+            background: rgba(255, 255, 255, 0.20) !important;
+            color: #ffffff !important;
+            border: 1px solid rgba(255, 255, 255, 0.30) !important;
+            box-shadow: none !important;
+        }
+        html[data-theme="natural"] body #stickyCategoryChipsBar .cust-chip-pill i {
+            color: rgba(255, 255, 255, 0.92) !important;
+        }
+        html[data-theme="natural"] body #stickyCategoryChipsBar > div #chipCat-Obral:not(.nf-chip-active) {
+            background: rgba(255, 237, 213, 0.24) !important;
+            border-color: rgba(254, 215, 170, 0.45) !important;
+            color: #ffffff !important;
+        }
+        html[data-theme="natural"] body #stickyCategoryChipsBar > div .cust-chip-pill.nf-chip-active,
+        html[data-theme="natural"] body #stickyCategoryChipsBar > div #chipCat-Obral.cust-chip-pill.nf-chip-active {
+            background: #ffffff !important;
+            border-color: #ffffff !important;
+            color: var(--nf-mood-accent-strong) !important;
+            box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.24) !important;
+        }
+        html[data-theme="natural"] body #stickyCategoryChipsBar > div .cust-chip-pill.nf-chip-active *,
+        html[data-theme="natural"] body #stickyCategoryChipsBar > div #chipCat-Obral.cust-chip-pill.nf-chip-active * {
+            color: var(--nf-mood-accent-strong) !important;
+        }
+        /* Trust strip tipis di bawah chip */
+        html[data-theme="natural"] .nf-trust-strip {
+            background: rgba(0, 0, 0, 0.14) !important;
+            border-top: 1px solid rgba(255, 255, 255, 0.12) !important;
+            border-bottom: none !important;
+        }
+        html[data-theme="natural"] .nf-trust-strip button,
+        html[data-theme="natural"] .nf-trust-strip span,
+        html[data-theme="natural"] .nf-trust-strip i {
+            color: rgba(255, 255, 255, 0.95) !important;
+        }
+        html[data-theme="dark"] .nf-trust-strip {
+            background: rgba(0, 0, 0, 0.24) !important;
+            border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+            border-bottom: none !important;
+        }
+        /* Desktop header action pills di atas header pekat */
+        @media (min-width: 768px) {
+            html[data-theme="natural"] body #customerHeader .hidden.md\:flex #cloudStatus,
+            html[data-theme="natural"] body #customerHeader .hidden.md\:flex button[onclick*="setCustomerCategory('Obral'"],
+            html[data-theme="natural"] body #customerHeader .hidden.md\:flex button[onclick*="openCustomerOrdersModal"],
+            html[data-theme="natural"] body #customerHeader .hidden.md\:flex #btnMemberTop {
+                background: rgba(255, 255, 255, 0.90) !important;
+                border: 1px solid rgba(255, 255, 255, 0.96) !important;
+                color: #1e293b !important;
+            }
+            html[data-theme="natural"] body #customerHeader .hidden.md\:flex button[onclick*="showCustomerCartModal"] {
+                background: #ffffff !important;
+                color: var(--nf-mood-accent-strong) !important;
+                border: 1px solid #ffffff !important;
+            }
+            html[data-theme="natural"] body #customerHeader .hidden.md\:flex button[onclick*="showCustomerCartModal"] * {
+                color: var(--nf-mood-accent-strong) !important;
+            }
+        }
+
+        /* 2. BOTTOM DOCK GLASS BLUR NYATA + ANTI-TABRAKAN FLOATING CART BAR */
+        @media (max-width: 767px) {
+            html[data-theme="natural"] .nf-alan-dock-pill {
+                background: color-mix(in srgb, var(--nf-mood-mid) 68%, transparent) !important;
+                -webkit-backdrop-filter: blur(24px) saturate(195%) !important;
+                backdrop-filter: blur(24px) saturate(195%) !important;
+                border: 1.5px solid rgba(255, 255, 255, 0.84) !important;
+                box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 12px 28px -8px rgba(15, 23, 42, 0.24) !important;
+            }
+            html[data-theme="dark"] .nf-alan-dock-pill {
+                background: color-mix(in srgb, var(--nf-mood-dark-top) 70%, transparent) !important;
+                -webkit-backdrop-filter: blur(24px) saturate(195%) !important;
+                backdrop-filter: blur(24px) saturate(195%) !important;
+                border: 1.5px solid rgba(255, 255, 255, 0.18) !important;
+                box-shadow: 0 14px 30px -6px rgba(0, 0, 0, 0.58) !important;
+            }
+        }
+        html body #customerFloatingCartBar {
+            bottom: calc(86px + var(--nf-sab, env(safe-area-inset-bottom, 0px))) !important;
+            -webkit-backdrop-filter: blur(22px) saturate(190%) !important;
+            backdrop-filter: blur(22px) saturate(190%) !important;
+        }
+
+        /* 3. PENYELARASAN HALAMAN MEMBER (#memberModal), PESANAN, KERANJANG, DETAIL PRODUK, PO PARSEL & TOMBOL KEMBALI ANTI-NYARU */
+        html body #memberModal > div > div:first-child,
+        html[data-theme="natural"] body #memberModal > div > div:first-child,
+        html body .nf-page-topbar,
+        html[data-theme="natural"] body .nf-page-topbar {
+            background: color-mix(in srgb, var(--nf-mood-accent) 88%, transparent) !important;
+            -webkit-backdrop-filter: blur(22px) saturate(185%) !important;
+            backdrop-filter: blur(22px) saturate(185%) !important;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.22) !important;
+            color: #ffffff !important;
+        }
+        html[data-theme="dark"] body #memberModal > div > div:first-child,
+        html[data-theme="dark"] body .nf-page-topbar {
+            background: color-mix(in srgb, var(--nf-mood-dark-top) 88%, transparent) !important;
+            -webkit-backdrop-filter: blur(22px) saturate(185%) !important;
+            backdrop-filter: blur(22px) saturate(185%) !important;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.14) !important;
+            color: #f8fafc !important;
+        }
+        html body .nf-page-topbar h3,
+        html body .nf-page-topbar h4,
+        html body .nf-page-topbar span,
+        html[data-theme="natural"] body .nf-page-topbar h3,
+        html[data-theme="natural"] body .nf-page-topbar h4,
+        html[data-theme="natural"] body .nf-page-topbar span,
+        html[data-theme="dark"] body .nf-page-topbar h3,
+        html[data-theme="dark"] body .nf-page-topbar h4,
+        html[data-theme="dark"] body .nf-page-topbar span {
+            color: #ffffff !important;
+        }
+        html body .nf-page-topbar p,
+        html[data-theme="natural"] body .nf-page-topbar p,
+        html[data-theme="dark"] body .nf-page-topbar p,
+        html body #memberModalHeaderSub,
+        html[data-theme="natural"] body #memberModalHeaderSub,
+        html[data-theme="dark"] body #memberModalHeaderSub {
+            color: rgba(255, 255, 255, 0.86) !important;
+        }
+        /* Tombol Kembali (<-), Keranjang, & Tutup (X) di SEMUA modal: 100% kontras tajam! */
+        html body .nf-page-topbar button,
+        html body .nf-page-topbar .nf-back-btn,
+        html[data-theme="natural"] body .nf-page-topbar button,
+        html[data-theme="natural"] body .nf-page-topbar .nf-back-btn,
+        html[data-theme="dark"] body .nf-page-topbar button,
+        html[data-theme="dark"] body .nf-page-topbar .nf-back-btn {
+            background: rgba(255, 255, 255, 0.22) !important;
+            border: 1px solid rgba(255, 255, 255, 0.34) !important;
+            color: #ffffff !important;
+            border-radius: 9999px !important;
+            box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.18) !important;
+        }
+        html body .nf-page-topbar button i,
+        html body .nf-page-topbar .nf-back-btn i,
+        html[data-theme="natural"] body .nf-page-topbar button i,
+        html[data-theme="natural"] body .nf-page-topbar .nf-back-btn i,
+        html[data-theme="dark"] body .nf-page-topbar button i,
+        html[data-theme="dark"] body .nf-page-topbar .nf-back-btn i {
+            color: #ffffff !important;
+        }
+        /* Selaraskan body & tab Portal Member (#memberModal) ke tema dinamis */
+        html[data-theme="natural"] body #memberModal > div {
+            background: var(--nf-mood-mid) !important;
+        }
+        html[data-theme="natural"] body #memberModalBodyScroll {
+            background: linear-gradient(180deg, var(--nf-mood-mid) 0%, #f8fafc 160px) !important;
+        }
+        html[data-theme="natural"] body #memberTabsStickyOuter > div {
+            background: rgba(255, 255, 255, 0.88) !important;
+            border: 1px solid var(--nf-mood-border) !important;
+        }
+        html[data-theme="natural"] body #memberPortalContainer .grid.grid-cols-4 button.bg-nutri-light {
+            background: var(--nf-mood-tint) !important;
+            color: var(--nf-mood-accent-strong) !important;
+            border-color: var(--nf-mood-border) !important;
+        }
+        html[data-theme="dark"] body #memberModal > div {
+            background: #0b1120 !important;
+        }
+        html[data-theme="dark"] body #memberModalBodyScroll {
+            background: #0b1120 !important;
+        }
+        html[data-theme="dark"] body #memberTabsStickyOuter > div {
+            background: rgba(30, 41, 59, 0.85) !important;
+            border: 1px solid rgba(255, 255, 255, 0.12) !important;
+        }
+        html[data-theme="dark"] body #memberPortalContainer .grid.grid-cols-4 button {
+            color: #cbd5e1 !important;
+        }
+        html[data-theme="dark"] body #memberPortalContainer .grid.grid-cols-4 button.bg-nutri-light {
+            background: rgba(255, 255, 255, 0.14) !important;
+            color: var(--nf-mood-dark-accent) !important;
+            border-color: rgba(255, 255, 255, 0.18) !important;
+        }
+
+        /* 4. HERO BANNER HORIZONTAL-ONLY UNIFORM SIZE + INTEGRATED AUTO-HIDE DOTS */
+        html body #heroBannerGridContainer {
+            position: relative !important;
+            border-radius: 24px !important;
+            overflow: hidden !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            background: transparent !important;
+            border: none !important;
+            box-shadow: 0 12px 28px -14px rgba(15, 23, 42, 0.22) !important;
+        }
+        html body #heroBannerDeckCards {
+            display: flex !important;
+            flex-direction: row !important;
+            flex-wrap: nowrap !important;
+            overflow-x: auto !important;
+            overflow-y: hidden !important;
+            scroll-snap-type: x mandatory !important;
+            scroll-behavior: smooth !important;
+            -webkit-overflow-scrolling: touch !important;
+            scrollbar-width: none !important;
+            gap: 0 !important;
+            height: 196px !important;
+            min-height: 196px !important;
+            max-height: 196px !important;
+        }
+        html body #heroBannerDeckCards::-webkit-scrollbar {
+            display: none !important;
+        }
+        html body #heroBannerGridContainer .nf-deck-card,
+        html body #heroBannerGridContainer .nf-deck-card.nf-deck-front,
+        html body #heroBannerGridContainer .nf-deck-card.nf-deck-back-1,
+        html body #heroBannerGridContainer .nf-deck-card.nf-deck-back-2,
+        html body #heroBannerGridContainer .nf-deck-card.nf-deck-hidden {
+            display: flex !important;
+            flex: 0 0 100% !important;
+            width: 100% !important;
+            min-width: 100% !important;
+            max-width: 100% !important;
+            height: 196px !important;
+            min-height: 196px !important;
+            max-height: 196px !important;
+            position: relative !important;
+            inset: auto !important;
+            transform: none !important;
+            opacity: 1 !important;
+            pointer-events: auto !important;
+            scroll-snap-align: start !important;
+            scroll-snap-stop: always !important;
+            border-radius: 24px !important;
+            box-sizing: border-box !important;
+            overflow: hidden !important;
+        }
+        html body #heroBannerGridContainer .nf-deck-card > * {
+            opacity: 1 !important;
+            visibility: visible !important;
+        }
+        @media (min-width: 768px) {
+            html body #heroBannerDeckCards,
+            html body #heroBannerGridContainer .nf-deck-card,
+            html body #heroBannerGridContainer .nf-deck-card.nf-deck-front,
+            html body #heroBannerGridContainer .nf-deck-card.nf-deck-back-1,
+            html body #heroBannerGridContainer .nf-deck-card.nf-deck-back-2,
+            html body #heroBannerGridContainer .nf-deck-card.nf-deck-hidden {
+                height: 226px !important;
+                min-height: 226px !important;
+                max-height: 226px !important;
+            }
+        }
+        /* Editorial Banner Card Rich Styling */
+        .nf-ed-banner {
+            padding: 18px 18px 20px !important;
+            align-items: stretch !important;
+            justify-content: space-between !important;
+            gap: 10px !important;
+            color: #ffffff !important;
+            border: 1px solid rgba(255, 255, 255, 0.16) !important;
+        }
+        .nf-ed-banner.nf-ed-green {
+            background: radial-gradient(circle at 86% 24%, rgba(190, 242, 100, 0.34), transparent 52%),
+                        linear-gradient(128deg, #1b4332 0%, #2d6a4f 48%, #40916c 100%) !important;
+        }
+        .nf-ed-banner.nf-ed-red {
+            background: radial-gradient(circle at 86% 22%, rgba(253, 224, 71, 0.30), transparent 50%),
+                        linear-gradient(128deg, #7f1d1d 0%, #c2410c 52%, #ea580c 100%) !important;
+        }
+        .nf-ed-banner.nf-ed-amber {
+            background: radial-gradient(circle at 86% 22%, rgba(254, 240, 138, 0.36), transparent 52%),
+                        linear-gradient(128deg, #78350f 0%, #b45309 50%, #d97706 100%) !important;
+        }
+        .nf-ed-banner.nf-ed-blue {
+            background: radial-gradient(circle at 86% 22%, rgba(147, 197, 253, 0.32), transparent 52%),
+                        linear-gradient(128deg, #1e1b4b 0%, #3730a3 50%, #4f46e5 100%) !important;
+        }
+        .nf-ed-banner.nf-ed-brown {
+            background: radial-gradient(circle at 86% 22%, rgba(251, 191, 36, 0.28), transparent 52%),
+                        linear-gradient(128deg, #3b2314 0%, #6d4123 50%, #925b31 100%) !important;
+        }
+        .nf-ed-banner-left {
+            flex: 1 1 auto;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            z-index: 2;
+        }
+        .nf-ed-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            width: fit-content;
+            padding: 4px 10px;
+            border-radius: 9999px;
+            background: rgba(255, 255, 255, 0.20);
+            -webkit-backdrop-filter: blur(10px);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.30);
+            color: #ffffff;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+        .nf-ed-title {
+            font-size: 18px;
+            line-height: 1.18;
+            font-weight: 900;
+            letter-spacing: -0.02em;
+            color: #ffffff;
+            margin-top: 8px;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        @media (min-width: 768px) {
+            .nf-ed-title { font-size: 24px; }
+        }
+        .nf-ed-desc {
+            font-size: 11.5px;
+            line-height: 1.38;
+            color: rgba(255, 255, 255, 0.88);
+            margin-top: 5px;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .nf-ed-cta {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            width: fit-content;
+            padding: 7px 15px;
+            border-radius: 9999px;
+            background: #ffffff;
+            color: #14532d;
+            font-size: 11.5px;
+            font-weight: 800;
+            box-shadow: 0 8px 18px -6px rgba(0, 0, 0, 0.30);
+            margin-top: 10px;
+        }
+        .nf-ed-banner.nf-ed-red .nf-ed-cta { color: #9a3412; }
+        .nf-ed-banner.nf-ed-amber .nf-ed-cta { color: #92400e; }
+        .nf-ed-banner.nf-ed-blue .nf-ed-cta { color: #312e81; }
+        .nf-ed-banner-visual {
+            width: 106px;
+            flex-shrink: 0;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2;
+        }
+        @media (min-width: 768px) {
+            .nf-ed-banner-visual { width: 164px; }
+        }
+        .nf-ed-photo-main {
+            width: 96px;
+            height: 96px;
+            border-radius: 22px;
+            overflow: hidden;
+            border: 3px solid rgba(255, 255, 255, 0.88);
+            box-shadow: 0 14px 28px -8px rgba(0, 0, 0, 0.38);
+            transform: rotate(4deg);
+            background: #ffffff;
+        }
+        .nf-ed-photo-sub {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            border-radius: 9999px;
+            overflow: hidden;
+            border: 2.5px solid rgba(255, 255, 255, 0.92);
+            box-shadow: 0 10px 20px -6px rgba(0, 0, 0, 0.35);
+            left: -8px;
+            bottom: 8px;
+            transform: rotate(-8deg);
+            background: #ffffff;
+        }
+        @media (min-width: 768px) {
+            .nf-ed-photo-main { width: 136px; height: 136px; border-radius: 26px; }
+            .nf-ed-photo-sub { width: 66px; height: 66px; left: -10px; bottom: 10px; }
+        }
+        .nf-ed-photo-main img, .nf-ed-photo-sub img {
+            width: 100%; height: 100%; object-fit: cover; display: block;
+        }
+        .nf-ed-tag-chip {
+            position: absolute;
+            top: 4px;
+            right: -2px;
+            background: #fde047;
+            color: #1c1917;
+            font-size: 9.5px;
+            font-weight: 900;
+            padding: 3px 8px;
+            border-radius: 9999px;
+            box-shadow: 0 6px 14px -4px rgba(0, 0, 0, 0.32);
+            transform: rotate(-6deg);
+            white-space: nowrap;
+        }
+
+        /* Slider dots MENYATU di dalam bawah banner & HANYA MUNCUL saat digeser! */
+        html body #heroBannerGridContainer #heroBannerDeckDots,
+        html[data-theme="dark"] body #heroBannerGridContainer #heroBannerDeckDots {
+            position: absolute !important;
+            top: auto !important;
+            right: auto !important;
+            bottom: 10px !important;
+            left: 50% !important;
+            transform: translateX(-50%) !important;
+            z-index: 15 !important;
+            display: inline-flex !important;
+            flex-direction: row !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 6px !important;
+            width: auto !important;
+            height: auto !important;
+            margin: 0 !important;
+            padding: 4px 10px !important;
+            border-radius: 9999px !important;
+            background: rgba(15, 23, 42, 0.42) !important;
+            -webkit-backdrop-filter: blur(10px) !important;
+            backdrop-filter: blur(10px) !important;
+            border: 1px solid rgba(255, 255, 255, 0.18) !important;
+            box-shadow: none !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
+            transition: opacity 0.28s ease !important;
+        }
+        html body #heroBannerGridContainer #heroBannerDeckDots.hidden {
+            display: none !important;
+        }
+        html body #heroBannerGridContainer #heroBannerDeckDots.is-sliding {
+            opacity: 1 !important;
+            pointer-events: auto !important;
+        }
+        html body #heroBannerGridContainer #heroBannerDeckDots .nf-deck-dot {
+            width: 6px !important;
+            height: 6px !important;
+            border-radius: 9999px !important;
+            background: rgba(255, 255, 255, 0.48) !important;
+            border: none !important;
+            padding: 0 !important;
+            transition: width 0.22s ease, background-color 0.22s ease !important;
+        }
+        html body #heroBannerGridContainer #heroBannerDeckDots .nf-deck-dot.active {
+            width: 18px !important;
+            background: #ffffff !important;
+        }
+
+        /* 5. DARK MODE POLISH UNTUK KATALOG */
+        html[data-theme="dark"] body #memberGreetingBanner > div {
+            background: rgba(30, 41, 59, 0.72) !important;
+            border-color: rgba(255, 255, 255, 0.12) !important;
+        }
+        html[data-theme="dark"] body #parcelPreOrderCtaCard {
+            background: rgba(17, 24, 39, 0.88) !important;
+            border: 1px solid rgba(255, 255, 255, 0.10) !important;
+        }
+    </style>
 </head>
 <body class="text-gray-800 h-screen flex flex-col overflow-hidden">
     
@@ -6294,7 +6859,7 @@
             GoogleAuthProvider, getAuth, setPersistence, browserLocalPersistence,
             signInAnonymously, signOut, onAuthStateChanged, signInWithPopup,
             getMyStaffProfileRpc, lookupMemberByPhoneRpc,
-            ensureQrCodeLoaded,
+            ensureQrCodeLoaded, DEFAULT_NUTRIFRESH_QRIS_PAYLOAD, renderDynamicQrisCardDataUrl,
             memberRegisterPinRpc, memberLoginPinRpc, memberGoogleSyncRpc,
             memberGetPortalRpc, memberUpdateProfileRpc, memberRedeemRewardRpc,
             memberLookupRecoveryEmailRpc, memberSendResetPinOtpEmail, memberVerifyResetPinOtpOnly, memberApplyResetPinAfterOtp, memberVerifyOtpAndResetPinRpc,
@@ -6987,79 +7552,77 @@
                     }, 5000);
                 }
             },
+            flashBannerSliderDots() {
+                const dotsWrap = document.getElementById('heroBannerDeckDots');
+                if (!dotsWrap || dotsWrap.classList.contains('hidden')) return;
+                dotsWrap.classList.add('is-sliding');
+                clearTimeout(this._bannerDotsHideTimer);
+                this._bannerDotsHideTimer = setTimeout(() => {
+                    dotsWrap.classList.remove('is-sliding');
+                }, 1600);
+            },
+            syncBannerDotsActiveOnly() {
+                const dotsWrap = document.getElementById('heroBannerDeckDots');
+                if (!dotsWrap) return;
+                const cur = this.state.promoCarouselIndex || 0;
+                dotsWrap.querySelectorAll('.nf-deck-dot').forEach((btn, i) => {
+                    btn.classList.toggle('active', i === cur);
+                });
+            },
             bindBannerDeckGesturesOnce() {
                 const grid = document.getElementById('heroBannerGridContainer');
-                if (!grid || grid.dataset.nfUnifiedDeckBound === '1') return;
+                const track = document.getElementById('heroBannerDeckCards');
+                if (!grid || !track || grid.dataset.nfUnifiedDeckBound === '1') return;
                 grid.dataset.nfUnifiedDeckBound = '1';
 
-                let wheelLock = false;
-                let touchStartY = 0;
-                let touchStartX = 0;
-                let isDragging = false;
+                let scrollEndTimer = null;
+                let dragStartX = 0;
                 this._suppressBannerClickUntil = 0;
 
-                grid.addEventListener('mouseenter', () => this.pausePromoCarouselTimer());
+                grid.addEventListener('mouseenter', () => {
+                    this.pausePromoCarouselTimer();
+                    this.flashBannerSliderDots();
+                });
                 grid.addEventListener('mouseleave', () => this.restartPromoCarouselTimer());
 
-                // Scroll mouse roda di PC untuk mengganti tumpukan banner
-                grid.addEventListener('wheel', (e) => {
-                    if (this.getUnifiedBannerDeckItems().length <= 1) return;
-                    if (Math.abs(e.deltaY) < 6) return;
-                    e.preventDefault();
-                    if (wheelLock) return;
-                    wheelLock = true;
-                    this.stepBannerDeck(e.deltaY > 0 ? 1 : -1);
-                    setTimeout(() => { wheelLock = false; }, 380);
-                }, { passive: false });
-
-                // Geser atas-bawah di HP untuk mengganti tumpukan banner
-                grid.addEventListener('touchstart', (e) => {
-                    if (!e.touches || !e.touches[0]) return;
-                    touchStartY = e.touches[0].clientY;
-                    touchStartX = e.touches[0].clientX;
-                    isDragging = false;
+                track.addEventListener('touchstart', (e) => {
+                    if (e.touches && e.touches[0]) dragStartX = e.touches[0].clientX;
                     this.pausePromoCarouselTimer();
                 }, { passive: true });
 
-                grid.addEventListener('touchmove', (e) => {
-                    if (!e.touches || !e.touches[0]) return;
-                    if (this.getUnifiedBannerDeckItems().length <= 1) return;
-                    const dy = e.touches[0].clientY - touchStartY;
-                    const dx = e.touches[0].clientX - touchStartX;
-                    if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) {
-                        isDragging = true;
-                        e.preventDefault();
-                        const frontCard = grid.querySelector('.nf-deck-card.nf-deck-front');
-                        if (frontCard) {
-                            const damp = Math.max(-26, Math.min(26, dy * 0.34));
-                            frontCard.style.transition = 'none';
-                            frontCard.style.transform = `translate3d(0, ${damp}px, 0) scale(0.985)`;
-                        }
+                track.addEventListener('touchmove', (e) => {
+                    if (e.touches && e.touches[0] && Math.abs(e.touches[0].clientX - dragStartX) > 10) {
+                        this._suppressBannerClickUntil = Date.now() + 260;
+                        this.flashBannerSliderDots();
                     }
-                }, { passive: false });
+                }, { passive: true });
 
-                const finishTouch = (e) => {
-                    const frontCard = grid.querySelector('.nf-deck-card.nf-deck-front');
-                    if (frontCard) { frontCard.style.transition = ''; frontCard.style.transform = ''; }
-                    if (isDragging && e && e.changedTouches && e.changedTouches[0]) {
-                        const dy = e.changedTouches[0].clientY - touchStartY;
-                        if (Math.abs(dy) >= 24) {
-                            this._suppressBannerClickUntil = Date.now() + 260;
-                            this.stepBannerDeck(dy < 0 ? 1 : -1);
-                        }
-                    }
-                    isDragging = false;
+                track.addEventListener('touchend', () => {
                     this.restartPromoCarouselTimer();
-                };
-                grid.addEventListener('touchend', finishTouch, { passive: true });
-                grid.addEventListener('touchcancel', () => finishTouch(null), { passive: true });
+                }, { passive: true });
 
-                grid.addEventListener('click', (e) => {
-                    if (Date.now() < (this._suppressBannerClickUntil || 0)) {
-                        e.preventDefault();
-                        e.stopPropagation();
+                track.addEventListener('pointerdown', () => {
+                    this._bannerUserSliding = true;
+                }, { passive: true });
+
+                track.addEventListener('scroll', () => {
+                    const w = track.clientWidth || 1;
+                    const idxNow = Math.round(track.scrollLeft / w);
+                    const total = track.querySelectorAll('.nf-deck-card').length;
+                    if (total > 1 && idxNow >= 0 && idxNow < total) {
+                        if (idxNow !== this.state.promoCarouselIndex) {
+                            this.state.promoCarouselIndex = idxNow;
+                            this.syncBannerDotsActiveOnly();
+                        }
+                        if (Math.abs(track.scrollLeft - idxNow * w) > 6 || this._bannerUserSliding) {
+                            this.flashBannerSliderDots();
+                        }
                     }
-                }, true);
+                    clearTimeout(scrollEndTimer);
+                    scrollEndTimer = setTimeout(() => {
+                        this._bannerUserSliding = false;
+                    }, 220);
+                }, { passive: true });
             },
             renderActivePromoBanner() {
                 const grid = document.getElementById('heroBannerGridContainer');
@@ -7119,42 +7682,52 @@
                             </div>
                         `;
                     }
-                    const voucherLabel = isFlash ? 'Hemat 50%' : (idx === 0 ? 'Poin Buah' : (item.badge || 'Promo'));
                     const isFirstDefault = !isFlash && idx === 0 && !this.state.customerMember;
-                    const heroTitle = isFirstDefault ? 'Kumpulkan Poin Buah' : item.title;
+                    const heroTitle = isFirstDefault ? 'Kumpulkan Poin Buah Segar' : (item.title || 'Promo Spesial NutriFresh');
                     const heroDesc = isFirstDefault
-                        ? 'Dapatkan poin di setiap pembelian buah segar, lalu tukarkan langsung jadi voucher potongan belanja.'
-                        : (item.desc || 'Buah segar pilihan setiap hari, ditimbang jujur & dikirim cepat ke rumah Anda.');
+                        ? 'Belanja buah segar & jus alami tiap hari, kumpulkan poin otomatis untuk potongan di kasir.'
+                        : (item.desc || 'Buah pilihan segar setiap pagi, ditimbang jujur & langsung dikirim ke rumah Anda.');
                     const heroAction = isFirstDefault ? `app.openMemberModal()` : clickHandler;
-                    const heroCtaLabel = isFirstDefault ? 'Gabung Member Gratis' : (item.ctaText || 'Belanja Sekarang');
+                    const heroCtaLabel = isFirstDefault ? 'Gabung Member' : (item.ctaText || 'Belanja Sekarang');
                     const heroCtaIcon = isFirstDefault ? '<i class="fa-solid fa-crown text-amber-500"></i>' : '<i class="fa-solid fa-arrow-right text-[10px]"></i>';
+                    const edThemeCls = isFlash ? 'nf-ed-red' : (item.theme === 'amber' ? 'nf-ed-amber' : (item.theme === 'blue' ? 'nf-ed-blue' : (item.theme === 'brown' ? 'nf-ed-brown' : (item.theme === 'red' ? 'nf-ed-red' : 'nf-ed-green'))));
+                    const artPairs = [
+                        ['assets/catalog/anggur-muscat-pack.jpg', 'assets/catalog/mangga-alpukat.jpg', isFirstDefault ? 'Poin Member' : 'Segar Hari Ini'],
+                        ['assets/catalog/blueberry.jpg', 'assets/catalog/persimmon.jpg', 'Hemat 50%'],
+                        ['assets/catalog/parcel-keranjang.jpg', 'assets/catalog/apel-fuji.jpg', 'Promo Pilihan'],
+                        ['assets/catalog/jus-mangga.jpg', 'assets/catalog/jeruk-santang.jpg', 'Jus Alami']
+                    ];
+                    const pair = isFlash ? artPairs[1] : artPairs[idx % artPairs.length];
+                    const badgeIcon = isFlash ? 'fa-fire' : (isFirstDefault ? 'fa-crown' : 'fa-leaf');
 
                     return `
                         <div data-deck-idx="${idx}" onclick="${heroAction}"
-                             class="nf-deck-card nf-alan-hero-card relative overflow-hidden cursor-pointer">
-                            <div class="nf-hero-art-row">
-                                <div class="nf-hero-orb"><img src="assets/catalog/blueberry.jpg" alt="" loading="lazy"></div>
-                                <div class="nf-hero-voucher">
-                                    <strong class="text-lg sm:text-xl font-extrabold tracking-tight">${this.escapeHtml(voucherLabel)}</strong>
-                                    <span class="text-[9px] font-bold uppercase tracking-widest opacity-90" style="writing-mode:vertical-rl;">Voucher</span>
+                             class="nf-deck-card nf-ed-banner ${edThemeCls} cursor-pointer">
+                            <div class="nf-ed-banner-left">
+                                <div>
+                                    <span class="nf-ed-badge"><i class="fa-solid ${badgeIcon}"></i><span>${this.escapeHtml(item.badge || 'Info & Promo')}</span></span>
+                                    <h2 class="nf-ed-title">${this.escapeHtml(heroTitle)}</h2>
+                                    <p class="nf-ed-desc">${this.escapeHtml(heroDesc)}</p>
                                 </div>
-                                <div class="nf-hero-orb"><img src="assets/catalog/persimmon.jpg" alt="" loading="lazy"></div>
+                                <div>
+                                    <span class="nf-ed-cta">
+                                        ${isFirstDefault ? `${heroCtaIcon}<span>${this.escapeHtml(heroCtaLabel)}</span>` : `<span>${this.escapeHtml(heroCtaLabel)}</span>${heroCtaIcon}`}
+                                    </span>
+                                </div>
                             </div>
-                            <h2 class="text-lg md:text-2xl font-extrabold tracking-tight leading-snug">${this.escapeHtml(heroTitle)}</h2>
-                            <p class="text-xs md:text-sm text-gray-600 mt-1 leading-relaxed max-w-md">${this.escapeHtml(heroDesc)}</p>
-                            <div class="mt-3.5 flex items-center">
-                                <span class="nf-hero-cta">
-                                    ${isFirstDefault ? `${heroCtaIcon}<span>${this.escapeHtml(heroCtaLabel)}</span>` : `<span>${this.escapeHtml(heroCtaLabel)}</span>${heroCtaIcon}`}
-                                </span>
+                            <div class="nf-ed-banner-visual" aria-hidden="true">
+                                <span class="nf-ed-tag-chip">${this.escapeHtml(pair[2])}</span>
+                                <div class="nf-ed-photo-main"><img src="${pair[0]}" alt="" loading="lazy"></div>
+                                <div class="nf-ed-photo-sub"><img src="${pair[1]}" alt="" loading="lazy"></div>
                             </div>
                         </div>
                     `;
                 }).join('');
 
                 this.bindBannerDeckGesturesOnce();
-                this.updateBannerDeckPositions(0);
+                this.updateBannerDeckPositions(0, false);
             },
-            updateBannerDeckPositions(animDir = 0) {
+            updateBannerDeckPositions(animDir = 0, smooth = true) {
                 const grid = document.getElementById('heroBannerGridContainer');
                 const cardsWrap = document.getElementById('heroBannerDeckCards');
                 const dotsWrap = document.getElementById('heroBannerDeckDots');
@@ -7167,34 +7740,15 @@
                 const cur = ((this.state.promoCarouselIndex || 0) % total + total) % total;
                 this.state.promoCarouselIndex = cur;
 
-                grid.classList.remove('nf-deck-count-1', 'nf-deck-count-2', 'nf-deck-count-3', 'nf-deck-active', 'nf-deck-single');
-                grid.classList.add(total >= 3 ? 'nf-deck-count-3' : (total === 2 ? 'nf-deck-count-2' : 'nf-deck-count-1'));
-
-                cards.forEach((card, i) => {
-                    const rel = (i - cur + total) % total;
-                    card.classList.remove('nf-deck-front', 'nf-deck-back-1', 'nf-deck-back-2', 'nf-deck-hidden', 'nf-shuffle-up', 'nf-shuffle-down');
-                    if (rel === 0) {
-                        card.classList.add('nf-deck-front');
-                        if (animDir) {
-                            const animCls = animDir > 0 ? 'nf-shuffle-up' : 'nf-shuffle-down';
-                            card.classList.add(animCls);
-                            requestAnimationFrame(() => {
-                                setTimeout(() => card.classList.remove(animCls), 130);
-                            });
-                        }
-                    } else if (rel === 1) {
-                        card.classList.add('nf-deck-back-1');
-                    } else if (rel === 2) {
-                        card.classList.add('nf-deck-back-2');
-                    } else {
-                        card.classList.add('nf-deck-hidden');
-                    }
-                });
+                if (cardsWrap.clientWidth > 0) {
+                    cardsWrap.scrollTo({ left: cur * cardsWrap.clientWidth, behavior: smooth ? 'smooth' : 'auto' });
+                }
 
                 if (dotsWrap) {
                     if (total > 1) {
                         dotsWrap.classList.remove('hidden');
                         dotsWrap.innerHTML = cards.map((_, i) => `<button type="button" onclick="event.stopPropagation(); app.goToBannerDeckIndex(${i}, 1);" aria-label="Banner ${i + 1}" class="nf-deck-dot${i === cur ? ' active' : ''}"></button>`).join('');
+                        if (animDir !== 0 && smooth) this.flashBannerSliderDots();
                     } else {
                         dotsWrap.classList.add('hidden');
                         dotsWrap.innerHTML = '';
@@ -8916,7 +9470,18 @@
                                         <i class="fa-solid fa-circle-check"></i> <span>Setuju &amp; ${ord.deliveryMode === 'Ambil di Toko' ? 'Siapkan di Toko' : 'Kirim Sekarang (COD)'}</span>
                                     </button>
                                 ` : `
-                                    ${(() => { const sq = this.safeUrl(qrisUrl); return sq ? `<div class="bg-white p-2.5 rounded-xl border border-amber-200 text-center"><img src="${this.escapeHtml(sq)}" alt="QRIS NutriFresh" class="max-h-48 mx-auto rounded-lg"><span class="text-[10px] font-bold text-gray-500 block mt-1">Scan QRIS NutriFresh di atas sesuai total final</span></div>` : ''; })()}
+                                    <div class="bg-white p-3 rounded-2xl border border-amber-200 text-center space-y-2" data-dyn-qris-order="${this.escapeHtml(ord.id)}" data-dyn-qris-amt="${Math.round(grandTotal)}" data-dyn-qris-code="${this.escapeHtml(ord.orderCode || ord.id)}">
+                                        <div class="flex items-center justify-between text-[10.5px] font-extrabold text-emerald-900 bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded-xl">
+                                            <span><i class="fa-solid fa-qrcode mr-1 text-nutri-green"></i> QRIS Dinamis NutriFresh</span>
+                                            <span class="nf-num">${this.formatCurrency(grandTotal)}</span>
+                                        </div>
+                                        <img id="custDynQrisImg-${this.escapeHtml(ord.id)}" src="${this.escapeHtml(this.safeUrl(qrisUrl) || '')}" alt="QRIS Dinamis NutriFresh" onclick="app.openCustomerDynamicQrisLightbox('${this.escapeJs(ord.id)}','${this.escapeJs(ord.orderCode || ord.id)}')" class="max-h-56 mx-auto rounded-xl border border-gray-200 cursor-pointer shadow-sm ${qrisUrl ? '' : 'hidden'}">
+                                        <div id="custDynQrisStatus-${this.escapeHtml(ord.id)}" class="text-[10px] font-bold text-gray-500">Menyiapkan QRIS nominal pas ${this.formatCurrency(grandTotal)}...</div>
+                                        <div class="grid grid-cols-2 gap-2 pt-0.5">
+                                            <button type="button" onclick="app.openCustomerDynamicQrisLightbox('${this.escapeJs(ord.id)}','${this.escapeJs(ord.orderCode || ord.id)}')" class="py-1.5 px-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-[11px] inline-flex items-center justify-center gap-1"><i class="fa-solid fa-expand"></i><span>Perbesar QR</span></button>
+                                            <button type="button" onclick="app.saveCustomerDynamicQrisPng('${this.escapeJs(ord.id)}','${this.escapeJs(ord.orderCode || ord.id)}')" class="py-1.5 px-2.5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-extrabold text-[11px] inline-flex items-center justify-center gap-1"><i class="fa-solid fa-download"></i><span>Simpan QRIS</span></button>
+                                        </div>
+                                    </div>
                                     ${bankInfo ? `<div class="bg-white p-2.5 rounded-xl border border-amber-200 text-[11px] text-gray-800 whitespace-pre-line font-mono">${this.escapeHtml(bankInfo)}</div>` : ''}
                                     ${(!qrisUrl && !bankInfo) ? `<p class="text-[11px] text-amber-900">Tulis di <strong>Chat Pesanan</strong> di bawah atau hubungi WA Toko untuk meminta QRIS / nomor rekening.</p>` : ''}
                                     <button type="button" onclick="app.triggerUploadCustomerOrderProof('${this.escapeJs(ord.id)}','${this.escapeJs(ord.receiptToken || '')}')" class="w-full bg-nutri-green hover:bg-nutri-dark text-white font-extrabold py-2.5 rounded-full shadow-sm transition text-xs flex items-center justify-center gap-1.5">
@@ -8972,6 +9537,75 @@
                             </div>
                         </div>`;
                 }).join('');
+                this.renderCustomerOrderDynamicQrisCards();
+            },
+            async renderCustomerOrderDynamicQrisCards() {
+                const boxes = Array.from(document.querySelectorAll('[data-dyn-qris-order]'));
+                if (!boxes.length) return;
+                const payload = (this.state.myOrdersPaymentInfo?.qrisPayload || this.state.settings?.qrisPayload || DEFAULT_NUTRIFRESH_QRIS_PAYLOAD || '').trim();
+                if (!payload) return;
+                this._custDynQrisCache = this._custDynQrisCache || {};
+                for (const el of boxes) {
+                    const oid = el.getAttribute('data-dyn-qris-order');
+                    const amt = Math.max(0, Math.round(Number(el.getAttribute('data-dyn-qris-amt')) || 0));
+                    const code = el.getAttribute('data-dyn-qris-code') || oid;
+                    const imgEl = document.getElementById(`custDynQrisImg-${oid}`);
+                    const stEl = document.getElementById(`custDynQrisStatus-${oid}`);
+                    if (!imgEl) continue;
+                    const cacheKey = `${payload}|${amt}|${code}`;
+                    try {
+                        let dataUrl = this._custDynQrisCache[cacheKey];
+                        if (!dataUrl) {
+                            const res = await renderDynamicQrisCardDataUrl({ payload, amount: amt, orderCode: code });
+                            dataUrl = res.dataUrl;
+                            this._custDynQrisCache[cacheKey] = dataUrl;
+                        }
+                        imgEl.src = dataUrl;
+                        imgEl.dataset.qrisDataUrl = dataUrl;
+                        imgEl.classList.remove('hidden');
+                        if (stEl) stEl.textContent = `Nominal ${this.formatCurrency(amt)} otomatis terkunci saat di-scan • Simpan QRIS lalu unggah di m-Banking / e-Wallet.`;
+                    } catch (err) {
+                        if (stEl) stEl.textContent = 'Scan QRIS NutriFresh di atas sesuai total final.';
+                    }
+                }
+            },
+            openCustomerDynamicQrisLightbox(orderId, orderCode) {
+                const imgEl = document.getElementById(`custDynQrisImg-${orderId}`);
+                const src = imgEl?.dataset?.qrisDataUrl || imgEl?.src || '';
+                if (!src) return;
+                this.openCustomerPhotoLightbox(src, `QRIS Dinamis • #${orderCode || orderId}`);
+            },
+            async saveCustomerDynamicQrisPng(orderId, orderCode) {
+                const imgEl = document.getElementById(`custDynQrisImg-${orderId}`);
+                const dataUrl = imgEl?.dataset?.qrisDataUrl || '';
+                if (!dataUrl || !dataUrl.startsWith('data:image/')) {
+                    return this.showAlert('QRIS sedang dimuat, silakan coba beberapa detik lagi.');
+                }
+                const fname = `QRIS_NutriFresh_${String(orderCode || orderId).replace(/[^a-zA-Z0-9_-]/g, '')}.png`;
+                if (window.NfAndroidNative && typeof window.NfAndroidNative.savePngAndNotify === 'function') {
+                    try {
+                        const raw = String(window.NfAndroidNative.savePngAndNotify(fname, dataUrl) || '');
+                        const parsed = raw.startsWith('{') ? JSON.parse(raw) : null;
+                        if (parsed && parsed.ok) {
+                            this.showSavedImageModal(parsed.filename || fname, parsed.uri || '', !!parsed.notified);
+                            return;
+                        }
+                    } catch (_) {}
+                }
+                if (window.NfAndroidNative && typeof window.NfAndroidNative.savePngBase64 === 'function') {
+                    const res = String(window.NfAndroidNative.savePngBase64(fname, dataUrl) || '');
+                    if (res.startsWith('OK:')) {
+                        this.showSavedImageModal(fname, '', false);
+                        return;
+                    }
+                }
+                const a = document.createElement('a');
+                a.href = dataUrl;
+                a.download = fname;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                this.showCustomerToast('Gambar QRIS berhasil disimpan!');
             },
             async approveCustomerOrder(orderId, token) {
                 if (!orderId || !token) return;
@@ -11130,7 +11764,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.0';
+        window.__NF_APP_VERSION = 'v160.1';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 

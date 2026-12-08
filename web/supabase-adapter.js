@@ -2860,3 +2860,216 @@ export async function memberVerifyOtpAndResetPinRpc({ email, otpCode, newPin }) 
         (document.head || document.documentElement).appendChild(st);
     } catch (_) {}
 })();
+
+// =========================================================================
+// NUTRIFRESH v160.1 — EMVCo DYNAMIC QRIS ENGINE (LIVIN' MERCHANT OPSI A)
+// Mengubah QRIS Statis resmi NutriFresh menjadi QRIS Dinamis terkunci nominal
+// (Tag 01 -> 12, sisipkan Tag 54 nominal Rupiah pas, hitung ulang CRC16-CCITT)
+// =========================================================================
+export const DEFAULT_NUTRIFRESH_QRIS_PAYLOAD = "00020101021126690021ID.CO.BANKMANDIRI.WWW01189360000801771838860211717718388640303UMI51440014ID.CO.QRIS.WWW0215ID10253873151180303UMI5204274153033605802ID5910NutriFresh6013Cilacap (Kab)61055322362070703A016304A14E";
+
+export function computeQrisCrc16(inputStr) {
+    let crc = 0xFFFF;
+    const str = String(inputStr || "");
+    for (let i = 0; i < str.length; i++) {
+        crc ^= (str.charCodeAt(i) & 0xFF) << 8;
+        for (let b = 0; b < 8; b++) {
+            crc = (crc & 0x8000) ? (((crc << 1) ^ 0x1021) & 0xFFFF) : ((crc << 1) & 0xFFFF);
+        }
+    }
+    return crc.toString(16).toUpperCase().padStart(4, "0");
+}
+
+function parseEmvTlv(payload) {
+    const out = [];
+    const s = String(payload || "").trim();
+    let i = 0;
+    while (i + 4 <= s.length) {
+        const tag = s.slice(i, i + 2);
+        const len = parseInt(s.slice(i + 2, i + 4), 10);
+        if (isNaN(len) || len < 0 || i + 4 + len > s.length) break;
+        const val = s.slice(i + 4, i + 4 + len);
+        out.push({ tag, val });
+        i += 4 + len;
+    }
+    return out;
+}
+
+export function parseQrisMerchantMeta(payload) {
+    const raw = String(payload || DEFAULT_NUTRIFRESH_QRIS_PAYLOAD).trim();
+    const tags = parseEmvTlv(raw);
+    const getTag = (t) => (tags.find((x) => x.tag === t)?.val || "");
+    let nmid = "";
+    const t51 = getTag("51");
+    if (t51) {
+        const sub = parseEmvTlv(t51);
+        nmid = sub.find((x) => x.tag === "02")?.val || "";
+    }
+    return {
+        merchantName: getTag("59") || "NutriFresh",
+        merchantCity: getTag("60") || "Cilacap",
+        nmid: nmid || "ID1025387315118"
+    };
+}
+
+export function buildDynamicQrisPayload(staticPayload, amountRp = 0) {
+    const raw = String(staticPayload || DEFAULT_NUTRIFRESH_QRIS_PAYLOAD).trim().replace(/\s+/g, "");
+    if (!raw || raw.length < 32) return "";
+    const amt = Math.max(0, Math.round(Number(amountRp) || 0));
+    const tags = parseEmvTlv(raw);
+    if (tags.length === 0) return raw;
+
+    const rebuilt = [];
+    let insertedAmount = false;
+    for (const item of tags) {
+        if (item.tag === "63") continue; // CRC will be recomputed at the end
+        if (item.tag === "54") continue; // Strip any previous amount
+        if (item.tag === "01") {
+            rebuilt.push({ tag: "01", val: amt > 0 ? "12" : "11" });
+            continue;
+        }
+        rebuilt.push(item);
+        if (item.tag === "53" && amt > 0) {
+            rebuilt.push({ tag: "54", val: String(amt) });
+            insertedAmount = true;
+        }
+    }
+    if (amt > 0 && !insertedAmount) {
+        rebuilt.push({ tag: "54", val: String(amt) });
+    }
+    const body = rebuilt.map((x) => x.tag + String(x.val.length).padStart(2, "0") + x.val).join("") + "6304";
+    return body + computeQrisCrc16(body);
+}
+
+export async function renderDynamicQrisCardDataUrl({ payload = "", amount = 0, orderCode = "", subtitle = "" } = {}) {
+    const basePayload = String(payload || DEFAULT_NUTRIFRESH_QRIS_PAYLOAD).trim() || DEFAULT_NUTRIFRESH_QRIS_PAYLOAD;
+    const amt = Math.max(0, Math.round(Number(amount) || 0));
+    const dynPayload = buildDynamicQrisPayload(basePayload, amt);
+    const meta = parseQrisMerchantMeta(basePayload);
+    const ok = await ensureQrCodeLoaded();
+    if (!ok || typeof window.qrcode !== "function") {
+        throw new Error("Library QR Code gagal dimuat. Pastikan koneksi internet aktif.");
+    }
+    const qr = window.qrcode(0, "M");
+    qr.addData(dynPayload);
+    qr.make();
+    const count = qr.getModuleCount();
+
+    const W = 720, H = 940;
+    const cv = document.createElement("canvas");
+    cv.width = W;
+    cv.height = H;
+    const ctx = cv.getContext("2d");
+
+    // Clean white card canvas
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, W, H);
+
+    // Top green header band
+    const hdrGrad = ctx.createLinearGradient(0, 0, W, 150);
+    hdrGrad.addColorStop(0, "#3F7A20");
+    hdrGrad.addColorStop(1, "#2E5E15");
+    ctx.fillStyle = hdrGrad;
+    ctx.fillRect(0, 0, W, 148);
+
+    // Subtle decorative circles in header
+    ctx.fillStyle = "rgba(255,255,255,0.08)";
+    ctx.beginPath(); ctx.arc(650, 26, 90, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(60, 130, 64, 0, Math.PI * 2); ctx.fill();
+
+    // Header text
+    ctx.fillStyle = "#ffffff";
+    ctx.textAlign = "center";
+    ctx.font = "800 32px Inter, Arial, sans-serif";
+    ctx.fillText(meta.merchantName.toUpperCase() + " • QRIS", W / 2, 62);
+    ctx.fillStyle = "rgba(255,255,255,0.88)";
+    ctx.font = "600 18px Inter, Arial, sans-serif";
+    ctx.fillText("NMID: " + meta.nmid + "  •  " + meta.merchantCity, W / 2, 96);
+    if (orderCode) {
+        ctx.fillStyle = "#D9F99D";
+        ctx.font = "700 16px Inter, Arial, sans-serif";
+        ctx.fillText("Tagihan: " + String(orderCode), W / 2, 126);
+    }
+
+    // Nominal pill box
+    const pillY = 172;
+    ctx.fillStyle = "#F4F9F1";
+    ctx.strokeStyle = "#CBE4BC";
+    ctx.lineWidth = 2;
+    const rx = 56, rw = W - 112, rh = 86, rad = 22;
+    ctx.beginPath();
+    ctx.moveTo(rx + rad, pillY);
+    ctx.arcTo(rx + rw, pillY, rx + rw, pillY + rh, rad);
+    ctx.arcTo(rx + rw, pillY + rh, rx, pillY + rh, rad);
+    ctx.arcTo(rx, pillY + rh, rx, pillY, rad);
+    ctx.arcTo(rx, pillY, rx + rw, pillY, rad);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#4B5563";
+    ctx.font = "700 16px Inter, Arial, sans-serif";
+    ctx.fillText(amt > 0 ? "TOTAL PEMBAYARAN (NOMINAL OTOMATIS PAS)" : "SCAN QRIS STATIS NUTRIFRESH", W / 2, pillY + 28);
+    ctx.fillStyle = "#14532D";
+    ctx.font = "900 38px Inter, Arial, sans-serif";
+    const rpText = amt > 0 ? ("Rp " + amt.toLocaleString("id-ID")) : "Masukkan Nominal";
+    ctx.fillText(rpText, W / 2, pillY + 70);
+
+    // Crisp integer-scaled QR matrix
+    const qrTarget = 490;
+    const cell = Math.max(4, Math.floor(qrTarget / (count + 8)));
+    const qrPx = cell * count;
+    const quiet = cell * 4;
+    const boxSize = qrPx + quiet * 2;
+    const bx = Math.round((W - boxSize) / 2);
+    const by = 282;
+
+    // QR frame
+    ctx.fillStyle = "#ffffff";
+    ctx.strokeStyle = "#E2E8F0";
+    ctx.lineWidth = 2;
+    ctx.fillRect(bx, by, boxSize, boxSize);
+    ctx.strokeRect(bx, by, boxSize, boxSize);
+
+    ctx.fillStyle = "#0F172A";
+    const ox = bx + quiet;
+    const oy = by + quiet;
+    for (let r = 0; r < count; r++) {
+        for (let c = 0; c < count; c++) {
+            if (qr.isDark(r, c)) {
+                ctx.fillRect(ox + c * cell, oy + r * cell, cell, cell);
+            }
+        }
+    }
+
+    // Footer instruction
+    const fy = by + boxSize + 44;
+    ctx.fillStyle = "#1E293B";
+    ctx.font = "800 20px Inter, Arial, sans-serif";
+    ctx.fillText("Satu QRIS untuk Semua M-Banking & E-Wallet", W / 2, fy);
+    ctx.fillStyle = "#64748B";
+    ctx.font = "600 16px Inter, Arial, sans-serif";
+    ctx.fillText(subtitle || "Livin' • BCA • BRI • BNI • SeaBank • GoPay • OVO • DANA • ShopeePay", W / 2, fy + 30);
+    ctx.fillStyle = "#94A3B8";
+    ctx.font = "600 14px Inter, Arial, sans-serif";
+    ctx.fillText("Nominal otomatis terisi saat dipindai — tidak perlu ketik angka", W / 2, fy + 58);
+
+    return {
+        dataUrl: cv.toDataURL("image/png"),
+        dynamicPayload: dynPayload,
+        amount: amt,
+        merchantName: meta.merchantName,
+        nmid: meta.nmid
+    };
+}
+
+if (typeof window !== "undefined") {
+    window.nfQrisEngine = {
+        DEFAULT_NUTRIFRESH_QRIS_PAYLOAD,
+        computeQrisCrc16,
+        buildDynamicQrisPayload,
+        parseQrisMerchantMeta,
+        renderDynamicQrisCardDataUrl
+    };
+}
+
