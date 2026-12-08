@@ -888,37 +888,23 @@ html[data-theme="natural"] body.nf-office-page {
     background-image: none !important;
     color: #0f172a !important;
 }
-html[data-theme="natural"] body.nf-office-page > header > div:first-child,
-html[data-theme="natural"] body.nf-office-page > header > div:last-child > div {
-    background: #ffffff !important;
+html[data-theme="natural"] body.nf-office-page > header#officeTopHeader > div,
+html[data-theme="natural"] body.nf-office-page > header#officeTopHeader > div > div,
+html[data-theme="dark"] body.nf-office-page > header#officeTopHeader > div,
+html[data-theme="dark"] body.nf-office-page > header#officeTopHeader > div > div,
+html[data-theme="glass"] body.nf-office-page > header#officeTopHeader > div,
+html[data-theme="glass"] body.nf-office-page > header#officeTopHeader > div > div {
+    background: transparent !important;
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
-    border: 1px solid #dbe3ea !important;
-    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.07) !important;
-    color: #0f172a !important;
+    border: none !important;
+    box-shadow: none !important;
 }
-html[data-theme="natural"] body.nf-office-page > header > div:first-child .text-white {
-    color: #0f172a !important;
+html[data-theme="natural"] body.nf-office-page > header#officeTopHeader .text-white {
+    color: #ffffff !important;
 }
-html[data-theme="natural"] body.nf-office-page > header > div:first-child #detectedAccountChip {
-    color: var(--nf-brand-dark) !important;
-}
-html[data-theme="natural"] body.nf-office-page > header > div:first-child > div:first-child > div:first-child {
-    background: #f4f9f1 !important;
-    border: 1px solid #cde5be !important;
-}
-html[data-theme="natural"] body.nf-office-page > header button.bg-slate-800 {
-    background: #f1f5f9 !important;
-    color: #334155 !important;
-    border: 1px solid #cbd5e1 !important;
-}
-html[data-theme="natural"] body.nf-office-page > header button.bg-slate-800:hover {
-    background: #e2e8f0 !important;
-}
-html[data-theme="natural"] body.nf-office-page > header button.bg-red-950\/70 {
-    background: #fef2f2 !important;
-    color: #dc2626 !important;
-    border: 1px solid #fecaca !important;
+html[data-theme="natural"] body.nf-office-page > header#officeTopHeader #detectedAccountChip {
+    color: #bef264 !important;
 }
 html[data-theme="natural"] body.nf-office-page #grpBadgeKeuangan {
     background: #ecfdf5 !important;

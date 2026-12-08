@@ -803,6 +803,14 @@
                 border: none !important;
                 white-space: normal !important;
             }
+            .off-resp-table tbody td:nth-child(2)::before { content: var(--lbl-2, ""); font-size: 10.5px; font-weight: 700; color: #64748b; text-align: left; flex-shrink: 0; }
+            .off-resp-table tbody td:nth-child(3)::before { content: var(--lbl-3, ""); font-size: 10.5px; font-weight: 700; color: #64748b; text-align: left; flex-shrink: 0; }
+            .off-resp-table tbody td:nth-child(4)::before { content: var(--lbl-4, ""); font-size: 10.5px; font-weight: 700; color: #64748b; text-align: left; flex-shrink: 0; }
+            .off-resp-table tbody td:nth-child(5)::before { content: var(--lbl-5, ""); font-size: 10.5px; font-weight: 700; color: #64748b; text-align: left; flex-shrink: 0; }
+            .off-resp-table tbody td:nth-child(6)::before { content: var(--lbl-6, ""); font-size: 10.5px; font-weight: 700; color: #64748b; text-align: left; flex-shrink: 0; }
+            .off-resp-table tbody td:nth-child(7)::before { content: var(--lbl-7, ""); font-size: 10.5px; font-weight: 700; color: #64748b; text-align: left; flex-shrink: 0; }
+            html[data-theme="dark"] .off-resp-table tbody td::before { color: #94a3b8; }
+            .off-resp-table tbody td[colspan]::before { content: none !important; display: none !important; }
             .off-resp-table tbody td:first-child {
                 display: block;
                 text-align: left !important;
@@ -1148,10 +1156,17 @@
             z-index: 40 !important;
             padding: 0 !important;
             background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%) !important;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.10) !important;
+            border-bottom: 1px solid rgba(245, 158, 11, 0.28) !important;
             box-shadow: 0 4px 16px -6px rgba(15, 23, 42, 0.35) !important;
             -webkit-backdrop-filter: none !important;
             backdrop-filter: none !important;
+        }
+        html body.nf-office-page > header#officeTopHeader > div > div {
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+            padding: 0 !important;
+            border-radius: 0 !important;
         }
         html body > header#officeTopHeader > div:first-child,
         html[data-theme="natural"] body > header#officeTopHeader > div:first-child,
@@ -1303,12 +1318,26 @@
                 color: #64748b !important;
                 border-radius: 10px !important;
                 background: transparent !important;
+                position: relative !important;
             }
             html[data-theme="natural"] body #officeMobileDock .office-dock-btn.is-active {
                 background: #eef6e7 !important;
                 color: #3f7221 !important;
                 font-weight: 800 !important;
                 text-shadow: none !important;
+            }
+            html body #officeMobileDock .office-dock-btn.is-active::before {
+                content: "";
+                position: absolute;
+                top: 0;
+                left: 24%;
+                right: 24%;
+                height: 2.5px;
+                border-radius: 9999px;
+                background: #4f8a2b;
+            }
+            html[data-theme="dark"] body #officeMobileDock .office-dock-btn.is-active::before {
+                background: #a3e635;
             }
             html[data-theme="dark"] body #officeMobileDock > div {
                 background: #0f172a !important;
@@ -1633,20 +1662,30 @@
             <img src="icon-office.png" alt="NutriFresh Office" class="w-20 h-20 mx-auto rounded-2xl shadow-md object-contain" onerror="this.onerror=null; this.src='icon.png';">
             <div>
                 <span class="inline-block text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-400 mb-1.5">Manajemen &amp; Keuangan</span>
-                <h2 class="text-lg font-black text-white">Akses Terbatas — NutriFresh Office</h2>
+                <h2 class="text-lg font-black text-white">NutriFresh Office</h2>
                 <p id="officeGateStatusText" class="text-xs text-slate-400 mt-1 leading-relaxed">
-                    Halaman ini khusus untuk <strong>Tim Inti (Owner, Bendahara, dan HR / SDM)</strong>. Untuk absensi, pengajuan cuti/lembur/kasbon, jadwal shift &amp; slip gaji, silakan buka aplikasi <strong>NutriFresh Staff</strong>.
+                    Portal eksekutif khusus Tim Inti untuk keuangan, neraca, HR &amp; payroll.
                 </p>
             </div>
-            <div class="space-y-2.5 pt-1 text-left text-xs">
+            <div class="flex flex-wrap items-center justify-center gap-1.5 text-[10.5px] font-bold">
+                <span class="px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-700 border border-amber-400/50"><i class="fa-solid fa-crown mr-1"></i>Owner</span>
+                <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-700 border border-emerald-400/50"><i class="fa-solid fa-wallet mr-1"></i>Bendahara</span>
+                <span class="px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-700 border border-sky-400/50"><i class="fa-solid fa-users mr-1"></i>HR / SDM</span>
+            </div>
+            <div class="space-y-2.5 pt-0.5 text-left text-xs">
                 <button type="button" onclick="window.__officeCloud && window.__officeCloud.signInGoogle()" class="nf-office-gate-btn w-full bg-[#0f172a] hover:bg-slate-800 text-white border-2 border-amber-400 font-extrabold py-3 px-4 rounded-2xl shadow-lg transition flex items-center justify-center gap-2">
                     <span class="w-6 h-6 rounded-full bg-white text-red-500 flex items-center justify-center text-xs"><i class="fa-brands fa-google"></i></span>
                     <span>Masuk dengan Akun Google</span>
                 </button>
 
-                <a href="index.html" class="block w-full bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-2.5 px-4 rounded-2xl border border-slate-700 transition text-center text-xs">
-                    Kembali ke Katalog Toko
-                </a>
+                <div class="grid grid-cols-2 gap-2">
+                    <a href="staff.html" class="py-2.5 px-3 rounded-xl bg-teal-600/15 hover:bg-teal-600/25 text-teal-700 border border-teal-500/30 font-bold transition text-center text-[11px] flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-id-badge"></i><span>Portal Staff</span>
+                    </a>
+                    <a href="index.html" class="py-2.5 px-3 rounded-xl bg-slate-500/15 hover:bg-slate-500/25 text-slate-600 border border-slate-400/30 font-bold transition text-center text-[11px] flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-store"></i><span>Katalog Toko</span>
+                    </a>
+                </div>
             </div>
         </div>
     </div>
@@ -1678,16 +1717,19 @@
             </div>
 
             <div class="flex items-center gap-1.5 flex-shrink-0">
-                <button type="button" onclick="officeApp.goToStore()" class="px-3 py-2 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs transition inline-flex items-center gap-1.5">
+                <button type="button" onclick="officeApp.goToStore()" title="Buka POS Toko" aria-label="Buka POS Toko" class="px-3 py-2 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs transition inline-flex items-center gap-1.5">
                     <i class="fa-solid fa-store text-lime-400"></i> <span class="hidden sm:inline">POS Toko</span>
                 </button>
-                <button type="button" id="btnOfficeExportExcel" onclick="officeApp.exportExcelReport()" class="px-3 py-2 rounded-full bg-nutri-green hover:bg-nutri-dark text-white font-extrabold text-xs shadow transition inline-flex items-center gap-1.5">
+                <button type="button" id="btnOfficeExportExcel" onclick="officeApp.exportExcelReport()" title="Unduh Laporan Excel" aria-label="Unduh Laporan Excel" class="px-3 py-2 rounded-full bg-nutri-green hover:bg-nutri-dark text-white font-extrabold text-xs shadow transition inline-flex items-center gap-1.5">
                     <i class="fa-solid fa-file-excel"></i> <span class="hidden sm:inline">Laporan</span>
                 </button>
-                <button type="button" onclick="officeApp.openAppSettingsTab()" title="Pengaturan Aplikasi, Tema &amp; Backup" class="px-3 py-2 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs transition inline-flex items-center gap-1.5">
+                <button type="button" onclick="window.toggleNutriTheme && window.toggleNutriTheme()" title="Ganti Tema (Natural / Dark)" aria-label="Ganti Tema Natural atau Dark" class="px-3 py-2 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs transition inline-flex items-center gap-1.5">
+                    <i class="fa-solid fa-circle-half-stroke text-amber-300"></i> <span class="hidden xl:inline">Tema</span>
+                </button>
+                <button type="button" onclick="officeApp.openAppSettingsTab()" title="Pengaturan Aplikasi, Tema &amp; Backup" aria-label="Pengaturan Aplikasi" class="px-3 py-2 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs transition inline-flex items-center gap-1.5">
                     <i class="fa-solid fa-gear text-slate-300"></i> <span class="hidden md:inline">Atur</span>
                 </button>
-                <button type="button" onclick="window.__officeCloud && window.__officeCloud.logoutOffice()" title="Keluar dari akun" class="px-3 py-2 rounded-full bg-red-500/15 hover:bg-red-500/25 text-red-300 border border-red-500/30 font-bold text-xs transition inline-flex items-center gap-1.5">
+                <button type="button" onclick="window.__officeCloud && window.__officeCloud.logoutOffice()" title="Keluar dari akun" aria-label="Keluar dari akun" class="px-3 py-2 rounded-full bg-red-500/15 hover:bg-red-500/25 text-red-300 border border-red-500/30 font-bold text-xs transition inline-flex items-center gap-1.5">
                     <i class="fa-solid fa-right-from-bracket"></i> <span class="hidden lg:inline">Keluar</span>
                 </button>
             </div>
@@ -1751,16 +1793,16 @@
 
         <!-- KONTEN UTAMA -->
         <main id="officeMainContainer" class="flex-1 min-w-0 space-y-4">
-            <!-- BARIS PERIODE, CABANG & PERAN (1 BARIS RAPI DI DESKTOP) -->
-            <div id="officeContextFilterBar" class="bg-[#111827] rounded-2xl border border-slate-800 px-4 py-2.5 shadow-sm flex flex-wrap items-center justify-between gap-2.5">
-                <div class="flex flex-wrap items-center gap-2.5">
-                    <div class="flex items-center gap-2">
-                        <span class="text-xs font-bold text-slate-400">Periode</span>
-                        <input type="month" id="activeMonthInput" onchange="officeApp.onMonthOrBranchChange()" class="px-3 py-1.5 border border-slate-700 rounded-xl text-xs font-bold bg-slate-900 text-white focus:border-nutri-green outline-none">
+            <!-- BARIS PERIODE, CABANG & PERAN (2 KOLOM RINGKAS DI HP, 1 BARIS DI DESKTOP) -->
+            <div id="officeContextFilterBar" class="bg-[#111827] rounded-2xl border border-slate-800 px-3.5 py-2.5 shadow-sm flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2">
+                <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 min-w-0">
+                        <label for="activeMonthInput" class="text-[10px] sm:text-xs font-extrabold uppercase sm:normal-case tracking-wider sm:tracking-normal text-slate-400">Periode</label>
+                        <input type="month" id="activeMonthInput" onchange="officeApp.onMonthOrBranchChange()" class="w-full sm:w-auto px-2.5 sm:px-3 py-1.5 border border-slate-700 rounded-xl text-xs font-bold bg-slate-900 text-white focus:border-nutri-green outline-none">
                     </div>
-                    <div class="flex items-center gap-2">
-                        <span class="text-xs font-bold text-slate-400">Cabang</span>
-                        <select id="officeBranchFilterSelect" onchange="officeApp.onMonthOrBranchChange()" class="w-auto max-w-[230px] px-3 py-1.5 border border-slate-700 rounded-xl text-xs font-bold bg-slate-900 text-lime-300 focus:border-nutri-green outline-none">
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 min-w-0">
+                        <label for="officeBranchFilterSelect" class="text-[10px] sm:text-xs font-extrabold uppercase sm:normal-case tracking-wider sm:tracking-normal text-slate-400">Cabang</label>
+                        <select id="officeBranchFilterSelect" onchange="officeApp.onMonthOrBranchChange()" style="width:100% !important;" class="sm:!w-auto max-w-full sm:max-w-[230px] px-2.5 sm:px-3 py-1.5 border border-slate-700 rounded-xl text-xs font-bold bg-slate-900 text-lime-300 focus:border-nutri-green outline-none">
                             <option value="ALL">Semua Cabang</option>
                             <option value="cabang-1">cabang-1 — Cabang 1</option>
                         </select>
@@ -1769,9 +1811,9 @@
                     <span id="roleScopeSubtitle" class="hidden">Hak akses aktif</span>
                 </div>
 
-                <div class="flex items-center gap-2 flex-shrink-0">
-                    <span id="autoDetectedRolePill" class="px-3 py-1.5 rounded-xl bg-slate-800 text-lime-300 border border-slate-700 font-bold text-[11px] whitespace-nowrap">Peran: Memuat...</span>
-                    <select id="ownerRolePreviewSelect" onchange="officeApp.changeActiveRoleByOwner(this.value)" title="Uji / ganti peran aktif" class="hidden w-auto px-3 py-1.5 rounded-xl bg-slate-900 border border-amber-500/40 text-amber-200 font-bold text-[11px] outline-none">
+                <div class="flex items-center justify-between sm:justify-end gap-2 flex-shrink-0">
+                    <span id="autoDetectedRolePill" class="px-3 py-1 rounded-xl bg-slate-800 text-lime-300 border border-slate-700 font-bold text-[11px] whitespace-nowrap">Peran: Memuat...</span>
+                    <select id="ownerRolePreviewSelect" aria-label="Mode tampilan peran" onchange="officeApp.changeActiveRoleByOwner(this.value)" title="Uji / ganti peran aktif" class="hidden w-auto px-3 py-1 rounded-xl bg-slate-900 border border-amber-500/40 text-amber-200 font-bold text-[11px] outline-none">
                         <option value="owner">Mode: Owner</option>
                         <option value="bendahara">Mode: Bendahara</option>
                         <option value="hr">Mode: HR / SDM</option>
@@ -1817,28 +1859,31 @@
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
                 <div class="bg-gradient-to-br from-nutri-dark to-emerald-800 text-white rounded-3xl p-4 shadow-sm flex flex-col justify-between">
                     <div class="flex items-center justify-between gap-2">
-                        <span class="text-[10px] sm:text-[11px] font-extrabold text-green-100 uppercase">Laba Bersih Usaha (Bulan Ini)</span>
+                        <span class="text-[10px] sm:text-[11px] font-extrabold text-green-100 uppercase flex items-center gap-1.5"><i class="fa-solid fa-arrow-trend-up text-lime-300"></i><span>Laba Bersih (Bulan Ini)</span></span>
                         <span id="cardNetMarginBadge" class="text-[10px] font-black px-2 py-0.5 rounded-full bg-white/15 text-lime-200">0%</span>
                     </div>
-                    <p id="cardNetProfitReal" class="text-xl sm:text-2xl font-black mt-1">Rp 0</p>
+                    <p id="cardNetProfitReal" class="text-xl sm:text-2xl font-black mt-1.5">Rp 0</p>
                     <span id="cardNetProfitSub" class="text-[10.5px] text-green-100 block mt-1">Omset POS − HPP − Susut − Semua Beban</span>
                 </div>
 
                 <div class="bg-white rounded-3xl border border-gray-200/80 p-4 shadow-sm border-l-4 border-l-blue-600 flex flex-col justify-between">
                     <div class="flex items-center justify-between gap-2">
-                        <span class="text-[10px] sm:text-[11px] font-extrabold text-gray-500 uppercase">Total Kas Perusahaan</span>
+                        <span class="text-[10px] sm:text-[11px] font-extrabold text-gray-500 uppercase flex items-center gap-1.5"><i class="fa-solid fa-building-columns text-blue-600"></i><span>Total Kas Perusahaan</span></span>
                         <span id="cardPosSyncBadge" class="text-[9.5px] font-black px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">🔗 POS Live</span>
                     </div>
-                    <p id="cardMainCash" class="text-xl sm:text-2xl font-black text-blue-700 mt-1">Rp 0</p>
+                    <p id="cardMainCash" class="text-xl sm:text-2xl font-black text-blue-700 mt-1.5">Rp 0</p>
                     <div class="flex flex-wrap items-center justify-between gap-1 text-[10.5px] text-gray-500 mt-1">
                         <span>Cadangan: <strong id="cardReserveCash" class="text-nutri-dark">Rp 0</strong></span>
                         <span id="cardStoreTransferSub">Setoran Bln Ini: Rp 0</span>
                     </div>
                 </div>
 
-                <div class="bg-white rounded-3xl border border-gray-200/80 p-4 shadow-sm border-l-4 border-l-purple-500 flex flex-col justify-between">
-                    <span class="text-[10px] sm:text-[11px] font-extrabold text-gray-500 uppercase block">Kekayaan Bersih Usaha</span>
-                    <p id="cardNetWorthDisplay" class="text-xl sm:text-2xl font-black text-purple-900 mt-1">Rp 0</p>
+                <div class="bg-white rounded-3xl border border-gray-200/80 p-4 shadow-sm border-l-4 border-l-amber-500 flex flex-col justify-between">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[10px] sm:text-[11px] font-extrabold text-gray-500 uppercase flex items-center gap-1.5"><i class="fa-solid fa-gem text-amber-500"></i><span>Kekayaan Bersih Usaha</span></span>
+                        <span class="text-[9.5px] font-black px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">Neraca</span>
+                    </div>
+                    <p id="cardNetWorthDisplay" class="text-xl sm:text-2xl font-black text-purple-900 mt-1.5">Rp 0</p>
                     <span id="cardNetWorthSub" class="text-[10.5px] text-gray-500 block mt-1">Kas + Stok Buah + Aset + Piutang − Hutang</span>
                 </div>
             </div>
@@ -2104,7 +2149,7 @@
                     <button type="button" onclick="officeApp.setCashbookScope('all')" class="px-3 py-1 rounded-full bg-amber-500 text-white font-extrabold text-[10.5px]">Lihat Semua Waktu →</button>
                 </div>
                 <div class="overflow-x-auto">
-                    <table class="off-resp-table off-num w-full text-left border-collapse">
+                    <table class="off-resp-table off-num w-full text-left border-collapse" style="--lbl-2:'Jenis & Pos';--lbl-3:'Keterangan';--lbl-4:'Nominal';--lbl-5:'Aksi';">
                         <thead>
                             <tr class="bg-gray-100 text-gray-600 uppercase text-[11px]">
                                 <th class="p-3 font-bold">Tanggal</th>
@@ -2134,7 +2179,7 @@
                     </button>
                 </div>
                 <div class="overflow-x-auto">
-                    <table class="off-resp-table off-num w-full text-left border-collapse">
+                    <table class="off-resp-table off-num w-full text-left border-collapse" style="--lbl-2:'Jatuh Tempo';--lbl-3:'Nominal';--lbl-4:'Status';--lbl-5:'Aksi';">
                         <thead>
                             <tr class="bg-gray-100 text-gray-600 uppercase text-[11px]">
                                 <th class="p-3 font-bold">Jenis &amp; Pihak</th>
@@ -2204,7 +2249,7 @@
                     </button>
                 </div>
                 <div class="overflow-x-auto">
-                    <table class="off-resp-table off-num w-full text-left border-collapse">
+                    <table class="off-resp-table off-num w-full text-left border-collapse" style="--lbl-2:'Harga Beli';--lbl-3:'Susut / Bln';--lbl-4:'Akum. Susut';--lbl-5:'Nilai Buku';--lbl-6:'Aksi';">
                         <thead>
                             <tr class="bg-gray-100 text-gray-600 uppercase text-[11px]">
                                 <th class="p-3 font-bold">Nama Aset &amp; Tgl</th>
@@ -2282,7 +2327,7 @@
                     </div>
                 </div>
                 <div class="overflow-x-auto">
-                    <table class="off-resp-table off-num w-full text-left border-collapse">
+                    <table class="off-resp-table off-num w-full text-left border-collapse" style="--lbl-2:'Jenis & Tgl';--lbl-3:'Nilai / Durasi';--lbl-4:'Keterangan';--lbl-5:'Status';--lbl-6:'Persetujuan';">
                         <thead>
                             <tr class="bg-gray-100 text-gray-600 uppercase text-[11px]">
                                 <th class="p-3 font-bold">Karyawan</th>
@@ -2311,7 +2356,7 @@
                     <input type="text" id="offAttSearchInput" oninput="officeApp.renderOfficeAttendanceTable()" placeholder="Cari nama karyawan..." class="px-3.5 py-1.5 border rounded-full text-xs outline-none w-52">
                 </div>
                 <div class="overflow-x-auto">
-                    <table class="off-resp-table off-num w-full text-left border-collapse">
+                    <table class="off-resp-table off-num w-full text-left border-collapse" style="--lbl-2:'Karyawan';--lbl-3:'Masuk / Pulang';--lbl-4:'Jarak & Status';--lbl-5:'Dzikir';--lbl-6:'Foto Bukti';">
                         <thead>
                             <tr class="bg-gray-100 text-gray-600 uppercase text-[11px]">
                                 <th class="p-3 font-bold">Tanggal &amp; Shift</th>
@@ -2446,7 +2491,7 @@
                     </button>
                 </div>
                 <div class="overflow-x-auto">
-                    <table class="off-resp-table off-num w-full text-left border-collapse">
+                    <table class="off-resp-table off-num w-full text-left border-collapse" style="--lbl-2:'Total Pinjaman';--lbl-3:'Terbayar';--lbl-4:'Sisa';--lbl-5:'Aksi';">
                         <thead><tr class="bg-gray-100 text-gray-600 uppercase text-[11px]"><th class="p-3 font-bold">Karyawan &amp; Ket.</th><th class="p-3 font-bold text-right">Total</th><th class="p-3 font-bold text-right">Terbayar</th><th class="p-3 font-bold text-right">Sisa</th><th class="p-3 font-bold text-center">Aksi</th></tr></thead>
                         <tbody id="offLoansTableBody" class="divide-y divide-gray-100"></tbody>
                     </table>
@@ -2566,7 +2611,7 @@
 
             <div class="bg-white rounded-3xl border border-gray-200/80 overflow-hidden shadow-sm">
                 <div class="overflow-x-auto">
-                    <table class="off-resp-table off-num w-full text-left border-collapse">
+                    <table class="off-resp-table off-num w-full text-left border-collapse" style="--lbl-2:'Hadir / Telat';--lbl-3:'Lembur / Kasbon';--lbl-4:'Gaji Pokok';--lbl-5:'Tunjangan';--lbl-6:'Gaji Bersih';--lbl-7:'Pembayaran';">
                         <thead>
                             <tr class="bg-gray-100 text-gray-600 uppercase text-[11px]">
                                 <th class="p-3 font-bold">Karyawan</th>
@@ -2625,7 +2670,7 @@
                     </div>
                 </div>
                 <div class="overflow-x-auto">
-                    <table class="off-resp-table w-full text-left border-collapse">
+                    <table class="off-resp-table w-full text-left border-collapse" style="--lbl-2:'Login & PIN';--lbl-3:'Jabatan & Cabang';--lbl-4:'Status';--lbl-5:'Aksi';">
                         <thead>
                             <tr class="bg-gray-100 text-gray-600 uppercase text-[11px]">
                                 <th class="p-3 font-bold">Nama &amp; Kontak</th>
@@ -2723,7 +2768,7 @@
                                 <span class="off-menu-ico bg-emerald-50 text-emerald-700"><i class="fa-solid fa-cloud-arrow-down"></i></span>
                                 <div class="min-w-0">
                                     <div class="font-bold text-gray-900 text-[13px] nf-upd-btn-label">Periksa Update Aplikasi</div>
-                                    <div class="text-[11px] text-gray-500 truncate mt-0.5">Cek versi terbaru NutriFresh Office (v158.0)</div>
+                                    <div class="text-[11px] text-gray-500 truncate mt-0.5">Cek versi terbaru NutriFresh Office (v159.0)</div>
                                 </div>
                             </div>
                             <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
@@ -6950,7 +6995,7 @@ Catat juga sebagai Kas Masuk (Pelunasan Piutang Karyawan) di Buku Kas Perusahaan
     </div>
 
     <script>
-        window.__NF_APP_VERSION = 'v158.0';
+        window.__NF_APP_VERSION = 'v159.0';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 

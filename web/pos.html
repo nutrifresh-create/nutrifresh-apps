@@ -2438,6 +2438,64 @@
                 scrollbar-gutter: stable;
             }
         }
+
+        /* v158.1 Fase 3D: Redesign Kasir POS Cepat 1 Tangan */
+        .nf-pos-cat-chip {
+            border: 1px solid #e2e8f0;
+            background: #ffffff;
+            color: #475569;
+            border-radius: 9999px;
+            font-weight: 700;
+            white-space: nowrap;
+            transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+        }
+        .nf-pos-cat-chip.is-active {
+            background: #4f8a2b !important;
+            border-color: #4f8a2b !important;
+            color: #ffffff !important;
+            box-shadow: 0 3px 10px -3px rgba(79, 138, 43, 0.45);
+        }
+        html[data-theme="dark"] .nf-pos-cat-chip {
+            background: #1e293b;
+            border-color: #334155;
+            color: #cbd5e1;
+        }
+        html[data-theme="dark"] .nf-pos-cat-chip.is-active {
+            background: #4f8a2b !important;
+            border-color: #68a638 !important;
+            color: #ffffff !important;
+        }
+        .nf-pos-prod-tile {
+            border-radius: 16px !important;
+            transition: transform .12s ease, border-color .15s ease, box-shadow .15s ease !important;
+        }
+        .nf-pos-prod-tile:active { transform: scale(0.97); }
+        #mobPosFloatingPayBar {
+            background: linear-gradient(135deg, #3f7221 0%, #4f8a2b 100%) !important;
+            box-shadow: 0 10px 24px -6px rgba(31, 61, 23, 0.55) !important;
+            bottom: calc(74px + var(--nf-sab, env(safe-area-inset-bottom, 0px))) !important;
+            z-index: 52 !important;
+        }
+        @media (min-width: 768px) and (max-width: 1023px) {
+            #mobPosFloatingPayBar {
+                bottom: calc(16px + var(--nf-sab, env(safe-area-inset-bottom, 0px))) !important;
+            }
+        }
+        @media (max-width: 767px) {
+            html body:has(#mobPosFloatingPayBar:not(.hidden)) #adminContentArea {
+                padding-bottom: calc(138px + env(safe-area-inset-bottom)) !important;
+            }
+            html body.nf-kb-open #mobPosFloatingPayBar {
+                transform: translate3d(0, 140px, 0) !important;
+                opacity: 0 !important;
+                pointer-events: none !important;
+            }
+        }
+        html body #adminTopHeader #posLoggedInHeaderTools.hidden,
+        html body #adminTopHeader #btnPosHeaderLogout.hidden,
+        html body #mobPosFloatingPayBar.hidden {
+            display: none !important;
+        }
     </style>
 </head>
 <body class="text-gray-800 h-screen flex flex-col overflow-hidden">
@@ -2500,22 +2558,24 @@
                 <span id="posHeaderBranchBadge" class="hidden md:inline-block text-[11px] font-extrabold bg-nutri-light text-nutri-green px-2.5 py-0.5 rounded-lg border border-green-200 whitespace-nowrap">Portal Toko • cabang-1</span>
             </div>
             <div class="flex items-center gap-1 sm:gap-2 flex-shrink-0">
-                <button type="button" id="btnPosCheckUpdate" onclick="window.nfUpdater && window.nfUpdater.check(true)" data-desktop-label="Update" title="Cek Pembaruan Aplikasi" class="nf-native-updater-btn hidden text-emerald-800 hover:text-emerald-950 font-extrabold px-2 sm:px-3 py-1.5 rounded-xl transition bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-[11px] sm:text-xs flex items-center whitespace-nowrap">
-                    <i class="fa-solid fa-cloud-arrow-down sm:mr-1"></i> <span class="nf-upd-btn-label hidden sm:inline">Update</span>
-                </button>
-                <button type="button" id="btnPosNotifyBell" onclick="app.requestPosNotifications(true)" title="Aktifkan / Tes Notifikasi Order Masuk" class="text-amber-800 hover:text-amber-950 font-extrabold px-2 sm:px-3 py-1.5 rounded-xl transition bg-amber-50 hover:bg-amber-100 border border-amber-300 text-[11px] sm:text-xs flex items-center whitespace-nowrap">
-                    <i id="posNotifyBellIcon" class="fa-solid fa-bell sm:mr-1"></i> <span id="posNotifyBellLabel" class="hidden sm:inline">Notif</span>
-                </button>
-                <button type="button" id="btnSyncCloudNow" onclick="app.syncInventoryFromServer(true)" title="Sinkronkan Data" class="text-blue-700 hover:text-blue-800 font-bold px-2 sm:px-3 py-1.5 rounded-xl transition bg-blue-50 hover:bg-blue-100 border border-blue-200 text-[11px] sm:text-xs flex items-center whitespace-nowrap">
-                    <i class="fa-solid fa-rotate sm:mr-1"></i> <span id="syncCloudBtnLabel" class="hidden sm:inline">Sinkron</span>
-                </button>
-                <a href="office.html" onclick="window.openOfficeWithDarkLoader(event)" class="text-amber-900 hover:text-amber-950 font-extrabold px-2.5 sm:px-3 py-1.5 rounded-xl transition bg-amber-100 hover:bg-amber-200 border border-amber-300 text-[11px] sm:text-xs flex items-center whitespace-nowrap">
-                    <i class="fa-solid fa-briefcase mr-1 text-amber-700"></i> <span>Office</span>
-                </a>
+                <div id="posLoggedInHeaderTools" class="hidden items-center gap-1 sm:gap-2">
+                    <button type="button" id="btnPosCheckUpdate" onclick="window.nfUpdater && window.nfUpdater.check(true)" data-desktop-label="Update" title="Cek Pembaruan Aplikasi" class="nf-native-updater-btn hidden text-emerald-800 hover:text-emerald-950 font-extrabold px-2 sm:px-3 py-1.5 rounded-xl transition bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-[11px] sm:text-xs flex items-center whitespace-nowrap">
+                        <i class="fa-solid fa-cloud-arrow-down sm:mr-1"></i> <span class="nf-upd-btn-label hidden sm:inline">Update</span>
+                    </button>
+                    <button type="button" id="btnPosNotifyBell" onclick="app.requestPosNotifications(true)" title="Aktifkan / Tes Notifikasi Order Masuk" aria-label="Notifikasi Order Masuk" class="text-amber-800 hover:text-amber-950 font-extrabold px-2 sm:px-3 py-1.5 rounded-xl transition bg-amber-50 hover:bg-amber-100 border border-amber-300 text-[11px] sm:text-xs flex items-center whitespace-nowrap">
+                        <i id="posNotifyBellIcon" class="fa-solid fa-bell sm:mr-1"></i> <span id="posNotifyBellLabel" class="hidden sm:inline">Notif</span>
+                    </button>
+                    <button type="button" id="btnSyncCloudNow" onclick="app.syncInventoryFromServer(true)" title="Sinkronkan Data" aria-label="Sinkronkan Data" class="text-blue-700 hover:text-blue-800 font-bold px-2 sm:px-3 py-1.5 rounded-xl transition bg-blue-50 hover:bg-blue-100 border border-blue-200 text-[11px] sm:text-xs flex items-center whitespace-nowrap">
+                        <i class="fa-solid fa-rotate sm:mr-1"></i> <span id="syncCloudBtnLabel" class="hidden sm:inline">Sinkron</span>
+                    </button>
+                    <a href="office.html" onclick="window.openOfficeWithDarkLoader(event)" title="NutriFresh Office" aria-label="NutriFresh Office" class="text-amber-900 hover:text-amber-950 font-extrabold px-2 sm:px-3 py-1.5 rounded-xl transition bg-amber-100 hover:bg-amber-200 border border-amber-300 text-[11px] sm:text-xs flex items-center whitespace-nowrap">
+                        <i class="fa-solid fa-briefcase sm:mr-1 text-amber-700"></i> <span class="hidden sm:inline">Office</span>
+                    </a>
+                </div>
                 <a href="index.html" class="text-nutri-green hover:text-green-700 font-bold px-2.5 sm:px-3 py-1.5 rounded-xl transition bg-nutri-light hover:bg-green-100 border border-green-200 text-[11px] sm:text-xs flex items-center whitespace-nowrap">
                     <i class="fa-solid fa-store mr-1"></i> <span>Katalog</span>
                 </a>
-                <button type="button" onclick="app.logout()" title="Keluar" class="text-red-600 hover:text-red-700 font-bold px-2 sm:px-3 py-1.5 rounded-xl transition text-[11px] sm:text-xs bg-red-50 hover:bg-red-100 border border-red-200 flex items-center whitespace-nowrap">
+                <button type="button" id="btnPosHeaderLogout" onclick="app.logout()" title="Keluar" aria-label="Keluar sesi kasir" class="hidden text-red-600 hover:text-red-700 font-bold px-2 sm:px-3 py-1.5 rounded-xl transition text-[11px] sm:text-xs bg-red-50 hover:bg-red-100 border border-red-200 flex items-center whitespace-nowrap">
                     <i class="fa-solid fa-right-from-bracket sm:mr-1"></i> <span class="hidden sm:inline">Keluar</span>
                 </button>
             </div>
@@ -2561,18 +2621,29 @@
                     <span>Masuk dengan Akun Gmail (HP / Owner)</span>
                 </button>
 
-                <div class="bg-blue-50/70 border border-blue-200/80 p-3.5 rounded-2xl text-[11px] text-blue-900 space-y-1 leading-relaxed">
-                    <p class="font-extrabold"><i class="fa-solid fa-shield-halved text-blue-600 mr-1"></i> Keamanan Perangkat & Akses:</p>
-                    <p>• <strong>Di HP Pribadi Pegawai:</strong> Login memakai Gmail pribadi (khusus untuk Absensi GPS & cek stok lapangan; Kasir & Laporan Keuangan dikunci otomatis).</p>
-                    <p>• <strong>Di Laptop / Tablet Kasir Toko:</strong> Pegawai cukup memakai <strong>PIN Pribadi</strong> tanpa perlu meloginkan Gmail pribadi ke komputer toko.</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5 text-[11px]">
+                    <div class="bg-slate-50 border border-slate-200/90 p-2.5 rounded-2xl flex items-start gap-2">
+                        <span class="w-7 h-7 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center flex-shrink-0 text-xs"><i class="fa-solid fa-mobile-screen-button"></i></span>
+                        <div class="min-w-0">
+                            <strong class="block text-gray-800 leading-tight">Di HP Pegawai</strong>
+                            <span class="text-[10.5px] text-gray-500 leading-snug block mt-0.5">Pakai Gmail pribadi untuk stok &amp; absensi.</span>
+                        </div>
+                    </div>
+                    <div class="bg-amber-50/70 border border-amber-200/90 p-2.5 rounded-2xl flex items-start gap-2">
+                        <span class="w-7 h-7 rounded-xl bg-amber-200/80 text-amber-900 flex items-center justify-center flex-shrink-0 text-xs"><i class="fa-solid fa-cash-register"></i></span>
+                        <div class="min-w-0">
+                            <strong class="block text-gray-800 leading-tight">Di Kasir Toko</strong>
+                            <span class="text-[10.5px] text-gray-500 leading-snug block mt-0.5">Cukup PIN Pribadi tanpa login Gmail.</span>
+                        </div>
+                    </div>
                 </div>
 
-                <div class="pt-1 text-center space-y-1.5">
-                    <button type="button" onclick="app.promptToggleStoreTerminalMode()" class="text-[11px] font-bold text-gray-500 hover:text-amber-800 underline block mx-auto">
-                        <i class="fa-solid fa-laptop-code mr-1"></i> <span id="lblLoginTerminalStatus">Owner: Aktifkan Mode Perangkat Toko di Komputer Ini</span>
+                <div class="pt-1 flex flex-col gap-1.5">
+                    <button type="button" onclick="app.promptToggleStoreTerminalMode()" class="w-full py-2 px-3 rounded-xl bg-gray-50 hover:bg-amber-50 border border-gray-200 text-[11px] font-bold text-gray-700 hover:text-amber-900 transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-laptop-code text-amber-600"></i> <span id="lblLoginTerminalStatus">Owner: Aktifkan Mode Perangkat Toko</span>
                     </button>
-                    <button type="button" onclick="app.fullSignOutDevice()" class="text-[10px] font-semibold text-gray-400 hover:text-red-600 underline block mx-auto">
-                        <i class="fa-solid fa-power-off mr-1"></i> Keluar Penuh Akun Google & Bersihkan Data Perangkat Ini
+                    <button type="button" onclick="app.fullSignOutDevice()" class="text-[10.5px] font-semibold text-gray-400 hover:text-red-600 py-1 transition text-center">
+                        <i class="fa-solid fa-power-off mr-1"></i> Bersihkan Sesi Google di Perangkat Ini
                     </button>
                 </div>
             </div>
@@ -2792,22 +2863,32 @@
 
                     <div class="flex-1 flex flex-col lg:flex-row gap-3.5 min-h-0">
                         <div id="posLeftProductsPane" class="w-full lg:w-[46%] xl:w-[47%] flex lg:flex flex-col min-h-0 flex-shrink-0">
-                            <div class="bg-white p-2.5 rounded-2xl shadow-sm mb-2 border border-gray-200/80 flex items-center gap-2">
-                                <div class="relative flex-1">
-                                    <i class="fa-solid fa-barcode absolute left-3 top-1/2 -translate-y-1/2 text-nutri-green text-sm"></i>
-                                    <input type="text" id="posSearch" class="w-full pl-9 pr-3 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-nutri-green outline-none text-xs font-semibold" placeholder="Scan Barcode Timbangan / PLU / Nama Buah...">
+                            <div class="bg-white p-2.5 rounded-2xl shadow-sm mb-2 border border-gray-200/80 space-y-2">
+                                <div class="flex items-center gap-2">
+                                    <div class="relative flex-1">
+                                        <i class="fa-solid fa-barcode absolute left-3 top-1/2 -translate-y-1/2 text-nutri-green text-sm"></i>
+                                        <input type="text" id="posSearch" class="w-full pl-9 pr-8 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-nutri-green outline-none text-xs font-semibold" placeholder="Scan Barcode / PLU / Cari Buah...">
+                                        <button type="button" id="btnClearPosSearch" onclick="const s=document.getElementById('posSearch'); if(s){s.value=''; s.focus(); app.renderPosProducts('');}" aria-label="Hapus pencarian" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 text-xs"><i class="fa-solid fa-circle-xmark"></i></button>
+                                    </div>
+                                    <div class="flex items-center space-x-1 bg-gray-100 p-1 rounded-xl flex-shrink-0" role="group" aria-label="Tampilan daftar produk">
+                                        <button type="button" onclick="app.setPosViewMode('grid')" id="btnPosModeGrid" aria-label="Tampilan kotak" title="Tampilan Kotak" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white text-gray-800 shadow-sm transition"><i class="fa-solid fa-grip"></i></button>
+                                        <button type="button" onclick="app.setPosViewMode('list')" id="btnPosModeList" aria-label="Tampilan baris" title="Tampilan Baris" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-gray-600 hover:text-gray-800 transition"><i class="fa-solid fa-list"></i></button>
+                                    </div>
                                 </div>
-                                <div class="flex items-center space-x-1 bg-gray-100 p-1 rounded-xl flex-shrink-0">
-                                    <button type="button" onclick="app.setPosViewMode('grid')" id="btnPosModeGrid" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white text-gray-800 shadow-sm transition"><i class="fa-solid fa-grip"></i></button>
-                                    <button type="button" onclick="app.setPosViewMode('list')" id="btnPosModeList" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-gray-600 hover:text-gray-800 transition"><i class="fa-solid fa-list"></i></button>
+                                <!-- Filter Kategori Kasir 1-Sentuh -->
+                                <div id="posCategoryChipsBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5">
+                                    <button type="button" data-poscat="Semua" onclick="app.setPosCategory('Semua')" class="nf-pos-cat-chip is-active px-3 py-1 text-[11px]">Semua</button>
+                                    <button type="button" data-poscat="Terlaris" onclick="app.setPosCategory('Terlaris')" class="nf-pos-cat-chip px-3 py-1 text-[11px]"><i class="fa-solid fa-fire text-orange-500 mr-1"></i>Terlaris</button>
+                                    <button type="button" data-poscat="Buah Lokal" onclick="app.setPosCategory('Buah Lokal')" class="nf-pos-cat-chip px-3 py-1 text-[11px]">Buah Lokal</button>
+                                    <button type="button" data-poscat="Buah Impor" onclick="app.setPosCategory('Buah Impor')" class="nf-pos-cat-chip px-3 py-1 text-[11px]">Buah Impor</button>
+                                    <button type="button" data-poscat="Jus" onclick="app.setPosCategory('Jus')" class="nf-pos-cat-chip px-3 py-1 text-[11px]">Aneka Jus</button>
+                                    <button type="button" data-poscat="Potong" onclick="app.setPosCategory('Potong')" class="nf-pos-cat-chip px-3 py-1 text-[11px]">Buah Potong</button>
+                                    <button type="button" data-poscat="Promo" onclick="app.setPosCategory('Promo')" class="nf-pos-cat-chip px-3 py-1 text-[11px]">Obral &amp; Parsel</button>
                                 </div>
                             </div>
-                            <div class="px-2.5 py-1 mb-1.5 bg-amber-50/90 border border-amber-200/80 rounded-xl flex items-center justify-between text-[11px] text-amber-900 font-bold">
-                                <span><i class="fa-solid fa-fire text-orange-500 mr-1"></i> Urutan Otomatis: Produk Terlaris di Atas</span>
-                                <span id="posBestSellerCountHint" class="text-[10px] text-amber-700 font-semibold">Real-Time</span>
-                            </div>
+                            <span id="posBestSellerCountHint" class="sr-only">Real-Time</span>
                             <div class="flex-1 overflow-y-auto bg-white p-2.5 rounded-2xl shadow-sm border border-gray-200/80 min-h-[45vh]">
-                                <div id="posProductGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+                                <div id="posProductGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
                                 <div id="posProductList" class="hidden divide-y divide-gray-100"></div>
                             </div>
                         </div>
@@ -2818,20 +2899,20 @@
                                     <h3 class="font-extrabold text-gray-800 text-xs md:text-sm flex items-center truncate"><i class="fa-solid fa-receipt mr-1.5 text-nutri-green"></i> Keranjang</h3>
                                     <span id="posCartHeaderCount" class="bg-nutri-green text-white text-[11px] font-black px-2 py-0.5 rounded-full flex-shrink-0">0 item</span>
                                 </div>
-                                <div class="flex items-center space-x-1 flex-shrink-0">
-                                    <button type="button" onclick="app.openOnlineOrdersModal()" id="btnOpenOnlineOrders" title="Antrean pesanan buah dari Katalog Online" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 px-2 py-1 rounded-lg text-[11px] font-extrabold transition flex items-center">
+                                <div class="flex items-center space-x-1 flex-shrink-0" role="toolbar" aria-label="Aksi nota kasir">
+                                    <button type="button" onclick="app.openOnlineOrdersModal()" id="btnOpenOnlineOrders" title="Antrean pesanan buah dari Katalog Online" aria-label="Antrean Pesanan Online" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 px-2 py-1 rounded-lg text-[11px] font-extrabold transition flex items-center">
                                         <i class="fa-solid fa-bag-shopping text-nutri-green mr-1"></i> <span class="hidden sm:inline">Order</span><span id="onlineOrdersCountBadge" class="ml-1 bg-rose-600 text-white text-[9px] font-black px-1.5 py-0.2 rounded-full hidden">0</span>
                                     </button>
-                                    <button type="button" onclick="app.holdCurrentPosBill()" title="Simpan sementara antrean pembeli ini" class="bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 px-2 py-1 rounded-lg text-[11px] font-extrabold transition flex items-center">
+                                    <button type="button" onclick="app.holdCurrentPosBill()" title="Simpan sementara antrean pembeli ini" aria-label="Tahan Nota" class="bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 px-2 py-1 rounded-lg text-[11px] font-extrabold transition flex items-center">
                                         <i class="fa-solid fa-pause mr-1"></i> <span class="hidden sm:inline">Tahan</span>
                                     </button>
-                                    <button type="button" onclick="app.openHeldBillsModal()" id="btnViewHeldBills" title="Lihat nota yang ditahan" class="bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 px-2 py-1 rounded-lg text-[11px] font-extrabold transition flex items-center">
+                                    <button type="button" onclick="app.openHeldBillsModal()" id="btnViewHeldBills" title="Lihat nota yang ditahan" aria-label="Daftar Nota Ditahan" class="bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 px-2 py-1 rounded-lg text-[11px] font-extrabold transition flex items-center">
                                         <i class="fa-solid fa-clock-rotate-left mr-1"></i> <span id="heldBillsCountBadge">0</span>
                                     </button>
-                                    <button type="button" onclick="app.openDirectPrinterModal()" id="posPrinterStatusBtn" title="Hubungkan Printer Bluetooth / USB untuk cetak instan tanpa pop-up" class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 px-2 py-1 rounded-lg text-[11px] font-extrabold transition flex items-center">
+                                    <button type="button" onclick="app.openDirectPrinterModal()" id="posPrinterStatusBtn" title="Hubungkan Printer Bluetooth / USB untuk cetak instan tanpa pop-up" aria-label="Pengaturan Printer" class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 px-2 py-1 rounded-lg text-[11px] font-extrabold transition flex items-center">
                                         <i class="fa-solid fa-print mr-1"></i> <span id="posPrinterStatusLabel">Browser</span>
                                     </button>
-                                    <button type="button" onclick="app.clearPosCart()" title="Kosongkan keranjang" class="text-red-500 hover:text-red-700 bg-red-50 hover:bg-red-100 px-2 py-1 rounded-lg text-xs font-bold transition"><i class="fa-solid fa-trash-can"></i></button>
+                                    <button type="button" onclick="app.clearPosCart()" title="Kosongkan keranjang" aria-label="Kosongkan Keranjang Kasir" class="text-red-500 hover:text-red-700 bg-red-50 hover:bg-red-100 px-2 py-1 rounded-lg text-xs font-bold transition"><i class="fa-solid fa-trash-can"></i></button>
                                 </div>
                             </div>
 
@@ -4289,6 +4370,18 @@
     </div>
 
     <!-- MODAL POP-UP INPUT BERAT GRAM & DETAIL KASIR -->
+    <!-- Pita Cepat Lihat Nota / Bayar di HP (Viewport-Fixed di Luar Container Transform) -->
+    <button type="button" id="mobPosFloatingPayBar" onclick="app.setMobilePosSubTab('cart')" class="hidden lg:hidden fixed left-3 right-3 z-40 text-white px-4 py-3 rounded-full border border-white/30 flex items-center justify-between gap-2 text-xs font-extrabold active:scale-[0.99] transition no-print">
+        <span class="flex items-center gap-2 min-w-0">
+            <span id="mobPosFloatCount" class="w-6 h-6 rounded-full bg-white text-nutri-dark font-black flex items-center justify-center text-[11px] nf-num">0</span>
+            <span class="truncate">Lihat Nota &amp; Bayar</span>
+        </span>
+        <span class="flex items-center gap-1.5 flex-shrink-0">
+            <span id="mobPosFloatTotal" class="text-sm font-black text-amber-300 nf-num">Rp 0</span>
+            <i class="fa-solid fa-arrow-right text-xs"></i>
+        </span>
+    </button>
+
     <div id="posItemInputModal" class="fixed inset-0 bg-black/60 z-[72] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4">
         <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden border border-green-200 max-h-[92vh] flex flex-col">
             <div class="p-4 border-b bg-gradient-to-r from-nutri-green to-nutri-dark text-white flex justify-between items-center flex-shrink-0">
@@ -5778,6 +5871,7 @@
                         if (ok) {
                             localStorage.setItem('nutri_store_terminal_mode', nextState ? 'true' : 'false');
                             this.updateStoreTerminalLoginUI();
+                    this.syncMobPosFloatBar();
                 setTimeout(() => this.syncPosNotifyBellUI(), 300);
                             this.showAlert(nextState ? 'Mode Perangkat Toko AKTIF! Karyawan kini dapat masuk bergantian memakai PIN Pribadi (verifikasi server).' : 'Mode Perangkat Toko dinonaktifkan.');
                         } else {
@@ -5943,6 +6037,7 @@
                     const rawSaved = localStorage.getItem('nutri_terminal_active_employee');
                     if (isPinLocked || !rawSaved) {
                         this.updateStoreTerminalLoginUI();
+                    this.syncMobPosFloatBar();
                         return 'NEED_PIN';
                     }
 
@@ -5951,6 +6046,7 @@
                     if (!saved || !saved.id || (saved.at && (Date.now() - saved.at) > maxShiftMs)) {
                         try { localStorage.removeItem('nutri_terminal_active_employee'); } catch (e) { console.warn("[POS] Non-fatal error:", e?.message || e); }
                         this.updateStoreTerminalLoginUI();
+                    this.syncMobPosFloatBar();
                         return 'NEED_PIN';
                     }
 
@@ -5958,6 +6054,7 @@
                     if (!matchedEmp) {
                         try { localStorage.removeItem('nutri_terminal_active_employee'); } catch (e) { console.warn("[POS] Non-fatal error:", e?.message || e); }
                         this.updateStoreTerminalLoginUI();
+                    this.syncMobPosFloatBar();
                         return 'NEED_PIN';
                     }
 
@@ -6412,6 +6509,7 @@
                         try { await signOut(auth); await signInAnonymously(auth); } catch (e) { console.warn("[POS] Non-fatal error:", e?.message || e); }
                     }
                     this.updateStoreTerminalLoginUI();
+                    this.syncMobPosFloatBar();
                     this.showView('login');
                     this.showAlert("Sesi Google dan data sensitif perangkat telah dibersihkan.");
                 });
@@ -10148,6 +10246,7 @@ isKepalaTokoRole() {
                 }
                 if (tab === 'products') { prodPane.classList.remove('hidden'); cartPane.classList.add('hidden'); cartPane.classList.remove('flex'); if (btnProd) btnProd.className = 'py-2 rounded-xl text-xs font-extrabold bg-nutri-green text-white shadow-sm transition flex items-center justify-center'; if (btnCart) btnCart.className = 'py-2 rounded-xl text-xs font-bold bg-gray-100 text-gray-600 transition flex items-center justify-center'; }
                 else { prodPane.classList.add('hidden'); cartPane.classList.remove('hidden'); cartPane.classList.add('flex'); if (btnCart) btnCart.className = 'py-2 rounded-xl text-xs font-extrabold bg-nutri-green text-white shadow-sm transition flex items-center justify-center'; if (btnProd) btnProd.className = 'py-2 rounded-xl text-xs font-bold bg-gray-100 text-gray-600 transition flex items-center justify-center'; }
+                this.syncMobPosFloatBar();
             },
             setPosViewMode(mode) {
                 this.state.posViewMode = mode; localStorage.setItem('nutri_pos_mode', mode);
@@ -10183,14 +10282,38 @@ isKepalaTokoRole() {
                 }
                 this.renderPosProducts(keyword);
             },
+            setPosCategory(cat) {
+                this.state.posActiveCategory = cat || 'Semua';
+                document.querySelectorAll('#posCategoryChipsBar [data-poscat]').forEach(btn => {
+                    btn.classList.toggle('is-active', btn.getAttribute('data-poscat') === this.state.posActiveCategory);
+                });
+                this.renderPosProducts(document.getElementById('posSearch')?.value.toLowerCase().trim() || '');
+            },
             renderPosProducts(searchKeyword = '') {
                 const grid = document.getElementById('posProductGrid'), list = document.getElementById('posProductList');
+                const clrBtn = document.getElementById('btnClearPosSearch');
+                if (clrBtn) clrBtn.classList.toggle('hidden', !searchKeyword);
                 if (!grid || !list) return; grid.innerHTML = ''; list.innerHTML = '';
 
                 const rankMap = this.getProductSalesRankingMap();
                 const getRankScore = (p) => rankMap[p.id] || rankMap[`NAME::${(p.name || '').trim().toLowerCase()}`] || { count: 0, revenue: 0 };
 
                 let filtered = this.state.inventory.filter(p => p.active !== false && !(String(p.category || '').includes('Bahan & Perlengkapan') && (!p.price || p.price <= 0)));
+                const activeCat = this.state.posActiveCategory || 'Semua';
+                if (!searchKeyword && activeCat !== 'Semua') {
+                    if (activeCat === 'Terlaris') {
+                        const withSales = filtered.filter(p => getRankScore(p).count > 0);
+                        if (withSales.length > 0) filtered = withSales;
+                    } else if (activeCat === 'Jus') {
+                        filtered = filtered.filter(p => String(p.category || '').includes('Jus'));
+                    } else if (activeCat === 'Potong') {
+                        filtered = filtered.filter(p => String(p.category || '').includes('Potong'));
+                    } else if (activeCat === 'Promo') {
+                        filtered = filtered.filter(p => p.isObral || String(p.name || '').startsWith('[OBRAL]') || String(p.category || '').includes('Parsel'));
+                    } else {
+                        filtered = filtered.filter(p => (p.category || 'Buah Lokal') === activeCat);
+                    }
+                }
                 if (searchKeyword) filtered = filtered.filter(p => p.name.toLowerCase().includes(searchKeyword) || (p.barcode && p.barcode.includes(searchKeyword)));
 
                 filtered.sort((a, b) => {
@@ -10215,19 +10338,23 @@ isKepalaTokoRole() {
                     const salesStat = getRankScore(product);
                     const isTopBestSeller = !searchKeyword && idx < 15 && salesStat.count > 0;
                     const stockPillText = isMadeToOrder ? 'Buat Segar' : this.formatStockDisplay(effStock, product.unit);
-                    const stockPillCls = isMadeToOrder ? 'bg-emerald-50 text-emerald-700' : (noStock ? 'bg-red-100 text-red-600' : 'bg-gray-100 text-gray-600');
+                    const isLowStock = !isMadeToOrder && !noStock && (product.unit === 'Gram' ? effStock <= 2000 : effStock <= 3);
+                    const stockPillCls = isMadeToOrder ? 'bg-emerald-600/95 text-white' : (noStock ? 'bg-red-600/95 text-white' : (isLowStock ? 'bg-amber-400/95 text-gray-950' : 'bg-white/95 text-nutri-dark border border-gray-200/80'));
 
                     const divGrid = document.createElement('div');
-                    divGrid.className = `border rounded-2xl p-2 cursor-pointer transition select-none flex flex-col justify-between relative ${noStock ? 'bg-gray-100 opacity-55' : (isTopBestSeller ? 'bg-white border-amber-300/90 hover:border-nutri-green hover:shadow-sm' : 'bg-white hover:border-nutri-green hover:shadow-sm')}`;
+                    divGrid.className = `nf-pos-prod-tile border p-2 cursor-pointer select-none flex flex-col justify-between relative ${noStock ? 'bg-gray-100 opacity-55 border-gray-200' : (isTopBestSeller ? 'bg-white border-amber-300/90 hover:border-nutri-green hover:shadow-sm' : 'bg-white border-gray-200/90 hover:border-nutri-green hover:shadow-sm')}`;
                     divGrid.onclick = () => { if (!noStock) this.openPosItemInputModal(product.id); };
                     divGrid.innerHTML = `
-                        ${isTopBestSeller ? `<span class="absolute top-1.5 right-1.5 z-10 bg-amber-400 text-gray-900 text-[9px] font-black px-1.5 py-0.5 rounded-md shadow-sm">#${idx + 1} Terlaris</span>` : ''}
-                        <div class="h-16 bg-gray-100 rounded-xl mb-1.5 overflow-hidden flex items-center justify-center"><img src="${this.escapeHtml(this.safeUrl(product.img))}" alt="" loading="lazy" class="w-full h-full object-cover" onerror="this.style.display='none';"></div>
+                        <div class="h-20 bg-gray-100 rounded-xl mb-1.5 overflow-hidden relative flex items-center justify-center">
+                            <img src="${this.escapeHtml(this.safeUrl(product.img))}" alt="" loading="lazy" class="w-full h-full object-cover" onerror="this.style.display='none';">
+                            ${product.barcode ? `<span class="absolute top-1 left-1 bg-black/60 text-white text-[8.5px] font-mono font-bold px-1.5 py-0.5 rounded">${this.escapeHtml(product.barcode)}</span>` : ''}
+                            ${isTopBestSeller ? `<span class="absolute top-1 right-1 bg-amber-400 text-gray-900 text-[9px] font-black px-1.5 py-0.5 rounded-md shadow-sm">#${idx + 1}</span>` : ''}
+                            <span class="absolute bottom-1 right-1 text-[9.5px] px-1.5 py-0.5 rounded-md font-extrabold shadow-sm nf-num ${stockPillCls}">${stockPillText}</span>
+                        </div>
                         <div>
-                            <h4 class="text-xs font-bold text-gray-800 leading-tight line-clamp-1">${this.escapeHtml(product.name)}</h4>
-                            <div class="flex justify-between items-center mt-1">
-                                <span class="text-nutri-brown font-extrabold text-[11px]">${this.formatCurrency(product.price)}/${priceUnit}</span>
-                                <span class="text-[10px] px-1.5 py-0.5 rounded font-bold ${stockPillCls}">${stockPillText}</span>
+                            <h4 class="text-xs font-extrabold text-gray-900 leading-snug line-clamp-2 min-h-[2rem]">${this.escapeHtml(product.name)}</h4>
+                            <div class="mt-0.5">
+                                <span class="text-nutri-brown font-black text-xs nf-num">${this.formatCurrency(product.price)}<span class="text-[10px] font-semibold text-gray-400">/${priceUnit}</span></span>
                             </div>
                         </div>
                     `;
@@ -10617,6 +10744,12 @@ isKepalaTokoRole() {
                 this.openHeldBillsModal();
             },
 
+            syncMobPosFloatBar() {
+                const mobFloat = document.getElementById('mobPosFloatingPayBar');
+                if (!mobFloat) return;
+                const shouldShow = this.state.currentView === 'admin' && this.state.currentAdminTab === 'kasir' && (this.state.mobilePosSubTab || 'products') === 'products' && this.state.posCart.length > 0 && window.innerWidth < 1024;
+                mobFloat.classList.toggle('hidden', !shouldShow);
+            },
             updatePosCartUI() {
                 const container = document.getElementById('posCartItems'), mobBadge = document.getElementById('mobPosCartBadgeCount'), headerCount = document.getElementById('posCartHeaderCount');
                 if (!container) return; container.innerHTML = ''; this.state.posSubtotal = 0;
@@ -10642,6 +10775,7 @@ isKepalaTokoRole() {
                     document.getElementById('posSubtotalDisplay').textContent = 'Rp 0';
                     document.getElementById('posDiscountBtnDisplay').innerHTML = '<i class="fa-solid fa-ticket text-amber-600 mr-1"></i> <span>Voucher: - Rp 0</span>';
                     document.getElementById('posTotalDisplay').textContent = 'Rp 0';
+                    document.getElementById('mobPosFloatingPayBar')?.classList.add('hidden');
                     document.getElementById('btnPay').disabled = (this.state.shift.status !== 'open') || (this.state.posCart.length === 0);
                     this.calculateActiveMemberDiscount(0);
                     return;
@@ -10660,25 +10794,27 @@ isKepalaTokoRole() {
                     this.state.posSubtotal += netItemSub;
 
                     const row = document.createElement('div');
-                    row.className = 'bg-white border border-gray-200 px-3 py-2 rounded-xl shadow-sm flex items-center justify-between gap-2';
+                    row.className = 'bg-white border border-gray-200/90 px-3 py-2.5 rounded-2xl shadow-sm flex items-center justify-between gap-2';
                     row.innerHTML = `
                         <div class="min-w-0 flex-1 cursor-pointer" onclick="app.openPosItemInputModal('${this.escapeJs(item.id)}')" title="Klik untuk ubah berat / diskon / catatan">
                             <div class="flex items-center space-x-1.5">
-                                <span class="text-[11px] font-black text-gray-400">${idx + 1}.</span>
-                                <h4 class="text-xs font-extrabold text-gray-800 truncate hover:text-nutri-green">${this.escapeHtml(item.name)}</h4>
-                                ${itemDiscAmount > 0 ? `<span class="text-[10px] px-1.5 py-0.5 rounded font-bold bg-amber-100 text-amber-800">-${this.formatCurrency(itemDiscAmount)}</span>` : ''}
+                                <span class="text-[11px] font-black text-gray-400 nf-num">${idx + 1}.</span>
+                                <h4 class="text-xs font-extrabold text-gray-900 truncate hover:text-nutri-green">${this.escapeHtml(item.name)}</h4>
+                                ${itemDiscAmount > 0 ? `<span class="text-[10px] px-1.5 py-0.5 rounded font-bold bg-amber-100 text-amber-800 nf-num">-${this.formatCurrency(itemDiscAmount)}</span>` : ''}
                             </div>
-                            <span class="text-[11px] text-gray-500 block pl-4">
+                            <span class="text-[11px] text-gray-500 block pl-4 mt-0.5 nf-num">
                                 <strong class="text-nutri-dark">${this.formatStockDisplay(item.qty, item.unit)}</strong> × ${this.formatCurrency(effProd.price)}/${this.formatCatalogPriceUnit(item.unit)}${useCustom ? ` <span class="px-1 py-0.2 bg-indigo-100 text-indigo-800 rounded text-[9px] font-black">KHUSUS</span>` : ''}
-                                ${item.itemNote ? ` • <em class="text-amber-700">${this.escapeHtml(item.itemNote)}</em>` : ''}
+                                ${item.itemNote ? ` • <em class="text-amber-700 not-italic font-semibold">📝 ${this.escapeHtml(item.itemNote)}</em>` : ''}
                             </span>
                         </div>
-                        <div class="flex items-center space-x-1 flex-shrink-0">
-                            <button type="button" onclick="app.updatePosCartQty('${this.escapeJs(item.id)}', -1)" class="w-6 h-6 rounded-lg bg-gray-100 hover:bg-red-50 text-gray-700 font-black text-xs border">-</button>
-                            <button type="button" onclick="app.openPosItemInputModal('${this.escapeJs(item.id)}')" class="px-2 py-1 rounded-lg bg-nutri-light hover:bg-green-100 text-nutri-dark font-extrabold text-xs border border-green-200 min-w-[64px] text-center">${this.formatStockDisplay(item.qty, item.unit)}</button>
-                            <button type="button" onclick="app.updatePosCartQty('${this.escapeJs(item.id)}', 1)" class="w-6 h-6 rounded-lg bg-gray-100 hover:bg-green-50 text-gray-700 font-black text-xs border">+</button>
-                            <span class="w-20 text-right text-xs font-black text-nutri-brown">${this.formatCurrency(netItemSub)}</span>
-                            <button type="button" onclick="app.removeFromPosCart('${this.escapeJs(item.id)}')" class="text-gray-400 hover:text-red-500 p-1"><i class="fa-solid fa-xmark"></i></button>
+                        <div class="flex items-center space-x-1.5 flex-shrink-0">
+                            <div class="inline-flex items-center bg-gray-100 border border-gray-200 rounded-xl p-0.5 gap-0.5">
+                                <button type="button" aria-label="Kurangi" onclick="app.updatePosCartQty('${this.escapeJs(item.id)}', -1)" class="w-7 h-7 rounded-lg bg-white hover:bg-red-50 text-gray-800 font-black text-xs shadow-sm flex items-center justify-center">−</button>
+                                <button type="button" onclick="app.openPosItemInputModal('${this.escapeJs(item.id)}')" class="px-2 py-1 text-nutri-dark font-extrabold text-xs min-w-[58px] text-center nf-num">${this.formatStockDisplay(item.qty, item.unit)}</button>
+                                <button type="button" aria-label="Tambah" onclick="app.updatePosCartQty('${this.escapeJs(item.id)}', 1)" class="w-7 h-7 rounded-lg bg-nutri-green text-white font-black text-xs shadow-sm flex items-center justify-center">+</button>
+                            </div>
+                            <span class="min-w-[74px] text-right text-xs font-black text-nutri-brown nf-num">${this.formatCurrency(netItemSub)}</span>
+                            <button type="button" aria-label="Hapus baris" onclick="app.removeFromPosCart('${this.escapeJs(item.id)}')" class="w-7 h-7 rounded-lg text-gray-400 hover:bg-red-50 hover:text-red-600 flex items-center justify-center transition"><i class="fa-solid fa-xmark text-xs"></i></button>
                         </div>
                     `;
                     container.appendChild(row);
@@ -10721,6 +10857,12 @@ isKepalaTokoRole() {
                 document.getElementById('posTotalDisplay').textContent = prepaidDpBanner > 0
                     ? `${this.formatCurrency(posDueBanner)} (DP -${this.formatCurrency(prepaidDpBanner)})`
                     : this.formatCurrency(this.state.posTotal);
+                const mobFCnt = document.getElementById('mobPosFloatCount'), mobFTot = document.getElementById('mobPosFloatTotal');
+                if (mobFCnt && mobFTot) {
+                    mobFCnt.textContent = this.state.posCart.length;
+                    mobFTot.textContent = this.formatCurrency(posDueBanner);
+                }
+                this.syncMobPosFloatBar();
                 document.getElementById('btnPay').disabled = (this.state.shift.status !== 'open') || (this.state.posCart.length === 0);
                 this.updatePosLoyaltyBarUI();
             },
@@ -14330,11 +14472,19 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                     window.location.href = 'index.html';
                     return;
                 } else if (v === 'login') {
-                    document.getElementById('adminTopHeader').classList.remove('hidden'); document.getElementById('adminLogin').classList.remove('hidden'); document.getElementById('loginError').classList.add('hidden');
+                    document.getElementById('adminTopHeader').classList.remove('hidden');
+                    const hTools = document.getElementById('posLoggedInHeaderTools'), hOut = document.getElementById('btnPosHeaderLogout');
+                    if (hTools) { hTools.classList.add('hidden'); hTools.classList.remove('flex'); }
+                    if (hOut) hOut.classList.add('hidden');
+                    document.getElementById('adminLogin').classList.remove('hidden'); document.getElementById('loginError').classList.add('hidden');
                     document.querySelectorAll('a[href="office.html"]').forEach(aEl => aEl.classList.toggle('hidden', this.isStoreTerminalDevice()));
                     this.updateStoreTerminalLoginUI();
+                    this.syncMobPosFloatBar();
                 } else if (v === 'admin') {
                     document.getElementById('adminTopHeader').classList.remove('hidden');
+                    const hTools = document.getElementById('posLoggedInHeaderTools'), hOut = document.getElementById('btnPosHeaderLogout');
+                    if (hTools) { hTools.classList.remove('hidden'); hTools.classList.add('flex'); }
+                    if (hOut) hOut.classList.remove('hidden');
                     if (window.nfPermissions) { setTimeout(() => window.nfPermissions.maybePrompt('pos', { trigger: 'login' }), 1100); } document.getElementById('adminView').classList.remove('hidden');
                     document.getElementById('activeCashierName').textContent = this.state.currentCashier;
                     document.getElementById('activeStaffRoleLabel').textContent = this.state.staffAccount?.role || 'Petugas';
@@ -14364,6 +14514,7 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                 document.querySelectorAll('.admin-tab').forEach(el => el.classList.remove('bg-nutri-light', 'text-nutri-green', 'md:border-l-4', 'md:border-nutri-green'));
                 document.getElementById(`content-${t}`)?.classList.remove('hidden');
                 document.getElementById(`tab-${t}`)?.classList.add('bg-nutri-light', 'text-nutri-green', 'md:border-l-4', 'md:border-nutri-green');
+                this.syncMobPosFloatBar();
                 if (t === 'absensi') { this.refreshAttendanceGps(); this.renderAttendanceUI(); }
                 else if (t === 'kasir') { this.setPosViewMode(this.state.posViewMode || 'grid'); this.setMobilePosSubTab(this.state.mobilePosSubTab || 'products'); this.updatePosCartUI(); this.updateDirectPrinterStatusUI(); this.recalculateShiftCash(); this.focusPosSearchInput(); }
                 else if (t === 'po_parsel') this.renderParcelOrderBoard();
@@ -15955,7 +16106,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v158.0';
+        window.__NF_APP_VERSION = 'v159.0';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;

@@ -616,6 +616,87 @@
         html[data-theme="dark"] body #staffMainView > nav {
             padding-bottom: max(6px, var(--nf-sab, env(safe-area-inset-bottom, 0px))) !important;
         }
+
+        /* === PHASE 3E: STAFF CLEAN TEAL HIERARCHY, ACTIVE TAB INDICATOR & DARK PARITY === */
+        .staff-tab-btn { position: relative; }
+        .staff-tab-btn.is-active::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 24%;
+            right: 24%;
+            height: 2.5px;
+            border-radius: 9999px;
+            background: #0f766e;
+        }
+        html[data-theme="dark"] .staff-tab-btn.is-active::before {
+            background: #2dd4bf;
+        }
+        .nf-staff-shift-btn {
+            padding: 12px;
+            border-radius: 16px;
+            border: 1.5px solid #e2e8f0;
+            background: #ffffff;
+            text-align: left;
+            transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.12s ease;
+        }
+        .nf-staff-shift-btn:active { transform: scale(0.98); }
+        .nf-staff-shift-btn.is-selected {
+            border: 2px solid #0f766e !important;
+            background: #f0fdfa !important;
+        }
+        .nf-staff-shift-btn.is-selected .nf-shift-title { color: #115e59 !important; }
+        html[data-theme="dark"] .nf-staff-shift-btn {
+            background: #162032 !important;
+            border-color: #293548 !important;
+        }
+        html[data-theme="dark"] .nf-staff-shift-btn.is-selected {
+            border-color: #2dd4bf !important;
+            background: rgba(20, 184, 166, 0.16) !important;
+        }
+        html[data-theme="dark"] .nf-staff-shift-btn.is-selected .nf-shift-title { color: #5eead4 !important; }
+        .nf-staff-photo-box {
+            background: #f8fafc;
+            border: 1px solid #dbe4ea;
+            border-radius: 16px;
+            padding: 12px;
+        }
+        html[data-theme="dark"] .nf-staff-photo-box {
+            background: #162032 !important;
+            border-color: #293548 !important;
+        }
+        .nf-staff-note-chip {
+            min-height: 34px;
+            padding: 6px 12px;
+            border-radius: 9999px;
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            color: #334155;
+            font-size: 11px;
+            font-weight: 700;
+            transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+        }
+        .nf-staff-note-chip:active { transform: scale(0.96); }
+        .nf-staff-note-chip.is-picked {
+            background: #ccfbf1 !important;
+            border-color: #14b8a6 !important;
+            color: #115e59 !important;
+        }
+        html[data-theme="dark"] .nf-staff-note-chip {
+            background: #162032 !important;
+            border-color: #2d3b50 !important;
+            color: #cbd5e1 !important;
+        }
+        html[data-theme="dark"] .nf-staff-note-chip.is-picked {
+            background: rgba(20, 184, 166, 0.22) !important;
+            border-color: #2dd4bf !important;
+            color: #99f6e4 !important;
+        }
+        html[data-theme="dark"] #staffLoginView .nf-login-pill {
+            background: #162032 !important;
+            border-color: #293548 !important;
+            color: #cbd5e1 !important;
+        }
         
     </style>
 </head>
@@ -634,22 +715,26 @@
 
     <!-- LOGIN GATE -->
     <div id="staffLoginView" class="hidden flex-1 flex items-center justify-center p-4">
-        <div class="nf-staff-card w-full max-w-sm rounded-3xl p-6 text-center space-y-5 fade-in">
+        <div class="nf-staff-card w-full max-w-sm rounded-3xl p-6 text-center space-y-4 fade-in">
             <img src="icon-staff.png" alt="NutriFresh Staff" class="w-20 h-20 mx-auto rounded-2xl shadow-sm object-contain" onerror="this.src='icon.png'">
             <div>
                 <span class="inline-block text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200 mb-1.5">Portal Karyawan Resmi</span>
                 <h1 class="text-xl font-black text-gray-900">NutriFresh Staff</h1>
-                <p id="staffLoginSub" class="text-xs text-gray-500 mt-1 leading-relaxed">Masuk dengan akun Gmail karyawan yang terdaftar di NutriFresh Office untuk absensi GPS, pengajuan HR, jadwal shift, dan slip gaji.</p>
+                <p id="staffLoginSub" class="text-xs text-gray-500 mt-1 leading-relaxed">Masuk dengan Gmail karyawan yang terdaftar di NutriFresh Office.</p>
+            </div>
+            <div class="flex flex-wrap items-center justify-center gap-1.5 text-[10.5px] font-bold">
+                <span class="nf-login-pill px-2.5 py-1 rounded-full bg-teal-50/80 text-teal-800 border border-teal-200/80"><i class="fa-solid fa-location-dot mr-1"></i>Absen GPS</span>
+                <span class="nf-login-pill px-2.5 py-1 rounded-full bg-teal-50/80 text-teal-800 border border-teal-200/80"><i class="fa-solid fa-motorcycle mr-1"></i>Antaran</span>
+                <span class="nf-login-pill px-2.5 py-1 rounded-full bg-teal-50/80 text-teal-800 border border-teal-200/80"><i class="fa-solid fa-wallet mr-1"></i>Cuti &amp; Gaji</span>
             </div>
             <button type="button" id="btnStaffGoogleLogin" onclick="staffApp.loginGoogle()" class="w-full bg-teal-700 hover:bg-teal-800 text-white font-extrabold py-3.5 px-4 rounded-2xl shadow-md transition text-sm flex items-center justify-center gap-2.5">
                 <span class="w-7 h-7 rounded-full bg-white text-red-500 flex items-center justify-center text-sm"><i class="fa-brands fa-google"></i></span>
                 <span>Masuk dengan Akun Gmail</span>
             </button>
             <div id="staffLoginError" class="hidden text-xs font-bold text-red-600 bg-red-50 border border-red-200 rounded-xl p-3 text-left"></div>
-            <div id="staffLoginCrossLinks" class="pt-1 flex items-center justify-center gap-3 text-[11px] font-bold text-gray-500">
-                <a href="index.html" class="hover:text-teal-700 underline">← Katalog Toko</a>
-                <span>•</span>
-                <a href="pos.html" class="hover:text-teal-700 underline">Kasir POS</a>
+            <div id="staffLoginCrossLinks" class="pt-1 grid grid-cols-2 gap-2 text-[11px] font-bold">
+                <a href="index.html" class="nf-login-pill py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition flex items-center justify-center gap-1.5"><i class="fa-solid fa-store text-teal-700"></i><span>Katalog Toko</span></a>
+                <a href="pos.html" class="nf-login-pill py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition flex items-center justify-center gap-1.5"><i class="fa-solid fa-cash-register text-amber-600"></i><span>Kasir POS</span></a>
             </div>
         </div>
     </div>
@@ -671,18 +756,21 @@
         <!-- FLOATING TOP HEADER -->
         <header class="sticky top-0 z-30 px-3 pt-2.5 pb-1">
             <div class="nf-staff-header max-w-3xl mx-auto rounded-full px-3 py-1.5 flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2 min-w-0">
-                    <img src="icon-staff.png" alt="NF Staff" class="w-8 h-8 rounded-full object-contain flex-shrink-0 bg-white p-0.5 border border-gray-200" onerror="this.src='icon.png'">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <img src="icon-staff.png" alt="NF Staff" class="w-8 h-8 rounded-xl object-contain flex-shrink-0 bg-white p-0.5 border border-white/40 shadow-sm" onerror="this.src='icon.png'">
                     <div class="min-w-0">
-                        <div class="text-xs sm:text-sm font-black text-gray-900 truncate" id="hdrStaffName">Karyawan NutriFresh</div>
-                        <div class="text-[10px] font-bold text-teal-700 truncate" id="hdrStaffRole">Memuat jabatan...</div>
+                        <div class="flex items-center gap-1.5">
+                            <div class="text-xs sm:text-sm font-black text-gray-900 truncate" id="hdrStaffName">Karyawan NutriFresh</div>
+                            <span class="px-1.5 py-0.5 rounded-md text-[9px] font-black tracking-wider bg-white/20 text-white border border-white/30 flex-shrink-0">STAFF</span>
+                        </div>
+                        <div class="text-[10.5px] font-bold text-teal-700 truncate" id="hdrStaffRole">Memuat jabatan...</div>
                     </div>
                 </div>
                 <div class="flex items-center gap-1.5 flex-shrink-0">
-                    <button type="button" onclick="staffApp.refreshAll(true)" title="Segarkan Data" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center text-xs transition">
+                    <button type="button" onclick="staffApp.refreshAll(true)" title="Segarkan Data" aria-label="Segarkan Data" class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center text-xs transition">
                         <i id="hdrRefreshIcon" class="fa-solid fa-rotate"></i>
                     </button>
-                    <button type="button" onclick="window.toggleNutriTheme()" title="Ganti Tema (Natural / Dark)" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center text-xs transition">
+                    <button type="button" onclick="window.toggleNutriTheme()" title="Ganti Tema (Natural / Dark)" aria-label="Ganti Tema Natural atau Dark" class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center text-xs transition">
                         <i class="fa-solid fa-circle-half-stroke"></i>
                     </button>
                 </div>
@@ -737,7 +825,7 @@
                             <h2 class="text-base sm:text-lg font-black text-gray-900 mt-0.5 truncate" id="attGreetingTitle">Halo, Karyawan!</h2>
                             <p class="text-[11px] text-gray-500" id="attDateLabel">Memuat tanggal...</p>
                         </div>
-                        <div class="bg-slate-900 text-white px-3.5 py-2 rounded-2xl text-right flex-shrink-0">
+                        <div class="bg-slate-900 border border-slate-700/80 text-white px-3.5 py-2 rounded-2xl text-right flex-shrink-0">
                             <span class="text-[9px] text-slate-400 font-bold uppercase block">WIB</span>
                             <span class="text-lg sm:text-xl font-black font-mono text-amber-300" id="attLiveClock">00:00:00</span>
                         </div>
@@ -762,12 +850,12 @@
                         <div id="attTodayScheduleCard" class="hidden px-3 py-2 rounded-2xl bg-teal-50 border border-teal-200 text-teal-900 text-[11px] font-bold flex items-center justify-between gap-2"></div>
                         <label class="block text-xs font-extrabold text-gray-700">1. Pilih Jadwal Shift Hari Ini</label>
                         <div class="grid grid-cols-2 gap-2">
-                            <button type="button" id="btnShift1" onclick="staffApp.selectShift('Shift 1', true)" class="p-3 rounded-2xl border-2 border-nutri-green bg-nutri-light text-left transition">
-                                <span class="text-xs font-black text-nutri-dark block">Shift 1 (Pagi)</span>
-                                <span class="text-[11px] text-gray-600 font-semibold block mt-0.5" id="lblShift1Time">07:00 - 14:30</span>
+                            <button type="button" id="btnShift1" onclick="staffApp.selectShift('Shift 1', true)" class="nf-staff-shift-btn is-selected">
+                                <span class="nf-shift-title text-xs font-black text-gray-900 block">Shift 1 (Pagi)</span>
+                                <span class="text-[11px] text-gray-500 font-semibold block mt-0.5" id="lblShift1Time">07:00 - 14:30</span>
                             </button>
-                            <button type="button" id="btnShift2" onclick="staffApp.selectShift('Shift 2', true)" class="p-3 rounded-2xl border border-gray-200 bg-white text-left transition">
-                                <span class="text-xs font-black text-gray-800 block">Shift 2 (Sore)</span>
+                            <button type="button" id="btnShift2" onclick="staffApp.selectShift('Shift 2', true)" class="nf-staff-shift-btn">
+                                <span class="nf-shift-title text-xs font-black text-gray-900 block">Shift 2 (Sore)</span>
                                 <span class="text-[11px] text-gray-500 font-semibold block mt-0.5" id="lblShift2Time">14:00 - 21:30</span>
                             </button>
                         </div>
@@ -776,24 +864,24 @@
                     </div>
 
                     <!-- Foto Bukti Fleksibel (Selfie atau Foto Tempat, Auto-Kompresi ~35KB!) -->
-                    <div class="bg-blue-50/70 border border-blue-200 rounded-2xl p-3 space-y-2.5">
+                    <div class="nf-staff-photo-box space-y-2.5">
                         <div class="flex items-center justify-between gap-2">
                             <div>
-                                <span class="text-xs font-extrabold text-blue-950 block"><i class="fa-solid fa-camera text-blue-600 mr-1"></i> 2. Foto Bukti Kehadiran <span class="text-[10px] font-bold text-blue-700">(Opsional • Hemat Storage)</span></span>
-                                <span class="text-[10px] text-blue-800 block mt-0.5">Tidak harus selfie — boleh foto etalase / sudut toko. Otomatis dikecilkan (~35 KB).</span>
+                                <span class="text-xs font-extrabold text-gray-800 block"><i class="fa-solid fa-camera text-teal-600 mr-1"></i> 2. Foto Kehadiran <span class="text-[10px] font-bold text-teal-700">(Opsional • ~35 KB)</span></span>
+                                <span class="text-[10.5px] text-gray-500 block mt-0.5">Boleh foto etalase toko atau selfie wajah.</span>
                             </div>
                         </div>
                         <input type="file" id="attPhotoBackInput" accept="image/*" capture="environment" class="hidden" onchange="staffApp.handlePhotoPicked(event)">
                         <input type="file" id="attPhotoFrontInput" accept="image/*" capture="user" class="hidden" onchange="staffApp.handlePhotoPicked(event)">
                         <div class="grid grid-cols-2 gap-2">
-                            <button type="button" onclick="document.getElementById('attPhotoBackInput').click()" class="py-2 px-3 rounded-xl bg-white hover:bg-blue-100 border border-blue-200 text-blue-900 font-extrabold text-[11px] flex items-center justify-center gap-1.5">
-                                <i class="fa-solid fa-store text-blue-600"></i> <span>Foto Tempat</span>
+                            <button type="button" onclick="document.getElementById('attPhotoBackInput').click()" class="min-h-[40px] py-2 px-3 rounded-xl bg-white hover:bg-teal-50 border border-gray-200 text-gray-800 font-extrabold text-[11.5px] flex items-center justify-center gap-1.5 transition">
+                                <i class="fa-solid fa-store text-teal-700"></i> <span>Foto Tempat</span>
                             </button>
-                            <button type="button" onclick="document.getElementById('attPhotoFrontInput').click()" class="py-2 px-3 rounded-xl bg-white hover:bg-blue-100 border border-blue-200 text-blue-900 font-extrabold text-[11px] flex items-center justify-center gap-1.5">
+                            <button type="button" onclick="document.getElementById('attPhotoFrontInput').click()" class="min-h-[40px] py-2 px-3 rounded-xl bg-white hover:bg-teal-50 border border-gray-200 text-gray-800 font-extrabold text-[11.5px] flex items-center justify-center gap-1.5 transition">
                                 <i class="fa-solid fa-user-check text-teal-600"></i> <span>Selfie Wajah</span>
                             </button>
                         </div>
-                        <div id="attPhotoPreviewBox" class="hidden flex items-center gap-3 bg-white border border-blue-200 rounded-xl p-2">
+                        <div id="attPhotoPreviewBox" class="hidden flex items-center gap-3 bg-white border border-teal-200 rounded-xl p-2">
                             <img id="attPhotoPreviewImg" src="" alt="Preview Foto Absensi" class="w-16 h-16 rounded-lg object-cover border flex-shrink-0">
                             <div class="min-w-0 flex-1">
                                 <div class="text-[11px] font-extrabold text-emerald-700"><i class="fa-solid fa-circle-check mr-1"></i> Foto siap dilampirkan</div>
@@ -805,12 +893,12 @@
 
                     <!-- Keterangan -->
                     <div>
-                        <label class="block text-xs font-extrabold text-gray-700 mb-1.5">3. Keterangan / Alasan <span class="text-[10px] font-semibold text-gray-400">(Wajib jika terlambat)</span></label>
+                        <label for="attNoteInput" class="block text-xs font-extrabold text-gray-700 mb-1.5">3. Keterangan / Alasan <span class="text-[10px] font-semibold text-gray-400">(Wajib jika terlambat)</span></label>
                         <div class="flex flex-wrap gap-1.5 mb-2">
-                            <button type="button" onclick="staffApp.setNote('Ambil Stok / Kulakan')" class="px-2.5 py-1 rounded-full bg-gray-100 text-gray-700 text-[10px] font-bold border">Ambil Stok</button>
-                            <button type="button" onclick="staffApp.setNote('Antar Pesanan Pelanggan')" class="px-2.5 py-1 rounded-full bg-gray-100 text-gray-700 text-[10px] font-bold border">Antar Pesanan</button>
-                            <button type="button" onclick="staffApp.setNote('Tukar / Ganti Shift')" class="px-2.5 py-1 rounded-full bg-gray-100 text-gray-700 text-[10px] font-bold border">Tukar Shift</button>
-                            <button type="button" onclick="staffApp.setNote('Kendala di Jalan')" class="px-2.5 py-1 rounded-full bg-gray-100 text-gray-700 text-[10px] font-bold border">Kendala Jalan</button>
+                            <button type="button" onclick="staffApp.setNote('Ambil Stok / Kulakan', this)" class="nf-staff-note-chip">Ambil Stok</button>
+                            <button type="button" onclick="staffApp.setNote('Antar Pesanan Pelanggan', this)" class="nf-staff-note-chip">Antar Pesanan</button>
+                            <button type="button" onclick="staffApp.setNote('Tukar / Ganti Shift', this)" class="nf-staff-note-chip">Tukar Shift</button>
+                            <button type="button" onclick="staffApp.setNote('Kendala di Jalan', this)" class="nf-staff-note-chip">Kendala Jalan</button>
                         </div>
                         <input type="text" id="attNoteInput" placeholder="Ketik catatan tambahan (opsional)..." class="w-full px-3.5 py-2.5 rounded-2xl border border-gray-200 bg-gray-50 text-xs outline-none">
                     </div>
@@ -1162,7 +1250,7 @@
                         <p class="text-[11px] text-blue-800 leading-relaxed">Ketuk ikon <strong>Bagikan (Share)</strong> di bilah bawah Safari → pilih <strong>Tambah ke Layar Utama</strong> → <strong>Tambah</strong>. Ikon <strong>NF Staff</strong> akan muncul terpisah dari Katalog.</p>
                     </div>
 
-                    <div class="text-center text-[10.5px] text-gray-400 font-semibold pt-1">NutriFresh Staff • v158.0</div>
+                    <div class="text-center text-[10.5px] text-gray-400 font-semibold pt-1">NutriFresh Staff • v159.0</div>
                     <button type="button" onclick="staffApp.logout()" class="w-full bg-white hover:bg-red-50 text-red-600 border border-red-200 font-bold py-3 rounded-2xl text-xs flex items-center justify-center gap-2 transition">
                         <i class="fa-solid fa-right-from-bracket"></i> <span>Keluar dari Akun Staff</span>
                     </button>
@@ -2125,8 +2213,8 @@
                 this.state.selectedShift = name;
                 const b1 = document.getElementById('btnShift1');
                 const b2 = document.getElementById('btnShift2');
-                if (b1) b1.className = name === 'Shift 1' ? 'p-3 rounded-2xl border-2 border-nutri-green bg-nutri-light text-left transition' : 'p-3 rounded-2xl border border-gray-200 bg-white text-left transition';
-                if (b2) b2.className = name === 'Shift 2' ? 'p-3 rounded-2xl border-2 border-nutri-green bg-nutri-light text-left transition' : 'p-3 rounded-2xl border border-gray-200 bg-white text-left transition';
+                if (b1) b1.classList.toggle('is-selected', name === 'Shift 1');
+                if (b2) b2.classList.toggle('is-selected', name === 'Shift 2');
                 this.updateLateIndicator();
                 this.updateScheduleMismatchBanner();
             },
@@ -2254,8 +2342,9 @@
                 document.getElementById('attPhotoPreviewBox').classList.add('hidden');
                 document.getElementById('attPhotoPreviewImg').src = '';
             },
-            setNote(txt) {
+            setNote(txt, btnEl = null) {
                 document.getElementById('attNoteInput').value = txt;
+                document.querySelectorAll('.nf-staff-note-chip').forEach(b => b.classList.toggle('is-picked', b === btnEl));
             },
             openPhotoModal(url, title = 'Foto Bukti Absensi') {
                 const safe = this.safeUrl(url);
@@ -4657,7 +4746,7 @@ Alamat ini akan otomatis tercoret di POS & HP Pelanggan.`)) return;
 
     <!-- SERVICE WORKER REGISTER + UPDATE BANNER (WEB/PWA ONLY) -->
     <script>
-        window.__NF_APP_VERSION = 'v158.0';
+        window.__NF_APP_VERSION = 'v159.0';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
