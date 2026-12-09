@@ -826,25 +826,100 @@ export async function uploadBlobForDownload(blob, filename = "export.bin", folde
     return `${pub.publicUrl}${sep}download=${encodeURIComponent(safeName)}`;
 }
 
+// v160.10: Jembatan unduh file pintar (Excel/JSON) untuk Android APK via export-download.html + fallback berlapis
+function blobToBase64Pure(blob) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+            const raw = String(reader.result || "");
+            const idx = raw.indexOf(",");
+            resolve(idx >= 0 ? raw.slice(idx + 1) : raw);
+        };
+        reader.onerror = () => reject(reader.error || new Error("Gagal membaca data file."));
+        reader.readAsDataURL(blob);
+    });
+}
+
+function getExportDownloadBaseUrl() {
+    if (typeof window !== "undefined" && /^https?:$/i.test(window.location.protocol || "")) {
+        const host = window.location.hostname || "";
+        if (host && host !== "localhost" && host !== "127.0.0.1") {
+            return `${window.location.origin}/export-download.html`;
+        }
+    }
+    return "https://nutrifresh.my.id/export-download.html";
+}
+
 export async function downloadBlobSmart(blob, filename = "export.bin", { folder = "exports", shareTitle = "" } = {}) {
     if (!blob) throw new Error("Data file kosong.");
     const safeName = String(filename || "export.bin").trim() || "export.bin";
-    const isAndroidWebView = typeof window !== "undefined" && !!(window.NfAndroidNative || window.__NF_NATIVE_APP__);
+    const mimeType = blob.type || "application/octet-stream";
+    const ua = typeof navigator !== "undefined" ? (navigator.userAgent || "") : "";
+    const isAndroidWebView = typeof window !== "undefined" && !!(window.NfAndroidNative || (window.__NF_NATIVE_APP__ && /Android/i.test(ua)));
 
     if (isAndroidWebView) {
-        // 1. Jalur utama Android APK: upload sementara ke Storage (?download=) lalu buka lewat Browser/Download Manager HP
-        if (supabase && window.NfAndroidNative && typeof window.NfAndroidNative.openExternalUrl === "function") {
+        // 1. Jalur utama Android APK: buka halaman perantara export-download.html di Browser/Download Manager HP
+        //    Bebas batas MIME-type Supabase Storage & tidak menimpa halaman instalasi download.html
+        if (window.NfAndroidNative && typeof window.NfAndroidNative.openExternalUrl === "function") {
             try {
-                const dlUrl = await uploadBlobForDownload(blob, safeName, folder);
-                window.NfAndroidNative.openExternalUrl(dlUrl);
-                return { method: "android_external_url", filename: safeName, url: dlUrl };
-            } catch (upErr) {
-                console.warn("[NutriFresh] uploadBlobForDownload fallback:", upErr?.message || upErr);
+                const b64 = await blobToBase64Pure(blob);
+                const helperBase = getExportDownloadBaseUrl();
+
+                // 1A. File kecil (<= 18 KB) langsung via URL hash agar instan tanpa roundtrip DB
+                if (blob.size <= 18432 && b64.length <= 26000) {
+                    const hashParams = new URLSearchParams({ fn: safeName, mt: mimeType, b64 });
+                    const dlUrl = `${helperBase}#${hashParams.toString()}`;
+                    window.NfAndroidNative.openExternalUrl(dlUrl);
+                    return { method: "android_external_url", filename: safeName, url: dlUrl };
+                }
+
+                // 1B. File laporan Excel / Backup JSON disimpan sementara di nutrifresh_docs (temp_exports)
+                if (supabase) {
+                    const rand = Math.random().toString(36).slice(2, 10);
+                    const tempId = `exp_${Date.now()}_${rand}`;
+                    const { error: tempErr } = await supabase
+                        .from("nutrifresh_docs")
+                        .upsert(
+                            {
+                                collection: "temp_exports",
+                                id: tempId,
+                                data: {
+                                    filename: safeName,
+                                    mimeType,
+                                    b64,
+                                    size: blob.size || 0,
+                                    createdAt: new Date().toISOString()
+                                },
+                                updated_at: new Date().toISOString()
+                            },
+                            { onConflict: "collection,id" }
+                        );
+                    if (!tempErr) {
+                        const dlUrl = `${helperBase}?id=${encodeURIComponent(tempId)}`;
+                        window.NfAndroidNative.openExternalUrl(dlUrl);
+                        return { method: "android_external_url", filename: safeName, url: dlUrl };
+                    }
+                    console.warn("[NutriFresh] temp_exports upsert fallback:", tempErr.message || tempErr);
+                }
+            } catch (bridgeErr) {
+                console.warn("[NutriFresh] export-download bridge fallback:", bridgeErr?.message || bridgeErr);
+            }
+
+            // 1C. Fallback ke Supabase Storage (?download=)
+            if (supabase) {
+                try {
+                    const dlUrl = await uploadBlobForDownload(blob, safeName, folder);
+                    window.NfAndroidNative.openExternalUrl(dlUrl);
+                    return { method: "android_external_url", filename: safeName, url: dlUrl };
+                } catch (upErr) {
+                    console.warn("[NutriFresh] uploadBlobForDownload fallback:", upErr?.message || upErr);
+                }
             }
         }
+
         // 2. Fallback Web Share File (bisa Simpan ke Drive / Bagikan ke WA)
         try {
-            const fileObj = new File([blob], safeName, { type: blob.type || "application/octet-stream" });
+            const fileObj = new File([blob], safeName, { type: mimeType });
             if (navigator.canShare && navigator.canShare({ files: [fileObj] })) {
                 await navigator.share({ title: shareTitle || safeName, files: [fileObj] });
                 return { method: "web_share", filename: safeName };
@@ -856,7 +931,7 @@ export async function downloadBlobSmart(blob, filename = "export.bin", { folder 
         }
     }
 
-    // 3. Browser Web / PC Desktop / Fallback terakhir
+    // 3. Browser Web / PC Desktop / Windows .exe / Fallback terakhir
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.style.display = "none";

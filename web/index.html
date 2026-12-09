@@ -5412,17 +5412,29 @@
             border-radius: 9999px !important;
             line-height: 1 !important;
         }
-        html body #customerHeader > div:first-child > button.nf-alan-ic-btn > i,
-        html body #customerHeader > div:first-child > button.nf-alan-ic-btn > img {
+        /* v160.10: Logo tunggal bersih (anti dobel di mobile) + ikon WA & Pengaturan center presisi */
+        html body #customerHeader > div:first-child > button:first-child {
+            overflow: hidden !important;
+        }
+        html body #customerHeader > div:first-child > button.nf-alan-ic-btn > i {
             margin: 0 !important;
             padding: 0 !important;
             display: block !important;
             line-height: 1 !important;
         }
+        html body #customerHeader > div:first-child > button:first-child > img {
+            margin: 0 !important;
+            padding: 0 !important;
+            line-height: 1 !important;
+        }
         html body #customerHeader > div:first-child > button:first-child > img.md\:hidden {
+            display: block !important;
             width: 26px !important;
             height: 26px !important;
             object-fit: contain !important;
+        }
+        html body #customerHeader > div:first-child > button:first-child > img.md\:block {
+            display: none !important;
         }
         @media (min-width: 768px) {
             html body #customerHeader > div:first-child > button.nf-alan-ic-btn.md\:hidden,
@@ -5443,9 +5455,72 @@
             }
             html body #customerHeader > div:first-child > button:first-child > img.md\:block {
                 display: block !important;
-                height: 30px !important;
+                height: 28px !important;
                 width: auto !important;
+                object-fit: contain !important;
             }
+        }
+
+        /* v160.10: Bar Lokasi & Info Toko ringkas (border tipis, lebih dekat ke kategori, kontras rapi di Terang & Gelap) */
+        html body #stickyCategoryChipsBar,
+        html[data-theme="natural"] body #stickyCategoryChipsBar,
+        html[data-theme="dark"] body #stickyCategoryChipsBar {
+            padding: 2px 14px 5px !important;
+        }
+        html body #customerHeader > div.nf-trust-strip,
+        html[data-theme="natural"] body #customerHeader > div.nf-trust-strip,
+        html[data-theme="dark"] body #customerHeader > div.nf-trust-strip,
+        html.nf-svg-refract body #customerHeader > div.nf-trust-strip {
+            background: transparent !important;
+            border: none !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            padding: 0 14px 6px !important;
+            margin: 0 !important;
+        }
+        html body #customerHeader > div.nf-trust-strip > .nf-trust-strip-inner > div,
+        html[data-theme="natural"] body #customerHeader > div.nf-trust-strip > .nf-trust-strip-inner > div {
+            background: rgba(255, 255, 255, 0.72) !important;
+            border: 1px solid rgba(15, 23, 42, 0.10) !important;
+            border-radius: 10px !important;
+            height: auto !important;
+            min-height: 26px !important;
+            padding: 4px 11px !important;
+            box-shadow: none !important;
+            gap: 10px !important;
+        }
+        html body #customerHeader > div.nf-trust-strip button,
+        html body #customerHeader > div.nf-trust-strip span,
+        html[data-theme="natural"] body #customerHeader > div.nf-trust-strip button,
+        html[data-theme="natural"] body #customerHeader > div.nf-trust-strip span {
+            color: #334155 !important;
+            font-size: 11px !important;
+            line-height: 1.2 !important;
+        }
+        html body #customerHeader > div.nf-trust-strip i,
+        html[data-theme="natural"] body #customerHeader > div.nf-trust-strip i {
+            color: #2f6f24 !important;
+        }
+        html[data-theme="dark"] body #customerHeader > div.nf-trust-strip > .nf-trust-strip-inner > div {
+            background: rgba(15, 23, 42, 0.76) !important;
+            border: 1px solid rgba(148, 163, 184, 0.22) !important;
+            border-radius: 10px !important;
+            height: auto !important;
+            min-height: 26px !important;
+            padding: 4px 11px !important;
+            box-shadow: none !important;
+            gap: 10px !important;
+        }
+        html[data-theme="dark"] body #customerHeader > div.nf-trust-strip button,
+        html[data-theme="dark"] body #customerHeader > div.nf-trust-strip span {
+            color: #e2e8f0 !important;
+            font-size: 11px !important;
+            line-height: 1.2 !important;
+        }
+        html[data-theme="dark"] body #customerHeader > div.nf-trust-strip i {
+            color: #a3e635 !important;
         }
     </style>
 </head>
@@ -5574,13 +5649,13 @@
         <!-- Baris Kategori Pil Bulat ala Uber Eats (Langsung di dalam Aura Header, Tanpa Emoji) -->
         <div id="stickyCategoryChipsBar" class="max-w-7xl mx-auto">
             <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
-                <button type="button" onclick="app.setCustomerCategory('Semua')" id="chipCat-Semua" class="cust-chip-pill nf-chip-active flex-shrink-0 transition"><i class="fa-solid fa-border-all" aria-hidden="true"></i><span>Semua</span></button>
-                <button type="button" onclick="app.setCustomerCategory('Obral')" id="chipCat-Obral" class="cust-chip-pill flex-shrink-0 transition"><i class="fa-solid fa-bolt" aria-hidden="true"></i><span>Obral</span></button>
-                <button type="button" onclick="app.setCustomerCategory('Buah Lokal')" id="chipCat-Buah Lokal" class="cust-chip-pill flex-shrink-0 transition"><i class="fa-solid fa-seedling" aria-hidden="true"></i><span>Buah Lokal</span></button>
-                <button type="button" onclick="app.setCustomerCategory('Buah Impor')" id="chipCat-Buah Impor" class="cust-chip-pill flex-shrink-0 transition"><i class="fa-solid fa-globe" aria-hidden="true"></i><span>Buah Impor</span></button>
-                <button type="button" onclick="app.setCustomerCategory('🍹 Aneka Jus Buah')" id="chipCat-🍹 Aneka Jus Buah" class="cust-chip-pill flex-shrink-0 transition"><i class="fa-solid fa-blender" aria-hidden="true"></i><span>Aneka Jus</span></button>
-                <button type="button" onclick="app.setCustomerCategory('Buah Potong / Pack')" id="chipCat-Buah Potong / Pack" class="cust-chip-pill flex-shrink-0 transition"><i class="fa-solid fa-bowl-food" aria-hidden="true"></i><span>Buah Potong</span></button>
-                <button type="button" onclick="app.setCustomerCategory('Parsel & Gift')" id="chipCat-Parsel & Gift" class="cust-chip-pill flex-shrink-0 transition"><i class="fa-solid fa-gift" aria-hidden="true"></i><span>Parsel</span></button>
+                <button type="button" onclick="app.setCustomerCategory('Semua', true)" id="chipCat-Semua" class="cust-chip-pill nf-chip-active flex-shrink-0 transition"><i class="fa-solid fa-border-all" aria-hidden="true"></i><span>Semua</span></button>
+                <button type="button" onclick="app.setCustomerCategory('Obral', true)" id="chipCat-Obral" class="cust-chip-pill flex-shrink-0 transition"><i class="fa-solid fa-bolt" aria-hidden="true"></i><span>Obral</span></button>
+                <button type="button" onclick="app.setCustomerCategory('Buah Lokal', true)" id="chipCat-Buah Lokal" class="cust-chip-pill flex-shrink-0 transition"><i class="fa-solid fa-seedling" aria-hidden="true"></i><span>Buah Lokal</span></button>
+                <button type="button" onclick="app.setCustomerCategory('Buah Impor', true)" id="chipCat-Buah Impor" class="cust-chip-pill flex-shrink-0 transition"><i class="fa-solid fa-globe" aria-hidden="true"></i><span>Buah Impor</span></button>
+                <button type="button" onclick="app.setCustomerCategory('🍹 Aneka Jus Buah', true)" id="chipCat-🍹 Aneka Jus Buah" class="cust-chip-pill flex-shrink-0 transition"><i class="fa-solid fa-blender" aria-hidden="true"></i><span>Aneka Jus</span></button>
+                <button type="button" onclick="app.setCustomerCategory('Buah Potong / Pack', true)" id="chipCat-Buah Potong / Pack" class="cust-chip-pill flex-shrink-0 transition"><i class="fa-solid fa-bowl-food" aria-hidden="true"></i><span>Buah Potong</span></button>
+                <button type="button" onclick="app.setCustomerCategory('Parsel & Gift', true)" id="chipCat-Parsel & Gift" class="cust-chip-pill flex-shrink-0 transition"><i class="fa-solid fa-gift" aria-hidden="true"></i><span>Parsel</span></button>
             </div>
         </div>
         <!-- Trust Strip Tipis Bersih persis Mockup Alan Beranda -->
@@ -6460,7 +6535,7 @@
                     </div>
 
                     <div class="text-center pt-2 pb-4 text-[10.5px] font-semibold text-gray-400">
-                        NutriFresh Katalog • v160.9
+                        NutriFresh Katalog • v160.10
                     </div>
                 </div>
             </div>
@@ -8348,9 +8423,12 @@
                 window.scrollTo(0, 0);
                 const mainEl = document.getElementById('mainContent');
                 if (!mainEl || !targetEl) return;
-                const mainRect = mainEl.getBoundingClientRect();
-                const targetRect = targetEl.getBoundingClientRect();
-                mainEl.scrollTo({ top: Math.max(0, (targetRect.top - mainRect.top) + mainEl.scrollTop - 120), behavior: 'smooth' });
+                requestAnimationFrame(() => {
+                    const mainRect = mainEl.getBoundingClientRect();
+                    const targetRect = targetEl.getBoundingClientRect();
+                    const topPos = Math.max(0, (targetRect.top - mainRect.top) + mainEl.scrollTop - 12);
+                    mainEl.scrollTo({ top: topPos, behavior: 'smooth' });
+                });
             },
             handlePromoBannerClick(explicitDeckIdx = null) {
                 if (Date.now() < (this._suppressBannerClickUntil || 0)) return;
@@ -8509,7 +8587,9 @@
                 if (navParcel) navParcel.classList.remove('nf-dock-active');
                 this.renderCustomerProducts();
                 if (shouldScroll) {
-                    const targetEl = categoryName === 'Obral' ? document.getElementById('obralSection') : document.getElementById('regularCatalogSection');
+                    const obralEl = document.getElementById('obralSection');
+                    const useObral = categoryName === 'Obral' && obralEl && !obralEl.classList.contains('hidden');
+                    const targetEl = useObral ? obralEl : document.getElementById('regularCatalogSection');
                     this.scrollCustomerMainTo(targetEl);
                 }
             },
@@ -12452,7 +12532,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.9';
+        window.__NF_APP_VERSION = 'v160.10';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 

@@ -1,5 +1,5 @@
-const SW_VERSION = 'v160.9';
-const CACHE_NAME = 'nutrifresh-v160.9';
+const SW_VERSION = 'v160.10';
+const CACHE_NAME = 'nutrifresh-v160.10';
 const CDN_CACHE_NAME = 'nutrifresh-cdn-static-v1580';
 const CACHEABLE_CDN_HOSTS = [
   'cdn.tailwindcss.com',
@@ -16,6 +16,7 @@ const CORE_ASSETS = [
   '/office.html',
   '/staff.html',
   '/download.html',
+  '/export-download.html',
   '/download-staff.html',
   '/download-owner.html',
   '/bio.html',
@@ -62,6 +63,7 @@ function getCanonicalCacheKey(pathname) {
   if (p === '/office' || p === '/office.html') return '/office.html';
   if (p === '/staff' || p === '/staff.html') return '/staff.html';
   if (p === '/download' || p === '/download.html') return '/download.html';
+  if (p === '/export-download' || p === '/export-download.html') return '/export-download.html';
   if (p === '/download-staff' || p === '/download-staff.html') return '/download-staff.html';
   if (p === '/download-owner' || p === '/download-owner.html') return '/download-owner.html';
   if (p === '/bio' || p === '/bio.html') return '/bio.html';

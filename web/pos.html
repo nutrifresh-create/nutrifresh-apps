@@ -5291,8 +5291,8 @@
                         </div>
                     </div>
 
-                    <!-- Kontrol Skala khusus PNG Transparan -->
-                    <div id="bannerCutoutToolsBox" class="hidden bg-white/95 border border-amber-200/90 rounded-xl p-2.5 space-y-2">
+                    <!-- Kontrol Skala & Hapus BG khusus PNG Transparan -->
+                    <div id="bannerCutoutToolsBox" class="hidden bg-white/95 border border-amber-200/90 rounded-xl p-2.5 space-y-2.5">
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             <div id="bannerCutoutScaleWrap">
                                 <div class="flex justify-between text-[10px] font-bold text-gray-600 mb-0.5"><span>Ukuran PNG</span><span id="bannerCutoutScaleVal">108%</span></div>
@@ -5303,9 +5303,19 @@
                                 <input type="range" id="bannerCutoutOffsetYInput" min="-24" max="24" value="0" oninput="document.getElementById('bannerCutoutOffsetVal').textContent=this.value+'px'; app.updateBannerLivePreview();" class="w-full accent-amber-500">
                             </div>
                         </div>
-                        <input type="hidden" id="bannerBgToleranceInput" value="38">
-                        <span id="bannerBgTolVal" class="hidden">38</span>
-                        <button type="button" id="btnRestoreOrigBannerImg" class="hidden"></button>
+                        <div class="pt-2 border-t border-amber-100 space-y-2">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <button type="button" id="btnAutoRemoveBg" onclick="app.autoRemoveBannerWhiteBg()" class="bg-amber-500 hover:bg-amber-600 text-white font-extrabold px-2.5 py-1.5 rounded-lg text-[10px] inline-flex items-center gap-1.5 shadow-sm transition">
+                                    <i class="fa-solid fa-wand-magic-sparkles"></i><span>Hapus Latar (BG)</span>
+                                </button>
+                                <button type="button" id="btnRestoreOrigBannerImg" onclick="app.restoreOriginalBannerImg()" class="hidden bg-gray-100 hover:bg-gray-200 text-gray-700 border border-gray-200 font-bold px-2.5 py-1.5 rounded-lg text-[10px] inline-flex items-center gap-1 transition">
+                                    <i class="fa-solid fa-rotate-left"></i><span>Kembalikan Asli</span>
+                                </button>
+                                <span class="text-[10px] text-gray-500 ml-auto">Toleransi: <b id="bannerBgTolVal" class="text-amber-700">38</b></span>
+                            </div>
+                            <input type="range" id="bannerBgToleranceInput" min="12" max="95" value="38" oninput="document.getElementById('bannerBgTolVal').textContent=this.value; app.scheduleLiveBannerCutout();" class="w-full accent-amber-500">
+                            <p class="text-[10px] text-gray-500 leading-snug">Opsional: gunakan <b>Hapus Latar</b> jika gambar PNG Anda masih memiliki latar putih/polos.</p>
+                        </div>
                     </div>
                     <!-- Preview kecil tersembunyi untuk kompatibilitas -->
                     <img id="bannerImgPreview" src="" alt="" class="hidden">
@@ -12166,7 +12176,7 @@ isKepalaTokoRole() {
                 const descMap = {
                     bg_overlay: 'Foto utuh tampil rapi di kanan &amp; menyatu halus dengan <b>tema warna gradasi</b> di kiri (tanpa hapus BG). Gunakan tombol arah untuk geser fokus foto.',
                     poster: 'Gambar desain buatan Anda (Canva/Photoshop) tampil penuh 100% tanpa tertutup teks kartu bawaan.',
-                    cutout: 'Khusus file <b>PNG sudah transparan</b> (bawaan tanpa latar) agar tampil melayang di sisi kanan.'
+                    cutout: 'Untuk objek <b>PNG transparan</b> melayang di sisi kanan. Tersedia tombol <b>Hapus Latar (BG)</b> bila gambar masih berlatar putih/polos.'
                 };
                 const descEl = document.getElementById('bannerVisualModeDesc');
                 if (descEl) descEl.innerHTML = descMap[valid];
@@ -18024,7 +18034,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.9';
+        window.__NF_APP_VERSION = 'v160.10';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;
