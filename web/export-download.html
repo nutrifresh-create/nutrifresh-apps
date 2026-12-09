@@ -73,6 +73,14 @@
             color: #ffffff;
             box-shadow: 0 8px 20px -6px rgba(47, 111, 36, 0.55);
         }
+        .btn-share {
+            margin-top: 10px;
+            background: #eef6e7;
+            color: #2f6f24;
+            border: 1px solid #cde5be;
+            font-size: 13px;
+            padding: 11px 14px;
+        }
         .btn-secondary {
             margin-top: 10px;
             background: #f1f5f9;
@@ -98,10 +106,13 @@
         <button type="button" class="btn btn-primary" id="btnManualDownload" style="display:none;">
             Unduh File Sekarang
         </button>
+        <button type="button" class="btn btn-share" id="btnShareFile" style="display:none;">
+            Bagikan / Simpan ke Drive
+        </button>
         <button type="button" class="btn btn-secondary" onclick="window.close(); if (history.length > 1) history.back();">
             Tutup Halaman
         </button>
-        <div style="margin-top:12px;font-size:10.5px;color:#94a3b8;font-weight:600;">NutriFresh Export Helper • v160.10</div>
+        <div style="margin-top:12px;font-size:10.5px;color:#94a3b8;font-weight:600;">NutriFresh Export Helper • v160.11</div>
     </div>
 
     <script>
@@ -109,6 +120,7 @@
             "use strict";
             const SB_URL = "https://dsidhlpgdanmgndrbksx.supabase.co";
             const SB_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRzaWRobHBnZGFubWduZHJia3N4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUyMzU4MjksImV4cCI6MjExMDgxMTgyOX0.lMPZB67yKcaT55sJjSZG-p0QJuuEc4Tfvez3GA_GA7o";
+            const ALLOWED_SRC_PREFIX = SB_URL + "/storage/v1/object/public/nutrifresh-media/";
 
             const titleEl = document.getElementById("dlTitle");
             const subEl = document.getElementById("dlSub");
@@ -116,6 +128,7 @@
             const nameEl = document.getElementById("dlFileName");
             const metaEl = document.getElementById("dlFileMeta");
             const btnEl = document.getElementById("btnManualDownload");
+            const shareBtnEl = document.getElementById("btnShareFile");
 
             function formatBytes(n) {
                 if (!n || n < 1024) return (n || 0) + " B";
@@ -132,6 +145,30 @@
                 return bytes;
             }
 
+            function unwrapNfx1(bytes) {
+                if (
+                    bytes && bytes.length > 12 &&
+                    bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4E && bytes[3] === 0x47 &&
+                    bytes[8] === 0x4E && bytes[9] === 0x46 && bytes[10] === 0x58 && bytes[11] === 0x31
+                ) {
+                    return bytes.subarray(12);
+                }
+                return bytes;
+            }
+
+            async function maybeGunzip(bytes, isGz) {
+                if (!isGz) return bytes;
+                if (typeof DecompressionStream === "undefined") {
+                    throw new Error("Browser ini tidak mendukung dekompresi file.");
+                }
+                const ds = new DecompressionStream("gzip");
+                const writer = ds.writable.getWriter();
+                writer.write(bytes);
+                writer.close();
+                const outBuf = await new Response(ds.readable).arrayBuffer();
+                return new Uint8Array(outBuf);
+            }
+
             function showError(msg) {
                 titleEl.textContent = "Unduhan Gagal";
                 subEl.innerHTML = '<span class="status-err">' + String(msg || "Data file tidak ditemukan atau sudah kedaluwarsa.") + "</span>";
@@ -139,7 +176,8 @@
 
             function triggerBlobSave(bytes, filename, mimeType) {
                 const safeName = String(filename || "Laporan_NutriFresh.xlsx").trim() || "Laporan_NutriFresh.xlsx";
-                const blob = new Blob([bytes], { type: mimeType || "application/octet-stream" });
+                const finalMime = mimeType || "application/octet-stream";
+                const blob = new Blob([bytes], { type: finalMime });
                 const objUrl = URL.createObjectURL(blob);
 
                 nameEl.textContent = safeName;
@@ -159,6 +197,18 @@
                 btnEl.style.display = "inline-flex";
                 btnEl.onclick = fire;
 
+                try {
+                    const fObj = new File([blob], safeName, { type: finalMime });
+                    if (navigator.canShare && navigator.canShare({ files: [fObj] })) {
+                        shareBtnEl.style.display = "inline-flex";
+                        shareBtnEl.onclick = async () => {
+                            try {
+                                await navigator.share({ title: safeName, files: [fObj] });
+                            } catch (_) {}
+                        };
+                    }
+                } catch (_) {}
+
                 fire();
                 titleEl.textContent = "File Siap Diunduh!";
                 subEl.innerHTML = '<span class="status-ok">Unduhan otomatis dimulai.</span> Jika belum muncul di notifikasi, ketuk tombol hijau di bawah.';
@@ -166,19 +216,41 @@
 
             async function run() {
                 try {
+                    // 1. Jalur Instan URL Hash (#fn=...&mt=...&gz=0|1&b64=...)
                     const hashStr = (window.location.hash || "").replace(/^#/, "");
                     if (hashStr && hashStr.includes("b64=")) {
                         const hp = new URLSearchParams(hashStr);
                         const fn = hp.get("fn") || "Laporan_NutriFresh.xlsx";
                         const mt = hp.get("mt") || "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+                        const isGz = hp.get("gz") === "1";
                         const b64 = hp.get("b64") || "";
                         if (!b64) return showError("Payload unduhan kosong.");
-                        const bytes = base64ToUint8(b64);
+                        let bytes = base64ToUint8(b64);
+                        bytes = await maybeGunzip(bytes, isGz);
                         triggerBlobSave(bytes, fn, mt);
                         return;
                     }
 
                     const qs = new URLSearchParams(window.location.search || "");
+
+                    // 2. Jalur File Besar via Public Storage URL (?src=...&fn=...&mt=...&wrap=nfx1&gz=0|1)
+                    const srcUrl = (qs.get("src") || "").trim();
+                    if (srcUrl) {
+                        if (!srcUrl.startsWith(ALLOWED_SRC_PREFIX)) {
+                            return showError("Sumber unduhan tidak valid.");
+                        }
+                        const resp = await fetch(srcUrl, { mode: "cors" });
+                        if (!resp.ok) throw new Error("Gagal mengambil file dari server (" + resp.status + ")");
+                        let bytes = new Uint8Array(await resp.arrayBuffer());
+                        if (qs.get("wrap") === "nfx1") bytes = unwrapNfx1(bytes);
+                        bytes = await maybeGunzip(bytes, qs.get("gz") === "1");
+                        const fn = qs.get("fn") || "Laporan_NutriFresh.xlsx";
+                        const mt = qs.get("mt") || "application/octet-stream";
+                        triggerBlobSave(bytes, fn, mt);
+                        return;
+                    }
+
+                    // 3. Jalur Legacy (?id=...)
                     const docId = (qs.get("id") || "").trim();
                     if (!docId) {
                         return showError("Tautan unduhan tidak memiliki parameter file.");
@@ -203,7 +275,6 @@
                     const bytes = base64ToUint8(rec.b64);
                     triggerBlobSave(bytes, rec.filename || "Laporan_NutriFresh.xlsx", rec.mimeType || "application/octet-stream");
 
-                    // Hapus data sementara di latar belakang agar database tetap bersih
                     setTimeout(() => {
                         fetch(
                             SB_URL + "/rest/v1/nutrifresh_docs?collection=eq.temp_exports&id=eq." + encodeURIComponent(docId),

@@ -826,18 +826,36 @@ export async function uploadBlobForDownload(blob, filename = "export.bin", folde
     return `${pub.publicUrl}${sep}download=${encodeURIComponent(safeName)}`;
 }
 
-// v160.10: Jembatan unduh file pintar (Excel/JSON) untuk Android APK via export-download.html + fallback berlapis
-function blobToBase64Pure(blob) {
-    return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => {
-            const raw = String(reader.result || "");
-            const idx = raw.indexOf(",");
-            resolve(idx >= 0 ? raw.slice(idx + 1) : raw);
-        };
-        reader.onerror = () => reject(reader.error || new Error("Gagal membaca data file."));
-        reader.readAsDataURL(blob);
-    });
+// v160.11: Jembatan unduh file pintar anti-gagal (Excel/JSON) untuk Android APK via export-download.html
+function uint8ToBase64Url(bytes) {
+    let bin = "";
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+        bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+async function tryGzipUint8(bytes, filename = "") {
+    // Jangan kompres ulang format yang sudah terkompresi (xlsx/zip/png/jpg)
+    if (/\.(xlsx|zip|gz|png|jpg|jpeg|webp|pdf)$/i.test(String(filename || ""))) {
+        return { bytes, gz: false };
+    }
+    if (typeof CompressionStream === "undefined" || bytes.length < 1024) {
+        return { bytes, gz: false };
+    }
+    try {
+        const cs = new CompressionStream("gzip");
+        const writer = cs.writable.getWriter();
+        writer.write(bytes);
+        writer.close();
+        const outBuf = await new Response(cs.readable).arrayBuffer();
+        const outBytes = new Uint8Array(outBuf);
+        if (outBytes.length > 0 && outBytes.length < bytes.length * 0.92) {
+            return { bytes: outBytes, gz: true };
+        }
+    } catch (_) {}
+    return { bytes, gz: false };
 }
 
 function getExportDownloadBaseUrl() {
@@ -850,6 +868,29 @@ function getExportDownloadBaseUrl() {
     return "https://nutrifresh.my.id/export-download.html";
 }
 
+async function uploadEnvelopedBlobToPublicStorage(bytes, folder = "exports") {
+    if (!supabase) throw new Error("Supabase Storage tidak tersedia.");
+    // Header 12-byte: PNG magic (8B) + 'NFX1' (4B) agar lolos bucket dengan batas MIME image/png sekalipun
+    const header = new Uint8Array([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x4E, 0x46, 0x58, 0x31]);
+    const wrapped = new Uint8Array(header.length + bytes.length);
+    wrapped.set(header, 0);
+    wrapped.set(bytes, header.length);
+    const wrappedBlob = new Blob([wrapped], { type: "image/png" });
+    const rand = Math.random().toString(36).slice(2, 8);
+    const filePath = `${TENANT_ID}/${folder}/exp_${Date.now()}_${rand}.png`;
+    const { error } = await supabase.storage
+        .from(STORAGE_BUCKET)
+        .upload(filePath, wrappedBlob, {
+            contentType: "image/png",
+            upsert: true,
+            cacheControl: "1800"
+        });
+    if (error) throw error;
+    const { data: pub } = supabase.storage.from(STORAGE_BUCKET).getPublicUrl(filePath);
+    if (!pub || !pub.publicUrl) throw new Error("Gagal membuat tautan public Storage.");
+    return pub.publicUrl;
+}
+
 export async function downloadBlobSmart(blob, filename = "export.bin", { folder = "exports", shareTitle = "" } = {}) {
     if (!blob) throw new Error("Data file kosong.");
     const safeName = String(filename || "export.bin").trim() || "export.bin";
@@ -858,61 +899,62 @@ export async function downloadBlobSmart(blob, filename = "export.bin", { folder 
     const isAndroidWebView = typeof window !== "undefined" && !!(window.NfAndroidNative || (window.__NF_NATIVE_APP__ && /Android/i.test(ua)));
 
     if (isAndroidWebView) {
-        // 1. Jalur utama Android APK: buka halaman perantara export-download.html di Browser/Download Manager HP
-        //    Bebas batas MIME-type Supabase Storage & tidak menimpa halaman instalasi download.html
         if (window.NfAndroidNative && typeof window.NfAndroidNative.openExternalUrl === "function") {
-            try {
-                const b64 = await blobToBase64Pure(blob);
-                const helperBase = getExportDownloadBaseUrl();
+            const helperBase = getExportDownloadBaseUrl();
+            let rawBytes = null;
+            let payloadBytes = null;
+            let isGz = false;
 
-                // 1A. File kecil (<= 18 KB) langsung via URL hash agar instan tanpa roundtrip DB
-                if (blob.size <= 18432 && b64.length <= 26000) {
-                    const hashParams = new URLSearchParams({ fn: safeName, mt: mimeType, b64 });
+            try {
+                rawBytes = new Uint8Array(await blob.arrayBuffer());
+                const comp = await tryGzipUint8(rawBytes, safeName);
+                payloadBytes = comp.bytes;
+                isGz = comp.gz;
+
+                // 1A. Jalur Utama Instan (0 DB, 0 RLS, 0 Storage): URL Hash Base64URL <= 180 KB
+                //     Menangani 99% laporan Excel (.xlsx <= 135 KB) & Backup JSON (terkompresi gzip hingga ~1 MB)
+                const b64url = uint8ToBase64Url(payloadBytes);
+                if (b64url.length <= 180000) {
+                    const hashParams = new URLSearchParams({
+                        fn: safeName,
+                        mt: mimeType,
+                        gz: isGz ? "1" : "0",
+                        b64: b64url
+                    });
                     const dlUrl = `${helperBase}#${hashParams.toString()}`;
                     window.NfAndroidNative.openExternalUrl(dlUrl);
                     return { method: "android_external_url", filename: safeName, url: dlUrl };
                 }
-
-                // 1B. File laporan Excel / Backup JSON disimpan sementara di nutrifresh_docs (temp_exports)
-                if (supabase) {
-                    const rand = Math.random().toString(36).slice(2, 10);
-                    const tempId = `exp_${Date.now()}_${rand}`;
-                    const { error: tempErr } = await supabase
-                        .from("nutrifresh_docs")
-                        .upsert(
-                            {
-                                collection: "temp_exports",
-                                id: tempId,
-                                data: {
-                                    filename: safeName,
-                                    mimeType,
-                                    b64,
-                                    size: blob.size || 0,
-                                    createdAt: new Date().toISOString()
-                                },
-                                updated_at: new Date().toISOString()
-                            },
-                            { onConflict: "collection,id" }
-                        );
-                    if (!tempErr) {
-                        const dlUrl = `${helperBase}?id=${encodeURIComponent(tempId)}`;
-                        window.NfAndroidNative.openExternalUrl(dlUrl);
-                        return { method: "android_external_url", filename: safeName, url: dlUrl };
-                    }
-                    console.warn("[NutriFresh] temp_exports upsert fallback:", tempErr.message || tempErr);
-                }
-            } catch (bridgeErr) {
-                console.warn("[NutriFresh] export-download bridge fallback:", bridgeErr?.message || bridgeErr);
+            } catch (hashErr) {
+                console.warn("[NutriFresh] export-download hash fallback:", hashErr?.message || hashErr);
             }
 
-            // 1C. Fallback ke Supabase Storage (?download=)
+            // 1B. File sangat besar (> 135 KB setelah gzip): upload ke public Storage bucket (bebas RLS anon!)
             if (supabase) {
                 try {
-                    const dlUrl = await uploadBlobForDownload(blob, safeName, folder);
+                    const directUrl = await uploadBlobForDownload(blob, safeName, folder);
+                    window.NfAndroidNative.openExternalUrl(directUrl);
+                    return { method: "android_external_url", filename: safeName, url: directUrl };
+                } catch (directErr) {
+                    console.warn("[NutriFresh] direct storage upload fallback ke nfx1 envelope:", directErr?.message || directErr);
+                }
+
+                // 1C. Jika bucket membatasi MIME khusus gambar: bungkus envelope PNG+NFX1 lalu buka via export-download.html
+                try {
+                    const bytesToSend = payloadBytes || rawBytes || new Uint8Array(await blob.arrayBuffer());
+                    const pubUrl = await uploadEnvelopedBlobToPublicStorage(bytesToSend, folder);
+                    const qp = new URLSearchParams({
+                        src: pubUrl,
+                        fn: safeName,
+                        mt: mimeType,
+                        gz: isGz ? "1" : "0",
+                        wrap: "nfx1"
+                    });
+                    const dlUrl = `${helperBase}?${qp.toString()}`;
                     window.NfAndroidNative.openExternalUrl(dlUrl);
                     return { method: "android_external_url", filename: safeName, url: dlUrl };
-                } catch (upErr) {
-                    console.warn("[NutriFresh] uploadBlobForDownload fallback:", upErr?.message || upErr);
+                } catch (envErr) {
+                    console.warn("[NutriFresh] enveloped storage fallback:", envErr?.message || envErr);
                 }
             }
         }

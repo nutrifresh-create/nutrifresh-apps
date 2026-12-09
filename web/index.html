@@ -6535,7 +6535,7 @@
                     </div>
 
                     <div class="text-center pt-2 pb-4 text-[10.5px] font-semibold text-gray-400">
-                        NutriFresh Katalog • v160.10
+                        NutriFresh Katalog • v160.11
                     </div>
                 </div>
             </div>
@@ -8422,11 +8422,42 @@
             scrollCustomerMainTo(targetEl) {
                 window.scrollTo(0, 0);
                 const mainEl = document.getElementById('mainContent');
-                if (!mainEl || !targetEl) return;
+                if (!mainEl) return;
+                if (!targetEl) {
+                    mainEl.scrollTo({ top: 0, behavior: 'smooth' });
+                    return;
+                }
                 requestAnimationFrame(() => {
+                    const hdr = document.getElementById('customerHeader');
                     const mainRect = mainEl.getBoundingClientRect();
                     const targetRect = targetEl.getBoundingClientRect();
-                    const topPos = Math.max(0, (targetRect.top - mainRect.top) + mainEl.scrollTop - 12);
+                    const targetDocTop = (targetRect.top - mainRect.top) + mainEl.scrollTop;
+
+                    const wasCompact = !!(document.body && document.body.classList.contains('nf-header-compact'));
+                    let fullHdrBottom = 152;
+                    let compactHdrBottom = 118;
+                    if (hdr) {
+                        const hdrRect = hdr.getBoundingClientRect();
+                        const trustEl = hdr.querySelector('.nf-trust-strip');
+                        const curBottom = hdrRect.bottom - mainRect.top;
+                        if (wasCompact) {
+                            compactHdrBottom = curBottom;
+                            const cssFullH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nf-hdr-h')) || (curBottom + 34);
+                            fullHdrBottom = Math.max(curBottom, cssFullH - 8);
+                        } else {
+                            fullHdrBottom = curBottom;
+                            const trustH = trustEl ? trustEl.getBoundingClientRect().height : 32;
+                            compactHdrBottom = Math.max(64, curBottom - trustH);
+                        }
+                    }
+
+                    const gapPx = 10;
+                    const candidateCompact = Math.max(0, Math.round(targetDocTop - compactHdrBottom - gapPx));
+                    const compactTrigger = wasCompact ? 14 : 56;
+                    const topPos = (candidateCompact > compactTrigger)
+                        ? candidateCompact
+                        : Math.max(0, Math.round(targetDocTop - fullHdrBottom - gapPx));
+
                     mainEl.scrollTo({ top: topPos, behavior: 'smooth' });
                 });
             },
@@ -8585,12 +8616,25 @@
                 const navParcel = document.getElementById('mobNav-parcel');
                 if (navHome) navHome.classList.add('nf-dock-active');
                 if (navParcel) navParcel.classList.remove('nf-dock-active');
+                const activeChip = document.getElementById(`chipCat-${categoryName}`);
+                const chipTrack = activeChip ? activeChip.parentElement : null;
+                if (activeChip && chipTrack && chipTrack.scrollWidth > chipTrack.clientWidth) {
+                    const targetLeft = Math.max(0, activeChip.offsetLeft - (chipTrack.clientWidth - activeChip.offsetWidth) / 2);
+                    chipTrack.scrollTo({ left: targetLeft, behavior: 'smooth' });
+                }
+
                 this.renderCustomerProducts();
                 if (shouldScroll) {
-                    const obralEl = document.getElementById('obralSection');
-                    const useObral = categoryName === 'Obral' && obralEl && !obralEl.classList.contains('hidden');
-                    const targetEl = useObral ? obralEl : document.getElementById('regularCatalogSection');
-                    this.scrollCustomerMainTo(targetEl);
+                    if (categoryName === 'Semua') {
+                        const mainEl = document.getElementById('mainContent');
+                        if (mainEl) mainEl.scrollTo({ top: 0, behavior: 'smooth' });
+                        window.scrollTo(0, 0);
+                    } else {
+                        const obralEl = document.getElementById('obralSection');
+                        const useObral = categoryName === 'Obral' && obralEl && !obralEl.classList.contains('hidden');
+                        const targetEl = useObral ? obralEl : document.getElementById('regularCatalogSection');
+                        this.scrollCustomerMainTo(targetEl);
+                    }
                 }
             },
             quickAddCustomerCart(productId) {
@@ -12532,7 +12576,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.10';
+        window.__NF_APP_VERSION = 'v160.11';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
