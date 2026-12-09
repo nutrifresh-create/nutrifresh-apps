@@ -5394,6 +5394,59 @@
         html body #parcelPreOrderModal #btnAddPoItemToList {
             border-radius: 12px !important;
         }
+        /* === v160.9 FIX PRESISI TENGAH IKON HEADER (LOGO, WA & SETTING — NATURAL & DARK) === */
+        html body #customerHeader > div:first-child > button.nf-alan-ic-btn,
+        html[data-theme="natural"] body #customerHeader > div:first-child > button.nf-alan-ic-btn,
+        html[data-theme="dark"] body #customerHeader > div:first-child > button.nf-alan-ic-btn,
+        html body #customerHeader > div:first-child > button#btnMobHeaderWa,
+        html body #customerHeader > div:first-child > button#btnMobHeaderSettings {
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            width: 40px !important;
+            height: 40px !important;
+            min-width: 40px !important;
+            padding: 0 !important;
+            gap: 0 !important;
+            box-sizing: border-box !important;
+            border-radius: 9999px !important;
+            line-height: 1 !important;
+        }
+        html body #customerHeader > div:first-child > button.nf-alan-ic-btn > i,
+        html body #customerHeader > div:first-child > button.nf-alan-ic-btn > img {
+            margin: 0 !important;
+            padding: 0 !important;
+            display: block !important;
+            line-height: 1 !important;
+        }
+        html body #customerHeader > div:first-child > button:first-child > img.md\:hidden {
+            width: 26px !important;
+            height: 26px !important;
+            object-fit: contain !important;
+        }
+        @media (min-width: 768px) {
+            html body #customerHeader > div:first-child > button.nf-alan-ic-btn.md\:hidden,
+            html body #customerHeader > div:first-child > button#btnMobHeaderWa,
+            html body #customerHeader > div:first-child > button#btnMobHeaderSettings {
+                display: none !important;
+            }
+            html body #customerHeader > div:first-child > button.nf-alan-ic-btn.md\:w-auto,
+            html[data-theme="natural"] body #customerHeader > div:first-child > button.nf-alan-ic-btn.md\:w-auto,
+            html[data-theme="dark"] body #customerHeader > div:first-child > button.nf-alan-ic-btn.md\:w-auto {
+                width: auto !important;
+                min-width: 0 !important;
+                height: 42px !important;
+                padding: 0 14px !important;
+            }
+            html body #customerHeader > div:first-child > button:first-child > img.md\:hidden {
+                display: none !important;
+            }
+            html body #customerHeader > div:first-child > button:first-child > img.md\:block {
+                display: block !important;
+                height: 30px !important;
+                width: auto !important;
+            }
+        }
     </style>
 </head>
 <body class="text-gray-800 h-screen flex flex-col overflow-hidden">
@@ -5682,7 +5735,7 @@
                                 <h3 class="text-xs sm:text-sm font-black text-gray-900 truncate leading-tight">Pesan Parsel &amp; Paket Custom</h3>
                                 <span class="hidden sm:inline-block text-[9px] font-black uppercase tracking-wider bg-amber-100 text-amber-900 border border-amber-300 px-1.5 py-0.5 rounded-full flex-shrink-0">Pre-Order</span>
                             </div>
-                            <p class="text-[10px] sm:text-[11px] text-gray-600 truncate leading-tight mt-0.5">Keranjang, Piringan, Box, Buket &amp; Acara mulai 15rb • Multi-alamat &amp; hari</p>
+                            <p class="text-[10px] sm:text-[11px] text-gray-600 truncate leading-tight mt-0.5">Piringan mulai 50rb • Keranjang 100rb • Buket 200rb • Multi-alamat</p>
                         </div>
                     </div>
                     <button type="button" onclick="event.stopPropagation(); app.openParcelPreOrderModal();" class="bg-nutri-green hover:bg-nutri-dark text-white font-extrabold text-[11px] sm:text-xs px-3 sm:px-4 py-1.5 sm:py-2 rounded-full shadow-sm transition flex items-center gap-1 flex-shrink-0 whitespace-nowrap">
@@ -6407,7 +6460,7 @@
                     </div>
 
                     <div class="text-center pt-2 pb-4 text-[10.5px] font-semibold text-gray-400">
-                        NutriFresh Katalog • v160.8
+                        NutriFresh Katalog • v160.9
                     </div>
                 </div>
             </div>
@@ -6620,21 +6673,24 @@
                             </div>
                             <input type="text" id="poCustomTypeInput" class="hidden w-full px-3.5 py-2.5 text-xs font-semibold outline-none" placeholder="Tulis bentuk kemasan yang diinginkan...">
 
-                            <!-- Budget Cepat & Qty -->
+                            <!-- Budget Cepat & Qty (Otomatis Sesuai Minimal Jenis Parsel) -->
                             <div class="space-y-2.5 pt-2 border-t border-gray-100">
-                                <label class="block font-bold text-gray-700 text-[11.5px]">Pilih Budget per Parsel</label>
+                                <div class="flex items-center justify-between gap-2">
+                                    <label class="block font-bold text-gray-700 text-[11.5px]">Pilih Budget per Parsel</label>
+                                    <span id="poMinPriceHintBadge" class="text-[10px] font-extrabold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full nf-num">Min. Rp 100.000</span>
+                                </div>
                                 <div id="poBudgetPresetsRow" class="flex flex-wrap gap-1.5">
-                                    <button type="button" data-pobudget="15000" onclick="app.setPoBudgetPreset(15000)" class="nf-po-chip">15rb</button>
-                                    <button type="button" data-pobudget="30000" onclick="app.setPoBudgetPreset(30000)" class="nf-po-chip">30rb</button>
-                                    <button type="button" data-pobudget="50000" onclick="app.setPoBudgetPreset(50000)" class="nf-po-chip">50rb</button>
                                     <button type="button" data-pobudget="100000" onclick="app.setPoBudgetPreset(100000)" class="nf-po-chip is-active">100rb</button>
                                     <button type="button" data-pobudget="150000" onclick="app.setPoBudgetPreset(150000)" class="nf-po-chip">150rb</button>
+                                    <button type="button" data-pobudget="200000" onclick="app.setPoBudgetPreset(200000)" class="nf-po-chip">200rb</button>
                                     <button type="button" data-pobudget="250000" onclick="app.setPoBudgetPreset(250000)" class="nf-po-chip">250rb</button>
+                                    <button type="button" data-pobudget="300000" onclick="app.setPoBudgetPreset(300000)" class="nf-po-chip">300rb</button>
+                                    <button type="button" data-pobudget="500000" onclick="app.setPoBudgetPreset(500000)" class="nf-po-chip">500rb</button>
                                 </div>
                                 <div class="grid grid-cols-12 gap-2.5 items-end">
                                     <div class="col-span-7">
                                         <label for="poUnitPriceInput" class="block text-[10.5px] font-bold text-gray-500 mb-1">Harga Satuan (Rp)</label>
-                                        <input type="number" id="poUnitPriceInput" min="5000" step="5000" value="100000" oninput="app.updatePoItemPreview()" class="w-full px-3 py-2.5 text-sm font-black text-nutri-brown outline-none nf-num">
+                                        <input type="number" id="poUnitPriceInput" min="100000" step="5000" value="100000" oninput="app.updatePoItemPreview()" class="w-full px-3 py-2.5 text-sm font-black text-nutri-brown outline-none nf-num">
                                     </div>
                                     <div class="col-span-5">
                                         <label for="poQtyInput" class="block text-[10.5px] font-bold text-gray-500 mb-1">Jumlah Parsel</label>
@@ -7864,7 +7920,19 @@
                 if (cloudEl && showFeedback) cloudEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-nutri-green mr-1.5"></i> Sinkron...';
                 try {
                     if (this.state.isOfflineMode || !db) { this.renderCustomerProducts(); return; }
-                    const snap = await getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'inventory'));
+                    const [snap, setSnap] = await Promise.all([
+                        getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'inventory')),
+                        getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'store_settings')).catch(() => null)
+                    ]);
+                    if (setSnap && setSnap.exists && setSnap.exists()) {
+                        const sData = setSnap.data();
+                        if (sData && typeof sData === 'object') {
+                            delete sData.ownerPinHash;
+                            Object.assign(this.state.settings, sData);
+                            try { localStorage.setItem('nutrifresh_offline_set', JSON.stringify(this.state.settings)); } catch (e) {}
+                            this.applySettings();
+                        }
+                    }
                     this.state.inventory = snap.docs.map(d => this.normalizeInventoryItem({ id: d.id, ...d.data() }));
                     this.syncCustomerCartWithInventory();
                     this.renderCustomerProducts();
@@ -7930,8 +7998,11 @@
                     theme,
                     visualMode,
                     imgData,
-                    cutoutScale: Math.min(150, Math.max(70, Number(raw.cutoutScale) || 108)),
+                    cutoutScale: Math.min(165, Math.max(55, Number(raw.cutoutScale) || 108)),
                     cutoutOffsetY: Math.min(30, Math.max(-30, Number(raw.cutoutOffsetY) || 0)),
+                    bgPosX: Math.min(100, Math.max(0, Number.isFinite(Number(raw.bgPosX)) ? Number(raw.bgPosX) : 50)),
+                    bgPosY: Math.min(100, Math.max(0, Number.isFinite(Number(raw.bgPosY)) ? Number(raw.bgPosY) : 50)),
+                    bgZoom: Math.min(180, Math.max(100, Number(raw.bgZoom) || 100)),
                     hideTextOverlay: visualMode === 'poster' || !!raw.hideTextOverlay,
                     actionType: raw.actionType || (kind === 'flash' ? 'obral' : 'catalog'),
                     actionTarget: raw.actionTarget || (kind === 'flash' ? 'Obral' : ''),
@@ -8147,7 +8218,7 @@
                 }
 
                 const items = this.getUnifiedBannerDeckItems();
-                const sig = sizeKey + '|' + JSON.stringify(items.map(x => [x.id, x.title, x.desc, x.badge, x.promoChip, x.theme, x.visualMode, x.imgData, x.cutoutScale, x.cutoutOffsetY, x.ctaText, x.actionType, x.actionTarget]));
+                const sig = sizeKey + '|' + JSON.stringify(items.map(x => [x.id, x.title, x.desc, x.badge, x.promoChip, x.theme, x.visualMode, x.imgData, x.cutoutScale, x.cutoutOffsetY, x.bgPosX, x.bgPosY, x.bgZoom, x.ctaText, x.actionType, x.actionTarget]));
                 if (onlyIfChanged && sig === this._lastRenderedBannerSig) return;
                 this._lastRenderedBannerSig = sig;
                 this._activeDeckItems = items;
@@ -8175,11 +8246,15 @@
                         ? `<div><span class="nf-ed-cta"><span>${this.escapeHtml(item.ctaText.trim())}</span><i class="fa-solid fa-arrow-right text-[10px]"></i></span></div>`
                         : '<div></div>';
 
+                    const bgX = Math.min(100, Math.max(0, Number.isFinite(Number(item.bgPosX)) ? Number(item.bgPosX) : 50));
+                    const bgY = Math.min(100, Math.max(0, Number.isFinite(Number(item.bgPosY)) ? Number(item.bgPosY) : 50));
+                    const bgZoomScale = (Math.min(180, Math.max(100, Number(item.bgZoom) || 100)) / 100).toFixed(2);
+
                     // Mode 2: Poster Desain Penuh (100% gambar tanpa teks kartu)
                     if (item.visualMode === 'poster' && hasImg) {
                         return `
                             <div data-deck-idx="${idx}" onclick="app.handlePromoBannerClick(${idx})"
-                                 style="background-image:url('${cssImg}');"
+                                 style="background-image:url('${cssImg}'); background-position:${bgX}% ${bgY}%;"
                                  class="nf-deck-card nf-ed-poster-card cursor-pointer"
                                  aria-label="${this.escapeHtml(item.title || 'Banner Promo')}">
                                 ${chipHtml}
@@ -8187,13 +8262,13 @@
                         `;
                     }
 
-                    // Mode 3: Foto Latar Menyatu Tema Warna Gradasi (Mask-Fade Halus Kiri -> Kanan)
+                    // Mode 3: Foto Latar Menyatu Tema Warna Gradasi (Mask-Fade Halus Kiri -> Kanan + Posisi Arah & Zoom)
                     if (item.visualMode === 'bg_overlay' && hasImg) {
                         return `
                             <div data-deck-idx="${idx}" onclick="app.handlePromoBannerClick(${idx})"
                                  class="nf-deck-card nf-ed-banner ${edThemeCls} cursor-pointer">
                                 <div class="nf-ed-bg-photo-wrap" aria-hidden="true">
-                                    <img src="${cleanImg}" alt="" loading="lazy" class="nf-ed-bg-photo-img">
+                                    <img src="${cleanImg}" alt="" loading="lazy" class="nf-ed-bg-photo-img" style="object-position:${bgX}% ${bgY}%; transform:scale(${bgZoomScale}); transform-origin:${bgX}% ${bgY}%;">
                                 </div>
                                 ${chipHtml}
                                 <div class="nf-ed-banner-left" style="max-width:66%;">
@@ -11663,6 +11738,37 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                 document.getElementById('mobNav-parcel')?.classList.remove('nf-dock-active');
                 document.getElementById('mobNav-home')?.classList.add('nf-dock-active');
             },
+            getPoTypePricingConfig(typeName) {
+                const key = String(typeName || 'Parcel Keranjang');
+                const map = {
+                    'Parcel Piringan':  { min: 50000,  def: 50000,  presets: [50000, 75000, 100000, 150000, 200000, 250000] },
+                    'Parcel Keranjang': { min: 100000, def: 100000, presets: [100000, 150000, 200000, 250000, 300000, 500000] },
+                    'Parcel Box':       { min: 100000, def: 100000, presets: [100000, 150000, 200000, 250000, 300000] },
+                    'Buket Buah':       { min: 200000, def: 200000, presets: [200000, 250000, 300000, 350000, 500000] },
+                    'Paket Buah Acara': { min: 50000,  def: 50000,  presets: [50000, 75000, 100000, 150000, 200000] },
+                    'Custom':           { min: 50000,  def: 100000, presets: [50000, 100000, 150000, 200000, 250000] }
+                };
+                return map[key] || { min: 50000, def: 100000, presets: [50000, 100000, 150000, 200000, 250000] };
+            },
+            renderPoBudgetPresetsForType(typeName) {
+                const cfg = this.getPoTypePricingConfig(typeName);
+                const row = document.getElementById('poBudgetPresetsRow');
+                const badge = document.getElementById('poMinPriceHintBadge');
+                const inp = document.getElementById('poUnitPriceInput');
+                if (badge) badge.textContent = `Min. ${this.formatCurrency(cfg.min)}`;
+                if (inp) {
+                    inp.min = String(cfg.min);
+                    const curVal = parseInt(inp.value, 10) || 0;
+                    if (curVal < cfg.min) inp.value = String(cfg.def);
+                }
+                if (row) {
+                    row.innerHTML = cfg.presets.map(p => {
+                        const lbl = `${Math.round(p / 1000)}rb`;
+                        return `<button type="button" data-pobudget="${p}" onclick="app.setPoBudgetPreset(${p})" class="nf-po-chip">${lbl}</button>`;
+                    }).join('');
+                }
+                this.updatePoItemPreview();
+            },
             selectPoType(typeName) {
                 this.state.poCurrentType = typeName;
                 document.querySelectorAll('.po-type-btn').forEach(btn => {
@@ -11670,6 +11776,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                 });
                 const customInp = document.getElementById('poCustomTypeInput');
                 if (customInp) customInp.classList.toggle('hidden', typeName !== 'Custom');
+                this.renderPoBudgetPresetsForType(typeName);
             },
             setPoBudgetPreset(price) {
                 const inp = document.getElementById('poUnitPriceInput');
@@ -11827,8 +11934,9 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                 if (document.getElementById('poAddonAmplop')?.checked) addons.push('Amplop/Kartu');
                 const note = (document.getElementById('poItemNoteInput')?.value || '').trim();
 
-                if (unitPrice <= 0) {
-                    if (!silentIfEmpty) this.showAlert('Isi budget / harga satuan parsel lebih dari Rp 0.');
+                const priceCfg = this.getPoTypePricingConfig(this.state.poCurrentType || parcelType);
+                if (unitPrice < priceCfg.min) {
+                    if (!silentIfEmpty) this.showAlert(`Minimal budget untuk ${parcelType} adalah ${this.formatCurrency(priceCfg.min)}.`);
                     return null;
                 }
                 if (!deliveryDate) {
@@ -12344,7 +12452,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.8';
+        window.__NF_APP_VERSION = 'v160.9';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 

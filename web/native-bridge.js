@@ -851,7 +851,7 @@
 
     function getVisibleStandardModals() {
         return Array.from(document.querySelectorAll(
-            'div[id$="Modal"], #memberModal, #customerItemModal, #customerCartModal, #parcelPreOrderModal, #publicReceiptModal, #customerOrdersModal, #custFullChatModal, #custPhotoLightboxModal, #posFullChatModal, #webEntryChoiceModal, #iosInstallGuideModal, #payslipModal, #officePhotoModal, #staffPhotoModal, #staffAlertModal, #customModal'
+            'div[id$="Modal"], #memberModal, #catalogSettingsModal, #forgotPinModal, #customerItemModal, #customerCartModal, #parcelPreOrderModal, #publicReceiptModal, #customerOrdersModal, #custFullChatModal, #custPhotoLightboxModal, #posFullChatModal, #webEntryChoiceModal, #iosInstallGuideModal, #payslipModal, #officePhotoModal, #staffPhotoModal, #staffAlertModal, #customModal'
         )).filter((el) => {
             if (!isElVisible(el)) return false;
             if (el.id === "officeAuthGateModal") return false;
@@ -1008,6 +1008,14 @@
         }
         if (top.id === "memberModal" && realApp && typeof realApp.handleMemberHeaderBack === "function") {
             realApp.handleMemberHeaderBack();
+            return true;
+        }
+        if (top.id === "catalogSettingsModal" && realApp && typeof realApp.closeCatalogSettingsModal === "function") {
+            realApp.closeCatalogSettingsModal();
+            return true;
+        }
+        if (top.id === "forgotPinModal" && realApp && typeof realApp.closeMemberForgotPinModal === "function") {
+            realApp.closeMemberForgotPinModal();
             return true;
         }
         if (top.id === "customerCartModal" && realApp && typeof realApp.handleCartHeaderBack === "function") {

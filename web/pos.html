@@ -4148,30 +4148,7 @@
                                 </table>
                             </div>
 
-                            <div class="pt-3 space-y-2.5">
-                                <div class="bg-slate-50 border border-slate-200 text-slate-900 p-3.5 rounded-2xl flex flex-wrap items-center justify-between gap-2 text-xs">
-                                    <div>
-                                        <h4 class="font-bold flex items-center"><i class="fa-solid fa-bug text-rose-600 mr-1.5"></i> Pelacakan Error Sistem</h4>
-                                        <p class="text-[11px] text-slate-500 mt-0.5">Catatan error teknis dari perangkat pelanggan maupun kasir.</p>
-                                    </div>
-                                    <button type="button" onclick="app.loadClientErrorLogs()" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 px-3 py-1.5 rounded-xl font-semibold text-[11px] transition"><i class="fa-solid fa-rotate mr-1"></i> Cek Log</button>
-                                </div>
-                                <div class="overflow-x-auto border border-gray-200 rounded-2xl">
-                                    <table class="w-full text-left border-collapse">
-                                        <thead>
-                                            <tr class="bg-rose-50 text-rose-900 text-xs uppercase tracking-wider">
-                                                <th class="p-3 font-bold">Waktu</th>
-                                                <th class="p-3 font-bold">Halaman & Konteks</th>
-                                                <th class="p-3 font-bold">Akun</th>
-                                                <th class="p-3 font-bold">Pesan Error</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody id="errorLogsTableBody" class="divide-y divide-gray-100 text-xs">
-                                            <tr><td colspan="4" class="p-5 text-center text-gray-400">Belum ada catatan error sistem.</td></tr>
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
+
                         </div>
 
                         
@@ -4498,6 +4475,10 @@
                                 </button>
                                 <button type="button" onclick="app.switchSettingsGroup('keamanan','perangkat',true)" id="setNavBtn-perangkat" class="pos-set-nav-btn">
                                     <span class="flex items-center gap-2.5 min-w-0"><span class="pos-set-nav-ico"><i class="fa-solid fa-desktop"></i></span><span class="truncate">Perangkat, Backup &amp; Cache</span></span>
+                                    <i class="fa-solid fa-chevron-right text-[10px] text-gray-400 md:hidden"></i>
+                                </button>
+                                <button type="button" onclick="app.switchSettingsGroup('keamanan','errorlog',true)" id="setNavBtn-errorlog" class="pos-set-nav-btn">
+                                    <span class="flex items-center gap-2.5 min-w-0"><span class="pos-set-nav-ico"><i class="fa-solid fa-bug"></i></span><span class="truncate">Pelacakan Error Sistem</span></span>
                                     <i class="fa-solid fa-chevron-right text-[10px] text-gray-400 md:hidden"></i>
                                 </button>
                             </div>
@@ -5035,6 +5016,31 @@
                                     <button type="button" onclick="app.forceRefreshAppCache()" class="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-4 py-2 rounded-xl font-bold transition flex items-center"><i class="fa-solid fa-arrows-rotate mr-1.5"></i> Segarkan Versi Aplikasi Sekarang</button>
                                 </div>
                             </div>
+
+                            <div id="setSubPane-errorlog" class="hidden bg-white rounded-2xl shadow-sm border border-gray-200/80 p-5 space-y-3 text-xs">
+                                <div class="bg-slate-50 border border-slate-200 text-slate-900 p-3.5 rounded-2xl flex flex-wrap items-center justify-between gap-2">
+                                    <div>
+                                        <h3 class="text-sm font-extrabold flex items-center"><i class="fa-solid fa-bug text-rose-600 mr-2"></i> Pelacakan Error Sistem</h3>
+                                        <p class="text-[11px] text-slate-500 mt-0.5">Catatan error teknis dari perangkat pelanggan maupun kasir untuk diagnosa cepat.</p>
+                                    </div>
+                                    <button type="button" onclick="app.loadClientErrorLogs()" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 px-3 py-1.5 rounded-xl font-bold text-[11px] transition"><i class="fa-solid fa-rotate mr-1"></i> Cek Log</button>
+                                </div>
+                                <div class="overflow-x-auto border border-gray-200 rounded-2xl">
+                                    <table class="w-full text-left border-collapse">
+                                        <thead>
+                                            <tr class="bg-rose-50 text-rose-900 text-xs uppercase tracking-wider">
+                                                <th class="p-3 font-bold">Waktu</th>
+                                                <th class="p-3 font-bold">Halaman &amp; Konteks</th>
+                                                <th class="p-3 font-bold">Akun</th>
+                                                <th class="p-3 font-bold">Pesan Error</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="errorLogsTableBody" class="divide-y divide-gray-100 text-xs">
+                                            <tr><td colspan="4" class="p-5 text-center text-gray-400">Klik <strong>Cek Log</strong> untuk memuat catatan error sistem.</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
                         </div>
                     </div>
                         </div>
@@ -5188,7 +5194,7 @@
             <div class="p-4 sm:p-5 space-y-4 text-xs overflow-y-auto flex-1">
                 <input type="hidden" id="bannerEditIndex">
                 <input type="hidden" id="bannerKindInput" value="promo">
-                <input type="hidden" id="bannerVisualModeInput" value="cutout">
+                <input type="hidden" id="bannerVisualModeInput" value="bg_overlay">
                 <input type="hidden" id="bannerImageDataInput">
                 <input type="checkbox" id="bannerHideTextOverlay" class="hidden">
 
@@ -5222,26 +5228,26 @@
                     </div>
                 </div>
 
-                <!-- 2. VISUAL & FOTO CUTOUT TANPA BACKGROUND -->
+                <!-- 2. VISUAL & POSISI FOTO LATAR (TANPA HAPUS BG + TOMBOL ARAH 4 SISI) -->
                 <div class="bg-amber-50/70 border border-amber-200 p-3.5 rounded-2xl space-y-3">
                     <div class="flex items-center justify-between">
-                        <label class="font-extrabold text-amber-950 text-xs flex items-center gap-1.5"><i class="fa-solid fa-wand-magic-sparkles text-amber-600"></i> Mode Visual &amp; Gambar</label>
+                        <label class="font-extrabold text-amber-950 text-xs flex items-center gap-1.5"><i class="fa-solid fa-image text-amber-600"></i> Mode Visual &amp; Gambar</label>
                         <button type="button" id="btnRemoveBannerImg" onclick="app.clearBannerSlideImage()" class="hidden text-[11px] font-bold text-red-600 hover:underline"><i class="fa-solid fa-xmark mr-0.5"></i> Hapus Gambar</button>
                     </div>
 
                     <div class="flex gap-1.5">
-                        <button type="button" id="btnModeCutout" onclick="app.setBannerVisualMode('cutout')" class="nf-banner-mode-btn is-active">Objek Cutout</button>
+                        <button type="button" id="btnModeBgOverlay" onclick="app.setBannerVisualMode('bg_overlay')" class="nf-banner-mode-btn is-active">Foto Latar</button>
                         <button type="button" id="btnModePoster" onclick="app.setBannerVisualMode('poster')" class="nf-banner-mode-btn">Poster Penuh</button>
-                        <button type="button" id="btnModeBgOverlay" onclick="app.setBannerVisualMode('bg_overlay')" class="nf-banner-mode-btn">Foto Latar</button>
+                        <button type="button" id="btnModeCutout" onclick="app.setBannerVisualMode('cutout')" class="nf-banner-mode-btn">PNG Transparan</button>
                     </div>
-                    <p id="bannerVisualModeDesc" class="text-[10.5px] text-amber-900/90 leading-snug">Objek buah/jus/parsel tampil penuh di kanan <b>tanpa kotak &amp; tanpa background</b> di atas warna gradasi.</p>
+                    <p id="bannerVisualModeDesc" class="text-[10.5px] text-amber-900/90 leading-snug">Foto utuh tampil rapi di kanan &amp; menyatu halus dengan <b>tema warna gradasi</b> di kiri (tanpa hapus BG). Gunakan tombol arah untuk menggeser fokus foto.</p>
 
-                    <!-- Sumber Gambar: Upload PNG Transparan ATAU Pilih Foto Produk Visual (Cari + 1-Klik) -->
+                    <!-- Sumber Gambar: Upload Foto/Poster ATAU Pilih Foto Produk Visual -->
                     <div class="space-y-2">
                         <div class="flex items-center gap-2">
                             <input type="file" id="bannerImgFileInput" accept="image/*" class="hidden" onchange="app.handleBannerImageUpload(event)">
                             <button type="button" onclick="document.getElementById('bannerImgFileInput').click()" class="bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 py-2 px-3 rounded-xl font-extrabold text-[11px] inline-flex items-center justify-center gap-1.5 shadow-sm transition flex-shrink-0">
-                                <i class="fa-solid fa-upload text-amber-600"></i> Upload PNG / Foto
+                                <i class="fa-solid fa-upload text-amber-600"></i> Upload Foto / Poster
                             </button>
                             <div class="relative flex-1 min-w-0">
                                 <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-1/2 -translate-y-1/2 text-amber-600/70 text-[10px]"></i>
@@ -5252,21 +5258,44 @@
                         <div id="bannerProductPhotoStrip" class="flex items-stretch gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
                     </div>
 
-                    <!-- Alat Cutout Pintar (Anti Bayangan Abu-Abu + Live Slider + Skala & Posisi) -->
-                    <div id="bannerCutoutToolsBox" class="hidden bg-white/95 border border-amber-200/90 rounded-xl p-2.5 space-y-2.5">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <button type="button" id="btnAutoRemoveBg" onclick="app.autoRemoveBannerWhiteBg(false)" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-xl font-extrabold text-[11px] inline-flex items-center gap-1.5 shadow-sm transition">
-                                <i class="fa-solid fa-scissors"></i> Bersihkan Latar &amp; Bayangan
-                            </button>
-                            <button type="button" id="btnRestoreOrigBannerImg" onclick="app.restoreOriginalBannerImg()" class="hidden text-[11px] font-bold text-slate-600 hover:text-slate-900 underline">Kembalikan Asli</button>
+                    <!-- Kontrol Arah 4 Sisi & Zoom Foto Latar / Poster -->
+                    <input type="hidden" id="bannerBgPosXInput" value="50">
+                    <input type="hidden" id="bannerBgPosYInput" value="50">
+                    <div id="bannerBgPosToolsBox" class="hidden bg-white/95 border border-amber-200/90 rounded-xl p-3 space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[11px] font-extrabold text-gray-800 flex items-center gap-1.5"><i class="fa-solid fa-arrows-up-down-left-right text-amber-600"></i> Atur Arah &amp; Zoom Foto</span>
+                            <span id="bannerBgPosSummary" class="text-[10px] font-bold text-gray-500 nf-num">X 50% • Y 50% • 100%</span>
                         </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 border-t border-amber-100">
-                            <div>
-                                <div class="flex justify-between text-[10px] font-bold text-gray-600 mb-0.5"><span>Bersihkan BG &amp; Bayangan</span><span id="bannerBgTolVal">38</span></div>
-                                <input type="range" id="bannerBgToleranceInput" min="15" max="80" value="38" oninput="document.getElementById('bannerBgTolVal').textContent=this.value; app.scheduleLiveBannerCutout();" class="w-full accent-emerald-600">
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <!-- D-Pad 4 Arah + Reset Tengah -->
+                            <div class="grid grid-cols-3 gap-1 w-32 flex-shrink-0">
+                                <span></span>
+                                <button type="button" onclick="app.nudgeBannerPhotoPos(0, -10)" title="Geser fokus ke atas" class="h-8 rounded-lg bg-slate-100 hover:bg-amber-100 text-slate-700 border border-slate-200 flex items-center justify-center active:scale-95 transition"><i class="fa-solid fa-chevron-up text-xs"></i></button>
+                                <span></span>
+                                <button type="button" onclick="app.nudgeBannerPhotoPos(-10, 0)" title="Geser fokus ke kiri" class="h-8 rounded-lg bg-slate-100 hover:bg-amber-100 text-slate-700 border border-slate-200 flex items-center justify-center active:scale-95 transition"><i class="fa-solid fa-chevron-left text-xs"></i></button>
+                                <button type="button" onclick="app.resetBannerPhotoPos()" title="Reset posisi tengah" class="h-8 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-black text-[10px] flex items-center justify-center active:scale-95 transition"><i class="fa-solid fa-crosshairs text-xs"></i></button>
+                                <button type="button" onclick="app.nudgeBannerPhotoPos(10, 0)" title="Geser fokus ke kanan" class="h-8 rounded-lg bg-slate-100 hover:bg-amber-100 text-slate-700 border border-slate-200 flex items-center justify-center active:scale-95 transition"><i class="fa-solid fa-chevron-right text-xs"></i></button>
+                                <span></span>
+                                <button type="button" onclick="app.nudgeBannerPhotoPos(0, 10)" title="Geser fokus ke bawah" class="h-8 rounded-lg bg-slate-100 hover:bg-amber-100 text-slate-700 border border-slate-200 flex items-center justify-center active:scale-95 transition"><i class="fa-solid fa-chevron-down text-xs"></i></button>
+                                <span></span>
                             </div>
+                            <!-- Slider Zoom Foto -->
+                            <div class="flex-1 min-w-[150px] space-y-1.5">
+                                <div class="flex justify-between text-[10.5px] font-bold text-gray-600">
+                                    <span>Zoom Foto</span>
+                                    <span id="bannerBgZoomVal" class="nf-num">100%</span>
+                                </div>
+                                <input type="range" id="bannerBgZoomInput" min="100" max="180" step="5" value="100" oninput="document.getElementById('bannerBgZoomVal').textContent=this.value+'%'; app.updateBannerPosSummary(); app.updateBannerLivePreview();" class="w-full accent-amber-500">
+                                <p class="text-[10px] text-gray-500 leading-snug">Ketuk tombol panah untuk menggeser titik fokus foto buah/jus agar pas di sisi kanan.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Kontrol Skala khusus PNG Transparan -->
+                    <div id="bannerCutoutToolsBox" class="hidden bg-white/95 border border-amber-200/90 rounded-xl p-2.5 space-y-2">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             <div id="bannerCutoutScaleWrap">
-                                <div class="flex justify-between text-[10px] font-bold text-gray-600 mb-0.5"><span>Ukuran Objek</span><span id="bannerCutoutScaleVal">108%</span></div>
+                                <div class="flex justify-between text-[10px] font-bold text-gray-600 mb-0.5"><span>Ukuran PNG</span><span id="bannerCutoutScaleVal">108%</span></div>
                                 <input type="range" id="bannerCutoutScaleInput" min="55" max="165" value="108" oninput="document.getElementById('bannerCutoutScaleVal').textContent=this.value+'%'; app.updateBannerLivePreview();" class="w-full accent-amber-500">
                             </div>
                             <div id="bannerCutoutOffsetWrap">
@@ -5274,6 +5303,9 @@
                                 <input type="range" id="bannerCutoutOffsetYInput" min="-24" max="24" value="0" oninput="document.getElementById('bannerCutoutOffsetVal').textContent=this.value+'px'; app.updateBannerLivePreview();" class="w-full accent-amber-500">
                             </div>
                         </div>
+                        <input type="hidden" id="bannerBgToleranceInput" value="38">
+                        <span id="bannerBgTolVal" class="hidden">38</span>
+                        <button type="button" id="btnRestoreOrigBannerImg" class="hidden"></button>
                     </div>
                     <!-- Preview kecil tersembunyi untuk kompatibilitas -->
                     <img id="bannerImgPreview" src="" alt="" class="hidden">
@@ -5376,7 +5408,7 @@
                 <button type="button" id="btnDeleteBannerInModal" onclick="app.deleteCurrentEditingBanner()" class="hidden text-red-600 hover:bg-red-50 border border-red-200 px-3 py-2.5 rounded-xl font-bold text-xs transition inline-flex items-center gap-1">
                     <i class="fa-solid fa-trash-can"></i> Hapus Permanen
                 </button>
-                <button type="button" onclick="app.saveBannerSlide()" class="flex-1 bg-nutri-green hover:bg-nutri-dark text-white font-extrabold py-2.5 px-4 rounded-xl shadow text-xs transition flex items-center justify-center gap-1.5">
+                <button type="button" id="btnSaveBannerSlide" onclick="app.saveBannerSlide()" class="flex-1 bg-nutri-green hover:bg-nutri-dark text-white font-extrabold py-2.5 px-4 rounded-xl shadow text-xs transition flex items-center justify-center gap-1.5">
                     <i class="fa-solid fa-check"></i> Simpan &amp; Terapkan Banner
                 </button>
             </div>
@@ -6121,7 +6153,7 @@
             getDoc, getDocs, setDoc, updateDoc, deleteDoc, runTransaction, onSnapshot,
             GoogleAuthProvider, getAuth, setPersistence, browserLocalPersistence,
             signInAnonymously, signOut, onAuthStateChanged, signInWithPopup,
-            uploadDataUrlToStorage, migrateLegacyImagesToStorage,
+            uploadDataUrlToStorage, downloadBlobSmart, migrateLegacyImagesToStorage,
             adjustStockAtomicRpc, batchAdjustStockAtomicRpc, getServerTimestampRpc,
             getMyStaffProfileRpc, verifyEmployeePinRpc, setEmployeePinRpc,
             verifyOwnerPinRpc, setOwnerSecurityRpc, lookupMemberByPhoneRpc,
@@ -11873,8 +11905,11 @@ isKepalaTokoRole() {
                     theme,
                     visualMode,
                     imgData,
-                    cutoutScale: Math.min(150, Math.max(70, Number(raw.cutoutScale) || 108)),
+                    cutoutScale: Math.min(165, Math.max(55, Number(raw.cutoutScale) || 108)),
                     cutoutOffsetY: Math.min(30, Math.max(-30, Number(raw.cutoutOffsetY) || 0)),
+                    bgPosX: Math.min(100, Math.max(0, Number.isFinite(Number(raw.bgPosX)) ? Number(raw.bgPosX) : 50)),
+                    bgPosY: Math.min(100, Math.max(0, Number.isFinite(Number(raw.bgPosY)) ? Number(raw.bgPosY) : 50)),
+                    bgZoom: Math.min(180, Math.max(100, Number(raw.bgZoom) || 100)),
                     hideTextOverlay: visualMode === 'poster' || !!raw.hideTextOverlay,
                     actionType: raw.actionType || (kind === 'flash' ? 'obral' : 'catalog'),
                     actionTarget: raw.actionTarget || (kind === 'flash' ? 'Obral' : ''),
@@ -12047,11 +12082,20 @@ isKepalaTokoRole() {
                 this.ensurePromoSlidesArray();
                 const s = this.state.settings.promoSlides[idx];
                 if (!s) return;
+                const prev = s.active;
                 s.active = (s.active === false);
                 this.syncShowFlashSaleFlagFromSlides();
                 this.renderSettingsPromoSlides();
                 this.applySettings();
-                await this.persistSettings();
+                try {
+                    await this.persistSettings();
+                } catch (err) {
+                    s.active = prev;
+                    this.syncShowFlashSaleFlagFromSlides();
+                    this.renderSettingsPromoSlides();
+                    const msg = String(err?.message || err || 'Gagal menyimpan');
+                    this.showAlert("Gagal mengubah status tayang banner: " + msg);
+                }
             },
 
             async moveBannerSlide(idx, delta) {
@@ -12064,7 +12108,11 @@ isKepalaTokoRole() {
                 arr[next] = tmp;
                 this.renderSettingsPromoSlides();
                 this.applySettings();
-                await this.persistSettings();
+                try {
+                    await this.persistSettings();
+                } catch (err) {
+                    this.showAlert("Gagal menyimpan urutan banner: " + (err?.message || err));
+                }
             },
 
             async duplicateBannerSlide(idx) {
@@ -12105,29 +12153,64 @@ isKepalaTokoRole() {
             },
 
             setBannerVisualMode(mode) {
-                const valid = ['cutout', 'poster', 'bg_overlay'].includes(mode) ? mode : 'cutout';
+                const valid = ['bg_overlay', 'poster', 'cutout'].includes(mode) ? mode : 'bg_overlay';
                 const inp = document.getElementById('bannerVisualModeInput');
                 if (inp) inp.value = valid;
                 const chk = document.getElementById('bannerHideTextOverlay');
                 if (chk) chk.checked = (valid === 'poster');
 
-                document.getElementById('btnModeCutout')?.classList.toggle('is-active', valid === 'cutout');
-                document.getElementById('btnModePoster')?.classList.toggle('is-active', valid === 'poster');
                 document.getElementById('btnModeBgOverlay')?.classList.toggle('is-active', valid === 'bg_overlay');
+                document.getElementById('btnModePoster')?.classList.toggle('is-active', valid === 'poster');
+                document.getElementById('btnModeCutout')?.classList.toggle('is-active', valid === 'cutout');
 
                 const descMap = {
-                    cutout: 'Objek buah/jus/parsel tampil penuh di kanan <b>tanpa kotak &amp; tanpa background</b> di atas warna gradasi.',
+                    bg_overlay: 'Foto utuh tampil rapi di kanan &amp; menyatu halus dengan <b>tema warna gradasi</b> di kiri (tanpa hapus BG). Gunakan tombol arah untuk geser fokus foto.',
                     poster: 'Gambar desain buatan Anda (Canva/Photoshop) tampil penuh 100% tanpa tertutup teks kartu bawaan.',
-                    bg_overlay: 'Foto produk tampil di kanan dan menyatu halus dengan <b>tema warna gradasi</b> pilihan Anda di kiri.'
+                    cutout: 'Khusus file <b>PNG sudah transparan</b> (bawaan tanpa latar) agar tampil melayang di sisi kanan.'
                 };
                 const descEl = document.getElementById('bannerVisualModeDesc');
                 if (descEl) descEl.innerHTML = descMap[valid];
 
                 const modeLbl = document.getElementById('bannerPreviewModeLabel');
-                if (modeLbl) modeLbl.textContent = valid === 'cutout' ? 'Mode Cutout Tanpa BG' : (valid === 'poster' ? 'Mode Poster Penuh' : 'Mode Foto Latar');
+                if (modeLbl) modeLbl.textContent = valid === 'bg_overlay' ? 'Mode Foto Latar' : (valid === 'poster' ? 'Mode Poster Penuh' : 'Mode PNG Transparan');
 
                 const hasImg = !!(document.getElementById('bannerImageDataInput')?.value || '').trim();
+                document.getElementById('bannerBgPosToolsBox')?.classList.toggle('hidden', !hasImg || valid === 'cutout');
                 document.getElementById('bannerCutoutToolsBox')?.classList.toggle('hidden', !hasImg || valid !== 'cutout');
+                this.updateBannerPosSummary();
+                this.updateBannerLivePreview();
+            },
+
+            updateBannerPosSummary() {
+                const x = Math.min(100, Math.max(0, Number(document.getElementById('bannerBgPosXInput')?.value ?? 50)));
+                const y = Math.min(100, Math.max(0, Number(document.getElementById('bannerBgPosYInput')?.value ?? 50)));
+                const z = Math.min(180, Math.max(100, Number(document.getElementById('bannerBgZoomInput')?.value ?? 100)));
+                const sum = document.getElementById('bannerBgPosSummary');
+                if (sum) sum.textContent = `X ${x}% • Y ${y}% • ${z}%`;
+                const zLbl = document.getElementById('bannerBgZoomVal');
+                if (zLbl) zLbl.textContent = `${z}%`;
+            },
+
+            nudgeBannerPhotoPos(dx, dy) {
+                const xEl = document.getElementById('bannerBgPosXInput');
+                const yEl = document.getElementById('bannerBgPosYInput');
+                if (!xEl || !yEl) return;
+                const nx = Math.min(100, Math.max(0, (Number(xEl.value) || 50) + dx));
+                const ny = Math.min(100, Math.max(0, (Number(yEl.value) || 50) + dy));
+                xEl.value = String(nx);
+                yEl.value = String(ny);
+                this.updateBannerPosSummary();
+                this.updateBannerLivePreview();
+            },
+
+            resetBannerPhotoPos() {
+                const xEl = document.getElementById('bannerBgPosXInput');
+                const yEl = document.getElementById('bannerBgPosYInput');
+                const zEl = document.getElementById('bannerBgZoomInput');
+                if (xEl) xEl.value = '50';
+                if (yEl) yEl.value = '50';
+                if (zEl) zEl.value = '100';
+                this.updateBannerPosSummary();
                 this.updateBannerLivePreview();
             },
 
@@ -12195,15 +12278,16 @@ isKepalaTokoRole() {
                 this._bannerOrigImgBeforeCutout = prod.img;
                 document.getElementById('bannerImageDataInput').value = prod.img;
                 document.getElementById('btnRemoveBannerImg')?.classList.remove('hidden');
-                document.getElementById('btnRestoreOrigBannerImg')?.classList.add('hidden');
-                const visualMode = document.getElementById('bannerVisualModeInput')?.value || 'cutout';
-                document.getElementById('bannerCutoutToolsBox')?.classList.toggle('hidden', visualMode !== 'cutout');
-                this.renderBannerProductPhotoStrip(document.getElementById('bannerSourceProductSearch')?.value || '');
-                this.updateBannerLivePreview();
-                // Di mode Objek Cutout: langsung bersihkan latar putih & bayangan otomatis agar tidak muncul kotak putih!
-                if (visualMode === 'cutout') {
-                    this.autoRemoveBannerWhiteBg(true);
+                // Foto produk katalog memiliki latar penuh -> tampilkan rapi di mode Foto Latar tanpa hapus BG
+                const curMode = document.getElementById('bannerVisualModeInput')?.value || 'bg_overlay';
+                if (curMode === 'cutout') {
+                    this.setBannerVisualMode('bg_overlay');
+                } else {
+                    document.getElementById('bannerBgPosToolsBox')?.classList.remove('hidden');
+                    this.updateBannerPosSummary();
+                    this.updateBannerLivePreview();
                 }
+                this.renderBannerProductPhotoStrip(document.getElementById('bannerSourceProductSearch')?.value || '');
             },
 
             updateBannerLivePreview() {
@@ -12235,14 +12319,18 @@ isKepalaTokoRole() {
                 const chipHtml = promoChip ? `<span class="nf-ed-tag-chip">${this.escapeHtml(promoChip)}</span>` : '';
                 const ctaHtml = ctaText ? `<div><span class="nf-ed-cta"><span>${this.escapeHtml(ctaText)}</span><i class="fa-solid fa-arrow-right text-[9px]"></i></span></div>` : '<div></div>';
 
+                const bgX = Math.min(100, Math.max(0, Number(document.getElementById('bannerBgPosXInput')?.value ?? 50)));
+                const bgY = Math.min(100, Math.max(0, Number(document.getElementById('bannerBgPosYInput')?.value ?? 50)));
+                const bgZoomScale = (Math.min(180, Math.max(100, Number(document.getElementById('bannerBgZoomInput')?.value ?? 100))) / 100).toFixed(2);
+
                 if (visualMode === 'poster' && hasImg) {
-                    stage.innerHTML = `<div class="nf-ed-banner nf-ed-poster-card ${prevSizeCls}" style="background-image:url('${cssImg}');">${chipHtml}</div>`;
+                    stage.innerHTML = `<div class="nf-ed-banner nf-ed-poster-card ${prevSizeCls}" style="background-image:url('${cssImg}'); background-position:${bgX}% ${bgY}%;">${chipHtml}</div>`;
                     return;
                 }
                 if (visualMode === 'bg_overlay' && hasImg) {
                     stage.innerHTML = `
                         <div class="nf-ed-banner nf-ed-${theme} ${prevSizeCls}">
-                            <div class="nf-ed-bg-photo-wrap"><img src="${cleanImg}" alt="" class="nf-ed-bg-photo-img"></div>
+                            <div class="nf-ed-bg-photo-wrap"><img src="${cleanImg}" alt="" class="nf-ed-bg-photo-img" style="object-position:${bgX}% ${bgY}%; transform:scale(${bgZoomScale}); transform-origin:${bgX}% ${bgY}%;"></div>
                             ${chipHtml}
                             <div class="nf-ed-banner-left" style="max-width:66%;">
                                 <div>
@@ -12318,6 +12406,9 @@ isKepalaTokoRole() {
                     document.getElementById('bannerCutoutScaleVal').textContent = `${s.cutoutScale || 108}%`;
                     document.getElementById('bannerCutoutOffsetYInput').value = String(s.cutoutOffsetY || 0);
                     document.getElementById('bannerCutoutOffsetVal').textContent = `${s.cutoutOffsetY || 0}px`;
+                    if (document.getElementById('bannerBgPosXInput')) document.getElementById('bannerBgPosXInput').value = String(s.bgPosX ?? 50);
+                    if (document.getElementById('bannerBgPosYInput')) document.getElementById('bannerBgPosYInput').value = String(s.bgPosY ?? 50);
+                    if (document.getElementById('bannerBgZoomInput')) document.getElementById('bannerBgZoomInput').value = String(s.bgZoom ?? 100);
 
                     if (s.imgData) {
                         this._bannerOrigImgBeforeCutout = s.imgData;
@@ -12326,7 +12417,7 @@ isKepalaTokoRole() {
                     }
 
                     this.selectBannerTheme(s.theme || 'green');
-                    this.setBannerVisualMode(s.visualMode || 'cutout');
+                    this.setBannerVisualMode(s.visualMode || 'bg_overlay');
 
                     if (delBtn) delBtn.classList.toggle('hidden', this.state.settings.promoSlides.length <= 1);
                     document.getElementById('bannerModalTitle').innerHTML = s.kind === 'flash'
@@ -12358,9 +12449,12 @@ isKepalaTokoRole() {
                     document.getElementById('bannerCutoutScaleVal').textContent = '108%';
                     document.getElementById('bannerCutoutOffsetYInput').value = '0';
                     document.getElementById('bannerCutoutOffsetVal').textContent = '0px';
+                    if (document.getElementById('bannerBgPosXInput')) document.getElementById('bannerBgPosXInput').value = '50';
+                    if (document.getElementById('bannerBgPosYInput')) document.getElementById('bannerBgPosYInput').value = '50';
+                    if (document.getElementById('bannerBgZoomInput')) document.getElementById('bannerBgZoomInput').value = '100';
 
                     this.selectBannerTheme('green');
-                    this.setBannerVisualMode('cutout');
+                    this.setBannerVisualMode('bg_overlay');
                     if (delBtn) delBtn.classList.add('hidden');
                     document.getElementById('bannerModalTitle').innerHTML = '<i class="fa-solid fa-plus text-amber-500 mr-2"></i> Tambah Banner Promo Baru';
                 }
@@ -12416,6 +12510,9 @@ isKepalaTokoRole() {
                     imgData,
                     cutoutScale: Number(document.getElementById('bannerCutoutScaleInput')?.value) || 108,
                     cutoutOffsetY: Number(document.getElementById('bannerCutoutOffsetYInput')?.value) || 0,
+                    bgPosX: Number(document.getElementById('bannerBgPosXInput')?.value ?? 50),
+                    bgPosY: Number(document.getElementById('bannerBgPosYInput')?.value ?? 50),
+                    bgZoom: Number(document.getElementById('bannerBgZoomInput')?.value ?? 100),
                     hideTextOverlay: visualMode === 'poster',
                     actionType,
                     actionTarget,
@@ -12424,6 +12521,7 @@ isKepalaTokoRole() {
                     endDate
                 }, idx !== '' ? parseInt(idx, 10) : this.state.settings.promoSlides.length);
 
+                const prevSlidesSnapshot = JSON.parse(JSON.stringify(this.state.settings.promoSlides || []));
                 if (idx !== '') {
                     const numIdx = parseInt(idx, 10);
                     this.state.settings.promoSlides[numIdx] = obj;
@@ -12434,11 +12532,28 @@ isKepalaTokoRole() {
                 }
 
                 this.syncShowFlashSaleFlagFromSlides();
-                document.getElementById('bannerSlideModal').classList.add('hidden');
-                this.renderSettingsPromoSlides();
-                this.applySettings();
-                await this.persistSettings();
-                this.showAlert("Banner promo berhasil disimpan & langsung tersinkron ke Katalog!");
+                const saveBtn = document.getElementById('btnSaveBannerSlide');
+                const prevBtnHtml = saveBtn ? saveBtn.innerHTML : '';
+                if (saveBtn) { saveBtn.disabled = true; saveBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...'; }
+                try {
+                    await this.persistSettings();
+                    document.getElementById('bannerSlideModal').classList.add('hidden');
+                    this.renderSettingsPromoSlides();
+                    this.applySettings();
+                    this.showAlert("Banner promo berhasil disimpan & langsung tersinkron ke Katalog!");
+                } catch (err) {
+                    this.state.settings.promoSlides = prevSlidesSnapshot;
+                    this.syncShowFlashSaleFlagFromSlides();
+                    this.renderSettingsPromoSlides();
+                    const errMsg = String(err?.message || err || 'Gagal terhubung ke server');
+                    logClientErrorRpc({ page: 'pos.html', context: 'saveBannerSlide', message: errMsg });
+                    const hint = /row-level security|permission|denied|unauthorized/i.test(errMsg)
+                        ? "\n\nUntuk mengubah banner & pengaturan katalog, silakan masuk menggunakan Akun Gmail Owner/Staf (bukan mode PIN kasir)."
+                        : "";
+                    this.showAlert("Gagal menyimpan banner ke server: " + errMsg + hint);
+                } finally {
+                    if (saveBtn) { saveBtn.disabled = false; saveBtn.innerHTML = prevBtnHtml; }
+                }
             },
 
             deleteCurrentEditingBanner() {
@@ -12496,14 +12611,15 @@ isKepalaTokoRole() {
             handleBannerImageUpload(e) {
                 const f = e.target.files[0];
                 if (!f) return;
-                const visualMode = document.getElementById('bannerVisualModeInput')?.value || 'cutout';
-                const maxW = visualMode === 'cutout' ? 680 : 900;
+                const visualMode = document.getElementById('bannerVisualModeInput')?.value || 'bg_overlay';
+                const maxW = visualMode === 'cutout' ? 680 : 960;
                 this.compressBannerImageAlpha(f, maxW, 0.86, (d) => {
                     this._bannerOrigImgBeforeCutout = d;
                     document.getElementById('bannerImageDataInput').value = d;
                     document.getElementById('btnRemoveBannerImg')?.classList.remove('hidden');
-                    document.getElementById('btnRestoreOrigBannerImg')?.classList.add('hidden');
+                    document.getElementById('bannerBgPosToolsBox')?.classList.toggle('hidden', visualMode === 'cutout');
                     document.getElementById('bannerCutoutToolsBox')?.classList.toggle('hidden', visualMode !== 'cutout');
+                    this.updateBannerPosSummary();
                     this.updateBannerLivePreview();
                 });
             },
@@ -12735,6 +12851,7 @@ isKepalaTokoRole() {
                 this._bannerPickedProductId = '';
                 document.getElementById('btnRemoveBannerImg')?.classList.add('hidden');
                 document.getElementById('btnRestoreOrigBannerImg')?.classList.add('hidden');
+                document.getElementById('bannerBgPosToolsBox')?.classList.add('hidden');
                 document.getElementById('bannerCutoutToolsBox')?.classList.add('hidden');
                 this.renderBannerProductPhotoStrip(document.getElementById('bannerSourceProductSearch')?.value || '');
                 if (!silent) this.updateBannerLivePreview();
@@ -12817,15 +12934,16 @@ isKepalaTokoRole() {
                 }
 
                 const shouldHideText = hasImg && !!cur.hideTextOverlay;
-                document.getElementById('promoBadgeDisplay').textContent = cur.badge || 'Info & Promo Toko';
-                document.getElementById('promoBadgeDisplay').classList.toggle('hidden', shouldHideText);
-                document.getElementById('promoTitleDisplay').textContent = cur.title || 'Promo Spesial NutriFresh!';
-                document.getElementById('promoTitleDisplay').classList.toggle('hidden', shouldHideText);
-                document.getElementById('promoDescDisplay').textContent = cur.desc || '';
-                document.getElementById('promoDescDisplay').classList.toggle('hidden', shouldHideText);
-                document.getElementById('promoCtaBtn').classList.toggle('invisible', shouldHideText);
-                document.getElementById('promoBgIcon').classList.toggle('hidden', hasImg);
-                document.getElementById('promoCtaLabel').textContent = cur.ctaText || 'Belanja Sekarang';
+                const pBadge = document.getElementById('promoBadgeDisplay');
+                if (pBadge) { pBadge.textContent = cur.badge || 'Info & Promo Toko'; pBadge.classList.toggle('hidden', shouldHideText); }
+                const pTitle = document.getElementById('promoTitleDisplay');
+                if (pTitle) { pTitle.textContent = cur.title || 'Promo Spesial NutriFresh!'; pTitle.classList.toggle('hidden', shouldHideText); }
+                const pDesc = document.getElementById('promoDescDisplay');
+                if (pDesc) { pDesc.textContent = cur.desc || ''; pDesc.classList.toggle('hidden', shouldHideText); }
+                document.getElementById('promoCtaBtn')?.classList.toggle('invisible', shouldHideText);
+                document.getElementById('promoBgIcon')?.classList.toggle('hidden', hasImg);
+                const pCtaLbl = document.getElementById('promoCtaLabel');
+                if (pCtaLbl) pCtaLbl.textContent = cur.ctaText || 'Belanja Sekarang';
 
                 const controls = document.getElementById('promoCarouselControls');
                 const dots = document.getElementById('promoSlideDots');
@@ -15440,7 +15558,21 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                 makeSheet(periodSupply.map((u, i) => ({ "No": i + 1, "Tanggal": this.formatDate(new Date(u.date)), "Staf": u.staffName || '-', "Bahan": u.productName, "Jumlah": this.formatStockDisplay(u.qty, u.unit), "Keperluan": u.reason || '-' })), ["No","Tanggal","Staf","Bahan","Jumlah","Keperluan"], [], "Pemakaian Bahan");
                 makeSheet([...this.state.crmMembers].sort((a, b) => (b.totalSpend || 0) - (a.totalSpend || 0)).map((m, i) => ({ "No": i + 1, "Nama Member": m.name, "No. WhatsApp": m.phone, "Email Google": m.email || '-', "Alamat": m.address || '-', "Kunjungan": m.visits || 0, "Total Belanja (Rp)": m.totalSpend || 0, "Poin": m.points || 0 })), ["No","Nama Member","No. WhatsApp","Email Google","Alamat","Kunjungan","Total Belanja (Rp)","Poin"], [6], "Database Member");
                 makeSheet(voidRows.map((v, i) => ({ "No": i + 1, ...v })), ["No","Jenis","ID","Tanggal","Pelaku Void","Nominal (Rp)","Alasan"], [5], "Catatan VOID");
-                XLSX.writeFile(wb, `Laporan_NutriFresh_${this.state.reportPeriod}_${this.getTodayDateStr()}.xlsx`);
+                const filename = `Laporan_NutriFresh_${this.state.reportPeriod}_${this.getTodayDateStr()}.xlsx`;
+                if (exBtn) { exBtn.disabled = true; exBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Mengunduh...'; }
+                try {
+                    const wbOut = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+                    const xlsxBlob = new Blob([wbOut], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+                    const dlRes = await downloadBlobSmart(xlsxBlob, filename, { folder: 'exports', shareTitle: filename });
+                    if (dlRes && dlRes.method === 'android_external_url') {
+                        this.showAlert(`Laporan Excel siap diunduh!\nFile: ${filename}\n\nBrowser/Download Manager HP sedang mengunduh file ke folder Download.`);
+                    }
+                } catch (dlErr) {
+                    logClientErrorRpc({ page: 'pos.html', context: 'exportToExcel_download', message: dlErr?.message || String(dlErr) });
+                    this.showAlert("Gagal mengunduh file Excel: " + (dlErr?.message || dlErr));
+                } finally {
+                    if (exBtn) { exBtn.disabled = false; exBtn.innerHTML = prevTxt; }
+                }
             },
 
             refreshPosBackupReminderUI() {
@@ -16304,11 +16436,12 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
             },
             switchSettingsSubTab(sub) {
                 this.state.currentSettingsSubTab = sub;
-                const allSubPanes = ['profil', 'bayarkirim', 'banner', 'tampilanizin', 'koneksi', 'ukuran', 'daftarpegawai', 'bagian', 'gpsshift', 'pinowner', 'perangkat'];
+                const allSubPanes = ['profil', 'bayarkirim', 'banner', 'tampilanizin', 'koneksi', 'ukuran', 'daftarpegawai', 'bagian', 'gpsshift', 'pinowner', 'perangkat', 'errorlog'];
                 allSubPanes.forEach(p => {
                     document.getElementById(`setSubPane-${p}`)?.classList.toggle('hidden', p !== sub);
                 });
-                const allNavIds = ['profil', 'bayarkirim', 'banner', 'tampilanizin', 'koneksi', 'ukuran', 'daftarpegawai', 'gpsshift', 'memberaturan', 'supplierlist', 'pinowner', 'perangkat'];
+                const allNavIds = ['profil', 'bayarkirim', 'banner', 'tampilanizin', 'koneksi', 'ukuran', 'daftarpegawai', 'gpsshift', 'memberaturan', 'supplierlist', 'pinowner', 'perangkat', 'errorlog'];
+                if (sub === 'errorlog') this.loadClientErrorLogs();
                 allNavIds.forEach(id => {
                     document.getElementById(`setNavBtn-${id}`)?.classList.toggle('is-active', id === sub);
                 });
@@ -16334,7 +16467,7 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                     b.className = t === sub ? 'px-3 py-2 rounded-xl text-xs font-bold bg-white text-nutri-green shadow-sm border border-gray-200' : 'px-3 py-2 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100';
                     c.classList.toggle('hidden', t !== sub);
                 });
-                if (sub === 'audittrail') { this.loadAuditTrailLogs(); this.loadClientErrorLogs(); }
+                if (sub === 'audittrail') { this.loadAuditTrailLogs(); }
             },
             updateReportSyncStatusUI(mode = 'ready', extraText = '') {
                 const box = document.getElementById('posReportSyncStatusBanner');
@@ -17766,13 +17899,31 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
             captureCurrentLocationForStore() { navigator.geolocation?.getCurrentPosition(p => { document.getElementById('setStoreLat').value = p.coords.latitude.toFixed(6); document.getElementById('setStoreLng').value = p.coords.longitude.toFixed(6); this.showAlert("Koordinat diambil!"); }); },
             async saveAttendanceGpsSettings() { this.state.settings.storeLat = parseFloat(document.getElementById('setStoreLat').value); this.state.settings.storeLng = parseFloat(document.getElementById('setStoreLng').value); this.state.settings.storeRadiusMeters = parseInt(document.getElementById('setStoreRadius').value) || 50; this.state.settings.shift1Start = document.getElementById('setShift1Start').value; this.state.settings.shift1End = document.getElementById('setShift1End').value; this.state.settings.shift2Start = document.getElementById('setShift2Start').value; this.state.settings.shift2End = document.getElementById('setShift2End').value; this.state.settings.lateToleranceMinutes = parseInt(document.getElementById('setLateTolerance').value) || 10; await this.persistSettings(); this.showAlert("Pengaturan GPS & Shift disimpan!"); },
             async handleBannerGlobalSettingChange() {
-                await this.saveProfileSettings(true);
-                this.updateBannerLivePreview();
                 const badge = document.getElementById('bannerGlobalSavedBadge');
                 if (badge) {
-                    badge.classList.remove('hidden');
-                    clearTimeout(this._bannerGlobalBadgeTimer);
-                    this._bannerGlobalBadgeTimer = setTimeout(() => badge.classList.add('hidden'), 2600);
+                    badge.className = 'text-[11px] font-extrabold text-blue-700 flex items-center gap-1.5';
+                    badge.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Menyimpan pengaturan banner ke server...</span>';
+                }
+                try {
+                    await this.saveProfileSettings(true);
+                    this.updateBannerLivePreview();
+                    if (badge) {
+                        badge.className = 'text-[11px] font-extrabold text-emerald-700 flex items-center gap-1.5';
+                        badge.innerHTML = '<i class="fa-solid fa-circle-check"></i><span>Tersimpan &amp; langsung diterapkan ke Katalog!</span>';
+                        clearTimeout(this._bannerGlobalBadgeTimer);
+                        this._bannerGlobalBadgeTimer = setTimeout(() => badge.classList.add('hidden'), 3000);
+                    }
+                } catch (err) {
+                    const msg = String(err?.message || err || 'Gagal menyimpan');
+                    logClientErrorRpc({ page: 'pos.html', context: 'handleBannerGlobalSettingChange', message: msg });
+                    const hint = /row-level security|permission|denied|unauthorized/i.test(msg)
+                        ? "\n\nSilakan login menggunakan Akun Gmail Owner/Staf (bukan mode PIN) untuk mengubah pengaturan katalog."
+                        : "";
+                    if (badge) {
+                        badge.className = 'text-[11px] font-extrabold text-rose-700 flex items-center gap-1.5';
+                        badge.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i><span>Gagal simpan: ${this.escapeHtml(msg)}</span>`;
+                    }
+                    this.showAlert("Gagal menyimpan pengaturan banner ke server: " + msg + hint);
                 }
             },
             async saveProfileSettings(silent = false) {
@@ -17847,7 +17998,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
                     }
                 }
                 const tb = document.getElementById('catalogTickerBar');
-                if (tb) { if (this.state.settings.catalogTicker) { document.getElementById('catalogTickerText').textContent = this.state.settings.catalogTicker; tb.classList.remove('hidden'); } else tb.classList.add('hidden'); }
+                if (tb) { const tt = document.getElementById('catalogTickerText'); if (this.state.settings.catalogTicker) { if (tt) tt.textContent = this.state.settings.catalogTicker; tb.classList.remove('hidden'); } else tb.classList.add('hidden'); }
                 const shopAddrEl = document.getElementById('shopAddressDisplay');
                 if (shopAddrEl) shopAddrEl.textContent = this.state.settings.shopAddress || '-';
                 const shopHoursEl = document.getElementById('shopHoursDisplay');
@@ -17873,7 +18024,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.8';
+        window.__NF_APP_VERSION = 'v160.9';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;

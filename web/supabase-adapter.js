@@ -808,6 +808,70 @@ export async function uploadDataUrlToStorage(dataUrl, folder = "misc", filePrefi
     }
 }
 
+export async function uploadBlobForDownload(blob, filename = "export.bin", folder = "exports") {
+    if (!blob || !supabase) throw new Error("Supabase Storage tidak tersedia.");
+    const safeName = String(filename || "export.bin").replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 80);
+    const filePath = `${TENANT_ID}/${folder}/${Date.now()}_${safeName}`;
+    const { error } = await supabase.storage
+        .from(STORAGE_BUCKET)
+        .upload(filePath, blob, {
+            contentType: blob.type || "application/octet-stream",
+            upsert: true,
+            cacheControl: "3600"
+        });
+    if (error) throw error;
+    const { data: pub } = supabase.storage.from(STORAGE_BUCKET).getPublicUrl(filePath);
+    if (!pub || !pub.publicUrl) throw new Error("Gagal membuat tautan unduhan file.");
+    const sep = pub.publicUrl.includes("?") ? "&" : "?";
+    return `${pub.publicUrl}${sep}download=${encodeURIComponent(safeName)}`;
+}
+
+export async function downloadBlobSmart(blob, filename = "export.bin", { folder = "exports", shareTitle = "" } = {}) {
+    if (!blob) throw new Error("Data file kosong.");
+    const safeName = String(filename || "export.bin").trim() || "export.bin";
+    const isAndroidWebView = typeof window !== "undefined" && !!(window.NfAndroidNative || window.__NF_NATIVE_APP__);
+
+    if (isAndroidWebView) {
+        // 1. Jalur utama Android APK: upload sementara ke Storage (?download=) lalu buka lewat Browser/Download Manager HP
+        if (supabase && window.NfAndroidNative && typeof window.NfAndroidNative.openExternalUrl === "function") {
+            try {
+                const dlUrl = await uploadBlobForDownload(blob, safeName, folder);
+                window.NfAndroidNative.openExternalUrl(dlUrl);
+                return { method: "android_external_url", filename: safeName, url: dlUrl };
+            } catch (upErr) {
+                console.warn("[NutriFresh] uploadBlobForDownload fallback:", upErr?.message || upErr);
+            }
+        }
+        // 2. Fallback Web Share File (bisa Simpan ke Drive / Bagikan ke WA)
+        try {
+            const fileObj = new File([blob], safeName, { type: blob.type || "application/octet-stream" });
+            if (navigator.canShare && navigator.canShare({ files: [fileObj] })) {
+                await navigator.share({ title: shareTitle || safeName, files: [fileObj] });
+                return { method: "web_share", filename: safeName };
+            }
+        } catch (shareErr) {
+            if (shareErr && shareErr.name === "AbortError") {
+                return { method: "aborted", filename: safeName };
+            }
+        }
+    }
+
+    // 3. Browser Web / PC Desktop / Fallback terakhir
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.style.display = "none";
+    a.href = url;
+    a.download = safeName;
+    a.rel = "noopener";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+        if (a.parentNode) a.parentNode.removeChild(a);
+        URL.revokeObjectURL(url);
+    }, 1500);
+    return { method: "browser_blob", filename: safeName };
+}
+
 async function offloadImagesInPayload(colName, docId, payload) {
     if (!payload || typeof payload !== "object" || !supabase) return payload;
     const copy = { ...payload };
@@ -1535,9 +1599,17 @@ export async function setDoc(docRef, payload, options = {}) {
         updated_at: new Date().toISOString()
     };
 
-    const { error } = await supabase
+    let { error } = await supabase
         .from(meta.table)
         .upsert(rowPayload, { onConflict: "tenant_id,id" });
+    if (error && /branch_id/i.test(String(error.message || ""))) {
+        const retryPayload = { ...rowPayload };
+        delete retryPayload.branch_id;
+        const retryRes = await supabase
+            .from(meta.table)
+            .upsert(retryPayload, { onConflict: "tenant_id,id" });
+        error = retryRes.error;
+    }
     if (error) throw error;
 
     notifyLocalListeners(colName, "UPSERT", docId, finalData);
@@ -2218,17 +2290,7 @@ export async function downloadFullBackupJson() {
     const ymd = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
     const filename = `NutriFresh_FullBackup_${ymd}.json`;
     const blob = new Blob([JSON.stringify(backupObj, null, 2)], { type: "application/json;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.style.display = "none";
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(() => {
-        if (a.parentNode) a.parentNode.removeChild(a);
-        URL.revokeObjectURL(url);
-    }, 1200);
+    await downloadBlobSmart(blob, filename, { folder: "exports", shareTitle: filename });
     try {
         localStorage.setItem(BACKUP_REMINDER_KEY, String(Date.now()));
     } catch (e) {

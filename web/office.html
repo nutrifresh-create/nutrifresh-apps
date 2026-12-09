@@ -3425,7 +3425,7 @@
             getMyStaffProfileRpc, setEmployeePinRpc, clearSensitiveLocalStorage,
             logAuditEventRpc, bridgeSettleTempoSyncRpc,
             ensureXlsxLoaded, logClientErrorRpc, installGlobalErrorTracker,
-            getBackupReminderState, downloadFullBackupJson,
+            getBackupReminderState, downloadFullBackupJson, downloadBlobSmart,
             getOfficeCashSummaryRpc, fetchCollectionRangeRpc, getActiveBranchId,
             registerPushDeviceRpc, callSendPushEdge, escapeJsAttr, sanitizeSafeUrl
         } from "./supabase-adapter.js";
@@ -5985,19 +5985,19 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                 const canFinance = (role === 'owner' || role === 'bendahara');
                 const canHr = (role === 'owner' || role === 'hr');
 
-                const triggerBlobDownload = (blob, filename) => {
-                    const url = URL.createObjectURL(blob);
-                    const a = document.createElement('a');
-                    a.style.display = 'none';
-                    a.href = url;
-                    a.download = filename;
-                    a.rel = 'noopener';
-                    document.body.appendChild(a);
-                    a.click();
-                    setTimeout(() => {
-                        if (a.parentNode) a.parentNode.removeChild(a);
-                        URL.revokeObjectURL(url);
-                    }, 1200);
+                const triggerBlobDownload = async (blob, filename) => {
+                    if (exBtn) { exBtn.disabled = true; exBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i><span>Mengunduh...</span>'; }
+                    try {
+                        const dlRes = await downloadBlobSmart(blob, filename, { folder: 'exports', shareTitle: filename });
+                        if (dlRes && dlRes.method === 'android_external_url') {
+                            alert(`Laporan Office siap diunduh!\nFile: ${filename}\n\nBrowser/Download Manager HP sedang menyimpan file ke folder Download.`);
+                        }
+                    } catch (dlErr) {
+                        logClientErrorRpc({ page: 'office.html', context: 'exportExcelReport_download', message: dlErr?.message || String(dlErr) });
+                        alert('Gagal mengunduh laporan: ' + (dlErr?.message || dlErr));
+                    } finally {
+                        if (exBtn) { exBtn.disabled = false; exBtn.innerHTML = prevExHtml; }
+                    }
                 };
 
                 const cashRows = this.state.cashbook.filter(x => x.status !== 'voided' && this.getWibYearMonth(x.date) === ym).map((r, i) => ({
@@ -6240,7 +6240,7 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                         }
                         const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
                         const blob = new Blob([wbout], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-                        triggerBlobDownload(blob, `NutriFresh_Office_${role.toUpperCase()}_${ym}.xlsx`);
+                        await triggerBlobDownload(blob, `NutriFresh_Office_${role.toUpperCase()}_${ym}.xlsx`);
                         return;
                     }
                 } catch (err) {
@@ -6256,7 +6256,7 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                     payrollRows.forEach(r => csvLines.push(`"Payroll","${String(r['Karyawan']).replace(/"/g, '""')}","Hadir: ${r['Hadir (Hari)']}","Lembur: ${r['Lembur (Jam)']}j","${r['Status Bayar']}",${r['Gaji Bersih (Rp)']}`));
                 }
                 const csvBlob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-                triggerBlobDownload(csvBlob, `NutriFresh_Office_${role.toUpperCase()}_${ym}.csv`);
+                await triggerBlobDownload(csvBlob, `NutriFresh_Office_${role.toUpperCase()}_${ym}.csv`);
             },
 
             openPayslipModal(empName) {
@@ -7517,7 +7517,7 @@ Catat juga sebagai Kas Masuk (Pelunasan Piutang Karyawan) di Buku Kas Perusahaan
     </div>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.5';
+        window.__NF_APP_VERSION = 'v160.9';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
