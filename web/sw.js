@@ -1,5 +1,5 @@
-const SW_VERSION = 'v160.6';
-const CACHE_NAME = 'nutrifresh-v160.6';
+const SW_VERSION = 'v160.8';
+const CACHE_NAME = 'nutrifresh-v160.8';
 const CDN_CACHE_NAME = 'nutrifresh-cdn-static-v1580';
 const CACHEABLE_CDN_HOSTS = [
   'cdn.tailwindcss.com',

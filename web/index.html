@@ -4750,32 +4750,90 @@
             border-color: rgba(255, 255, 255, 0.18) !important;
         }
 
-        /* 4. HERO BANNER HORIZONTAL-ONLY UNIFORM SIZE + SLIDER DOTS AUTO-HIDE DI KANAN BAWAH (ANTI TABRAK TOMBOL CTA!) */
+        /* 4. HERO BANNER KARTU MANDIRI (FLOATING CARD CAROUSEL v160.7 — BUKAN KOTAK KAKU) */
         html body #heroBannerGridContainer {
             position: relative !important;
-            border-radius: 24px !important;
-            overflow: hidden !important;
-            margin: 0 !important;
+            border-radius: 0 !important;
+            overflow: visible !important;
+            margin: 0 -16px !important;
+            width: calc(100% + 32px) !important;
             padding: 0 !important;
             background: transparent !important;
             border: none !important;
-            box-shadow: 0 12px 28px -14px rgba(15, 23, 42, 0.22) !important;
+            box-shadow: none !important;
+            --nf-banner-h-mob: 178px;
+            --nf-banner-h-desk: 214px;
         }
-        html body #heroBannerGridContainer {
-            --nf-banner-h-mob: 196px;
-            --nf-banner-h-desk: 226px;
+        html body #heroBannerGridContainer.hidden {
+            display: none !important;
+        }
+        @media (min-width: 640px) {
+            html body #heroBannerGridContainer {
+                margin: 0 -24px !important;
+                width: calc(100% + 48px) !important;
+            }
+        }
+        @media (min-width: 1024px) {
+            html body #heroBannerGridContainer {
+                margin: 0 !important;
+                width: 100% !important;
+            }
         }
         html body #heroBannerGridContainer.nf-bsize-compact {
-            --nf-banner-h-mob: 168px;
-            --nf-banner-h-desk: 196px;
+            --nf-banner-h-mob: 128px;
+            --nf-banner-h-desk: 156px;
         }
         html body #heroBannerGridContainer.nf-bsize-normal {
-            --nf-banner-h-mob: 196px;
-            --nf-banner-h-desk: 226px;
+            --nf-banner-h-mob: 178px;
+            --nf-banner-h-desk: 214px;
         }
         html body #heroBannerGridContainer.nf-bsize-large {
-            --nf-banner-h-mob: 226px;
-            --nf-banner-h-desk: 262px;
+            --nf-banner-h-mob: 242px;
+            --nf-banner-h-desk: 286px;
+        }
+        /* Skala tipografi & padding ikut berubah tegas saat Ringkas / Sedang / Besar */
+        html body #heroBannerGridContainer.nf-bsize-compact .nf-ed-banner {
+            padding: 10px 14px 11px !important;
+        }
+        html body #heroBannerGridContainer.nf-bsize-compact .nf-ed-badge {
+            padding: 2px 8px;
+            font-size: 8.5px;
+        }
+        html body #heroBannerGridContainer.nf-bsize-compact .nf-ed-title {
+            font-size: 14.5px;
+            margin-top: 4px;
+            -webkit-line-clamp: 1;
+        }
+        html body #heroBannerGridContainer.nf-bsize-compact .nf-ed-desc {
+            font-size: 10.5px;
+            margin-top: 2px;
+            -webkit-line-clamp: 1;
+        }
+        html body #heroBannerGridContainer.nf-bsize-compact .nf-ed-cta {
+            padding: 4.5px 11px;
+            font-size: 10px;
+            margin-top: 4px;
+        }
+        html body #heroBannerGridContainer.nf-bsize-large .nf-ed-banner {
+            padding: 20px 20px 21px !important;
+        }
+        html body #heroBannerGridContainer.nf-bsize-large .nf-ed-title {
+            font-size: 20px;
+            margin-top: 8px;
+        }
+        html body #heroBannerGridContainer.nf-bsize-large .nf-ed-desc {
+            font-size: 12px;
+            margin-top: 6px;
+            -webkit-line-clamp: 3;
+        }
+        html body #heroBannerGridContainer.nf-bsize-large .nf-ed-cta {
+            padding: 8px 16px;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+        @media (min-width: 768px) {
+            html body #heroBannerGridContainer.nf-bsize-compact .nf-ed-title { font-size: 18px; }
+            html body #heroBannerGridContainer.nf-bsize-large .nf-ed-title { font-size: 26px; }
         }
         html body #heroBannerDeckCards {
             display: flex !important;
@@ -4787,10 +4845,25 @@
             scroll-behavior: smooth !important;
             -webkit-overflow-scrolling: touch !important;
             scrollbar-width: none !important;
-            gap: 0 !important;
-            height: var(--nf-banner-h-mob, 196px) !important;
-            min-height: var(--nf-banner-h-mob, 196px) !important;
-            max-height: var(--nf-banner-h-mob, 196px) !important;
+            gap: 12px !important;
+            padding: 2px 16px 12px !important;
+            scroll-padding-left: 16px !important;
+            height: auto !important;
+            min-height: 0 !important;
+            max-height: none !important;
+        }
+        @media (min-width: 640px) {
+            html body #heroBannerDeckCards {
+                padding: 2px 24px 12px !important;
+                scroll-padding-left: 24px !important;
+            }
+        }
+        @media (min-width: 1024px) {
+            html body #heroBannerDeckCards {
+                padding: 2px 2px 14px !important;
+                scroll-padding-left: 2px !important;
+                gap: 16px !important;
+            }
         }
         html body #heroBannerDeckCards::-webkit-scrollbar {
             display: none !important;
@@ -4801,13 +4874,13 @@
         html body #heroBannerGridContainer .nf-deck-card.nf-deck-back-2,
         html body #heroBannerGridContainer .nf-deck-card.nf-deck-hidden {
             display: flex !important;
-            flex: 0 0 100% !important;
-            width: 100% !important;
-            min-width: 100% !important;
-            max-width: 100% !important;
-            height: var(--nf-banner-h-mob, 196px) !important;
-            min-height: var(--nf-banner-h-mob, 196px) !important;
-            max-height: var(--nf-banner-h-mob, 196px) !important;
+            flex: 0 0 calc(100% - 26px) !important;
+            width: calc(100% - 26px) !important;
+            min-width: calc(100% - 26px) !important;
+            max-width: calc(100% - 26px) !important;
+            height: var(--nf-banner-h-mob, 184px) !important;
+            min-height: var(--nf-banner-h-mob, 184px) !important;
+            max-height: var(--nf-banner-h-mob, 184px) !important;
             position: relative !important;
             inset: auto !important;
             transform: none !important;
@@ -4815,33 +4888,63 @@
             pointer-events: auto !important;
             scroll-snap-align: start !important;
             scroll-snap-stop: always !important;
-            border-radius: 24px !important;
+            border-radius: 22px !important;
             box-sizing: border-box !important;
             overflow: hidden !important;
+            box-shadow: 0 10px 24px -12px rgba(15, 23, 42, 0.30) !important;
+            transition: transform 0.16s ease, box-shadow 0.2s ease !important;
+        }
+        html body #heroBannerGridContainer .nf-deck-card:active {
+            transform: scale(0.988) !important;
+        }
+        /* Jika hanya 1 kartu tayang: penuh 100% lebar tanpa sisa peek kanan */
+        html body #heroBannerGridContainer.nf-single-card .nf-deck-card {
+            flex: 0 0 100% !important;
+            width: 100% !important;
+            min-width: 100% !important;
+            max-width: 100% !important;
         }
         html body #heroBannerGridContainer .nf-deck-card > * {
             opacity: 1 !important;
             visibility: visible !important;
         }
         @media (min-width: 768px) {
-            html body #heroBannerDeckCards,
             html body #heroBannerGridContainer .nf-deck-card,
             html body #heroBannerGridContainer .nf-deck-card.nf-deck-front,
             html body #heroBannerGridContainer .nf-deck-card.nf-deck-back-1,
             html body #heroBannerGridContainer .nf-deck-card.nf-deck-back-2,
             html body #heroBannerGridContainer .nf-deck-card.nf-deck-hidden {
-                height: var(--nf-banner-h-desk, 226px) !important;
-                min-height: var(--nf-banner-h-desk, 226px) !important;
-                max-height: var(--nf-banner-h-desk, 226px) !important;
+                flex: 0 0 78% !important;
+                width: 78% !important;
+                min-width: 78% !important;
+                max-width: 78% !important;
+                height: var(--nf-banner-h-desk, 218px) !important;
+                min-height: var(--nf-banner-h-desk, 218px) !important;
+                max-height: var(--nf-banner-h-desk, 218px) !important;
+                border-radius: 24px !important;
+            }
+            html body #heroBannerGridContainer.nf-single-card .nf-deck-card {
+                flex: 0 0 100% !important;
+                width: 100% !important;
+                min-width: 100% !important;
+                max-width: 100% !important;
+            }
+        }
+        @media (min-width: 1024px) {
+            html body #heroBannerGridContainer:not(.nf-single-card) .nf-deck-card {
+                flex: 0 0 calc(50% - 8px) !important;
+                width: calc(50% - 8px) !important;
+                min-width: calc(50% - 8px) !important;
+                max-width: calc(50% - 8px) !important;
             }
         }
         .nf-ed-banner {
-            padding: 16px 18px 18px !important;
+            padding: 15px 17px 16px !important;
             align-items: stretch !important;
             justify-content: space-between !important;
-            gap: 8px !important;
+            gap: 6px !important;
             color: #ffffff !important;
-            border: 1px solid rgba(255, 255, 255, 0.16) !important;
+            border: 1px solid rgba(255, 255, 255, 0.18) !important;
         }
         .nf-ed-banner.nf-ed-green {
             background: radial-gradient(circle at 86% 24%, rgba(190, 242, 100, 0.34), transparent 54%),
@@ -4877,7 +4980,7 @@
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            z-index: 4;
+            z-index: 5;
             position: relative;
         }
         .nf-ed-badge {
@@ -4886,38 +4989,40 @@
             gap: 5px;
             width: fit-content;
             max-width: 100%;
-            padding: 4px 10px;
+            padding: 3.5px 10px;
             border-radius: 9999px;
-            background: rgba(255, 255, 255, 0.20);
+            background: rgba(255, 255, 255, 0.22);
             -webkit-backdrop-filter: blur(10px);
             backdrop-filter: blur(10px);
             border: 1px solid rgba(255, 255, 255, 0.30);
             color: #ffffff;
-            font-size: 10px;
+            font-size: 9.5px;
             font-weight: 800;
             letter-spacing: 0.04em;
             text-transform: uppercase;
         }
         .nf-ed-title {
-            font-size: 17.5px;
+            font-size: 16.5px;
             line-height: 1.18;
             font-weight: 900;
             letter-spacing: -0.02em;
             color: #ffffff;
-            margin-top: 7px;
+            margin-top: 6px;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
             display: -webkit-box;
             -webkit-line-clamp: 2;
             -webkit-box-orient: vertical;
             overflow: hidden;
         }
         @media (min-width: 768px) {
-            .nf-ed-title { font-size: 24px; }
+            .nf-ed-title { font-size: 22px; }
         }
         .nf-ed-desc {
-            font-size: 11.5px;
-            line-height: 1.36;
-            color: rgba(255, 255, 255, 0.90);
+            font-size: 11px;
+            line-height: 1.35;
+            color: rgba(255, 255, 255, 0.92);
             margin-top: 4px;
+            text-shadow: 0 1px 6px rgba(0, 0, 0, 0.20);
             display: -webkit-box;
             -webkit-line-clamp: 2;
             -webkit-box-orient: vertical;
@@ -4928,14 +5033,14 @@
             align-items: center;
             gap: 6px;
             width: fit-content;
-            padding: 7px 14px;
+            padding: 6.5px 13px;
             border-radius: 9999px;
             background: #ffffff;
             color: #14532d;
-            font-size: 11.5px;
+            font-size: 11px;
             font-weight: 800;
             box-shadow: 0 8px 18px -6px rgba(0, 0, 0, 0.30);
-            margin-top: 8px;
+            margin-top: 7px;
         }
         .nf-ed-banner.nf-ed-red .nf-ed-cta { color: #9a3412; }
         .nf-ed-banner.nf-ed-amber .nf-ed-cta { color: #92400e; }
@@ -4943,43 +5048,64 @@
         .nf-ed-banner.nf-ed-brown .nf-ed-cta { color: #5c3419; }
         .nf-ed-banner.nf-ed-berry .nf-ed-cta { color: #6b21a8; }
         .nf-ed-banner.nf-ed-teal .nf-ed-cta { color: #115e59; }
-        /* Mode Cutout: Objek buah/jus/parsel penuh TANPA kotak atau background putih */
+        /* Mode Cutout: Objek buah/jus/parsel tampil lega penuh TANPA kotak putih + skala responsif */
         .nf-ed-banner-visual.nf-ed-visual-cutout {
-            width: 132px;
+            width: 44%;
+            max-width: 164px;
+            height: 100%;
             flex-shrink: 0;
             position: relative;
             display: flex;
-            align-items: flex-end;
+            align-items: center;
             justify-content: center;
-            margin: -12px -12px -18px 0;
+            margin: 0 -8px 0 -4px;
+            overflow: visible;
             z-index: 3;
             pointer-events: none;
         }
         @media (min-width: 768px) {
             .nf-ed-banner-visual.nf-ed-visual-cutout {
-                width: 215px;
-                margin: -16px -14px -18px 0;
+                width: 42%;
+                max-width: 230px;
+                margin: 0 -10px 0 -6px;
             }
         }
         .nf-ed-cutout-img {
-            width: 100%;
-            height: 100%;
-            max-height: 184px;
+            width: 92%;
+            height: auto;
+            max-height: 94%;
             object-fit: contain;
-            object-position: center bottom;
+            object-position: center center;
             display: block;
             pointer-events: none;
             user-select: none;
-            filter: drop-shadow(0 14px 20px rgba(0, 0, 0, 0.36));
-            transform-origin: center bottom;
+            filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.36));
+            transform-origin: center center;
         }
-        @media (min-width: 768px) {
-            .nf-ed-cutout-img { max-height: 235px; }
+        /* Mode Foto Latar (v160.7): Warna tema di kiri menyatu halus (mask-fade) ke foto utuh di kanan */
+        .nf-ed-bg-photo-wrap {
+            position: absolute;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            width: 66%;
+            z-index: 2;
+            pointer-events: none;
+            overflow: hidden;
+            -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.55) 26%, rgba(0, 0, 0, 0.96) 54%, #000000 100%);
+            mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.55) 26%, rgba(0, 0, 0, 0.96) 54%, #000000 100%);
+        }
+        .nf-ed-bg-photo-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center;
+            display: block;
         }
         .nf-ed-tag-chip {
             position: absolute;
-            top: 12px;
-            right: 12px;
+            top: 11px;
+            right: 11px;
             z-index: 6;
             background: #fde047;
             color: #1c1917;
@@ -4995,14 +5121,14 @@
             position: absolute;
             right: 12px;
             bottom: -14px;
-            font-size: 104px;
+            font-size: 98px;
             color: rgba(255, 255, 255, 0.13);
             transform: rotate(-10deg);
             pointer-events: none;
             z-index: 1;
         }
         @media (min-width: 768px) {
-            .nf-ed-watermark-icon { font-size: 138px; right: 20px; bottom: -18px; }
+            .nf-ed-watermark-icon { font-size: 132px; right: 20px; bottom: -18px; }
         }
         .nf-ed-poster-card {
             padding: 0 !important;
@@ -5011,59 +5137,56 @@
             background-repeat: no-repeat !important;
             border: 1px solid rgba(255, 255, 255, 0.14) !important;
         }
-        .nf-ed-bg-card {
-            background-size: cover !important;
-            background-position: center !important;
-            background-repeat: no-repeat !important;
-        }
-        /* Slider dots menyatu di kanan bawah dalam banner & HANYA muncul saat pengguna menggeser */
+        /* Indikator titik bersih di BAWAH deretan kartu (tidak menumpuk teks/tombol kartu!) */
         html body #heroBannerGridContainer #heroBannerDeckDots,
         html[data-theme="dark"] body #heroBannerGridContainer #heroBannerDeckDots {
-            position: absolute !important;
+            position: static !important;
             top: auto !important;
             left: auto !important;
-            right: 14px !important;
-            bottom: 10px !important;
+            right: auto !important;
+            bottom: auto !important;
             transform: none !important;
-            z-index: 15 !important;
-            display: inline-flex !important;
+            z-index: 5 !important;
+            display: flex !important;
             flex-direction: row !important;
             align-items: center !important;
             justify-content: center !important;
-            gap: 5px !important;
-            width: auto !important;
+            gap: 6px !important;
+            width: 100% !important;
             height: auto !important;
-            margin: 0 !important;
-            padding: 4px 9px !important;
-            border-radius: 9999px !important;
-            background: rgba(15, 23, 42, 0.44) !important;
-            -webkit-backdrop-filter: blur(10px) !important;
-            backdrop-filter: blur(10px) !important;
-            border: 1px solid rgba(255, 255, 255, 0.20) !important;
+            margin: -4px 0 2px !important;
+            padding: 0 !important;
+            border-radius: 0 !important;
+            background: transparent !important;
+            -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
+            border: none !important;
             box-shadow: none !important;
-            opacity: 0 !important;
-            pointer-events: none !important;
-            transition: opacity 0.28s ease !important;
+            opacity: 1 !important;
+            pointer-events: auto !important;
         }
         html body #heroBannerGridContainer #heroBannerDeckDots.hidden {
             display: none !important;
-        }
-        html body #heroBannerGridContainer #heroBannerDeckDots.is-sliding {
-            opacity: 1 !important;
-            pointer-events: auto !important;
         }
         html body #heroBannerGridContainer #heroBannerDeckDots .nf-deck-dot {
             width: 6px !important;
             height: 6px !important;
             border-radius: 9999px !important;
-            background: rgba(255, 255, 255, 0.48) !important;
+            background: rgba(100, 116, 139, 0.34) !important;
             border: none !important;
             padding: 0 !important;
-            transition: width 0.22s ease, background-color 0.22s ease !important;
+            cursor: pointer !important;
+            transition: width 0.24s ease, background-color 0.24s ease !important;
+        }
+        html[data-theme="dark"] body #heroBannerGridContainer #heroBannerDeckDots .nf-deck-dot {
+            background: rgba(255, 255, 255, 0.26) !important;
         }
         html body #heroBannerGridContainer #heroBannerDeckDots .nf-deck-dot.active {
-            width: 16px !important;
-            background: #ffffff !important;
+            width: 18px !important;
+            background: var(--nf-mood-accent, #3f7a20) !important;
+        }
+        html[data-theme="dark"] body #heroBannerGridContainer #heroBannerDeckDots .nf-deck-dot.active {
+            background: var(--nf-mood-dark-accent, #84cc16) !important;
         }
 
         /* 5. DARK MODE POLISH UNTUK KATALOG */
@@ -5100,13 +5223,176 @@
         html body #customerView nav#customerBottomNav {
             z-index: 48 !important;
         }
-        html body #heroBannerDeckCards {
-            padding: 0 !important;
-            scroll-padding: 0 !important;
+        /* v160.7: kartu banner mandiri dengan gap & border-radius sendiri */
+        /* === v160.8 KATALOG: HEADER SETTINGS BTN, MODAL PENGATURAN APLIKASI & FORM PARSEL RAPI === */
+        html[data-theme="natural"] body #customerHeader > div:first-child #btnMobHeaderSettings,
+        html[data-theme="natural"] body #customerHeader > div:first-child #btnMobHeaderSettings i {
+            color: #334155 !important;
         }
-        html body #heroBannerDeckCards .nf-deck-card {
-            margin: 0 !important;
+        html[data-theme="dark"] body #customerHeader > div:first-child #btnMobHeaderSettings i {
+            color: #e2e8f0 !important;
+        }
+        html body #catalogSettingsModal.nf-fullpage-modal {
+            padding: 0 !important;
+            background: rgba(15, 23, 42, 0.52) !important;
+            -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
+        }
+        html body #catalogSettingsModal.nf-fullpage-modal > div {
+            width: 100% !important;
+            max-width: 100% !important;
+            height: 100% !important;
+            max-height: 100% !important;
             border-radius: 0 !important;
+            border: none !important;
+            margin: 0 !important;
+            background: #f4f6f5 !important;
+            animation: nfPageSlideIn 0.18s ease-out;
+        }
+        html[data-theme="dark"] body #catalogSettingsModal.nf-fullpage-modal > div {
+            background: #0b1120 !important;
+        }
+        @media (min-width: 768px) {
+            html body #catalogSettingsModal.nf-fullpage-modal {
+                padding: 20px !important;
+                align-items: center !important;
+                justify-content: center !important;
+            }
+            html body #catalogSettingsModal.nf-fullpage-modal > div {
+                max-width: 520px !important;
+                height: auto !important;
+                max-height: 88vh !important;
+                border-radius: 24px !important;
+                border: 1px solid rgba(15, 23, 42, 0.10) !important;
+            }
+        }
+        html body #catalogSettingsModal button.nf-theme-card {
+            border-radius: 16px !important;
+            padding: 12px !important;
+            background: #ffffff !important;
+            border: 1.5px solid #e2e8f0 !important;
+            box-shadow: none !important;
+            min-height: 92px;
+        }
+        html body #catalogSettingsModal button.nf-theme-card.nf-theme-card-active {
+            border: 2px solid #4f8a2b !important;
+            background: #f4f9f1 !important;
+            box-shadow: 0 4px 12px -6px rgba(79, 138, 43, 0.28) !important;
+        }
+        html[data-theme="dark"] body #catalogSettingsModal button.nf-theme-card {
+            background: #111827 !important;
+            border-color: #1f2937 !important;
+        }
+        html[data-theme="dark"] body #catalogSettingsModal button.nf-theme-card.nf-theme-card-active {
+            border-color: #84cc16 !important;
+            background: rgba(132, 204, 22, 0.14) !important;
+        }
+        /* Form Pre-Order Parsel Rapi v160.8 */
+        .nf-po-card {
+            background: #ffffff;
+            border: 1px solid #e5eae7;
+            border-radius: 20px;
+            padding: 14px;
+            box-shadow: 0 2px 8px -6px rgba(15, 23, 42, 0.08);
+        }
+        html[data-theme="dark"] .nf-po-card {
+            background: #111827 !important;
+            border-color: #1f2937 !important;
+        }
+        html body #parcelPreOrderModal .po-type-btn {
+            border-radius: 14px !important;
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 4px !important;
+            padding: 10px 6px !important;
+            text-align: center !important;
+            line-height: 1.15 !important;
+        }
+        html body #parcelPreOrderModal .po-type-btn.is-active {
+            background: var(--nf-mood-accent, #4f8a2b) !important;
+            border-color: var(--nf-mood-accent, #4f8a2b) !important;
+            color: #ffffff !important;
+            box-shadow: 0 6px 14px -6px rgba(63, 122, 32, 0.45) !important;
+        }
+        html body #parcelPreOrderModal .po-type-btn.is-active i {
+            color: #ffffff !important;
+        }
+        html[data-theme="dark"] body #parcelPreOrderModal .po-type-btn:not(.is-active) {
+            background: #1e293b !important;
+            border-color: #334155 !important;
+            color: #e2e8f0 !important;
+        }
+        html body #parcelPreOrderModal .nf-po-chip {
+            border-radius: 9999px !important;
+            padding: 6px 11px !important;
+            font-size: 11px !important;
+            font-weight: 700 !important;
+            border: 1.5px solid #e2e8f0 !important;
+            background: #f8fafc !important;
+            color: #334155 !important;
+            transition: all 0.15s ease !important;
+        }
+        html body #parcelPreOrderModal .nf-po-chip.is-active {
+            background: #eef6e7 !important;
+            border-color: #4f8a2b !important;
+            color: #2d5516 !important;
+            font-weight: 800 !important;
+        }
+        html[data-theme="dark"] body #parcelPreOrderModal .nf-po-chip {
+            background: #1e293b !important;
+            border-color: #334155 !important;
+            color: #cbd5e1 !important;
+        }
+        html[data-theme="dark"] body #parcelPreOrderModal .nf-po-chip.is-active {
+            background: rgba(132, 204, 22, 0.18) !important;
+            border-color: #84cc16 !important;
+            color: #dcfce7 !important;
+        }
+        html body #parcelPreOrderModal .nf-po-mode-btn {
+            border-radius: 14px !important;
+            padding: 10px 10px !important;
+            border: 1.5px solid #e2e8f0 !important;
+            background: #f8fafc !important;
+            color: #334155 !important;
+            font-weight: 700 !important;
+            transition: all 0.15s ease !important;
+        }
+        html body #parcelPreOrderModal .nf-po-mode-btn.is-active {
+            background: #eef6e7 !important;
+            border-color: #4f8a2b !important;
+            color: #1f4b10 !important;
+            font-weight: 800 !important;
+            box-shadow: 0 2px 8px -4px rgba(79, 138, 43, 0.25) !important;
+        }
+        html[data-theme="dark"] body #parcelPreOrderModal .nf-po-mode-btn {
+            background: #1e293b !important;
+            border-color: #334155 !important;
+            color: #cbd5e1 !important;
+        }
+        html[data-theme="dark"] body #parcelPreOrderModal .nf-po-mode-btn.is-active {
+            background: rgba(132, 204, 22, 0.18) !important;
+            border-color: #84cc16 !important;
+            color: #dcfce7 !important;
+        }
+        html body #parcelPreOrderModal #poStickyFooter {
+            background: #ffffff !important;
+            border-top: 1px solid #e2e8f0 !important;
+            padding-bottom: max(12px, var(--nf-sab, env(safe-area-inset-bottom, 0px))) !important;
+        }
+        html[data-theme="dark"] body #parcelPreOrderModal #poStickyFooter {
+            background: #111827 !important;
+            border-top-color: #1f2937 !important;
+        }
+        html body #parcelPreOrderModal #btnSubmitParcelPreOrder {
+            border-radius: 14px !important;
+            background: linear-gradient(135deg, #4f8a2b 0%, #3f7420 100%) !important;
+            color: #ffffff !important;
+            box-shadow: 0 6px 16px -6px rgba(63, 116, 32, 0.50) !important;
+        }
+        html body #parcelPreOrderModal #btnAddPoItemToList {
+            border-radius: 12px !important;
         }
     </style>
 </head>
@@ -5203,10 +5489,8 @@
             <button type="button" id="btnMobHeaderWa" onclick="app.openStoreWhatsAppChat()" aria-label="Chat WhatsApp Toko" title="Chat WhatsApp Toko" class="nf-alan-ic-btn md:hidden text-emerald-600">
                 <i class="fa-brands fa-whatsapp text-[18px]"></i>
             </button>
-            <button type="button" id="btnMobHeaderMember" onclick="app.openMemberModal()" aria-label="Masuk atau Profil Member" title="Masuk / Daftar Member" class="nf-alan-ic-btn md:hidden text-amber-600">
-                <i class="fa-solid fa-crown text-[15px]"></i>
-                <span id="mobHeaderMemberLabel" class="sr-only">Masuk</span>
-                <span id="mobHeaderMemberDot" class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500 border border-white"></span>
+            <button type="button" id="btnMobHeaderSettings" onclick="app.openCatalogSettingsModal()" aria-label="Pengaturan Aplikasi Katalog" title="Pengaturan Aplikasi" class="nf-alan-ic-btn md:hidden text-slate-700">
+                <i class="fa-solid fa-gear text-[16px]"></i>
             </button>
             <div class="hidden md:flex items-center space-x-2 flex-shrink-0">
                 <button type="button" id="cloudStatus" onclick="app.syncInventoryFromServer(true)" title="Sinkronkan data terbaru" class="flex items-center text-[11px] font-bold text-nutri-dark bg-white/80 hover:bg-white border border-white px-3 py-2 rounded-full transition shadow-sm">
@@ -5225,6 +5509,9 @@
                 </button>
                 <button type="button" id="btnMemberTop" onclick="app.openMemberModal()" class="bg-white/80 hover:bg-white text-amber-800 border border-white font-extrabold px-3.5 py-2 rounded-full transition text-xs flex items-center shadow-sm">
                     <i class="fa-solid fa-crown text-amber-500 mr-1.5"></i> <span id="memberTopLabel">Member</span>
+                </button>
+                <button type="button" id="btnDeskHeaderSettings" onclick="app.openCatalogSettingsModal()" aria-label="Pengaturan Aplikasi Katalog" title="Pengaturan Aplikasi" class="bg-white/80 hover:bg-white text-slate-700 border border-white font-bold px-3 py-2 rounded-full transition text-xs flex items-center shadow-sm">
+                    <i class="fa-solid fa-gear text-slate-600"></i>
                 </button>
                 <button type="button" id="btnAdminPanelReturn" onclick="app.openStaffPortalToTab('default')" class="hidden bg-slate-800 hover:bg-slate-900 text-white font-bold px-3.5 py-2 rounded-full transition text-xs shadow-sm">
                     <i class="fa-solid fa-id-badge mr-1.5"></i> Portal
@@ -5652,7 +5939,7 @@
             <nav id="customerBottomNav" class="md:hidden fixed bottom-0 inset-x-0 z-40 flex items-center">
                 <div class="nf-alan-dock-pill">
                     <button type="button" id="mobNav-home" onclick="app.resetCustomerFilters(); var mc=document.getElementById('mainContent'); if(mc){mc.scrollTop=0;} window.scrollTo(0,0); document.body.classList.remove('nf-header-compact');" class="nf-dock-active flex flex-col items-center font-bold text-[10px] transition"><i class="fa-solid fa-house text-[15px] mb-0.5"></i><span>Beranda</span></button>
-                    <button type="button" id="mobNav-promo" onclick="app.openStoreWhatsAppChat()" class="flex flex-col items-center font-semibold text-[10px] transition"><i class="fa-brands fa-whatsapp text-[16px] mb-0.5"></i><span>Chat WA</span></button>
+                    <button type="button" id="mobNav-parcel" onclick="app.openParcelPreOrderModal()" class="flex flex-col items-center font-semibold text-[10px] transition"><i class="fa-solid fa-gift text-[15px] mb-0.5"></i><span>Parsel</span></button>
                     <button type="button" id="mobNav-orders" onclick="app.openCustomerOrdersModal()" class="flex flex-col items-center font-semibold text-[10px] relative transition"><i class="fa-solid fa-receipt text-[15px] mb-0.5"></i><span>Pesanan</span><span id="mobActiveOrdersCount" class="absolute top-0.5 right-2 bg-nutri-dark text-white text-[9px] font-bold min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center hidden shadow-sm nf-num">0</span></button>
                     <button type="button" id="mobNav-account" onclick="app.openMemberModal()" class="flex flex-col items-center font-semibold text-[10px] transition"><i class="fa-solid fa-crown text-[15px] mb-0.5"></i><span id="mobMemberLabel">Member</span></button>
                 </div>
@@ -5951,52 +6238,6 @@
                                     </div>
                                 </div>
 
-                                <div class="space-y-1.5">
-                                    <span class="px-1 text-[10.5px] font-extrabold uppercase tracking-wider text-gray-500 block">Aplikasi &amp; Perangkat</span>
-                                    <div class="nf-menu-group">
-                                        <button type="button" onclick="app.openMemberProfileSub('theme')" class="nf-menu-row">
-                                            <div class="flex items-center gap-3 min-w-0">
-                                                <span class="nf-menu-ico bg-lime-50 text-nutri-dark"><i class="fa-solid fa-palette"></i></span>
-                                                <div class="min-w-0">
-                                                    <div class="font-bold text-gray-900 text-[13px] leading-tight">Tampilan &amp; Tema</div>
-                                                    <div class="text-[11px] text-gray-500 truncate mt-0.5">Mode Natural terang atau Dark nyaman</div>
-                                                </div>
-                                            </div>
-                                            <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
-                                        </button>
-                                        <button type="button" id="btnMemEnableNotify" onclick="if(window.nfPermissions){window.nfPermissions.open('customer');}else{app.requestCustomerNotifications(true);}" class="nf-menu-row">
-                                            <div class="flex items-center gap-3 min-w-0">
-                                                <span class="nf-menu-ico bg-blue-50 text-blue-600"><i class="fa-solid fa-bell"></i></span>
-                                                <div class="min-w-0">
-                                                    <div class="font-bold text-gray-900 text-[13px] leading-tight">Perizinan &amp; Notifikasi</div>
-                                                    <div id="lblMemNotifyStatus" class="text-[11px] text-gray-500 truncate mt-0.5">Cek izin notifikasi &amp; anti-delay</div>
-                                                </div>
-                                            </div>
-                                            <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
-                                        </button>
-                                        <button type="button" onclick="window.nfUpdater && window.nfUpdater.check(true)" class="nf-android-only hidden nf-menu-row">
-                                            <div class="flex items-center gap-3 min-w-0">
-                                                <span class="nf-menu-ico bg-emerald-50 text-emerald-700"><i class="fa-solid fa-cloud-arrow-down"></i></span>
-                                                <div class="min-w-0">
-                                                    <div class="font-bold text-gray-900 text-[13px] leading-tight">Update Aplikasi (APK)</div>
-                                                    <div class="text-[11px] text-gray-500 truncate mt-0.5">Periksa versi terbaru NutriFresh</div>
-                                                </div>
-                                            </div>
-                                            <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
-                                        </button>
-                                        <button type="button" onclick="app.forceRefreshCatalogApp()" class="nf-menu-row">
-                                            <div class="flex items-center gap-3 min-w-0">
-                                                <span class="nf-menu-ico bg-slate-100 text-slate-700"><i class="fa-solid fa-arrows-rotate"></i></span>
-                                                <div class="min-w-0">
-                                                    <div class="font-bold text-gray-900 text-[13px] leading-tight">Segarkan Data Aplikasi</div>
-                                                    <div class="text-[11px] text-gray-500 truncate mt-0.5">Muat ulang stok &amp; cache terbaru</div>
-                                                </div>
-                                            </div>
-                                            <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
-                                        </button>
-                                    </div>
-                                </div>
-
                                 <button type="button" onclick="app.logoutCustomerMember()" class="w-full bg-white hover:bg-red-50 text-red-600 border border-red-200 font-bold py-3 rounded-2xl transition flex items-center justify-center gap-2 text-xs">
                                     <i class="fa-solid fa-right-from-bracket"></i> <span>Keluar dari Akun</span>
                                 </button>
@@ -6049,36 +6290,124 @@
                                 </div>
                             </div>
 
-                            <!-- SUB-HALAMAN 3: TAMPILAN & TEMA -->
-                            <div id="memSubPane-theme" class="hidden space-y-3">
-                                <div class="bg-white rounded-2xl border border-gray-200 p-4 space-y-3 shadow-sm">
-                                    <h4 class="font-extrabold text-gray-900 text-sm border-b pb-2.5">Tampilan &amp; Tema Aplikasi</h4>
-                                    <p class="text-[11px] text-gray-500 leading-relaxed">Pilih gaya tampilan yang paling nyaman di perangkat Anda.</p>
-                                    <div class="grid grid-cols-2 gap-2.5">
-                                        <button type="button" data-theme-card="natural" onclick="window.setNutriTheme('natural')" class="nf-theme-card p-3 text-left flex flex-col justify-between gap-1.5">
-                                            <div class="flex items-center justify-between">
-                                                <span class="w-8 h-8 rounded-xl bg-[#eef6e7] border border-green-300 flex items-center justify-center text-nutri-dark text-sm"><i class="fa-solid fa-leaf"></i></span>
-                                                <span class="nf-theme-check hidden text-nutri-green text-sm"><i class="fa-solid fa-circle-check"></i></span>
-                                            </div>
-                                            <div>
-                                                <span class="font-extrabold text-gray-900 text-xs block">Natural</span>
-                                                <span class="text-[10px] text-gray-500 block leading-tight mt-0.5">Terang &amp; segar</span>
-                                            </div>
-                                        </button>
-                                        <button type="button" data-theme-card="dark" onclick="window.setNutriTheme('dark')" class="nf-theme-card p-3 text-left flex flex-col justify-between gap-1.5">
-                                            <div class="flex items-center justify-between">
-                                                <span class="w-8 h-8 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center text-amber-300 text-sm"><i class="fa-solid fa-moon"></i></span>
-                                                <span class="nf-theme-check hidden text-nutri-green text-sm"><i class="fa-solid fa-circle-check"></i></span>
-                                            </div>
-                                            <div>
-                                                <span class="font-extrabold text-gray-900 text-xs block">Dark</span>
-                                                <span class="text-[10px] text-gray-500 block leading-tight mt-0.5">Gelap nyaman</span>
-                                            </div>
-                                        </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- HALAMAN PENUH PENGATURAN APLIKASI KATALOG (v160.8 — TERPISAH DARI MEMBER) -->
+        <div id="catalogSettingsModal" onclick="if(event.target===this)app.closeCatalogSettingsModal()" class="nf-fullpage-modal fixed inset-0 bg-black/65 z-[71] hidden flex items-end sm:items-center justify-center fade-in">
+            <div class="bg-[#f4f6f5] shadow-2xl w-full max-w-lg mx-auto overflow-hidden flex flex-col h-full">
+                <div class="nf-page-topbar px-3.5 py-3 flex justify-between items-center gap-2.5 flex-shrink-0">
+                    <div class="flex items-center space-x-2.5 min-w-0">
+                        <button type="button" onclick="app.closeCatalogSettingsModal()" aria-label="Kembali" class="nf-back-btn flex-shrink-0">
+                            <i class="fa-solid fa-arrow-left text-sm"></i>
+                        </button>
+                        <div class="min-w-0">
+                            <h3 class="text-sm sm:text-base font-extrabold leading-tight truncate">Pengaturan Aplikasi</h3>
+                            <p class="text-[11px] truncate">Tema tampilan, notifikasi &amp; pembaruan katalog</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="app.closeCatalogSettingsModal()" aria-label="Tutup" class="nf-back-btn hidden md:inline-flex flex-shrink-0"><i class="fa-solid fa-xmark text-base"></i></button>
+                </div>
+
+                <div class="overflow-y-auto flex-1 p-4 space-y-4 text-xs">
+                    <!-- 1. Tampilan & Tema -->
+                    <div class="space-y-1.5">
+                        <span class="px-1 text-[10.5px] font-extrabold uppercase tracking-wider text-gray-500 block">Tampilan &amp; Tema</span>
+                        <div class="bg-white rounded-2xl border border-gray-200 p-3.5 space-y-2.5 shadow-sm">
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <button type="button" data-theme-card="natural" onclick="window.setNutriTheme('natural')" class="nf-theme-card p-3 text-left flex flex-col justify-between gap-2">
+                                    <div class="flex items-center justify-between">
+                                        <span class="w-8 h-8 rounded-xl bg-[#eef6e7] border border-green-300 flex items-center justify-center text-nutri-dark text-sm"><i class="fa-solid fa-leaf"></i></span>
+                                        <span class="nf-theme-check hidden text-nutri-green text-sm"><i class="fa-solid fa-circle-check"></i></span>
                                     </div>
-                                </div>
+                                    <div>
+                                        <span class="font-extrabold text-gray-900 text-xs block">Natural</span>
+                                        <span class="text-[10px] text-gray-500 block leading-tight mt-0.5">Terang &amp; segar</span>
+                                    </div>
+                                </button>
+                                <button type="button" data-theme-card="dark" onclick="window.setNutriTheme('dark')" class="nf-theme-card p-3 text-left flex flex-col justify-between gap-2">
+                                    <div class="flex items-center justify-between">
+                                        <span class="w-8 h-8 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center text-amber-300 text-sm"><i class="fa-solid fa-moon"></i></span>
+                                        <span class="nf-theme-check hidden text-nutri-green text-sm"><i class="fa-solid fa-circle-check"></i></span>
+                                    </div>
+                                    <div>
+                                        <span class="font-extrabold text-gray-900 text-xs block">Dark</span>
+                                        <span class="text-[10px] text-gray-500 block leading-tight mt-0.5">Gelap nyaman malam</span>
+                                    </div>
+                                </button>
                             </div>
                         </div>
+                    </div>
+
+                    <!-- 2. Perangkat & Pembaruan -->
+                    <div class="space-y-1.5">
+                        <span class="px-1 text-[10.5px] font-extrabold uppercase tracking-wider text-gray-500 block">Notifikasi &amp; Perangkat</span>
+                        <div class="nf-menu-group">
+                            <button type="button" id="btnAppEnableNotify" onclick="if(window.nfPermissions){window.nfPermissions.open('customer');}else{app.requestCustomerNotifications(true);}" class="nf-menu-row">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <span class="nf-menu-ico bg-blue-50 text-blue-600"><i class="fa-solid fa-bell"></i></span>
+                                    <div class="min-w-0">
+                                        <div class="font-bold text-gray-900 text-[13px] leading-tight">Perizinan &amp; Notifikasi</div>
+                                        <div id="lblAppNotifyStatus" class="text-[11px] text-gray-500 truncate mt-0.5">Cek izin notifikasi &amp; anti-delay</div>
+                                    </div>
+                                </div>
+                                <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
+                            </button>
+                            <button type="button" onclick="window.nfUpdater && window.nfUpdater.check(true)" class="nf-android-only hidden nf-menu-row">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <span class="nf-menu-ico bg-emerald-50 text-emerald-700"><i class="fa-solid fa-cloud-arrow-down"></i></span>
+                                    <div class="min-w-0">
+                                        <div class="font-bold text-gray-900 text-[13px] leading-tight">Update Aplikasi (APK)</div>
+                                        <div class="text-[11px] text-gray-500 truncate mt-0.5">Periksa versi terbaru NutriFresh</div>
+                                    </div>
+                                </div>
+                                <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
+                            </button>
+                            <button type="button" onclick="app.forceRefreshCatalogApp()" class="nf-menu-row">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <span class="nf-menu-ico bg-slate-100 text-slate-700"><i class="fa-solid fa-arrows-rotate"></i></span>
+                                    <div class="min-w-0">
+                                        <div class="font-bold text-gray-900 text-[13px] leading-tight">Segarkan Data Katalog</div>
+                                        <div class="text-[11px] text-gray-500 truncate mt-0.5">Muat ulang stok, harga &amp; cache terbaru</div>
+                                    </div>
+                                </div>
+                                <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 3. Bantuan & Info Toko -->
+                    <div class="space-y-1.5">
+                        <span class="px-1 text-[10.5px] font-extrabold uppercase tracking-wider text-gray-500 block">Bantuan &amp; Lokasi Toko</span>
+                        <div class="nf-menu-group">
+                            <button type="button" onclick="app.openStoreWhatsAppChat()" class="nf-menu-row">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <span class="nf-menu-ico bg-emerald-50 text-emerald-600"><i class="fa-brands fa-whatsapp text-base"></i></span>
+                                    <div class="min-w-0">
+                                        <div class="font-bold text-gray-900 text-[13px] leading-tight">Chat WhatsApp Toko</div>
+                                        <div class="text-[11px] text-gray-500 truncate mt-0.5">Tanya ketersediaan buah atau bantuan pesanan</div>
+                                    </div>
+                                </div>
+                                <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
+                            </button>
+                            <button type="button" onclick="app.openStoreGoogleMaps()" class="nf-menu-row">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <span class="nf-menu-ico bg-amber-50 text-amber-600"><i class="fa-solid fa-location-dot"></i></span>
+                                    <div class="min-w-0">
+                                        <div class="font-bold text-gray-900 text-[13px] leading-tight">Lokasi Gerai di Google Maps</div>
+                                        <div class="text-[11px] text-gray-500 truncate mt-0.5">Buka petunjuk arah menuju toko NutriFresh</div>
+                                    </div>
+                                </div>
+                                <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="text-center pt-2 pb-4 text-[10.5px] font-semibold text-gray-400">
+                        NutriFresh Katalog • v160.8
                     </div>
                 </div>
             </div>
@@ -6223,237 +6552,243 @@
         </div>
 
 
-        <!-- HALAMAN PENUH PRE-ORDER PARSEL & PAKET CUSTOM (v154) -->
+        <!-- HALAMAN PENUH PESAN PARSEL & PAKET CUSTOM (v160.8 — RAPI, RINGKAS & MUDAH DIPAKAI) -->
         <div id="parcelPreOrderModal" class="nf-fullpage-modal fixed inset-0 bg-black/65 z-[72] hidden flex items-end sm:items-center justify-center fade-in">
             <div class="bg-[#f4f6f5] shadow-2xl w-full max-w-xl mx-auto overflow-hidden flex flex-col h-full">
-                <!-- Header Hijau Solid -->
+                <!-- Header -->
                 <div class="nf-page-topbar px-3.5 py-3 flex justify-between items-center gap-2.5 flex-shrink-0">
                     <div class="flex items-center space-x-2.5 min-w-0">
                         <button type="button" onclick="app.closeParcelPreOrderModal()" aria-label="Kembali" class="nf-back-btn flex-shrink-0"><i class="fa-solid fa-arrow-left text-sm"></i></button>
                         <div class="min-w-0">
-                            <h3 class="text-sm sm:text-base font-extrabold leading-tight truncate">Pre-Order Parsel &amp; Paket</h3>
-                            <p class="text-[11px] truncate">Multi-parsel, multi-alamat &amp; jadwal teratur</p>
+                            <h3 class="text-sm sm:text-base font-extrabold leading-tight truncate">Pesan Parsel &amp; Paket</h3>
+                            <p class="text-[11px] truncate">Pilih bentuk, budget &amp; jadwal antar — praktis dalam 1 menit</p>
                         </div>
                     </div>
                     <button type="button" onclick="app.closeParcelPreOrderModal()" aria-label="Tutup" class="nf-back-btn hidden md:inline-flex flex-shrink-0"><i class="fa-solid fa-xmark text-base"></i></button>
                 </div>
 
                 <!-- Scrollable Content -->
-                <div class="overflow-y-auto flex-1 p-4 sm:p-5 space-y-4 text-xs">
+                <div id="poModalScrollBody" class="overflow-y-auto flex-1 p-3.5 sm:p-4 space-y-3.5 text-xs">
                     <!-- FORM UTAMA -->
-                    <div id="poFormContainer" class="space-y-4">
-                        <!-- 1. Identitas Pemesan -->
-                        <div class="bg-white/80 rounded-2xl border border-gray-200/80 p-3.5 space-y-2.5 shadow-sm">
+                    <div id="poFormContainer" class="space-y-3.5 pb-2">
+                        <input type="hidden" id="poEditingItemIndex" value="-1">
+
+                        <!-- DAFTAR PARSEL MULTI-ITEM (OTOMATIS MUNCUL BILA PELANGGAN MENAMBAH >1 PARSEL) -->
+                        <div id="poDraftListCard" class="hidden nf-po-card border-amber-200 space-y-2.5">
                             <div class="flex items-center justify-between gap-2">
-                                <h4 class="font-extrabold text-gray-900 flex items-center gap-1.5">
-                                    <span class="w-5 h-5 rounded-full bg-nutri-green text-white text-[10px] font-black flex items-center justify-center">1</span>
-                                    <span>Data Pemesan</span>
+                                <h4 class="font-extrabold text-gray-900 flex items-center gap-1.5 text-xs">
+                                    <span class="w-6 h-6 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center text-[11px]"><i class="fa-solid fa-layer-group"></i></span>
+                                    <span>Daftar Parsel Tersimpan</span>
                                 </h4>
-                                <span id="poIdentityHintBadge" class="text-[10px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">Bisa tanpa login</span>
+                                <span id="poDraftCountBadge" class="text-[10px] font-black bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full">0 item</span>
                             </div>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                                <div>
-                                    <label class="block font-bold text-gray-700 mb-1">Nama Pemesan *</label>
-                                    <input type="text" id="poCustName" placeholder="Misal: Ibu Ari / Ka Nimas" class="w-full px-3.5 py-2 text-xs font-semibold outline-none">
-                                </div>
-                                <div>
-                                    <label class="block font-bold text-gray-700 mb-1">Nomor WhatsApp Aktif *</label>
-                                    <input type="tel" id="poCustPhone" placeholder="Contoh: 08123456789" class="w-full px-3.5 py-2 text-xs font-mono font-bold outline-none">
-                                </div>
-                            </div>
-                            <div>
-                                <label class="block font-bold text-gray-700 mb-1">Nama Instansi / Acara (Opsional)</label>
-                                <input type="text" id="poCustInstitution" placeholder="Misal: Pertamina, SMP IT Buah Hati, Rapat Kantor..." class="w-full px-3.5 py-2 text-xs outline-none">
-                            </div>
+                            <div id="poDraftItemsContainer" class="space-y-2"></div>
                         </div>
 
-                        <!-- 2. Builder Item Parsel -->
-                        <div class="bg-white/85 rounded-2xl border border-green-200/90 p-3.5 space-y-3 shadow-sm">
+                        <!-- LANGKAH 1: PILIH BENTUK & BUDGET -->
+                        <div class="nf-po-card space-y-3.5">
                             <div class="flex flex-wrap items-center justify-between gap-2">
-                                <h4 class="font-extrabold text-gray-900 flex items-center gap-1.5">
-                                    <span class="w-5 h-5 rounded-full bg-nutri-green text-white text-[10px] font-black flex items-center justify-center">2</span>
-                                    <span id="poItemFormTitle">Rincian Parsel #1</span>
+                                <h4 class="font-extrabold text-gray-900 flex items-center gap-2 text-[13px]">
+                                    <span class="w-5 h-5 rounded-full bg-nutri-green text-white text-[10px] font-black flex items-center justify-center flex-shrink-0">1</span>
+                                    <span id="poItemFormTitle">Pilih Bentuk &amp; Budget</span>
                                 </h4>
-                                <button type="button" id="btnPoSamePrev" onclick="app.copyPreviousPoSchedule()" class="hidden text-[10px] font-extrabold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-2.5 py-1 transition">
-                                    <i class="fa-solid fa-copy mr-1"></i> Samakan jadwal &amp; alamat sebelumnya
+                                <button type="button" id="btnPoSamePrev" onclick="app.copyPreviousPoSchedule()" class="hidden text-[10px] font-extrabold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-2.5 py-1 rounded-full transition">
+                                    <i class="fa-solid fa-copy mr-1"></i> Samakan jadwal sebelumnya
                                 </button>
                             </div>
-                            <input type="hidden" id="poEditingItemIndex" value="-1">
 
-                            <!-- Bentuk Wadah -->
-                            <div>
-                                <label class="block font-bold text-gray-700 mb-1.5">Pilih Bentuk / Jenis Paket *</label>
-                                <div id="poTypePills" class="flex flex-wrap gap-1.5">
-                                    <button type="button" onclick="app.selectPoType('Parcel Keranjang')" data-potype="Parcel Keranjang" class="po-type-btn px-3 py-1.5 text-[11px] font-extrabold bg-nutri-green text-white border border-nutri-green shadow-sm transition"><i class="fa-solid fa-basket-shopping mr-1"></i>Parcel Keranjang</button>
-                                    <button type="button" onclick="app.selectPoType('Parcel Piringan')" data-potype="Parcel Piringan" class="po-type-btn px-3 py-1.5 text-[11px] font-bold bg-white text-gray-700 border border-gray-200 hover:border-nutri-green transition"><i class="fa-solid fa-plate-wheat mr-1"></i>Parcel Piringan</button>
-                                    <button type="button" onclick="app.selectPoType('Parcel Box')" data-potype="Parcel Box" class="po-type-btn px-3 py-1.5 text-[11px] font-bold bg-white text-gray-700 border border-gray-200 hover:border-nutri-green transition"><i class="fa-solid fa-box-open mr-1"></i>Parcel Box</button>
-                                    <button type="button" onclick="app.selectPoType('Buket Buah')" data-potype="Buket Buah" class="po-type-btn px-3 py-1.5 text-[11px] font-bold bg-white text-gray-700 border border-gray-200 hover:border-nutri-green transition"><i class="fa-solid fa-spa mr-1"></i>Buket Buah</button>
-                                    <button type="button" onclick="app.selectPoType('Paket Buah Acara')" data-potype="Paket Buah Acara" class="po-type-btn px-3 py-1.5 text-[11px] font-bold bg-white text-gray-700 border border-gray-200 hover:border-nutri-green transition"><i class="fa-solid fa-bowl-food mr-1"></i>Paket Buah / Pack</button>
-                                    <button type="button" onclick="app.selectPoType('Custom')" data-potype="Custom" class="po-type-btn px-3 py-1.5 text-[11px] font-bold bg-white text-gray-700 border border-gray-200 hover:border-nutri-green transition"><i class="fa-solid fa-sliders mr-1"></i>Custom</button>
-                                </div>
-                                <input type="text" id="poCustomTypeInput" class="hidden w-full mt-2 px-3.5 py-2 text-xs font-semibold outline-none" placeholder="Tulis bentuk kemasan yang diinginkan...">
+                            <!-- Grid 3x2 Bentuk Wadah yang Lega & Jelas -->
+                            <div id="poTypePills" class="grid grid-cols-3 gap-2">
+                                <button type="button" onclick="app.selectPoType('Parcel Keranjang')" data-potype="Parcel Keranjang" class="po-type-btn is-active text-[11px] font-extrabold border border-gray-200 bg-white text-gray-700 transition">
+                                    <i class="fa-solid fa-basket-shopping text-base text-nutri-green"></i><span>Keranjang</span>
+                                </button>
+                                <button type="button" onclick="app.selectPoType('Parcel Piringan')" data-potype="Parcel Piringan" class="po-type-btn text-[11px] font-bold border border-gray-200 bg-white text-gray-700 transition">
+                                    <i class="fa-solid fa-plate-wheat text-base text-amber-600"></i><span>Piringan</span>
+                                </button>
+                                <button type="button" onclick="app.selectPoType('Parcel Box')" data-potype="Parcel Box" class="po-type-btn text-[11px] font-bold border border-gray-200 bg-white text-gray-700 transition">
+                                    <i class="fa-solid fa-box-open text-base text-orange-600"></i><span>Box</span>
+                                </button>
+                                <button type="button" onclick="app.selectPoType('Buket Buah')" data-potype="Buket Buah" class="po-type-btn text-[11px] font-bold border border-gray-200 bg-white text-gray-700 transition">
+                                    <i class="fa-solid fa-spa text-base text-pink-600"></i><span>Buket Buah</span>
+                                </button>
+                                <button type="button" onclick="app.selectPoType('Paket Buah Acara')" data-potype="Paket Buah Acara" class="po-type-btn text-[11px] font-bold border border-gray-200 bg-white text-gray-700 transition">
+                                    <i class="fa-solid fa-bowl-food text-base text-emerald-600"></i><span>Paket Acara</span>
+                                </button>
+                                <button type="button" onclick="app.selectPoType('Custom')" data-potype="Custom" class="po-type-btn text-[11px] font-bold border border-gray-200 bg-white text-gray-700 transition">
+                                    <i class="fa-solid fa-sliders text-base text-slate-500"></i><span>Custom</span>
+                                </button>
                             </div>
+                            <input type="text" id="poCustomTypeInput" class="hidden w-full px-3.5 py-2.5 text-xs font-semibold outline-none" placeholder="Tulis bentuk kemasan yang diinginkan...">
 
-                            <!-- Budget & Jumlah -->
-                            <div class="space-y-2">
-                                <label class="block font-bold text-gray-700">Budget per Parsel / Paket *</label>
-                                <div class="flex flex-wrap gap-1.5">
-                                    <button type="button" onclick="app.setPoBudgetPreset(15000)" class="px-2.5 py-1 text-[11px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 transition">15rb</button>
-                                    <button type="button" onclick="app.setPoBudgetPreset(30000)" class="px-2.5 py-1 text-[11px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 transition">30rb</button>
-                                    <button type="button" onclick="app.setPoBudgetPreset(50000)" class="px-2.5 py-1 text-[11px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 transition">50rb</button>
-                                    <button type="button" onclick="app.setPoBudgetPreset(100000)" class="px-2.5 py-1 text-[11px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 transition">100rb</button>
-                                    <button type="button" onclick="app.setPoBudgetPreset(150000)" class="px-2.5 py-1 text-[11px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 transition">150rb</button>
-                                    <button type="button" onclick="app.setPoBudgetPreset(250000)" class="px-2.5 py-1 text-[11px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 transition">250rb</button>
+                            <!-- Budget Cepat & Qty -->
+                            <div class="space-y-2.5 pt-2 border-t border-gray-100">
+                                <label class="block font-bold text-gray-700 text-[11.5px]">Pilih Budget per Parsel</label>
+                                <div id="poBudgetPresetsRow" class="flex flex-wrap gap-1.5">
+                                    <button type="button" data-pobudget="15000" onclick="app.setPoBudgetPreset(15000)" class="nf-po-chip">15rb</button>
+                                    <button type="button" data-pobudget="30000" onclick="app.setPoBudgetPreset(30000)" class="nf-po-chip">30rb</button>
+                                    <button type="button" data-pobudget="50000" onclick="app.setPoBudgetPreset(50000)" class="nf-po-chip">50rb</button>
+                                    <button type="button" data-pobudget="100000" onclick="app.setPoBudgetPreset(100000)" class="nf-po-chip is-active">100rb</button>
+                                    <button type="button" data-pobudget="150000" onclick="app.setPoBudgetPreset(150000)" class="nf-po-chip">150rb</button>
+                                    <button type="button" data-pobudget="250000" onclick="app.setPoBudgetPreset(250000)" class="nf-po-chip">250rb</button>
                                 </div>
-                                <div class="grid grid-cols-12 gap-2 items-end">
+                                <div class="grid grid-cols-12 gap-2.5 items-end">
                                     <div class="col-span-7">
-                                        <label class="block text-[11px] font-bold text-gray-600 mb-1">Harga Satuan (Rp)</label>
-                                        <input type="number" id="poUnitPriceInput" min="5000" step="5000" value="100000" oninput="app.updatePoItemPreview()" class="w-full px-3.5 py-2 text-sm font-black text-nutri-brown outline-none">
+                                        <label for="poUnitPriceInput" class="block text-[10.5px] font-bold text-gray-500 mb-1">Harga Satuan (Rp)</label>
+                                        <input type="number" id="poUnitPriceInput" min="5000" step="5000" value="100000" oninput="app.updatePoItemPreview()" class="w-full px-3 py-2.5 text-sm font-black text-nutri-brown outline-none nf-num">
                                     </div>
                                     <div class="col-span-5">
-                                        <label class="block text-[11px] font-bold text-gray-600 mb-1">Jumlah (Qty)</label>
+                                        <label for="poQtyInput" class="block text-[10.5px] font-bold text-gray-500 mb-1">Jumlah Parsel</label>
                                         <div class="flex items-center gap-1.5">
-                                            <button type="button" onclick="app.stepPoQty(-1)" class="w-9 h-9 flex-shrink-0 bg-white border border-gray-300 font-black text-gray-700 flex items-center justify-center">-</button>
-                                            <input type="number" id="poQtyInput" min="1" value="1" oninput="app.handlePoQtyChanged()" class="w-full py-2 text-center font-black text-sm outline-none">
-                                            <button type="button" onclick="app.stepPoQty(1)" class="w-9 h-9 flex-shrink-0 bg-white border border-gray-300 font-black text-gray-700 flex items-center justify-center">+</button>
+                                            <button type="button" aria-label="Kurangi jumlah" onclick="app.stepPoQty(-1)" class="w-9 h-10 flex-shrink-0 rounded-xl bg-gray-100 hover:bg-gray-200 border border-gray-200 font-black text-gray-700 flex items-center justify-center">−</button>
+                                            <input type="number" id="poQtyInput" min="1" value="1" oninput="app.handlePoQtyChanged()" class="w-full py-2.5 text-center font-black text-sm outline-none nf-num">
+                                            <button type="button" aria-label="Tambah jumlah" onclick="app.stepPoQty(1)" class="w-9 h-10 flex-shrink-0 rounded-xl bg-gray-100 hover:bg-gray-200 border border-gray-200 font-black text-gray-700 flex items-center justify-center">+</button>
                                         </div>
                                     </div>
                                 </div>
                             </div>
+                        </div>
 
-                            <!-- Pilihan Isi Buah (Terkunci ke Stok Tersedia) & Pelengkap -->
-                            <div class="space-y-2.5 pt-1 border-t border-gray-100">
-                                <div>
-                                    <label class="block font-bold text-gray-700 mb-1.5">Pilihan Isi Buah Parsel *</label>
-                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                                        <button type="button" id="poFruitModeStoreBtn" onclick="app.setPoFruitChoiceMode('store_pick')" class="py-2 px-3 rounded-xl text-[11px] font-extrabold bg-nutri-green text-white border border-nutri-green shadow-sm transition text-left flex items-center gap-1.5">
-                                            <span><i class="fa-solid fa-wand-magic-sparkles text-nutri-green mr-1"></i>Dipilihkan Terbaik oleh Toko</span>
-                                        </button>
-                                        <button type="button" id="poFruitModePickBtn" onclick="app.setPoFruitChoiceMode('pick_stock')" class="py-2 px-3 rounded-xl text-[11px] font-bold bg-white text-gray-700 border border-gray-200 hover:border-nutri-green transition text-left flex items-center gap-1.5">
-                                            <span><i class="fa-solid fa-apple-whole text-rose-500 mr-1"></i>Pilih dari Stok Tersedia (Maks. 5)</span>
-                                        </button>
-                                    </div>
-                                    <div id="poAvailableFruitsBox" class="hidden mt-2 bg-emerald-50/70 border border-emerald-200 rounded-2xl p-2.5 space-y-2">
-                                        <div class="flex items-center justify-between gap-2">
-                                            <span class="text-[10.5px] font-extrabold text-emerald-900">Hanya buah yang sedang tersedia di toko:</span>
-                                            <span id="poSelectedFruitsCountBadge" class="text-[10px] font-black px-2 py-0.5 rounded-full bg-white text-emerald-800 border border-emerald-200">0/5 dipilih</span>
-                                        </div>
-                                        <div id="poAvailableFruitsChips" class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto"></div>
-                                        <label class="flex items-start gap-2 pt-1.5 border-t border-emerald-200/80 text-[10.5px] text-emerald-950 font-semibold cursor-pointer leading-snug">
-                                            <input type="checkbox" id="poAllowReplacement" checked class="mt-0.5 rounded text-nutri-green">
-                                            <span>Jika buah pilihan mendadak habis sebelum dirakit atau tidak ada respons saat dikonfirmasi, izinkan toko mengganti dengan buah segar sejenis/setara agar pengiriman tepat waktu.</span>
-                                        </label>
-                                    </div>
-                                </div>
+                        <!-- LANGKAH 2: ISI BUAH & KARTU UCAPAN -->
+                        <div class="nf-po-card space-y-3">
+                            <h4 class="font-extrabold text-gray-900 flex items-center gap-2 text-[13px]">
+                                <span class="w-5 h-5 rounded-full bg-nutri-green text-white text-[10px] font-black flex items-center justify-center flex-shrink-0">2</span>
+                                <span>Isi Buah &amp; Kartu Ucapan</span>
+                            </h4>
 
-                                <div class="space-y-1.5">
-                                    <label class="block font-bold text-gray-700">Pelengkap, Warna Hiasan, Kartu Ucapan &amp; Pantangan (Opsional)</label>
-                                    <div class="flex flex-wrap gap-2">
-                                        <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-gray-200 cursor-pointer text-[11px] font-bold text-gray-700">
-                                            <input type="checkbox" id="poAddonPita" class="rounded text-nutri-green"> <span><i class="fa-solid fa-ribbon text-pink-500 mr-1"></i>Tambah Pita</span>
-                                        </label>
-                                        <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-gray-200 cursor-pointer text-[11px] font-bold text-gray-700">
-                                            <input type="checkbox" id="poAddonAmplop" class="rounded text-nutri-green"> <span><i class="fa-solid fa-envelope text-blue-500 mr-1"></i>Amplop / Kartu Ucapan</span>
-                                        </label>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button type="button" id="poFruitModeStoreBtn" onclick="app.setPoFruitChoiceMode('store_pick')" class="nf-po-mode-btn is-active text-left flex items-center gap-2">
+                                    <i class="fa-solid fa-wand-magic-sparkles text-sm text-nutri-green flex-shrink-0"></i>
+                                    <div class="min-w-0">
+                                        <span class="block text-[11px] font-extrabold leading-tight">Pilihan Toko</span>
+                                        <span class="block text-[9.5px] opacity-75 font-medium truncate">Dipilihkan terbaik</span>
                                     </div>
-                                    <textarea id="poItemNoteInput" rows="2" placeholder="Contoh: Pita warna biru, kartu ucapan 'Semoga lekas sembuh Bu Ani', pantangan buah terlalu asam / tidak suka melon..." class="w-full px-3.5 py-2 text-xs rounded-2xl border border-gray-200 outline-none resize-none leading-snug"></textarea>
-                                    <p class="text-[10px] text-gray-500">Khusus permintaan warna pita/hiasan, tulisan kartu ucapan, atau pantangan/alergi penerima (pilihan buah tetap mengikuti stok tersedia di atas).</p>
-                                </div>
+                                </button>
+                                <button type="button" id="poFruitModePickBtn" onclick="app.setPoFruitChoiceMode('pick_stock')" class="nf-po-mode-btn text-left flex items-center gap-2">
+                                    <i class="fa-solid fa-apple-whole text-sm text-rose-500 flex-shrink-0"></i>
+                                    <div class="min-w-0">
+                                        <span class="block text-[11px] font-extrabold leading-tight">Pilih Sendiri</span>
+                                        <span class="block text-[9.5px] opacity-75 font-medium truncate">Maks. 5 jenis buah</span>
+                                    </div>
+                                </button>
                             </div>
 
-                            <!-- Jadwal Tanggal & Jam -->
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 border-t border-gray-100">
-                                <div>
-                                    <label class="block font-bold text-gray-700 mb-1">Tanggal Ambil / Antar *</label>
-                                    <input type="date" id="poDeliveryDateInput" class="w-full px-3.5 py-2 text-xs font-bold outline-none">
+                            <div id="poAvailableFruitsBox" class="hidden bg-emerald-50/75 border border-emerald-200 rounded-2xl p-3 space-y-2">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-[10.5px] font-extrabold text-emerald-900">Buah segar tersedia hari ini:</span>
+                                    <span id="poSelectedFruitsCountBadge" class="text-[10px] font-black px-2 py-0.5 rounded-full bg-white text-emerald-800 border border-emerald-200">0/5 dipilih</span>
                                 </div>
-                                <div>
-                                    <label class="block font-bold text-gray-700 mb-1">Jam Ambil / Antar *</label>
-                                    <input type="text" id="poDeliveryTimeInput" value="08:00" placeholder="08:00 / Setelah Maghrib" class="w-full px-3.5 py-2 text-xs font-bold outline-none">
-                                    <div class="flex flex-wrap gap-1 mt-1.5">
-                                        <button type="button" onclick="document.getElementById('poDeliveryTimeInput').value='08:00'" class="px-2 py-0.5 text-[10px] font-bold bg-gray-100 hover:bg-nutri-light text-gray-700 border">08.00</button>
-                                        <button type="button" onclick="document.getElementById('poDeliveryTimeInput').value='09:00'" class="px-2 py-0.5 text-[10px] font-bold bg-gray-100 hover:bg-nutri-light text-gray-700 border">09.00</button>
-                                        <button type="button" onclick="document.getElementById('poDeliveryTimeInput').value='11:00'" class="px-2 py-0.5 text-[10px] font-bold bg-gray-100 hover:bg-nutri-light text-gray-700 border">11.00</button>
-                                        <button type="button" onclick="document.getElementById('poDeliveryTimeInput').value='13:00'" class="px-2 py-0.5 text-[10px] font-bold bg-gray-100 hover:bg-nutri-light text-gray-700 border">13.00</button>
-                                        <button type="button" onclick="document.getElementById('poDeliveryTimeInput').value='Setelah Maghrib'" class="px-2 py-0.5 text-[10px] font-bold bg-gray-100 hover:bg-nutri-light text-gray-700 border">Ba'da Maghrib</button>
-                                    </div>
-                                </div>
+                                <div id="poAvailableFruitsChips" class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto"></div>
+                                <label class="flex items-start gap-2 pt-1.5 border-t border-emerald-200/80 text-[10.5px] text-emerald-950 font-semibold cursor-pointer leading-snug">
+                                    <input type="checkbox" id="poAllowReplacement" checked class="mt-0.5 rounded text-nutri-green">
+                                    <span>Izinkan toko mengganti dengan buah segar setara jika salah satu stok habis saat dirakit.</span>
+                                </label>
                             </div>
 
-                            <!-- Pengambilan vs Pengantaran + Multi-Alamat -->
-                            <div class="space-y-2.5 pt-1 border-t border-gray-100">
-                                <div class="grid grid-cols-2 gap-2">
-                                    <button type="button" id="poModeDiantarBtn" onclick="app.setPoDeliveryMode('Diantar')" class="py-2 px-3 text-xs font-extrabold bg-nutri-green text-white border border-nutri-green shadow-sm transition"><i class="fa-solid fa-truck mr-1"></i>Diantar ke Alamat</button>
-                                    <button type="button" id="poModeDiambilBtn" onclick="app.setPoDeliveryMode('Diambil')" class="py-2 px-3 text-xs font-bold bg-white text-gray-700 border border-gray-200 transition"><i class="fa-solid fa-store mr-1"></i>Diambil di Toko</button>
+                            <div class="space-y-2 pt-2 border-t border-gray-100">
+                                <div class="flex flex-wrap gap-2">
+                                    <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gray-50 border border-gray-200 cursor-pointer text-[11px] font-bold text-gray-700">
+                                        <input type="checkbox" id="poAddonPita" class="rounded text-nutri-green"> <span><i class="fa-solid fa-ribbon text-pink-500 mr-1"></i>Tambah Pita</span>
+                                    </label>
+                                    <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gray-50 border border-gray-200 cursor-pointer text-[11px] font-bold text-gray-700">
+                                        <input type="checkbox" id="poAddonAmplop" class="rounded text-nutri-green"> <span><i class="fa-solid fa-envelope text-blue-500 mr-1"></i>Kartu Ucapan</span>
+                                    </label>
                                 </div>
+                                <textarea id="poItemNoteInput" rows="2" placeholder="Opsional: Tulis kalimat kartu ucapan, warna pita, atau pantangan buah..." class="w-full px-3.5 py-2.5 text-xs outline-none resize-none leading-snug"></textarea>
+                            </div>
+                        </div>
 
-                                <div id="poDestinationsWrap" class="space-y-2">
-                                    <div class="flex items-center justify-between gap-2">
-                                        <label class="font-bold text-gray-700">Alamat Tujuan Pengantaran *</label>
-                                        <button type="button" id="btnAddPoDestination" onclick="app.addPoDestinationRow()" class="hidden text-[10px] font-extrabold text-nutri-dark bg-green-100 hover:bg-green-200 border border-green-300 px-2.5 py-1 transition">
-                                            + Pecah ke Alamat Lain
-                                        </button>
-                                    </div>
-                                    <div id="poDestinationsList" class="space-y-2"></div>
-                                    <p id="poDestQtyHint" class="hidden text-[10px] font-bold text-amber-800"></p>
-                                </div>
+                        <!-- LANGKAH 3: JADWAL, ALAMAT & DATA PEMESAN -->
+                        <div class="nf-po-card space-y-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <h4 class="font-extrabold text-gray-900 flex items-center gap-2 text-[13px]">
+                                    <span class="w-5 h-5 rounded-full bg-nutri-green text-white text-[10px] font-black flex items-center justify-center flex-shrink-0">3</span>
+                                    <span>Jadwal &amp; Pengantaran</span>
+                                </h4>
+                                <span id="poIdentityHintBadge" class="text-[10px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">Tanpa login</span>
                             </div>
 
-                            <!-- Subtotal Baris & Tombol Tambah -->
-                            <div class="pt-2.5 border-t border-gray-100 flex flex-wrap items-center justify-between gap-2">
+                            <div class="grid grid-cols-2 gap-2">
+                                <button type="button" id="poModeDiantarBtn" onclick="app.setPoDeliveryMode('Diantar')" class="nf-po-mode-btn is-active text-xs flex items-center justify-center gap-1.5">
+                                    <i class="fa-solid fa-truck-fast text-nutri-green"></i><span>Diantar Kurir</span>
+                                </button>
+                                <button type="button" id="poModeDiambilBtn" onclick="app.setPoDeliveryMode('Diambil')" class="nf-po-mode-btn text-xs flex items-center justify-center gap-1.5">
+                                    <i class="fa-solid fa-store text-slate-500"></i><span>Ambil di Toko</span>
+                                </button>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2.5">
                                 <div>
-                                    <span class="text-[10px] text-gray-500 font-bold block">Subtotal Item Ini:</span>
-                                    <span id="poItemSubtotalPreview" class="text-sm font-black text-nutri-brown">Rp 100.000</span>
+                                    <label for="poDeliveryDateInput" class="block text-[10.5px] font-bold text-gray-600 mb-1">Tanggal *</label>
+                                    <input type="date" id="poDeliveryDateInput" class="w-full px-3 py-2 text-xs font-bold outline-none">
                                 </div>
-                                <div class="flex items-center gap-1.5">
-                                    <button type="button" id="btnCancelPoItemEdit" onclick="app.resetPoItemBuilder()" class="hidden px-3 py-2 text-xs font-bold bg-gray-100 text-gray-600">Batal</button>
-                                    <button type="button" id="btnAddPoItemToList" onclick="app.saveCurrentPoItemToList()" class="bg-slate-800 hover:bg-slate-900 text-white font-extrabold px-4 py-2 text-xs shadow-sm transition flex items-center gap-1.5">
-                                        <i class="fa-solid fa-plus"></i>
-                                        <span>Masukkan ke Daftar Parsel</span>
+                                <div>
+                                    <label for="poDeliveryTimeInput" class="block text-[10.5px] font-bold text-gray-600 mb-1">Jam *</label>
+                                    <input type="text" id="poDeliveryTimeInput" value="08:00" oninput="app.syncPoTimeChipStates()" placeholder="08:00" class="w-full px-3 py-2 text-xs font-bold outline-none">
+                                </div>
+                            </div>
+                            <div id="poTimeChipsRow" class="flex flex-wrap gap-1.5">
+                                <button type="button" data-potime="08:00" onclick="app.setPoTimePreset('08:00')" class="nf-po-chip is-active">08.00</button>
+                                <button type="button" data-potime="09:00" onclick="app.setPoTimePreset('09:00')" class="nf-po-chip">09.00</button>
+                                <button type="button" data-potime="11:00" onclick="app.setPoTimePreset('11:00')" class="nf-po-chip">11.00</button>
+                                <button type="button" data-potime="13:00" onclick="app.setPoTimePreset('13:00')" class="nf-po-chip">13.00</button>
+                                <button type="button" data-potime="Setelah Maghrib" onclick="app.setPoTimePreset('Setelah Maghrib')" class="nf-po-chip">Ba'da Maghrib</button>
+                            </div>
+
+                            <div id="poDestinationsWrap" class="space-y-1.5">
+                                <div class="flex items-center justify-between gap-2">
+                                    <label class="text-[11px] font-bold text-gray-700">Alamat Pengantaran *</label>
+                                    <button type="button" id="btnAddPoDestination" onclick="app.addPoDestinationRow()" class="hidden text-[10px] font-extrabold text-nutri-dark bg-green-100 hover:bg-green-200 border border-green-300 px-2.5 py-1 rounded-full transition">
+                                        + Pecah ke Alamat Lain
                                     </button>
                                 </div>
+                                <div id="poDestinationsList" class="space-y-2"></div>
+                                <p id="poDestQtyHint" class="hidden text-[10px] font-bold text-amber-800"></p>
+                            </div>
+
+                            <!-- Data Pemesan Ringkas -->
+                            <div class="pt-2.5 border-t border-gray-100 space-y-2.5">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                    <div>
+                                        <label for="poCustName" class="block text-[10.5px] font-bold text-gray-600 mb-1">Nama Pemesan *</label>
+                                        <input type="text" id="poCustName" placeholder="Nama Anda" class="w-full px-3 py-2 text-xs font-semibold outline-none">
+                                    </div>
+                                    <div>
+                                        <label for="poCustPhone" class="block text-[10.5px] font-bold text-gray-600 mb-1">Nomor WhatsApp *</label>
+                                        <input type="tel" id="poCustPhone" placeholder="0812xxxxxxxx" class="w-full px-3 py-2 text-xs font-mono font-bold outline-none nf-num">
+                                    </div>
+                                </div>
+                                <input type="text" id="poCustInstitution" placeholder="Opsional: Nama instansi / acara (misal: Rapat Kantor, Jenguk...)" class="w-full px-3 py-2 text-xs outline-none">
+                            </div>
+
+                            <!-- Rencana Pembayaran (3 Pil Cepat) -->
+                            <div class="pt-2.5 border-t border-gray-100 space-y-1.5">
+                                <label class="block text-[10.5px] font-bold text-gray-600">Rencana Pembayaran</label>
+                                <select id="poPaymentPlanInput" class="sr-only" tabindex="-1" aria-hidden="true">
+                                    <option value="Konfirmasi via WA">Konfirmasi &amp; Bayar via WA</option>
+                                    <option value="Transfer / QRIS">Transfer / QRIS</option>
+                                    <option value="Bayar Saat Ambil / Antar">Bayar Saat Ambil / Antar</option>
+                                </select>
+                                <div id="poPaymentPlanPills" class="grid grid-cols-3 gap-1.5">
+                                    <button type="button" data-popay="Konfirmasi via WA" onclick="app.setPoPaymentPlan('Konfirmasi via WA')" class="nf-po-mode-btn is-active text-[10.5px] text-center py-2 px-1.5">Konfirmasi WA</button>
+                                    <button type="button" data-popay="Transfer / QRIS" onclick="app.setPoPaymentPlan('Transfer / QRIS')" class="nf-po-mode-btn text-[10.5px] text-center py-2 px-1.5">Transfer / QRIS</button>
+                                    <button type="button" data-popay="Bayar Saat Ambil / Antar" onclick="app.setPoPaymentPlan('Bayar Saat Ambil / Antar')" class="nf-po-mode-btn text-[10.5px] text-center py-2 px-1.5">Bayar di Tempat</button>
+                                </div>
                             </div>
                         </div>
 
-                        <!-- 3. Daftar Parsel Dalam Pesanan Ini -->
-                        <div class="bg-white/80 rounded-2xl border border-gray-200/80 p-3.5 space-y-2.5 shadow-sm">
-                            <div class="flex items-center justify-between">
-                                <h4 class="font-extrabold text-gray-900 flex items-center gap-1.5">
-                                    <span class="w-5 h-5 rounded-full bg-amber-500 text-white text-[10px] font-black flex items-center justify-center">3</span>
-                                    <span>Daftar Parsel dalam Pesanan Ini</span>
-                                </h4>
-                                <span id="poDraftCountBadge" class="text-[10px] font-black bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full">0 item</span>
+                        <!-- OPSI MULTI-PARSEL (RINGKAS UNTUK PESANAN >1 JENIS / BEDA HARI) -->
+                        <div class="nf-po-card flex flex-wrap items-center justify-between gap-2 bg-slate-50/90">
+                            <div>
+                                <span class="text-[10.5px] font-bold text-gray-500 block">Mau pesan lebih dari 1 jenis / jadwal parsel?</span>
+                                <span class="text-xs font-black text-nutri-brown nf-num">Subtotal item ini: <span id="poItemSubtotalPreview">Rp 100.000</span></span>
                             </div>
-                            <div id="poDraftItemsContainer" class="space-y-2">
-                                <div class="text-center py-4 text-[11px] text-gray-400 border border-dashed border-gray-200 rounded-2xl">
-                                    Klik <strong>"Masukkan ke Daftar Parsel"</strong> di atas untuk menambah beberapa parsel / hari dalam 1 pesanan.
-                                </div>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" id="btnCancelPoItemEdit" onclick="app.resetPoItemBuilder()" class="hidden px-3 py-2 rounded-xl text-xs font-bold bg-gray-200 text-gray-700">Batal</button>
+                                <button type="button" id="btnAddPoItemToList" onclick="app.saveCurrentPoItemToList()" class="bg-white hover:bg-nutri-light text-nutri-dark border border-green-300 font-extrabold px-3 py-2 text-[11px] shadow-sm transition inline-flex items-center gap-1.5">
+                                    <i class="fa-solid fa-plus"></i>
+                                    <span>Tambah Parsel Lain</span>
+                                </button>
                             </div>
-                        </div>
-
-                        <!-- 4. Rencana Bayar & Tombol Kirim -->
-                        <div class="bg-emerald-50/80 rounded-2xl border border-green-200 p-3.5 space-y-3">
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-center">
-                                <div>
-                                    <label class="block text-[11px] font-bold text-gray-700 mb-1">Rencana Pembayaran</label>
-                                    <select id="poPaymentPlanInput" class="w-full px-3 py-2 text-xs font-bold outline-none">
-                                        <option value="Konfirmasi via WA">Konfirmasi &amp; Bayar via WA</option>
-                                        <option value="Transfer / QRIS">Transfer / QRIS</option>
-                                        <option value="Bayar Saat Ambil / Antar">Bayar Saat Ambil / Antar</option>
-                                    </select>
-                                </div>
-                                <div class="text-left sm:text-right">
-                                    <span class="text-[10px] font-extrabold text-nutri-dark uppercase tracking-wider block">Total Estimasi Pesanan</span>
-                                    <span id="poGrandTotalDisplay" class="text-xl font-black text-nutri-brown">Rp 0</span>
-                                </div>
-                            </div>
-                            <button type="button" id="btnSubmitParcelPreOrder" data-nf-spin="Mengirim PO..." onclick="app.submitParcelPreOrder()" class="w-full bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white font-extrabold py-3.5 px-4 shadow-lg transition text-sm flex items-center justify-center gap-2">
-                                <i class="fa-brands fa-whatsapp text-lg"></i>
-                                <span>Kirim Pre-Order &amp; Konfirmasi WhatsApp</span>
-                            </button>
-                            <p class="text-[10px] text-center text-gray-500 leading-relaxed">
-                                Pesanan otomatis masuk ke jadwal toko NutriFresh &amp; membuka WhatsApp untuk konfirmasi ketersediaan buah.
-                            </p>
                         </div>
                     </div>
 
@@ -6468,13 +6803,13 @@
                             <p id="poSuccessSubtitle" class="text-xs text-gray-600 mt-1 max-w-sm mx-auto leading-relaxed">Pesanan Anda sudah tersimpan. Silakan lanjutkan kirim pesan konfirmasi ke WhatsApp toko kami.</p>
                         </div>
                         <div class="space-y-2 max-w-sm mx-auto pt-1">
-                            <button type="button" onclick="app.closeParcelPreOrderModal(); app.openCustomerOrdersModal('active');" class="w-full bg-nutri-green hover:bg-nutri-dark text-white font-extrabold py-3 px-4 shadow-md transition flex items-center justify-center gap-2 text-xs">
+                            <button type="button" onclick="app.closeParcelPreOrderModal(); app.openCustomerOrdersModal('active');" class="w-full bg-nutri-green hover:bg-nutri-dark text-white font-extrabold py-3 px-4 rounded-2xl shadow-md transition flex items-center justify-center gap-2 text-xs">
                                 <i class="fa-solid fa-receipt text-sm"></i> <span>Pantau &amp; Chat di Pesanan Saya</span>
                             </button>
-                            <button type="button" onclick="app.reopenLastPoWhatsApp()" class="w-full bg-green-600 hover:bg-green-700 text-white font-extrabold py-3 px-4 shadow-md transition flex items-center justify-center gap-2 text-xs">
-                                <i class="fa-brands fa-whatsapp text-base"></i> <span>Buka WhatsApp Konfirmasi (Opsional)</span>
+                            <button type="button" onclick="app.reopenLastPoWhatsApp()" class="w-full bg-green-600 hover:bg-green-700 text-white font-extrabold py-3 px-4 rounded-2xl shadow-md transition flex items-center justify-center gap-2 text-xs">
+                                <i class="fa-brands fa-whatsapp text-base"></i> <span>Buka WhatsApp Konfirmasi</span>
                             </button>
-                            <button type="button" onclick="app.copyLastPoSummaryText()" class="w-full bg-white hover:bg-gray-50 text-gray-800 border border-gray-300 font-bold py-2.5 px-4 transition text-xs">
+                            <button type="button" onclick="app.copyLastPoSummaryText()" class="w-full bg-white hover:bg-gray-50 text-gray-800 border border-gray-300 font-bold py-2.5 px-4 rounded-2xl transition text-xs">
                                 <i class="fa-regular fa-copy mr-1"></i> Salin Ringkasan Pesanan
                             </button>
                             <button type="button" onclick="app.startNewParcelPreOrder()" class="text-xs font-bold text-nutri-dark hover:underline pt-1">
@@ -6482,6 +6817,18 @@
                             </button>
                         </div>
                     </div>
+                </div>
+
+                <!-- STICKY FOOTER TOTAL & TOMBOL PESAN -->
+                <div id="poStickyFooter" class="px-4 py-3 flex items-center justify-between gap-3 flex-shrink-0">
+                    <div class="min-w-0">
+                        <span class="text-[10.5px] font-semibold text-gray-500 block">Total Estimasi</span>
+                        <span id="poGrandTotalDisplay" class="text-lg font-black text-nutri-brown nf-num leading-tight block">Rp 100.000</span>
+                    </div>
+                    <button type="button" id="btnSubmitParcelPreOrder" data-nf-spin="Mengirim..." onclick="app.submitParcelPreOrder()" class="flex-1 max-w-[235px] py-3 px-4 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition">
+                        <i class="fa-brands fa-whatsapp text-base"></i>
+                        <span>Pesan Parsel</span>
+                    </button>
                 </div>
             </div>
         </div>
@@ -7372,7 +7719,7 @@
                             this.closeMemberForgotPinModal();
                             return;
                         }
-                        ['memberModal', 'customerItemModal', 'customerCartModal', 'parcelPreOrderModal', 'publicReceiptModal', 'iosInstallGuideModal', 'customModal']
+                        ['memberModal', 'catalogSettingsModal', 'customerItemModal', 'customerCartModal', 'parcelPreOrderModal', 'publicReceiptModal', 'iosInstallGuideModal', 'customModal']
                             .forEach(id => document.getElementById(id)?.classList.add('hidden'));
                         if (document.getElementById('customerView')?.classList.contains('nf-search-active')) {
                             this.exitCustomerSearchMode(true);
@@ -7738,16 +8085,21 @@
                 }, { passive: true });
 
                 track.addEventListener('scroll', () => {
-                    const w = track.clientWidth || 1;
-                    const idxNow = Math.round(track.scrollLeft / w);
-                    const total = track.querySelectorAll('.nf-deck-card').length;
-                    if (total > 1 && idxNow >= 0 && idxNow < total) {
-                        if (idxNow !== this.state.promoCarouselIndex) {
-                            this.state.promoCarouselIndex = idxNow;
+                    const cards = Array.from(track.querySelectorAll('.nf-deck-card'));
+                    const total = cards.length;
+                    if (total > 1) {
+                        const padLeft = parseFloat(window.getComputedStyle(track).paddingLeft) || 0;
+                        const sl = track.scrollLeft;
+                        let bestIdx = 0;
+                        let bestDist = Infinity;
+                        cards.forEach((card, i) => {
+                            const targetLeft = Math.max(0, card.offsetLeft - padLeft);
+                            const dist = Math.abs(sl - targetLeft);
+                            if (dist < bestDist) { bestDist = dist; bestIdx = i; }
+                        });
+                        if (bestIdx !== this.state.promoCarouselIndex) {
+                            this.state.promoCarouselIndex = bestIdx;
                             this.syncBannerDotsActiveOnly();
-                        }
-                        if (Math.abs(track.scrollLeft - idxNow * w) > 6 || this._bannerUserSliding) {
-                            this.flashBannerSliderDots();
                         }
                     }
                     clearTimeout(scrollEndTimer);
@@ -7778,8 +8130,15 @@
                 const sizeKey = ['compact', 'normal', 'large'].includes(this.state.settings.bannerSize)
                     ? this.state.settings.bannerSize
                     : 'normal';
+                const sizePxMap = {
+                    compact: { mob: '128px', desk: '156px' },
+                    normal:  { mob: '178px', desk: '214px' },
+                    large:   { mob: '242px', desk: '286px' }
+                };
                 grid.classList.remove('nf-bsize-compact', 'nf-bsize-normal', 'nf-bsize-large');
                 grid.classList.add(`nf-bsize-${sizeKey}`);
+                grid.style.setProperty('--nf-banner-h-mob', sizePxMap[sizeKey].mob);
+                grid.style.setProperty('--nf-banner-h-desk', sizePxMap[sizeKey].desk);
 
                 if (this.state.settings.promoActive === false) {
                     grid.classList.add('hidden');
@@ -7799,6 +8158,7 @@
                     return;
                 }
                 grid.classList.remove('hidden');
+                grid.classList.toggle('nf-single-card', items.length <= 1);
 
                 if (this.state.promoCarouselIndex >= items.length) this.state.promoCarouselIndex = 0;
 
@@ -7827,14 +8187,16 @@
                         `;
                     }
 
-                    // Mode 3: Foto Latar Penuh + Overlay Gelap agar teks tetap kontras
+                    // Mode 3: Foto Latar Menyatu Tema Warna Gradasi (Mask-Fade Halus Kiri -> Kanan)
                     if (item.visualMode === 'bg_overlay' && hasImg) {
                         return `
                             <div data-deck-idx="${idx}" onclick="app.handlePromoBannerClick(${idx})"
-                                 style="background-image:linear-gradient(96deg, rgba(15, 23, 42, 0.86) 0%, rgba(15, 23, 42, 0.54) 58%, rgba(15, 23, 42, 0.22) 100%), url('${cssImg}');"
-                                 class="nf-deck-card nf-ed-banner nf-ed-bg-card ${edThemeCls} cursor-pointer">
+                                 class="nf-deck-card nf-ed-banner ${edThemeCls} cursor-pointer">
+                                <div class="nf-ed-bg-photo-wrap" aria-hidden="true">
+                                    <img src="${cleanImg}" alt="" loading="lazy" class="nf-ed-bg-photo-img">
+                                </div>
                                 ${chipHtml}
-                                <div class="nf-ed-banner-left" style="max-width:78%;">
+                                <div class="nf-ed-banner-left" style="max-width:66%;">
                                     <div>
                                         ${item.badge ? `<span class="nf-ed-badge"><i class="${badgeIcon}"></i><span>${this.escapeHtml(item.badge)}</span></span>` : ''}
                                         <h2 class="nf-ed-title">${this.escapeHtml(item.title)}</h2>
@@ -7891,8 +8253,10 @@
                 const cur = ((this.state.promoCarouselIndex || 0) % total + total) % total;
                 this.state.promoCarouselIndex = cur;
 
-                if (cardsWrap.clientWidth > 0) {
-                    cardsWrap.scrollTo({ left: cur * cardsWrap.clientWidth, behavior: smooth ? 'smooth' : 'auto' });
+                if (cardsWrap.clientWidth > 0 && cards[cur]) {
+                    const padLeft = parseFloat(window.getComputedStyle(cardsWrap).paddingLeft) || 0;
+                    const targetLeft = Math.max(0, cards[cur].offsetLeft - padLeft);
+                    cardsWrap.scrollTo({ left: targetLeft, behavior: smooth ? 'smooth' : 'auto' });
                 }
 
                 if (dotsWrap) {
@@ -8065,9 +8429,9 @@
                 });
 
                 const navHome = document.getElementById('mobNav-home');
-                const navPromo = document.getElementById('mobNav-promo');
+                const navParcel = document.getElementById('mobNav-parcel');
                 if (navHome) navHome.classList.add('nf-dock-active');
-                if (navPromo) navPromo.classList.remove('nf-dock-active');
+                if (navParcel) navParcel.classList.remove('nf-dock-active');
                 this.renderCustomerProducts();
                 if (shouldScroll) {
                     const targetEl = categoryName === 'Obral' ? document.getElementById('obralSection') : document.getElementById('regularCatalogSection');
@@ -8804,12 +9168,13 @@
                 const status = window.nfNotify ? window.nfNotify.getStatus() : 'unsupported';
                 const banner = document.getElementById('custOrdersNotifyBanner');
                 const hint = document.getElementById('custOrdersNotifyHint');
-                const memLbl = document.getElementById('lblMemNotifyStatus');
-                if (memLbl) {
-                    memLbl.textContent = status === 'granted'
-                        ? '✓ Notifikasi Status Pesanan AKTIF (Ketuk untuk tes bunyi)'
-                        : (status === 'denied' ? 'Notifikasi diblokir browser — buka Setelan HP' : 'Aktifkan Notifikasi Status Pesanan');
-                }
+                const appNotifyText = status === 'granted'
+                    ? '✓ Notifikasi Status Pesanan AKTIF (Ketuk untuk cek)'
+                    : (status === 'denied' ? 'Notifikasi diblokir browser — buka Setelan HP' : 'Aktifkan notifikasi timbangan & kurir');
+                ['lblAppNotifyStatus', 'lblMemNotifyStatus'].forEach(elId => {
+                    const el = document.getElementById(elId);
+                    if (el) el.textContent = appNotifyText;
+                });
                 if (!banner) return;
                 if (status === 'granted') {
                     banner.classList.add('hidden');
@@ -10878,6 +11243,17 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                 } catch (e) {}
                 window.location.reload();
             },
+            openCatalogSettingsModal() {
+                document.getElementById('catalogSettingsModal')?.classList.remove('hidden');
+                this.syncNotificationPromptUI();
+                try {
+                    const cur = document.documentElement.getAttribute('data-theme') || 'natural';
+                    if (typeof window.syncNutriThemeButtons === 'function') window.syncNutriThemeButtons(cur);
+                } catch (e) {}
+            },
+            closeCatalogSettingsModal() {
+                document.getElementById('catalogSettingsModal')?.classList.add('hidden');
+            },
             openMemberProfileSub(subKey) {
                 const sub = subKey || '';
                 this.state.memberProfileSub = sub;
@@ -10885,12 +11261,12 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                 document.getElementById('memPortalSummaryCard')?.classList.toggle('hidden', inSub);
                 document.getElementById('memberTabsStickyOuter')?.classList.toggle('hidden', inSub);
                 document.getElementById('memProfileMenuHome')?.classList.toggle('hidden', inSub);
-                ['editprofile', 'pin', 'theme'].forEach(k => {
+                ['editprofile', 'pin'].forEach(k => {
                     document.getElementById(`memSubPane-${k}`)?.classList.toggle('hidden', k !== sub);
                 });
                 const hdrTitle = document.getElementById('memberModalHeaderTitle');
                 if (hdrTitle) {
-                    const titles = { editprofile: 'Ubah Profil & Alamat', pin: 'Ganti PIN 6 Digit', theme: 'Tampilan & Tema' };
+                    const titles = { editprofile: 'Ubah Profil & Alamat', pin: 'Ganti PIN 6 Digit' };
                     hdrTitle.textContent = titles[sub] || 'Akun & Member';
                 }
                 const scrollEl = document.getElementById('memberModalBodyScroll');
@@ -11184,7 +11560,10 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
             openParcelPreOrderModal() {
                 document.getElementById('parcelPreOrderModal')?.classList.remove('hidden');
                 document.getElementById('poFormContainer')?.classList.remove('hidden');
+                document.getElementById('poStickyFooter')?.classList.remove('hidden');
                 document.getElementById('poSuccessContainer')?.classList.add('hidden');
+                document.getElementById('mobNav-home')?.classList.remove('nf-dock-active');
+                document.getElementById('mobNav-parcel')?.classList.add('nf-dock-active');
 
                 // Auto-fill identitas (Member login atau Guest tersimpan)
                 const mem = this.state.customerMember;
@@ -11220,8 +11599,12 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                 this.setPoFruitChoiceMode(this.state.poFruitChoiceMode || 'store_pick');
                 this.setPoDeliveryMode(this.state.poCurrentDeliveryMode || 'Diantar');
                 this.renderPoDestinationsUI();
+                this.syncPoTimeChipStates();
+                this.setPoPaymentPlan(document.getElementById('poPaymentPlanInput')?.value || 'Konfirmasi via WA');
                 this.updatePoItemPreview();
                 this.renderPoDraftItemsList();
+                const sc = document.getElementById('poModalScrollBody');
+                if (sc) sc.scrollTop = 0;
             },
             getAvailableFruitsForPo() {
                 return (this.state.inventory || [])
@@ -11236,16 +11619,8 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                 const btnStore = document.getElementById('poFruitModeStoreBtn');
                 const btnPick = document.getElementById('poFruitModePickBtn');
                 const box = document.getElementById('poAvailableFruitsBox');
-                if (btnStore) {
-                    btnStore.className = clean === 'store_pick'
-                        ? 'py-2 px-3 rounded-xl text-[11px] font-extrabold bg-nutri-green text-white border border-nutri-green shadow-sm transition text-left flex items-center gap-1.5'
-                        : 'py-2 px-3 rounded-xl text-[11px] font-bold bg-white text-gray-700 border border-gray-200 hover:border-nutri-green transition text-left flex items-center gap-1.5';
-                }
-                if (btnPick) {
-                    btnPick.className = clean === 'pick_stock'
-                        ? 'py-2 px-3 rounded-xl text-[11px] font-extrabold bg-nutri-green text-white border border-nutri-green shadow-sm transition text-left flex items-center gap-1.5'
-                        : 'py-2 px-3 rounded-xl text-[11px] font-bold bg-white text-gray-700 border border-gray-200 hover:border-nutri-green transition text-left flex items-center gap-1.5';
-                }
+                if (btnStore) btnStore.classList.toggle('is-active', clean === 'store_pick');
+                if (btnPick) btnPick.classList.toggle('is-active', clean === 'pick_stock');
                 if (box) box.classList.toggle('hidden', clean !== 'pick_stock');
                 if (clean === 'pick_stock') this.renderPoAvailableFruitsChips();
             },
@@ -11285,14 +11660,13 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
             },
             closeParcelPreOrderModal() {
                 document.getElementById('parcelPreOrderModal')?.classList.add('hidden');
+                document.getElementById('mobNav-parcel')?.classList.remove('nf-dock-active');
+                document.getElementById('mobNav-home')?.classList.add('nf-dock-active');
             },
             selectPoType(typeName) {
                 this.state.poCurrentType = typeName;
                 document.querySelectorAll('.po-type-btn').forEach(btn => {
-                    const active = btn.getAttribute('data-potype') === typeName;
-                    btn.className = active
-                        ? 'po-type-btn px-3 py-1.5 text-[11px] font-extrabold bg-nutri-green text-white border border-nutri-green shadow-sm transition'
-                        : 'po-type-btn px-3 py-1.5 text-[11px] font-bold bg-white text-gray-700 border border-gray-200 hover:border-nutri-green transition';
+                    btn.classList.toggle('is-active', btn.getAttribute('data-potype') === typeName);
                 });
                 const customInp = document.getElementById('poCustomTypeInput');
                 if (customInp) customInp.classList.toggle('hidden', typeName !== 'Custom');
@@ -11301,6 +11675,24 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                 const inp = document.getElementById('poUnitPriceInput');
                 if (inp) inp.value = price;
                 this.updatePoItemPreview();
+            },
+            setPoTimePreset(timeVal) {
+                const inp = document.getElementById('poDeliveryTimeInput');
+                if (inp) inp.value = timeVal;
+                this.syncPoTimeChipStates();
+            },
+            syncPoTimeChipStates() {
+                const cur = (document.getElementById('poDeliveryTimeInput')?.value || '').trim();
+                document.querySelectorAll('#poTimeChipsRow [data-potime]').forEach(btn => {
+                    btn.classList.toggle('is-active', btn.getAttribute('data-potime') === cur);
+                });
+            },
+            setPoPaymentPlan(val) {
+                const sel = document.getElementById('poPaymentPlanInput');
+                if (sel) sel.value = val;
+                document.querySelectorAll('#poPaymentPlanPills [data-popay]').forEach(btn => {
+                    btn.classList.toggle('is-active', btn.getAttribute('data-popay') === val);
+                });
             },
             stepPoQty(delta) {
                 const inp = document.getElementById('poQtyInput');
@@ -11322,8 +11714,8 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                 const isDiantar = this.state.poCurrentDeliveryMode === 'Diantar';
                 const btnAntar = document.getElementById('poModeDiantarBtn');
                 const btnAmbil = document.getElementById('poModeDiambilBtn');
-                if (btnAntar) btnAntar.className = isDiantar ? 'py-2 px-3 text-xs font-extrabold bg-nutri-green text-white border border-nutri-green shadow-sm transition' : 'py-2 px-3 text-xs font-bold bg-white text-gray-700 border border-gray-200 transition';
-                if (btnAmbil) btnAmbil.className = !isDiantar ? 'py-2 px-3 text-xs font-extrabold bg-nutri-green text-white border border-nutri-green shadow-sm transition' : 'py-2 px-3 text-xs font-bold bg-white text-gray-700 border border-gray-200 transition';
+                if (btnAntar) btnAntar.classList.toggle('is-active', isDiantar);
+                if (btnAmbil) btnAmbil.classList.toggle('is-active', !isDiantar);
                 document.getElementById('poDestinationsWrap')?.classList.toggle('hidden', !isDiantar);
                 if (isDiantar) this.renderPoDestinationsUI();
             },
@@ -11388,8 +11780,20 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
             updatePoItemPreview() {
                 const unitPrice = Math.max(0, parseInt(document.getElementById('poUnitPriceInput')?.value, 10) || 0);
                 const qty = Math.max(1, parseInt(document.getElementById('poQtyInput')?.value, 10) || 1);
+                const sub = unitPrice * qty;
                 const el = document.getElementById('poItemSubtotalPreview');
-                if (el) el.textContent = this.formatCurrency(unitPrice * qty);
+                if (el) el.textContent = this.formatCurrency(sub);
+                document.querySelectorAll('#poBudgetPresetsRow [data-pobudget]').forEach(btn => {
+                    btn.classList.toggle('is-active', Number(btn.getAttribute('data-pobudget')) === unitPrice);
+                });
+                const items = this.state.poDraftItems || [];
+                const totalEl = document.getElementById('poGrandTotalDisplay');
+                if (totalEl) {
+                    const grand = items.length > 0
+                        ? items.reduce((s, it) => s + (Number(it.subtotal) || 0), 0)
+                        : sub;
+                    totalEl.textContent = this.formatCurrency(grand);
+                }
             },
             copyPreviousPoSchedule() {
                 const last = this.state.poDraftItems[this.state.poDraftItems.length - 1];
@@ -11561,19 +11965,22 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
             },
             renderPoDraftItemsList() {
                 const box = document.getElementById('poDraftItemsContainer');
+                const card = document.getElementById('poDraftListCard');
                 const badge = document.getElementById('poDraftCountBadge');
                 const totalEl = document.getElementById('poGrandTotalDisplay');
                 if (!box) return;
                 const items = this.state.poDraftItems || [];
                 const grandTotal = items.reduce((s, it) => s + (Number(it.subtotal) || 0), 0);
                 if (badge) badge.textContent = `${items.length} item`;
-                if (totalEl) totalEl.textContent = this.formatCurrency(grandTotal);
+                if (card) card.classList.toggle('hidden', items.length === 0);
                 document.getElementById('btnPoSamePrev')?.classList.toggle('hidden', items.length === 0);
 
                 if (items.length === 0) {
-                    box.innerHTML = '<div class="text-center py-4 text-[11px] text-gray-400 border border-dashed border-gray-200 rounded-2xl">Belum ada parsel di daftar. Isi form di atas lalu klik <strong>"Masukkan ke Daftar Parsel"</strong>.</div>';
+                    box.innerHTML = '';
+                    this.updatePoItemPreview();
                     return;
                 }
+                if (totalEl) totalEl.textContent = this.formatCurrency(grandTotal);
 
                 box.innerHTML = items.map((it, idx) => {
                     const destSummary = it.deliveryMode === 'Diantar'
@@ -11764,6 +12171,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                 this.state.poDraftItems = [];
 
                 document.getElementById('poFormContainer')?.classList.add('hidden');
+                document.getElementById('poStickyFooter')?.classList.add('hidden');
                 document.getElementById('poSuccessContainer')?.classList.remove('hidden');
                 document.getElementById('poSuccessCodePill').textContent = orderCode;
                 document.getElementById('poSuccessSubtitle').textContent = savedToCloud
@@ -11936,7 +12344,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.6';
+        window.__NF_APP_VERSION = 'v160.8';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 

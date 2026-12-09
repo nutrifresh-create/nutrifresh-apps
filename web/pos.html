@@ -3087,22 +3087,32 @@
         html body #content-member_promo table th {
             white-space: nowrap;
         }
-        /* === v160.6 POS BANNER STUDIO: LIVE PREVIEW 1:1 KATALOG + CUTOUT + TOGGLE === */
+        /* === v160.7 POS BANNER STUDIO: LIVE PREVIEW 1:1 KATALOG + CUTOUT LEGA + MASK FOTO LATAR + VISUAL PICKER === */
         .nf-ed-banner {
             display: flex;
             position: relative;
             overflow: hidden;
             border-radius: 20px;
-            padding: 14px 16px 16px;
+            padding: 14px 16px 15px;
             align-items: stretch;
             justify-content: space-between;
-            gap: 8px;
+            gap: 6px;
             color: #ffffff;
-            border: 1px solid rgba(255, 255, 255, 0.16);
-            min-height: 162px;
-            height: 168px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            min-height: 120px;
+            height: var(--nf-prev-h, 170px);
             box-sizing: border-box;
+            box-shadow: 0 10px 24px -12px rgba(15, 23, 42, 0.30);
+            transition: height 0.2s ease, padding 0.2s ease;
         }
+        .nf-ed-banner.nf-prev-compact { --nf-prev-h: 126px; padding: 10px 14px; }
+        .nf-ed-banner.nf-prev-compact .nf-ed-title { font-size: 14px; margin-top: 4px; -webkit-line-clamp: 1; }
+        .nf-ed-banner.nf-prev-compact .nf-ed-desc { font-size: 10px; -webkit-line-clamp: 1; }
+        .nf-ed-banner.nf-prev-compact .nf-ed-cta { padding: 4.5px 10px; font-size: 9.5px; margin-top: 4px; }
+        .nf-ed-banner.nf-prev-normal { --nf-prev-h: 170px; }
+        .nf-ed-banner.nf-prev-large { --nf-prev-h: 222px; padding: 18px 18px 19px; }
+        .nf-ed-banner.nf-prev-large .nf-ed-title { font-size: 18.5px; margin-top: 8px; }
+        .nf-ed-banner.nf-prev-large .nf-ed-desc { font-size: 11.5px; -webkit-line-clamp: 3; }
         .nf-ed-banner.nf-ed-green { background: radial-gradient(circle at 86% 24%, rgba(190, 242, 100, 0.34), transparent 54%), linear-gradient(128deg, #1b4332 0%, #2d6a4f 48%, #40916c 100%); }
         .nf-ed-banner.nf-ed-red { background: radial-gradient(circle at 86% 22%, rgba(253, 224, 71, 0.30), transparent 52%), linear-gradient(128deg, #7f1d1d 0%, #c2410c 52%, #ea580c 100%); }
         .nf-ed-banner.nf-ed-amber { background: radial-gradient(circle at 86% 22%, rgba(254, 240, 138, 0.36), transparent 54%), linear-gradient(128deg, #78350f 0%, #b45309 50%, #d97706 100%); }
@@ -3110,10 +3120,10 @@
         .nf-ed-banner.nf-ed-brown { background: radial-gradient(circle at 86% 22%, rgba(251, 191, 36, 0.28), transparent 54%), linear-gradient(128deg, #3b2314 0%, #6d4123 50%, #925b31 100%); }
         .nf-ed-banner.nf-ed-berry { background: radial-gradient(circle at 86% 22%, rgba(249, 168, 212, 0.32), transparent 54%), linear-gradient(128deg, #4c1d95 0%, #7e22ce 50%, #be185d 100%); }
         .nf-ed-banner.nf-ed-teal { background: radial-gradient(circle at 86% 22%, rgba(153, 246, 228, 0.32), transparent 54%), linear-gradient(128deg, #134e4a 0%, #0f766e 50%, #0d9488 100%); }
-        .nf-ed-banner-left { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; z-index: 4; position: relative; }
-        .nf-ed-badge { display: inline-flex; align-items: center; gap: 4px; width: fit-content; max-width: 100%; padding: 3px 9px; border-radius: 9999px; background: rgba(255,255,255,0.20); border: 1px solid rgba(255,255,255,0.30); color: #fff; font-size: 9px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
-        .nf-ed-title { font-size: 16px; line-height: 1.18; font-weight: 900; letter-spacing: -0.02em; color: #fff; margin-top: 6px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-        .nf-ed-desc { font-size: 11px; line-height: 1.32; color: rgba(255,255,255,0.90); margin-top: 3px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .nf-ed-banner-left { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; z-index: 5; position: relative; }
+        .nf-ed-badge { display: inline-flex; align-items: center; gap: 4px; width: fit-content; max-width: 100%; padding: 3px 9px; border-radius: 9999px; background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.30); color: #fff; font-size: 9px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+        .nf-ed-title { font-size: 16px; line-height: 1.18; font-weight: 900; letter-spacing: -0.02em; color: #fff; margin-top: 6px; text-shadow: 0 2px 10px rgba(0,0,0,0.22); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .nf-ed-desc { font-size: 11px; line-height: 1.32; color: rgba(255,255,255,0.92); margin-top: 3px; text-shadow: 0 1px 6px rgba(0,0,0,0.20); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
         .nf-ed-cta { display: inline-flex; align-items: center; gap: 5px; width: fit-content; padding: 6px 12px; border-radius: 9999px; background: #fff; color: #14532d; font-size: 10.5px; font-weight: 800; box-shadow: 0 6px 14px -5px rgba(0,0,0,0.30); margin-top: 6px; }
         .nf-ed-banner.nf-ed-red .nf-ed-cta { color: #9a3412; }
         .nf-ed-banner.nf-ed-amber .nf-ed-cta { color: #92400e; }
@@ -3121,12 +3131,13 @@
         .nf-ed-banner.nf-ed-brown .nf-ed-cta { color: #5c3419; }
         .nf-ed-banner.nf-ed-berry .nf-ed-cta { color: #6b21a8; }
         .nf-ed-banner.nf-ed-teal .nf-ed-cta { color: #115e59; }
-        .nf-ed-banner-visual.nf-ed-visual-cutout { width: 122px; flex-shrink: 0; position: relative; display: flex; align-items: flex-end; justify-content: center; margin: -12px -12px -16px 0; z-index: 3; pointer-events: none; }
-        .nf-ed-cutout-img { width: 100%; height: 100%; max-height: 162px; object-fit: contain; object-position: center bottom; display: block; filter: drop-shadow(0 12px 16px rgba(0,0,0,0.36)); transform-origin: center bottom; }
+        .nf-ed-banner-visual.nf-ed-visual-cutout { width: 44%; max-width: 158px; height: 100%; flex-shrink: 0; position: relative; display: flex; align-items: center; justify-content: center; margin: 0 -8px 0 -4px; overflow: visible; z-index: 3; pointer-events: none; }
+        .nf-ed-cutout-img { width: 92%; height: auto; max-height: 94%; object-fit: contain; object-position: center center; display: block; filter: drop-shadow(0 12px 16px rgba(0,0,0,0.36)); transform-origin: center center; }
+        .nf-ed-bg-photo-wrap { position: absolute; top: 0; right: 0; bottom: 0; width: 66%; z-index: 2; pointer-events: none; overflow: hidden; -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0,0,0,0.55) 26%, rgba(0,0,0,0.96) 54%, #000000 100%); mask-image: linear-gradient(to right, transparent 0%, rgba(0,0,0,0.55) 26%, rgba(0,0,0,0.96) 54%, #000000 100%); }
+        .nf-ed-bg-photo-img { width: 100%; height: 100%; object-fit: cover; object-position: center; display: block; }
         .nf-ed-tag-chip { position: absolute; top: 10px; right: 10px; z-index: 6; background: #fde047; color: #1c1917; font-size: 9px; font-weight: 900; padding: 2.5px 8px; border-radius: 9999px; box-shadow: 0 5px 12px -4px rgba(0,0,0,0.32); white-space: nowrap; }
         .nf-ed-watermark-icon { position: absolute; right: 10px; bottom: -12px; font-size: 90px; color: rgba(255,255,255,0.14); transform: rotate(-10deg); pointer-events: none; z-index: 1; }
         .nf-ed-poster-card { padding: 0; background-size: cover; background-position: center; background-repeat: no-repeat; }
-        .nf-ed-bg-card { background-size: cover; background-position: center; background-repeat: no-repeat; }
         .nf-banner-swatch { width: 30px; height: 30px; border-radius: 9999px; border: 2px solid transparent; cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 11px; }
         .nf-banner-swatch.is-selected { transform: scale(1.12); box-shadow: 0 0 0 2px #fff, 0 0 0 4px #16a34a; }
         .nf-banner-mode-btn { flex: 1 1 0; padding: 7px 6px; border-radius: 11px; font-size: 10.5px; font-weight: 800; border: 1.5px solid #e2e8f0; background: #ffffff; color: #475569; transition: all 0.15s ease; text-align: center; }
@@ -3137,6 +3148,11 @@
         .nf-toggle-pill.is-on { background: #16a34a; }
         .nf-toggle-pill::after { content: ''; width: 20px; height: 20px; border-radius: 9999px; background: #ffffff; box-shadow: 0 2px 4px rgba(0,0,0,0.22); transition: transform 0.2s ease; transform: translateX(0); }
         .nf-toggle-pill.is-on::after { transform: translateX(18px); }
+        .nf-prod-pick-tile { flex: 0 0 68px; width: 68px; padding: 4px; border-radius: 12px; border: 1.5px solid #e2e8f0; background: #ffffff; text-align: center; cursor: pointer; transition: border-color 0.15s ease, transform 0.12s ease; }
+        .nf-prod-pick-tile:active { transform: scale(0.95); }
+        .nf-prod-pick-tile.is-picked { border-color: #16a34a; background: #f0fdf4; box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.18); }
+        html[data-theme="dark"] .nf-prod-pick-tile { background: #1e293b; border-color: rgba(255,255,255,0.14); color: #e2e8f0; }
+        html[data-theme="dark"] .nf-prod-pick-tile.is-picked { border-color: #4ade80; background: rgba(22,163,74,0.22); }
     </style>
 </head>
 <body class="text-gray-800 h-screen flex flex-col overflow-hidden">
@@ -4638,31 +4654,36 @@
                             </div>
                             <div class="p-4 space-y-4 text-xs">
                                 <!-- Pengaturan Global Banner -->
-                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-gray-50 p-3.5 rounded-2xl border border-gray-200/80">
-                                    <div class="flex items-center justify-between sm:justify-start gap-2.5">
-                                        <label for="setPromoActive" class="font-bold text-gray-800 cursor-pointer flex items-center gap-2">
-                                            <input type="checkbox" id="setPromoActive" onchange="app.saveProfileSettings(true)" class="w-4 h-4 text-nutri-green rounded">
-                                            <span>Tampilkan Area Banner</span>
-                                        </label>
-                                        <input type="checkbox" id="setShowFlashSaleCard" class="hidden">
+                                <div class="bg-gray-50 p-3.5 rounded-2xl border border-gray-200/80 space-y-2.5">
+                                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                        <div class="flex items-center justify-between sm:justify-start gap-2.5">
+                                            <label for="setPromoActive" class="font-bold text-gray-800 cursor-pointer flex items-center gap-2">
+                                                <input type="checkbox" id="setPromoActive" onchange="app.handleBannerGlobalSettingChange()" class="w-4 h-4 text-nutri-green rounded">
+                                                <span>Tampilkan Area Banner</span>
+                                            </label>
+                                            <input type="checkbox" id="setShowFlashSaleCard" class="hidden">
+                                        </div>
+                                        <div>
+                                            <label class="block text-[11px] font-bold text-gray-600 mb-1">Ukuran Tinggi Banner</label>
+                                            <select id="setBannerSize" onchange="app.handleBannerGlobalSettingChange()" class="w-full px-2.5 py-1.5 border rounded-xl text-xs bg-white font-bold outline-none">
+                                                <option value="compact">Ringkas (Pendek 128px)</option>
+                                                <option value="normal">Sedang (Standar 178px)</option>
+                                                <option value="large">Besar (Hero 242px)</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label class="block text-[11px] font-bold text-gray-600 mb-1">Kecepatan Ganti Otomatis</label>
+                                            <select id="setBannerAutoplaySec" onchange="app.handleBannerGlobalSettingChange()" class="w-full px-2.5 py-1.5 border rounded-xl text-xs bg-white font-bold outline-none">
+                                                <option value="4">Cepat (4 Detik)</option>
+                                                <option value="5">Standar (5 Detik)</option>
+                                                <option value="7">Santai (7 Detik)</option>
+                                                <option value="10">Lama (10 Detik)</option>
+                                                <option value="0">Manual (Tidak Geser Otomatis)</option>
+                                            </select>
+                                        </div>
                                     </div>
-                                    <div>
-                                        <label class="block text-[11px] font-bold text-gray-600 mb-1">Tinggi Banner di Katalog</label>
-                                        <select id="setBannerSize" onchange="app.saveProfileSettings(true)" class="w-full px-2.5 py-1.5 border rounded-xl text-xs bg-white font-bold outline-none">
-                                            <option value="compact">Ringkas (Compact)</option>
-                                            <option value="normal">Sedang (Standar)</option>
-                                            <option value="large">Besar (Hero Visual)</option>
-                                        </select>
-                                    </div>
-                                    <div>
-                                        <label class="block text-[11px] font-bold text-gray-600 mb-1">Kecepatan Ganti Otomatis</label>
-                                        <select id="setBannerAutoplaySec" onchange="app.saveProfileSettings(true)" class="w-full px-2.5 py-1.5 border rounded-xl text-xs bg-white font-bold outline-none">
-                                            <option value="4">Cepat (4 Detik)</option>
-                                            <option value="5">Standar (5 Detik)</option>
-                                            <option value="7">Santai (7 Detik)</option>
-                                            <option value="10">Lama (10 Detik)</option>
-                                            <option value="0">Manual (Tidak Geser Otomatis)</option>
-                                        </select>
+                                    <div id="bannerGlobalSavedBadge" class="hidden text-[11px] font-extrabold text-emerald-700 flex items-center gap-1.5">
+                                        <i class="fa-solid fa-circle-check"></i><span>Tersimpan &amp; langsung diterapkan ke Katalog!</span>
                                     </div>
                                 </div>
 
@@ -5215,38 +5236,38 @@
                     </div>
                     <p id="bannerVisualModeDesc" class="text-[10.5px] text-amber-900/90 leading-snug">Objek buah/jus/parsel tampil penuh di kanan <b>tanpa kotak &amp; tanpa background</b> di atas warna gradasi.</p>
 
-                    <!-- Sumber Gambar: Upload atau Ambil Produk Katalog -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <div>
+                    <!-- Sumber Gambar: Upload PNG Transparan ATAU Pilih Foto Produk Visual (Cari + 1-Klik) -->
+                    <div class="space-y-2">
+                        <div class="flex items-center gap-2">
                             <input type="file" id="bannerImgFileInput" accept="image/*" class="hidden" onchange="app.handleBannerImageUpload(event)">
-                            <button type="button" onclick="document.getElementById('bannerImgFileInput').click()" class="w-full bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 py-2 px-3 rounded-xl font-extrabold text-[11px] flex items-center justify-center gap-1.5 shadow-sm transition">
+                            <button type="button" onclick="document.getElementById('bannerImgFileInput').click()" class="bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 py-2 px-3 rounded-xl font-extrabold text-[11px] inline-flex items-center justify-center gap-1.5 shadow-sm transition flex-shrink-0">
                                 <i class="fa-solid fa-upload text-amber-600"></i> Upload PNG / Foto
                             </button>
+                            <div class="relative flex-1 min-w-0">
+                                <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-1/2 -translate-y-1/2 text-amber-600/70 text-[10px]"></i>
+                                <input type="text" id="bannerSourceProductSearch" oninput="app.renderBannerProductPhotoStrip(this.value)" class="w-full pl-7 pr-2.5 py-2 border border-amber-300 rounded-xl text-[11px] bg-white outline-none" placeholder="Cari foto buah / jus / parsel...">
+                            </div>
+                            <select id="bannerSourceProductSelect" class="hidden"></select>
                         </div>
-                        <div class="flex gap-1.5">
-                            <select id="bannerSourceProductSelect" class="flex-1 min-w-0 px-2.5 py-2 border border-amber-300 rounded-xl text-[11px] bg-white font-semibold outline-none">
-                                <option value="">Ambil foto produk...</option>
-                            </select>
-                            <button type="button" onclick="app.applyProductPhotoToBanner()" class="bg-amber-500 hover:bg-amber-600 text-white px-2.5 py-2 rounded-xl font-extrabold text-[11px] flex-shrink-0 transition" title="Gunakan Foto Produk">Pakai</button>
-                        </div>
+                        <div id="bannerProductPhotoStrip" class="flex items-stretch gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
                     </div>
 
-                    <!-- Alat Cutout (Hapus Latar Putih Otomatis + Skala + Posisi) -->
-                    <div id="bannerCutoutToolsBox" class="hidden bg-white/90 border border-amber-200/90 rounded-xl p-2.5 space-y-2.5">
+                    <!-- Alat Cutout Pintar (Anti Bayangan Abu-Abu + Live Slider + Skala & Posisi) -->
+                    <div id="bannerCutoutToolsBox" class="hidden bg-white/95 border border-amber-200/90 rounded-xl p-2.5 space-y-2.5">
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                            <button type="button" id="btnAutoRemoveBg" onclick="app.autoRemoveBannerWhiteBg()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-xl font-extrabold text-[11px] inline-flex items-center gap-1.5 shadow-sm transition">
-                                <i class="fa-solid fa-scissors"></i> Hapus Latar Putih Otomatis
+                            <button type="button" id="btnAutoRemoveBg" onclick="app.autoRemoveBannerWhiteBg(false)" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-xl font-extrabold text-[11px] inline-flex items-center gap-1.5 shadow-sm transition">
+                                <i class="fa-solid fa-scissors"></i> Bersihkan Latar &amp; Bayangan
                             </button>
                             <button type="button" id="btnRestoreOrigBannerImg" onclick="app.restoreOriginalBannerImg()" class="hidden text-[11px] font-bold text-slate-600 hover:text-slate-900 underline">Kembalikan Asli</button>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 border-t border-amber-100">
                             <div>
-                                <div class="flex justify-between text-[10px] font-bold text-gray-600 mb-0.5"><span>Sensitivitas BG</span><span id="bannerBgTolVal">42</span></div>
-                                <input type="range" id="bannerBgToleranceInput" min="15" max="85" value="42" oninput="document.getElementById('bannerBgTolVal').textContent=this.value" class="w-full accent-emerald-600">
+                                <div class="flex justify-between text-[10px] font-bold text-gray-600 mb-0.5"><span>Bersihkan BG &amp; Bayangan</span><span id="bannerBgTolVal">38</span></div>
+                                <input type="range" id="bannerBgToleranceInput" min="15" max="80" value="38" oninput="document.getElementById('bannerBgTolVal').textContent=this.value; app.scheduleLiveBannerCutout();" class="w-full accent-emerald-600">
                             </div>
                             <div id="bannerCutoutScaleWrap">
                                 <div class="flex justify-between text-[10px] font-bold text-gray-600 mb-0.5"><span>Ukuran Objek</span><span id="bannerCutoutScaleVal">108%</span></div>
-                                <input type="range" id="bannerCutoutScaleInput" min="75" max="145" value="108" oninput="document.getElementById('bannerCutoutScaleVal').textContent=this.value+'%'; app.updateBannerLivePreview();" class="w-full accent-amber-500">
+                                <input type="range" id="bannerCutoutScaleInput" min="55" max="165" value="108" oninput="document.getElementById('bannerCutoutScaleVal').textContent=this.value+'%'; app.updateBannerLivePreview();" class="w-full accent-amber-500">
                             </div>
                             <div id="bannerCutoutOffsetWrap">
                                 <div class="flex justify-between text-[10px] font-bold text-gray-600 mb-0.5"><span>Posisi Naik/Turun</span><span id="bannerCutoutOffsetVal">0px</span></div>
@@ -12097,7 +12118,7 @@ isKepalaTokoRole() {
                 const descMap = {
                     cutout: 'Objek buah/jus/parsel tampil penuh di kanan <b>tanpa kotak &amp; tanpa background</b> di atas warna gradasi.',
                     poster: 'Gambar desain buatan Anda (Canva/Photoshop) tampil penuh 100% tanpa tertutup teks kartu bawaan.',
-                    bg_overlay: 'Foto suasana/produk membentang penuh di belakang dengan gradasi gelap halus di kiri agar teks tetap jelas.'
+                    bg_overlay: 'Foto produk tampil di kanan dan menyatu halus dengan <b>tema warna gradasi</b> pilihan Anda di kiri.'
                 };
                 const descEl = document.getElementById('bannerVisualModeDesc');
                 if (descEl) descEl.innerHTML = descMap[valid];
@@ -12118,7 +12139,6 @@ isKepalaTokoRole() {
 
             populateBannerProductSelect(selectedId = '') {
                 const sel = document.getElementById('bannerActionProductSelect');
-                const imgSel = document.getElementById('bannerSourceProductSelect');
                 const prods = (this.state.inventory || [])
                     .filter(p => p.category !== '📦 Bahan & Perlengkapan')
                     .sort((a, b) => ((b.active !== false ? 1 : 0) - (a.active !== false ? 1 : 0)) || (a.name || '').localeCompare(b.name || '', 'id'));
@@ -12135,14 +12155,54 @@ isKepalaTokoRole() {
                     });
                     if (selectedId) sel.value = selectedId;
                 }
-                if (imgSel) {
-                    imgSel.innerHTML = '<option value="">Ambil foto produk katalog...</option>';
-                    prods.filter(p => p.img && String(p.img).trim()).forEach(p => {
-                        const opt = document.createElement('option');
-                        opt.value = p.id;
-                        opt.textContent = `${p.name}`;
-                        imgSel.appendChild(opt);
-                    });
+                const srch = document.getElementById('bannerSourceProductSearch');
+                if (srch) srch.value = '';
+                this.renderBannerProductPhotoStrip('');
+            },
+
+            renderBannerProductPhotoStrip(keyword = '') {
+                const strip = document.getElementById('bannerProductPhotoStrip');
+                if (!strip) return;
+                const kw = String(keyword || '').trim().toLowerCase();
+                const prods = (this.state.inventory || [])
+                    .filter(p => p && p.category !== '📦 Bahan & Perlengkapan' && p.img && String(p.img).trim())
+                    .filter(p => !kw || String(p.name || '').toLowerCase().includes(kw) || String(p.category || '').toLowerCase().includes(kw))
+                    .sort((a, b) => ((b.active !== false ? 1 : 0) - (a.active !== false ? 1 : 0)) || (a.name || '').localeCompare(b.name || '', 'id'))
+                    .slice(0, 36);
+
+                if (prods.length === 0) {
+                    strip.innerHTML = '<div class="text-[10.5px] text-amber-800/80 py-2 px-1">Tidak ada foto produk yang cocok.</div>';
+                    return;
+                }
+                strip.innerHTML = prods.map(p => {
+                    const picked = this._bannerPickedProductId === p.id;
+                    const safeImg = this.safeUrl(p.img);
+                    return `
+                        <button type="button" onclick="app.selectBannerProductPhoto('${this.escapeJs(p.id)}')" class="nf-prod-pick-tile ${picked ? 'is-picked' : ''}" title="${this.escapeHtml(p.name)}">
+                            <div class="w-12 h-12 mx-auto rounded-lg overflow-hidden bg-slate-100 border border-slate-200/80">
+                                <img src="${safeImg}" alt="" loading="lazy" class="w-full h-full object-cover">
+                            </div>
+                            <span class="block text-[9px] font-bold text-gray-700 mt-1 leading-tight line-clamp-1">${this.escapeHtml(p.name)}</span>
+                        </button>
+                    `;
+                }).join('');
+            },
+
+            selectBannerProductPhoto(prodId) {
+                const prod = (this.state.inventory || []).find(p => p.id === prodId);
+                if (!prod || !prod.img) return this.showAlert("Produk tersebut belum memiliki foto.");
+                this._bannerPickedProductId = prodId;
+                this._bannerOrigImgBeforeCutout = prod.img;
+                document.getElementById('bannerImageDataInput').value = prod.img;
+                document.getElementById('btnRemoveBannerImg')?.classList.remove('hidden');
+                document.getElementById('btnRestoreOrigBannerImg')?.classList.add('hidden');
+                const visualMode = document.getElementById('bannerVisualModeInput')?.value || 'cutout';
+                document.getElementById('bannerCutoutToolsBox')?.classList.toggle('hidden', visualMode !== 'cutout');
+                this.renderBannerProductPhotoStrip(document.getElementById('bannerSourceProductSearch')?.value || '');
+                this.updateBannerLivePreview();
+                // Di mode Objek Cutout: langsung bersihkan latar putih & bayangan otomatis agar tidak muncul kotak putih!
+                if (visualMode === 'cutout') {
+                    this.autoRemoveBannerWhiteBg(true);
                 }
             },
 
@@ -12170,18 +12230,21 @@ isKepalaTokoRole() {
                 const wmIcon = (kind === 'flash' || actionType === 'obral') ? 'fa-solid fa-fire'
                     : (actionType === 'parcel' ? 'fa-solid fa-gift' : (actionType === 'whatsapp' ? 'fa-brands fa-whatsapp' : 'fa-solid fa-apple-whole'));
 
+                const bSize = document.getElementById('setBannerSize')?.value || this.state.settings.bannerSize || 'normal';
+                const prevSizeCls = `nf-prev-${['compact', 'normal', 'large'].includes(bSize) ? bSize : 'normal'}`;
                 const chipHtml = promoChip ? `<span class="nf-ed-tag-chip">${this.escapeHtml(promoChip)}</span>` : '';
                 const ctaHtml = ctaText ? `<div><span class="nf-ed-cta"><span>${this.escapeHtml(ctaText)}</span><i class="fa-solid fa-arrow-right text-[9px]"></i></span></div>` : '<div></div>';
 
                 if (visualMode === 'poster' && hasImg) {
-                    stage.innerHTML = `<div class="nf-ed-banner nf-ed-poster-card" style="background-image:url('${cssImg}');">${chipHtml}</div>`;
+                    stage.innerHTML = `<div class="nf-ed-banner nf-ed-poster-card ${prevSizeCls}" style="background-image:url('${cssImg}');">${chipHtml}</div>`;
                     return;
                 }
                 if (visualMode === 'bg_overlay' && hasImg) {
                     stage.innerHTML = `
-                        <div class="nf-ed-banner nf-ed-bg-card nf-ed-${theme}" style="background-image:linear-gradient(96deg, rgba(15, 23, 42, 0.86) 0%, rgba(15, 23, 42, 0.54) 58%, rgba(15, 23, 42, 0.22) 100%), url('${cssImg}');">
+                        <div class="nf-ed-banner nf-ed-${theme} ${prevSizeCls}">
+                            <div class="nf-ed-bg-photo-wrap"><img src="${cleanImg}" alt="" class="nf-ed-bg-photo-img"></div>
                             ${chipHtml}
-                            <div class="nf-ed-banner-left" style="max-width:78%;">
+                            <div class="nf-ed-banner-left" style="max-width:66%;">
                                 <div>
                                     ${badge ? `<span class="nf-ed-badge"><i class="${badgeIcon}"></i><span>${this.escapeHtml(badge)}</span></span>` : ''}
                                     <div class="nf-ed-title">${this.escapeHtml(title)}</div>
@@ -12198,7 +12261,7 @@ isKepalaTokoRole() {
                     : `<i class="${wmIcon} nf-ed-watermark-icon"></i>`;
 
                 stage.innerHTML = `
-                    <div class="nf-ed-banner nf-ed-${theme}">
+                    <div class="nf-ed-banner nf-ed-${theme} ${prevSizeCls}">
                         ${chipHtml}
                         <div class="nf-ed-banner-left">
                             <div>
@@ -12214,8 +12277,13 @@ isKepalaTokoRole() {
 
             openBannerSlideModal(idx = null) {
                 this.ensurePromoSlidesArray();
+                this._bannerPickedProductId = '';
                 this.populateBannerProductSelect();
                 this._bannerOrigImgBeforeCutout = '';
+                const tolInp = document.getElementById('bannerBgToleranceInput');
+                if (tolInp) tolInp.value = '38';
+                const tolLbl = document.getElementById('bannerBgTolVal');
+                if (tolLbl) tolLbl.textContent = '38';
                 this.clearBannerSlideImage(true);
 
                 const delBtn = document.getElementById('btnDeleteBannerInModal');
@@ -12442,18 +12510,17 @@ isKepalaTokoRole() {
 
             applyProductPhotoToBanner() {
                 const prodId = document.getElementById('bannerSourceProductSelect')?.value;
-                if (!prodId) return this.showAlert("Pilih produk terlebih dahulu dari daftar foto katalog.");
-                const prod = (this.state.inventory || []).find(p => p.id === prodId);
-                if (!prod || !prod.img) return this.showAlert("Produk tersebut belum memiliki foto.");
+                if (!prodId) return this.showAlert("Pilih produk terlebih dahulu dari galeri foto di atas.");
+                this.selectBannerProductPhoto(prodId);
+            },
 
-                const imgUrl = prod.img;
-                this._bannerOrigImgBeforeCutout = imgUrl;
-                document.getElementById('bannerImageDataInput').value = imgUrl;
-                document.getElementById('btnRemoveBannerImg')?.classList.remove('hidden');
-                document.getElementById('btnRestoreOrigBannerImg')?.classList.add('hidden');
-                const visualMode = document.getElementById('bannerVisualModeInput')?.value || 'cutout';
-                document.getElementById('bannerCutoutToolsBox')?.classList.toggle('hidden', visualMode !== 'cutout');
-                this.updateBannerLivePreview();
+            scheduleLiveBannerCutout() {
+                const hasOrig = !!(this._bannerOrigImgBeforeCutout || document.getElementById('bannerImageDataInput')?.value);
+                if (!hasOrig) return;
+                clearTimeout(this._bannerCutoutDebounce);
+                this._bannerCutoutDebounce = setTimeout(() => {
+                    this.autoRemoveBannerWhiteBg(true);
+                }, 130);
             },
 
             restoreOriginalBannerImg() {
@@ -12463,10 +12530,13 @@ isKepalaTokoRole() {
                 this.updateBannerLivePreview();
             },
 
-            autoRemoveBannerWhiteBg() {
+            autoRemoveBannerWhiteBg(silent = false) {
                 const srcUrl = this._bannerOrigImgBeforeCutout || document.getElementById('bannerImageDataInput')?.value;
-                if (!srcUrl) return this.showAlert("Unggah atau pilih foto terlebih dahulu.");
-                const tol = Number(document.getElementById('bannerBgToleranceInput')?.value) || 42;
+                if (!srcUrl) {
+                    if (!silent) this.showAlert("Unggah atau pilih foto terlebih dahulu.");
+                    return;
+                }
+                const tol = Number(document.getElementById('bannerBgToleranceInput')?.value) || 38;
                 const btn = document.getElementById('btnAutoRemoveBg');
                 if (btn) btn.disabled = true;
 
@@ -12486,13 +12556,14 @@ isKepalaTokoRole() {
                         const imgData = ctx.getImageData(0, 0, w, h);
                         const d = imgData.data;
 
-                        // Sampel rata-rata warna latar dari tepi/sudut gambar
-                        const corners = [
+                        // 1. Sampel warna latar dari 4 sudut & tepi gambar
+                        const samples = [
                             [1, 1], [w - 2, 1], [1, h - 2], [w - 2, h - 2],
-                            [Math.floor(w / 2), 1], [1, Math.floor(h / 2)], [w - 2, Math.floor(h / 2)]
+                            [Math.floor(w / 2), 1], [Math.floor(w / 2), h - 2],
+                            [1, Math.floor(h / 2)], [w - 2, Math.floor(h / 2)]
                         ];
                         let sr = 0, sg = 0, sb = 0, sc = 0;
-                        for (const [cx, cy] of corners) {
+                        for (const [cx, cy] of samples) {
                             const ix = Math.max(0, Math.min(w - 1, cx));
                             const iy = Math.max(0, Math.min(h - 1, cy));
                             const p = (iy * w + ix) * 4;
@@ -12502,11 +12573,34 @@ isKepalaTokoRole() {
                         }
                         if (sc === 0) {
                             if (btn) btn.disabled = false;
-                            return this.showAlert("Gambar ini sudah memiliki latar belakang transparan!");
+                            if (!silent) this.showAlert("Gambar ini sudah memiliki latar belakang transparan!");
+                            return;
                         }
                         const bgR = sr / sc, bgG = sg / sc, bgB = sb / sc;
+                        const bgChroma = Math.max(bgR, bgG, bgB) - Math.min(bgR, bgG, bgB);
+                        const bgIsNeutral = bgChroma < 26 && (bgR + bgG + bgB) / 3 > 165;
+
+                        // Ambang batas pintar: bedakan warna latar/bayangan abu-abu netral vs warna buah/jus
                         const tolSq = tol * tol * 3;
-                        const softTolSq = (tol + 24) * (tol + 24) * 3;
+                        const shadowMinLum = Math.max(110, Math.round(224 - tol * 1.45));
+                        const shadowMaxChroma = Math.min(34, Math.round(14 + tol * 0.26));
+
+                        const isBgPixel = (p, strictFactor = 1.0) => {
+                            if (d[p + 3] < 36) return true;
+                            const r = d[p], g = d[p + 1], b = d[p + 2];
+                            const dr = r - bgR, dg = g - bgG, db = b - bgB;
+                            const distSq = dr * dr + dg * dg + db * db;
+                            if (distSq <= tolSq * strictFactor) return true;
+                            if (bgIsNeutral) {
+                                const mx = r > g ? (r > b ? r : b) : (g > b ? g : b);
+                                const mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
+                                const chroma = mx - mn;
+                                const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+                                // Tangkap bayangan meja abu-abu netral (rendah saturasi warna) tanpa memakan buah berwarna!
+                                if (chroma <= shadowMaxChroma && lum >= shadowMinLum) return true;
+                            }
+                            return false;
+                        };
 
                         const visited = new Uint8Array(w * h);
                         const isBg = new Uint8Array(w * h);
@@ -12516,10 +12610,7 @@ isKepalaTokoRole() {
                         const trySeed = (x, y) => {
                             const idx = y * w + x;
                             if (visited[idx]) return;
-                            const p = idx * 4;
-                            const dr = d[p] - bgR, dg = d[p + 1] - bgG, db = d[p + 2] - bgB;
-                            const distSq = dr * dr + dg * dg + db * db;
-                            if (d[p + 3] < 40 || distSq <= tolSq * 1.15) {
+                            if (isBgPixel(idx * 4, 1.15)) {
                                 visited[idx] = 1;
                                 isBg[idx] = 1;
                                 queue[qTail++] = idx;
@@ -12542,10 +12633,7 @@ isKepalaTokoRole() {
                             for (let k = 0; k < 4; k++) {
                                 const ni = neighbors[k];
                                 if (ni < 0 || visited[ni]) continue;
-                                const p = ni * 4;
-                                const dr = d[p] - bgR, dg = d[p + 1] - bgG, db = d[p + 2] - bgB;
-                                const distSq = dr * dr + dg * dg + db * db;
-                                if (d[p + 3] < 40 || distSq <= tolSq) {
+                                if (isBgPixel(ni * 4, 1.0)) {
                                     visited[ni] = 1;
                                     isBg[ni] = 1;
                                     queue[qTail++] = ni;
@@ -12553,39 +12641,64 @@ isKepalaTokoRole() {
                             }
                         }
 
-                        // Hapus piksel latar + haluskan tepi objek (anti-alias feathering)
-                        let minX = w, minY = h, maxX = 0, maxY = 0;
+                        // 2. Hapus piksel latar + haluskan & hilangkan halo putih/abu-abu di tepi 2px (de-fringe)
+                        const nearBg1 = new Uint8Array(w * h);
                         for (let y = 0; y < h; y++) {
                             for (let x = 0; x < w; x++) {
                                 const idx = y * w + x;
-                                const p = idx * 4;
                                 if (isBg[idx]) {
-                                    d[p + 3] = 0;
-                                } else {
-                                    const touchesBg = (x > 0 && isBg[idx - 1]) || (x < w - 1 && isBg[idx + 1]) || (y > 0 && isBg[idx - w]) || (y < h - 1 && isBg[idx + w]);
-                                    if (touchesBg) {
-                                        const dr = d[p] - bgR, dg = d[p + 1] - bgG, db = d[p + 2] - bgB;
-                                        const distSq = dr * dr + dg * dg + db * db;
-                                        if (distSq < softTolSq) {
-                                            const ratio = Math.max(0, Math.min(1, (Math.sqrt(distSq / 3) - tol * 0.7) / 28));
-                                            d[p + 3] = Math.round(d[p + 3] * ratio);
-                                        }
+                                    d[idx * 4 + 3] = 0;
+                                } else if ((x > 0 && isBg[idx - 1]) || (x < w - 1 && isBg[idx + 1]) || (y > 0 && isBg[idx - w]) || (y < h - 1 && isBg[idx + w])) {
+                                    nearBg1[idx] = 1;
+                                }
+                            }
+                        }
+
+                        let minX = w, minY = h, maxX = 0, maxY = 0;
+                        const softTol = tol + 30;
+                        for (let y = 0; y < h; y++) {
+                            for (let x = 0; x < w; x++) {
+                                const idx = y * w + x;
+                                if (isBg[idx]) continue;
+                                const p = idx * 4;
+                                const isRing1 = nearBg1[idx] === 1;
+                                const isRing2 = !isRing1 && ((x > 0 && nearBg1[idx - 1]) || (x < w - 1 && nearBg1[idx + 1]) || (y > 0 && nearBg1[idx - w]) || (y < h - 1 && nearBg1[idx + w]));
+                                if (isRing1 || isRing2) {
+                                    const r = d[p], g = d[p + 1], b = d[p + 2];
+                                    const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+                                    const chroma = mx - mn;
+                                    const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+                                    const dr = r - bgR, dg = g - bgG, db = b - bgB;
+                                    const dist = Math.sqrt((dr * dr + dg * dg + db * db) / 3);
+                                    if (bgIsNeutral && chroma <= shadowMaxChroma + 10 && lum >= shadowMinLum - 22) {
+                                        const factor = isRing1 ? 0.25 : 0.62;
+                                        d[p + 3] = Math.round(d[p + 3] * factor);
+                                    } else if (dist < softTol) {
+                                        const ratio = Math.max(0.15, Math.min(1, (dist - tol * 0.55) / 34));
+                                        d[p + 3] = Math.round(d[p + 3] * (isRing1 ? ratio : (0.55 + 0.45 * ratio)));
                                     }
-                                    if (d[p + 3] > 24) {
-                                        if (x < minX) minX = x;
-                                        if (x > maxX) maxX = x;
-                                        if (y < minY) minY = y;
-                                        if (y > maxY) maxY = y;
+                                    // De-fringe: kurangi bias putih/abu-abu latar pada tepi semi-transparan
+                                    if (d[p + 3] > 0 && d[p + 3] < 235 && bgIsNeutral) {
+                                        const aNorm = Math.max(0.28, d[p + 3] / 255);
+                                        d[p] = Math.max(0, Math.min(255, Math.round((r - bgR * (1 - aNorm)) / aNorm)));
+                                        d[p + 1] = Math.max(0, Math.min(255, Math.round((g - bgG * (1 - aNorm)) / aNorm)));
+                                        d[p + 2] = Math.max(0, Math.min(255, Math.round((b - bgB * (1 - aNorm)) / aNorm)));
                                     }
+                                }
+                                if (d[p + 3] > 32) {
+                                    if (x < minX) minX = x;
+                                    if (x > maxX) maxX = x;
+                                    if (y < minY) minY = y;
+                                    if (y > maxY) maxY = y;
                                 }
                             }
                         }
                         ctx.putImageData(imgData, 0, 0);
 
-                        // Auto-crop ruang transparan berlebih agar objek tampil besar & proporsional
+                        // 3. Auto-crop ruang transparan berlebih agar objek tampil besar & rapi tanpa harus di-zoom ekstrem
                         let outCanvas = c;
-                        if (maxX > minX + 10 && maxY > minY + 10) {
-                            const pad = Math.round(Math.max(maxX - minX, maxY - minY) * 0.04);
+                        if (maxX > minX + 12 && maxY > minY + 12) {
+                            const pad = Math.round(Math.max(maxX - minX, maxY - minY) * 0.02);
                             const sx = Math.max(0, minX - pad);
                             const sy = Math.max(0, minY - pad);
                             const sw = Math.min(w - sx, (maxX - minX + 1) + pad * 2);
@@ -12601,14 +12714,14 @@ isKepalaTokoRole() {
                         this.updateBannerLivePreview();
                     } catch (err) {
                         console.warn("[POS Banner Cutout]", err);
-                        this.showAlert("Foto dari alamat eksternal dibatasi keamanan browser untuk dihapus latar otomatis. Silakan simpan foto ke galeri lalu unggah via tombol Upload PNG/Foto.");
+                        if (!silent) this.showAlert("Foto dari alamat eksternal dibatasi keamanan browser untuk dihapus latar otomatis. Silakan simpan foto ke galeri lalu unggah via tombol Upload PNG/Foto.");
                     } finally {
                         if (btn) btn.disabled = false;
                     }
                 };
                 img.onerror = () => {
                     if (btn) btn.disabled = false;
-                    this.showAlert("Gagal memuat gambar untuk diproses.");
+                    if (!silent) this.showAlert("Gagal memuat gambar untuk diproses.");
                 };
                 img.src = srcUrl;
             },
@@ -12619,9 +12732,11 @@ isKepalaTokoRole() {
                 const f = document.getElementById('bannerImgFileInput'); if (f) f.value = '';
                 const sel = document.getElementById('bannerSourceProductSelect'); if (sel) sel.value = '';
                 this._bannerOrigImgBeforeCutout = '';
+                this._bannerPickedProductId = '';
                 document.getElementById('btnRemoveBannerImg')?.classList.add('hidden');
                 document.getElementById('btnRestoreOrigBannerImg')?.classList.add('hidden');
                 document.getElementById('bannerCutoutToolsBox')?.classList.add('hidden');
+                this.renderBannerProductPhotoStrip(document.getElementById('bannerSourceProductSearch')?.value || '');
                 if (!silent) this.updateBannerLivePreview();
             },
 
@@ -17650,6 +17765,16 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
             },
             captureCurrentLocationForStore() { navigator.geolocation?.getCurrentPosition(p => { document.getElementById('setStoreLat').value = p.coords.latitude.toFixed(6); document.getElementById('setStoreLng').value = p.coords.longitude.toFixed(6); this.showAlert("Koordinat diambil!"); }); },
             async saveAttendanceGpsSettings() { this.state.settings.storeLat = parseFloat(document.getElementById('setStoreLat').value); this.state.settings.storeLng = parseFloat(document.getElementById('setStoreLng').value); this.state.settings.storeRadiusMeters = parseInt(document.getElementById('setStoreRadius').value) || 50; this.state.settings.shift1Start = document.getElementById('setShift1Start').value; this.state.settings.shift1End = document.getElementById('setShift1End').value; this.state.settings.shift2Start = document.getElementById('setShift2Start').value; this.state.settings.shift2End = document.getElementById('setShift2End').value; this.state.settings.lateToleranceMinutes = parseInt(document.getElementById('setLateTolerance').value) || 10; await this.persistSettings(); this.showAlert("Pengaturan GPS & Shift disimpan!"); },
+            async handleBannerGlobalSettingChange() {
+                await this.saveProfileSettings(true);
+                this.updateBannerLivePreview();
+                const badge = document.getElementById('bannerGlobalSavedBadge');
+                if (badge) {
+                    badge.classList.remove('hidden');
+                    clearTimeout(this._bannerGlobalBadgeTimer);
+                    this._bannerGlobalBadgeTimer = setTimeout(() => badge.classList.add('hidden'), 2600);
+                }
+            },
             async saveProfileSettings(silent = false) {
                 this.state.settings.promoActive = document.getElementById('setPromoActive').checked;
                 this.state.settings.showFlashSaleCard = document.getElementById('setShowFlashSaleCard').checked;
@@ -17708,7 +17833,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
                 }
             },
             async forceRefreshAppCache() { if ('caches' in window) { const keys = await caches.keys(); await Promise.all(keys.map(k => caches.delete(k))); } window.location.reload(); },
-            async persistSettings() { const pub = { ...this.state.settings }; delete pub.ownerPinHash; if (this.state.isOfflineMode) this.saveOfflineState(); else if (user) await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'store_settings'), pub); },
+            async persistSettings() { const pub = { ...this.state.settings }; delete pub.ownerPinHash; try { localStorage.setItem('nutrifresh_offline_set', JSON.stringify(pub)); } catch (e) {} if (this.state.isOfflineMode) this.saveOfflineState(); else await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'store_settings'), pub); },
             applySettings() {
                 const heroGrid = document.getElementById('heroBannerGridContainer');
                 if (heroGrid) {
@@ -17748,7 +17873,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.6';
+        window.__NF_APP_VERSION = 'v160.8';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;
