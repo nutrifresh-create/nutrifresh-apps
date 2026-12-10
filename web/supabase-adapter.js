@@ -1,4 +1,33 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+// v160.12: Offline-First SDK Loader (Utamakan vendor/supabase.min.js lokal -> fallback CDN bila online -> nol crash saat offline)
+let createClient = (typeof window !== "undefined" && window.supabase && typeof window.supabase.createClient === "function")
+    ? window.supabase.createClient
+    : null;
+
+async function __loadSupabaseSdk() {
+    if (createClient) return createClient;
+    if (typeof window !== "undefined" && window.supabase && typeof window.supabase.createClient === "function") {
+        createClient = window.supabase.createClient;
+        return createClient;
+    }
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return null;
+    try {
+        const mod = await Promise.race([
+            import("https://esm.sh/@supabase/supabase-js@2"),
+            new Promise((_, reject) => setTimeout(() => reject(new Error("Supabase CDN timeout")), 6000))
+        ]);
+        if (mod && typeof mod.createClient === "function") {
+            createClient = mod.createClient;
+            return createClient;
+        }
+    } catch (err) {
+        console.warn("[NutriFresh] Mode Offline / SDK Supabase CDN tidak terjangkau:", err?.message || err);
+    }
+    return null;
+}
+
+if (!createClient) {
+    await __loadSupabaseSdk();
+}
 
 // =========================================================================
 // NUTRIFRESH SUPABASE ADAPTER v3.0 (TAHAP 3B — AKUNTANSI RITEL, AUDIT TRAIL & BRIDGE POS<->OFFICE)
@@ -50,11 +79,43 @@ export const isSupabaseConfigured = () =>
     SUPABASE_CONFIG.anonKey.length > 20 &&
     !SUPABASE_CONFIG.anonKey.includes("GANTI-ANON-PUBLIC-KEY-ANDA");
 
-export const supabase = isSupabaseConfigured()
+export let supabase = (isSupabaseConfigured() && typeof createClient === "function")
     ? createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey, {
           auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
       })
     : null;
+
+let __supabaseAuthListenersBound = false;
+function __bindSupabaseAuthIfNeeded() {
+    if (!supabase || __supabaseAuthListenersBound) return;
+    __supabaseAuthListenersBound = true;
+    supabase.auth.getSession().then(({ data }) => {
+        __authInstance.currentUser = mapSupabaseUser(data?.session?.user || null);
+    }).catch((e) => console.warn("[NutriFresh] Auth init warning:", e?.message || e));
+
+    supabase.auth.onAuthStateChange((_event, session) => {
+        __authInstance.currentUser = mapSupabaseUser(session?.user || null);
+        __authCallbacks.forEach((cb) => {
+            try { cb(__authInstance.currentUser); } catch (e) { console.error("[NutriFresh] Auth callback error:", e); }
+        });
+    });
+}
+
+export async function ensureSupabaseReady() {
+    if (supabase) {
+        __bindSupabaseAuthIfNeeded();
+        return supabase;
+    }
+    if (!isSupabaseConfigured()) return null;
+    const fn = await __loadSupabaseSdk();
+    if (typeof fn === "function") {
+        supabase = fn(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey, {
+            auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+        });
+        __bindSupabaseAuthIfNeeded();
+    }
+    return supabase;
+}
 
 // Helper konversi tipe aman untuk kolom terindeks
 const toNum = (v, fb = 0) => {
@@ -1960,18 +2021,7 @@ const __authInstance = {
     }
 };
 
-if (supabase) {
-    supabase.auth.getSession().then(({ data }) => {
-        __authInstance.currentUser = mapSupabaseUser(data?.session?.user || null);
-    }).catch((e) => console.warn("[NutriFresh] Auth init warning:", e?.message || e));
-
-    supabase.auth.onAuthStateChange((_event, session) => {
-        __authInstance.currentUser = mapSupabaseUser(session?.user || null);
-        __authCallbacks.forEach((cb) => {
-            try { cb(__authInstance.currentUser); } catch (e) { console.error("[NutriFresh] Auth callback error:", e); }
-        });
-    });
-}
+__bindSupabaseAuthIfNeeded();
 
 export function getAuth() { return __authInstance; }
 export async function setPersistence() { return true; }
@@ -2520,7 +2570,12 @@ export async function cleanupOldPaymentProofsRpc(olderThanMonths = 6) {
 
 export async function ensureQrCodeLoaded() {
     if (typeof window !== "undefined" && typeof window.qrcode === "function") return true;
-    await loadScriptOnce("https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js", () => typeof window.qrcode === "function");
+    try {
+        await loadScriptOnce("vendor/qrcode.min.js");
+        if (typeof window !== "undefined" && typeof window.qrcode === "function") return true;
+    } catch (_) {}
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return false;
+    await loadScriptOnce("https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js");
     return typeof window.qrcode === "function";
 }
 

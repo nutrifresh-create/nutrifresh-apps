@@ -40,25 +40,34 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
     <link rel="manifest" href="manifest.json">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="vendor/tailwind.min.css">
+    <link rel="stylesheet" href="vendor/fa/css/all.min.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+    <script src="vendor/supabase.min.js"></script>
+    <script src="vendor/qrcode.min.js" defer></script>
     <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        'nutri-green': '#4f8a2b',
-                        'nutri-dark': '#3f7221',
-                        'nutri-brown': '#936C38',
-                        'nutri-light': '#eef6e7'
-                    }
+        (function() {
+            try {
+                var faReady = getComputedStyle(document.documentElement).getPropertyValue("--nf-fa-local").trim();
+                if (faReady !== "1" && navigator.onLine !== false) {
+                    var l = document.createElement("link");
+                    l.rel = "stylesheet";
+                    l.href = "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css";
+                    document.head.appendChild(l);
                 }
-            }
-        }
+            } catch (_e) {}
+        })();
     </script>
+    <style id="nfOfflineFailsafe">
+        .hidden { display: none !important; }
+        .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+        img, svg, video { max-width: 100%; height: auto; }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+        }
+    </style>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-        html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
+html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
         body { font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif; background-color: #ffffff; }
         .thermal-bw-logo { image-rendering: -webkit-optimize-contrast; image-rendering: crisp-edges; }
         @media screen { #printArea { display: none !important; } }
@@ -5681,6 +5690,19 @@
     <main class="flex-1 overflow-y-auto relative" id="mainContent">
         <!-- VIEW 1: KATALOG PELANGGAN -->
         <div id="customerView" class="pb-36 md:pb-12">
+            <!-- PITA STATUS OFFLINE KATALOG (v160.12 — Aksesibel aria-live) -->
+            <div id="catalogOfflineBanner" role="status" aria-live="polite" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2.5">
+                <div class="bg-amber-50 border border-amber-300 rounded-2xl px-3.5 py-2.5 shadow-sm flex items-center justify-between gap-2.5 text-xs">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center flex-shrink-0 text-xs shadow-sm"><i class="fa-solid fa-wifi"></i></span>
+                        <div class="min-w-0">
+                            <p class="font-extrabold text-amber-950 leading-tight">Mode Offline — Katalog Tetap Bisa Dilihat</p>
+                            <p class="text-[11px] text-amber-800 truncate mt-0.5">Sambungkan internet sebentar untuk mengirim pesanan atau masuk Member.</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="app.retryCatalogOnlineSync()" class="bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-[11px] px-3 py-1.5 rounded-full shadow-sm transition flex-shrink-0 whitespace-nowrap">Coba Lagi</button>
+                </div>
+            </div>
             <!-- BANNER PINTAR 1-KLIK INSTAL APLIKASI (OTOMATIS HILANG JIKA SUDAH TERPASANG / STANDALONE) -->
             <div id="pwaInstallBanner" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3">
                 <div class="bg-gradient-to-r from-emerald-50 via-nutri-light to-amber-50 border border-green-300 rounded-2xl p-3 shadow-sm flex items-center justify-between gap-2.5">
@@ -6535,7 +6557,7 @@
                     </div>
 
                     <div class="text-center pt-2 pb-4 text-[10.5px] font-semibold text-gray-400">
-                        NutriFresh Katalog • v160.11
+                        NutriFresh Katalog • v160.12
                     </div>
                 </div>
             </div>
@@ -7401,7 +7423,7 @@
 
     <script type="module">
         import {
-            SUPABASE_CONFIG, isSupabaseConfigured,
+            SUPABASE_CONFIG, isSupabaseConfigured, ensureSupabaseReady,
             initializeApp, getFirestore, collection, doc, query, where, limit,
             getDoc, getDocs, setDoc, updateDoc, onSnapshot,
             GoogleAuthProvider, getAuth, setPersistence, browserLocalPersistence,
@@ -7783,8 +7805,52 @@
             // ==========================================
             // INISIALISASI CLOUD RINGAN (KHUSUS PUBLIK)
             // ==========================================
+            updateCatalogOfflineUI() {
+                const isOff = !navigator.onLine || !db;
+                const banner = document.getElementById('catalogOfflineBanner');
+                if (banner) banner.classList.toggle('hidden', navigator.onLine);
+                const cs = document.getElementById('cloudStatus');
+                if (cs) {
+                    if (!navigator.onLine) {
+                        cs.innerHTML = '<i class="fa-solid fa-wifi text-amber-600 mr-1.5"></i> Offline';
+                    } else if (db) {
+                        cs.innerHTML = '<i class="fa-solid fa-cloud text-nutri-green mr-1.5"></i> Online';
+                    }
+                }
+                if (isOff && (!Array.isArray(this.state.inventory) || this.state.inventory.length === 0)) {
+                    this.renderCustomerProducts();
+                }
+            },
+            async retryCatalogOnlineSync() {
+                if (!navigator.onLine) {
+                    this.showCustomerToast('Masih offline — periksa Wi-Fi atau data seluler Anda.');
+                    this.updateCatalogOfflineUI();
+                    return;
+                }
+                this.showCustomerToast('Menyambungkan ke server...');
+                try {
+                    const readySb = await ensureSupabaseReady();
+                    if (readySb && !db) {
+                        db = getFirestore(readySb);
+                        auth = getAuth(readySb);
+                        this.state.isOfflineMode = false;
+                        this.setupPublicListeners();
+                    }
+                    await this.syncInventoryFromServer(true);
+                    this.updateCatalogOfflineUI();
+                    this.showCustomerToast('Katalog berhasil diperbarui!');
+                } catch (_) {
+                    this.showCustomerToast('Belum dapat terhubung ke server. Coba beberapa saat lagi.');
+                }
+            },
             async initCloud() {
                 setTimeout(() => this.hideAppSplashLoader(), 1800);
+                this.updateCatalogOfflineUI();
+                window.addEventListener('offline', () => this.updateCatalogOfflineUI());
+                window.addEventListener('online', () => {
+                    this.updateCatalogOfflineUI();
+                    this.retryCatalogOnlineSync();
+                });
                 this.initPwaInstallSupport();
                 try {
                     const cc = localStorage.getItem('nutri_customer_cart_draft');
@@ -7870,6 +7936,18 @@
                     const fbApp = initializeApp(envConfig);
                     db = getFirestore(fbApp);
                     auth = getAuth(fbApp);
+                    if (!db) {
+                        this.state.authChecked = true;
+                        this.state.isOfflineMode = true;
+                        this.updateCatalogOfflineUI();
+                        this.renderCustomerProducts();
+                        this.hideAppSplashLoader();
+                        return;
+                    }
+                    if (!navigator.onLine) {
+                        this.renderCustomerProducts();
+                        this.hideAppSplashLoader();
+                    }
                     await setPersistence(auth, browserLocalPersistence).catch((err) => console.warn("[Katalog] setPersistence:", err?.message || err));
 
                     onAuthStateChanged(auth, async (currentUser) => {
@@ -8729,6 +8807,10 @@
 
                 if (this.state.customerSearchQuery) { regularList = regularList.filter(p => (p.name || '').toLowerCase().includes(this.state.customerSearchQuery)); regularTitle.innerHTML = `<i class="fa-solid fa-magnifying-glass text-nutri-green mr-2"></i> Hasil Pencarian "${this.escapeHtml(this.state.customerSearchQuery)}"`; }
                 if (regularList.length === 0) {
+                    if (!navigator.onLine && availableProducts.length === 0) {
+                        regularGrid.innerHTML = `<div class="col-span-full bg-white border border-gray-200 rounded-3xl p-8 text-center shadow-sm max-w-md mx-auto my-2 space-y-3"><div class="w-14 h-14 mx-auto rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-2xl"><i class="fa-solid fa-wifi"></i></div><h4 class="font-extrabold text-gray-900 text-sm">Anda Sedang Offline</h4><p class="text-xs text-gray-500 leading-relaxed">Hubungkan internet sebentar untuk mengunduh daftar buah segar NutriFresh ke perangkat ini. Setelah tersimpan, katalog tetap bisa dibuka meski tanpa internet.</p><button type="button" onclick="app.retryCatalogOnlineSync()" class="bg-nutri-green hover:bg-nutri-dark text-white font-extrabold text-xs px-5 py-2.5 rounded-full shadow-sm transition inline-flex items-center gap-1.5"><i class="fa-solid fa-rotate"></i><span>Muat Ulang Katalog</span></button></div>`;
+                        return;
+                    }
                     regularGrid.innerHTML = `<div class="col-span-full text-center py-12 text-gray-400"><i class="fa-solid fa-lemon text-3xl mb-2 text-gray-300"></i><br><span>Belum ada produk aktif yang tersedia untuk pilihan ini.</span><br><button type="button" onclick="app.resetCustomerFilters()" class="mt-3 bg-nutri-green hover:bg-nutri-dark text-white font-extrabold text-xs px-4 py-2 rounded-xl shadow-sm transition"><i class="fa-solid fa-rotate-left mr-1"></i> Tampilkan Semua Produk</button></div>`;
                     return;
                 }
@@ -10417,6 +10499,9 @@
                 window.open(`https://wa.me/${this.normalizeWaPhone(this.state.settings.waNumber || '6289508011241')}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
             },
             async submitAppDirectOrder() {
+                if (!navigator.onLine) {
+                    return this.showAlert('Sedang tidak ada koneksi internet.\nKeranjang belanja Anda tetap aman tersimpan — sambungkan internet sebentar untuk mengirim pesanan ke toko.');
+                }
                 if (this.state.customerCart.length === 0) return;
                 this.persistCustomerCheckoutDraft();
                 const name = (document.getElementById('custName')?.value || '').trim();
@@ -10485,6 +10570,9 @@
             },
 
             async sendWhatsAppOrder() {
+                if (!navigator.onLine) {
+                    return this.showAlert('Sedang tidak ada koneksi internet.\nKeranjang belanja Anda tetap aman tersimpan — sambungkan internet untuk mengirim pesanan via WhatsApp.');
+                }
                 if (this.state.customerCart.length === 0) return;
                 this.persistCustomerCheckoutDraft();
                 const name = (document.getElementById('custName')?.value || '').trim();
@@ -11116,6 +11204,7 @@
                 document.getElementById('memberAuthMainPane')?.classList.remove('hidden');
             },
             async loginMemberWithGoogle() {
+                if (!navigator.onLine) return this.showAlert('Fitur login & daftar Member memerlukan koneksi internet. Katalog buah tetap dapat dilihat secara offline.');
                 if (this.isStoreTerminalDevice() || this.state.isLoggedIn) {
                     return this.showAlert("Perangkat ini sedang terhubung dengan sesi kerja toko. Untuk masuk/daftar Member belanja, gunakan Nomor WhatsApp & PIN di bawah.");
                 }
@@ -11306,6 +11395,7 @@
                 window.open(`https://wa.me/${this.normalizeWaPhone(this.state.settings.waNumber || '6289508011241')}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
             },
             async submitMemberLoginPin() {
+                if (!navigator.onLine) return this.showAlert('Fitur login & daftar Member memerlukan koneksi internet. Katalog buah tetap dapat dilihat secara offline.');
                 const phone = this.normalizeWaPhone(document.getElementById('memLoginPhoneInput')?.value || '');
                 const pin = (document.getElementById('memLoginPinInput')?.value || '').trim();
                 if (!phone || phone.length < 10) return this.showAlert("Masukkan Nomor WhatsApp yang valid.");
@@ -11337,6 +11427,7 @@
                 }
             },
             async submitMemberRegisterPin() {
+                if (!navigator.onLine) return this.showAlert('Fitur login & daftar Member memerlukan koneksi internet. Katalog buah tetap dapat dilihat secara offline.');
                 const phone = this.normalizeWaPhone(document.getElementById('memRegPhoneInput')?.value || '');
                 const name = (document.getElementById('memRegNameInput')?.value || '').trim();
                 const pin = (document.getElementById('memRegPinInput')?.value || '').trim();
@@ -12280,6 +12371,9 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                 return msg;
             },
             async submitParcelPreOrder() {
+                if (!navigator.onLine) {
+                    return this.showAlert('Sedang tidak ada koneksi internet.\nIsian formulir parsel Anda tetap tersimpan — sambungkan internet sebentar untuk mengirim Pre-Order ke toko.');
+                }
                 const name = (document.getElementById('poCustName')?.value || '').trim();
                 const rawPhone = (document.getElementById('poCustPhone')?.value || '').trim();
                 const phone = this.normalizeWaPhone(rawPhone);
@@ -12576,7 +12670,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.11';
+        window.__NF_APP_VERSION = 'v160.12';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 

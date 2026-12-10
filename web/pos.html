@@ -41,25 +41,34 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
     <link rel="manifest" href="manifest-pos.json">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="vendor/tailwind.min.css">
+    <link rel="stylesheet" href="vendor/fa/css/all.min.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+    <script src="vendor/supabase.min.js"></script>
+    <script src="vendor/qrcode.min.js" defer></script>
     <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        'nutri-green': '#4f8a2b',
-                        'nutri-dark': '#3f7221',
-                        'nutri-brown': '#936C38',
-                        'nutri-light': '#eef6e7'
-                    }
+        (function() {
+            try {
+                var faReady = getComputedStyle(document.documentElement).getPropertyValue("--nf-fa-local").trim();
+                if (faReady !== "1" && navigator.onLine !== false) {
+                    var l = document.createElement("link");
+                    l.rel = "stylesheet";
+                    l.href = "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css";
+                    document.head.appendChild(l);
                 }
-            }
-        }
+            } catch (_e) {}
+        })();
     </script>
+    <style id="nfOfflineFailsafe">
+        .hidden { display: none !important; }
+        .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+        img, svg, video { max-width: 100%; height: auto; }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+        }
+    </style>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-        html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
+html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
         body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif; background-color: #ffffff; }
         .thermal-bw-logo { image-rendering: -webkit-optimize-contrast; image-rendering: crisp-edges; }
         @media screen { #printArea { display: none !important; } }
@@ -3509,7 +3518,7 @@
                         </button>
                     </div>
 
-                    <div id="posOfflineQueueBanner" class="hidden mb-2 px-3.5 py-2 rounded-2xl border border-indigo-300 bg-indigo-50 text-indigo-950 text-xs flex flex-wrap items-center justify-between gap-2 flex-shrink-0">
+                    <div id="posOfflineQueueBanner" role="status" aria-live="polite" class="hidden mb-2 px-3.5 py-2 rounded-2xl border border-indigo-300 bg-indigo-50 text-indigo-950 text-xs flex flex-wrap items-center justify-between gap-2 flex-shrink-0">
                         <div class="flex items-center space-x-2">
                             <i class="fa-solid fa-cloud-arrow-up text-indigo-600 text-sm"></i>
                             <span id="posOfflineQueueText" class="font-bold">0 transaksi menunggu sinkronisasi ke server.</span>
@@ -6158,7 +6167,7 @@
 
     <script type="module">
         import {
-            SUPABASE_CONFIG, isSupabaseConfigured, supabase,
+            SUPABASE_CONFIG, isSupabaseConfigured, supabase, ensureSupabaseReady,
             initializeApp, getFirestore, collection, doc, query, where, orderBy, limit, serverTimestamp,
             getDoc, getDocs, setDoc, updateDoc, deleteDoc, runTransaction, onSnapshot,
             GoogleAuthProvider, getAuth, setPersistence, browserLocalPersistence,
@@ -6773,7 +6782,7 @@
                     this.populateTerminalEmployeeSelect();
                     try {
                         const s = await getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'employees'));
-                        this.state.employees = s.docs.map(d => ({ id: d.id, ...d.data() }));
+                        this.state.employees = s.docs.map(d => ({ id: d.id, ...d.data() })); this.cacheSafeTerminalEmployees(this.state.employees);
                     } catch (err) {
                         console.warn("[POS] Refresh pegawai:", err?.message || err);
                     } finally {
@@ -6798,7 +6807,7 @@
                     this._employeesLoading = true;
                     this.populateTerminalEmployeeSelect();
                     getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'employees')).then((s) => {
-                        this.state.employees = s.docs.map(d => ({ id: d.id, ...d.data() }));
+                        this.state.employees = s.docs.map(d => ({ id: d.id, ...d.data() })); this.cacheSafeTerminalEmployees(this.state.employees);
                     }).catch((err) => console.warn("[POS] Async warning:", err?.message || err)).finally(() => {
                         this._employeesLoading = false;
                         this.populateTerminalEmployeeSelect();
@@ -6808,10 +6817,30 @@
                 }
             },
 
+            cacheSafeTerminalEmployees(list) {
+                try {
+                    if (!Array.isArray(list) || list.length === 0) return;
+                    const safe = list.map(e => ({ id: e.id, name: e.name, role: e.role || 'Kasir & Operasional', branch: e.branch || '', status: e.status || 'Aktif' }));
+                    localStorage.setItem('nutri_terminal_employees_cache', JSON.stringify(safe));
+                } catch (_) {}
+            },
+            loadCachedTerminalEmployees() {
+                try {
+                    const raw = localStorage.getItem('nutri_terminal_employees_cache');
+                    if (!raw) return [];
+                    const arr = JSON.parse(raw);
+                    return Array.isArray(arr) ? arr : [];
+                } catch (_) { return []; }
+            },
             populateTerminalEmployeeSelect() {
                 const sel = document.getElementById('terminalEmployeeSelect');
                 if (!sel) return;
-                if (!this.state.isOfflineMode && !this.hasAuthenticatedGoogleSession()) {
+                const isOfflineNow = !navigator.onLine || !db || this.state.isOfflineMode;
+                if (isOfflineNow && (!Array.isArray(this.state.employees) || this.state.employees.length === 0)) {
+                    const cachedEmps = this.loadCachedTerminalEmployees();
+                    if (cachedEmps.length > 0) this.state.employees = cachedEmps;
+                }
+                if (!isOfflineNow && !this.hasAuthenticatedGoogleSession()) {
                     sel.innerHTML = '<option value="">-- Hubungkan Akun Google Khusus Kasir/Staf 1x di Bawah --</option>';
                     return;
                 }
@@ -6923,12 +6952,13 @@
                 const btn = document.getElementById('btnTerminalPinLogin');
                 this.showTerminalPinError('');
                 if (!this.isStoreTerminalDevice()) return;
-                if (!this.state.isOfflineMode && !this.hasAuthenticatedGoogleSession()) {
+                const isOfflinePinNow = !navigator.onLine || !db || this.state.isOfflineMode;
+                if (!isOfflinePinNow && !this.hasAuthenticatedGoogleSession()) {
                     this.showTerminalPinError('Perangkat toko belum terhubung sesi Google Staf/Kasir. Klik tombol hijau "Masuk dengan Akun Gmail" di bawah 1x memakai Gmail khusus Kasir/Staf (bukan Gmail Owner).');
                     return;
                 }
                 const runVerify = async () => {
-                    if (!this.state.isOfflineMode && await this.resolveIsCurrentGoogleSessionOwner()) {
+                    if (!isOfflinePinNow && await this.resolveIsCurrentGoogleSessionOwner()) {
                         this.showTerminalPinError('Browser ini masih login memakai Gmail OWNER! Keluarkan sesi Owner terlebih dahulu lalu hubungkan Gmail khusus Kasir/Staf agar Login PIN Shift aktif.', true);
                         return null;
                     }
@@ -7225,10 +7255,29 @@
                     return;
                 }
 
+                if (!navigator.onLine) {
+                    if (this.resumeOfflineCashierSession(false)) {
+                        this.hideAppSplashLoader();
+                    } else {
+                        this.updateOfflineEmergencyLoginUI();
+                    }
+                }
                 try {
                     const fbApp = initializeApp(envFirebaseConfig);
                     db = getFirestore(fbApp);
                     auth = getAuth(fbApp);
+                    if (!db) {
+                        if (!this.state.isLoggedIn) {
+                            if (!this.resumeOfflineCashierSession(false)) {
+                                this.updateOfflineEmergencyLoginUI();
+                                this.updateStoreTerminalLoginUI();
+                                this.showView('login');
+                            }
+                        }
+                        this.updateOfflinePosQueueBanner();
+                        this.hideAppSplashLoader();
+                        return;
+                    }
                     await setPersistence(auth, browserLocalPersistence).catch((err) => console.warn("[POS] Async warning:", err?.message || err));
 
                     onAuthStateChanged(auth, async (currentUser) => {
@@ -7317,10 +7366,13 @@
                         }
                     });
                 } catch (error) {
-                    console.error("Firebase init error:", error);
-                    this.state.isOfflineMode = true;
-                    this.loadOfflineData();
-                    this.showView('login');
+                    console.error("Cloud init error:", error);
+                    if (!this.state.isLoggedIn && !this.resumeOfflineCashierSession(false)) {
+                        this.updateOfflineEmergencyLoginUI();
+                        this.updateStoreTerminalLoginUI();
+                        this.showView('login');
+                    }
+                    this.updateOfflinePosQueueBanner();
                     this.hideAppSplashLoader();
                 }
             },
@@ -10890,7 +10942,7 @@ isKepalaTokoRole() {
                     }
                 }, (err) => { console.warn('[POS] Listener error:', err?.message || err); logClientErrorRpc({ page: 'pos.html', context: 'onSnapshot', message: err?.message || String(err) }); });
                 const unsubEmp = onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'employees'), (s) => {
-                    this.state.employees = s.docs.map(d => ({ id: d.id, ...d.data() }));
+                    this.state.employees = s.docs.map(d => ({ id: d.id, ...d.data() })); this.cacheSafeTerminalEmployees(this.state.employees);
                     try { localStorage.setItem('nutrifresh_offline_emp', JSON.stringify(this.state.employees.map(e => ({ id: e.id, name: e.name, role: e.role, status: e.status, branch: e.branch })))); } catch (e) {}
                     if (this.state.isLoggedIn && this.state.staffAccount && !this.state.staffAccount.isOwner) {
                         const accEmail = (this.state.staffAccount.email || '').trim().toLowerCase();
@@ -13666,7 +13718,7 @@ isKepalaTokoRole() {
                 } catch (e) { console.warn("[POS] Simpan sesi offline:", e?.message || e); }
             },
             getCachedOfflineStaffSession() {
-                const maxAgeMs = 16 * 60 * 60 * 1000; // Berlaku 16 jam untuk keamanan shift
+                const maxAgeMs = 7 * 24 * 60 * 60 * 1000; // Berlaku 7 hari agar kasir tetap bisa transaksi saat Wi-Fi mati dari pagi
                 const tryRead = (key) => {
                     try {
                         const raw = localStorage.getItem(key);
@@ -13751,7 +13803,7 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                 const banner = document.getElementById('posOfflineQueueBanner');
                 const txt = document.getElementById('posOfflineQueueText');
                 const btn = document.getElementById('btnFlushOfflineQueue');
-                const isOff = !navigator.onLine;
+                const isOff = !navigator.onLine || !db;
                 this.updateOfflineEmergencyLoginUI();
                 if (!banner || !txt) return;
                 if (q.length === 0 && !isOff) {
@@ -13763,7 +13815,7 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                     banner.className = 'mb-2 px-3.5 py-2 rounded-2xl border border-amber-400 bg-amber-50 text-amber-950 text-xs flex flex-wrap items-center justify-between gap-2 flex-shrink-0';
                     txt.textContent = q.length > 0
                         ? `MODE OFFLINE (Wi-Fi Terputus) • ${q.length} nota tersimpan aman di perangkat. Transaksi tunai & cetak struk tetap jalan.`
-                        : 'MODE OFFLINE (Wi-Fi Terputus) • Transaksi tunai & cetak struk tetap bisa diproses, otomatis terkirim saat sinyal kembali.';
+                        : 'MODE OFFLINE (Tanpa Internet) • Transaksi tunai, QRIS dinamis & cetak struk tetap berjalan normal, otomatis terkirim saat internet menyala.';
                     if (btn) btn.classList.add('hidden');
                 } else {
                     banner.className = 'mb-2 px-3.5 py-2 rounded-2xl border border-indigo-300 bg-indigo-50 text-indigo-950 text-xs flex flex-wrap items-center justify-between gap-2 flex-shrink-0';
@@ -13773,9 +13825,19 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
             },
             initOfflinePosQueueMonitor() {
                 this.updateOfflinePosQueueBanner();
-                window.addEventListener('online', () => {
+                window.addEventListener('online', async () => {
+                    try {
+                        const readySb = await ensureSupabaseReady();
+                        if (readySb && !db) {
+                            db = getFirestore(readySb);
+                            auth = getAuth(readySb);
+                            if (auth && typeof auth.authStateReady === 'function') await auth.authStateReady();
+                            user = auth?.currentUser || user;
+                        }
+                    } catch (_) {}
                     this.updateOfflinePosQueueBanner();
-                    if (this.state.isLoggedIn && db && user) {
+                    this.updateOfflineEmergencyLoginUI();
+                    if (this.state.isLoggedIn && db) {
                         this.state.isOfflineMode = false;
                         this.setupPublicListeners();
                         this.setupPrivateListeners();
@@ -13795,7 +13857,17 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                 }
             },
             async flushOfflinePosQueue(showFeedback = false) {
-                if (this._flushingQueue || !db || !user || !navigator.onLine) return;
+                if (this._flushingQueue || !navigator.onLine) return;
+                if (!db) {
+                    const readySb = await ensureSupabaseReady().catch(() => null);
+                    if (readySb) { db = getFirestore(readySb); auth = getAuth(readySb); }
+                }
+                if (!db) return;
+                if (!user && auth) {
+                    await auth.authStateReady().catch(() => {});
+                    user = auth.currentUser || null;
+                }
+                if (!user) return;
                 const queue = this.getOfflinePosQueue();
                 if (queue.length === 0) return;
                 this._flushingQueue = true;
@@ -14479,7 +14551,7 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                             await this.upsertRegularCustomerContact({ phone: memberPhone, name: customerNameInput, txTotal: transaction.total, incrementVisit: true }).catch(() => {});
                         }
                         this.state.transactions.unshift(transaction); this.recalculateShiftCash(); this.saveOfflineState();
-                    } else if (!navigator.onLine) {
+                    } else if (!navigator.onLine || !db) {
                         const queuedTx = enqueueOfflineTx();
                         try { await this.printReceipt(queuedTx); } catch (pErr) { console.warn('[POS] Print offline warning:', pErr?.message || pErr); }
                         this.clearPosCart();
@@ -18034,7 +18106,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.11';
+        window.__NF_APP_VERSION = 'v160.12';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;

@@ -27,25 +27,34 @@
     <link rel="icon" type="image/png" href="icon-office.png">
     <link rel="apple-touch-icon" href="icon-office.png">
     <meta name="theme-color" content="#0f172a">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="vendor/tailwind.min.css">
+    <link rel="stylesheet" href="vendor/fa/css/all.min.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+    <script src="vendor/supabase.min.js"></script>
+    <script src="vendor/qrcode.min.js" defer></script>
     <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        'nutri-green': '#4f8a2b',
-                        'nutri-dark': '#3f7221',
-                        'nutri-brown': '#936C38',
-                        'nutri-light': '#eef6e7'
-                    }
+        (function() {
+            try {
+                var faReady = getComputedStyle(document.documentElement).getPropertyValue("--nf-fa-local").trim();
+                if (faReady !== "1" && navigator.onLine !== false) {
+                    var l = document.createElement("link");
+                    l.rel = "stylesheet";
+                    l.href = "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css";
+                    document.head.appendChild(l);
                 }
-            }
-        }
+            } catch (_e) {}
+        })();
     </script>
+    <style id="nfOfflineFailsafe">
+        .hidden { display: none !important; }
+        .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+        img, svg, video { max-width: 100%; height: auto; }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+        }
+    </style>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-        body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif; background-color: #0b1120; color: #e2e8f0; }
+body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif; background-color: #0b1120; color: #e2e8f0; }
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
@@ -3267,7 +3276,7 @@
                                 <span class="off-menu-ico bg-emerald-50 text-emerald-700"><i class="fa-solid fa-cloud-arrow-down"></i></span>
                                 <div class="min-w-0">
                                     <div class="font-bold text-gray-900 text-[13px] nf-upd-btn-label">Periksa Update Aplikasi</div>
-                                    <div class="text-[11px] text-gray-500 truncate mt-0.5">Cek versi terbaru NutriFresh Office (v160.11)</div>
+                                    <div class="text-[11px] text-gray-500 truncate mt-0.5">Cek versi terbaru NutriFresh Office (v160.12)</div>
                                 </div>
                             </div>
                             <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
@@ -7113,6 +7122,12 @@ Catat juga sebagai Kas Masuk (Pelunasan Piutang Karyawan) di Buku Kas Perusahaan
                     const fbApp = initializeApp(fbConfig);
                     this.auth = getAuth(fbApp);
                     this.db = getFirestore(fbApp);
+                    if (!navigator.onLine || !this.db) {
+                        officeApp.showGate("Mode Offline — NutriFresh Office memerlukan koneksi internet untuk menjaga keakuratan kas, neraca & payroll perusahaan. Sambungkan internet lalu muat ulang halaman.");
+                        window.__officeSplashReady = true;
+                        if (window.__hideOfficeSplashSmooth) window.__hideOfficeSplashSmooth(true);
+                        return;
+                    }
                     this.configRef = doc(this.db, "artifacts", appId, "public", "data", "office_config", "main_config");
                     await setPersistence(this.auth, browserLocalPersistence).catch((err) => console.warn("[Office] Async warning:", err?.message || err));
                     if (typeof this.auth.authStateReady === "function") await this.auth.authStateReady().catch((err) => console.warn("[Office] Async warning:", err?.message || err));
@@ -7517,7 +7532,7 @@ Catat juga sebagai Kas Masuk (Pelunasan Piutang Karyawan) di Buku Kas Perusahaan
     </div>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.11';
+        window.__NF_APP_VERSION = 'v160.12';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
