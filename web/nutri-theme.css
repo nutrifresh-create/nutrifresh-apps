@@ -5,6 +5,7 @@
    ============================================================================ */
 
 :root {
+    color-scheme: light;
     --nf-brand: #4f8a2b;
     --nf-brand-dark: #3f7221;
     --nf-brand-deep: #2d5516;
@@ -22,6 +23,7 @@
 }
 
 html[data-theme="dark"] {
+    color-scheme: dark;
     --nf-surface: #0b1120;
     --nf-card: #111827;
     --nf-border: #1f2937;
@@ -1371,7 +1373,7 @@ html body #appSplashLoader,
 html body #officeSplashLoader {
     position: fixed !important;
     inset: 0 !important;
-    width: 100vw !important;
+    width: 100% !important;
     height: 100dvh !important;
     min-height: 100vh !important;
 }
@@ -1687,4 +1689,63 @@ html[data-theme="dark"] .nf-dock-scrub-pill {
 }
 html[data-theme="dark"] .nf-dock-scrubbing > button.nf-scrub-hover {
     color: var(--nf-mood-dark-accent, #84CC16) !important;
+}
+
+/* ============================================================================
+   NUTRIFRESH v160.14 — MODERN WEB GUIDANCE FOUNDATION (BASELINE PROGRESSIVE)
+   - color-scheme, 100dvh viewport, content-visibility: auto, field-sizing
+   ============================================================================ */
+html[data-theme="natural"] {
+    color-scheme: light;
+}
+html[data-theme="dark"] {
+    color-scheme: dark;
+}
+
+@supports (height: 100dvh) {
+    body.h-screen {
+        height: 100dvh !important;
+    }
+    body.min-h-screen {
+        min-height: 100dvh !important;
+    }
+}
+
+/* Layout & paint isolation untuk daftar panjang (60fps scroll & filter cepat) */
+.modern-prod-card {
+    contain: layout style;
+}
+.nf-pos-prod-tile {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 148px;
+}
+#staffDzikirReaderModal .nf-dzikir-item {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 250px;
+}
+#courierOrdersList > div,
+#poScheduleBoardContainer > div {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 160px;
+}
+#myAttendanceList > div,
+#myHrRequestsList > div,
+#myScheduleList > div {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 68px;
+}
+
+/* Auto-grow textarea chat & catatan tanpa JavaScript (Chrome/WebView 123+) */
+@supports (field-sizing: content) {
+    #staffFullChatInput,
+    #custFullChatInput,
+    #posFullChatInput,
+    #reqNote,
+    #timOtNoteInput,
+    #poItemNoteInput,
+    textarea[id^="courChatInp-"] {
+        field-sizing: content;
+        min-height: 40px;
+        max-height: 132px;
+    }
 }

@@ -29,6 +29,8 @@
     <meta name="theme-color" content="#0f172a">
     <link rel="stylesheet" href="vendor/tailwind.min.css">
     <link rel="stylesheet" href="vendor/fa/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <script src="vendor/supabase.min.js"></script>
     <script src="vendor/qrcode.min.js" defer></script>
@@ -1037,8 +1039,9 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
         html[data-theme="natural"] body.nf-office-page #officeSplashLoader {
             position: fixed !important;
             inset: 0 !important;
-            width: 100vw !important;
-            height: 100vh !important;
+            width: 100% !important;
+            height: 100vh;
+            height: 100dvh !important;
             z-index: 99999 !important;
             background: #ffffff !important;
             background-image: none !important;
@@ -1053,8 +1056,9 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
         html[data-theme="dark"] body.nf-office-page #officeSplashLoader {
             position: fixed !important;
             inset: 0 !important;
-            width: 100vw !important;
-            height: 100vh !important;
+            width: 100% !important;
+            height: 100vh;
+            height: 100dvh !important;
             z-index: 99999 !important;
             background: #0b1120 !important;
             background-image: none !important;
@@ -2118,20 +2122,12 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
     </style>
 </head>
 <body class="nf-office-page text-slate-100 min-h-screen flex flex-col bg-[#0b1120]">
-    
-    <!-- LAPISAN AURA CAIR CERAH (BRIGHT AMBIENT LIQUID GLASS BACKDROP) -->
-    <div class="nf-liquid-bg no-print" aria-hidden="true">
-        <div class="nf-orb nf-orb-1"></div>
-        <div class="nf-orb nf-orb-2"></div>
-        <div class="nf-orb nf-orb-3"></div>
-        <div class="nf-orb nf-orb-4"></div>
-    </div>
 
 
     <!-- SPLASH LOADER DARK (MATCHING STORE SMOOTH TIMING) -->
     <div id="officeSplashLoader" aria-live="polite">
         <div class="nf-splash-logo-wrap-dark">
-            <img src="logo.png" alt="NutriFresh Office" style="height:64px; width:auto; object-fit:contain; display:block;" onerror="this.onerror=null; this.src='icon.png';">
+            <img src="logo.png" alt="NutriFresh Office" fetchpriority="high" decoding="async" style="height:64px; width:auto; object-fit:contain; display:block;" onerror="this.onerror=null; this.src='icon.png';">
         </div>
         <div class="nf-splash-bottom">
             <div class="nf-splash-ring-dark" aria-hidden="true"></div>
@@ -3276,7 +3272,7 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                                 <span class="off-menu-ico bg-emerald-50 text-emerald-700"><i class="fa-solid fa-cloud-arrow-down"></i></span>
                                 <div class="min-w-0">
                                     <div class="font-bold text-gray-900 text-[13px] nf-upd-btn-label">Periksa Update Aplikasi</div>
-                                    <div class="text-[11px] text-gray-500 truncate mt-0.5">Cek versi terbaru NutriFresh Office (v160.13)</div>
+                                    <div class="text-[11px] text-gray-500 truncate mt-0.5">Cek versi terbaru NutriFresh Office (v160.14)</div>
                                 </div>
                             </div>
                             <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
@@ -3397,7 +3393,7 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
     <!-- Aksen Buah 3D Acak Depth-of-Field Paling Bawah (Khusus Mobile, Tanpa Teks & Anti-Terpotong) -->
     <div class="nf-alan-3d-footer md:hidden" aria-hidden="true">
         <div class="nf-alan-3d-art-wrap">
-            <img src="assets/alan-fruits-3d.png" alt="" class="nf-alan-3d-art-img" loading="lazy">
+            <img src="assets/alan-fruits-3d.png" alt="" class="nf-alan-3d-art-img" loading="lazy" decoding="async">
         </div>
     </div>
 
@@ -7532,7 +7528,7 @@ Catat juga sebagai Kas Masuk (Pelunasan Piutang Karyawan) di Buku Kas Perusahaan
     </div>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.13';
+        window.__NF_APP_VERSION = 'v160.14';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
@@ -7650,250 +7646,6 @@ Catat juga sebagai Kas Masuk (Pelunasan Piutang Karyawan) di Buku Kas Perusahaan
                 }).catch((err) => console.warn("[Office SW] Register:", err?.message || err));
             });
         }
-    </script>
-
-
-    <script>
-        window.__NF_SLIDING_TRACKS = [];
-    </script>
-
-    <script>
-        /* ==============================================================
-           1. DETEKSI DUKUNGAN SVG REFRACTION BACKDROP (CHROME / ANDROID / EDGE)
-              - Chrome/Edge mendapat pembiasan lensa SVG nyata (#nf-glass-pill / #nf-glass-lens)
-              - Safari/iOS/Firefox otomatis memakai blur+saturate halus (anti blank!)
-           ============================================================== */
-        (function() {
-            try {
-                var ua = navigator.userAgent || '';
-                var isBlink = /Chrome|Chromium|Edg/i.test(ua) && !/Firefox|FxiOS/i.test(ua);
-                if (isBlink && window.CSS && CSS.supports && CSS.supports('backdrop-filter', 'blur(2px) saturate(145%) url(#nf-glass-pill)')) {
-                    /* nf-svg-refract disabled in v134 for 60fps lightweight Glass */
-                }
-            } catch (e) {}
-        })();
-
-        /* ==============================================================
-           2. NUTRIFRESH iOS 26 UNIVERSAL SLIDING LIQUID GLASS ENGINE (v118)
-              - Self-healing lens (tahan innerHTML rewrite seperti sub-menu Atur!)
-              - Mendukung allowEmpty, watchInput & autoScroll dock horizontal
-              - Bebas MutationObserver loop & koordinat presisi BoundingClientRect
-           ============================================================== */
-        (function() {
-            function attachSlidingTrack(cfg) {
-                var container = typeof cfg.container === 'string'
-                    ? document.querySelector(cfg.container)
-                    : cfg.container;
-                if (!container || container.dataset.nfSlideInit === '1') return;
-                container.dataset.nfSlideInit = '1';
-                container.classList.add('nf-slide-track');
-
-                try {
-                    var compPos = window.getComputedStyle(container).position;
-                    if (compPos === 'static') container.style.position = 'relative';
-                } catch (e) {}
-
-                if (cfg.radius) container.style.setProperty('--nf-lens-radius', cfg.radius);
-
-                var lens = document.createElement('div');
-                lens.className = 'nf-slide-lens';
-                lens.setAttribute('aria-hidden', 'true');
-                container.appendChild(lens);
-
-                var lastActive = null;
-                var isUpdating = false;
-                var rafScheduled = false;
-                var lastGeomKey = '';
-                var mo = null;
-
-                function observeMo() {
-                    if (mo) {
-                        mo.observe(container, { attributes: true, childList: true, subtree: true, attributeFilter: ['class'] });
-                    }
-                }
-
-                function getItems() {
-                    return Array.from(container.children).filter(function(el) {
-                        if (el === lens || el.classList.contains('nf-slide-lens') || el.classList.contains('hidden')) return false;
-                        if (cfg.itemSelector && !el.matches(cfg.itemSelector)) return false;
-                        return el.offsetWidth > 0 && el.offsetHeight > 0;
-                    });
-                }
-
-                function findActive(items) {
-                    if (cfg.preferClicked && lastActive && items.indexOf(lastActive) !== -1) {
-                        return lastActive;
-                    }
-                    if (cfg.isActive) {
-                        for (var i = 0; i < items.length; i++) {
-                            if (cfg.isActive(items[i])) return items[i];
-                        }
-                    }
-                    if (cfg.allowEmpty) return null;
-                    if (lastActive && items.indexOf(lastActive) !== -1) return lastActive;
-                    return items[0] || null;
-                }
-
-                function updateLens(instant) {
-                    if (isUpdating) return;
-                    isUpdating = true;
-                    if (mo) mo.disconnect();
-                    try {
-                        if (!lens.parentElement || lens.parentElement !== container) {
-                            container.appendChild(lens);
-                        }
-                        var items = getItems();
-                        if (!items.length || container.offsetWidth === 0 || container.offsetHeight === 0) {
-                            if (lens.style.opacity !== '0') lens.style.opacity = '0';
-                            lastGeomKey = '';
-                            return;
-                        }
-                        var active = findActive(items);
-                        for (var i = 0; i < items.length; i++) {
-                            var want = (items[i] === active);
-                            var has = items[i].classList.contains('nf-slide-active');
-                            if (want && !has) items[i].classList.add('nf-slide-active');
-                            else if (!want && has) items[i].classList.remove('nf-slide-active');
-                        }
-                        if (!active) {
-                            if (lens.style.opacity !== '0') lens.style.opacity = '0';
-                            lastGeomKey = '';
-                            return;
-                        }
-                        lastActive = active;
-
-                        var tint = cfg.getTint ? (cfg.getTint(active) || '') : '';
-                        if (cfg.getTint) {
-                            if (lens.dataset.tint !== tint) lens.dataset.tint = tint;
-                        } else if (lens.dataset.tint) {
-                            delete lens.dataset.tint;
-                        }
-
-                        var cRect = container.getBoundingClientRect();
-                        var aRect = active.getBoundingClientRect();
-                        var x = (aRect.left - cRect.left) + (container.scrollLeft || 0) - (container.clientLeft || 0);
-                        var y = (aRect.top - cRect.top) + (container.scrollTop || 0) - (container.clientTop || 0);
-                        var w = aRect.width;
-                        var h = aRect.height;
-
-                        if (w <= 0 || h <= 0) {
-                            if (lens.style.opacity !== '0') lens.style.opacity = '0';
-                            lastGeomKey = '';
-                            return;
-                        }
-
-                        var geomKey = Math.round(x * 10) + '|' + Math.round(y * 10) + '|' + Math.round(w * 10) + '|' + Math.round(h * 10) + '|' + tint;
-                        if (geomKey === lastGeomKey && lens.style.opacity === '1') {
-                            return;
-                        }
-                        lastGeomKey = geomKey;
-
-                        if (instant) {
-                            var prevTrans = lens.style.transition;
-                            lens.style.transition = 'none';
-                            lens.style.width = w + 'px';
-                            lens.style.height = h + 'px';
-                            lens.style.transform = 'translate3d(' + x + 'px, ' + y + 'px, 0)';
-                            lens.style.opacity = '1';
-                            void lens.offsetWidth;
-                            lens.style.transition = prevTrans || '';
-                        } else {
-                            lens.style.width = w + 'px';
-                            lens.style.height = h + 'px';
-                            lens.style.transform = 'translate3d(' + x + 'px, ' + y + 'px, 0)';
-                            lens.style.opacity = '1';
-                        }
-
-                        if (cfg.autoScroll && container.scrollWidth > container.clientWidth + 4) {
-                            var targetLeft = Math.max(0, x + (w / 2) - (container.clientWidth / 2));
-                            try {
-                                container.scrollTo({ left: targetLeft, behavior: instant ? 'auto' : 'smooth' });
-                            } catch (e) {
-                                container.scrollLeft = targetLeft;
-                            }
-                        }
-                    } finally {
-                        isUpdating = false;
-                        observeMo();
-                    }
-                }
-
-                function scheduleUpdate(instant) {
-                    if (rafScheduled) return;
-                    rafScheduled = true;
-                    requestAnimationFrame(function() {
-                        rafScheduled = false;
-                        updateLens(instant);
-                    });
-                }
-
-                container.addEventListener('click', function(e) {
-                    var btn = e.target && e.target.closest ? e.target.closest(cfg.itemSelector || 'button') : null;
-                    if (btn && btn.parentElement === container) {
-                        lastActive = btn;
-                        updateLens(false);
-                        setTimeout(function() { updateLens(false); }, 80);
-                    }
-                });
-
-                if (cfg.watchInput) {
-                    var inp = document.querySelector(cfg.watchInput);
-                    if (inp) {
-                        var onInp = function() { scheduleUpdate(false); };
-                        inp.addEventListener('input', onInp);
-                        inp.addEventListener('change', onInp);
-                    }
-                }
-
-                mo = new MutationObserver(function() {
-                    if (!isUpdating) scheduleUpdate(false);
-                });
-                observeMo();
-
-                if (typeof ResizeObserver !== 'undefined') {
-                    var ro = new ResizeObserver(function() { scheduleUpdate(true); });
-                    ro.observe(container);
-                }
-                window.addEventListener('resize', function() { scheduleUpdate(true); });
-
-                var parentModal = container.closest ? container.closest('[id$="Modal"], #memberAuthContainer, #memberPortalContainer') : null;
-                if (parentModal && typeof MutationObserver !== 'undefined') {
-                    var modalMo = new MutationObserver(function() {
-                        setTimeout(function() { updateLens(true); }, 45);
-                        setTimeout(function() { updateLens(true); }, 200);
-                    });
-                    modalMo.observe(parentModal, { attributes: true, attributeFilter: ['class', 'style'] });
-                    parentModal.addEventListener('click', function() {
-                        if (cfg.watchInput) setTimeout(function() { updateLens(false); }, 40);
-                    });
-                }
-                document.addEventListener('click', function() {
-                    if (container.offsetWidth > 0 && container.offsetHeight > 0 && (lens.style.opacity !== '1' || !lens.parentElement)) {
-                        if (!cfg.allowEmpty || findActive(getItems())) {
-                            setTimeout(function() { updateLens(true); }, 60);
-                        }
-                    }
-                }, true);
-
-                scheduleUpdate(true);
-                setTimeout(function() { updateLens(true); }, 200);
-                setTimeout(function() { updateLens(true); }, 700);
-            }
-
-            window.__nfAttachSlidingTrack = attachSlidingTrack;
-
-            function initAllSlidingTracks() {
-                var tracks = window.__NF_SLIDING_TRACKS || [];
-                tracks.forEach(function(cfg) { attachSlidingTrack(cfg); });
-            }
-
-            if (document.readyState === 'loading') {
-                document.addEventListener('DOMContentLoaded', initAllSlidingTracks);
-            } else {
-                initAllSlidingTracks();
-            }
-            window.addEventListener('load', initAllSlidingTracks);
-        })();
     </script>
 
 

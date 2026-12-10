@@ -31,6 +31,8 @@
     <meta name="theme-color" content="#0f766e">
     <link rel="stylesheet" href="vendor/tailwind.min.css">
     <link rel="stylesheet" href="vendor/fa/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <script src="vendor/supabase.min.js"></script>
     <script src="vendor/qrcode.min.js" defer></script>
@@ -47,675 +49,26 @@
             } catch (_e) {}
         })();
     </script>
-    <style id="nfOfflineFailsafe">
-        .hidden { display: none !important; }
-        .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
-        img, svg, video { max-width: 100%; height: auto; }
-        @media (prefers-reduced-motion: reduce) {
-            *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
-        }
-    </style>
-    <style>
-html, body { -webkit-overflow-scrolling: touch; }
-        body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif; }
-        .no-scrollbar::-webkit-scrollbar { display: none; }
-        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-        .fade-in { animation: nfFadeIn 0.2s ease-out; }
-        @keyframes nfFadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
-        .staff-tab-btn.is-active {
-            color: #0f766e !important;
-            background: rgba(20, 184, 166, 0.14) !important;
-            font-weight: 800 !important;
-        }
-
-        /* BACAAN DZIKIR PAGI & PETANG READER (v156.0) */
-        html[data-theme="dark"] #staffDzikirReaderModal .text-teal-700 { color: #5eead4 !important; }
-        html[data-theme="dark"] #staffDzikirReaderModal .text-emerald-800 { color: #6ee7b7 !important; }
-        html[data-theme="dark"] #staffDzikirReaderModal .bg-gray-50 { background-color: #1e293b !important; color: #e2e8f0 !important; border-color: #334155 !important; }
-        html[data-theme="dark"] #staffDzikirReaderModal .bg-gray-100 { background-color: #1e293b !important; color: #cbd5e1 !important; border-color: #334155 !important; }
-        html[data-theme="dark"] #staffDzikirReaderModal .border-gray-200\/70 { border-color: rgba(148,163,184,0.18) !important; }
-
-        .nf-arabic-text {
-            font-family: 'Amiri', 'Scheherazade New', 'Traditional Arabic', 'Times New Roman', serif;
-            direction: rtl;
-            unicode-bidi: isolate;
-            text-align: right;
-            line-height: 2.15;
-            word-spacing: 2px;
-        }
-        #staffDzikirReaderModal {
-            padding-top: var(--nf-sat, env(safe-area-inset-top, 0px));
-        }
-        #staffDzikirReaderModal .nf-dzikir-sheet {
-            background: #f3f6f5;
-            color: #0f172a;
-        }
-        html[data-theme="dark"] #staffDzikirReaderModal .nf-dzikir-sheet {
-            background: #0b1120;
-            color: #f1f5f9;
-        }
-        #staffDzikirReaderModal .nf-dzikir-item {
-            background: #ffffff;
-            border: 1px solid #e2e8f0;
-        }
-        html[data-theme="dark"] #staffDzikirReaderModal .nf-dzikir-item {
-            background: #111827;
-            border-color: #1f2937;
-        }
-        #staffDzikirReaderModal .nf-dzikir-item.is-done {
-            border-color: #10b981;
-            box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.25);
-        }
-        #staffDzikirReaderModal .nf-dzikir-footer {
-            background: #ffffff;
-            border-top: 1px solid #e2e8f0;
-            padding-bottom: max(12px, var(--nf-sab, env(safe-area-inset-bottom, 12px)));
-        }
-        html[data-theme="dark"] #staffDzikirReaderModal .nf-dzikir-footer {
-            background: #0f172a;
-            border-top-color: #1e293b;
-        }
-        #staffDzikirReaderModal .nf-dzikir-toolbar {
-            background: #ffffff;
-            border-bottom: 1px solid #e2e8f0;
-        }
-        html[data-theme="dark"] #staffDzikirReaderModal .nf-dzikir-toolbar {
-            background: #0f172a;
-            border-bottom-color: #1e293b;
-        }
-
-        html[data-theme="dark"] .staff-tab-btn.is-active {
-            color: #5eead4 !important;
-            background: rgba(20, 184, 166, 0.22) !important;
-        }
-    
-        /* v156.0 Dark Mode Contrast Fix (Status Kehadiran & Checkbox Pengingat Dzikir) */
-        html[data-theme="dark"] #pane-absensi .bg-nutri-light\/80,
-        html[data-theme="dark"] #pane-absensi .bg-nutri-light {
-            background-color: rgba(16, 185, 129, 0.14) !important;
-            border-color: rgba(52, 211, 153, 0.30) !important;
-        }
-        html[data-theme="dark"] #pane-absensi .bg-nutri-light\/80 .text-nutri-dark {
-            color: #6ee7b7 !important;
-        }
-        html[data-theme="dark"] #pane-absensi #attTodayDetail {
-            color: #e2e8f0 !important;
-        }
-        html[data-theme="dark"] #staffReminderSettingsBox .bg-teal-50\/70 {
-            background-color: rgba(20, 184, 166, 0.16) !important;
-            border-color: rgba(45, 212, 191, 0.34) !important;
-            color: #f0fdfa !important;
-        }
-        html[data-theme="dark"] #staffReminderSettingsBox label,
-        html[data-theme="dark"] #staffReminderSettingsBox label span {
-            color: #e2e8f0 !important;
-        }
-        html[data-theme="dark"] #staffStandbyBar .bg-teal-50 {
-            background-color: rgba(20, 184, 166, 0.18) !important;
-            color: #5eead4 !important;
-        }
-
-        /* v156.0 Kelola Tim Subtabs & Weekly 1-Tap Shift Grid */
-        .stf-subtab-bar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 16px; background: #e2e8f0; }
-        html[data-theme="dark"] .stf-subtab-bar { background: #1e293b; }
-        .stf-subtab-btn { padding: 8px 4px; border-radius: 12px; font-size: 10.5px; font-weight: 700; color: #475569; text-align: center; transition: background-color 140ms ease, color 140ms ease; position: relative; }
-        html[data-theme="dark"] .stf-subtab-btn { color: #94a3b8; }
-        .stf-subtab-btn.is-active { background: #0f766e; color: #ffffff !important; font-weight: 800; box-shadow: 0 2px 6px rgba(15, 118, 110, 0.30); }
-        .stf-shift-grid-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-        .stf-shift-grid { width: 100%; border-collapse: separate; border-spacing: 0; min-width: 620px; }
-        .stf-shift-grid th, .stf-shift-grid td { border-bottom: 1px solid #e2e8f0; border-right: 1px solid #f1f5f9; padding: 5px 4px; text-align: center; vertical-align: middle; }
-        .stf-shift-grid th:first-child, .stf-shift-grid td:first-child { position: sticky; left: 0; z-index: 4; text-align: left; min-width: 118px; max-width: 145px; background: #ffffff; border-right: 1px solid #cbd5e1; padding: 7px 8px; }
-        .stf-shift-grid thead th { background: #f8fafc; font-size: 10px; font-weight: 800; color: #475569; padding: 7px 3px; }
-        .stf-shift-grid thead th:first-child { z-index: 6; background: #f8fafc; }
-        .stf-shift-grid tfoot td { background: #f8fafc; font-size: 9.5px; font-weight: 800; padding: 6px 3px; border-top: 2px solid #cbd5e1; }
-        .stf-shift-grid tfoot td:first-child { background: #f8fafc; }
-        .stf-shift-grid .is-today-col { background: rgba(20, 184, 166, 0.09) !important; }
-        .stf-shift-cell-btn { width: 100%; min-width: 56px; min-height: 34px; border-radius: 10px; font-size: 10px; font-weight: 800; padding: 3px 4px; border: 1.5px solid transparent; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; position: relative; }
-        .stf-shift-cell-btn:active { transform: scale(0.94); }
-        .stf-shift-cell-btn.st-empty { background: transparent; border: 1.5px dashed #cbd5e1; color: #94a3b8; font-weight: 700; }
-        .stf-shift-cell-btn.st-s1 { background: #dcfce7; border-color: #86efac; color: #166534; }
-        .stf-shift-cell-btn.st-s2 { background: #dbeafe; border-color: #93c5fd; color: #1e40af; }
-        .stf-shift-cell-btn.st-full { background: #f3e8ff; border-color: #d8b4fe; color: #6b21a8; }
-        .stf-shift-cell-btn.st-libur { background: #f1f5f9; border-color: #cbd5e1; color: #475569; }
-        .stf-shift-cell-btn.st-leave { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
-        .stf-shift-cell-btn.is-dirty { box-shadow: 0 0 0 2px #f59e0b; }
-        .stf-shift-cell-btn.is-dirty::after { content: ''; position: absolute; top: 3px; right: 3px; width: 5px; height: 5px; border-radius: 9999px; background: #f59e0b; }
-
-        html[data-theme="dark"] .stf-shift-grid th,
-        html[data-theme="dark"] .stf-shift-grid td { border-bottom-color: #1f2937; border-right-color: #1e293b; }
-        html[data-theme="dark"] .stf-shift-grid th:first-child,
-        html[data-theme="dark"] .stf-shift-grid td:first-child { background: #111827; border-right-color: #334155; }
-        html[data-theme="dark"] .stf-shift-grid thead th,
-        html[data-theme="dark"] .stf-shift-grid tfoot td { background: #0f172a; color: #cbd5e1; border-top-color: #334155; }
-        html[data-theme="dark"] .stf-shift-cell-btn.st-empty { border-color: #334155; color: #64748b; }
-        html[data-theme="dark"] .stf-shift-cell-btn.st-s1 { background: rgba(34, 197, 94, 0.22); border-color: rgba(74, 222, 128, 0.45); color: #bbf7d0; }
-        html[data-theme="dark"] .stf-shift-cell-btn.st-s2 { background: rgba(59, 130, 246, 0.24); border-color: rgba(96, 165, 250, 0.45); color: #bfdbfe; }
-        html[data-theme="dark"] .stf-shift-cell-btn.st-full { background: rgba(168, 85, 247, 0.24); border-color: rgba(192, 132, 252, 0.45); color: #e9d5ff; }
-        html[data-theme="dark"] .stf-shift-cell-btn.st-libur { background: rgba(100, 116, 139, 0.22); border-color: rgba(148, 163, 184, 0.35); color: #cbd5e1; }
-        html[data-theme="dark"] .stf-shift-cell-btn.st-leave { background: rgba(245, 158, 11, 0.24); border-color: rgba(251, 191, 36, 0.48); color: #fde68a; }
-        html[data-theme="dark"] #attTodayScheduleCard { background-color: rgba(20, 184, 166, 0.14) !important; border-color: rgba(45, 212, 191, 0.32) !important; color: #ccfbf1 !important; }
-
-        html[data-theme="dark"] #pane-tim .bg-blue-50 { background-color: rgba(59, 130, 246, 0.14) !important; border-color: rgba(96, 165, 250, 0.30) !important; color: #dbeafe !important; }
-        html[data-theme="dark"] #pane-tim .bg-emerald-50 { background-color: rgba(16, 185, 129, 0.15) !important; border-color: rgba(52, 211, 153, 0.32) !important; color: #d1fae5 !important; }
-        html[data-theme="dark"] #pane-tim .bg-amber-50 { background-color: rgba(245, 158, 11, 0.15) !important; border-color: rgba(251, 191, 36, 0.32) !important; color: #fef3c7 !important; }
-        html[data-theme="dark"] #pane-tim #timOtGpsHint { background-color: #1e293b !important; border-color: #334155 !important; color: #e2e8f0 !important; }
-        html[data-theme="dark"] #pane-tim .bg-gray-50 { background-color: #0f172a !important; border-color: #1f2937 !important; color: #e2e8f0 !important; }
-        html[data-theme="dark"] #pane-tim .bg-white { background-color: #1e293b !important; border-color: #334155 !important; color: #f8fafc !important; }
-
-        html[data-theme="dark"] #attMismatchBanner { background-color: rgba(245, 158, 11, 0.16) !important; border-color: rgba(251, 191, 36, 0.36) !important; color: #fde68a !important; }
-
-        html[data-theme="dark"] #staffStandbyBar #btnToggleCourierStandby.bg-slate-200 {
-            background-color: #1e293b !important;
-            color: #cbd5e1 !important;
-        }
-
-        /* v156.1 Absensi Subtabs & Upgraded Jadwal Shift Card */
-        .stf-subtab-bar.stf-subtab-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        .stf-seg-toggle { display: inline-flex; padding: 3px; border-radius: 9999px; background: #e2e8f0; gap: 2px; }
-        .stf-seg-btn { padding: 5px 11px; border-radius: 9999px; font-size: 11px; font-weight: 800; color: #475569; transition: background-color 150ms ease, color 150ms ease; }
-        .stf-seg-btn.is-active { background: #ffffff; color: #0f766e; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12); }
-        .stf-sched-tile { width: 46px; min-width: 46px; border-radius: 14px; padding: 6px 4px; text-align: center; background: #f1f5f9; border: 1px solid #e2e8f0; color: #0f172a; font-variant-numeric: tabular-nums; }
-        .stf-sched-tile.is-today { background: #0f766e; border-color: #0f766e; color: #ffffff; }
-        .stf-sched-row { border-left: 4px solid transparent; transition: background-color 150ms ease; }
-        .stf-sched-row.is-today { border-left-color: #558b2f; background: #f2f9ee; }
-        .stf-sched-pill { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 9999px; font-size: 11px; font-weight: 800; border: 1px solid transparent; white-space: nowrap; }
-        .stf-sched-pill.p-s1 { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
-        .stf-sched-pill.p-s2 { background: #dbeafe; border-color: #93c5fd; color: #1e40af; }
-        .stf-sched-pill.p-full { background: #f3e8ff; border-color: #d8b4fe; color: #6b21a8; }
-        .stf-sched-pill.p-libur { background: #f1f5f9; border-color: #cbd5e1; color: #475569; }
-        .stf-sched-pill.p-leave { background: #ffe4e6; border-color: #fda4af; color: #9f1239; }
-        .stf-sched-group-hdr { background: #f8fafc; border-bottom: 1px solid #e2e8f0; }
-        .stf-sched-group-hdr.is-today { background: #f2f9ee; border-left: 4px solid #558b2f; }
-        #myScheduleList, #myPayslipBox { font-variant-numeric: tabular-nums; }
-
-        html[data-theme="dark"] .stf-seg-toggle { background: #1e293b; }
-        html[data-theme="dark"] .stf-seg-btn { color: #94a3b8; }
-        html[data-theme="dark"] .stf-seg-btn.is-active { background: #0f766e; color: #ffffff; }
-        html[data-theme="dark"] .stf-sched-tile { background: #1e293b; border-color: #334155; color: #f1f5f9; }
-        html[data-theme="dark"] .stf-sched-tile.is-today { background: #0f766e; border-color: #14b8a6; color: #ffffff; }
-        html[data-theme="dark"] .stf-sched-row.is-today { background: rgba(124, 179, 66, 0.14); border-left-color: #7cb342; }
-        html[data-theme="dark"] .stf-sched-group-hdr { background: #0f172a; border-bottom-color: #1f2937; }
-        html[data-theme="dark"] .stf-sched-group-hdr.is-today { background: rgba(124, 179, 66, 0.14); border-left-color: #7cb342; }
-        html[data-theme="dark"] .stf-sched-pill.p-s1 { background: rgba(245, 158, 11, 0.22); border-color: rgba(251, 191, 36, 0.45); color: #fde68a; }
-        html[data-theme="dark"] .stf-sched-pill.p-s2 { background: rgba(59, 130, 246, 0.24); border-color: rgba(96, 165, 250, 0.45); color: #bfdbfe; }
-        html[data-theme="dark"] .stf-sched-pill.p-full { background: rgba(168, 85, 247, 0.24); border-color: rgba(192, 132, 252, 0.45); color: #e9d5ff; }
-        html[data-theme="dark"] .stf-sched-pill.p-libur { background: rgba(100, 116, 139, 0.24); border-color: rgba(148, 163, 184, 0.35); color: #cbd5e1; }
-        html[data-theme="dark"] .stf-sched-pill.p-leave { background: rgba(244, 63, 94, 0.22); border-color: rgba(251, 113, 133, 0.45); color: #fecdd3; }
-        html[data-theme="dark"] #absSubPane-jadwal .bg-gray-50 { background-color: #0f172a !important; border-color: #1f2937 !important; }
-        html[data-theme="dark"] #absSubPane-jadwal .bg-teal-50\/40 { background-color: rgba(20, 184, 166, 0.12) !important; }
-        html[data-theme="dark"] #absSubPane-jadwal .bg-teal-50 { background-color: rgba(20, 184, 166, 0.18) !important; border-color: rgba(45, 212, 191, 0.35) !important; color: #5eead4 !important; }
-        html[data-theme="dark"] #absSubPane-jadwal .divide-gray-100 > * { border-color: #1f2937 !important; }
-        html[data-theme="dark"] #absSubBtn-jadwal #absSubJadwalPill { background-color: rgba(251, 191, 36, 0.24); color: #fde68a; }
-        #absSubBtn-jadwal.is-active #absSubJadwalPill { background-color: rgba(255, 255, 255, 0.22) !important; color: #ffffff !important; }
-        html[data-theme="dark"] #staffOfflineReadOnlyBanner { background-color: rgba(245, 158, 11, 0.16) !important; border-color: rgba(251, 191, 36, 0.36) !important; color: #fde68a !important; }
-    </style>
     <link rel="stylesheet" href="nutri-theme.css">
-        <style id="nfStaffRetailProV1533">
-        /* NUTRIFRESH STAFF RETAIL PRO UNSLOP LAYER (v153.3) */
-        .nf-liquid-bg, .nf-orb { display: none !important; animation: none !important; }
-        html[data-theme="natural"] body {
-            background-color: #eaf0ec !important;
-            background-image: none !important;
-        }
-        html[data-theme="dark"] body {
-            background-color: #0b1120 !important;
-            background-image: none !important;
-        }
-        button, nav, .staff-tab-btn {
-            -webkit-user-select: none;
-            user-select: none;
-            -webkit-touch-callout: none;
-        }
-        #attLiveClock, #courStatReady, #courStatOnWay, #courStatCodHold, #myLeaveQuotaDisplay, #myLoanRemainDisplay, #courierOrdersList {
-            font-variant-numeric: tabular-nums !important;
-        }
-        html[data-theme="natural"] body header > div,
-        html[data-theme="natural"] body nav {
-            background: rgba(255, 255, 255, 0.96) !important;
-            -webkit-backdrop-filter: none !important;
-            backdrop-filter: none !important;
-            border: 1px solid rgba(15, 23, 42, 0.08) !important;
-        }
-        html[data-theme="natural"] body main .bg-white {
-            background: #ffffff !important;
-            -webkit-backdrop-filter: none !important;
-            backdrop-filter: none !important;
-            border-color: rgba(15, 23, 42, 0.08) !important;
-        }
-    </style>
-    <style id="nfCleanSplashV1533">
-        @keyframes nfCleanSpin { to { transform: rotate(360deg); } }
-        html body #appSplashLoader,
-        html[data-theme="natural"] body #appSplashLoader,
-        html[data-theme="natural"] body.nf-office-page #appSplashLoader {
-            position: fixed !important;
-            inset: 0 !important;
-            width: 100vw !important;
-            height: 100vh !important;
-            z-index: 99999 !important;
-            background: #ffffff !important;
-            background-image: none !important;
-            display: flex !important;
-            flex-direction: column !important;
-            align-items: center !important;
-            justify-content: center !important;
-            padding: 24px !important;
-            transition: opacity 0.28s ease !important;
-        }
-        html[data-theme="dark"] body #appSplashLoader,
-        html[data-theme="dark"] body.nf-office-page #appSplashLoader {
-            position: fixed !important;
-            inset: 0 !important;
-            width: 100vw !important;
-            height: 100vh !important;
-            z-index: 99999 !important;
-            background: #0b1120 !important;
-            background-image: none !important;
-            display: flex !important;
-            flex-direction: column !important;
-            align-items: center !important;
-            justify-content: center !important;
-            padding: 24px !important;
-            transition: opacity 0.28s ease !important;
-        }
-        html body #appSplashLoader > div,
-        html[data-theme="natural"] body #appSplashLoader > div,
-        html[data-theme="dark"] body #appSplashLoader > div,
-        html body #appSplashLoader .nf-splash-bottom,
-        html[data-theme="natural"] body #appSplashLoader .nf-splash-bottom,
-        html[data-theme="dark"] body #appSplashLoader .nf-splash-bottom {
-            background: transparent !important;
-            background-color: transparent !important;
-            border: none !important;
-            box-shadow: none !important;
-            -webkit-backdrop-filter: none !important;
-            backdrop-filter: none !important;
-            padding: 0 !important;
-            border-radius: 0 !important;
-            animation: none !important;
-            max-width: none !important;
-        }
-        html body #appSplashLoader .nf-splash-logo-wrap,
-        html[data-theme="natural"] body #appSplashLoader .nf-splash-logo-wrap {
-            display: flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            background: transparent !important;
-            padding: 0 !important;
-            border-radius: 0 !important;
-        }
-        html[data-theme="natural"] body #appSplashLoader img,
-        html body #appSplashLoader img {
-            mix-blend-mode: multiply;
-        }
-        html[data-theme="dark"] body #appSplashLoader .nf-splash-logo-wrap {
-            background: rgba(255, 255, 255, 0.96) !important;
-            padding: 12px 22px !important;
-            border-radius: 20px !important;
-        }
-        html[data-theme="dark"] body #appSplashLoader img {
-            mix-blend-mode: normal;
-        }
-        html body #appSplashLoader .nf-splash-bottom {
-            position: absolute !important;
-            left: 0 !important;
-            right: 0 !important;
-            bottom: max(36px, env(safe-area-inset-bottom)) !important;
-            display: flex !important;
-            flex-direction: column !important;
-            align-items: center !important;
-            gap: 10px !important;
-        }
-        html body #appSplashLoader .nf-splash-ring {
-            width: 18px;
-            height: 18px;
-            border-radius: 9999px;
-            border: 2px solid #e2e8f0;
-            border-top-color: #7cb342;
-            animation: nfCleanSpin 0.72s linear infinite;
-        }
-        html[data-theme="dark"] body #appSplashLoader .nf-splash-ring {
-            border-color: #1e293b;
-            border-top-color: #a3e635;
-        }
-        html body #appSplashLoader .nf-splash-caption {
-            font-size: 10px;
-            font-weight: 700;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
-            color: #94a3b8;
-        }
-        html[data-theme="dark"] body #appSplashLoader .nf-splash-caption {
-            color: #64748b;
-        }
-    </style>
-    <style id="nfStaffBrandFullPageV154">
+    <style id="nfStaffStyles">
         /* ==============================================================
-           NUTRIFRESH STAFF v154.0 — SOLID DEEP TEAL BRAND ANCHOR + FULL-PAGE
+           NUTRIFRESH STAFF v160.14 — CONSOLIDATED MODERN CSS
+           (8 blok historis v153-v160.5 digabung bersih, nol dead rules)
            ============================================================== */
-        html[data-theme="natural"] body {
-            background-color: #f3f6f5 !important;
-            background-image: none !important;
-        }
-        html[data-theme="dark"] body {
-            background-color: #0b1120 !important;
-            background-image: none !important;
+        @layer nf-failsafe, nf-base, nf-components;
+
+        @layer nf-failsafe {
+            .hidden { display: none !important; }
+            .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+            img, svg, video { max-width: 100%; height: auto; }
+            @media (prefers-reduced-motion: reduce) {
+                *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+            }
         }
 
-        /* 1. SOLID DEEP TEAL HEADER BAR (SUB-BRAND KHUSUS STAFF) */
-        html body #staffMainView > header {
-            padding: 0 !important;
-            background: linear-gradient(135deg, #0f766e 0%, #115e59 100%) !important;
-            box-shadow: 0 4px 16px -6px rgba(15, 118, 110, 0.35) !important;
-        }
-        html[data-theme="dark"] body #staffMainView > header {
-            background: linear-gradient(135deg, #0d3b38 0%, #092625 100%) !important;
-            border-bottom: 1px solid rgba(45, 212, 191, 0.22) !important;
-        }
-        html body #staffMainView > header > div,
-        html[data-theme="natural"] body #staffMainView > header > div {
-            background: transparent !important;
-            border: none !important;
-            border-radius: 0 !important;
-            box-shadow: none !important;
-            padding: 10px 14px !important;
-        }
-        html body #staffMainView > header #hdrStaffName {
-            color: #ffffff !important;
-        }
-        html body #staffMainView > header #hdrStaffRole {
-            color: #ccfbf1 !important;
-        }
-        html body #staffMainView > header button {
-            background: rgba(255, 255, 255, 0.16) !important;
-            color: #ffffff !important;
-            border: 1px solid rgba(255, 255, 255, 0.22) !important;
-        }
-        html body #staffMainView > header button:active {
-            background: rgba(255, 255, 255, 0.28) !important;
-        }
-
-        /* 2. DOCKED CLEAN BOTTOM NAVIGATION BAR */
-        html body #staffMainView > nav,
-        html[data-theme="natural"] body #staffMainView > nav {
-            position: fixed !important;
-            left: 0 !important;
-            right: 0 !important;
-            bottom: 0 !important;
-            border-radius: 0 !important;
-            background: #ffffff !important;
-            border: none !important;
-            border-top: 1px solid #e2e8f0 !important;
-            box-shadow: 0 -4px 18px -6px rgba(15, 23, 42, 0.10) !important;
-            padding: 4px 6px max(6px, env(safe-area-inset-bottom)) !important;
-        }
-        html[data-theme="dark"] body #staffMainView > nav {
-            background: #0f172a !important;
-            border-top: 1px solid #1e293b !important;
-        }
-        html body #staffMainView > nav > div {
-            background: transparent !important;
-            border: none !important;
-            box-shadow: none !important;
-            padding: 0 !important;
-            border-radius: 0 !important;
-        }
-        html body .staff-tab-btn {
-            border-radius: 12px !important;
-            padding-top: 6px !important;
-            padding-bottom: 6px !important;
-            color: #64748b !important;
-        }
-        html body .staff-tab-btn.is-active {
-            color: #0f766e !important;
-            background: #f0fdfa !important;
-            font-weight: 800 !important;
-        }
-        html[data-theme="dark"] body .staff-tab-btn.is-active {
-            color: #5eead4 !important;
-            background: rgba(20, 184, 166, 0.18) !important;
-        }
-
-        /* 3. CARDS & MENU LIST ROWS */
-        html[data-theme="natural"] body .nf-staff-card {
-            background: #ffffff !important;
-            border: 1px solid #e3e9e7 !important;
-            box-shadow: 0 2px 8px -4px rgba(15, 23, 42, 0.06) !important;
-        }
-        html[data-theme="dark"] body .nf-staff-card {
-            background: #111827 !important;
-            border: 1px solid #1f2937 !important;
-        }
-        .nf-staff-menu-group {
-            background: #ffffff;
-            border: 1px solid #e3e9e7;
-            border-radius: 18px;
-            overflow: hidden;
-        }
-        html[data-theme="dark"] .nf-staff-menu-group {
-            background: #111827;
-            border-color: #1f2937;
-        }
-        .nf-staff-menu-row {
-            width: 100%;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            padding: 13px 14px;
-            text-align: left;
-            background: transparent;
-            border-bottom: 1px solid #f1f5f4;
-            transition: background-color 0.14s ease;
-        }
-        .nf-staff-menu-row:last-child { border-bottom: none; }
-        .nf-staff-menu-row:active { background: #f0fdfa; }
-        html[data-theme="dark"] .nf-staff-menu-row { border-bottom-color: #1f2937; }
-        html[data-theme="dark"] .nf-staff-menu-row:active { background: #1e293b; }
-        .nf-staff-ico {
-            width: 34px;
-            height: 34px;
-            border-radius: 10px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-            font-size: 13px;
-        }
-
-        /* 4. FULL-PAGE DETAIL ANTARAN */
-        .nf-staff-page-topbar {
-            background: linear-gradient(135deg, #0f766e 0%, #115e59 100%) !important;
-            color: #ffffff !important;
-        }
-        html[data-theme="dark"] .nf-staff-page-topbar {
-            background: linear-gradient(135deg, #0d3b38 0%, #092625 100%) !important;
-            border-bottom: 1px solid rgba(45, 212, 191, 0.22) !important;
-        }
-        .nf-staff-back-btn {
-            width: 36px;
-            height: 36px;
-            border-radius: 10px;
-            background: rgba(255, 255, 255, 0.16);
-            color: #ffffff;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-        }
-        #staffDeliveryDetailPage {
-            background: #f3f6f5;
-        }
-        html[data-theme="dark"] #staffDeliveryDetailPage {
-            background: #0b1120;
-        }
-    </style>
-    <style id="nfEdgeToEdgeV1547">
-        /* ==============================================================
-           NUTRIFRESH v156.0 — FULL EDGE-TO-EDGE SPLASH & HEADER (ALA ALFAGIFT)
-           - Dari masuk splash full-bleed solid brand di belakang status bar
-           - Header & bottom dock menyatu penuh ke tepi atas & bawah layar HP
-           - Aman 100% di Desktop / Windows .exe (--nf-sat = 0px)
-           ============================================================== */
         :root {
             --nf-sat: env(safe-area-inset-top, 0px);
             --nf-sab: env(safe-area-inset-bottom, 0px);
-        }
-
-        /* FULL-BLEED SOLID BRAND SPLASH SCREEN (SEAMLESS DENGAN LAUNCH THEME ANDROID!) */
-        html body #appSplashLoader,
-        html[data-theme="natural"] body #appSplashLoader,
-        html[data-theme="natural"] body.nf-office-page #appSplashLoader {
-            background: linear-gradient(155deg, #0f766e 0%, #115e59 100%) !important;
-            background-image: linear-gradient(155deg, #0f766e 0%, #115e59 100%) !important;
-            width: 100% !important;
-            height: 100% !important;
-            padding-top: var(--nf-sat, 0px) !important;
-            padding-bottom: var(--nf-sab, 0px) !important;
-        }
-        html[data-theme="dark"] body #appSplashLoader,
-        html[data-theme="dark"] body.nf-office-page #appSplashLoader {
-            background: linear-gradient(155deg, #0d3b38 0%, #081e1d 100%) !important;
-            background-image: linear-gradient(155deg, #0d3b38 0%, #081e1d 100%) !important;
-            width: 100% !important;
-            height: 100% !important;
-            padding-top: var(--nf-sat, 0px) !important;
-            padding-bottom: var(--nf-sab, 0px) !important;
-        }
-        html body #appSplashLoader .nf-splash-logo-wrap,
-        html[data-theme="natural"] body #appSplashLoader .nf-splash-logo-wrap,
-        html[data-theme="dark"] body #appSplashLoader .nf-splash-logo-wrap {
-            background: rgba(255, 255, 255, 0.96) !important;
-            padding: 14px 26px !important;
-            border-radius: 22px !important;
-            box-shadow: 0 18px 42px -14px rgba(0, 0, 0, 0.28) !important;
-        }
-        html body #appSplashLoader img,
-        html[data-theme="natural"] body #appSplashLoader img,
-        html[data-theme="dark"] body #appSplashLoader img {
-            mix-blend-mode: normal !important;
-        }
-        html body #appSplashLoader .nf-splash-bottom {
-            bottom: calc(34px + var(--nf-sab, env(safe-area-inset-bottom, 0px))) !important;
-        }
-        html body #appSplashLoader .nf-splash-ring,
-        html[data-theme="dark"] body #appSplashLoader .nf-splash-ring {
-            border-color: rgba(255, 255, 255, 0.28) !important;
-            border-top-color: #ffffff !important;
-        }
-        html body #appSplashLoader .nf-splash-caption,
-        html[data-theme="dark"] body #appSplashLoader .nf-splash-caption {
-            color: rgba(255, 255, 255, 0.88) !important;
-        }
-        
-        /* FULL EDGE-TO-EDGE HEADER STAFF (DEEP TEAL MENYATU DI BELAKANG STATUS BAR!) */
-        html body #staffMainView > header,
-        html[data-theme="natural"] body #staffMainView > header,
-        html[data-theme="dark"] body #staffMainView > header {
-            padding-top: var(--nf-sat, env(safe-area-inset-top, 0px)) !important;
-        }
-        html body #staffDeliveryDetailPage > div:first-child {
-            padding-top: calc(12px + var(--nf-sat, env(safe-area-inset-top, 0px))) !important;
-        }
-        html body #staffDeliveryDetailFooter {
-            padding-bottom: max(12px, var(--nf-sab, env(safe-area-inset-bottom, 0px))) !important;
-        }
-        html body #staffMainView > nav,
-        html[data-theme="natural"] body #staffMainView > nav,
-        html[data-theme="dark"] body #staffMainView > nav {
-            padding-bottom: max(6px, var(--nf-sab, env(safe-area-inset-bottom, 0px))) !important;
-        }
-
-        /* === PHASE 3E: STAFF CLEAN TEAL HIERARCHY, ACTIVE TAB INDICATOR & DARK PARITY === */
-        .staff-tab-btn { position: relative; }
-        .staff-tab-btn.is-active::before {
-            content: "";
-            position: absolute;
-            top: 0;
-            left: 24%;
-            right: 24%;
-            height: 2.5px;
-            border-radius: 9999px;
-            background: #0f766e;
-        }
-        html[data-theme="dark"] .staff-tab-btn.is-active::before {
-            background: #2dd4bf;
-        }
-        .nf-staff-shift-btn {
-            padding: 12px;
-            border-radius: 16px;
-            border: 1.5px solid #e2e8f0;
-            background: #ffffff;
-            text-align: left;
-            transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.12s ease;
-        }
-        .nf-staff-shift-btn:active { transform: scale(0.98); }
-        .nf-staff-shift-btn.is-selected {
-            border: 2px solid #0f766e !important;
-            background: #f0fdfa !important;
-        }
-        .nf-staff-shift-btn.is-selected .nf-shift-title { color: #115e59 !important; }
-        html[data-theme="dark"] .nf-staff-shift-btn {
-            background: #162032 !important;
-            border-color: #293548 !important;
-        }
-        html[data-theme="dark"] .nf-staff-shift-btn.is-selected {
-            border-color: #2dd4bf !important;
-            background: rgba(20, 184, 166, 0.16) !important;
-        }
-        html[data-theme="dark"] .nf-staff-shift-btn.is-selected .nf-shift-title { color: #5eead4 !important; }
-        .nf-staff-photo-box {
-            background: #f8fafc;
-            border: 1px solid #dbe4ea;
-            border-radius: 16px;
-            padding: 12px;
-        }
-        html[data-theme="dark"] .nf-staff-photo-box {
-            background: #162032 !important;
-            border-color: #293548 !important;
-        }
-        .nf-staff-note-chip {
-            min-height: 34px;
-            padding: 6px 12px;
-            border-radius: 9999px;
-            background: #f1f5f9;
-            border: 1px solid #cbd5e1;
-            color: #334155;
-            font-size: 11px;
-            font-weight: 700;
-            transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
-        }
-        .nf-staff-note-chip:active { transform: scale(0.96); }
-        .nf-staff-note-chip.is-picked {
-            background: #ccfbf1 !important;
-            border-color: #14b8a6 !important;
-            color: #115e59 !important;
-        }
-        html[data-theme="dark"] .nf-staff-note-chip {
-            background: #162032 !important;
-            border-color: #2d3b50 !important;
-            color: #cbd5e1 !important;
-        }
-        html[data-theme="dark"] .nf-staff-note-chip.is-picked {
-            background: rgba(20, 184, 166, 0.22) !important;
-            border-color: #2dd4bf !important;
-            color: #99f6e4 !important;
-        }
-        html[data-theme="dark"] #staffLoginView .nf-login-pill {
-            background: #162032 !important;
-            border-color: #293548 !important;
-            color: #cbd5e1 !important;
-        }
-        
-    </style>
-    <style id="nfAlanStaffRedesignV160">
-        /* ==============================================================
-           NUTRIFRESH STAFF v160.0 — ALAN x UBER EATS UNIFIED DESIGN SYSTEM
-           - Warna aura header, kapsul kaca atas & bawah, serta pil menu ikut berubah sesuai tab aktif
-           - Sub-tab & chip filter bulat bersih ala Uber Eats (Zero Emoji)
-           - Aksen bola buah 3D halus di bagian paling bawah mengintip di balik kapsul kaca
-           ============================================================== */
-        :root {
             --nf-mood-top: #E6F5DA; --nf-mood-mid: #F6FBF2;
             --nf-mood-accent: #3F7A20; --nf-mood-accent-strong: #2E5E15;
             --nf-mood-tint: rgba(63, 122, 32, 0.14); --nf-mood-border: rgba(63, 122, 32, 0.24);
@@ -764,24 +117,136 @@ html, body { -webkit-overflow-scrolling: touch; }
             --nf-mood-dark-accent: #F472B6; --nf-mood-dark-glass: rgba(40, 18, 32, 0.84);
         }
 
+        @keyframes nfFadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes nfCleanSpin { to { transform: rotate(360deg); } }
+
+        @layer nf-base {
+            html, body { -webkit-overflow-scrolling: touch; }
+            body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif; }
+            .no-scrollbar::-webkit-scrollbar { display: none; }
+            .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+            .fade-in { animation: nfFadeIn 0.2s ease-out; }
+            button, nav, .staff-tab-btn {
+                -webkit-user-select: none;
+                user-select: none;
+                -webkit-touch-callout: none;
+            }
+            #attLiveClock, #courStatReady, #courStatOnWay, #courStatCodHold,
+            #myLeaveQuotaDisplay, #myLoanRemainDisplay, #courierOrdersList,
+            #myScheduleList, #myPayslipBox {
+                font-variant-numeric: tabular-nums;
+            }
+        }
+
+        /* 1. PAGE SHELL & ANDROID WEBVIEW SMOOTH SCROLL */
+        html, body.nf-staff-page {
+            overflow: visible !important;
+            height: auto !important;
+            min-height: 100vh;
+            min-height: 100dvh !important;
+            touch-action: pan-y pinch-zoom;
+        }
         html[data-theme="natural"] body.nf-staff-page {
             background: #ffffff !important;
+            background-image: none !important;
         }
-        /* 1. HEADER STAFF PERSIS ALAN BERANDA (EDGE-TO-EDGE PASTEL AURA + TOMBOL BULAT KACA) */
-        html[data-theme="natural"] body #staffMainView > header {
-            background: linear-gradient(180deg, var(--nf-mood-top) 0%, var(--nf-mood-mid) 100%) !important;
-            border-bottom: 1px solid rgba(15, 23, 42, 0.06) !important;
+        html[data-theme="dark"] body.nf-staff-page {
+            background-color: #0b1120 !important;
+            background-image: none !important;
+        }
+        #staffMainView {
+            min-height: 100vh;
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+        }
+        #staffMainView.hidden { display: none !important; }
+        #staffMainView > main {
+            flex: 1 0 auto;
+            padding-top: 8px;
+            padding-bottom: 18px;
+        }
+
+        /* 2. FULL-BLEED SOLID BRAND SPLASH SCREEN (1 BLOK BERSIH) */
+        #appSplashLoader {
+            position: fixed !important;
+            inset: 0 !important;
+            width: 100% !important;
+            height: 100% !important;
+            z-index: 99999 !important;
+            background: linear-gradient(155deg, #0f766e 0%, #115e59 100%) !important;
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: center !important;
+            justify-content: center !important;
+            padding: calc(24px + var(--nf-sat, 0px)) 24px calc(24px + var(--nf-sab, 0px)) !important;
+            transition: opacity 0.28s ease !important;
+        }
+        html[data-theme="dark"] #appSplashLoader {
+            background: linear-gradient(155deg, #0d3b38 0%, #081e1d 100%) !important;
+        }
+        #appSplashLoader .nf-splash-logo-wrap {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.96);
+            padding: 14px 26px;
+            border-radius: 22px;
+            box-shadow: 0 18px 42px -14px rgba(0, 0, 0, 0.28);
+        }
+        #appSplashLoader .nf-splash-bottom {
+            position: absolute;
+            left: 0; right: 0;
+            bottom: calc(34px + var(--nf-sab, env(safe-area-inset-bottom, 0px)));
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+        #appSplashLoader .nf-splash-ring {
+            width: 18px; height: 18px;
+            border-radius: 9999px;
+            border: 2px solid rgba(255, 255, 255, 0.28);
+            border-top-color: #ffffff;
+            animation: nfCleanSpin 0.72s linear infinite;
+        }
+        #appSplashLoader .nf-splash-caption {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.88);
+        }
+
+        /* 3. STICKY FROSTED-GLASS HEADER (DINAMIS SESUAI MOOD TAB) */
+        #staffMainView > header {
+            position: sticky !important;
+            top: 0 !important;
+            z-index: 40 !important;
             padding: calc(8px + var(--nf-sat, env(safe-area-inset-top, 0px))) 14px 10px !important;
-            box-shadow: none !important;
+            -webkit-backdrop-filter: blur(22px) saturate(185%) !important;
+            backdrop-filter: blur(22px) saturate(185%) !important;
             transition: background 0.35s ease !important;
         }
-        html[data-theme="dark"] body #staffMainView > header {
-            background: linear-gradient(180deg, var(--nf-mood-dark-top) 0%, var(--nf-mood-dark-mid) 100%) !important;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
-            padding: calc(8px + var(--nf-sat, env(safe-area-inset-top, 0px))) 14px 10px !important;
+        html[data-theme="natural"] #staffMainView > header {
+            background: linear-gradient(
+                180deg,
+                color-mix(in srgb, var(--nf-mood-top) 78%, transparent) 0%,
+                color-mix(in srgb, var(--nf-mood-mid) 70%, transparent) 100%
+            ) !important;
+            border-bottom: 1px solid rgba(15, 23, 42, 0.06) !important;
+            box-shadow: 0 6px 20px -12px rgba(15, 23, 42, 0.14) !important;
         }
-        html[data-theme="natural"] body #staffMainView > header .nf-staff-header,
-        html[data-theme="dark"] body #staffMainView > header .nf-staff-header {
+        html[data-theme="dark"] #staffMainView > header {
+            background: linear-gradient(
+                180deg,
+                color-mix(in srgb, var(--nf-mood-dark-top) 76%, transparent) 0%,
+                color-mix(in srgb, var(--nf-mood-dark-mid) 68%, transparent) 100%
+            ) !important;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.09) !important;
+            box-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.48) !important;
+        }
+        html body #staffMainView > header .nf-staff-header {
             background: transparent !important;
             -webkit-backdrop-filter: none !important;
             backdrop-filter: none !important;
@@ -791,399 +256,435 @@ html, body { -webkit-overflow-scrolling: touch; }
             box-shadow: none !important;
             max-width: 1120px !important;
         }
-        html[data-theme="natural"] body #staffMainView > header .nf-staff-header img {
-            width: 40px !important;
-            height: 40px !important;
-            border-radius: 9999px !important;
-            padding: 5px !important;
-            background: rgba(255, 255, 255, 0.90) !important;
-            border: 1px solid rgba(255, 255, 255, 0.96) !important;
-            box-shadow: 0 3px 12px -4px rgba(15, 23, 42, 0.12) !important;
+        #staffMainView > header .nf-staff-header img {
+            width: 40px; height: 40px;
+            border-radius: 9999px;
+            padding: 4px;
+            background: rgba(255, 255, 255, 0.95);
+            border: 1.5px solid rgba(255, 255, 255, 0.98);
+            box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.16);
         }
-        html[data-theme="natural"] body #staffMainView > header #hdrStaffName {
-            color: #181D27 !important;
-            font-size: 14px !important;
-            letter-spacing: -0.01em !important;
-        }
-        html[data-theme="natural"] body #staffMainView > header #hdrStaffRole {
-            color: var(--nf-mood-accent-strong) !important;
-            font-size: 11px !important;
-        }
-        html[data-theme="natural"] body #staffMainView > header span.tracking-wider {
+        html[data-theme="natural"] #staffMainView > header #hdrStaffName { color: #181D27 !important; font-size: 14px; letter-spacing: -0.01em; }
+        html[data-theme="natural"] #staffMainView > header #hdrStaffRole { color: var(--nf-mood-accent-strong) !important; font-size: 11px; }
+        html[data-theme="natural"] #staffMainView > header span.tracking-wider {
             background: rgba(255, 255, 255, 0.78) !important;
             color: var(--nf-mood-accent-strong) !important;
             border: 1px solid var(--nf-mood-border) !important;
             border-radius: 9999px !important;
             padding: 1px 7px !important;
         }
-        html[data-theme="natural"] body #staffMainView > header button {
-            width: 40px !important;
-            height: 40px !important;
-            border-radius: 9999px !important;
+        html[data-theme="natural"] #staffMainView > header button {
+            width: 40px; height: 40px;
+            border-radius: 9999px;
             background: rgba(255, 255, 255, 0.88) !important;
-            -webkit-backdrop-filter: blur(16px) saturate(170%) !important;
-            backdrop-filter: blur(16px) saturate(170%) !important;
+            -webkit-backdrop-filter: blur(16px) saturate(170%);
+            backdrop-filter: blur(16px) saturate(170%);
             border: 1px solid rgba(255, 255, 255, 0.96) !important;
             color: var(--nf-mood-accent-strong) !important;
-            box-shadow: 0 3px 12px -4px rgba(15, 23, 42, 0.10) !important;
+            box-shadow: 0 3px 12px -4px rgba(15, 23, 42, 0.10);
         }
-        html[data-theme="natural"] body #staffMainView > header button i {
-            background: transparent !important;
-            border: none !important;
-            box-shadow: none !important;
-            color: var(--nf-mood-accent-strong) !important;
-            font-size: 14px !important;
-        }
-        html[data-theme="dark"] body #staffMainView > header #hdrStaffName { color: #f8fafc !important; }
-        html[data-theme="dark"] body #staffMainView > header #hdrStaffRole { color: var(--nf-mood-dark-accent) !important; }
-        html[data-theme="dark"] body #staffMainView > header button {
-            width: 40px !important;
-            height: 40px !important;
-            border-radius: 9999px !important;
+        html[data-theme="natural"] #staffMainView > header button i { color: var(--nf-mood-accent-strong) !important; font-size: 14px; }
+        html[data-theme="dark"] #staffMainView > header #hdrStaffName { color: #f8fafc !important; }
+        html[data-theme="dark"] #staffMainView > header #hdrStaffRole { color: var(--nf-mood-dark-accent) !important; }
+        html[data-theme="dark"] #staffMainView > header button {
+            width: 40px; height: 40px;
+            border-radius: 9999px;
             background: rgba(30, 41, 59, 0.78) !important;
             border: 1px solid rgba(255, 255, 255, 0.16) !important;
             color: var(--nf-mood-dark-accent) !important;
         }
-        /* Layout PC/Desktop Staff (Navigasi Kapsul Rapi di Atas + Konten 2 Kolom Lega) */
-        @media (min-width: 1024px) {
-            html body #staffMainView > main {
-                max-width: 1120px !important;
-                padding: 18px 24px 48px !important;
-            }
-            html body #staffMainView > nav,
-            html[data-theme="natural"] body #staffMainView > nav,
-            html[data-theme="dark"] body #staffMainView > nav {
-                position: static !important;
-                top: auto !important;
-                bottom: auto !important;
-                left: auto !important;
-                right: auto !important;
-                order: -1;
-                z-index: 25 !important;
-                padding: 14px 24px 0 !important;
-                max-width: 1120px !important;
-                width: 100% !important;
-                margin: 0 auto !important;
-            }
-            html body #staffMainView > header { order: -2; }
-            html body #staffMainView > nav > #staffBottomDockGrid.nf-staff-dock {
-                max-width: 680px !important;
-                margin: 0 auto !important;
-            }
-            html body #staffMainView > nav .staff-tab-btn {
-                flex-direction: row !important;
-                gap: 7px !important;
-                padding: 9px 14px !important;
-                font-size: 12px !important;
-            }
-            html body #staffMainView > nav .staff-tab-btn i {
-                margin-bottom: 0 !important;
-                font-size: 13px !important;
-            }
-            html body #absSubPane-absen {
-                display: grid !important;
-                grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr) !important;
-                gap: 18px !important;
-                align-items: start !important;
-            }
-            html body #absSubPane-absen > div:first-child {
-                grid-row: span 2;
-            }
-            html body #absSubPane-absen.space-y-4 > :not([hidden]) ~ :not([hidden]) {
-                margin-top: 0 !important;
-            }
+        html[data-theme="dark"] #staffMainView > header button i { color: var(--nf-mood-dark-accent) !important; }
+
+        /* 4. FLOATING GLASS DOCK (HP) & TOP CAPSULE NAV (DESKTOP >= 1024px) */
+        #staffMainView > nav {
+            position: fixed;
+            left: 12px; right: 12px;
+            bottom: calc(10px + var(--nf-sab, env(safe-area-inset-bottom, 0px)));
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+            padding: 0 !important;
+        }
+        html[data-theme="natural"] body #staffMainView > nav > #staffBottomDockGrid.nf-staff-dock {
+            background: color-mix(in srgb, var(--nf-mood-mid) 68%, transparent) !important;
+            -webkit-backdrop-filter: blur(24px) saturate(195%) !important;
+            backdrop-filter: blur(24px) saturate(195%) !important;
+            border: 1.5px solid rgba(255, 255, 255, 0.86) !important;
+            border-radius: 9999px !important;
+            padding: 5px !important;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 12px 28px -8px rgba(15, 23, 42, 0.22) !important;
+            transition: background 0.35s ease;
+        }
+        html[data-theme="dark"] body #staffMainView > nav > #staffBottomDockGrid.nf-staff-dock {
+            background: color-mix(in srgb, var(--nf-mood-dark-top) 70%, transparent) !important;
+            -webkit-backdrop-filter: blur(24px) saturate(195%) !important;
+            backdrop-filter: blur(24px) saturate(195%) !important;
+            border: 1.5px solid rgba(255, 255, 255, 0.18) !important;
+            border-radius: 9999px !important;
+            padding: 5px !important;
+            box-shadow: 0 12px 28px -6px rgba(0, 0, 0, 0.55) !important;
+            transition: background 0.35s ease;
+        }
+        #staffMainView > nav .staff-tab-btn {
+            border-radius: 9999px;
+            padding-top: 6px;
+            padding-bottom: 6px;
+            color: #475569;
+            transition: background-color 0.22s ease, color 0.22s ease;
+        }
+        #staffMainView > nav .staff-tab-btn.is-active {
+            background: var(--nf-mood-tint) !important;
+            color: var(--nf-mood-accent-strong) !important;
+            font-weight: 800;
+        }
+        html[data-theme="dark"] #staffMainView > nav .staff-tab-btn { color: #94a3b8; }
+        html[data-theme="dark"] #staffMainView > nav .staff-tab-btn.is-active {
+            background: rgba(255, 255, 255, 0.12) !important;
+            color: var(--nf-mood-dark-accent) !important;
         }
 
-        /* 2. MENU SUB-TAB & FILTER PIL BULAT ALA UBER EATS */
-        .stf-subtab-bar {
-            background: var(--nf-mood-mid) !important;
-            border: 1px solid var(--nf-mood-border) !important;
-            border-radius: 9999px !important;
-            padding: 4px !important;
+        @media (min-width: 1024px) {
+            #staffMainView > header { order: -2; }
+            #staffMainView > nav {
+                position: static;
+                left: auto; right: auto; bottom: auto;
+                order: -1;
+                z-index: 25;
+                padding: 14px 24px 0 !important;
+                max-width: 1120px;
+                width: 100%;
+                margin: 0 auto;
+            }
+            #staffMainView > nav > #staffBottomDockGrid.nf-staff-dock {
+                max-width: 680px;
+                margin: 0 auto;
+            }
+            #staffMainView > nav .staff-tab-btn {
+                flex-direction: row;
+                gap: 7px;
+                padding: 9px 14px;
+                font-size: 12px;
+            }
+            #staffMainView > nav .staff-tab-btn i { margin-bottom: 0; font-size: 13px; }
+            #staffMainView > main {
+                max-width: 1120px;
+                padding: 18px 24px 32px;
+            }
+            #absSubPane-absen {
+                display: grid;
+                grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+                gap: 18px;
+                align-items: start;
+            }
+            #absSubPane-absen > div:first-child { grid-row: span 2; }
+            #absSubPane-absen.space-y-4 > :not([hidden]) ~ :not([hidden]) { margin-top: 0; }
         }
-        .stf-subtab-btn {
-            border-radius: 9999px !important;
-            color: #475569 !important;
-            transition: background-color 0.2s ease, color 0.2s ease !important;
-        }
-        .stf-subtab-btn.is-active {
-            background: var(--nf-mood-accent) !important;
-            color: #ffffff !important;
-            box-shadow: 0 4px 12px -4px var(--nf-mood-border) !important;
-        }
-        html[data-theme="dark"] .stf-subtab-bar {
-            background: rgba(30, 41, 59, 0.72) !important;
-            border-color: rgba(255, 255, 255, 0.12) !important;
-        }
-        html[data-theme="dark"] .stf-subtab-btn { color: #cbd5e1 !important; }
-        html[data-theme="dark"] .stf-subtab-btn.is-active {
-            background: var(--nf-mood-dark-accent) !important;
-            color: #0b1120 !important;
-        }
-        .nf-staff-shift-btn.is-selected {
-            border-color: var(--nf-mood-accent) !important;
-            background: var(--nf-mood-mid) !important;
-        }
-        .nf-staff-note-chip.is-picked {
-            background: var(--nf-mood-accent) !important;
-            border-color: var(--nf-mood-accent) !important;
-            color: #ffffff !important;
-        }
-        #pane-antaran [id^="courFilt-"].bg-teal-700 {
-            background: var(--nf-mood-accent) !important;
-            border-color: var(--nf-mood-accent) !important;
-        }
-        html[data-theme="natural"] .nf-staff-card {
+
+        /* 5. CARDS, MENU ROWS, SUB-TABS & MOOD CTA BUTTONS */
+        html[data-theme="natural"] body .nf-staff-card {
             background: #ffffff !important;
             border: 1px solid #EEF0F4 !important;
             box-shadow: 0 4px 18px -10px rgba(15, 23, 42, 0.08) !important;
             border-radius: 24px !important;
         }
+        html[data-theme="dark"] body .nf-staff-card {
+            background: #111827 !important;
+            border: 1px solid #1f2937 !important;
+        }
+        html[data-theme="natural"] body main .bg-white {
+            background: #ffffff !important;
+            border-color: rgba(15, 23, 42, 0.08) !important;
+        }
+        #staffMainView main button:not(.nf-staff-shift-btn):not(#btnDzikirPagi):not(#btnDzikirPetang):not(.nf-staff-menu-row):not(.nf-theme-card):not(.stf-shift-cell-btn) {
+            border-radius: 9999px !important;
+        }
+        html[data-theme="natural"] #btnSubmitHrReq,
+        html[data-theme="natural"] #btnTimSaveSched,
+        html[data-theme="natural"] #btnTimSubmitOt,
+        html[data-theme="natural"] #pane-profil .w-12.h-12.bg-teal-700 {
+            background: var(--nf-mood-accent) !important;
+            border-color: var(--nf-mood-accent) !important;
+            color: #ffffff !important;
+        }
+        html[data-theme="dark"] #btnSubmitHrReq,
+        html[data-theme="dark"] #btnTimSaveSched,
+        html[data-theme="dark"] #btnTimSubmitOt,
+        html[data-theme="dark"] #pane-profil .w-12.h-12.bg-teal-700 {
+            background: var(--nf-mood-dark-accent) !important;
+            border-color: var(--nf-mood-dark-accent) !important;
+            color: #0b1120 !important;
+        }
+        html[data-theme="natural"] #profRole,
+        html[data-theme="natural"] #pane-tim .text-teal-700 { color: var(--nf-mood-accent-strong) !important; }
+        html[data-theme="dark"] #profRole,
+        html[data-theme="dark"] #pane-tim .text-teal-700 { color: var(--nf-mood-dark-accent) !important; }
 
-        /* 3. KAPSUL NAVIGASI BAWAH KACA SEMI-TRANSPARAN ALA ALAN */
-        html body #staffMainView > nav,
-        html[data-theme="natural"] body #staffMainView > nav,
-        html[data-theme="dark"] body #staffMainView > nav {
-            position: fixed !important;
-            left: 12px !important;
-            right: 12px !important;
-            bottom: calc(10px + var(--nf-sab, env(safe-area-inset-bottom, 0px))) !important;
-            background: transparent !important;
-            border: none !important;
-            box-shadow: none !important;
-            padding: 0 !important;
-            border-radius: 0 !important;
-        }
-        html body #staffMainView > nav > #staffBottomDockGrid.nf-staff-dock,
-        html[data-theme="natural"] body #staffMainView > nav > #staffBottomDockGrid.nf-staff-dock {
-            background: var(--nf-mood-glass) !important;
-            -webkit-backdrop-filter: blur(22px) saturate(185%) !important;
-            backdrop-filter: blur(22px) saturate(185%) !important;
-            border: 1.5px solid rgba(255, 255, 255, 0.88) !important;
-            border-radius: 9999px !important;
-            padding: 5px !important;
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 12px 28px -8px rgba(15, 23, 42, 0.22) !important;
-            transition: background 0.35s ease !important;
-        }
-        html[data-theme="dark"] body #staffMainView > nav > #staffBottomDockGrid.nf-staff-dock {
-            background: var(--nf-mood-dark-glass) !important;
-            -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
-            backdrop-filter: blur(22px) saturate(180%) !important;
-            border: 1.5px solid rgba(255, 255, 255, 0.16) !important;
-            border-radius: 9999px !important;
-            padding: 5px !important;
-            box-shadow: 0 12px 28px -6px rgba(0, 0, 0, 0.55) !important;
-        }
-        html body #staffMainView > nav .staff-tab-btn {
-            border-radius: 9999px !important;
-            color: #475569 !important;
-            transition: background-color 0.22s ease, color 0.22s ease !important;
-        }
-        html body #staffMainView > nav .staff-tab-btn.is-active::before {
-            display: none !important;
-        }
-        html body #staffMainView > nav .staff-tab-btn.is-active {
-            background: var(--nf-mood-tint) !important;
-            color: var(--nf-mood-accent-strong) !important;
-            font-weight: 800 !important;
-        }
-        html[data-theme="dark"] body #staffMainView > nav .staff-tab-btn { color: #94a3b8 !important; }
-        html[data-theme="dark"] body #staffMainView > nav .staff-tab-btn.is-active {
-            background: rgba(255, 255, 255, 0.12) !important;
-            color: var(--nf-mood-dark-accent) !important;
+        @layer nf-components {
+            .nf-staff-menu-group {
+                background: #ffffff;
+                border: 1px solid #e3e9e7;
+                border-radius: 18px;
+                overflow: hidden;
+            }
+            html[data-theme="dark"] .nf-staff-menu-group {
+                background: #111827;
+                border-color: #1f2937;
+            }
+            .nf-staff-menu-row {
+                width: 100%;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                padding: 13px 14px;
+                text-align: left;
+                background: transparent;
+                border-bottom: 1px solid #f1f5f4;
+                transition: background-color 0.14s ease;
+            }
+            .nf-staff-menu-row:last-child { border-bottom: none; }
+            .nf-staff-menu-row:active { background: #f0fdfa; }
+            html[data-theme="dark"] .nf-staff-menu-row { border-bottom-color: #1f2937; }
+            html[data-theme="dark"] .nf-staff-menu-row:active { background: #1e293b; }
+            .nf-staff-ico {
+                width: 34px; height: 34px;
+                border-radius: 10px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                flex-shrink: 0;
+                font-size: 13px;
+            }
+            .nf-staff-shift-btn {
+                padding: 12px;
+                border-radius: 16px;
+                border: 1.5px solid #e2e8f0;
+                background: #ffffff;
+                text-align: left;
+                transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.12s ease;
+            }
+            .nf-staff-shift-btn:active { transform: scale(0.98); }
+            .nf-staff-photo-box {
+                background: #f8fafc;
+                border: 1px solid #dbe4ea;
+                border-radius: 16px;
+                padding: 12px;
+            }
+            .nf-staff-note-chip {
+                min-height: 34px;
+                padding: 6px 12px;
+                border-radius: 9999px;
+                background: #f1f5f9;
+                border: 1px solid #cbd5e1;
+                color: #334155;
+                font-size: 11px;
+                font-weight: 700;
+                transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+            }
+            .nf-staff-note-chip:active { transform: scale(0.96); }
         }
 
-        /* 4. AKSEN BUAH 3D HALUS DI BAGIAN BAWAH STAFF */
-        .nf-staff-bottom-scene {
-            margin-top: 20px;
-            padding: 20px 16px 26px;
-            border-radius: 26px;
-            background: linear-gradient(180deg, rgba(255,255,255,0) 0%, var(--nf-mood-top) 100%);
-            text-align: center;
-            transition: background 0.35s ease;
+        .nf-staff-shift-btn.is-selected {
+            border: 2px solid var(--nf-mood-accent) !important;
+            background: var(--nf-mood-mid) !important;
         }
-        html[data-theme="dark"] .nf-staff-bottom-scene {
-            background: linear-gradient(180deg, rgba(11,17,32,0) 0%, var(--nf-mood-dark-top) 100%);
-        }
-        .nf-staff-orb-row {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
-            margin-bottom: 10px;
-        }
-        .nf-staff-orb {
-            width: 44px;
-            height: 44px;
-            border-radius: 9999px;
-            overflow: hidden;
-            border: 2.5px solid rgba(255, 255, 255, 0.92);
-            box-shadow: 0 10px 20px -8px rgba(15, 23, 42, 0.24);
-        }
-        .nf-staff-orb.is-lg { width: 54px; height: 54px; }
-        .nf-staff-orb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    </style>
-    <style id="nfV1603StaffPolish">
-        /* ==============================================================
-           NUTRIFRESH STAFF v160.5 — FIX ANDROID WEBVIEW SCROLL 100% MULUS,
-           SOFT PASTEL FROSTED-GLASS HEADER, FOOTER PALING BAWAH ANTI-POTONG
-           ============================================================== */
-        html, body.nf-staff-page {
-            overflow: visible !important;
-            height: auto !important;
-            min-height: 100dvh !important;
-            touch-action: pan-y pinch-zoom;
-        }
-        html body #staffMainView {
-            min-height: 100dvh !important;
-            display: flex;
-            flex-direction: column;
-        }
-        html body #staffMainView.hidden {
-            display: none !important;
-        }
-        html[data-theme="natural"] body #staffMainView > header {
-            position: sticky !important;
-            top: 0 !important;
-            z-index: 40 !important;
-            background: linear-gradient(
-                180deg,
-                color-mix(in srgb, var(--nf-mood-top) 88%, transparent) 0%,
-                color-mix(in srgb, var(--nf-mood-mid) 82%, transparent) 100%
-            ) !important;
-            -webkit-backdrop-filter: blur(22px) saturate(185%) !important;
-            backdrop-filter: blur(22px) saturate(185%) !important;
-            border-bottom: 1px solid rgba(15, 23, 42, 0.06) !important;
-            box-shadow: 0 6px 20px -12px rgba(15, 23, 42, 0.14) !important;
-            transition: background 0.35s ease !important;
-        }
-        html[data-theme="dark"] body #staffMainView > header {
-            position: sticky !important;
-            top: 0 !important;
-            z-index: 40 !important;
-            background: linear-gradient(
-                180deg,
-                color-mix(in srgb, var(--nf-mood-dark-top) 86%, transparent) 0%,
-                color-mix(in srgb, var(--nf-mood-dark-mid) 82%, transparent) 100%
-            ) !important;
-            -webkit-backdrop-filter: blur(22px) saturate(185%) !important;
-            backdrop-filter: blur(22px) saturate(185%) !important;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.09) !important;
-            box-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.48) !important;
-            transition: background 0.35s ease !important;
-        }
-        /* Logo bulat putih bersih di Natural & Dark */
-        html body #staffMainView > header .nf-staff-header img,
-        html[data-theme="natural"] body #staffMainView > header .nf-staff-header img,
-        html[data-theme="dark"] body #staffMainView > header .nf-staff-header img {
-            width: 40px !important;
-            height: 40px !important;
-            border-radius: 9999px !important;
-            padding: 4px !important;
-            background: rgba(255, 255, 255, 0.95) !important;
-            border: 1.5px solid rgba(255, 255, 255, 0.98) !important;
-            box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.16) !important;
-        }
-        html[data-theme="dark"] body #staffMainView > header button i {
-            color: var(--nf-mood-dark-accent) !important;
-        }
-        /* Main mengisi ruang atas agar footer buah selalu duduk rapi di paling bawah */
-        html body #staffMainView > main {
-            flex: 1 0 auto !important;
-            padding-top: 14px !important;
-            padding-bottom: 18px !important;
-        }
-        @media (min-width: 1024px) {
-            html body #staffMainView > main {
-                padding-bottom: 32px !important;
-            }
-            html body #staffMainView > nav,
-            html[data-theme="natural"] body #staffMainView > nav,
-            html[data-theme="dark"] body #staffMainView > nav {
-                position: static !important;
-                left: auto !important;
-                right: auto !important;
-                bottom: auto !important;
-                padding: 14px 24px 0 !important;
-            }
-        }
-        @media (max-width: 1023px) {
-            html[data-theme="natural"] body #staffMainView > nav > #staffBottomDockGrid.nf-staff-dock {
-                background: color-mix(in srgb, var(--nf-mood-mid) 68%, transparent) !important;
-                -webkit-backdrop-filter: blur(24px) saturate(195%) !important;
-                backdrop-filter: blur(24px) saturate(195%) !important;
-                border: 1.5px solid rgba(255, 255, 255, 0.86) !important;
-            }
-            html[data-theme="dark"] body #staffMainView > nav > #staffBottomDockGrid.nf-staff-dock {
-                background: color-mix(in srgb, var(--nf-mood-dark-top) 70%, transparent) !important;
-                -webkit-backdrop-filter: blur(24px) saturate(195%) !important;
-                backdrop-filter: blur(24px) saturate(195%) !important;
-                border: 1.5px solid rgba(255, 255, 255, 0.18) !important;
-            }
-        }
+        .nf-staff-shift-btn.is-selected .nf-shift-title { color: #115e59 !important; }
+        html[data-theme="dark"] .nf-staff-shift-btn { background: #162032 !important; border-color: #293548 !important; }
         html[data-theme="dark"] .nf-staff-shift-btn.is-selected {
             border-color: var(--nf-mood-dark-accent) !important;
             background: rgba(255, 255, 255, 0.10) !important;
             color: #f8fafc !important;
         }
+        html[data-theme="dark"] .nf-staff-shift-btn.is-selected .nf-shift-title { color: #5eead4 !important; }
+        html[data-theme="dark"] .nf-staff-photo-box { background: #162032 !important; border-color: #293548 !important; }
+        .nf-staff-note-chip.is-picked {
+            background: var(--nf-mood-accent) !important;
+            border-color: var(--nf-mood-accent) !important;
+            color: #ffffff !important;
+        }
+        html[data-theme="dark"] .nf-staff-note-chip { background: #162032 !important; border-color: #2d3b50 !important; color: #cbd5e1 !important; }
+        html[data-theme="dark"] .nf-staff-note-chip.is-picked { background: rgba(20, 184, 166, 0.22) !important; border-color: #2dd4bf !important; color: #99f6e4 !important; }
+        html[data-theme="dark"] #staffLoginView .nf-login-pill { background: #162032 !important; border-color: #293548 !important; color: #cbd5e1 !important; }
+
+        /* 6. FULL-PAGE DETAIL ANTARAN & FILTER CHIPS */
+        .nf-staff-page-topbar { background: linear-gradient(135deg, #0f766e 0%, #115e59 100%) !important; color: #ffffff !important; }
+        html[data-theme="dark"] .nf-staff-page-topbar {
+            background: linear-gradient(135deg, #0d3b38 0%, #092625 100%) !important;
+            border-bottom: 1px solid rgba(45, 212, 191, 0.22) !important;
+        }
+        .nf-staff-back-btn {
+            width: 36px; height: 36px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.16);
+            color: #ffffff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        #staffDeliveryDetailPage { background: #f3f6f5; }
+        html[data-theme="dark"] #staffDeliveryDetailPage { background: #0b1120; }
+        #staffDeliveryDetailPage > div:first-child { padding-top: calc(12px + var(--nf-sat, env(safe-area-inset-top, 0px))) !important; }
+        #staffDeliveryDetailFooter { padding-bottom: max(12px, var(--nf-sab, env(safe-area-inset-bottom, 0px))) !important; }
+        #pane-antaran [id^="courFilt-"].bg-teal-700 { background: var(--nf-mood-accent) !important; border-color: var(--nf-mood-accent) !important; }
         html[data-theme="dark"] #pane-antaran [id^="courFilt-"].bg-teal-700 {
             background: var(--nf-mood-dark-accent) !important;
             border-color: var(--nf-mood-dark-accent) !important;
             color: #0b1120 !important;
         }
 
-        /* === v160.5 STAFF POLISH: RAPAT HEADER, TOMBOL OVAL SERAGAM & WARNA MOOD DINAMIS === */
-        html body #staffMainView > main {
-            padding-top: 8px !important;
-            padding-bottom: 18px !important;
+        /* 7. SUB-TABS, JADWAL SHIFT & KELOLA TIM WEEKLY GRID */
+        .stf-subtab-bar {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 4px;
+            padding: 4px;
+            border-radius: 9999px;
+            background: var(--nf-mood-mid);
+            border: 1px solid var(--nf-mood-border);
         }
-        /* Seragamkan seluruh tombol aksi & toolbar Staff menjadi kapsul oval (9999px) — kecuali kartu shift, kartu dzikir, baris menu & grid jadwal */
-        html body #staffMainView main button:not(.nf-staff-shift-btn):not(#btnDzikirPagi):not(#btnDzikirPetang):not(.nf-staff-menu-row):not(.nf-theme-card):not(.stf-shift-cell-btn) {
-            border-radius: 9999px !important;
+        .stf-subtab-bar.stf-subtab-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        html[data-theme="dark"] .stf-subtab-bar {
+            background: rgba(30, 41, 59, 0.72);
+            border-color: rgba(255, 255, 255, 0.12);
         }
-        /* Sambungkan tombol utama & aksen di setiap tab ke warna mood tab aktif */
-        html[data-theme="natural"] body #btnSubmitHrReq,
-        html[data-theme="natural"] body #btnTimSaveSched,
-        html[data-theme="natural"] body #btnTimSubmitOt,
-        html[data-theme="natural"] body #pane-profil .w-12.h-12.bg-teal-700 {
+        .stf-subtab-btn {
+            padding: 8px 4px;
+            border-radius: 9999px;
+            font-size: 10.5px;
+            font-weight: 700;
+            color: #475569;
+            text-align: center;
+            position: relative;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+        .stf-subtab-btn.is-active {
             background: var(--nf-mood-accent) !important;
-            border-color: var(--nf-mood-accent) !important;
             color: #ffffff !important;
+            font-weight: 800;
+            box-shadow: 0 4px 12px -4px var(--nf-mood-border);
         }
-        html[data-theme="dark"] body #btnSubmitHrReq,
-        html[data-theme="dark"] body #btnTimSaveSched,
-        html[data-theme="dark"] body #btnTimSubmitOt {
-            background: var(--nf-mood-dark-accent) !important;
-            border-color: var(--nf-mood-dark-accent) !important;
-            color: #0b1120 !important;
-        }
-        html[data-theme="dark"] body #pane-profil .w-12.h-12.bg-teal-700 {
+        html[data-theme="dark"] .stf-subtab-btn { color: #cbd5e1; }
+        html[data-theme="dark"] .stf-subtab-btn.is-active {
             background: var(--nf-mood-dark-accent) !important;
             color: #0b1120 !important;
         }
-        html[data-theme="natural"] body #profRole,
-        html[data-theme="natural"] body #pane-tim .text-teal-700 {
-            color: var(--nf-mood-accent-strong) !important;
+        #absSubBtn-jadwal.is-active #absSubJadwalPill { background-color: rgba(255, 255, 255, 0.22) !important; color: #ffffff !important; }
+        html[data-theme="dark"] #absSubBtn-jadwal #absSubJadwalPill { background-color: rgba(251, 191, 36, 0.24); color: #fde68a; }
+
+        .stf-seg-toggle { display: inline-flex; padding: 3px; border-radius: 9999px; background: #e2e8f0; gap: 2px; }
+        .stf-seg-btn { padding: 5px 11px; border-radius: 9999px; font-size: 11px; font-weight: 800; color: #475569; transition: background-color 150ms ease, color 150ms ease; }
+        .stf-seg-btn.is-active { background: #ffffff; color: #0f766e; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12); }
+        .stf-sched-tile { width: 46px; min-width: 46px; border-radius: 14px; padding: 6px 4px; text-align: center; background: #f1f5f9; border: 1px solid #e2e8f0; color: #0f172a; font-variant-numeric: tabular-nums; }
+        .stf-sched-tile.is-today { background: #0f766e; border-color: #0f766e; color: #ffffff; }
+        .stf-sched-row { border-left: 4px solid transparent; transition: background-color 150ms ease; }
+        .stf-sched-row.is-today { border-left-color: #558b2f; background: #f2f9ee; }
+        .stf-sched-pill { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 9999px; font-size: 11px; font-weight: 800; border: 1px solid transparent; white-space: nowrap; }
+        .stf-sched-pill.p-s1 { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
+        .stf-sched-pill.p-s2 { background: #dbeafe; border-color: #93c5fd; color: #1e40af; }
+        .stf-sched-pill.p-full { background: #f3e8ff; border-color: #d8b4fe; color: #6b21a8; }
+        .stf-sched-pill.p-libur { background: #f1f5f9; border-color: #cbd5e1; color: #475569; }
+        .stf-sched-pill.p-leave { background: #ffe4e6; border-color: #fda4af; color: #9f1239; }
+        .stf-sched-group-hdr { background: #f8fafc; border-bottom: 1px solid #e2e8f0; }
+        .stf-sched-group-hdr.is-today { background: #f2f9ee; border-left: 4px solid #558b2f; }
+
+        .stf-shift-grid-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        .stf-shift-grid { width: 100%; border-collapse: separate; border-spacing: 0; min-width: 620px; }
+        .stf-shift-grid th, .stf-shift-grid td { border-bottom: 1px solid #e2e8f0; border-right: 1px solid #f1f5f9; padding: 5px 4px; text-align: center; vertical-align: middle; }
+        .stf-shift-grid th:first-child, .stf-shift-grid td:first-child { position: sticky; left: 0; z-index: 4; text-align: left; min-width: 118px; max-width: 145px; background: #ffffff; border-right: 1px solid #cbd5e1; padding: 7px 8px; }
+        .stf-shift-grid thead th { background: #f8fafc; font-size: 10px; font-weight: 800; color: #475569; padding: 7px 3px; }
+        .stf-shift-grid thead th:first-child { z-index: 6; background: #f8fafc; }
+        .stf-shift-grid tfoot td { background: #f8fafc; font-size: 9.5px; font-weight: 800; padding: 6px 3px; border-top: 2px solid #cbd5e1; }
+        .stf-shift-grid tfoot td:first-child { background: #f8fafc; }
+        .stf-shift-grid .is-today-col { background: rgba(20, 184, 166, 0.09) !important; }
+        .stf-shift-cell-btn { width: 100%; min-width: 56px; min-height: 34px; border-radius: 10px; font-size: 10px; font-weight: 800; padding: 3px 4px; border: 1.5px solid transparent; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; position: relative; }
+        .stf-shift-cell-btn:active { transform: scale(0.94); }
+        .stf-shift-cell-btn.st-empty { background: transparent; border: 1.5px dashed #cbd5e1; color: #94a3b8; font-weight: 700; }
+        .stf-shift-cell-btn.st-s1 { background: #dcfce7; border-color: #86efac; color: #166534; }
+        .stf-shift-cell-btn.st-s2 { background: #dbeafe; border-color: #93c5fd; color: #1e40af; }
+        .stf-shift-cell-btn.st-full { background: #f3e8ff; border-color: #d8b4fe; color: #6b21a8; }
+        .stf-shift-cell-btn.st-libur { background: #f1f5f9; border-color: #cbd5e1; color: #475569; }
+        .stf-shift-cell-btn.st-leave { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
+        .stf-shift-cell-btn.is-dirty { box-shadow: 0 0 0 2px #f59e0b; }
+        .stf-shift-cell-btn.is-dirty::after { content: ''; position: absolute; top: 3px; right: 3px; width: 5px; height: 5px; border-radius: 9999px; background: #f59e0b; }
+
+        /* 8. BACAAN DZIKIR READER */
+        .nf-arabic-text {
+            font-family: 'Amiri', 'Scheherazade New', 'Traditional Arabic', 'Times New Roman', serif;
+            direction: rtl;
+            unicode-bidi: isolate;
+            text-align: right;
+            line-height: 2.15;
+            word-spacing: 2px;
         }
-        html[data-theme="dark"] body #profRole,
-        html[data-theme="dark"] body #pane-tim .text-teal-700 {
-            color: var(--nf-mood-dark-accent) !important;
+        #staffDzikirReaderModal { padding-top: var(--nf-sat, env(safe-area-inset-top, 0px)); }
+        #staffDzikirReaderModal .nf-dzikir-sheet { background: #f3f6f5; color: #0f172a; }
+        #staffDzikirReaderModal .nf-dzikir-item { background: #ffffff; border: 1px solid #e2e8f0; }
+        #staffDzikirReaderModal .nf-dzikir-item.is-done { border-color: #10b981; box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.25); }
+        #staffDzikirReaderModal .nf-dzikir-toolbar { background: #ffffff; border-bottom: 1px solid #e2e8f0; }
+        #staffDzikirReaderModal .nf-dzikir-footer {
+            background: #ffffff;
+            border-top: 1px solid #e2e8f0;
+            padding-bottom: max(12px, var(--nf-sab, env(safe-area-inset-bottom, 12px)));
         }
-        /* Glass blur header sedikit lebih bening agar efek blur terasa nyata seperti Katalog & Office */
-        html[data-theme="natural"] body #staffMainView > header {
-            background: linear-gradient(
-                180deg,
-                color-mix(in srgb, var(--nf-mood-top) 78%, transparent) 0%,
-                color-mix(in srgb, var(--nf-mood-mid) 70%, transparent) 100%
-            ) !important;
-        }
-        html[data-theme="dark"] body #staffMainView > header {
-            background: linear-gradient(
-                180deg,
-                color-mix(in srgb, var(--nf-mood-dark-top) 76%, transparent) 0%,
-                color-mix(in srgb, var(--nf-mood-dark-mid) 68%, transparent) 100%
-            ) !important;
-        }
+
+        /* 9. DARK MODE CONTRAST PARITY (DZIKIR, ABSENSI, TIM, JADWAL, OFFLINE) */
+        html[data-theme="dark"] #staffDzikirReaderModal .nf-dzikir-sheet { background: #0b1120; color: #f1f5f9; }
+        html[data-theme="dark"] #staffDzikirReaderModal .nf-dzikir-item { background: #111827; border-color: #1f2937; }
+        html[data-theme="dark"] #staffDzikirReaderModal .nf-dzikir-toolbar { background: #0f172a; border-bottom-color: #1e293b; }
+        html[data-theme="dark"] #staffDzikirReaderModal .nf-dzikir-footer { background: #0f172a; border-top-color: #1e293b; }
+        html[data-theme="dark"] #staffDzikirReaderModal .text-teal-700 { color: #5eead4 !important; }
+        html[data-theme="dark"] #staffDzikirReaderModal .text-emerald-800 { color: #6ee7b7 !important; }
+        html[data-theme="dark"] #staffDzikirReaderModal .bg-gray-50 { background-color: #1e293b !important; color: #e2e8f0 !important; border-color: #334155 !important; }
+        html[data-theme="dark"] #staffDzikirReaderModal .bg-gray-100 { background-color: #1e293b !important; color: #cbd5e1 !important; border-color: #334155 !important; }
+        html[data-theme="dark"] #staffDzikirReaderModal .border-gray-200\/70 { border-color: rgba(148,163,184,0.18) !important; }
+        html[data-theme="dark"] #pane-absensi .bg-nutri-light\/80,
+        html[data-theme="dark"] #pane-absensi .bg-nutri-light { background-color: rgba(16, 185, 129, 0.14) !important; border-color: rgba(52, 211, 153, 0.30) !important; }
+        html[data-theme="dark"] #pane-absensi .bg-nutri-light\/80 .text-nutri-dark { color: #6ee7b7 !important; }
+        html[data-theme="dark"] #pane-absensi #attTodayDetail { color: #e2e8f0 !important; }
+        html[data-theme="dark"] #staffReminderSettingsBox .bg-teal-50\/70 { background-color: rgba(20, 184, 166, 0.16) !important; border-color: rgba(45, 212, 191, 0.34) !important; color: #f0fdfa !important; }
+        html[data-theme="dark"] #staffReminderSettingsBox label,
+        html[data-theme="dark"] #staffReminderSettingsBox label span { color: #e2e8f0 !important; }
+        html[data-theme="dark"] #staffStandbyBar .bg-teal-50 { background-color: rgba(20, 184, 166, 0.18) !important; color: #5eead4 !important; }
+        html[data-theme="dark"] #staffStandbyBar #btnToggleCourierStandby.bg-slate-200 { background-color: #1e293b !important; color: #cbd5e1 !important; }
+        html[data-theme="dark"] #attTodayScheduleCard { background-color: rgba(20, 184, 166, 0.14) !important; border-color: rgba(45, 212, 191, 0.32) !important; color: #ccfbf1 !important; }
+        html[data-theme="dark"] #attMismatchBanner,
+        html[data-theme="dark"] #staffOfflineReadOnlyBanner { background-color: rgba(245, 158, 11, 0.16) !important; border-color: rgba(251, 191, 36, 0.36) !important; color: #fde68a !important; }
+        html[data-theme="dark"] #pane-tim .bg-blue-50 { background-color: rgba(59, 130, 246, 0.14) !important; border-color: rgba(96, 165, 250, 0.30) !important; color: #dbeafe !important; }
+        html[data-theme="dark"] #pane-tim .bg-emerald-50 { background-color: rgba(16, 185, 129, 0.15) !important; border-color: rgba(52, 211, 153, 0.32) !important; color: #d1fae5 !important; }
+        html[data-theme="dark"] #pane-tim .bg-amber-50 { background-color: rgba(245, 158, 11, 0.15) !important; border-color: rgba(251, 191, 36, 0.32) !important; color: #fef3c7 !important; }
+        html[data-theme="dark"] #pane-tim #timOtGpsHint { background-color: #1e293b !important; border-color: #334155 !important; color: #e2e8f0 !important; }
+        html[data-theme="dark"] #pane-tim .bg-gray-50 { background-color: #0f172a !important; border-color: #1f2937 !important; color: #e2e8f0 !important; }
+        html[data-theme="dark"] #pane-tim .bg-white { background-color: #1e293b !important; border-color: #334155 !important; color: #f8fafc !important; }
+        html[data-theme="dark"] .stf-seg-toggle { background: #1e293b; }
+        html[data-theme="dark"] .stf-seg-btn { color: #94a3b8; }
+        html[data-theme="dark"] .stf-seg-btn.is-active { background: #0f766e; color: #ffffff; }
+        html[data-theme="dark"] .stf-sched-tile { background: #1e293b; border-color: #334155; color: #f1f5f9; }
+        html[data-theme="dark"] .stf-sched-tile.is-today { background: #0f766e; border-color: #14b8a6; color: #ffffff; }
+        html[data-theme="dark"] .stf-sched-row.is-today,
+        html[data-theme="dark"] .stf-sched-group-hdr.is-today { background: rgba(124, 179, 66, 0.14); border-left-color: #7cb342; }
+        html[data-theme="dark"] .stf-sched-group-hdr { background: #0f172a; border-bottom-color: #1f2937; }
+        html[data-theme="dark"] .stf-sched-pill.p-s1 { background: rgba(245, 158, 11, 0.22); border-color: rgba(251, 191, 36, 0.45); color: #fde68a; }
+        html[data-theme="dark"] .stf-sched-pill.p-s2 { background: rgba(59, 130, 246, 0.24); border-color: rgba(96, 165, 250, 0.45); color: #bfdbfe; }
+        html[data-theme="dark"] .stf-sched-pill.p-full { background: rgba(168, 85, 247, 0.24); border-color: rgba(192, 132, 252, 0.45); color: #e9d5ff; }
+        html[data-theme="dark"] .stf-sched-pill.p-libur { background: rgba(100, 116, 139, 0.24); border-color: rgba(148, 163, 184, 0.35); color: #cbd5e1; }
+        html[data-theme="dark"] .stf-sched-pill.p-leave { background: rgba(244, 63, 94, 0.22); border-color: rgba(251, 113, 133, 0.45); color: #fecdd3; }
+        html[data-theme="dark"] #absSubPane-jadwal .bg-gray-50 { background-color: #0f172a !important; border-color: #1f2937 !important; }
+        html[data-theme="dark"] #absSubPane-jadwal .bg-teal-50\/40 { background-color: rgba(20, 184, 166, 0.12) !important; }
+        html[data-theme="dark"] #absSubPane-jadwal .bg-teal-50 { background-color: rgba(20, 184, 166, 0.18) !important; border-color: rgba(45, 212, 191, 0.35) !important; color: #5eead4 !important; }
+        html[data-theme="dark"] #absSubPane-jadwal .divide-gray-100 > * { border-color: #1f2937 !important; }
+        html[data-theme="dark"] .stf-shift-grid th,
+        html[data-theme="dark"] .stf-shift-grid td { border-bottom-color: #1f2937; border-right-color: #1e293b; }
+        html[data-theme="dark"] .stf-shift-grid th:first-child,
+        html[data-theme="dark"] .stf-shift-grid td:first-child { background: #111827; border-right-color: #334155; }
+        html[data-theme="dark"] .stf-shift-grid thead th,
+        html[data-theme="dark"] .stf-shift-grid tfoot td { background: #0f172a; color: #cbd5e1; border-top-color: #334155; }
+        html[data-theme="dark"] .stf-shift-cell-btn.st-empty { border-color: #334155; color: #64748b; }
+        html[data-theme="dark"] .stf-shift-cell-btn.st-s1 { background: rgba(34, 197, 94, 0.22); border-color: rgba(74, 222, 128, 0.45); color: #bbf7d0; }
+        html[data-theme="dark"] .stf-shift-cell-btn.st-s2 { background: rgba(59, 130, 246, 0.24); border-color: rgba(96, 165, 250, 0.45); color: #bfdbfe; }
+        html[data-theme="dark"] .stf-shift-cell-btn.st-full { background: rgba(168, 85, 247, 0.24); border-color: rgba(192, 132, 252, 0.45); color: #e9d5ff; }
+        html[data-theme="dark"] .stf-shift-cell-btn.st-libur { background: rgba(100, 116, 139, 0.22); border-color: rgba(148, 163, 184, 0.35); color: #cbd5e1; }
+        html[data-theme="dark"] .stf-shift-cell-btn.st-leave { background: rgba(245, 158, 11, 0.24); border-color: rgba(251, 191, 36, 0.48); color: #fde68a; }
     </style>
 </head>
 <body class="nf-staff-page min-h-screen flex flex-col bg-[#f4f7f5] text-slate-900">
@@ -1191,7 +692,7 @@ html, body { -webkit-overflow-scrolling: touch; }
     <!-- SPLASH LOADER -->
     <div id="appSplashLoader" aria-live="polite">
         <div class="nf-splash-logo-wrap">
-            <img src="icon-staff.png" alt="NutriFresh Staff" style="width:76px; height:76px; border-radius:20px; object-fit:contain; display:block;" onerror="this.src='icon.png'">
+            <img src="icon-staff.png" alt="NutriFresh Staff" width="76" height="76" fetchpriority="high" decoding="async" style="width:76px; height:76px; border-radius:20px; object-fit:contain; display:block;" onerror="this.src='icon.png'">
         </div>
         <div class="nf-splash-bottom">
             <div class="nf-splash-ring" aria-hidden="true"></div>
@@ -1243,7 +744,7 @@ html, body { -webkit-overflow-scrolling: touch; }
         <header class="sticky top-0 z-30 px-3 pt-2.5 pb-1">
             <div class="nf-staff-header max-w-3xl mx-auto rounded-full px-3 py-1.5 flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2.5 min-w-0">
-                    <img src="icon-staff.png" alt="NF Staff" class="w-8 h-8 rounded-xl object-contain flex-shrink-0 bg-white p-0.5 border border-white/40 shadow-sm" onerror="this.src='icon.png'">
+                    <img src="icon-staff.png" alt="NF Staff" width="40" height="40" decoding="async" class="w-8 h-8 rounded-xl object-contain flex-shrink-0 bg-white p-0.5 border border-white/40 shadow-sm" onerror="this.src='icon.png'">
                     <div class="min-w-0">
                         <div class="flex items-center gap-1.5">
                             <div class="text-xs sm:text-sm font-black text-gray-900 truncate" id="hdrStaffName">Karyawan NutriFresh</div>
@@ -1736,7 +1237,7 @@ html, body { -webkit-overflow-scrolling: touch; }
                         <p class="text-[11px] text-blue-800 leading-relaxed">Ketuk ikon <strong>Bagikan (Share)</strong> di bilah bawah Safari → pilih <strong>Tambah ke Layar Utama</strong> → <strong>Tambah</strong>. Ikon <strong>NF Staff</strong> akan muncul terpisah dari Katalog.</p>
                     </div>
 
-                    <div class="text-center text-[10.5px] text-gray-400 font-semibold pt-1">NutriFresh Staff • v160.13</div>
+                    <div class="text-center text-[10.5px] text-gray-400 font-semibold pt-1">NutriFresh Staff • v160.14</div>
                     <button type="button" onclick="staffApp.logout()" class="w-full bg-white hover:bg-red-50 text-red-600 border border-red-200 font-bold py-3 rounded-2xl text-xs flex items-center justify-center gap-2 transition">
                         <i class="fa-solid fa-right-from-bracket"></i> <span>Keluar dari Akun Staff</span>
                     </button>
@@ -1937,7 +1438,7 @@ html, body { -webkit-overflow-scrolling: touch; }
         <!-- Aksen Buah 3D Acak Depth-of-Field Paling Bawah (Tanpa Teks & Anti-Terpotong) -->
         <div class="nf-alan-3d-footer" aria-hidden="true">
             <div class="nf-alan-3d-art-wrap">
-                <img src="assets/alan-fruits-3d.png" alt="" class="nf-alan-3d-art-img" loading="lazy">
+                <img src="assets/alan-fruits-3d.png" alt="" class="nf-alan-3d-art-img" loading="lazy" decoding="async">
             </div>
         </div>
 
@@ -5292,7 +4793,7 @@ Alamat ini akan otomatis tercoret di POS & HP Pelanggan.`)) return;
 
     <!-- SERVICE WORKER REGISTER + UPDATE BANNER (WEB/PWA ONLY) -->
     <script>
-        window.__NF_APP_VERSION = 'v160.13';
+        window.__NF_APP_VERSION = 'v160.14';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 

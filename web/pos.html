@@ -43,6 +43,8 @@
     <link rel="manifest" href="manifest-pos.json">
     <link rel="stylesheet" href="vendor/tailwind.min.css">
     <link rel="stylesheet" href="vendor/fa/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <script src="vendor/supabase.min.js"></script>
     <script src="vendor/qrcode.min.js" defer></script>
@@ -1745,8 +1747,9 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
         html[data-theme="natural"] body.nf-office-page #appSplashLoader {
             position: fixed !important;
             inset: 0 !important;
-            width: 100vw !important;
-            height: 100vh !important;
+            width: 100% !important;
+            height: 100vh;
+            height: 100dvh !important;
             z-index: 99999 !important;
             background: #ffffff !important;
             background-image: none !important;
@@ -1761,8 +1764,9 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
         html[data-theme="dark"] body.nf-office-page #appSplashLoader {
             position: fixed !important;
             inset: 0 !important;
-            width: 100vw !important;
-            height: 100vh !important;
+            width: 100% !important;
+            height: 100vh;
+            height: 100dvh !important;
             z-index: 99999 !important;
             background: #0b1120 !important;
             background-image: none !important;
@@ -3149,7 +3153,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
         .nf-ed-poster-card { padding: 0; background-size: cover; background-position: center; background-repeat: no-repeat; }
         .nf-banner-swatch { width: 30px; height: 30px; border-radius: 9999px; border: 2px solid transparent; cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 11px; }
         .nf-banner-swatch.is-selected { transform: scale(1.12); box-shadow: 0 0 0 2px #fff, 0 0 0 4px #16a34a; }
-        .nf-banner-mode-btn { flex: 1 1 0; padding: 7px 6px; border-radius: 11px; font-size: 10.5px; font-weight: 800; border: 1.5px solid #e2e8f0; background: #ffffff; color: #475569; transition: all 0.15s ease; text-align: center; }
+        .nf-banner-mode-btn { flex: 1 1 0; padding: 7px 6px; border-radius: 11px; font-size: 10.5px; font-weight: 800; border: 1.5px solid #e2e8f0; background: #ffffff; color: #475569; transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease; text-align: center; }
         .nf-banner-mode-btn.is-active { background: #ecfdf5; border-color: #16a34a; color: #166534; box-shadow: 0 2px 6px -2px rgba(22,163,74,0.25); }
         html[data-theme="dark"] .nf-banner-mode-btn { background: rgba(30,41,59,0.8); border-color: rgba(255,255,255,0.14); color: #cbd5e1; }
         html[data-theme="dark"] .nf-banner-mode-btn.is-active { background: rgba(22,163,74,0.22); border-color: #4ade80; color: #bbf7d0; }
@@ -3165,20 +3169,12 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
     </style>
 </head>
 <body class="text-gray-800 h-screen flex flex-col overflow-hidden">
-    
-    <!-- LAPISAN AURA CAIR CERAH (BRIGHT AMBIENT LIQUID GLASS BACKDROP) -->
-    <div class="nf-liquid-bg no-print" aria-hidden="true">
-        <div class="nf-orb nf-orb-1"></div>
-        <div class="nf-orb nf-orb-2"></div>
-        <div class="nf-orb nf-orb-3"></div>
-        <div class="nf-orb nf-orb-4"></div>
-    </div>
 
 
     <!-- LAYAR LOADING SMOOTH SAAT PERTAMA MASUK / REFRESH -->
     <div id="appSplashLoader" aria-live="polite">
         <div class="nf-splash-logo-wrap">
-            <img src="logo.png" alt="NutriFresh POS" style="height:74px; width:auto; object-fit:contain; display:block;" onerror="this.onerror=null; this.outerHTML='<span style=\'font-size:26px;font-weight:800;color:#558b2f;\'>NutriFresh POS</span>';">
+            <img src="logo.png" alt="NutriFresh POS" fetchpriority="high" decoding="async" style="height:74px; width:auto; object-fit:contain; display:block;" onerror="this.onerror=null; this.outerHTML='<span style=\'font-size:26px;font-weight:800;color:#558b2f;\'>NutriFresh POS</span>';">
         </div>
         <div class="nf-splash-bottom">
             <div class="nf-splash-ring" aria-hidden="true"></div>
@@ -11417,7 +11413,7 @@ isKepalaTokoRole() {
                     divGrid.onclick = () => { if (!noStock) this.openPosItemInputModal(product.id); };
                     divGrid.innerHTML = `
                         <div class="h-20 bg-gray-100 rounded-xl mb-1.5 overflow-hidden relative flex items-center justify-center">
-                            <img src="${this.escapeHtml(this.safeUrl(product.img))}" alt="" loading="lazy" class="w-full h-full object-cover" onerror="this.style.display='none';">
+                            <img src="${this.escapeHtml(this.safeUrl(product.img))}" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover" onerror="this.style.display='none';">
                             ${product.barcode ? `<span class="absolute top-1 left-1 bg-black/60 text-white text-[8.5px] font-mono font-bold px-1.5 py-0.5 rounded">${this.escapeHtml(product.barcode)}</span>` : ''}
                             ${isTopBestSeller ? `<span class="absolute top-1 right-1 bg-amber-400 text-gray-900 text-[9px] font-black px-1.5 py-0.5 rounded-md shadow-sm">#${idx + 1}</span>` : ''}
                             <span class="absolute bottom-1 right-1 text-[9.5px] px-1.5 py-0.5 rounded-md font-extrabold shadow-sm nf-num ${stockPillCls}">${stockPillText}</span>
@@ -12329,7 +12325,7 @@ isKepalaTokoRole() {
                     return `
                         <button type="button" onclick="app.selectBannerProductPhoto('${this.escapeJs(p.id)}')" class="nf-prod-pick-tile ${picked ? 'is-picked' : ''}" title="${this.escapeHtml(p.name)}">
                             <div class="w-12 h-12 mx-auto rounded-lg overflow-hidden bg-slate-100 border border-slate-200/80">
-                                <img src="${safeImg}" alt="" loading="lazy" class="w-full h-full object-cover">
+                                <img src="${safeImg}" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover">
                             </div>
                             <span class="block text-[9px] font-bold text-gray-700 mt-1 leading-tight line-clamp-1">${this.escapeHtml(p.name)}</span>
                         </button>
@@ -13623,7 +13619,7 @@ isKepalaTokoRole() {
                         : `<div class="text-nutri-brown font-extrabold text-xs">${isSupply && (!p.price || p.price <= 0) ? '<span class="text-indigo-600">Bahan Internal</span>' : `${this.formatCurrency(p.price)} / ${priceUnitLbl}`}</div>`;
 
                     const tr = document.createElement('tr'); tr.className = `hover:bg-gray-50 border-b ${!isActive ? 'bg-gray-50/70 opacity-75' : ''}`;
-                    tr.innerHTML = `<td class="p-3.5 flex items-center space-x-3"><div class="w-10 h-10 bg-gray-100 rounded-xl overflow-hidden flex-shrink-0 border"><img src="${this.escapeHtml(this.safeUrl(p.img))}" alt="" loading="lazy" class="w-full h-full object-cover" onerror="this.style.display='none';"></div><div><span class="font-extrabold text-gray-800 text-xs md:text-sm block leading-snug">${this.escapeHtml(p.name)}</span><span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${isSupply ? 'bg-indigo-50 text-indigo-700' : 'bg-green-50 text-nutri-green'}">${this.escapeHtml(p.category || 'Buah Lokal')}</span></div></td><td class="p-3.5"><button type="button" onclick="app.toggleProductActiveStatus('${this.escapeJs(p.id)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border whitespace-nowrap transition ${isActive ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200'}">${isActive ? 'Aktif' : 'Non-Aktif'}</button></td><td class="p-3.5">${priceCellHtml}${modalSubHtml}</td><td class="p-3.5 font-extrabold ${isCritical ? 'text-red-500' : 'text-gray-800'} text-xs">${(isJuice && (Number(p.stock) || 0) <= 0) ? '<span class="text-emerald-700">Buat Segar</span><span class="text-[10px] text-emerald-600 font-semibold block">Bisa diorder</span>' : ((p.category === 'Parsel & Gift' && (Number(p.stock) || 0) <= 0) ? '<span class="text-purple-700">Pre-Order</span><span class="text-[10px] text-purple-600 font-semibold block">Dirakit saat PO</span>' : `${this.formatStockDisplay(p.stock, unit)}<span class="text-[10px] text-gray-400 font-normal block">Min: ${this.formatStockDisplay(minVal, unit)}</span>${isCritical ? `<span class="text-[10px] bg-red-100 text-red-600 px-1.5 py-0.5 rounded inline-block font-bold mt-0.5">Menipis</span>` : ''}`)}</td><td class="p-3.5 font-mono text-xs font-bold text-gray-600">${this.escapeHtml(p.barcode || '-')}</td><td class="p-3.5 text-center space-x-1.5 whitespace-nowrap">${isJuice ? `<button type="button" onclick="app.openJuiceModal('${this.escapeJs(p.id)}')" class="bg-emerald-50 text-emerald-800 border border-emerald-300 px-3 py-1.5 rounded-xl text-xs font-extrabold"><i class="fa-solid fa-blender mr-1"></i> Buat</button>` : `<button type="button" onclick="app.openRestockModal('${this.escapeJs(p.id)}')" class="bg-amber-50 text-amber-900 border border-amber-300 px-3 py-1.5 rounded-xl text-xs font-extrabold"><i class="fa-solid fa-plus mr-1"></i> Kulak</button>`} <button type="button" onclick="app.openManageStockModal('${this.escapeJs(p.id)}')" class="bg-slate-800 text-white px-3 py-1.5 rounded-xl text-xs font-extrabold"><i class="fa-solid fa-ellipsis-vertical mr-1"></i> Kelola</button></td>`;
+                    tr.innerHTML = `<td class="p-3.5 flex items-center space-x-3"><div class="w-10 h-10 bg-gray-100 rounded-xl overflow-hidden flex-shrink-0 border"><img src="${this.escapeHtml(this.safeUrl(p.img))}" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover" onerror="this.style.display='none';"></div><div><span class="font-extrabold text-gray-800 text-xs md:text-sm block leading-snug">${this.escapeHtml(p.name)}</span><span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${isSupply ? 'bg-indigo-50 text-indigo-700' : 'bg-green-50 text-nutri-green'}">${this.escapeHtml(p.category || 'Buah Lokal')}</span></div></td><td class="p-3.5"><button type="button" onclick="app.toggleProductActiveStatus('${this.escapeJs(p.id)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border whitespace-nowrap transition ${isActive ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200'}">${isActive ? 'Aktif' : 'Non-Aktif'}</button></td><td class="p-3.5">${priceCellHtml}${modalSubHtml}</td><td class="p-3.5 font-extrabold ${isCritical ? 'text-red-500' : 'text-gray-800'} text-xs">${(isJuice && (Number(p.stock) || 0) <= 0) ? '<span class="text-emerald-700">Buat Segar</span><span class="text-[10px] text-emerald-600 font-semibold block">Bisa diorder</span>' : ((p.category === 'Parsel & Gift' && (Number(p.stock) || 0) <= 0) ? '<span class="text-purple-700">Pre-Order</span><span class="text-[10px] text-purple-600 font-semibold block">Dirakit saat PO</span>' : `${this.formatStockDisplay(p.stock, unit)}<span class="text-[10px] text-gray-400 font-normal block">Min: ${this.formatStockDisplay(minVal, unit)}</span>${isCritical ? `<span class="text-[10px] bg-red-100 text-red-600 px-1.5 py-0.5 rounded inline-block font-bold mt-0.5">Menipis</span>` : ''}`)}</td><td class="p-3.5 font-mono text-xs font-bold text-gray-600">${this.escapeHtml(p.barcode || '-')}</td><td class="p-3.5 text-center space-x-1.5 whitespace-nowrap">${isJuice ? `<button type="button" onclick="app.openJuiceModal('${this.escapeJs(p.id)}')" class="bg-emerald-50 text-emerald-800 border border-emerald-300 px-3 py-1.5 rounded-xl text-xs font-extrabold"><i class="fa-solid fa-blender mr-1"></i> Buat</button>` : `<button type="button" onclick="app.openRestockModal('${this.escapeJs(p.id)}')" class="bg-amber-50 text-amber-900 border border-amber-300 px-3 py-1.5 rounded-xl text-xs font-extrabold"><i class="fa-solid fa-plus mr-1"></i> Kulak</button>`} <button type="button" onclick="app.openManageStockModal('${this.escapeJs(p.id)}')" class="bg-slate-800 text-white px-3 py-1.5 rounded-xl text-xs font-extrabold"><i class="fa-solid fa-ellipsis-vertical mr-1"></i> Kelola</button></td>`;
                     tbody.appendChild(tr);
                 });
             },
@@ -18111,7 +18107,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.13';
+        window.__NF_APP_VERSION = 'v160.14';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;
@@ -18266,12 +18262,7 @@ window.openOfficeWithDarkLoader = function(ev) {
     <script>
         window.__NF_SLIDING_TRACKS = [
 
-            {
-                container: '#content-absensi .grid.grid-cols-2.gap-2',
-                itemSelector: 'button',
-                radius: '17px',
-                isActive: function(el) { return el.classList.contains('border-nutri-green') || el.classList.contains('bg-nutri-light'); }
-            },
+
             {
                 container: '#content-kasir > div.lg\\:hidden',
                 itemSelector: 'button',
@@ -18395,20 +18386,7 @@ window.openOfficeWithDarkLoader = function(ev) {
     </script>
 
     <script>
-        /* ==============================================================
-           1. DETEKSI DUKUNGAN SVG REFRACTION BACKDROP (CHROME / ANDROID / EDGE)
-              - Chrome/Edge mendapat pembiasan lensa SVG nyata (#nf-glass-pill / #nf-glass-lens)
-              - Safari/iOS/Firefox otomatis memakai blur+saturate halus (anti blank!)
-           ============================================================== */
-        (function() {
-            try {
-                var ua = navigator.userAgent || '';
-                var isBlink = /Chrome|Chromium|Edg/i.test(ua) && !/Firefox|FxiOS/i.test(ua);
-                if (isBlink && window.CSS && CSS.supports && CSS.supports('backdrop-filter', 'blur(2px) saturate(145%) url(#nf-glass-pill)')) {
-                    /* nf-svg-refract disabled in v134 for 60fps lightweight Glass */
-                }
-            } catch (e) {}
-        })();
+        
 
         /* ==============================================================
            2. NUTRIFRESH iOS 26 UNIVERSAL SLIDING LIQUID GLASS ENGINE (v118)
@@ -18630,21 +18608,6 @@ window.openOfficeWithDarkLoader = function(ev) {
                 initAllSlidingTracks();
             }
             window.addEventListener('load', initAllSlidingTracks);
-        })();
-    </script>
-
-
-    <script>
-        /* v154.6: Adaptive Glass Contrast Engine dinonaktifkan karena Header & Dock sudah Solid Brand Anchor
-           (menghilangkan kedipan warna kotak pencarian di mode Dark & lag scroll 24x elementsFromPoint). */
-        (function() {
-            function clearStaleContrastClasses() {
-                document.querySelectorAll('.nf-on-dark, .nf-dock-on-dark').forEach(function(el) {
-                    el.classList.remove('nf-on-dark', 'nf-dock-on-dark');
-                });
-            }
-            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', clearStaleContrastClasses);
-            else clearStaleContrastClasses();
         })();
     </script>
 

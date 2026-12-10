@@ -42,6 +42,8 @@
     <link rel="manifest" href="manifest.json">
     <link rel="stylesheet" href="vendor/tailwind.min.css">
     <link rel="stylesheet" href="vendor/fa/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <script src="vendor/supabase.min.js"></script>
     <script src="vendor/qrcode.min.js" defer></script>
@@ -2493,8 +2495,9 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
         html[data-theme="natural"] body.nf-office-page #appSplashLoader {
             position: fixed !important;
             inset: 0 !important;
-            width: 100vw !important;
-            height: 100vh !important;
+            width: 100% !important;
+            height: 100vh;
+            height: 100dvh !important;
             z-index: 99999 !important;
             background: #ffffff !important;
             background-image: none !important;
@@ -2509,8 +2512,9 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
         html[data-theme="dark"] body.nf-office-page #appSplashLoader {
             position: fixed !important;
             inset: 0 !important;
-            width: 100vw !important;
-            height: 100vh !important;
+            width: 100% !important;
+            height: 100vh;
+            height: 100dvh !important;
             z-index: 99999 !important;
             background: #0b1120 !important;
             background-image: none !important;
@@ -5341,7 +5345,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             border: 1.5px solid #e2e8f0 !important;
             background: #f8fafc !important;
             color: #334155 !important;
-            transition: all 0.15s ease !important;
+            transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease !important;
         }
         html body #parcelPreOrderModal .nf-po-chip.is-active {
             background: #eef6e7 !important;
@@ -5366,7 +5370,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             background: #f8fafc !important;
             color: #334155 !important;
             font-weight: 700 !important;
-            transition: all 0.15s ease !important;
+            transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease !important;
         }
         html body #parcelPreOrderModal .nf-po-mode-btn.is-active {
             background: #eef6e7 !important;
@@ -5534,20 +5538,12 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
     </style>
 </head>
 <body class="text-gray-800 h-screen flex flex-col overflow-hidden">
-    
-    <!-- LAPISAN AURA CAIR CERAH (BRIGHT AMBIENT LIQUID GLASS BACKDROP) -->
-    <div class="nf-liquid-bg no-print" aria-hidden="true">
-        <div class="nf-orb nf-orb-1"></div>
-        <div class="nf-orb nf-orb-2"></div>
-        <div class="nf-orb nf-orb-3"></div>
-        <div class="nf-orb nf-orb-4"></div>
-    </div>
 
 
     <!-- LAYAR LOADING SMOOTH SAAT PERTAMA MASUK / REFRESH -->
     <div id="appSplashLoader" aria-live="polite">
         <div class="nf-splash-logo-wrap">
-            <img src="logo.png" alt="NutriFresh" style="height:74px; width:auto; object-fit:contain; display:block;" onerror="this.onerror=null; this.outerHTML='<span style=\'font-size:26px;font-weight:800;color:#558b2f;\'>NutriFresh</span>';">
+            <img src="logo.png" alt="NutriFresh" fetchpriority="high" decoding="async" style="height:74px; width:auto; object-fit:contain; display:block;" onerror="this.onerror=null; this.outerHTML='<span style=\'font-size:26px;font-weight:800;color:#558b2f;\'>NutriFresh</span>';">
         </div>
         <div class="nf-splash-bottom">
             <div class="nf-splash-ring" aria-hidden="true"></div>
@@ -5690,7 +5686,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
     <main class="flex-1 overflow-y-auto relative" id="mainContent">
         <!-- VIEW 1: KATALOG PELANGGAN -->
         <div id="customerView" class="pb-36 md:pb-12">
-            <!-- PITA STATUS OFFLINE KATALOG (v160.13 — Aksesibel aria-live) -->
+            <!-- PITA STATUS OFFLINE KATALOG (v160.14 — Aksesibel aria-live) -->
             <div id="catalogOfflineBanner" role="status" aria-live="polite" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2.5">
                 <div class="bg-amber-50 border border-amber-300 rounded-2xl px-3.5 py-2.5 shadow-sm flex items-center justify-between gap-2.5 text-xs">
                     <div class="flex items-center gap-2.5 min-w-0">
@@ -6034,7 +6030,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             <!-- AKSEN BUAH 3D ACAK DEPTH-OF-FIELD DI BAGIAN PALING BAWAH (TANPA TEKS & ANTI-TERPOTONG) -->
             <div class="nf-alan-3d-footer no-print" aria-hidden="true">
                 <div class="nf-alan-3d-art-wrap">
-                    <img src="assets/alan-fruits-3d.png" alt="" class="nf-alan-3d-art-img" loading="lazy">
+                    <img src="assets/alan-fruits-3d.png" alt="" class="nf-alan-3d-art-img" loading="lazy" decoding="async">
                 </div>
             </div>
 
@@ -6557,7 +6553,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     </div>
 
                     <div class="text-center pt-2 pb-4 text-[10.5px] font-semibold text-gray-400">
-                        NutriFresh Katalog • v160.13
+                        NutriFresh Katalog • v160.14
                     </div>
                 </div>
             </div>
@@ -8421,7 +8417,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                             <div data-deck-idx="${idx}" onclick="app.handlePromoBannerClick(${idx})"
                                  class="nf-deck-card nf-ed-banner ${edThemeCls} cursor-pointer">
                                 <div class="nf-ed-bg-photo-wrap" aria-hidden="true">
-                                    <img src="${cleanImg}" alt="" loading="lazy" class="nf-ed-bg-photo-img" style="object-position:${bgX}% ${bgY}%; transform:scale(${bgZoomScale}); transform-origin:${bgX}% ${bgY}%;">
+                                    <img src="${cleanImg}" alt="" loading="lazy" decoding="async" class="nf-ed-bg-photo-img" style="object-position:${bgX}% ${bgY}%; transform:scale(${bgZoomScale}); transform-origin:${bgX}% ${bgY}%;">
                                 </div>
                                 ${chipHtml}
                                 <div class="nf-ed-banner-left" style="max-width:66%;">
@@ -8443,7 +8439,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     const offY = Number(item.cutoutOffsetY) || 0;
                     const cutoutHtml = hasImg
                         ? `<div class="nf-ed-banner-visual nf-ed-visual-cutout" aria-hidden="true">
-                               <img src="${cleanImg}" alt="" loading="lazy" class="nf-ed-cutout-img" style="transform:scale(${scaleVal}) translateY(${offY}px);">
+                               <img src="${cleanImg}" alt="" loading="lazy" decoding="async" class="nf-ed-cutout-img" style="transform:scale(${scaleVal}) translateY(${offY}px);">
                            </div>`
                         : `<i class="${wmCls} nf-ed-watermark-icon" aria-hidden="true"></i>`;
 
@@ -8795,7 +8791,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                         const inCart = this.state.customerCart.find(c => c.id === product.id);
                         const fabHtml = this.buildCardFabHtml(product, inCart, true);
                         const card = document.createElement('div'); card.className = `modern-prod-card ${inCart ? 'nf-in-cart' : ''} flex flex-col justify-between h-full relative group`;
-                        card.innerHTML = `<div class="cursor-pointer" onclick="app.openCustomerItemModal('${this.escapeJs(product.id)}')"><div class="nf-prod-photo-box"><img src="${this.escapeHtml(this.safeUrl(product.img))}" alt="" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.src='https://placehold.co/400x400/ffebee/c62828?text=Buah+Obral'"><span class="absolute top-2.5 left-2.5 bg-red-600 text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full shadow-sm nf-num">-${discPercent}%</span>${fabHtml}</div><div class="pt-2.5 px-0.5"><div class="flex items-center justify-between gap-1 text-[10.5px] text-orange-600 font-semibold"><span>Obral Segar</span><span class="nf-num">Sisa ${this.formatStockDisplay(effStock, product.unit)}</span></div><h3 class="font-bold text-gray-900 text-[13.5px] md:text-sm line-clamp-2 mt-0.5 leading-snug">${this.escapeHtml((product.name || '').replace('[OBRAL]', '').trim())}</h3><div class="mt-1.5 flex items-baseline gap-1.5 nf-num"><span class="text-sm md:text-[15px] font-extrabold text-red-600">${this.formatCurrency(product.price)}</span><span class="text-[11px] text-gray-400 line-through">${this.formatCurrency(origPrice)}</span></div></div></div>`;
+                        card.innerHTML = `<div class="cursor-pointer" onclick="app.openCustomerItemModal('${this.escapeJs(product.id)}')"><div class="nf-prod-photo-box"><img src="${this.escapeHtml(this.safeUrl(product.img))}" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.src='https://placehold.co/400x400/ffebee/c62828?text=Buah+Obral'"><span class="absolute top-2.5 left-2.5 bg-red-600 text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full shadow-sm nf-num">-${discPercent}%</span>${fabHtml}</div><div class="pt-2.5 px-0.5"><div class="flex items-center justify-between gap-1 text-[10.5px] text-orange-600 font-semibold"><span>Obral Segar</span><span class="nf-num">Sisa ${this.formatStockDisplay(effStock, product.unit)}</span></div><h3 class="font-bold text-gray-900 text-[13.5px] md:text-sm line-clamp-2 mt-0.5 leading-snug">${this.escapeHtml((product.name || '').replace('[OBRAL]', '').trim())}</h3><div class="mt-1.5 flex items-baseline gap-1.5 nf-num"><span class="text-sm md:text-[15px] font-extrabold text-red-600">${this.formatCurrency(product.price)}</span><span class="text-[11px] text-gray-400 line-through">${this.formatCurrency(origPrice)}</span></div></div></div>`;
                         obralGrid.appendChild(card);
                     });
                 } else obralSection.classList.add('hidden');
@@ -8841,7 +8837,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                         : '';
                     const fabHtml = isPoParcel ? '' : this.buildCardFabHtml(product, inCart, false);
                     const div = document.createElement('div'); div.className = `modern-prod-card ${inCart ? 'nf-in-cart' : ''} flex flex-col justify-between h-full group`;
-                    div.innerHTML = `<div class="cursor-pointer" onclick="app.openCustomerItemModal('${this.escapeJs(product.id)}')"><div class="nf-prod-photo-box"><img src="${this.escapeHtml(this.safeUrl(product.img))}" alt="" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.src='https://placehold.co/400x400/e2e8f0/64748b?text=Buah+Segar'"><span class="absolute top-2.5 left-2.5 bg-white/90 backdrop-blur-sm text-gray-800 px-2.5 py-0.5 rounded-full text-[10px] font-bold shadow-sm pointer-events-none">${this.escapeHtml(cleanCatLabel)}</span>${topRightBadge}${fabHtml}</div><div class="pt-2.5 px-0.5 ${isPoParcel ? 'pb-1.5' : 'pb-1'}"><h3 class="font-bold text-gray-900 text-[13.5px] md:text-sm line-clamp-2 leading-snug">${this.escapeHtml(product.name)}</h3><div class="flex items-center justify-between gap-1 text-[11px] text-gray-500 mt-0.5">${rightMetaHtml}</div><div class="mt-1 nf-num"><span class="text-gray-900 font-extrabold text-[14.5px] md:text-[15px]">${this.formatCurrency(product.price)}</span><span class="text-[11px] text-gray-500 font-medium">/${priceUnit}</span></div></div></div>${bottomActionHtml ? `<div class="pt-1">${bottomActionHtml}</div>` : ''}`;
+                    div.innerHTML = `<div class="cursor-pointer" onclick="app.openCustomerItemModal('${this.escapeJs(product.id)}')"><div class="nf-prod-photo-box"><img src="${this.escapeHtml(this.safeUrl(product.img))}" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.src='https://placehold.co/400x400/e2e8f0/64748b?text=Buah+Segar'"><span class="absolute top-2.5 left-2.5 bg-white/90 backdrop-blur-sm text-gray-800 px-2.5 py-0.5 rounded-full text-[10px] font-bold shadow-sm pointer-events-none">${this.escapeHtml(cleanCatLabel)}</span>${topRightBadge}${fabHtml}</div><div class="pt-2.5 px-0.5 ${isPoParcel ? 'pb-1.5' : 'pb-1'}"><h3 class="font-bold text-gray-900 text-[13.5px] md:text-sm line-clamp-2 leading-snug">${this.escapeHtml(product.name)}</h3><div class="flex items-center justify-between gap-1 text-[11px] text-gray-500 mt-0.5">${rightMetaHtml}</div><div class="mt-1 nf-num"><span class="text-gray-900 font-extrabold text-[14.5px] md:text-[15px]">${this.formatCurrency(product.price)}</span><span class="text-[11px] text-gray-500 font-medium">/${priceUnit}</span></div></div></div>${bottomActionHtml ? `<div class="pt-1">${bottomActionHtml}</div>` : ''}`;
                     regularGrid.appendChild(div);
                 });
             },
@@ -8929,7 +8925,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                         relGrid.innerHTML = related.map(rp => `
                             <div onclick="app.openCustomerItemModal('${this.escapeJs(rp.id)}', 'full', true)" class="w-32 flex-shrink-0 bg-white rounded-2xl border border-gray-200 overflow-hidden cursor-pointer active:scale-95 transition">
                                 <div class="aspect-[4/3] bg-gray-100 overflow-hidden">
-                                    <img src="${this.escapeHtml(this.safeUrl(rp.img))}" alt="" loading="lazy" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/200x150?text=Buah'">
+                                    <img src="${this.escapeHtml(this.safeUrl(rp.img))}" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/200x150?text=Buah'">
                                 </div>
                                 <div class="p-2">
                                     <div class="font-bold text-[11px] text-gray-900 line-clamp-2 leading-tight">${this.escapeHtml(rp.name)}</div>
@@ -12670,7 +12666,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.13';
+        window.__NF_APP_VERSION = 'v160.14';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
@@ -12797,28 +12793,6 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
     <script>
         window.__NF_SLIDING_TRACKS = [
             {
-                container: '#customerView nav',
-                itemSelector: 'button',
-                radius: '9999px',
-                preferClicked: false,
-                isActive: function(el) { return el.classList.contains('text-nutri-green'); }
-            },
-            {
-                container: '#stickyCategoryChipsBar > div',
-                itemSelector: '.cust-chip-pill',
-                radius: '9999px',
-                autoScroll: true,
-                isActive: function(el) { return el.classList.contains('bg-nutri-green') || el.classList.contains('bg-red-600'); },
-                getTint: function(el) { return el.classList.contains('bg-red-600') ? 'red' : 'green'; }
-            },
-            {
-                container: '#customerCategoriesSection .grid',
-                itemSelector: '.cust-cat-pill',
-                radius: '22px',
-                isActive: function(el) { return el.classList.contains('border-nutri-green') || el.classList.contains('border-red-500'); },
-                getTint: function(el) { return el.classList.contains('border-red-500') ? 'tile-red' : 'tile-green'; }
-            },
-            {
                 container: '#memberAuthMainPane .grid.grid-cols-2',
                 itemSelector: 'button',
                 radius: '9999px',
@@ -12849,20 +12823,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
     </script>
 
     <script>
-        /* ==============================================================
-           1. DETEKSI DUKUNGAN SVG REFRACTION BACKDROP (CHROME / ANDROID / EDGE)
-              - Chrome/Edge mendapat pembiasan lensa SVG nyata (#nf-glass-pill / #nf-glass-lens)
-              - Safari/iOS/Firefox otomatis memakai blur+saturate halus (anti blank!)
-           ============================================================== */
-        (function() {
-            try {
-                var ua = navigator.userAgent || '';
-                var isBlink = /Chrome|Chromium|Edg/i.test(ua) && !/Firefox|FxiOS/i.test(ua);
-                if (isBlink && window.CSS && CSS.supports && CSS.supports('backdrop-filter', 'blur(2px) saturate(145%) url(#nf-glass-pill)')) {
-                    /* nf-svg-refract disabled in v134 for 60fps lightweight Glass */
-                }
-            } catch (e) {}
-        })();
+        
 
         /* ==============================================================
            2. NUTRIFRESH iOS 26 UNIVERSAL SLIDING LIQUID GLASS ENGINE (v118)
@@ -13084,21 +13045,6 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                 initAllSlidingTracks();
             }
             window.addEventListener('load', initAllSlidingTracks);
-        })();
-    </script>
-
-
-    <script>
-        /* v154.6: Adaptive Glass Contrast Engine dinonaktifkan karena Header & Dock sudah Solid Brand Anchor
-           (menghilangkan kedipan warna kotak pencarian di mode Dark & lag scroll 24x elementsFromPoint). */
-        (function() {
-            function clearStaleContrastClasses() {
-                document.querySelectorAll('.nf-on-dark, .nf-dock-on-dark').forEach(function(el) {
-                    el.classList.remove('nf-on-dark', 'nf-dock-on-dark');
-                });
-            }
-            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', clearStaleContrastClasses);
-            else clearStaleContrastClasses();
         })();
     </script>
 
