@@ -62,7 +62,7 @@
         })();
     </script>
     <style id="nfOfflineFailsafe">
-        .hidden { display: none !important; }
+        .hidden:not(.sm\:inline):not(.sm\:inline-block):not(.sm\:block):not(.sm\:flex):not(.sm\:inline-flex):not(.sm\:grid):not(.md\:inline):not(.md\:inline-block):not(.md\:block):not(.md\:flex):not(.md\:inline-flex):not(.md\:grid):not(.lg\:inline):not(.lg\:inline-block):not(.lg\:block):not(.lg\:flex):not(.lg\:inline-flex):not(.lg\:grid):not(.xl\:inline):not(.xl\:inline-block):not(.xl\:block):not(.xl\:flex):not(.xl\:inline-flex):not(.xl\:grid) { display: none !important; }
         .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
         img, svg, video { max-width: 100%; height: auto; }
         @media (prefers-reduced-motion: reduce) {
@@ -3569,7 +3569,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                                 </div>
                                 <div class="flex items-center space-x-1 flex-shrink-0" role="toolbar" aria-label="Aksi nota kasir">
                                     <button type="button" onclick="app.openOnlineOrdersModal()" id="btnOpenOnlineOrders" title="Antrean pesanan buah dari Katalog Online" aria-label="Antrean Pesanan Online" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 px-2 py-1 rounded-lg text-[11px] font-extrabold transition flex items-center">
-                                        <i class="fa-solid fa-bag-shopping text-nutri-green mr-1"></i> <span class="hidden sm:inline">Order</span><span id="onlineOrdersCountBadge" class="ml-1 bg-rose-600 text-white text-[9px] font-black px-1.5 py-0.2 rounded-full hidden">0</span>
+                                        <i class="fa-solid fa-bag-shopping text-nutri-green mr-1"></i> <span class="hidden sm:inline">Order</span><span id="onlineOrdersCountBadge" class="ml-1 bg-rose-600 text-white text-[9px] font-black px-1.5 py-0.5 rounded-full hidden">0</span>
                                     </button>
                                     <button type="button" onclick="app.holdCurrentPosBill()" title="Simpan sementara antrean pembeli ini" aria-label="Tahan Nota" class="bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 px-2 py-1 rounded-lg text-[11px] font-extrabold transition flex items-center">
                                         <i class="fa-solid fa-pause mr-1"></i> <span class="hidden sm:inline">Tahan</span>
@@ -11870,7 +11870,7 @@ isKepalaTokoRole() {
                                 ${itemDiscAmount > 0 ? `<span class="text-[10px] px-1.5 py-0.5 rounded font-bold bg-amber-100 text-amber-800 nf-num">-${this.formatCurrency(itemDiscAmount)}</span>` : ''}
                             </div>
                             <span class="text-[11px] text-gray-500 block pl-4 mt-0.5 nf-num">
-                                <strong class="text-nutri-dark">${this.formatStockDisplay(item.qty, item.unit)}</strong> × ${this.formatCurrency(effProd.price)}/${this.formatCatalogPriceUnit(item.unit)}${useCustom ? ` <span class="px-1 py-0.2 bg-indigo-100 text-indigo-800 rounded text-[9px] font-black">KHUSUS</span>` : ''}
+                                <strong class="text-nutri-dark">${this.formatStockDisplay(item.qty, item.unit)}</strong> × ${this.formatCurrency(effProd.price)}/${this.formatCatalogPriceUnit(item.unit)}${useCustom ? ` <span class="px-1 py-0.5 bg-indigo-100 text-indigo-800 rounded text-[9px] font-black">KHUSUS</span>` : ''}
                                 ${item.itemNote ? ` • <em class="text-amber-700 not-italic font-semibold">📝 ${this.escapeHtml(item.itemNote)}</em>` : ''}
                             </span>
                         </div>
@@ -12108,7 +12108,7 @@ isKepalaTokoRole() {
                         <div class="flex items-start gap-3">
                             <div class="w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0 relative overflow-hidden border border-black/10 ${isHidden ? 'grayscale' : ''}" style="${thumbBg}">
                                 ${thumbInner}
-                                <span class="absolute top-0.5 left-0.5 bg-black/55 text-white text-[9px] font-black px-1.5 py-0.2 rounded-md">#${i + 1}</span>
+                                <span class="absolute top-0.5 left-0.5 bg-black/55 text-white text-[9px] font-black px-1.5 py-0.5 rounded-md">#${i + 1}</span>
                             </div>
                             <div class="min-w-0 flex-1">
                                 <div class="flex flex-wrap items-center gap-1">
@@ -18107,7 +18107,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.14.1';
+        window.__NF_APP_VERSION = 'v160.14.2';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;

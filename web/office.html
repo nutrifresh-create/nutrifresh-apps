@@ -48,7 +48,7 @@
         })();
     </script>
     <style id="nfOfflineFailsafe">
-        .hidden { display: none !important; }
+        .hidden:not(.sm\:inline):not(.sm\:inline-block):not(.sm\:block):not(.sm\:flex):not(.sm\:inline-flex):not(.sm\:grid):not(.md\:inline):not(.md\:inline-block):not(.md\:block):not(.md\:flex):not(.md\:inline-flex):not(.md\:grid):not(.lg\:inline):not(.lg\:inline-block):not(.lg\:block):not(.lg\:flex):not(.lg\:inline-flex):not(.lg\:grid):not(.xl\:inline):not(.xl\:inline-block):not(.xl\:block):not(.xl\:flex):not(.xl\:inline-flex):not(.xl\:grid) { display: none !important; }
         .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
         img, svg, video { max-width: 100%; height: auto; }
         @media (prefers-reduced-motion: reduce) {
@@ -2161,7 +2161,7 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
     </script>
 
     <!-- GERBANG LOGIN OFFICE -->
-    <div id="officeAuthGateModal" class="fixed inset-0 z-[95] bg-[#0b1120]/98 backdrop-blur-md flex items-center justify-center p-4" style="display:none;">
+    <div id="officeAuthGateModal" class="fixed inset-0 z-[95] bg-[#0b1120]/[0.98] backdrop-blur-md flex items-center justify-center p-4" style="display:none;">
         <div class="w-full max-w-sm bg-[#111827] border border-slate-800 rounded-3xl p-6 shadow-2xl text-center space-y-4">
             <img src="icon-office.png" alt="NutriFresh Office" class="w-20 h-20 mx-auto rounded-2xl shadow-md object-contain" onerror="this.onerror=null; this.src='icon.png';">
             <div>
@@ -3272,7 +3272,7 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                                 <span class="off-menu-ico bg-emerald-50 text-emerald-700"><i class="fa-solid fa-cloud-arrow-down"></i></span>
                                 <div class="min-w-0">
                                     <div class="font-bold text-gray-900 text-[13px] nf-upd-btn-label">Periksa Update Aplikasi</div>
-                                    <div class="text-[11px] text-gray-500 truncate mt-0.5">Cek versi terbaru NutriFresh Office (v160.14.1)</div>
+                                    <div class="text-[11px] text-gray-500 truncate mt-0.5">Cek versi terbaru NutriFresh Office (v160.14.2)</div>
                                 </div>
                             </div>
                             <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
@@ -7528,7 +7528,7 @@ Catat juga sebagai Kas Masuk (Pelunasan Piutang Karyawan) di Buku Kas Perusahaan
     </div>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.14.1';
+        window.__NF_APP_VERSION = 'v160.14.2';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 

@@ -61,7 +61,7 @@
         })();
     </script>
     <style id="nfOfflineFailsafe">
-        .hidden { display: none !important; }
+        .hidden:not(.sm\:inline):not(.sm\:inline-block):not(.sm\:block):not(.sm\:flex):not(.sm\:inline-flex):not(.sm\:grid):not(.md\:inline):not(.md\:inline-block):not(.md\:block):not(.md\:flex):not(.md\:inline-flex):not(.md\:grid):not(.lg\:inline):not(.lg\:inline-block):not(.lg\:block):not(.lg\:flex):not(.lg\:inline-flex):not(.lg\:grid):not(.xl\:inline):not(.xl\:inline-block):not(.xl\:block):not(.xl\:flex):not(.xl\:inline-flex):not(.xl\:grid) { display: none !important; }
         .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
         img, svg, video { max-width: 100%; height: auto; }
         @media (prefers-reduced-motion: reduce) {
@@ -772,7 +772,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
         }
 
         /* Kapsul Liquid untuk Desktop Nav Bar, Logo Pill, Badge & Tombol Pop-up */
-        html body #customerHeader > div:last-child > div:first-child > div {
+        html body #customerHeader > div:last-child:not(.nf-trust-strip) > div:first-child > div {
             border-radius: 9999px !important;
             background: rgba(240, 249, 238, 0.78) !important;
             border: 1px solid rgba(255, 255, 255, 0.92) !important;
@@ -884,7 +884,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             box-shadow: inset 0 1px 0 #ffffff, 0 3px 8px -5px rgba(15, 23, 42, 0.14) !important;
         }
         /* Logo Pill & Bar Pencari: TRUE CAPSULE LIQUID GLASS */
-        html body #customerHeader > div:last-child > div:first-child > div {
+        html body #customerHeader > div:last-child:not(.nf-trust-strip) > div:first-child > div {
             background: rgba(255, 255, 255, 0.56) !important;
             -webkit-backdrop-filter: blur(16px) saturate(170%) !important;
             backdrop-filter: blur(16px) saturate(170%) !important;
@@ -1075,7 +1075,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             -webkit-backdrop-filter: blur(2.5px) saturate(148%) url(#nf-glass-pill) !important;
         }
         /* Logo bulat kapsul di kiri dalam header kapsul */
-        html body #customerHeader > div:last-child > div:first-child > div {
+        html body #customerHeader > div:last-child:not(.nf-trust-strip) > div:first-child > div {
             border-radius: 9999px !important;
             padding: 4px 10px !important;
             background: rgba(255, 255, 255, 0.72) !important;
@@ -1182,7 +1182,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 inset 0 0.5px 0 rgba(255, 255, 255, 0.65),
                 0 8px 22px -10px rgba(15, 23, 42, 0.22) !important;
         }
-        html body #customerHeader > div:last-child > div:first-child > div {
+        html body #customerHeader > div:last-child:not(.nf-trust-strip) > div:first-child > div {
             border: 1px solid rgba(255, 255, 255, 0.62) !important;
             box-shadow: 0 2px 6px -4px rgba(15, 23, 42, 0.12) !important;
         }
@@ -1227,7 +1227,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             box-sizing: border-box !important;
             transition: background-color 0.24s ease, border-color 0.24s ease !important;
         }
-        html body #customerHeader > div:last-child > div:first-child > div {
+        html body #customerHeader > div:last-child:not(.nf-trust-strip) > div:first-child > div {
             height: 38px !important;
             padding: 0 12px !important;
             display: inline-flex !important;
@@ -1542,7 +1542,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             border: 1px solid #dbe4de !important;
             box-shadow: 0 4px 12px rgba(15, 23, 42, 0.07) !important;
         }
-        html[data-theme="natural"] body #customerHeader > div:last-child > div:first-child > div {
+        html[data-theme="natural"] body #customerHeader > div:last-child:not(.nf-trust-strip) > div:first-child > div {
             background: #f4f9f1 !important;
             border: 1px solid #d9ebd0 !important;
             box-shadow: none !important;
@@ -2735,9 +2735,9 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             backdrop-filter: none !important;
             transition: none !important;
         }
-        html body #customerHeader > div:last-child > div:first-child > div,
-        html[data-theme="natural"] body #customerHeader > div:last-child > div:first-child > div,
-        html[data-theme="dark"] body #customerHeader > div:last-child > div:first-child > div {
+        html body #customerHeader > div:last-child:not(.nf-trust-strip) > div:first-child > div,
+        html[data-theme="natural"] body #customerHeader > div:last-child:not(.nf-trust-strip) > div:first-child > div,
+        html[data-theme="dark"] body #customerHeader > div:last-child:not(.nf-trust-strip) > div:first-child > div {
             background: #ffffff !important;
             border: none !important;
             border-radius: 12px !important;
@@ -4429,8 +4429,55 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 background: #fbbf24 !important;
                 color: #0f172a !important;
             }
-            html[data-theme="natural"] body #customerHeader .hidden.md\:flex #btnAdminPanelReturn.hidden {
+            html[data-theme="natural"] body #customerHeader .hidden.md\:flex #btnAdminPanelReturn.hidden,
+            html[data-theme="dark"] body #customerHeader .hidden.md\:flex #btnAdminPanelReturn.hidden {
                 display: none !important;
+            }
+            html[data-theme="dark"] body #customerHeader .hidden.md\:flex {
+                background: transparent !important;
+                border: none !important;
+                box-shadow: none !important;
+                padding: 0 !important;
+            }
+            html[data-theme="dark"] body #customerHeader .hidden.md\:flex button,
+            html[data-theme="dark"] body #customerHeader .hidden.md\:flex #cloudStatus,
+            html[data-theme="dark"] body #customerHeader .hidden.md\:flex #btnMemberTop {
+                height: 40px !important;
+                padding: 0 14px !important;
+                border-radius: 9999px !important;
+                background: rgba(30, 41, 59, 0.88) !important;
+                -webkit-backdrop-filter: blur(14px) saturate(165%) !important;
+                backdrop-filter: blur(14px) saturate(165%) !important;
+                border: 1px solid rgba(148, 163, 184, 0.24) !important;
+                color: #e2e8f0 !important;
+                box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.42) !important;
+            }
+            html[data-theme="dark"] body #customerHeader .hidden.md\:flex button *,
+            html[data-theme="dark"] body #customerHeader .hidden.md\:flex #cloudStatus *,
+            html[data-theme="dark"] body #customerHeader .hidden.md\:flex #btnMemberTop * {
+                color: #e2e8f0 !important;
+            }
+            html[data-theme="dark"] body #customerHeader .hidden.md\:flex #btnMemberTop {
+                background: rgba(120, 53, 15, 0.36) !important;
+                border-color: rgba(251, 191, 36, 0.38) !important;
+                color: #fde68a !important;
+            }
+            html[data-theme="dark"] body #customerHeader .hidden.md\:flex #btnMemberTop span {
+                color: #fde68a !important;
+            }
+            html[data-theme="dark"] body #customerHeader .hidden.md\:flex #btnMemberTop i { color: #fbbf24 !important; }
+            html[data-theme="dark"] body #customerHeader .hidden.md\:flex #cloudStatus i { color: #a3e635 !important; }
+            html[data-theme="dark"] body #customerHeader .hidden.md\:flex button[onclick*="setCustomerCategory('Obral'"] i { color: #fb7185 !important; }
+            html[data-theme="dark"] body #customerHeader .hidden.md\:flex button[onclick*="openCustomerOrdersModal"] i { color: #cbd5e1 !important; }
+            html[data-theme="dark"] body #customerHeader .hidden.md\:flex button[onclick*="showCustomerCartModal"],
+            html[data-theme="dark"] body #customerHeader .hidden.md\:flex button[onclick*="showCustomerCartModal"] * {
+                background: var(--nf-mood-accent) !important;
+                border-color: var(--nf-mood-accent) !important;
+                color: #ffffff !important;
+            }
+            html[data-theme="dark"] body #customerHeader .hidden.md\:flex #deskCartItemCount {
+                background: #fbbf24 !important;
+                color: #0f172a !important;
             }
         }
         @media (min-width: 1024px) {
@@ -5686,7 +5733,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
     <main class="flex-1 overflow-y-auto relative" id="mainContent">
         <!-- VIEW 1: KATALOG PELANGGAN -->
         <div id="customerView" class="pb-36 md:pb-12">
-            <!-- PITA STATUS OFFLINE KATALOG (v160.14.1 — Aksesibel aria-live) -->
+            <!-- PITA STATUS OFFLINE KATALOG (v160.14.2 — Aksesibel aria-live) -->
             <div id="catalogOfflineBanner" role="status" aria-live="polite" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2.5">
                 <div class="bg-amber-50 border border-amber-300 rounded-2xl px-3.5 py-2.5 shadow-sm flex items-center justify-between gap-2.5 text-xs">
                     <div class="flex items-center gap-2.5 min-w-0">
@@ -6553,7 +6600,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     </div>
 
                     <div class="text-center pt-2 pb-4 text-[10.5px] font-semibold text-gray-400">
-                        NutriFresh Katalog • v160.14.1
+                        NutriFresh Katalog • v160.14.2
                     </div>
                 </div>
             </div>
@@ -6594,7 +6641,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     <!-- Hero Image (Full-Page Only) -->
                     <div class="nf-fullpage-only bg-white border-b border-gray-200/80">
                         <div class="aspect-[4/3] max-h-72 w-full bg-gray-100 relative overflow-hidden">
-                            <img id="custModalFullHeroImg" src="" alt="" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/400x300?text=Buah+Segar'"><span id="custModalHeroLogoBadge" class="hidden absolute top-2.5 left-2.5 bg-white/92 backdrop-blur-sm px-2.5 py-1 rounded-2xl shadow-sm border border-gray-100 pointer-events-none flex items-center"><img src="logo.png" alt="NutriFresh" class="h-9 sm:h-11 w-auto object-contain"></span>
+                            <img id="custModalFullHeroImg" src="" alt="" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/400x300?text=Buah+Segar'"><span id="custModalHeroLogoBadge" class="hidden absolute top-2.5 left-2.5 bg-white/[0.92] backdrop-blur-sm px-2.5 py-1 rounded-2xl shadow-sm border border-gray-100 pointer-events-none flex items-center"><img src="logo.png" alt="NutriFresh" class="h-9 sm:h-11 w-auto object-contain"></span>
                         </div>
                         <div class="p-4 space-y-1.5">
                             <div class="flex items-center justify-between gap-2">
@@ -12666,7 +12713,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.14.1';
+        window.__NF_APP_VERSION = 'v160.14.2';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
