@@ -1,0 +1,49 @@
+name: Build Offline Vendor Assets (Tailwind + FontAwesome + Supabase + QR)
+
+on:
+  push:
+    branches: [ main, master ]
+    paths:
+      - 'web/*.html'
+      - 'web/*.js'
+      - 'tailwind.config.js'
+      - 'src/tailwind.input.css'
+      - 'scripts/build_offline_vendor.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-offline-vendor-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-vendor:
+    name: Build & Commit web/vendor/ (Offline-First)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Build Tailwind CSS v3 & Download Offline Vendor Libraries
+        run: node scripts/build_offline_vendor.mjs
+
+      - name: Commit updated web/vendor/ back to repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add web/vendor/
+          if git diff --cached --quiet; then
+            echo "[vendor] No changes in web/vendor/ — skipping commit."
+          else
+            git commit -m "chore(offline): auto-build web/vendor (Tailwind + FA + Supabase + QR)"
+            git push
+          fi
