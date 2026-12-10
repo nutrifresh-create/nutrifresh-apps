@@ -2008,7 +2008,7 @@
                         </div>
                     </div>
                     <div style="margin-top:12px;display:inline-flex;align-items:center;gap:8px;padding:5px 11px;border-radius:999px;background:${T.pillVerBg};color:${T.pillVerText};font-size:11px;font-weight:800;">
-                        <span>v${escapeHtml(localInfo?.versionName || '160.12')}</span>
+                        <span>v${escapeHtml(localInfo?.versionName || '160.13')}</span>
                         <i class="fa-solid fa-arrow-right" style="font-size:10px;opacity:.75;"></i>
                         <span style="color:${T.pillVerNext};">v${escapeHtml(remoteInfo.versionName || '')}</span>
                     </div>
@@ -2115,7 +2115,7 @@
                 }
                 renderAppUpdateModal(local, remote);
             } else if (wasManual) {
-                showUpdateNoticeToast(`Aplikasi sudah versi terbaru (v${local.versionName || '160.12'}) ✓`);
+                showUpdateNoticeToast(`Aplikasi sudah versi terbaru (v${local.versionName || '160.13'}) ✓`);
             }
         } catch (_) {
             if (wasManual) showUpdateNoticeToast("Gagal membaca info versi terbaru.");
@@ -2211,7 +2211,7 @@
             appRole: role,
             platform: "windows",
             versionCode: 0,
-            versionName: String(window.__NF_APP_VERSION || "160.12").replace(/^v/i, ""),
+            versionName: String(window.__NF_APP_VERSION || "160.13").replace(/^v/i, ""),
             exeFileName: role === "office" ? "NutriFresh_Office.exe" : "NutriFresh_POS.exe",
             updateManifestUrl: `https://github.com/nutrifresh-create/nutrifresh-apps/releases/download/latest-desktop/update-desktop-${role}.json`
         };
@@ -2258,7 +2258,7 @@
                         </div>
                     </div>
                     <div style="margin-top:12px;display:inline-flex;align-items:center;gap:8px;padding:5px 11px;border-radius:999px;background:${T.pillVerBg};color:${T.pillVerText};font-size:11px;font-weight:800;">
-                        <span>v${escapeHtml(localInfo?.versionName || '160.12')}</span>
+                        <span>v${escapeHtml(localInfo?.versionName || '160.13')}</span>
                         <i class="fa-solid fa-arrow-right" style="font-size:10px;opacity:.75;"></i>
                         <span style="color:${T.pillVerNext};">v${escapeHtml(remoteInfo.versionName || '')}</span>
                     </div>
@@ -2383,7 +2383,7 @@
                 renderDesktopUpdateModal(local, remote);
                 return true;
             } else if (manual) {
-                showUpdateNoticeToast(`Aplikasi Desktop sudah versi terbaru (v${local.versionName || "160.12"}) ✓`);
+                showUpdateNoticeToast(`Aplikasi Desktop sudah versi terbaru (v${local.versionName || "160.13"}) ✓`);
             }
         } catch (err) {
             if (manual) {

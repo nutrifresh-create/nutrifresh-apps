@@ -7266,6 +7266,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     const fbApp = initializeApp(envFirebaseConfig);
                     db = getFirestore(fbApp);
                     auth = getAuth(fbApp);
+                    this._cloudInitDone = true;
                     if (!db) {
                         if (!this.state.isLoggedIn) {
                             if (!this.resumeOfflineCashierSession(false)) {
@@ -7278,6 +7279,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                         this.hideAppSplashLoader();
                         return;
                     }
+                    this.updateOfflinePosQueueBanner();
                     await setPersistence(auth, browserLocalPersistence).catch((err) => console.warn("[POS] Async warning:", err?.message || err));
 
                     onAuthStateChanged(auth, async (currentUser) => {
@@ -7364,8 +7366,10 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                             this.setupPrivateListeners();
                             if (navigator.onLine) this.flushOfflinePosQueue(false);
                         }
+                        this.updateOfflinePosQueueBanner();
                     });
                 } catch (error) {
+                    this._cloudInitDone = true;
                     console.error("Cloud init error:", error);
                     if (!this.state.isLoggedIn && !this.resumeOfflineCashierSession(false)) {
                         this.updateOfflineEmergencyLoginUI();
@@ -13803,7 +13807,7 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                 const banner = document.getElementById('posOfflineQueueBanner');
                 const txt = document.getElementById('posOfflineQueueText');
                 const btn = document.getElementById('btnFlushOfflineQueue');
-                const isOff = !navigator.onLine || !db;
+                const isOff = !navigator.onLine || (!!this._cloudInitDone && !db);
                 this.updateOfflineEmergencyLoginUI();
                 if (!banner || !txt) return;
                 if (q.length === 0 && !isOff) {
@@ -13846,6 +13850,7 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                 });
                 window.addEventListener('offline', () => this.updateOfflinePosQueueBanner());
                 setInterval(() => {
+                    this.updateOfflinePosQueueBanner();
                     if (navigator.onLine && this.getOfflinePosQueue().length > 0) {
                         this.flushOfflinePosQueue(false);
                     }
@@ -18106,7 +18111,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.12';
+        window.__NF_APP_VERSION = 'v160.13';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;
