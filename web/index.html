@@ -5733,7 +5733,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
     <main class="flex-1 overflow-y-auto relative" id="mainContent">
         <!-- VIEW 1: KATALOG PELANGGAN -->
         <div id="customerView" class="pb-36 md:pb-12">
-            <!-- PITA STATUS OFFLINE KATALOG (v160.14.2 — Aksesibel aria-live) -->
+            <!-- PITA STATUS OFFLINE KATALOG (v160.14.3 — Aksesibel aria-live) -->
             <div id="catalogOfflineBanner" role="status" aria-live="polite" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2.5">
                 <div class="bg-amber-50 border border-amber-300 rounded-2xl px-3.5 py-2.5 shadow-sm flex items-center justify-between gap-2.5 text-xs">
                     <div class="flex items-center gap-2.5 min-w-0">
@@ -6600,7 +6600,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     </div>
 
                     <div class="text-center pt-2 pb-4 text-[10.5px] font-semibold text-gray-400">
-                        NutriFresh Katalog • v160.14.2
+                        NutriFresh Katalog • v160.14.3
                     </div>
                 </div>
             </div>
@@ -7949,6 +7949,28 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                         this._entryChoiceDismissedThisSession = true;
                         this.hideWebEntryChoiceModal();
                         setTimeout(() => this.openParcelPreOrderModal(), 250);
+                    } else if (usp.get('member') === '1') {
+                        this._entryChoiceDismissedThisSession = true;
+                        this.hideWebEntryChoiceModal();
+                        setTimeout(() => this.openMemberModal(), 250);
+                    } else if (usp.get('cat')) {
+                        const rawCat = String(usp.get('cat') || '').trim();
+                        const catAlias = {
+                            semua: 'Semua',
+                            obral: 'Obral',
+                            lokal: 'Buah Lokal',
+                            'buah lokal': 'Buah Lokal',
+                            impor: 'Buah Impor',
+                            'buah impor': 'Buah Impor',
+                            jus: '🍹 Aneka Jus Buah',
+                            'aneka jus': '🍹 Aneka Jus Buah',
+                            potong: 'Buah Potong / Pack',
+                            'buah potong': 'Buah Potong / Pack',
+                            parsel: 'Parsel & Gift'
+                        }[rawCat.toLowerCase()] || rawCat;
+                        this._entryChoiceDismissedThisSession = true;
+                        this.hideWebEntryChoiceModal();
+                        setTimeout(() => this.setCustomerCategory(catAlias, true), 260);
                     }
                 } catch (e) {}
 
@@ -12713,7 +12735,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.14.2';
+        window.__NF_APP_VERSION = 'v160.14.3';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
