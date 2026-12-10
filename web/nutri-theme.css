@@ -197,7 +197,7 @@ html[data-theme="dark"] body #customerHeader > div:first-child button,
 html[data-theme="dark"] body #customerHeader > div:first-child > div > div > span.rounded-full,
 html[data-theme="dark"] body #customerHeader > div:first-child button.nf-on-dark,
 html[data-theme="dark"] body #customerHeader > div:first-child > div > div > span.rounded-full.nf-on-dark,
-html[data-theme="dark"] body #customerHeader > div:last-child,
+html[data-theme="dark"] body #customerHeader > div:last-child:not(.nf-trust-strip),
 html[data-theme="dark"] body #customerHeader > div:last-child.nf-on-dark,
 html[data-theme="dark"] body #adminTopHeader > div,
 html[data-theme="dark"] body #adminTopHeader > div.nf-on-dark,
@@ -271,7 +271,7 @@ html[data-theme="dark"] body #memberGreetingBanner > div {
 
 /* Logo kapsul tetap terang bersih supaya logo hijau-cokelat NutriFresh selalu jelas terbaca */
 html[data-theme="dark"] body #adminTopHeader > div > div:first-child,
-html[data-theme="dark"] body #customerHeader > div:last-child > div:first-child > div {
+html[data-theme="dark"] body #customerHeader > div:last-child:not(.nf-trust-strip) > div:first-child > div {
     background: rgba(255, 255, 255, 0.94) !important;
     border: 1px solid rgba(255, 255, 255, 0.98) !important;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25) !important;
@@ -523,6 +523,9 @@ html[data-theme="dark"] body .bg-emerald-50\/70,
 html[data-theme="dark"] body .bg-emerald-50\/80,
 html[data-theme="dark"] body .bg-emerald-50\/90,
 html[data-theme="dark"] body .bg-emerald-100,
+html[data-theme="dark"] body .bg-teal-50,
+html[data-theme="dark"] body .bg-teal-50\/70,
+html[data-theme="dark"] body .bg-teal-50\/80,
 html[data-theme="dark"] body .bg-teal-100,
 html[data-theme="dark"] body .from-emerald-50,
 html[data-theme="dark"] body .from-\[\#f4f9f1\],
@@ -671,6 +674,8 @@ html[data-theme="dark"] body .text-green-700,
 html[data-theme="dark"] body .text-emerald-950,
 html[data-theme="dark"] body .text-emerald-900,
 html[data-theme="dark"] body .text-emerald-800,
+html[data-theme="dark"] body .text-teal-800,
+html[data-theme="dark"] body .text-teal-700,
 html[data-theme="dark"] body .text-teal-600 {
     color: #86efac !important;
 }
