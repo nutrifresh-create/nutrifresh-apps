@@ -52,7 +52,7 @@
     <link rel="stylesheet" href="nutri-theme.css">
     <style id="nfStaffStyles">
         /* ==============================================================
-           NUTRIFRESH STAFF v160.15 — CONSOLIDATED MODERN CSS
+           NUTRIFRESH STAFF v160.16 — CONSOLIDATED MODERN CSS
            (8 blok historis v153-v160.5 digabung bersih, nol dead rules)
            ============================================================== */
             .hidden:not(.sm\:inline):not(.sm\:inline-block):not(.sm\:block):not(.sm\:flex):not(.sm\:inline-flex):not(.sm\:grid):not(.md\:inline):not(.md\:inline-block):not(.md\:block):not(.md\:flex):not(.md\:inline-flex):not(.md\:grid):not(.lg\:inline):not(.lg\:inline-block):not(.lg\:block):not(.lg\:flex):not(.lg\:inline-flex):not(.lg\:grid):not(.xl\:inline):not(.xl\:inline-block):not(.xl\:block):not(.xl\:flex):not(.xl\:inline-flex):not(.xl\:grid) { display: none !important; }
@@ -796,39 +796,45 @@
 
                 <!-- SUB-PANE 1: ABSEN HARI INI -->
                 <div id="absSubPane-absen" class="space-y-4">
-                <!-- Kartu Jam & Status GPS -->
-                <div class="nf-staff-card rounded-3xl p-4 sm:p-5 space-y-4">
-                    <div class="flex items-center justify-between gap-3 border-b pb-3.5">
+                <!-- Kartu Jam & Status GPS (v160.16 — 1 Pandangan, 1 Aksi Utama) -->
+                <div class="nf-staff-card rounded-3xl p-4 sm:p-5 space-y-3.5">
+                    <div class="flex items-center justify-between gap-3">
                         <div class="min-w-0">
-                            <span class="text-[10px] font-black uppercase tracking-wider text-teal-700 flex items-center gap-1"><i class="fa-solid fa-shield-halved"></i> Absensi GPS + Foto</span>
-                            <h2 class="text-base sm:text-lg font-black text-gray-900 mt-0.5 truncate" id="attGreetingTitle">Halo, Karyawan!</h2>
-                            <p class="text-[11px] text-gray-500" id="attDateLabel">Memuat tanggal...</p>
+                            <h2 class="text-base sm:text-lg font-black text-gray-900 leading-tight truncate" id="attGreetingTitle">Halo, Karyawan!</h2>
+                            <p class="text-[11px] text-gray-500 mt-0.5" id="attDateLabel">Memuat tanggal...</p>
                         </div>
                         <div class="bg-slate-900 border border-slate-700/80 text-white px-3.5 py-2 rounded-2xl text-right flex-shrink-0">
-                            <span class="text-[9px] text-slate-400 font-bold uppercase block">WIB</span>
-                            <span class="text-lg sm:text-xl font-black font-mono text-amber-300" id="attLiveClock">00:00:00</span>
+                            <span class="text-[9px] text-slate-400 font-bold uppercase block leading-none">WIB</span>
+                            <span class="text-lg sm:text-xl font-black font-mono text-amber-300 leading-tight block mt-0.5" id="attLiveClock">00:00:00</span>
                         </div>
                     </div>
 
-                    <!-- GPS Card -->
-                    <div class="bg-gray-50 border border-gray-200 rounded-2xl p-3 flex items-center justify-between gap-2.5">
-                        <div class="flex items-start gap-2.5 min-w-0">
-                            <div id="gpsIconBox" class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center flex-shrink-0 text-sm"><i class="fa-solid fa-location-crosshairs fa-spin"></i></div>
+                    <div class="bg-gray-50 border border-gray-200 rounded-2xl p-2.5 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <div id="gpsIconBox" class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center flex-shrink-0 text-xs"><i class="fa-solid fa-location-crosshairs fa-spin"></i></div>
                             <div class="min-w-0">
-                                <p class="text-xs font-extrabold text-gray-800" id="gpsTitle">Mendeteksi lokasi GPS...</p>
-                                <p class="text-[11px] text-gray-500 leading-snug mt-0.5" id="gpsDesc">Pastikan GPS HP aktif & izinkan akses lokasi.</p>
+                                <p class="text-xs font-extrabold text-gray-800 truncate" id="gpsTitle">Mendeteksi lokasi GPS...</p>
+                                <p class="text-[10.5px] text-gray-500 leading-snug truncate" id="gpsDesc">Pastikan GPS HP aktif &amp; izinkan lokasi.</p>
                             </div>
                         </div>
-                        <button type="button" onclick="staffApp.refreshGps()" class="px-3 py-1.5 rounded-full bg-white hover:bg-gray-100 border border-gray-200 text-xs font-extrabold text-teal-700 flex-shrink-0">
+                        <button type="button" onclick="staffApp.refreshGps()" class="px-2.5 py-1.5 rounded-full bg-white hover:bg-gray-100 border border-gray-200 text-[11px] font-extrabold text-teal-700 flex-shrink-0">
                             <i class="fa-solid fa-rotate mr-1"></i> Cek GPS
                         </button>
                     </div>
 
-                    <!-- Pilih Shift (Auto-pilih dari Jadwal + Soft Lock) -->
                     <div class="space-y-2">
                         <div id="attTodayScheduleCard" class="hidden px-3 py-2 rounded-2xl bg-teal-50 border border-teal-200 text-teal-900 text-[11px] font-bold flex items-center justify-between gap-2"></div>
-                        <label class="block text-xs font-extrabold text-gray-700">1. Pilih Jadwal Shift Hari Ini</label>
-                        <div class="grid grid-cols-2 gap-2">
+                        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-gray-50 border border-gray-200">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="w-7 h-7 rounded-xl bg-emerald-100 text-nutri-dark flex items-center justify-center text-xs flex-shrink-0"><i class="fa-solid fa-clock"></i></span>
+                                <div class="min-w-0">
+                                    <span class="text-[10px] font-bold text-gray-500 block leading-none">Shift Aktif</span>
+                                    <span id="attSelectedShiftSummary" class="text-xs font-extrabold text-gray-900 truncate block mt-0.5">Shift 1 (Pagi) • 07:00 - 14:30</span>
+                                </div>
+                            </div>
+                            <button type="button" id="btnToggleShiftPicker" onclick="staffApp.toggleShiftPickerDrawer()" class="px-3 py-1 rounded-full bg-white hover:bg-gray-100 border border-gray-200 text-[11px] font-extrabold text-gray-700 flex-shrink-0">Ubah</button>
+                        </div>
+                        <div id="attShiftPickerDrawer" class="hidden grid grid-cols-2 gap-2 pt-0.5">
                             <button type="button" id="btnShift1" onclick="staffApp.selectShift('Shift 1', true)" class="nf-staff-shift-btn is-selected">
                                 <span class="nf-shift-title text-xs font-black text-gray-900 block">Shift 1 (Pagi)</span>
                                 <span class="text-[11px] text-gray-500 font-semibold block mt-0.5" id="lblShift1Time">07:00 - 14:30</span>
@@ -842,13 +848,28 @@
                         <div id="attLateBanner" class="hidden bg-red-50 border border-red-200 text-red-700 px-3 py-2 rounded-xl text-[11px] font-bold"></div>
                     </div>
 
-                    <!-- Foto Bukti Fleksibel (Selfie atau Foto Tempat, Auto-Kompresi ~35KB!) -->
-                    <div class="nf-staff-photo-box space-y-2.5">
+                    <div class="grid grid-cols-2 gap-2.5 pt-0.5">
+                        <button type="button" id="btnClockIn" data-nf-spin="Mencatat Masuk..." onclick="staffApp.submitClockIn()" class="bg-nutri-green hover:bg-nutri-dark disabled:opacity-45 text-white font-extrabold py-3.5 px-3 rounded-2xl shadow-md text-xs sm:text-sm flex items-center justify-center gap-1.5 transition">
+                            <i class="fa-solid fa-right-to-bracket"></i> <span>Absen Masuk</span>
+                        </button>
+                        <button type="button" id="btnClockOut" data-nf-spin="Mencatat Pulang..." onclick="staffApp.submitClockOut()" disabled class="bg-amber-500 hover:bg-amber-600 disabled:opacity-40 text-white font-extrabold py-3.5 px-3 rounded-2xl shadow-md text-xs sm:text-sm flex items-center justify-center gap-1.5 transition">
+                            <i class="fa-solid fa-right-from-bracket"></i> <span>Absen Pulang</span>
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" id="btnToggleAttPhotoDrawer" onclick="staffApp.toggleAttOptionalDrawer('photo')" class="py-2 px-3 rounded-full bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-700 font-bold text-[11px] flex items-center justify-center gap-1.5 transition">
+                            <i class="fa-solid fa-camera text-teal-600"></i> <span id="lblAttPhotoToggle">Lampirkan Foto</span>
+                        </button>
+                        <button type="button" id="btnToggleAttNoteDrawer" onclick="staffApp.toggleAttOptionalDrawer('note')" class="py-2 px-3 rounded-full bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-700 font-bold text-[11px] flex items-center justify-center gap-1.5 transition">
+                            <i class="fa-solid fa-comment-dots text-amber-600"></i> <span id="lblAttNoteToggle">Tambah Alasan</span>
+                        </button>
+                    </div>
+
+                    <div id="attPhotoDrawer" class="hidden nf-staff-photo-box space-y-2.5">
                         <div class="flex items-center justify-between gap-2">
-                            <div>
-                                <span class="text-xs font-extrabold text-gray-800 block"><i class="fa-solid fa-camera text-teal-600 mr-1"></i> 2. Foto Kehadiran <span class="text-[10px] font-bold text-teal-700">(Opsional • ~35 KB)</span></span>
-                                <span class="text-[10.5px] text-gray-500 block mt-0.5">Boleh foto etalase toko atau selfie wajah.</span>
-                            </div>
+                            <span class="text-xs font-extrabold text-gray-800"><i class="fa-solid fa-camera text-teal-600 mr-1"></i> Foto Kehadiran <span class="text-[10px] font-semibold text-gray-500">(Opsional)</span></span>
+                            <span class="text-[10.5px] text-gray-500">Etalase toko atau selfie</span>
                         </div>
                         <input type="file" id="attPhotoBackInput" accept="image/*" capture="environment" class="hidden" onchange="staffApp.handlePhotoPicked(event)">
                         <input type="file" id="attPhotoFrontInput" accept="image/*" capture="user" class="hidden" onchange="staffApp.handlePhotoPicked(event)">
@@ -861,41 +882,29 @@
                             </button>
                         </div>
                         <div id="attPhotoPreviewBox" class="hidden flex items-center gap-3 bg-white border border-teal-200 rounded-xl p-2">
-                            <img id="attPhotoPreviewImg" src="" alt="Preview Foto Absensi" class="w-16 h-16 rounded-lg object-cover border flex-shrink-0">
+                            <img id="attPhotoPreviewImg" src="" alt="Preview Foto Absensi" class="w-14 h-14 rounded-lg object-cover border flex-shrink-0">
                             <div class="min-w-0 flex-1">
                                 <div class="text-[11px] font-extrabold text-emerald-700"><i class="fa-solid fa-circle-check mr-1"></i> Foto siap dilampirkan</div>
-                                <div id="attPhotoSizeHint" class="text-[10px] text-gray-500 font-mono mt-0.5">~35 KB</div>
+                                <div id="attPhotoSizeHint" class="text-[10px] text-gray-500 mt-0.5">Tersimpan ringan</div>
                             </div>
                             <button type="button" onclick="staffApp.clearPickedPhoto()" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-600 font-bold text-[11px]">Hapus</button>
                         </div>
                     </div>
 
-                    <!-- Keterangan -->
-                    <div>
-                        <label for="attNoteInput" class="block text-xs font-extrabold text-gray-700 mb-1.5">3. Keterangan / Alasan <span class="text-[10px] font-semibold text-gray-400">(Wajib jika terlambat)</span></label>
-                        <div class="flex flex-wrap gap-1.5 mb-2">
+                    <div id="attNoteDrawer" class="hidden bg-gray-50 border border-gray-200 rounded-2xl p-3 space-y-2">
+                        <label for="attNoteInput" class="block text-xs font-extrabold text-gray-700">Alasan / Keterangan <span class="text-[10px] font-semibold text-gray-500">(Wajib jika terlambat)</span></label>
+                        <div class="flex flex-wrap gap-1.5">
                             <button type="button" onclick="staffApp.setNote('Ambil Stok / Kulakan', this)" class="nf-staff-note-chip">Ambil Stok</button>
                             <button type="button" onclick="staffApp.setNote('Antar Pesanan Pelanggan', this)" class="nf-staff-note-chip">Antar Pesanan</button>
                             <button type="button" onclick="staffApp.setNote('Tukar / Ganti Shift', this)" class="nf-staff-note-chip">Tukar Shift</button>
                             <button type="button" onclick="staffApp.setNote('Kendala di Jalan', this)" class="nf-staff-note-chip">Kendala Jalan</button>
                         </div>
-                        <input type="text" id="attNoteInput" placeholder="Ketik catatan tambahan (opsional)..." class="w-full px-3.5 py-2.5 rounded-2xl border border-gray-200 bg-gray-50 text-xs outline-none">
+                        <input type="text" id="attNoteInput" placeholder="Ketik catatan tambahan (opsional)..." class="w-full px-3.5 py-2.5 rounded-2xl border border-gray-200 bg-white text-xs outline-none">
                     </div>
 
-                    <!-- Tombol Masuk & Pulang -->
-                    <div class="grid grid-cols-2 gap-2.5 pt-1">
-                        <button type="button" id="btnClockIn" data-nf-spin="Mencatat Masuk..." onclick="staffApp.submitClockIn()" class="bg-nutri-green hover:bg-nutri-dark disabled:opacity-45 text-white font-extrabold py-3.5 px-3 rounded-2xl shadow-md text-xs sm:text-sm flex items-center justify-center gap-1.5 transition">
-                            <i class="fa-solid fa-right-to-bracket"></i> <span>Absen Masuk</span>
-                        </button>
-                        <button type="button" id="btnClockOut" data-nf-spin="Mencatat Pulang..." onclick="staffApp.submitClockOut()" disabled class="bg-amber-500 hover:bg-amber-600 disabled:opacity-40 text-white font-extrabold py-3.5 px-3 rounded-2xl shadow-md text-xs sm:text-sm flex items-center justify-center gap-1.5 transition">
-                            <i class="fa-solid fa-right-from-bracket"></i> <span>Absen Pulang</span>
-                        </button>
-                    </div>
-
-                    <!-- Status Hari Ini -->
-                    <div class="bg-nutri-light/80 border border-green-200 rounded-2xl p-3 text-xs">
-                        <div class="font-extrabold text-nutri-dark"><i class="fa-solid fa-circle-info mr-1"></i> Status Kehadiran Hari Ini</div>
-                        <div id="attTodayDetail" class="text-gray-700 mt-0.5">Belum melakukan absen masuk hari ini.</div>
+                    <div class="bg-nutri-light/80 border border-green-200 rounded-2xl px-3.5 py-2.5 text-xs">
+                        <div class="font-extrabold text-nutri-dark text-[11px]"><i class="fa-solid fa-circle-info mr-1"></i> Status Hari Ini</div>
+                        <div id="attTodayDetail" class="text-gray-700 mt-0.5 text-[11.5px]">Belum melakukan absen masuk hari ini.</div>
                     </div>
                 </div>
 
@@ -1229,7 +1238,7 @@
                         <p class="text-[11px] text-blue-800 leading-relaxed">Ketuk ikon <strong>Bagikan (Share)</strong> di bilah bawah Safari → pilih <strong>Tambah ke Layar Utama</strong> → <strong>Tambah</strong>. Ikon <strong>NF Staff</strong> akan muncul terpisah dari Katalog.</p>
                     </div>
 
-                    <div class="text-center text-[10.5px] text-gray-400 font-semibold pt-1">NutriFresh Staff • v160.15</div>
+                    <div class="text-center text-[10.5px] text-gray-400 font-semibold pt-1">NutriFresh Staff • v160.16</div>
                     <button type="button" onclick="staffApp.logout()" class="w-full bg-white hover:bg-red-50 text-red-600 border border-red-200 font-bold py-3 rounded-2xl text-xs flex items-center justify-center gap-2 transition">
                         <i class="fa-solid fa-right-from-bracket"></i> <span>Keluar dari Akun Staff</span>
                     </button>
@@ -2202,8 +2211,9 @@
                 if (!el) return;
                 const mm = this.getScheduleMismatchInfo();
                 if (mm.isMismatch) {
-                    el.innerHTML = `<i class="fa-solid fa-shuffle mr-1.5"></i>Pilihan berbeda dari jadwal hari ini (Jadwal: <strong>${this.esc(mm.scheduledShift)}</strong>). Wajib isi alasan di kolom Keterangan (ditandai <em>Beda Jadwal</em> di laporan HR).`;
+                    el.innerHTML = `<i class="fa-solid fa-shuffle mr-1.5"></i>Berbeda dari jadwal hari ini (<strong>${this.esc(mm.scheduledShift)}</strong>). Pilih alasan di bawah.`;
                     el.classList.remove('hidden');
+                    this.toggleAttOptionalDrawer('note', true);
                 } else {
                     el.classList.add('hidden');
                 }
@@ -2221,13 +2231,39 @@
                 const h = new Date().getHours();
                 this.selectShift(h >= 12 ? 'Shift 2' : 'Shift 1', false);
             },
+            toggleShiftPickerDrawer(forceShow = null) {
+                const el = document.getElementById('attShiftPickerDrawer');
+                const btn = document.getElementById('btnToggleShiftPicker');
+                if (!el) return;
+                const show = forceShow !== null ? !!forceShow : el.classList.contains('hidden');
+                el.classList.toggle('hidden', !show);
+                if (btn) btn.textContent = show ? 'Tutup' : 'Ubah';
+            },
+            toggleAttOptionalDrawer(kind, forceShow = null) {
+                const targetId = kind === 'photo' ? 'attPhotoDrawer' : 'attNoteDrawer';
+                const el = document.getElementById(targetId);
+                if (!el) return;
+                const show = forceShow !== null ? !!forceShow : el.classList.contains('hidden');
+                el.classList.toggle('hidden', !show);
+            },
+            syncSelectedShiftSummary() {
+                const s = this.state.settings || {};
+                const isS2 = this.state.selectedShift === 'Shift 2';
+                const tStr = isS2 ? `${s.shift2Start || '14:00'} - ${s.shift2End || '21:30'}` : `${s.shift1Start || '07:00'} - ${s.shift1End || '14:30'}`;
+                const el = document.getElementById('attSelectedShiftSummary');
+                if (el) el.textContent = `${isS2 ? 'Shift 2 (Sore)' : 'Shift 1 (Pagi)'} • ${tStr}`;
+            },
             selectShift(name, isManual = false) {
-                if (isManual) this.state.userPickedShiftManually = true;
+                if (isManual) {
+                    this.state.userPickedShiftManually = true;
+                    this.toggleShiftPickerDrawer(false);
+                }
                 this.state.selectedShift = name;
                 const b1 = document.getElementById('btnShift1');
                 const b2 = document.getElementById('btnShift2');
                 if (b1) b1.classList.toggle('is-selected', name === 'Shift 1');
                 if (b2) b2.classList.toggle('is-selected', name === 'Shift 2');
+                this.syncSelectedShiftSummary();
                 this.updateLateIndicator();
                 this.updateScheduleMismatchBanner();
             },
@@ -2248,9 +2284,12 @@
                 const late = this.calcLateMinutes();
                 const banner = document.getElementById('attLateBanner');
                 if (!banner) return;
-                if (late > tol) {
-                    banner.textContent = `Waktu masuk lewat ${late} menit dari jadwal (toleransi ${tol} mnt). Isi alasan di kolom Keterangan.`;
+                this.syncSelectedShiftSummary();
+                const alreadyIn = (this.state.attendance || []).some(a => this.isMyRecord(a) && a.dateStr === this.todayStr());
+                if (late > tol && !alreadyIn) {
+                    banner.textContent = `Lewat ${late} menit dari jadwal. Pilih atau ketik alasan di bawah sebelum Absen Masuk.`;
                     banner.classList.remove('hidden');
+                    this.toggleAttOptionalDrawer('note', true);
                 } else {
                     banner.classList.add('hidden');
                 }
@@ -2342,8 +2381,10 @@
                         this.state.pickedPhotoDataUrl = compressed;
                         const kb = Math.max(1, Math.round((compressed.length * 3) / 4 / 1024));
                         document.getElementById('attPhotoPreviewImg').src = compressed;
-                        document.getElementById('attPhotoSizeHint').textContent = `${w}×${h}px • ~${kb} KB (Super Hemat)`;
+                        document.getElementById('attPhotoSizeHint').textContent = `Foto siap dikirim`;
                         document.getElementById('attPhotoPreviewBox').classList.remove('hidden');
+                        const pt = document.getElementById('lblAttPhotoToggle');
+                        if (pt) pt.textContent = 'Foto Terlampir ✓';
                     };
                     img.src = e.target.result;
                 };
@@ -2354,6 +2395,8 @@
                 this.state.pickedPhotoDataUrl = '';
                 document.getElementById('attPhotoPreviewBox').classList.add('hidden');
                 document.getElementById('attPhotoPreviewImg').src = '';
+                const pt = document.getElementById('lblAttPhotoToggle');
+                if (pt) pt.textContent = 'Lampirkan Foto';
             },
             setNote(txt, btnEl = null) {
                 document.getElementById('attNoteInput').value = txt;
@@ -4785,7 +4828,7 @@ Alamat ini akan otomatis tercoret di POS & HP Pelanggan.`)) return;
 
     <!-- SERVICE WORKER REGISTER + UPDATE BANNER (WEB/PWA ONLY) -->
     <script>
-        window.__NF_APP_VERSION = 'v160.15';
+        window.__NF_APP_VERSION = 'v160.16';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 

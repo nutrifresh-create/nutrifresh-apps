@@ -3167,6 +3167,79 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
         html[data-theme="dark"] .nf-prod-pick-tile { background: #1e293b; border-color: rgba(255,255,255,0.14); color: #e2e8f0; }
         html[data-theme="dark"] .nf-prod-pick-tile.is-picked { border-color: #4ade80; background: rgba(22,163,74,0.22); }
     </style>
+
+    <style id="nfPosV16016SimpleUx">
+        /* ==============================================================
+           NUTRIFRESH POS v160.16 — FORM RINGKAS, ZERO COGNITIVE OVERLOAD
+           ============================================================== */
+        .nf-pos-chip {
+            border-radius: 9999px !important;
+            padding: 6px 11px !important;
+            font-size: 11px !important;
+            font-weight: 700 !important;
+            border: 1px solid #d5dde0 !important;
+            background: #f8fafc !important;
+            color: #334155 !important;
+            transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease !important;
+        }
+        .nf-pos-chip.is-active {
+            background: #eef6e7 !important;
+            border-color: #4f8a2b !important;
+            color: #2d5516 !important;
+            font-weight: 800 !important;
+        }
+        html[data-theme="dark"] .nf-pos-chip {
+            background: #1e293b !important;
+            border-color: #334155 !important;
+            color: #cbd5e1 !important;
+        }
+        html[data-theme="dark"] .nf-pos-chip.is-active {
+            background: rgba(132, 204, 22, 0.20) !important;
+            border-color: #84cc16 !important;
+            color: #dcfce7 !important;
+        }
+        .nf-recipe-card {
+            border-radius: 14px !important;
+            padding: 10px 11px !important;
+            border: 1.5px solid #e2e8f0 !important;
+            background: #ffffff !important;
+            text-align: left !important;
+            transition: border-color 0.14s ease, background-color 0.14s ease, transform 0.1s ease !important;
+        }
+        .nf-recipe-card:active { transform: scale(0.98); }
+        .nf-recipe-card.is-selected {
+            border-color: #4f8a2b !important;
+            background: #eef6e7 !important;
+            box-shadow: 0 2px 8px -4px rgba(79, 138, 43, 0.35) !important;
+        }
+        html[data-theme="dark"] .nf-recipe-card {
+            background: #162032 !important;
+            border-color: #334155 !important;
+            color: #e2e8f0 !important;
+        }
+        html[data-theme="dark"] .nf-recipe-card.is-selected {
+            border-color: #84cc16 !important;
+            background: rgba(132, 204, 22, 0.16) !important;
+        }
+        /* Seragamkan header modal Jus & Parsel ke warna hijau NutriFresh (bebas pelangi) */
+        html body #juiceBuilderModal > div > div:first-child,
+        html body #parcelBuilderModal > div > div:first-child {
+            background: linear-gradient(135deg, #4f8a2b 0%, #3f7420 100%) !important;
+            color: #ffffff !important;
+            border-bottom: none !important;
+        }
+        html[data-theme="dark"] body #juiceBuilderModal > div > div:first-child,
+        html[data-theme="dark"] body #parcelBuilderModal > div > div:first-child {
+            background: linear-gradient(135deg, #16301f 0%, #0f2217 100%) !important;
+            border-bottom: 1px solid rgba(132, 204, 22, 0.24) !important;
+        }
+        html body #juiceBuilderModal > div > div:first-child button:has(.fa-xmark),
+        html body #parcelBuilderModal > div > div:first-child button:has(.fa-xmark) {
+            background: rgba(255, 255, 255, 0.18) !important;
+            color: #ffffff !important;
+            border: none !important;
+        }
+    </style>
 </head>
 <body class="text-gray-800 h-screen flex flex-col overflow-hidden">
 
@@ -3753,7 +3826,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                             <div>
                                 <div class="flex items-center flex-wrap gap-2">
                                     <h2 class="text-base md:text-lg font-black text-gray-900 flex items-center"><i class="fa-solid fa-gift text-amber-500 mr-2"></i> Papan Jadwal Pre-Order Parsel &amp; Paket Acara</h2>
-                                    <span id="poSyncModeBadge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">Cloud Sinkron</span>
+                                    <span id="poSyncModeBadge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">Tersimpan</span>
                                 </div>
                                 <p class="text-[11px] text-gray-500 mt-0.5">Otomatis dikelompokkan per tanggal &amp; diurutkan dari jam paling pagi. Stok buah harian tidak terpotong sebelum dirakit.</p>
                             </div>
@@ -3788,7 +3861,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     <!-- Daftar Jadwal Dikelompokkan Per Tanggal -->
                     <div id="poScheduleBoardContainer" class="space-y-4">
                         <div class="bg-white rounded-2xl border border-gray-200 p-8 text-center text-xs text-gray-400">
-                            Belum ada jadwal Pre-Order Parsel. Klik <strong>"+ Input PO Manual (WA)"</strong> atau bagikan <strong>Link Form</strong> ke pelanggan!
+                            Belum ada jadwal Pre-Order Parsel. Klik <strong>"+ Input PO dari WA"</strong> atau bagikan <strong>Link Form</strong> ke pelanggan!
                         </div>
                     </div>
                 </div>
@@ -5432,80 +5505,197 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
 
     <!-- MODAL BUAT JUS, RAKIT PARSEL, PEGAWAI (LENGKAP + PIN + DOMISILI + DARURAT), BAGIAN KUSTOM, KULAKAN, DLL. -->
     <div id="juiceBuilderModal" class="fixed inset-0 bg-black/60 z-[76] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4">
-        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-lg mx-auto overflow-hidden border border-emerald-200 max-h-[92vh] flex flex-col">
-            <div class="p-4 border-b bg-gradient-to-r from-emerald-600 to-teal-600 text-white flex justify-between items-center flex-shrink-0"><h3 class="text-sm font-extrabold flex items-center"><i class="fa-solid fa-blender mr-2"></i> Produksi Jus Segar</h3><button type="button" onclick="document.getElementById('juiceBuilderModal').classList.add('hidden')" class="text-white/80 hover:text-white p-1"><i class="fa-solid fa-xmark text-lg"></i></button></div>
-            <div class="p-5 space-y-3.5 text-xs overflow-y-auto">
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3"><div class="sm:col-span-2"><label class="block font-bold text-gray-700 mb-1">Menu Jus Tujuan *</label><select id="juiceTargetSelect" onchange="app.handleJuiceTargetChange()" class="w-full px-3 py-2 border rounded-xl bg-white font-bold outline-none"><option value="__NEW__">+ Buat Menu Jus Baru...</option></select></div><div><label class="block font-bold text-gray-700 mb-1">Jumlah Cup *</label><input type="number" min="1" step="1" id="juiceQtyBuildInput" value="1" oninput="app.recalculateJuiceCost()" class="w-full px-3 py-2 border rounded-xl font-black text-center outline-none"></div></div>
-                <div id="juiceNewNameBox" class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-emerald-50/70 p-3 rounded-2xl border border-emerald-200"><div id="juiceNewNameFieldWrap"><label class="block font-bold text-emerald-900 mb-1">Nama Menu Jus Baru *</label><input type="text" id="juiceNewNameInput" class="w-full px-3 py-1.5 border rounded-xl bg-white font-bold outline-none" placeholder="Jus Mangga"></div><div id="juicePriceFieldWrap"><label class="block font-bold text-emerald-900 mb-1">Harga Jual / Cup (Rp) *</label><input type="number" step="500" min="0" id="juiceNewPriceInput" class="w-full px-3 py-1.5 border rounded-xl bg-white font-extrabold text-nutri-brown outline-none nf-num" placeholder="15000"></div></div>
-                <div class="space-y-2 border-t pt-3">
-                    <div class="flex items-center justify-between"><label class="font-extrabold text-gray-800">Pilih Buah, Gula, Susu & Cup (untuk 1 Cup):</label><div class="flex gap-1 text-[10px] font-bold"><button type="button" onclick="app.setJuiceFilterCat('Semua')" id="jFilter-Semua" class="px-2 py-0.5 rounded bg-emerald-600 text-white">Semua</button><button type="button" onclick="app.setJuiceFilterCat('Buah')" id="jFilter-Buah" class="px-2 py-0.5 rounded bg-gray-100 text-gray-600">Buah</button><button type="button" onclick="app.setJuiceFilterCat('Bahan')" id="jFilter-Bahan" class="px-2 py-0.5 rounded bg-gray-100 text-gray-600">Bahan & Cup</button></div></div>
-                    <input type="text" id="juiceCompSearchInput" oninput="app.populateJuiceComponentSelect()" class="w-full px-3 py-1.5 border rounded-xl text-xs bg-gray-50 outline-none" placeholder="Cari buah atau gula, susu, cup...">
-                    <div class="flex flex-col sm:flex-row gap-2"><select id="juiceComponentSelect" class="w-full sm:flex-1 min-w-0 px-3 py-2 border rounded-xl bg-white font-semibold outline-none"></select><div class="flex gap-2 flex-shrink-0"><input type="number" step="1" min="1" id="juiceComponentQtyInput" class="flex-1 sm:w-24 px-2.5 py-2 border rounded-xl font-bold text-center outline-none" placeholder="gr/ml/pcs"><button type="button" onclick="app.addJuiceComponent()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-4 py-2 rounded-xl whitespace-nowrap">+ Isi</button></div></div>
-                    <div id="juiceComponentsList" class="space-y-1.5 max-h-36 overflow-y-auto bg-gray-50 p-2.5 rounded-2xl border border-gray-200"></div>
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-lg mx-auto overflow-hidden border border-green-200 max-h-[92vh] flex flex-col">
+            <div class="p-4 border-b bg-gradient-to-r from-[#4f8a2b] to-[#3f7420] text-white flex justify-between items-center flex-shrink-0">
+                <h3 class="text-sm font-extrabold flex items-center"><i class="fa-solid fa-blender mr-2"></i> Produksi Jus Segar</h3>
+                <button type="button" onclick="document.getElementById('juiceBuilderModal').classList.add('hidden')" class="text-white/80 hover:text-white p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="p-4 sm:p-5 space-y-3.5 text-xs overflow-y-auto">
+                <!-- PILIH MENU CEPAT (KARTU RESEP — 2 KETUK LANGSUNG PRODUKSI!) -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label class="font-extrabold text-gray-800">1. Pilih Menu Jus</label>
+                        <button type="button" onclick="app.pickQuickJuiceCard('__NEW__')" class="text-[11px] font-extrabold text-nutri-dark hover:underline">+ Buat Menu Baru</button>
+                    </div>
+                    <div id="juiceQuickCardsGrid" class="grid grid-cols-2 gap-2 max-h-36 overflow-y-auto pr-0.5"></div>
+                    <select id="juiceTargetSelect" onchange="app.handleJuiceTargetChange()" class="hidden"><option value="__NEW__">+ Buat Menu Jus Baru...</option></select>
                 </div>
-                <div class="bg-emerald-50 border border-emerald-200 p-3.5 rounded-2xl space-y-2.5">
+
+                <!-- JUMLAH CUP STEPPER BESAR -->
+                <div class="bg-nutri-light/60 border border-green-200 rounded-2xl p-3 flex items-center justify-between gap-3">
                     <div>
-                        <label for="juiceServiceFeeInput" class="block text-[11px] font-extrabold text-emerald-950 mb-1">Jasa / Cup (Rp) — Isi Manual</label>
-                        <input type="number" min="0" step="500" id="juiceServiceFeeInput" value="" oninput="app.recalculateJuiceCost()" class="w-full px-3 py-2 border border-emerald-300 rounded-xl bg-white font-black text-sm text-emerald-950 outline-none nf-num" placeholder="Ketik nominal jasa (misal: 3000)">
+                        <label class="block font-extrabold text-gray-800">2. Jumlah Cup Dibuat *</label>
+                        <span id="juiceSelectedSummarySub" class="text-[10.5px] text-gray-600 block mt-0.5">Atur jumlah cup yang akan diproduksi</span>
                     </div>
-                    <div class="pt-2 border-t border-emerald-200/80 space-y-1.5">
-                        <div class="flex items-center justify-between text-[11px]">
-                            <span class="text-emerald-900 font-semibold">Total Harga Jual Buah / Cup:</span>
-                            <span class="font-extrabold text-emerald-950 nf-num" id="juiceSellBasisCostDisplay">Rp 0</span>
-                        </div>
-                        <div class="flex items-center justify-between gap-2 bg-white border border-emerald-200 rounded-xl px-3 py-2">
-                            <div>
-                                <span class="text-[10.5px] font-bold text-emerald-700 block">Saran Harga Jual (Buah + Jasa):</span>
-                                <span class="text-base font-black text-emerald-950 nf-num" id="juiceSuggestedPriceDisplay">Rp 0</span>
+                    <div class="flex items-center gap-1.5 flex-shrink-0">
+                        <button type="button" onclick="app.stepBuildQty('juiceQtyBuildInput', -1, 'juice')" class="w-9 h-9 bg-white border border-gray-300 font-black text-gray-700 flex items-center justify-center">−</button>
+                        <input type="number" min="1" step="1" id="juiceQtyBuildInput" value="1" oninput="app.recalculateJuiceCost()" class="w-16 py-2 border rounded-xl font-black text-center bg-white outline-none nf-num">
+                        <button type="button" onclick="app.stepBuildQty('juiceQtyBuildInput', 1, 'juice')" class="w-9 h-9 bg-white border border-gray-300 font-black text-gray-700 flex items-center justify-center">+</button>
+                    </div>
+                </div>
+
+                <!-- NAMA & HARGA (TERBUKA OTOMATIS JIKA BUAT BARU) -->
+                <div id="juiceNewNameBox" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-gray-50 p-3 rounded-2xl border border-gray-200">
+                    <div id="juiceNewNameFieldWrap">
+                        <label class="block font-bold text-gray-700 mb-1">Nama Menu Jus Baru *</label>
+                        <input type="text" id="juiceNewNameInput" class="w-full px-3 py-2 border rounded-xl bg-white font-bold outline-none" placeholder="Jus Mangga">
+                    </div>
+                    <div id="juicePriceFieldWrap">
+                        <label class="block font-bold text-gray-700 mb-1">Harga Jual / Cup (Rp) *</label>
+                        <input type="number" step="500" min="0" id="juiceNewPriceInput" class="w-full px-3 py-2 border rounded-xl bg-white font-extrabold text-nutri-brown outline-none nf-num" placeholder="15000">
+                    </div>
+                </div>
+
+                <!-- TOMBOL LIPAT KOMPOSISI BAHAN (OTOMATIS TERTUTUP JIKA MENU SUDAH PUNYA RESEP!) -->
+                <button type="button" id="btnToggleJuiceRecipeDrawer" onclick="app.toggleJuiceRecipeDrawer()" class="w-full py-2.5 px-3.5 bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-800 font-bold text-xs flex items-center justify-between">
+                    <span id="lblJuiceRecipeDrawerToggle"><i class="fa-solid fa-sliders text-nutri-green mr-1.5"></i> Atur Bahan, Takaran &amp; Jasa</span>
+                    <i id="icoJuiceRecipeChevron" class="fa-solid fa-chevron-down text-[10px] text-gray-500"></i>
+                </button>
+
+                <div id="juiceRecipeBuilderDrawer" class="space-y-3">
+                    <div class="space-y-2 border-t pt-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <label class="font-extrabold text-gray-800">Komposisi Bahan (untuk 1 Cup):</label>
+                            <div class="flex gap-1 text-[10px] font-bold">
+                                <button type="button" onclick="app.setJuiceFilterCat('Semua')" id="jFilter-Semua" class="px-2 py-0.5 bg-nutri-green text-white">Semua</button>
+                                <button type="button" onclick="app.setJuiceFilterCat('Buah')" id="jFilter-Buah" class="px-2 py-0.5 bg-gray-100 text-gray-600">Buah</button>
+                                <button type="button" onclick="app.setJuiceFilterCat('Bahan')" id="jFilter-Bahan" class="px-2 py-0.5 bg-gray-100 text-gray-600">Bahan &amp; Cup</button>
                             </div>
-                            <button type="button" onclick="app.applyJuiceSuggestedPrice()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[11px] px-3 py-1.5 rounded-xl shadow-sm transition whitespace-nowrap">Terapkan Harga</button>
+                        </div>
+                        <input type="text" id="juiceCompSearchInput" oninput="app.populateJuiceComponentSelect()" class="w-full px-3 py-2 border rounded-xl text-xs bg-gray-50 outline-none" placeholder="Cari buah, gula, susu, atau cup...">
+                        <div class="flex flex-col sm:flex-row gap-2">
+                            <select id="juiceComponentSelect" class="w-full sm:flex-1 min-w-0 px-3 py-2 border rounded-xl bg-white font-semibold outline-none"></select>
+                            <div class="flex gap-2 flex-shrink-0">
+                                <input type="number" step="1" min="1" id="juiceComponentQtyInput" class="flex-1 sm:w-24 px-2.5 py-2 border rounded-xl font-bold text-center outline-none" placeholder="gr/ml/pcs">
+                                <button type="button" onclick="app.addJuiceComponent()" class="bg-nutri-green hover:bg-nutri-dark text-white font-extrabold px-4 py-2 whitespace-nowrap">+ Isi</button>
+                            </div>
+                        </div>
+                        <div id="juiceComponentsList" class="space-y-1.5 max-h-36 overflow-y-auto bg-gray-50 p-2.5 rounded-2xl border border-gray-200"></div>
+                    </div>
+
+                    <div class="bg-gray-50 border border-gray-200 p-3 rounded-2xl space-y-2">
+                        <div>
+                            <label for="juiceServiceFeeInput" class="block text-[11px] font-extrabold text-gray-700 mb-1">Biaya Jasa / Cup (Rp) — Opsional</label>
+                            <input type="number" min="0" step="500" id="juiceServiceFeeInput" value="" oninput="app.recalculateJuiceCost()" class="w-full px-3 py-2 border border-gray-300 rounded-xl bg-white font-black text-sm text-gray-900 outline-none nf-num" placeholder="Misal: 3000">
+                        </div>
+                        <div class="pt-2 border-t border-gray-200 space-y-1.5">
+                            <div class="flex items-center justify-between text-[11px]">
+                                <span class="text-gray-600 font-semibold">Total Bahan / Cup:</span>
+                                <span class="font-extrabold text-gray-900 nf-num" id="juiceSellBasisCostDisplay">Rp 0</span>
+                            </div>
+                            <div class="flex items-center justify-between gap-2 bg-white border border-green-200 rounded-xl px-3 py-2">
+                                <div>
+                                    <span class="text-[10.5px] font-bold text-nutri-dark block">Saran Harga Jual:</span>
+                                    <span class="text-base font-black text-gray-900 nf-num" id="juiceSuggestedPriceDisplay">Rp 0</span>
+                                </div>
+                                <button type="button" onclick="app.applyJuiceSuggestedPrice()" class="bg-nutri-green hover:bg-nutri-dark text-white font-extrabold text-[11px] px-3 py-1.5 shadow-sm transition whitespace-nowrap">Pakai Harga Ini</button>
+                            </div>
                         </div>
                     </div>
                 </div>
+
                 <div id="juiceStockWarningBox" class="hidden bg-red-50 border border-red-200 text-red-700 p-2.5 rounded-xl text-[11px] font-bold"></div>
-                <button type="button" id="btnSubmitJuiceBuild" onclick="app.processJuiceBuild()" class="w-full bg-emerald-600 disabled:bg-gray-300 text-white font-extrabold py-3 rounded-xl shadow-md">Simpan Produksi Jus & Potong Bahan</button>
+                <button type="button" id="btnSubmitJuiceBuild" onclick="app.processJuiceBuild()" class="w-full bg-nutri-green hover:bg-nutri-dark disabled:bg-gray-300 text-white font-extrabold py-3 shadow-md">Proses Produksi &amp; Potong Bahan</button>
             </div>
         </div>
     </div>
 
     <div id="parcelBuilderModal" class="fixed inset-0 bg-black/60 z-[76] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4">
-        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-lg mx-auto overflow-hidden border border-purple-200 max-h-[92vh] flex flex-col">
-            <div class="p-4 border-b bg-gradient-to-r from-purple-600 to-indigo-600 text-white flex justify-between items-center flex-shrink-0"><h3 class="text-sm font-extrabold flex items-center"><i class="fa-solid fa-gift mr-2"></i> <span id="parcelModalHeaderTitle">Rakit Parsel Ritel</span></h3><button type="button" onclick="app._activePoBuildId=null; document.getElementById('parcelBuilderModal').classList.add('hidden')" class="text-white/80 hover:text-white p-1"><i class="fa-solid fa-xmark text-lg"></i></button></div>
-            <div class="p-5 space-y-3.5 text-xs overflow-y-auto">
-                <div id="parcelBuildPoBanner" class="hidden bg-purple-50 border-2 border-purple-400 rounded-2xl p-3 text-purple-950 space-y-2">
-                    <div class="font-black text-xs flex items-center gap-1.5"><i class="fa-solid fa-lock text-purple-700"></i> <span id="parcelBuildPoBannerTitle">Merakit Khusus PO Parsel</span></div>
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-lg mx-auto overflow-hidden border border-green-200 max-h-[92vh] flex flex-col">
+            <div class="p-4 border-b bg-gradient-to-r from-[#4f8a2b] to-[#3f7420] text-white flex justify-between items-center flex-shrink-0">
+                <h3 class="text-sm font-extrabold flex items-center"><i class="fa-solid fa-gift mr-2"></i> <span id="parcelModalHeaderTitle">Rakit Parsel Ritel</span></h3>
+                <button type="button" onclick="app._activePoBuildId=null; document.getElementById('parcelBuilderModal').classList.add('hidden')" class="text-white/80 hover:text-white p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="p-4 sm:p-5 space-y-3.5 text-xs overflow-y-auto">
+                <div id="parcelBuildPoBanner" class="hidden bg-amber-50 border border-amber-300 rounded-2xl p-3 text-amber-950 space-y-2">
+                    <div class="font-black text-xs flex items-center gap-1.5"><i class="fa-solid fa-lock text-amber-700"></i> <span id="parcelBuildPoBannerTitle">Merakit Khusus PO Parsel</span></div>
                     <div id="parcelBuildPoDetails" class="space-y-1.5 text-[11px]"></div>
-                    <p class="text-[10.5px] text-purple-800 leading-snug border-t border-purple-200 pt-1.5">Masukkan seluruh buah, keranjang &amp; pita yang dipakai lalu klik <strong>Simpan Rakitan &amp; Potong Stok Isi</strong>. Status PO otomatis menjadi <strong>Selesai Dirakit</strong>.</p>
+                    <p class="text-[10.5px] text-amber-900 leading-snug border-t border-amber-200 pt-1.5">Masukkan buah &amp; wadah yang dipakai lalu klik <strong>Simpan Rakitan</strong>. Status PO otomatis menjadi <strong>Selesai Dirakit</strong>.</p>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3"><div class="sm:col-span-2"><label class="block font-bold text-gray-700 mb-1">Produk Parsel Tujuan *</label><select id="parcelTargetSelect" onchange="app.handleParcelTargetChange()" class="w-full px-3 py-2 border rounded-xl bg-white font-bold outline-none"><option value="__NEW__">+ Buat Nama Parsel Baru...</option></select></div><div><label class="block font-bold text-gray-700 mb-1">Jumlah Dirakit *</label><input type="number" min="1" step="1" id="parcelQtyBuildInput" value="1" oninput="app.recalculateParcelCost()" class="w-full px-3 py-2 border rounded-xl font-black text-center outline-none"></div></div>
-                <div id="parcelNewNameBox" class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-purple-50/70 p-3 rounded-2xl border border-purple-200"><div id="parcelNewNameFieldWrap"><label class="block font-bold text-purple-900 mb-1">Nama Parsel Baru *</label><input type="text" id="parcelNewNameInput" class="w-full px-3 py-1.5 border rounded-xl bg-white font-bold outline-none" placeholder="Misal: Parcel Keranjang Lebaran"></div><div id="parcelPriceFieldWrap"><label class="block font-bold text-purple-900 mb-1">Harga Jual Parsel (Rp) *</label><input type="number" step="1000" min="0" id="parcelNewPriceInput" oninput="app.recalculateParcelCost()" class="w-full px-3 py-1.5 border rounded-xl bg-white font-extrabold text-nutri-brown outline-none nf-num" placeholder="0"></div></div>
-                <div class="space-y-2 border-t pt-3">
-                    <div class="flex items-center justify-between"><label class="font-extrabold text-gray-800">Cari & Pilih Isi Buah / Wadah (untuk 1 Parsel):</label><div class="flex gap-1 text-[10px] font-bold"><button type="button" onclick="app.setParcelFilterCat('Semua')" id="pFilter-Semua" class="px-2 py-0.5 rounded bg-purple-600 text-white">Semua</button><button type="button" onclick="app.setParcelFilterCat('Buah')" id="pFilter-Buah" class="px-2 py-0.5 rounded bg-gray-100 text-gray-600">Buah</button><button type="button" onclick="app.setParcelFilterCat('Wadah')" id="pFilter-Wadah" class="px-2 py-0.5 rounded bg-gray-100 text-gray-600">Wadah/Bahan</button></div></div>
-                    <input type="text" id="parcelCompSearchInput" oninput="app.populateParcelComponentSelect()" class="w-full px-3 py-1.5 border rounded-xl text-xs bg-gray-50 outline-none" placeholder="Ketik nama buah atau keranjang...">
-                    <div class="flex flex-col sm:flex-row gap-2"><select id="parcelComponentSelect" class="w-full sm:flex-1 min-w-0 px-3 py-2 border rounded-xl bg-white font-semibold outline-none"></select><div class="flex gap-2 flex-shrink-0"><input type="number" step="1" min="1" id="parcelComponentQtyInput" class="flex-1 sm:w-24 px-2.5 py-2 border rounded-xl font-bold text-center outline-none" placeholder="gr / pcs"><button type="button" onclick="app.addParcelComponent()" class="bg-purple-600 hover:bg-purple-700 text-white font-extrabold px-4 py-2 rounded-xl whitespace-nowrap">+ Isi</button></div></div>
-                    <div id="parcelComponentsList" class="space-y-1.5 max-h-36 overflow-y-auto bg-gray-50 p-2.5 rounded-2xl border border-gray-200"></div>
+
+                <!-- PILIH PAKET PARSEL CEPAT -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label class="font-extrabold text-gray-800">1. Pilih Paket Parsel</label>
+                        <button type="button" onclick="app.pickQuickParcelCard('__NEW__')" class="text-[11px] font-extrabold text-nutri-dark hover:underline">+ Buat Parsel Baru</button>
+                    </div>
+                    <div id="parcelQuickCardsGrid" class="grid grid-cols-2 gap-2 max-h-36 overflow-y-auto pr-0.5"></div>
+                    <select id="parcelTargetSelect" onchange="app.handleParcelTargetChange()" class="hidden"><option value="__NEW__">+ Buat Nama Parsel Baru...</option></select>
                 </div>
-                <div class="bg-purple-50 border border-purple-200 p-3.5 rounded-2xl space-y-2.5">
+
+                <!-- JUMLAH DIRAKIT STEPPER -->
+                <div class="bg-nutri-light/60 border border-green-200 rounded-2xl p-3 flex items-center justify-between gap-3">
                     <div>
-                        <label for="parcelServiceFeeInput" class="block text-[11px] font-extrabold text-purple-950 mb-1">Jasa Rakit / Parsel (Rp) — Isi Manual</label>
-                        <input type="number" min="0" step="1000" id="parcelServiceFeeInput" value="" oninput="app.recalculateParcelCost()" class="w-full px-3 py-2 border border-purple-300 rounded-xl bg-white font-black text-sm text-purple-950 outline-none nf-num" placeholder="Ketik nominal jasa manual (misal: 13000, 15000, 25000)">
+                        <label class="block font-extrabold text-gray-800">2. Jumlah Parsel Dirakit *</label>
+                        <span id="parcelSelectedSummarySub" class="text-[10.5px] text-gray-600 block mt-0.5">Stok buah &amp; wadah otomatis terpotong</span>
                     </div>
-                    <div class="pt-2 border-t border-purple-200/80 space-y-1.5">
-                        <div class="flex items-center justify-between text-[11px]">
-                            <span class="text-purple-900 font-semibold">Total Harga Jual Isi / Parsel:</span>
-                            <span class="font-extrabold text-purple-950 nf-num" id="parcelSellBasisCostDisplay">Rp 0</span>
-                        </div>
-                        <div class="flex items-center justify-between gap-2 bg-white border border-purple-200 rounded-xl px-3 py-2">
-                            <div>
-                                <span class="text-[10.5px] font-bold text-purple-700 block">Saran Harga Jual (Isi + Jasa):</span>
-                                <span class="text-base font-black text-purple-950 nf-num" id="parcelSuggestedPriceDisplay">Rp 0</span>
+                    <div class="flex items-center gap-1.5 flex-shrink-0">
+                        <button type="button" onclick="app.stepBuildQty('parcelQtyBuildInput', -1, 'parcel')" class="w-9 h-9 bg-white border border-gray-300 font-black text-gray-700 flex items-center justify-center">−</button>
+                        <input type="number" min="1" step="1" id="parcelQtyBuildInput" value="1" oninput="app.recalculateParcelCost()" class="w-16 py-2 border rounded-xl font-black text-center bg-white outline-none nf-num">
+                        <button type="button" onclick="app.stepBuildQty('parcelQtyBuildInput', 1, 'parcel')" class="w-9 h-9 bg-white border border-gray-300 font-black text-gray-700 flex items-center justify-center">+</button>
+                    </div>
+                </div>
+
+                <div id="parcelNewNameBox" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-gray-50 p-3 rounded-2xl border border-gray-200">
+                    <div id="parcelNewNameFieldWrap">
+                        <label class="block font-bold text-gray-700 mb-1">Nama Parsel Baru *</label>
+                        <input type="text" id="parcelNewNameInput" class="w-full px-3 py-2 border rounded-xl bg-white font-bold outline-none" placeholder="Misal: Parcel Keranjang 100rb">
+                    </div>
+                    <div id="parcelPriceFieldWrap">
+                        <label class="block font-bold text-gray-700 mb-1">Harga Jual Parsel (Rp) *</label>
+                        <input type="number" step="1000" min="0" id="parcelNewPriceInput" oninput="app.recalculateParcelCost()" class="w-full px-3 py-2 border rounded-xl bg-white font-extrabold text-nutri-brown outline-none nf-num" placeholder="100000">
+                    </div>
+                </div>
+
+                <button type="button" id="btnToggleParcelRecipeDrawer" onclick="app.toggleParcelRecipeDrawer()" class="w-full py-2.5 px-3.5 bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-800 font-bold text-xs flex items-center justify-between">
+                    <span id="lblParcelRecipeDrawerToggle"><i class="fa-solid fa-sliders text-nutri-green mr-1.5"></i> Atur Isi Buah, Wadah &amp; Jasa Rakit</span>
+                    <i id="icoParcelRecipeChevron" class="fa-solid fa-chevron-down text-[10px] text-gray-500"></i>
+                </button>
+
+                <div id="parcelRecipeBuilderDrawer" class="space-y-3">
+                    <div class="space-y-2 border-t pt-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <label class="font-extrabold text-gray-800">Isi Buah &amp; Wadah (untuk 1 Parsel):</label>
+                            <div class="flex gap-1 text-[10px] font-bold">
+                                <button type="button" onclick="app.setParcelFilterCat('Semua')" id="pFilter-Semua" class="px-2 py-0.5 bg-nutri-green text-white">Semua</button>
+                                <button type="button" onclick="app.setParcelFilterCat('Buah')" id="pFilter-Buah" class="px-2 py-0.5 bg-gray-100 text-gray-600">Buah</button>
+                                <button type="button" onclick="app.setParcelFilterCat('Wadah')" id="pFilter-Wadah" class="px-2 py-0.5 bg-gray-100 text-gray-600">Wadah/Bahan</button>
                             </div>
-                            <button type="button" id="btnApplyParcelSuggestedPrice" onclick="app.applyParcelSuggestedPrice()" class="bg-purple-600 hover:bg-purple-700 text-white font-extrabold text-[11px] px-3 py-1.5 rounded-xl shadow-sm transition whitespace-nowrap">Terapkan Harga</button>
+                        </div>
+                        <input type="text" id="parcelCompSearchInput" oninput="app.populateParcelComponentSelect()" class="w-full px-3 py-2 border rounded-xl text-xs bg-gray-50 outline-none" placeholder="Ketik nama buah atau keranjang...">
+                        <div class="flex flex-col sm:flex-row gap-2">
+                            <select id="parcelComponentSelect" class="w-full sm:flex-1 min-w-0 px-3 py-2 border rounded-xl bg-white font-semibold outline-none"></select>
+                            <div class="flex gap-2 flex-shrink-0">
+                                <input type="number" step="1" min="1" id="parcelComponentQtyInput" class="flex-1 sm:w-24 px-2.5 py-2 border rounded-xl font-bold text-center outline-none" placeholder="gr / pcs">
+                                <button type="button" onclick="app.addParcelComponent()" class="bg-nutri-green hover:bg-nutri-dark text-white font-extrabold px-4 py-2 whitespace-nowrap">+ Isi</button>
+                            </div>
+                        </div>
+                        <div id="parcelComponentsList" class="space-y-1.5 max-h-36 overflow-y-auto bg-gray-50 p-2.5 rounded-2xl border border-gray-200"></div>
+                    </div>
+
+                    <div class="bg-gray-50 border border-gray-200 p-3 rounded-2xl space-y-2">
+                        <div>
+                            <label for="parcelServiceFeeInput" class="block text-[11px] font-extrabold text-gray-700 mb-1">Biaya Jasa Rakit / Parsel (Rp) — Opsional</label>
+                            <input type="number" min="0" step="1000" id="parcelServiceFeeInput" value="" oninput="app.recalculateParcelCost()" class="w-full px-3 py-2 border border-gray-300 rounded-xl bg-white font-black text-sm text-gray-900 outline-none nf-num" placeholder="Misal: 15000">
+                        </div>
+                        <div class="pt-2 border-t border-gray-200 space-y-1.5">
+                            <div class="flex items-center justify-between text-[11px]">
+                                <span class="text-gray-600 font-semibold">Total Harga Isi / Parsel:</span>
+                                <span class="font-extrabold text-gray-900 nf-num" id="parcelSellBasisCostDisplay">Rp 0</span>
+                            </div>
+                            <div class="flex items-center justify-between gap-2 bg-white border border-green-200 rounded-xl px-3 py-2">
+                                <div>
+                                    <span class="text-[10.5px] font-bold text-nutri-dark block">Saran Harga Jual:</span>
+                                    <span class="text-base font-black text-gray-900 nf-num" id="parcelSuggestedPriceDisplay">Rp 0</span>
+                                </div>
+                                <button type="button" id="btnApplyParcelSuggestedPrice" onclick="app.applyParcelSuggestedPrice()" class="bg-nutri-green hover:bg-nutri-dark text-white font-extrabold text-[11px] px-3 py-1.5 shadow-sm transition whitespace-nowrap">Pakai Harga Ini</button>
+                            </div>
                         </div>
                     </div>
                 </div>
+
                 <div id="parcelStockWarningBox" class="hidden bg-red-50 border border-red-200 text-red-700 p-2.5 rounded-xl text-[11px] font-bold"></div>
-                <button type="button" id="btnSubmitParcelBuild" onclick="app.processParcelBuild()" class="w-full bg-purple-600 disabled:bg-gray-300 text-white font-extrabold py-3 rounded-xl shadow-md">Simpan Rakitan & Potong Stok Isi</button>
+                <button type="button" id="btnSubmitParcelBuild" onclick="app.processParcelBuild()" class="w-full bg-nutri-green hover:bg-nutri-dark disabled:bg-gray-300 text-white font-extrabold py-3 shadow-md">Simpan Rakitan &amp; Potong Stok</button>
             </div>
         </div>
     </div>
@@ -5589,8 +5779,214 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
     <div id="employeeModal" class="fixed inset-0 bg-black/60 z-[85] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden border border-gray-100 max-h-[92vh] flex flex-col"><div class="p-4 border-b bg-gray-50 flex justify-between items-center flex-shrink-0"><h3 class="text-sm font-extrabold text-gray-800" id="empModalTitle">Tambah Pegawai Baru</h3><button type="button" onclick="document.getElementById('employeeModal').classList.add('hidden')" class="text-gray-400 hover:text-red-500 p-1"><i class="fa-solid fa-xmark text-lg"></i></button></div><div class="p-5 space-y-3 text-xs overflow-y-auto"><input type="hidden" id="empEditId"><div><label class="block font-bold text-gray-700 mb-1">Nama Lengkap Pegawai *</label><input type="text" id="empNameInput" class="w-full px-3.5 py-2 border rounded-xl text-sm outline-none" placeholder="Nama sesuai KTP"></div><div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><div><label class="block font-bold text-gray-700 mb-1">Alamat Gmail Aktif (Login HP) *</label><input type="email" id="empEmailInput" class="w-full px-3 py-2 border rounded-xl text-xs font-mono outline-none" placeholder="nama@gmail.com"></div><div><label class="block font-bold text-amber-900 mb-1">PIN Pribadi Laptop Toko (4-6 Digit) *</label><input type="text" inputmode="numeric" maxlength="6" id="empPinInput" class="w-full px-3 py-2 border border-amber-300 bg-amber-50/40 rounded-xl text-xs font-mono font-bold outline-none" placeholder="Misal: 1234"></div></div><div class="grid grid-cols-2 gap-3"><div><label class="block font-bold text-gray-700 mb-1">Nomor WhatsApp Aktif *</label><input type="tel" id="empPhoneInput" class="w-full px-3 py-2 border rounded-xl text-xs font-mono outline-none" placeholder="08123456789"></div><div><label class="block font-bold text-gray-700 mb-1">Tanggal Mulai Kerja</label><input type="date" id="empJoinDateInput" class="w-full px-3 py-1.5 border rounded-xl text-xs bg-white outline-none"></div></div><div><label class="block font-bold text-gray-700 mb-1">Alamat Domisili Saat Ini</label><input type="text" id="empAddressInput" class="w-full px-3.5 py-2 border rounded-xl text-xs outline-none" placeholder="Alamat tempat tinggal sekarang..."></div><div><label class="block font-bold text-gray-700 mb-1">Nama & No. HP Kontak Darurat (Keluarga)</label><input type="text" id="empEmergencyContactInput" class="w-full px-3.5 py-2 border rounded-xl text-xs outline-none" placeholder="Misal: Ibu Siti (Orang Tua) - 0813xxxx"></div><div class="grid grid-cols-2 gap-3"><div><div class="flex items-center justify-between mb-1"><label class="font-bold text-gray-700">Bagian / Posisi Kerja *</label><a href="office.html" onclick="window.openOfficeWithDarkLoader(event)" class="text-[11px] font-extrabold text-blue-600 hover:underline">Atur di Office →</a></div><input type="hidden" id="empRoleInput" value="Kasir & Operasional"><div id="empRolesCheckBox" class="grid grid-cols-1 gap-1.5 max-h-40 overflow-y-auto pr-0.5"></div></div><div><label class="block font-bold text-gray-700 mb-1">Status Kerja *</label><select id="empStatusInput" class="w-full px-3 py-2 border rounded-xl text-xs bg-white font-bold outline-none"><option value="Aktif">Aktif</option><option value="Non-Aktif">Non-Aktif</option></select></div></div><div class="pt-2"><button type="button" onclick="app.saveEmployeeAccount()" class="w-full bg-nutri-green hover:bg-nutri-dark text-white font-extrabold py-3 rounded-xl shadow text-xs">Simpan Data Lengkap Pegawai</button></div></div></div></div>
     
     <div id="restockModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden border border-gray-100"><div class="p-4 border-b bg-gray-50 flex justify-between items-center"><h3 class="text-base font-bold text-gray-800">Catat Kulakan & Pasokan Masuk</h3><button type="button" onclick="document.getElementById('restockModal').classList.add('hidden')" class="text-gray-400 hover:text-red-500 p-1"><i class="fa-solid fa-xmark text-xl"></i></button></div><div class="p-5 space-y-3.5 text-xs max-h-[85vh] overflow-y-auto"><input type="hidden" id="restockFruitId"><div class="bg-amber-50/70 p-3 rounded-xl border border-amber-200"><h4 class="font-extrabold text-sm text-gray-800" id="restockFruitNameDisplay">-</h4><div class="flex justify-between items-center mt-1 text-gray-600 font-semibold"><span>Stok Sekarang:</span><span class="font-bold text-gray-800" id="restockCurrentStockDisplay">0</span></div></div><div><label class="block font-bold text-gray-700 mb-1">Pilih Supplier / Agen *</label><select id="restockSupplierSelect" class="w-full px-3 py-2 border rounded-xl text-xs bg-white font-bold outline-none"><option value="Pasar Induk / Tunai Umum">Pasar Induk / Tunai Umum</option></select></div><div class="grid grid-cols-2 gap-3"><div><div class="flex items-center justify-between mb-1"><label class="font-bold text-gray-700">Jumlah Masuk *</label><select id="restockInputUnitMode" onchange="app.calculateRestockTotal()" class="text-[11px] font-extrabold bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded border border-amber-300 outline-none"><option value="Kg">Kg</option><option value="gr">gr</option></select></div><input type="number" step="any" id="restockQtyInput" oninput="app.calculateRestockTotal()" class="w-full px-3 py-2 border-2 rounded-xl font-bold text-sm outline-none"></div><div><label class="block font-bold text-gray-700 mb-1" id="restockUnitCostLabel">Harga Modal / Kg (Rp)</label><input type="number" id="restockUnitCostInput" oninput="app.calculateRestockTotal()" class="w-full px-3 py-2 border-2 rounded-xl font-bold text-sm outline-none"></div></div><div class="grid grid-cols-2 gap-3"><div><label class="block font-bold text-gray-700 mb-1">Status Pembayaran *</label><select id="restockPaymentStatus" onchange="document.getElementById('restockDueDateContainer').style.display = this.value === 'Tempo' ? 'block' : 'none'" class="w-full px-3 py-2 border rounded-xl text-xs bg-white font-bold outline-none"><option value="Lunas">Lunas</option><option value="Tempo">Tempo</option></select></div><div id="restockDueDateContainer" style="display:none;"><label class="block font-bold text-red-700 mb-1">Tanggal Jatuh Tempo *</label><input type="date" id="restockDueDateInput" class="w-full px-3 py-1.5 border border-red-300 rounded-xl text-xs font-bold bg-red-50/40 outline-none"></div></div><div class="p-3 rounded-xl border bg-gray-50 space-y-1"><div class="flex justify-between items-center"><span class="text-gray-600 font-bold">Total Nilai Belanja:</span><span class="text-sm font-black text-nutri-brown" id="restockTotalCostDisplay">Rp 0</span></div><div id="restockAvgCostRow" class="flex justify-between items-center"><span class="text-gray-600 font-bold">Modal Rata-Rata Baru:</span><span class="text-xs font-extrabold text-blue-700" id="restockAvgCostDisplay">Rp 0</span></div><div class="flex justify-between items-center"><span class="text-gray-600 font-bold">Stok Akhir Toko:</span><span class="text-sm font-extrabold text-nutri-green" id="restockFinalStockDisplay">0</span></div></div><button type="button" onclick="app.processRestockFruit()" class="w-full bg-nutri-brown text-white font-extrabold py-3 rounded-xl shadow text-xs">Simpan Kulakan & Aktifkan Produk</button></div></div></div>
-    <div id="manageStockActionModal" class="fixed inset-0 bg-black/60 z-[72] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden border border-gray-100"><div class="p-4 border-b bg-gray-50 flex justify-between items-center"><div><h3 class="text-sm font-extrabold text-gray-800" id="manageActionProdName">Kelola Produk</h3><p class="text-[11px] text-gray-500" id="manageActionProdMeta">Stok: 0</p></div><button type="button" onclick="document.getElementById('manageStockActionModal').classList.add('hidden')" class="text-gray-400 hover:text-red-500 p-1"><i class="fa-solid fa-xmark text-lg"></i></button></div><div class="p-4 space-y-3 text-xs"><input type="hidden" id="manageActionProdId"><div id="manageActionFruitBtns" class="grid grid-cols-2 gap-2.5"><button type="button" onclick="app.triggerManageAction('timbang')" class="p-3 rounded-2xl border border-blue-200 bg-blue-50/70 text-left"><span class="font-extrabold text-blue-800 block">Timbang Ulang</span><span class="text-[11px] text-blue-600">Sesuaikan berat fisik</span></button><button type="button" onclick="app.triggerManageAction('promo')" class="p-3 rounded-2xl border border-rose-200 bg-rose-50/70 text-left"><span class="font-extrabold text-rose-800 block">Terbitkan Promo</span><span class="text-[11px] text-rose-600">Buat harga obral</span></button><button type="button" onclick="app.triggerManageAction('rusak')" class="p-3 rounded-2xl border border-red-200 bg-red-50/70 text-left"><span class="font-extrabold text-red-800 block">Buah Rusak</span><span class="text-[11px] text-red-600">Catat busuk / susut</span></button><button type="button" onclick="app.triggerManageAction('grade')" class="p-3 rounded-2xl border border-amber-200 bg-amber-50/70 text-left"><span class="font-extrabold text-amber-900 block">Pecah Grade</span><span class="text-[11px] text-amber-700">Buat varian Grade A/B/C</span></button><button type="button" onclick="app.triggerManageAction('barcode')" class="p-2.5 rounded-2xl border border-slate-200 bg-slate-50 text-center font-extrabold text-slate-800"><i class="fa-solid fa-print mr-1"></i> Cetak Barcode</button><button type="button" onclick="app.triggerManageAction('barcode_png')" class="p-2.5 rounded-2xl border border-emerald-200 bg-emerald-50 text-center font-extrabold text-emerald-800"><i class="fa-solid fa-download mr-1"></i> Unduh Label PNG</button></div><div id="manageActionParcelUnpackBox" class="hidden"><button type="button" onclick="app.triggerManageAction('bongkar_parsel')" class="w-full p-3.5 rounded-2xl border border-purple-200 bg-purple-50 text-left flex items-center justify-between"><div><span class="font-extrabold text-purple-900 block">Bongkar 1 Parsel ke Rak Eceran</span><span class="text-[11px] text-purple-700">Kembalikan isi buah & keranjang ke stok eceran</span></div><i class="fa-solid fa-rotate-left text-purple-600"></i></button></div><div id="manageActionSupplyBtns" class="hidden"><button type="button" onclick="app.triggerManageAction('pakai')" class="w-full p-3.5 rounded-2xl border border-indigo-200 bg-indigo-50 text-left flex items-center justify-between"><div><span class="font-extrabold text-indigo-900 block">Catat Pemakaian Bahan / Perlengkapan</span><span class="text-[11px] text-indigo-700">Kurangi stok gudang</span></div><i class="fa-solid fa-chevron-right text-indigo-500"></i></button></div><div class="pt-1"><button type="button" onclick="app.triggerManageAction('kartustok')" class="w-full p-2.5 rounded-2xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 font-extrabold text-xs flex items-center justify-center transition"><i class="fa-solid fa-clock-rotate-left mr-1.5 text-emerald-600"></i> Lihat Kartu Stok (Riwayat Masuk/Keluar)</button></div><div id="manageActionMasterBtns" class="pt-2 border-t flex items-center gap-2"><button type="button" onclick="app.triggerManageAction('edit')" class="flex-1 py-2.5 px-3 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold">Edit Detail</button><button type="button" onclick="app.triggerManageAction('delete')" class="py-2.5 px-3.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 font-bold">Hapus</button></div></div></div></div>
-    <div id="productModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden border border-gray-100"><div class="p-4 border-b flex justify-between items-center bg-gray-50/80"><h3 class="text-base font-extrabold text-gray-800" id="modalTitle">Tambah Produk / Bahan Baru</h3><button type="button" onclick="app.closeEditModal()" class="text-gray-400 hover:text-red-500 p-1"><i class="fa-solid fa-xmark text-xl"></i></button></div><div class="p-5 space-y-3.5 max-h-[82vh] overflow-y-auto text-xs"><input type="hidden" id="editId"><div class="flex items-center justify-between bg-nutri-light/70 p-3 rounded-2xl border border-green-200"><div><span class="font-extrabold text-gray-800 block">Status Tayang di Kasir & Katalog</span><span class="text-[11px] text-gray-500">Non-aktifkan jika buah sedang luar musim</span></div><label class="inline-flex items-center cursor-pointer"><input type="checkbox" id="editActive" class="w-4 h-4 text-nutri-green rounded"><span class="ml-1.5 font-extrabold text-nutri-dark">Aktif</span></label></div><div><label class="block font-bold text-gray-700 mb-1">Nama Produk / Bahan *</label><input type="text" id="editName" class="w-full px-3.5 py-2 border rounded-xl text-sm outline-none"></div><div class="grid grid-cols-2 gap-3"><div><label class="block font-bold text-gray-700 mb-1">Kategori</label><select id="editCategory" class="w-full px-3 py-2 border rounded-xl text-xs bg-white font-semibold outline-none" onchange="app.handleProductCategoryModalChange()"><option value="Buah Lokal">🥭 Buah Lokal</option><option value="Buah Impor">🍎 Buah Impor</option><option value="🍹 Aneka Jus Buah">🍹 Aneka Jus Buah</option><option value="Buah Potong / Pack">🥗 Buah Potong / Pack</option><option value="Parsel & Gift">🎁 Parsel & Gift</option><option value="📦 Bahan & Perlengkapan">📦 Bahan & Perlengkapan</option></select></div><div><label class="block font-bold text-gray-700 mb-1">Satuan Dasar Stok</label><select id="editUnit" onchange="app.handleProductCategoryModalChange()" class="w-full px-3 py-2 border rounded-xl text-xs bg-white font-semibold outline-none"><option value="Gram">Gram (Timbangan)</option><option value="ml">ml (Mililiter Cair)</option><option value="Cup">Cup (Gelas Jus)</option><option value="Pack">Pack / Mika</option><option value="Pcs">Pcs / Buah</option><option value="Box">Box / Dus</option></select></div></div><div class="grid grid-cols-2 gap-3"><div id="editCostFieldWrap"><label class="block font-bold text-gray-700 mb-1" id="editCostLabel">Harga Modal / Kg (Rp)</label><input type="number" id="editCost" oninput="app.updateProductMarginPreview()" class="w-full px-3.5 py-2 border rounded-xl text-sm bg-gray-50 outline-none"></div><div id="editPriceFieldWrap"><label class="block font-bold text-gray-700 mb-1" id="editPriceLabel">Harga Jual / Kg (Rp)</label><input type="number" id="editPrice" oninput="app.updateProductMarginPreview()" class="w-full px-3.5 py-2 border rounded-xl text-sm font-bold text-nutri-brown outline-none"></div></div><div id="editMarginPreviewBox" class="hidden bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-xl flex justify-between items-center text-[11px] font-bold text-emerald-800"><span>Estimasi Laba:</span><span id="editMarginPreviewText">Rp 0 (0%)</span></div><div class="grid grid-cols-2 gap-3"><div><div class="flex items-center justify-between mb-1"><label class="font-bold text-gray-700">Stok Awal</label><select id="editStockInputMode" class="text-[10px] font-bold bg-gray-100 px-1.5 py-0.5 rounded border outline-none"><option value="Kg">Kg</option><option value="gr">gr</option></select></div><input type="number" step="any" id="editStock" class="w-full px-3.5 py-2 border rounded-xl text-sm outline-none"></div><div><label class="block font-bold text-gray-700 mb-1" id="editMinStockLabel">Batas Stok Minimum (Kg)</label><input type="number" step="any" id="editMinStock" class="w-full px-3.5 py-2 border rounded-xl text-sm outline-none"></div></div><div id="bundlePromoEditBox" class="bg-rose-50/70 border border-rose-200/90 p-3 rounded-2xl space-y-2"><span class="font-extrabold text-rose-800 text-xs block">Promo Paket / Beli Banyak (Opsional)</span><div class="grid grid-cols-2 gap-2.5"><div><label class="block text-[11px] font-bold text-gray-700 mb-1">Minimal Beli</label><input type="number" step="1" min="0" id="editBundleQty" class="w-full px-3 py-1.5 border border-rose-200 rounded-xl text-xs bg-white font-bold outline-none"></div><div><label class="block text-[11px] font-bold text-gray-700 mb-1">Total Harga Paket (Rp)</label><input type="number" min="0" id="editBundlePrice" class="w-full px-3 py-1.5 border border-rose-200 rounded-xl text-xs bg-white font-extrabold text-nutri-brown outline-none"></div></div></div><div><label class="block font-bold text-gray-700 mb-1 flex justify-between items-center"><span>Kode Barcode PLU (5 Digit)</span><button onclick="app.generateStructuredBarcode()" class="text-nutri-green hover:underline text-[11px] font-bold" type="button">Generate PLU</button></label><input type="text" id="editBarcode" class="w-full px-3.5 py-2 border rounded-xl text-sm font-mono outline-none"></div><div><label class="block font-bold text-gray-700 mb-1">Foto Produk / Kemasan</label><div class="flex items-center space-x-3"><div class="w-16 h-16 bg-gray-100 rounded-xl overflow-hidden border border-gray-300 flex items-center justify-center flex-shrink-0"><img id="editImgPreview" src="" alt="" class="w-full h-full object-cover hidden"><i id="editImgIcon" class="fa-solid fa-camera text-gray-400 text-xl"></i></div><div class="flex-1 grid grid-cols-2 gap-2"><input type="file" id="editCamFile" accept="image/*" capture="environment" class="hidden" onchange="app.handleImageUpload(event)"><input type="file" id="editImgFile" accept="image/*" class="hidden" onchange="app.handleImageUpload(event)"><button type="button" onclick="document.getElementById('editCamFile').click()" class="bg-nutri-light text-nutri-dark border border-green-300 py-2 px-2.5 rounded-xl font-bold text-xs flex items-center justify-center">Kamera</button><button type="button" onclick="document.getElementById('editImgFile').click()" class="bg-blue-50 text-blue-700 border border-blue-200 py-2 px-2.5 rounded-xl font-bold text-xs flex items-center justify-center">Galeri</button><label class="col-span-2 flex items-center gap-1.5 text-[11px] font-semibold text-emerald-800 bg-emerald-50/80 border border-emerald-200 px-2.5 py-1.5 rounded-xl cursor-pointer select-none"><input type="checkbox" id="editImgAutoLogo" checked class="w-3.5 h-3.5 text-nutri-green rounded"><span>Otomatis tempel logo NutriFresh (pojok kiri atas)</span></label><input type="hidden" id="editImg"></div></div></div><div class="pt-3 border-t"><button type="button" onclick="app.saveProduct()" class="w-full bg-nutri-brown text-white font-extrabold py-3 rounded-xl shadow text-sm">Simpan ke Database</button></div></div></div></div>
+    <div id="manageStockActionModal" class="fixed inset-0 bg-black/60 z-[72] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden border border-gray-100">
+            <div class="p-4 border-b bg-gray-50 flex justify-between items-center">
+                <div>
+                    <h3 class="text-sm font-extrabold text-gray-800" id="manageActionProdName">Kelola Produk</h3>
+                    <p class="text-[11px] text-gray-500 nf-num" id="manageActionProdMeta">Stok: 0</p>
+                </div>
+                <button type="button" onclick="document.getElementById('manageStockActionModal').classList.add('hidden')" class="text-gray-400 hover:text-red-500 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="p-4 space-y-3 text-xs">
+                <input type="hidden" id="manageActionProdId">
+                <div id="manageActionFruitBtns" class="space-y-2.5">
+                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-gray-400 px-0.5">Aksi Harian</div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" onclick="app.triggerManageAction('timbang')" class="p-3 rounded-2xl border border-gray-200 bg-gray-50 hover:border-nutri-green text-left transition">
+                            <span class="font-extrabold text-gray-900 flex items-center gap-1.5"><i class="fa-solid fa-scale-balanced text-nutri-green"></i><span>Timbang Ulang</span></span>
+                            <span class="text-[10.5px] text-gray-500 block mt-0.5">Sesuaikan berat fisik</span>
+                        </button>
+                        <button type="button" onclick="app.triggerManageAction('rusak')" class="p-3 rounded-2xl border border-red-200 bg-red-50/60 hover:bg-red-50 text-left transition">
+                            <span class="font-extrabold text-red-700 flex items-center gap-1.5"><i class="fa-solid fa-trash-can text-red-500"></i><span>Buah Rusak</span></span>
+                            <span class="text-[10.5px] text-red-600/80 block mt-0.5">Catat busuk / susut</span>
+                        </button>
+                    </div>
+                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-gray-400 px-0.5 pt-1">Promo, Grade &amp; Label</div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" onclick="app.triggerManageAction('promo')" class="p-3 rounded-2xl border border-gray-200 bg-white hover:border-amber-400 text-left transition">
+                            <span class="font-extrabold text-gray-900 flex items-center gap-1.5"><i class="fa-solid fa-tag text-amber-600"></i><span>Buat Obral</span></span>
+                            <span class="text-[10.5px] text-gray-500 block mt-0.5">Atur harga promo</span>
+                        </button>
+                        <button type="button" onclick="app.triggerManageAction('grade')" class="p-3 rounded-2xl border border-gray-200 bg-white hover:border-nutri-green text-left transition">
+                            <span class="font-extrabold text-gray-900 flex items-center gap-1.5"><i class="fa-solid fa-layer-group text-nutri-brown"></i><span>Pecah Grade</span></span>
+                            <span class="text-[10.5px] text-gray-500 block mt-0.5">Varian Grade A/B/C</span>
+                        </button>
+                        <button type="button" onclick="app.triggerManageAction('barcode')" class="p-2.5 rounded-2xl border border-gray-200 bg-gray-50 hover:bg-gray-100 text-center font-bold text-gray-800"><i class="fa-solid fa-print mr-1 text-gray-500"></i> Cetak Barcode</button>
+                        <button type="button" onclick="app.triggerManageAction('barcode_png')" class="p-2.5 rounded-2xl border border-gray-200 bg-gray-50 hover:bg-gray-100 text-center font-bold text-gray-800"><i class="fa-solid fa-download mr-1 text-nutri-green"></i> Unduh Label</button>
+                    </div>
+                </div>
+                <div id="manageActionParcelUnpackBox" class="hidden">
+                    <button type="button" onclick="app.triggerManageAction('bongkar_parsel')" class="w-full p-3.5 rounded-2xl border border-gray-200 bg-gray-50 text-left flex items-center justify-between">
+                        <div>
+                            <span class="font-extrabold text-gray-900 block">Bongkar 1 Parsel ke Rak Eceran</span>
+                            <span class="text-[11px] text-gray-500">Kembalikan isi buah &amp; keranjang ke stok eceran</span>
+                        </div>
+                        <i class="fa-solid fa-rotate-left text-nutri-green"></i>
+                    </button>
+                </div>
+                <div id="manageActionSupplyBtns" class="hidden">
+                    <button type="button" onclick="app.triggerManageAction('pakai')" class="w-full p-3.5 rounded-2xl border border-gray-200 bg-gray-50 text-left flex items-center justify-between">
+                        <div>
+                            <span class="font-extrabold text-gray-900 block">Catat Pemakaian Bahan</span>
+                            <span class="text-[11px] text-gray-500">Kurangi stok gudang</span>
+                        </div>
+                        <i class="fa-solid fa-chevron-right text-gray-400"></i>
+                    </button>
+                </div>
+                <div class="pt-1">
+                    <button type="button" onclick="app.triggerManageAction('kartustok')" class="w-full p-2.5 rounded-2xl border border-green-200 bg-nutri-light/80 hover:bg-green-100 text-nutri-dark font-extrabold text-xs flex items-center justify-center transition"><i class="fa-solid fa-clock-rotate-left mr-1.5"></i> Lihat Riwayat Stok</button>
+                </div>
+                <div id="manageActionMasterBtns" class="pt-2 border-t flex items-center gap-2">
+                    <button type="button" onclick="app.triggerManageAction('edit')" class="flex-1 py-2.5 px-3 bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold">Edit Produk</button>
+                    <button type="button" onclick="app.triggerManageAction('delete')" class="py-2.5 px-3.5 bg-red-50 hover:bg-red-100 text-red-600 font-bold">Hapus</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div id="productModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center fade-in backdrop-blur-sm p-4">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden border border-gray-100">
+            <div class="p-4 border-b flex justify-between items-center bg-gray-50/80">
+                <h3 class="text-base font-extrabold text-gray-800" id="modalTitle">Tambah Produk Baru</h3>
+                <button type="button" onclick="app.closeEditModal()" class="text-gray-400 hover:text-red-500 p-1"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div class="p-4 sm:p-5 space-y-3.5 max-h-[84vh] overflow-y-auto text-xs">
+                <input type="hidden" id="editId">
+
+                <!-- 5 KOLOM INTI (LANGSUNG PAHAM TANPA KAGET) -->
+                <div>
+                    <label class="block font-bold text-gray-700 mb-1">Nama Produk / Bahan *</label>
+                    <input type="text" id="editName" placeholder="Contoh: Apel Fuji, Mangga Harum Manis..." class="w-full px-3.5 py-2.5 border rounded-xl text-sm font-semibold outline-none">
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block font-bold text-gray-700 mb-1">Kategori</label>
+                        <select id="editCategory" class="w-full px-3 py-2.5 border rounded-xl text-xs bg-white font-semibold outline-none" onchange="app.handleProductCategoryModalChange()">
+                            <option value="Buah Lokal">Buah Lokal</option>
+                            <option value="Buah Impor">Buah Impor</option>
+                            <option value="🍹 Aneka Jus Buah">Aneka Jus Buah</option>
+                            <option value="Buah Potong / Pack">Buah Potong / Pack</option>
+                            <option value="Parsel & Gift">Parsel &amp; Gift</option>
+                            <option value="📦 Bahan & Perlengkapan">Bahan &amp; Perlengkapan</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-gray-700 mb-1">Satuan Stok</label>
+                        <select id="editUnit" onchange="app.handleProductCategoryModalChange()" class="w-full px-3 py-2.5 border rounded-xl text-xs bg-white font-semibold outline-none">
+                            <option value="Gram">Gram (Timbangan)</option>
+                            <option value="ml">ml (Cair)</option>
+                            <option value="Cup">Cup (Jus)</option>
+                            <option value="Pack">Pack / Mika</option>
+                            <option value="Pcs">Pcs / Buah</option>
+                            <option value="Box">Box / Dus</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div id="editPriceFieldWrap">
+                        <label class="block font-bold text-gray-700 mb-1" id="editPriceLabel">Harga Jual / Kg (Rp)</label>
+                        <input type="number" id="editPrice" oninput="app.updateProductMarginPreview()" placeholder="35000" class="w-full px-3.5 py-2.5 border rounded-xl text-sm font-black text-nutri-brown outline-none nf-num">
+                    </div>
+                    <div id="editCostFieldWrap">
+                        <label class="block font-bold text-gray-700 mb-1" id="editCostLabel">Harga Modal / Kg (Rp)</label>
+                        <input type="number" id="editCost" oninput="app.updateProductMarginPreview()" placeholder="Opsional" class="w-full px-3.5 py-2.5 border rounded-xl text-sm bg-gray-50 outline-none nf-num">
+                    </div>
+                </div>
+                <div id="editMarginPreviewBox" class="hidden bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-xl flex justify-between items-center text-[11px] font-bold text-emerald-800">
+                    <span>Estimasi Laba:</span>
+                    <span id="editMarginPreviewText">Rp 0 (0%)</span>
+                </div>
+
+                <!-- FOTO PRODUK -->
+                <div>
+                    <label class="block font-bold text-gray-700 mb-1">Foto Produk</label>
+                    <div class="flex items-center space-x-3">
+                        <div class="w-16 h-16 bg-gray-100 rounded-xl overflow-hidden border border-gray-300 flex items-center justify-center flex-shrink-0">
+                            <img id="editImgPreview" src="" alt="" class="w-full h-full object-cover hidden">
+                            <i id="editImgIcon" class="fa-solid fa-camera text-gray-400 text-xl"></i>
+                        </div>
+                        <div class="flex-1 grid grid-cols-2 gap-2">
+                            <input type="file" id="editCamFile" accept="image/*" capture="environment" class="hidden" onchange="app.handleImageUpload(event)">
+                            <input type="file" id="editImgFile" accept="image/*" class="hidden" onchange="app.handleImageUpload(event)">
+                            <button type="button" onclick="document.getElementById('editCamFile').click()" class="bg-nutri-light text-nutri-dark border border-green-300 py-2 px-2.5 font-bold text-xs flex items-center justify-center gap-1.5"><i class="fa-solid fa-camera"></i><span>Kamera</span></button>
+                            <button type="button" onclick="document.getElementById('editImgFile').click()" class="bg-gray-50 text-gray-700 border border-gray-200 py-2 px-2.5 font-bold text-xs flex items-center justify-center gap-1.5"><i class="fa-regular fa-image"></i><span>Galeri</span></button>
+                            <label class="col-span-2 flex items-center gap-1.5 text-[10.5px] font-semibold text-gray-600 cursor-pointer select-none">
+                                <input type="checkbox" id="editImgAutoLogo" checked class="w-3.5 h-3.5 text-nutri-green rounded">
+                                <span>Tempel logo NutriFresh otomatis</span>
+                            </label>
+                            <input type="hidden" id="editImg">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- OPSI LANJUTAN LIPAT (STOK AWAL, BATAS MIN, PROMO PAKET, PLU, STATUS TAYANG) -->
+                <div class="pt-1 border-t border-gray-100">
+                    <button type="button" onclick="app.toggleProductAdvancedDrawer()" class="w-full py-2.5 px-3 bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-700 font-bold text-[11.5px] flex items-center justify-between">
+                        <span><i class="fa-solid fa-sliders text-nutri-green mr-1.5"></i> Atur Stok Awal, Promo Paket &amp; Barcode (Opsional)</span>
+                        <i id="prodAdvChevron" class="fa-solid fa-chevron-down text-[10px] text-gray-500"></i>
+                    </button>
+
+                    <div id="prodAdvancedDrawer" class="hidden pt-3 space-y-3">
+                        <div class="flex items-center justify-between bg-nutri-light/60 p-3 rounded-2xl border border-green-200">
+                            <div>
+                                <span class="font-extrabold text-gray-800 block">Tampil di Kasir &amp; Katalog</span>
+                                <span class="text-[10.5px] text-gray-500">Matikan jika sedang di luar musim</span>
+                            </div>
+                            <label class="inline-flex items-center cursor-pointer">
+                                <input type="checkbox" id="editActive" class="w-4 h-4 text-nutri-green rounded">
+                                <span class="ml-1.5 font-extrabold text-nutri-dark">Aktif</span>
+                            </label>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <div class="flex items-center justify-between mb-1">
+                                    <label class="font-bold text-gray-700">Stok Awal</label>
+                                    <select id="editStockInputMode" class="text-[10px] font-bold bg-gray-100 px-1.5 py-0.5 rounded border outline-none">
+                                        <option value="Kg">Kg</option>
+                                        <option value="gr">gr</option>
+                                    </select>
+                                </div>
+                                <input type="number" step="any" id="editStock" class="w-full px-3 py-2 border rounded-xl text-sm outline-none nf-num">
+                            </div>
+                            <div>
+                                <label class="block font-bold text-gray-700 mb-1" id="editMinStockLabel">Batas Stok Minimum (Kg)</label>
+                                <input type="number" step="any" id="editMinStock" class="w-full px-3 py-2 border rounded-xl text-sm outline-none nf-num">
+                            </div>
+                        </div>
+
+                        <div id="bundlePromoEditBox" class="bg-gray-50 border border-gray-200 p-3 rounded-2xl space-y-2">
+                            <span class="font-extrabold text-gray-800 text-xs block">Promo Beli Banyak (Opsional)</span>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="block text-[10.5px] font-bold text-gray-600 mb-1">Minimal Beli</label>
+                                    <input type="number" step="1" min="0" id="editBundleQty" class="w-full px-3 py-1.5 border rounded-xl text-xs bg-white font-bold outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-[10.5px] font-bold text-gray-600 mb-1">Harga Paket (Rp)</label>
+                                    <input type="number" min="0" id="editBundlePrice" class="w-full px-3 py-1.5 border rounded-xl text-xs bg-white font-extrabold text-nutri-brown outline-none nf-num">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block font-bold text-gray-700 mb-1 flex justify-between items-center">
+                                <span>Kode Barcode PLU (5 Digit)</span>
+                                <button onclick="app.generateStructuredBarcode()" class="text-nutri-green hover:underline text-[11px] font-bold" type="button">Buat Otomatis</button>
+                            </label>
+                            <input type="text" id="editBarcode" class="w-full px-3.5 py-2 border rounded-xl text-sm font-mono outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-2 border-t">
+                    <button type="button" onclick="app.saveProduct()" class="w-full bg-nutri-green hover:bg-nutri-dark text-white font-extrabold py-3 shadow text-sm">Simpan Produk</button>
+                </div>
+            </div>
+        </div>
+    </div>
     <div id="paymentModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden border border-gray-100 max-h-[92vh] flex flex-col"><div class="p-4 border-b bg-gray-50/80 flex justify-between items-center flex-shrink-0"><h3 class="text-base font-bold text-gray-800">Pembayaran Kasir</h3><button type="button" onclick="document.getElementById('paymentModal').classList.add('hidden')" class="text-gray-400 hover:text-red-500 p-1"><i class="fa-solid fa-xmark text-xl"></i></button></div><div class="p-5 overflow-y-auto"><div class="text-center mb-4"><p class="text-xs text-gray-400 font-bold uppercase mb-0.5">Total Tagihan Final</p><p class="text-3xl md:text-4xl font-extrabold text-nutri-brown" id="payTotalDisplay">Rp 0</p></div><div class="mb-4"><label class="block text-xs font-bold text-gray-600 mb-1.5">Pilih Metode Pembayaran:</label><div class="grid grid-cols-4 gap-1.5"><button type="button" onclick="app.setPaymentMethod('Tunai')" id="payTab-Tunai" class="py-2 px-1 text-xs font-bold rounded-xl border text-center bg-nutri-light text-nutri-green border-nutri-green">Tunai</button><button type="button" onclick="app.setPaymentMethod('QRIS')" id="payTab-QRIS" class="py-2 px-1 text-xs font-bold rounded-xl border text-center bg-white text-gray-600">QRIS</button><button type="button" onclick="app.setPaymentMethod('Debit')" id="payTab-Debit" class="py-2 px-1 text-xs font-bold rounded-xl border text-center bg-white text-gray-600">Debit EDC</button><button type="button" onclick="app.setPaymentMethod('Transfer')" id="payTab-Transfer" class="py-2 px-1 text-xs font-bold rounded-xl border text-center bg-white text-gray-600">Transfer</button></div></div><div id="cashPaymentSection" class="space-y-3 mb-4"><div class="grid grid-cols-3 gap-1.5" id="quickCashButtons"></div><div><label class="block text-xs font-bold text-gray-700 mb-1">Uang Diterima (Rp)</label><input type="text" inputmode="numeric" autocomplete="off" id="payCashInput" class="w-full px-3.5 py-2.5 border-2 rounded-xl text-lg font-bold outline-none nf-num" placeholder="0" oninput="app.formatCurrencyInputEl(this); app.calculateChange()"></div><div class="flex justify-between items-center p-3 bg-gray-100 rounded-xl"><span class="text-xs text-gray-600 font-bold uppercase">Kembalian</span><span class="text-xl font-extrabold text-green-600" id="payChangeDisplay">Rp 0</span></div></div><div id="nonCashPaymentSection" class="hidden space-y-3 mb-4 bg-gray-50 p-3.5 rounded-2xl border text-xs">
                         <div id="posDynamicQrisBox" class="hidden bg-white border border-emerald-200 rounded-2xl p-3 text-center space-y-2 shadow-sm">
                             <div class="flex items-center justify-between text-[11px] font-extrabold text-emerald-900 bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded-xl">
@@ -5919,131 +6315,193 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
     
     <!-- MODAL INPUT / EDIT PO PARSEL MANUAL DI POS (v124) -->
     <div id="posParcelOrderModal" class="fixed inset-0 bg-black/60 z-[88] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4">
-        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-2xl mx-auto overflow-hidden border border-green-200 max-h-[92vh] flex flex-col">
-            <div class="p-4 border-b bg-gradient-to-r from-[#558b2f] via-[#7cb342] to-amber-600 text-white flex justify-between items-center flex-shrink-0">
-                <h3 class="text-sm font-extrabold flex items-center"><i class="fa-solid fa-gift mr-2"></i> <span id="posPoModalTitle">Input Pre-Order Parsel Manual (Dari WA)</span></h3>
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-xl mx-auto overflow-hidden border border-green-200 max-h-[92vh] flex flex-col">
+            <div class="p-4 border-b bg-gradient-to-r from-[#4f8a2b] to-[#3f7420] text-white flex justify-between items-center flex-shrink-0">
+                <h3 class="text-sm font-extrabold flex items-center"><i class="fa-solid fa-gift mr-2"></i> <span id="posPoModalTitle">Input PO Parsel dari WA</span></h3>
                 <button type="button" onclick="document.getElementById('posParcelOrderModal').classList.add('hidden')" class="text-white/85 hover:text-white p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
-            <div class="p-4 sm:p-5 space-y-4 text-xs overflow-y-auto flex-1">
+            <div class="p-4 sm:p-5 space-y-3.5 text-xs overflow-y-auto flex-1">
                 <input type="hidden" id="posPoEditId" value="">
-                <!-- Identitas & Pembayaran -->
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-white/80 p-3.5 rounded-2xl border border-gray-200">
-                    <div>
-                        <label class="block font-bold text-gray-700 mb-1">Nama Pemesan *</label>
-                        <input type="text" id="posPoCustName" placeholder="Ibu Ari / NF Ka Nimas" class="w-full px-3 py-2 border rounded-xl font-bold outline-none">
+                <input type="hidden" id="posPoItemEditIdx" value="-1">
+
+                <!-- 0. KOTAK PINTAR: TEMPEL CHAT WA (AUTO-ISI) -->
+                <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-extrabold text-emerald-950 flex items-center gap-1.5"><i class="fa-brands fa-whatsapp text-green-600 text-sm"></i><span>Punya chat WA? Tempel di sini</span></span>
+                        <button type="button" onclick="app.togglePosPoWaPasteBox()" id="btnTogglePosPoWaBox" class="text-[11px] font-extrabold text-nutri-dark hover:underline">Buka</button>
                     </div>
-                    <div>
-                        <label class="block font-bold text-gray-700 mb-1">No. WhatsApp</label>
-                        <input type="tel" id="posPoCustPhone" placeholder="08123456789" class="w-full px-3 py-2 border rounded-xl font-mono outline-none">
-                    </div>
-                    <div>
-                        <label class="block font-bold text-gray-700 mb-1">Instansi / Acara</label>
-                        <input type="text" id="posPoInstitution" placeholder="Pertamina / SMP IT..." class="w-full px-3 py-2 border rounded-xl outline-none">
-                    </div>
-                    <div>
-                        <label class="block font-bold text-gray-700 mb-1">Status Pesanan</label>
-                        <select id="posPoOrderStatus" class="w-full px-3 py-2 border rounded-xl bg-white font-bold outline-none">
-                            <option value="Dikonfirmasi">Dikonfirmasi</option>
-                            <option value="Menunggu Konfirmasi">Menunggu Konfirmasi</option>
-                            <option value="Sedang Dirakit">Sedang Dirakit</option>
-                            <option value="Siap Ambil/Kirim">Siap Ambil/Kirim</option>
-                            <option value="Selesai">Selesai</option>
-                            <option value="Dibatalkan">Dibatalkan</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block font-bold text-gray-700 mb-1">Status Pembayaran</label>
-                        <select id="posPoPayStatus" onchange="app.handlePosPoPayStatusChange()" class="w-full px-3 py-2 border rounded-xl bg-white font-bold outline-none">
-                            <option value="Belum Bayar">Belum Bayar</option>
-                            <option value="DP">DP (Uang Muka)</option>
-                            <option value="Lunas">Lunas</option>
-                        </select>
-                    </div>
-                    <div id="posPoDpWrap" class="hidden">
-                        <label class="block font-bold text-amber-900 mb-1">Nominal DP Diterima (Rp)</label>
-                        <input type="number" id="posPoDpAmount" min="0" step="5000" value="0" class="w-full px-3 py-2 border border-amber-300 bg-amber-50/40 rounded-xl font-black text-amber-900 outline-none">
+                    <div id="posPoWaPasteBox" class="hidden space-y-2 pt-1">
+                        <textarea id="posPoWaRawInput" rows="2" placeholder="Contoh: Ibu Ari 2 Parcel Piringan @100k besok jam 08.00 diantar LPG (Lunas)" class="w-full px-3 py-2 border rounded-xl bg-white text-xs outline-none resize-none"></textarea>
+                        <div class="flex items-center justify-between gap-2">
+                            <span id="posPoWaParseHint" class="text-[10.5px] text-emerald-800 font-semibold">Otomatis isi nama, jenis, harga, jumlah &amp; jam.</span>
+                            <button type="button" onclick="app.parsePosPoFromWaText()" class="px-3.5 py-1.5 bg-nutri-green hover:bg-nutri-dark text-white font-extrabold text-[11px] whitespace-nowrap">Isi Otomatis</button>
+                        </div>
                     </div>
                 </div>
 
-                <!-- Builder Item Parsel -->
-                <div class="bg-nutri-light/70 p-3.5 rounded-2xl border border-green-200 space-y-2.5">
-                    <div class="flex items-center justify-between">
-                        <span id="posPoItemHeading" class="font-extrabold text-nutri-dark">Tambah Baris Parsel / Jadwal</span>
-                        <button type="button" id="btnPosPoCancelItem" onclick="app.resetPosPoItemBuilder()" class="hidden text-[11px] font-bold text-red-600">Batal Edit Baris</button>
-                    </div>
-                    <input type="hidden" id="posPoItemEditIdx" value="-1">
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                        <div class="col-span-2">
-                            <label class="block font-bold text-gray-700 mb-1">Jenis Parsel / Paket *</label>
-                            <input type="text" id="posPoItemType" list="posPoTypeOptions" value="Parcel Keranjang" placeholder="Parcel Keranjang / Piringan / Box / Buket..." class="w-full px-3 py-2 border rounded-xl font-bold bg-white outline-none">
-                            <datalist id="posPoTypeOptions">
-                                <option value="Parcel Keranjang"></option>
-                                <option value="Parcel Piringan"></option>
-                                <option value="Parcel Box"></option>
-                                <option value="Buket Buah"></option>
-                                <option value="Paket Buah Acara"></option>
-                                <option value="Pack Paket Buah"></option>
-                            </datalist>
+                <!-- 1. PEMESAN & STATUS BAYAR (INTI) -->
+                <div class="bg-white p-3.5 rounded-2xl border border-gray-200 space-y-2.5">
+                    <div class="font-extrabold text-gray-800 text-[11px] uppercase tracking-wider">1. Data Pemesan</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block font-bold text-gray-700 mb-1">Nama Pemesan *</label>
+                            <input type="text" id="posPoCustName" placeholder="Ibu Ari / Kak Nimas" class="w-full px-3 py-2 border rounded-xl font-bold outline-none">
                         </div>
                         <div>
-                            <label class="block font-bold text-gray-700 mb-1">Harga @ (Rp) *</label>
-                            <input type="number" id="posPoItemPrice" min="5000" step="5000" value="100000" class="w-full px-3 py-2 border rounded-xl font-black text-nutri-brown bg-white outline-none">
-                        </div>
-                        <div>
-                            <label class="block font-bold text-gray-700 mb-1">Jumlah (Qty) *</label>
-                            <input type="number" id="posPoItemQty" min="1" value="1" oninput="app.syncPosPoSingleDestQty()" class="w-full px-3 py-2 border rounded-xl font-black text-center bg-white outline-none">
+                            <label class="block font-bold text-gray-700 mb-1">No. WhatsApp</label>
+                            <input type="tel" id="posPoCustPhone" placeholder="08123456789" class="w-full px-3 py-2 border rounded-xl font-mono outline-none">
                         </div>
                     </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <div>
-                            <label class="block font-bold text-gray-700 mb-1">Tanggal *</label>
-                            <input type="date" id="posPoItemDate" class="w-full px-3 py-2 border rounded-xl font-bold bg-white outline-none">
-                        </div>
-                        <div>
-                            <label class="block font-bold text-gray-700 mb-1">Jam *</label>
-                            <input type="text" id="posPoItemTime" value="08:00" placeholder="08:00 / Setelah Maghrib" class="w-full px-3 py-2 border rounded-xl font-bold bg-white outline-none">
-                        </div>
-                        <div>
-                            <label class="block font-bold text-gray-700 mb-1">Pengiriman</label>
-                            <select id="posPoItemMode" onchange="app.renderPosPoDests()" class="w-full px-3 py-2 border rounded-xl font-bold bg-white outline-none">
-                                <option value="Diantar">Diantar</option>
-                                <option value="Diambil">🏬 Diambil di Toko</option>
+                            <label class="block font-bold text-gray-700 mb-1">Status Pembayaran</label>
+                            <select id="posPoPayStatus" onchange="app.handlePosPoPayStatusChange()" class="w-full px-3 py-2 border rounded-xl bg-white font-bold outline-none">
+                                <option value="Belum Bayar">Belum Bayar</option>
+                                <option value="DP">DP (Uang Muka)</option>
+                                <option value="Lunas">Lunas</option>
                             </select>
                         </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
-                        <div class="sm:col-span-5 flex items-center gap-3">
-                            <label class="inline-flex items-center gap-1 font-bold text-gray-700 cursor-pointer"><input type="checkbox" id="posPoItemPita" class="rounded"> <span>🎀 Pita</span></label>
-                            <label class="inline-flex items-center gap-1 font-bold text-gray-700 cursor-pointer"><input type="checkbox" id="posPoItemAmplop" class="rounded"> <span>✉️ Amplop</span></label>
-                        </div>
-                        <div class="sm:col-span-7">
-                            <input type="text" id="posPoItemNote" placeholder="Request isi (Sunkist, Santang, Anggur, Yakult 2 pcs...)" class="w-full px-3 py-2 border rounded-xl bg-white outline-none">
+                        <div id="posPoDpWrap" class="hidden">
+                            <label class="block font-bold text-amber-900 mb-1">Nominal DP Diterima (Rp)</label>
+                            <input type="number" id="posPoDpAmount" min="0" step="5000" value="0" class="w-full px-3 py-2 border border-amber-300 bg-amber-50/40 rounded-xl font-black text-amber-900 outline-none">
                         </div>
                     </div>
+                </div>
 
-                    <!-- Tujuan Pengantaran Multi-Alamat -->
+                <!-- 2. DETAIL PARSEL & JADWAL (PILIH CEPAT TANPA BANYAK KETIK) -->
+                <div class="bg-nutri-light/60 p-3.5 rounded-2xl border border-green-200 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <span id="posPoItemHeading" class="font-extrabold text-nutri-dark text-[11px] uppercase tracking-wider">2. Detail Parsel &amp; Jadwal</span>
+                        <button type="button" id="btnPosPoCancelItem" onclick="app.resetPosPoItemBuilder()" class="hidden text-[11px] font-bold text-red-600">Batal Edit</button>
+                    </div>
+
+                    <!-- Bentuk Cepat -->
+                    <div class="space-y-1.5">
+                        <label class="block font-bold text-gray-700">Jenis Parsel / Paket *</label>
+                        <div class="flex flex-wrap gap-1.5" id="posPoQuickTypeRow">
+                            <button type="button" onclick="app.pickPosPoQuickType('Parcel Keranjang', this)" class="nf-pos-chip is-active">Keranjang</button>
+                            <button type="button" onclick="app.pickPosPoQuickType('Parcel Piringan', this)" class="nf-pos-chip">Piringan</button>
+                            <button type="button" onclick="app.pickPosPoQuickType('Parcel Box', this)" class="nf-pos-chip">Box</button>
+                            <button type="button" onclick="app.pickPosPoQuickType('Buket Buah', this)" class="nf-pos-chip">Buket</button>
+                            <button type="button" onclick="app.pickPosPoQuickType('Paket Buah Acara', this)" class="nf-pos-chip">Paket Acara</button>
+                        </div>
+                        <input type="text" id="posPoItemType" list="posPoTypeOptions" value="Parcel Keranjang" placeholder="Atau ketik jenis parsel lain..." class="w-full px-3 py-2 border rounded-xl font-bold bg-white outline-none">
+                        <datalist id="posPoTypeOptions">
+                            <option value="Parcel Keranjang"></option>
+                            <option value="Parcel Piringan"></option>
+                            <option value="Parcel Box"></option>
+                            <option value="Buket Buah"></option>
+                            <option value="Paket Buah Acara"></option>
+                            <option value="Pack Paket Buah"></option>
+                        </datalist>
+                    </div>
+
+                    <!-- Budget Cepat & Jumlah Stepper -->
+                    <div class="space-y-1.5">
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" onclick="app.pickPosPoQuickPrice(50000)" class="nf-pos-chip">50rb</button>
+                            <button type="button" onclick="app.pickPosPoQuickPrice(100000)" class="nf-pos-chip">100rb</button>
+                            <button type="button" onclick="app.pickPosPoQuickPrice(150000)" class="nf-pos-chip">150rb</button>
+                            <button type="button" onclick="app.pickPosPoQuickPrice(200000)" class="nf-pos-chip">200rb</button>
+                            <button type="button" onclick="app.pickPosPoQuickPrice(250000)" class="nf-pos-chip">250rb</button>
+                        </div>
+                        <div class="grid grid-cols-12 gap-2 items-end">
+                            <div class="col-span-7">
+                                <label class="block font-bold text-gray-700 mb-1">Harga @ (Rp) *</label>
+                                <input type="number" id="posPoItemPrice" min="5000" step="5000" value="100000" class="w-full px-3 py-2 border rounded-xl font-black text-nutri-brown bg-white outline-none nf-num">
+                            </div>
+                            <div class="col-span-5">
+                                <label class="block font-bold text-gray-700 mb-1">Jumlah *</label>
+                                <div class="flex items-center gap-1">
+                                    <button type="button" onclick="app.stepPosPoQty(-1)" class="w-9 h-9 bg-white border border-gray-300 font-black text-gray-700 flex items-center justify-center flex-shrink-0">−</button>
+                                    <input type="number" id="posPoItemQty" min="1" value="1" oninput="app.syncPosPoSingleDestQty()" class="w-full py-2 border rounded-xl font-black text-center bg-white outline-none nf-num">
+                                    <button type="button" onclick="app.stepPosPoQty(1)" class="w-9 h-9 bg-white border border-gray-300 font-black text-gray-700 flex items-center justify-center flex-shrink-0">+</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Jadwal & Pengiriman -->
+                    <div class="space-y-1.5">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="text-[11px] font-bold text-gray-600 mr-1">Jadwal:</span>
+                            <button type="button" onclick="app.pickPosPoQuickDate(0)" class="nf-pos-chip">Hari Ini</button>
+                            <button type="button" onclick="app.pickPosPoQuickDate(1)" class="nf-pos-chip">Besok</button>
+                            <button type="button" onclick="app.pickPosPoQuickDate(2)" class="nf-pos-chip">Lusa</button>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            <div>
+                                <label class="block font-bold text-gray-700 mb-1">Tanggal *</label>
+                                <input type="date" id="posPoItemDate" class="w-full px-3 py-2 border rounded-xl font-bold bg-white outline-none">
+                            </div>
+                            <div>
+                                <label class="block font-bold text-gray-700 mb-1">Jam *</label>
+                                <input type="text" id="posPoItemTime" value="08:00" placeholder="08:00 / Sore" class="w-full px-3 py-2 border rounded-xl font-bold bg-white outline-none">
+                            </div>
+                            <div>
+                                <label class="block font-bold text-gray-700 mb-1">Pengiriman</label>
+                                <select id="posPoItemMode" onchange="app.renderPosPoDests()" class="w-full px-3 py-2 border rounded-xl font-bold bg-white outline-none">
+                                    <option value="Diantar">Diantar</option>
+                                    <option value="Diambil">Diambil di Toko</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tujuan Pengantaran (Langsung Terlihat jika Diantar) -->
                     <div id="posPoDestSection" class="space-y-1.5 pt-1">
                         <div class="flex items-center justify-between">
-                            <label class="font-bold text-gray-700">Tujuan Pengantaran (Bisa pecah multi-alamat)</label>
-                            <button type="button" onclick="app.addPosPoDestRow()" class="text-[10px] font-extrabold text-nutri-dark bg-white border border-green-300 px-2.5 py-1 rounded-full">+ Pecah Alamat</button>
+                            <label class="font-bold text-gray-700">Alamat Pengantaran</label>
+                            <button type="button" onclick="app.addPosPoDestRow()" class="text-[10.5px] font-extrabold text-nutri-dark bg-white border border-green-300 px-2.5 py-1">+ Pecah Multi-Alamat</button>
                         </div>
                         <div id="posPoDestsList" class="space-y-1.5"></div>
                     </div>
 
-                    <div class="flex justify-end pt-1">
-                        <button type="button" id="btnPosPoSaveItem" onclick="app.savePosPoDraftItem()" class="bg-slate-800 hover:bg-slate-900 text-white font-extrabold px-4 py-2 text-xs shadow-sm transition">
-                            + Masukkan ke Daftar PO
+                    <!-- Opsi Tambahan Lipat (Instansi, Pita, Amplop, Request Isi, Status Pesanan) -->
+                    <div class="pt-1 border-t border-green-200/70">
+                        <button type="button" onclick="app.togglePosPoAdvancedDrawer()" class="w-full py-2 px-3 bg-white/80 hover:bg-white border border-green-200 text-gray-700 font-bold text-[11.5px] flex items-center justify-between">
+                            <span><i class="fa-solid fa-sliders text-nutri-green mr-1.5"></i> Opsi Tambahan: Pita, Amplop, Request Isi &amp; Instansi</span>
+                            <i id="posPoAdvChevron" class="fa-solid fa-chevron-down text-[10px] text-gray-500"></i>
+                        </button>
+                        <div id="posPoAdvancedDrawer" class="hidden pt-2.5 space-y-2.5">
+                            <div class="flex items-center gap-4">
+                                <label class="inline-flex items-center gap-1.5 font-bold text-gray-700 cursor-pointer"><input type="checkbox" id="posPoItemPita" class="rounded"> <span>Tambah Pita</span></label>
+                                <label class="inline-flex items-center gap-1.5 font-bold text-gray-700 cursor-pointer"><input type="checkbox" id="posPoItemAmplop" class="rounded"> <span>Kartu Ucapan / Amplop</span></label>
+                            </div>
+                            <input type="text" id="posPoItemNote" placeholder="Request isi (Sunkist, Santang, Anggur, Yakult 2 pcs...)" class="w-full px-3 py-2 border rounded-xl bg-white outline-none">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                <div>
+                                    <label class="block font-bold text-gray-700 mb-1">Instansi / Acara (Opsional)</label>
+                                    <input type="text" id="posPoInstitution" placeholder="Pertamina / SMP IT..." class="w-full px-3 py-2 border rounded-xl bg-white outline-none">
+                                </div>
+                                <div>
+                                    <label class="block font-bold text-gray-700 mb-1">Status Pesanan</label>
+                                    <select id="posPoOrderStatus" class="w-full px-3 py-2 border rounded-xl bg-white font-bold outline-none">
+                                        <option value="Dikonfirmasi">Dikonfirmasi</option>
+                                        <option value="Menunggu Konfirmasi">Menunggu Konfirmasi</option>
+                                        <option value="Sedang Dirakit">Sedang Dirakit</option>
+                                        <option value="Siap Ambil/Kirim">Siap Ambil/Kirim</option>
+                                        <option value="Selesai">Selesai</option>
+                                        <option value="Dibatalkan">Dibatalkan</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2 pt-1">
+                        <span class="text-[10.5px] text-gray-500">1 jenis parsel? Langsung tekan <strong>Simpan PO</strong> di bawah.</span>
+                        <button type="button" id="btnPosPoSaveItem" onclick="app.savePosPoDraftItem()" class="bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 font-extrabold px-3 py-1.5 text-[11px] whitespace-nowrap transition">
+                            + Tambah Jenis Lain
                         </button>
                     </div>
                 </div>
 
-                <!-- Daftar Item PO dalam Modal -->
-                <div class="space-y-2">
+                <!-- Daftar Item PO (Hanya Muncul Jika Ada > 0 Item Multi-Baris) -->
+                <div id="posPoDraftSectionWrap" class="hidden space-y-2 bg-gray-50 p-3 rounded-2xl border border-gray-200">
                     <div class="flex items-center justify-between">
-                        <span class="font-extrabold text-gray-800">Daftar Baris Parsel / Jadwal (<span id="posPoDraftItemsCount">0</span>)</span>
-                        <span class="font-black text-sm text-nutri-brown" id="posPoDraftGrandTotal">Total: Rp 0</span>
+                        <span class="font-extrabold text-gray-800">Daftar Parsel Ditambahkan (<span id="posPoDraftItemsCount">0</span>)</span>
+                        <span class="font-black text-sm text-nutri-brown nf-num" id="posPoDraftGrandTotal">Total: Rp 0</span>
                     </div>
                     <div id="posPoDraftItemsList" class="space-y-2"></div>
                 </div>
@@ -6052,7 +6510,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             <div class="p-4 border-t bg-gray-50 flex items-center justify-end gap-2 flex-shrink-0">
                 <button type="button" onclick="document.getElementById('posParcelOrderModal').classList.add('hidden')" class="px-4 py-2.5 bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold text-xs">Batal</button>
                 <button type="button" onclick="app.savePosParcelOrder()" class="px-5 py-2.5 bg-nutri-green hover:bg-nutri-dark text-white font-extrabold text-xs shadow-md transition">
-                    <i class="fa-solid fa-floppy-disk mr-1.5"></i> Simpan Jadwal PO Parsel
+                    <i class="fa-solid fa-floppy-disk mr-1.5"></i> Simpan PO Parsel
                 </button>
             </div>
         </div>
@@ -8696,7 +9154,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             openPosParcelOrderModal(poId = null) {
                 this.state.posPoDraftItems = [];
                 document.getElementById('posPoEditId').value = '';
-                document.getElementById('posPoModalTitle').textContent = 'Input Pre-Order Parsel Manual (Dari WA)';
+                document.getElementById('posPoModalTitle').textContent = 'Input PO Parsel dari WA';
                 document.getElementById('posPoCustName').value = '';
                 document.getElementById('posPoCustPhone').value = '';
                 document.getElementById('posPoInstitution').value = '';
@@ -8721,7 +9179,143 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 this.handlePosPoPayStatusChange();
                 this.resetPosPoItemBuilder();
                 this.renderPosPoDraftItems();
+                const waBox = document.getElementById('posPoWaPasteBox');
+                const waBtn = document.getElementById('btnTogglePosPoWaBox');
+                const waInp = document.getElementById('posPoWaRawInput');
+                if (waBox) waBox.classList.add('hidden');
+                if (waBtn) waBtn.textContent = 'Buka';
+                if (waInp) waInp.value = '';
+                const hasAdvData = !!(document.getElementById('posPoInstitution')?.value.trim());
+                this.togglePosPoAdvancedDrawer(hasAdvData);
                 document.getElementById('posParcelOrderModal').classList.remove('hidden');
+            },
+            togglePosPoWaPasteBox(forceShow = null) {
+                const box = document.getElementById('posPoWaPasteBox');
+                const btn = document.getElementById('btnTogglePosPoWaBox');
+                if (!box) return;
+                const show = forceShow !== null ? !!forceShow : box.classList.contains('hidden');
+                box.classList.toggle('hidden', !show);
+                if (btn) btn.textContent = show ? 'Tutup' : 'Buka';
+                if (show) setTimeout(() => document.getElementById('posPoWaRawInput')?.focus(), 50);
+            },
+            togglePosPoAdvancedDrawer(forceShow = null) {
+                const dr = document.getElementById('posPoAdvancedDrawer');
+                const ch = document.getElementById('posPoAdvChevron');
+                if (!dr) return;
+                const show = forceShow !== null ? !!forceShow : dr.classList.contains('hidden');
+                dr.classList.toggle('hidden', !show);
+                if (ch) ch.className = show ? 'fa-solid fa-chevron-up text-[10px] text-gray-500' : 'fa-solid fa-chevron-down text-[10px] text-gray-500';
+            },
+            pickPosPoQuickType(typeName, btnEl = null) {
+                const inp = document.getElementById('posPoItemType');
+                if (inp) inp.value = typeName;
+                document.querySelectorAll('#posPoQuickTypeRow .nf-pos-chip').forEach(b => {
+                    b.classList.toggle('is-active', btnEl ? (b === btnEl) : b.textContent.trim().toLowerCase().includes(String(typeName || '').toLowerCase().replace('parcel ', '')));
+                });
+            },
+            pickPosPoQuickPrice(val) {
+                const inp = document.getElementById('posPoItemPrice');
+                if (inp) inp.value = String(val);
+            },
+            stepPosPoQty(delta) {
+                const inp = document.getElementById('posPoItemQty');
+                if (!inp) return;
+                const next = Math.max(1, (parseInt(inp.value, 10) || 1) + delta);
+                inp.value = String(next);
+                this.syncPosPoSingleDestQty();
+            },
+            pickPosPoQuickDate(offsetDays) {
+                const inp = document.getElementById('posPoItemDate');
+                if (inp) inp.value = this.getDateStrOffset(offsetDays);
+            },
+            parsePosPoFromWaText() {
+                const raw = (document.getElementById('posPoWaRawInput')?.value || '').trim();
+                if (!raw) return this.showAlert('Tempel dulu teks chat WA pesanan di kotak di atas.');
+                const clean = raw.replace(/\s+/g, ' ').trim();
+                const low = clean.toLowerCase();
+
+                // 1. Deteksi jumlah + jenis parsel
+                let qty = 1;
+                const qtyM = clean.match(/\b(\d{1,3})\s*(?:pcs|pack|buah|parcel|parsel|buket|paket)\b/i);
+                if (qtyM) qty = Math.max(1, parseInt(qtyM[1], 10) || 1);
+
+                let pType = 'Parcel Keranjang';
+                if (/piring/i.test(low)) pType = 'Parcel Piringan';
+                else if (/box|kotak/i.test(low)) pType = 'Parcel Box';
+                else if (/buket/i.test(low)) pType = 'Buket Buah';
+                else if (/paket\s*buah|acara|pack/i.test(low)) pType = 'Paket Buah Acara';
+                else if (/keranjang/i.test(low)) pType = 'Parcel Keranjang';
+
+                // 2. Deteksi harga (@100k, 150rb, 100.000)
+                let price = 100000;
+                const prK = clean.match(/@?\s*(\d{1,4})\s*(?:k|rb|ribu)\b/i);
+                const prFull = clean.match(/@?\s*(?:rp\.?\s*)?(\d{2,3}[.,]\d{3})\b/i);
+                if (prK) price = Math.max(5000, parseInt(prK[1], 10) * 1000);
+                else if (prFull) price = Math.max(5000, parseInt(prFull[1].replace(/[^\d]/g, ''), 10));
+
+                // 3. Deteksi nomor WA bila ada
+                const phM = clean.match(/(?:\+?62|0)8\d{7,12}/);
+                if (phM) {
+                    const phEl = document.getElementById('posPoCustPhone');
+                    if (phEl) phEl.value = phM[0];
+                }
+
+                // 4. Deteksi nama pemesan (teks sebelum angka qty / jenis parsel)
+                let custName = '';
+                const nameM = clean.replace(/^[•*\-.\s]+/, '').match(/^([A-Za-z][A-Za-z.\s]{1,32}?)(?=\s+\d|\s+(?:parcel|parsel|buket|paket)\b|$)/i);
+                if (nameM) custName = nameM[1].replace(/^nf\s+/i, '').trim();
+                if (custName) {
+                    const nmEl = document.getElementById('posPoCustName');
+                    if (nmEl && !nmEl.value.trim()) nmEl.value = custName;
+                }
+
+                // 5. Deteksi tanggal & jam
+                if (/hari\s*ini/i.test(low)) this.pickPosPoQuickDate(0);
+                else if (/lusa/i.test(low)) this.pickPosPoQuickDate(2);
+                else if (/besok/i.test(low)) this.pickPosPoQuickDate(1);
+
+                const timeM = clean.match(/(?:jam|pkl|pukul)?\s*(\d{1,2})[:.](\d{2})\b/i);
+                const timeEl = document.getElementById('posPoItemTime');
+                if (timeEl) {
+                    if (timeM) timeEl.value = `${timeM[1].padStart(2, '0')}:${timeM[2]}`;
+                    else if (/maghrib/i.test(low)) timeEl.value = 'Setelah Maghrib';
+                    else if (/pagi/i.test(low)) timeEl.value = '08:00';
+                    else if (/siang/i.test(low)) timeEl.value = '12:00';
+                    else if (/sore/i.test(low)) timeEl.value = '16:00';
+                }
+
+                // 6. Deteksi pengiriman & bayar & pelengkap
+                const modeEl = document.getElementById('posPoItemMode');
+                if (modeEl) modeEl.value = /diambil|ambil\s*(?:di\s*toko|sendiri)/i.test(low) ? 'Diambil' : 'Diantar';
+                const payEl = document.getElementById('posPoPayStatus');
+                if (payEl) {
+                    if (/lunas/i.test(low)) payEl.value = 'Lunas';
+                    else if (/\bdp\b/i.test(low)) payEl.value = 'DP';
+                    this.handlePosPoPayStatusChange();
+                }
+                const hasPita = /pita/i.test(low);
+                const hasAmplop = /amplop|kartu\s*ucapan/i.test(low);
+                const pitaEl = document.getElementById('posPoItemPita');
+                const ampEl = document.getElementById('posPoItemAmplop');
+                if (pitaEl) pitaEl.checked = hasPita;
+                if (ampEl) ampEl.checked = hasAmplop;
+
+                // 7. Terapkan nilai & alamat
+                this.pickPosPoQuickType(pType);
+                document.getElementById('posPoItemPrice').value = String(price);
+                document.getElementById('posPoItemQty').value = String(qty);
+                this.renderPosPoDests();
+                const addrM = clean.match(/(?:diantar|kirim(?:\s*ke)?|alamat)\s*(?:jam\s*\d{1,2}[:.]\d{2}\s*)?(.{3,60})$/i);
+                if (addrM && modeEl?.value === 'Diantar') {
+                    const firstAddrInp = document.querySelector('#posPoDestsList input[type="text"]');
+                    if (firstAddrInp && !firstAddrInp.value.trim()) {
+                        firstAddrInp.value = addrM[1].replace(/\(lunas\)/i, '').trim();
+                        firstAddrInp.dispatchEvent(new Event('input'));
+                    }
+                }
+                const hint = document.getElementById('posPoWaParseHint');
+                if (hint) hint.textContent = `✓ Terisi: ${custName || 'Pemesan'} • ${qty}x ${pType} @Rp ${price.toLocaleString('id-ID')}. Cek lagi lalu Simpan!`;
+                if (hasPita || hasAmplop) this.togglePosPoAdvancedDrawer(true);
             },
             handlePosPoPayStatusChange() {
                 const st = document.getElementById('posPoPayStatus')?.value || 'Belum Bayar';
@@ -8729,8 +9323,8 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             },
             resetPosPoItemBuilder() {
                 document.getElementById('posPoItemEditIdx').value = '-1';
-                document.getElementById('posPoItemHeading').textContent = 'Tambah Baris Parsel / Jadwal';
-                document.getElementById('btnPosPoSaveItem').textContent = '+ Masukkan ke Daftar PO';
+                document.getElementById('posPoItemHeading').textContent = '2. Detail Parsel & Jadwal';
+                document.getElementById('btnPosPoSaveItem').textContent = '+ Tambah Jenis Lain';
                 document.getElementById('btnPosPoCancelItem')?.classList.add('hidden');
                 document.getElementById('posPoItemType').value = 'Parcel Keranjang';
                 document.getElementById('posPoItemPrice').value = '100000';
@@ -8857,6 +9451,8 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 this.renderPosPoDraftItems();
             },
             renderPosPoDraftItems() {
+                const wrap = document.getElementById('posPoDraftSectionWrap');
+                if (wrap) wrap.classList.toggle('hidden', (this.state.posPoDraftItems || []).length === 0);
                 const box = document.getElementById('posPoDraftItemsList');
                 const cntEl = document.getElementById('posPoDraftItemsCount');
                 const totEl = document.getElementById('posPoDraftGrandTotal');
@@ -13082,14 +13678,64 @@ isKepalaTokoRole() {
                 if (preselectJuiceId) targetSel.value = preselectJuiceId;
                 document.getElementById('juiceQtyBuildInput').value = '1'; document.getElementById('juiceNewNameInput').value = ''; document.getElementById('juiceNewPriceInput').value = ''; document.getElementById('juiceCompSearchInput').value = '';
                 const jFeeInp = document.getElementById('juiceServiceFeeInput'); if (jFeeInp) jFeeInp.value = '';
+                const existingJuices = this.state.inventory.filter(p => p.category === '🍹 Aneka Jus Buah');
+                if (!preselectJuiceId && existingJuices.length > 0) targetSel.value = existingJuices[0].id;
+                this.renderQuickJuiceCards();
                 this.handleJuiceTargetChange(); this.populateJuiceComponentSelect(); this.renderJuiceComponentsList();
                 document.getElementById('juiceBuilderModal').classList.remove('hidden');
+            },
+            renderQuickJuiceCards() {
+                const grid = document.getElementById('juiceQuickCardsGrid');
+                const selVal = document.getElementById('juiceTargetSelect')?.value || '__NEW__';
+                if (!grid) return;
+                const list = this.state.inventory.filter(p => p.category === '🍹 Aneka Jus Buah');
+                let html = list.map(p => {
+                    const active = p.id === selVal;
+                    const recCnt = Array.isArray(p.juiceRecipe) ? p.juiceRecipe.length : 0;
+                    return `<button type="button" onclick="app.pickQuickJuiceCard('${this.escapeJs(p.id)}')" class="nf-recipe-card ${active ? 'is-selected' : ''}">
+                        <div class="font-extrabold text-gray-900 text-xs truncate">${this.escapeHtml(p.name)}</div>
+                        <div class="text-[10.5px] text-gray-500 mt-0.5 nf-num">Stok: ${this.formatStockDisplay(p.stock, p.unit)} • ${recCnt > 0 ? recCnt + ' bahan' : 'Atur resep'}</div>
+                    </button>`;
+                }).join('');
+                html += `<button type="button" onclick="app.pickQuickJuiceCard('__NEW__')" class="nf-recipe-card ${selVal === '__NEW__' ? 'is-selected' : ''}">
+                    <div class="font-extrabold text-nutri-dark text-xs"><i class="fa-solid fa-plus mr-1"></i>Menu Jus Baru</div>
+                    <div class="text-[10.5px] text-gray-500 mt-0.5">Buat nama &amp; resep baru</div>
+                </button>`;
+                grid.innerHTML = html;
+            },
+            pickQuickJuiceCard(val) {
+                const sel = document.getElementById('juiceTargetSelect');
+                if (sel) sel.value = val;
+                this.renderQuickJuiceCards();
+                this.handleJuiceTargetChange();
+            },
+            toggleJuiceRecipeDrawer(forceShow = null) {
+                const dr = document.getElementById('juiceRecipeBuilderDrawer');
+                const ch = document.getElementById('icoJuiceRecipeChevron');
+                if (!dr) return;
+                const show = forceShow !== null ? !!forceShow : dr.classList.contains('hidden');
+                dr.classList.toggle('hidden', !show);
+                if (ch) ch.className = show ? 'fa-solid fa-chevron-up text-[10px] text-gray-500' : 'fa-solid fa-chevron-down text-[10px] text-gray-500';
+            },
+            stepBuildQty(inputId, delta, kind) {
+                const inp = document.getElementById(inputId);
+                if (!inp) return;
+                inp.value = String(Math.max(1, (parseInt(inp.value, 10) || 1) + delta));
+                if (kind === 'juice') this.recalculateJuiceCost();
+                else this.recalculateParcelCost();
             },
             handleJuiceTargetChange() {
                 const val = document.getElementById('juiceTargetSelect').value;
                 const isNew = val === '__NEW__';
-                document.getElementById('juiceNewNameBox')?.classList.remove('hidden');
+                const existingJuice = !isNew ? this.state.inventory.find(i => i.id === val) : null;
+                const hasSavedJuiceRec = !!(existingJuice && Array.isArray(existingJuice.juiceRecipe) && existingJuice.juiceRecipe.length > 0);
+                document.getElementById('juiceNewNameBox')?.classList.toggle('hidden', !isNew && hasSavedJuiceRec);
                 document.getElementById('juiceNewNameFieldWrap')?.classList.toggle('hidden', !isNew);
+                const jSub = document.getElementById('juiceSelectedSummarySub');
+                if (jSub) jSub.textContent = existingJuice ? `${existingJuice.name} • Rp ${(Number(existingJuice.price)||0).toLocaleString('id-ID')}/cup` : 'Isi nama menu & komposisi di bawah';
+                const jLbl = document.getElementById('lblJuiceRecipeDrawerToggle');
+                if (jLbl) jLbl.innerHTML = hasSavedJuiceRec ? `<i class="fa-solid fa-sliders text-nutri-green mr-1.5"></i> Resep Siap (${existingJuice.juiceRecipe.length} bahan) — Ubah Bahan / Harga` : `<i class="fa-solid fa-sliders text-nutri-green mr-1.5"></i> Atur Bahan, Takaran &amp; Jasa`;
+                this.toggleJuiceRecipeDrawer(isNew || !hasSavedJuiceRec);
                 const priceWrap = document.getElementById('juicePriceFieldWrap');
                 if (priceWrap) priceWrap.classList.toggle('sm:col-span-2', !isNew);
                 if (!isNew) {
@@ -13252,14 +13898,58 @@ isKepalaTokoRole() {
                 this.state.inventory.filter(p => p.category === 'Parsel & Gift').forEach(p => { const opt = document.createElement('option'); opt.value = p.id; opt.textContent = `${p.name} (Stok: ${this.formatStockDisplay(p.stock, p.unit)})`; targetSel.appendChild(opt); });
                 document.getElementById('parcelQtyBuildInput').value = '1'; document.getElementById('parcelNewNameInput').value = ''; document.getElementById('parcelNewPriceInput').value = ''; document.getElementById('parcelCompSearchInput').value = '';
                 const feeInp = document.getElementById('parcelServiceFeeInput'); if (feeInp) feeInp.value = '';
+                const existingParcels = this.state.inventory.filter(p => p.category === 'Parsel & Gift');
+                if (!this._activePoBuildId && existingParcels.length > 0) targetSel.value = existingParcels[0].id;
+                this.renderQuickParcelCards();
                 this.handleParcelTargetChange(); this.populateParcelComponentSelect(); this.renderParcelComponentsList();
                 document.getElementById('parcelBuilderModal').classList.remove('hidden');
+            },
+            renderQuickParcelCards() {
+                const grid = document.getElementById('parcelQuickCardsGrid');
+                const selVal = document.getElementById('parcelTargetSelect')?.value || '__NEW__';
+                if (!grid) return;
+                const list = this.state.inventory.filter(p => p.category === 'Parsel & Gift');
+                let html = list.map(p => {
+                    const active = p.id === selVal;
+                    const recCnt = Array.isArray(p.parcelRecipe) ? p.parcelRecipe.length : 0;
+                    return `<button type="button" onclick="app.pickQuickParcelCard('${this.escapeJs(p.id)}')" class="nf-recipe-card ${active ? 'is-selected' : ''}">
+                        <div class="font-extrabold text-gray-900 text-xs truncate">${this.escapeHtml(p.name)}</div>
+                        <div class="text-[10.5px] text-gray-500 mt-0.5 nf-num">Stok: ${this.formatStockDisplay(p.stock, p.unit)} • ${recCnt > 0 ? recCnt + ' isi' : 'Custom'}</div>
+                    </button>`;
+                }).join('');
+                html += `<button type="button" onclick="app.pickQuickParcelCard('__NEW__')" class="nf-recipe-card ${selVal === '__NEW__' ? 'is-selected' : ''}">
+                    <div class="font-extrabold text-nutri-dark text-xs"><i class="fa-solid fa-plus mr-1"></i>Rakit Parsel Baru</div>
+                    <div class="text-[10.5px] text-gray-500 mt-0.5">Buat paket &amp; isi baru</div>
+                </button>`;
+                grid.innerHTML = html;
+            },
+            pickQuickParcelCard(val) {
+                const sel = document.getElementById('parcelTargetSelect');
+                if (sel) sel.value = val;
+                this.renderQuickParcelCards();
+                this.handleParcelTargetChange();
+            },
+            toggleParcelRecipeDrawer(forceShow = null) {
+                const dr = document.getElementById('parcelRecipeBuilderDrawer');
+                const ch = document.getElementById('icoParcelRecipeChevron');
+                if (!dr) return;
+                const show = forceShow !== null ? !!forceShow : dr.classList.contains('hidden');
+                dr.classList.toggle('hidden', !show);
+                if (ch) ch.className = show ? 'fa-solid fa-chevron-up text-[10px] text-gray-500' : 'fa-solid fa-chevron-down text-[10px] text-gray-500';
             },
             handleParcelTargetChange() {
                 const val = document.getElementById('parcelTargetSelect').value;
                 const isNew = val === '__NEW__';
-                document.getElementById('parcelNewNameBox')?.classList.remove('hidden');
+                const existingParcel = !isNew ? this.state.inventory.find(i => i.id === val) : null;
+                const hasSavedParcelRec = !!(existingParcel && Array.isArray(existingParcel.parcelRecipe) && existingParcel.parcelRecipe.length > 0);
+                const mustShowBuilder = isNew || !hasSavedParcelRec || !!this._activePoBuildId;
+                document.getElementById('parcelNewNameBox')?.classList.toggle('hidden', !isNew && hasSavedParcelRec && !this._activePoBuildId);
                 document.getElementById('parcelNewNameFieldWrap')?.classList.toggle('hidden', !isNew);
+                const pSub = document.getElementById('parcelSelectedSummarySub');
+                if (pSub) pSub.textContent = existingParcel ? `${existingParcel.name} • Rp ${(Number(existingParcel.price)||0).toLocaleString('id-ID')}` : 'Isi nama parsel & pilih isi buah di bawah';
+                const pLbl = document.getElementById('lblParcelRecipeDrawerToggle');
+                if (pLbl) pLbl.innerHTML = hasSavedParcelRec ? `<i class="fa-solid fa-sliders text-nutri-green mr-1.5"></i> Resep Siap (${existingParcel.parcelRecipe.length} item) — Ubah Isi / Jasa` : `<i class="fa-solid fa-sliders text-nutri-green mr-1.5"></i> Atur Isi Buah, Wadah &amp; Jasa Rakit`;
+                this.toggleParcelRecipeDrawer(mustShowBuilder);
                 const priceWrap = document.getElementById('parcelPriceFieldWrap');
                 if (priceWrap) priceWrap.classList.toggle('sm:col-span-2', !isNew);
                 if (!isNew) {
@@ -13997,7 +14687,16 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                     document.getElementById('modalTitle').textContent = 'Tambah Produk / Bahan Baru';
                     this.handleProductCategoryModalChange(); this.generateStructuredBarcode();
                 }
+                this.toggleProductAdvancedDrawer(false);
                 modal.classList.remove('hidden');
+            },
+            toggleProductAdvancedDrawer(forceShow = null) {
+                const dr = document.getElementById('prodAdvancedDrawer');
+                const ch = document.getElementById('prodAdvChevron');
+                if (!dr) return;
+                const show = forceShow !== null ? !!forceShow : dr.classList.contains('hidden');
+                dr.classList.toggle('hidden', !show);
+                if (ch) ch.className = show ? 'fa-solid fa-chevron-up text-[10px] text-gray-500' : 'fa-solid fa-chevron-down text-[10px] text-gray-500';
             },
             closeEditModal() { document.getElementById('productModal').classList.add('hidden'); },
             compressAndWatermarkProductImage(blob, maxW, q, applyLogo, cb) {
@@ -18115,7 +18814,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.15';
+        window.__NF_APP_VERSION = 'v160.16';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;

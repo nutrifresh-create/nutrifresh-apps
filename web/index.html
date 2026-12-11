@@ -5583,6 +5583,66 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             color: #a3e635 !important;
         }
     </style>
+
+    <style id="nfV16016DockTabs">
+        /* ==============================================================
+           NUTRIFRESH KATALOG v160.16 — DOCK PERMANEN 4 TAB UTAMA (HP)
+           - Beranda, Parsel, Pesanan, Member berpindah mulus di tempat
+           - Dock bawah tetap tampil di atas 4 tab utama (z:48 > z:44)
+           - Layar aksi terfokus (Keranjang, Detail Buah, Detail Pesanan, Pengaturan) tetap full-screen di atas dock
+           ============================================================== */
+        @media (max-width: 767px) {
+            html body #parcelPreOrderModal.nf-fullpage-modal,
+            html body #customerOrdersModal.nf-fullpage-modal,
+            html body #memberModal.nf-fullpage-modal {
+                z-index: 44 !important;
+                background: #f4f6f5 !important;
+                -webkit-backdrop-filter: none !important;
+                backdrop-filter: none !important;
+                animation: none !important;
+            }
+            html[data-theme="dark"] body #parcelPreOrderModal.nf-fullpage-modal,
+            html[data-theme="dark"] body #customerOrdersModal.nf-fullpage-modal,
+            html[data-theme="dark"] body #memberModal.nf-fullpage-modal {
+                background: #0b1120 !important;
+            }
+            html body #parcelPreOrderModal.nf-fullpage-modal > div,
+            html body #customerOrdersModal.nf-fullpage-modal > div,
+            html body #memberModal.nf-fullpage-modal > div {
+                animation: nfBackdropFadeIn 0.14s ease-out !important;
+                box-shadow: none !important;
+            }
+            /* Sembunyikan tombol kembali <- pada tab utama Parsel, Pesanan, dan Member root di HP */
+            html body #parcelPreOrderModal .nf-page-topbar .nf-back-btn,
+            html body #customerOrdersModal > div > .nf-page-topbar .nf-back-btn,
+            html body:not(.nf-mem-subpage) #memberModal .nf-page-topbar .nf-back-btn {
+                display: none !important;
+            }
+            /* Ruang aman di atas dock melayang agar tombol Pesan Parsel & daftar tidak tertutup dock */
+            html body #parcelPreOrderModal #poStickyFooter {
+                padding-bottom: calc(86px + var(--nf-sab, env(safe-area-inset-bottom, 0px))) !important;
+            }
+            html body #customerOrdersModal #custOrdersListContainer,
+            html body #memberModal #memberModalBodyScroll {
+                padding-bottom: calc(96px + var(--nf-sab, env(safe-area-inset-bottom, 0px))) !important;
+            }
+            /* Saat berada di tab Parsel/Pesanan/Member: sembunyikan pil melayang Beranda agar tidak bertabrakan */
+            html body.nf-nonhome-tab #customerFloatingCartBar,
+            html body.nf-nonhome-tab #customerFloatingOrderPill {
+                display: none !important;
+            }
+            /* Saat membuka sub-halaman (Detail 1 Pesanan / Ubah Profil / Ganti PIN): sembunyikan dock agar fokus */
+            html body.nf-subpage-open #customerBottomNav {
+                display: none !important;
+            }
+            html body.nf-subpage-open #memberModal #memberModalBodyScroll {
+                padding-bottom: calc(24px + var(--nf-sab, env(safe-area-inset-bottom, 0px))) !important;
+            }
+            html body #customerOrderDetailPage .nf-page-topbar .nf-back-btn {
+                display: inline-flex !important;
+            }
+        }
+    </style>
 </head>
 <body class="text-gray-800 h-screen flex flex-col overflow-hidden">
 
@@ -5733,7 +5793,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
     <main class="flex-1 overflow-y-auto relative" id="mainContent">
         <!-- VIEW 1: KATALOG PELANGGAN -->
         <div id="customerView" class="pb-36 md:pb-12">
-            <!-- PITA STATUS OFFLINE KATALOG (v160.15 — Aksesibel aria-live) -->
+            <!-- PITA STATUS OFFLINE KATALOG (v160.16 — Aksesibel aria-live) -->
             <div id="catalogOfflineBanner" role="status" aria-live="polite" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2.5">
                 <div class="bg-amber-50 border border-amber-300 rounded-2xl px-3.5 py-2.5 shadow-sm flex items-center justify-between gap-2.5 text-xs">
                     <div class="flex items-center gap-2.5 min-w-0">
@@ -6131,7 +6191,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
 
             <nav id="customerBottomNav" class="md:hidden fixed bottom-0 inset-x-0 z-40 flex items-center">
                 <div class="nf-alan-dock-pill">
-                    <button type="button" id="mobNav-home" onclick="app.resetCustomerFilters(); var mc=document.getElementById('mainContent'); if(mc){mc.scrollTop=0;} window.scrollTo(0,0); document.body.classList.remove('nf-header-compact');" class="nf-dock-active flex flex-col items-center font-bold text-[10px] transition"><i class="fa-solid fa-house text-[15px] mb-0.5"></i><span>Beranda</span></button>
+                    <button type="button" id="mobNav-home" onclick="app.switchCustomerHomeTab()" class="nf-dock-active flex flex-col items-center font-bold text-[10px] transition"><i class="fa-solid fa-house text-[15px] mb-0.5"></i><span>Beranda</span></button>
                     <button type="button" id="mobNav-parcel" onclick="app.openParcelPreOrderModal()" class="flex flex-col items-center font-semibold text-[10px] transition"><i class="fa-solid fa-gift text-[15px] mb-0.5"></i><span>Parsel</span></button>
                     <button type="button" id="mobNav-orders" onclick="app.openCustomerOrdersModal()" class="flex flex-col items-center font-semibold text-[10px] relative transition"><i class="fa-solid fa-receipt text-[15px] mb-0.5"></i><span>Pesanan</span><span id="mobActiveOrdersCount" class="absolute top-0.5 right-2 bg-nutri-dark text-white text-[9px] font-bold min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center hidden shadow-sm nf-num">0</span></button>
                     <button type="button" id="mobNav-account" onclick="app.openMemberModal()" class="flex flex-col items-center font-semibold text-[10px] transition"><i class="fa-solid fa-crown text-[15px] mb-0.5"></i><span id="mobMemberLabel">Member</span></button>
@@ -6600,7 +6660,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     </div>
 
                     <div class="text-center pt-2 pb-4 text-[10.5px] font-semibold text-gray-400">
-                        NutriFresh Katalog • v160.15
+                        NutriFresh Katalog • v160.16
                     </div>
                 </div>
             </div>
@@ -7211,7 +7271,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
         <div class="relative bg-[#f4f6f5] shadow-2xl w-full max-w-lg mx-auto overflow-hidden flex flex-col h-full">
             <div class="nf-page-topbar px-3.5 py-3 flex justify-between items-center gap-2 flex-shrink-0">
                 <div class="flex items-center space-x-2.5 min-w-0">
-                    <button type="button" onclick="app.closeCustomerOrderDetailPage(); document.getElementById('customerOrdersModal').classList.add('hidden')" aria-label="Kembali" class="nf-back-btn flex-shrink-0"><i class="fa-solid fa-arrow-left text-sm"></i></button>
+                    <button type="button" onclick="app.closeCustomerOrdersModal()" aria-label="Kembali" class="nf-back-btn flex-shrink-0"><i class="fa-solid fa-arrow-left text-sm"></i></button>
                     <div class="min-w-0">
                         <h3 class="text-sm sm:text-base font-extrabold leading-tight truncate">Pesanan Saya</h3>
                         <p id="custOrdersLiveSub" class="text-[11px] truncate">Status timbangan &amp; pengantaran real-time</p>
@@ -9719,7 +9779,11 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             },
             openCustomerOrdersModal(tab = null) {
                 if (tab) this.state.myOrdersTab = tab;
+                this.openMemberProfileSub('');
+                document.getElementById('parcelPreOrderModal')?.classList.add('hidden');
+                document.getElementById('memberModal')?.classList.add('hidden');
                 document.getElementById('customerOrdersModal')?.classList.remove('hidden');
+                this.syncCustomerDockTab('orders');
                 this.setCustomerOrdersTab(this.state.myOrdersTab || 'active');
                 this.syncNotificationPromptUI();
                 this.refreshCustomerOrders(true);
@@ -9941,11 +10005,15 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 if (!ord) return;
                 this.state.activeOrderDetailId = orderId;
                 this.renderCustomerOrderDetailPage(ord);
+                document.body.classList.add('nf-subpage-open');
                 document.getElementById('customerOrderDetailPage')?.classList.remove('hidden');
             },
             closeCustomerOrderDetailPage() {
                 this.state.activeOrderDetailId = '';
                 document.getElementById('customerOrderDetailPage')?.classList.add('hidden');
+                if (!document.body.classList.contains('nf-mem-subpage')) {
+                    document.body.classList.remove('nf-subpage-open');
+                }
             },
             renderCustomerOrderDetailPage(ord) {
                 const body = document.getElementById('custOrdDetailBody');
@@ -11570,7 +11638,11 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                 }
             },
             openMemberModal() {
+                this.closeCustomerOrderDetailPage();
+                document.getElementById('parcelPreOrderModal')?.classList.add('hidden');
+                document.getElementById('customerOrdersModal')?.classList.add('hidden');
                 document.getElementById('memberModal')?.classList.remove('hidden');
+                this.syncCustomerDockTab('account');
                 const isInternalSession = this.state.isLoggedIn || this.isStoreTerminalDevice();
                 const btnGoogleMem = document.getElementById('btnMemberGoogleLogin');
                 if (btnGoogleMem) btnGoogleMem.classList.toggle('hidden', isInternalSession); document.getElementById('memGoogleOrDivider')?.classList.toggle('hidden', isInternalSession);
@@ -11630,6 +11702,8 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                 const sub = subKey || '';
                 this.state.memberProfileSub = sub;
                 const inSub = !!sub;
+                document.body.classList.toggle('nf-mem-subpage', inSub);
+                document.body.classList.toggle('nf-subpage-open', inSub || !!this.state.activeOrderDetailId);
                 document.getElementById('memPortalSummaryCard')?.classList.toggle('hidden', inSub);
                 document.getElementById('memberTabsStickyOuter')?.classList.toggle('hidden', inSub);
                 document.getElementById('memProfileMenuHome')?.classList.toggle('hidden', inSub);
@@ -11654,6 +11728,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
             closeMemberModal() {
                 this.openMemberProfileSub('');
                 document.getElementById('memberModal')?.classList.add('hidden');
+                this.syncCustomerDockTab('home');
             },
             switchMemberPortalTab(tab) {
                 this.state.memberPortalTab = tab;
@@ -11943,13 +12018,43 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                 this.updatePoItemPreview();
                 this.showCustomerToast(`Paket "${p.name}" dipilih — silakan atur buah & jadwal kirim.`);
             },
+            syncCustomerDockTab(activeTab = 'home') {
+                const map = { home: 'mobNav-home', parcel: 'mobNav-parcel', orders: 'mobNav-orders', account: 'mobNav-account' };
+                Object.entries(map).forEach(([k, elId]) => {
+                    document.getElementById(elId)?.classList.toggle('nf-dock-active', k === activeTab);
+                });
+                document.body.classList.toggle('nf-nonhome-tab', activeTab !== 'home');
+                if (activeTab !== 'account') document.body.classList.remove('nf-mem-subpage');
+                if (activeTab === 'home' || activeTab === 'parcel') document.body.classList.remove('nf-subpage-open');
+            },
+            switchCustomerHomeTab() {
+                this.closeCustomerOrderDetailPage();
+                this.openMemberProfileSub('');
+                document.getElementById('parcelPreOrderModal')?.classList.add('hidden');
+                document.getElementById('customerOrdersModal')?.classList.add('hidden');
+                document.getElementById('memberModal')?.classList.add('hidden');
+                this.syncCustomerDockTab('home');
+                this.resetCustomerFilters();
+                const mc = document.getElementById('mainContent');
+                if (mc) mc.scrollTop = 0;
+                window.scrollTo(0, 0);
+                document.body.classList.remove('nf-header-compact');
+            },
+            closeCustomerOrdersModal() {
+                this.closeCustomerOrderDetailPage();
+                document.getElementById('customerOrdersModal')?.classList.add('hidden');
+                this.syncCustomerDockTab('home');
+            },
             openParcelPreOrderModal() {
+                this.closeCustomerOrderDetailPage();
+                this.openMemberProfileSub('');
+                document.getElementById('customerOrdersModal')?.classList.add('hidden');
+                document.getElementById('memberModal')?.classList.add('hidden');
                 document.getElementById('parcelPreOrderModal')?.classList.remove('hidden');
                 document.getElementById('poFormContainer')?.classList.remove('hidden');
                 document.getElementById('poStickyFooter')?.classList.remove('hidden');
                 document.getElementById('poSuccessContainer')?.classList.add('hidden');
-                document.getElementById('mobNav-home')?.classList.remove('nf-dock-active');
-                document.getElementById('mobNav-parcel')?.classList.add('nf-dock-active');
+                this.syncCustomerDockTab('parcel');
 
                 // Auto-fill identitas (Member login atau Guest tersimpan)
                 const mem = this.state.customerMember;
@@ -12046,8 +12151,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
             },
             closeParcelPreOrderModal() {
                 document.getElementById('parcelPreOrderModal')?.classList.add('hidden');
-                document.getElementById('mobNav-parcel')?.classList.remove('nf-dock-active');
-                document.getElementById('mobNav-home')?.classList.add('nf-dock-active');
+                this.syncCustomerDockTab('home');
             },
             getPoTypePricingConfig(typeName) {
                 const key = String(typeName || 'Parcel Keranjang');
@@ -12774,7 +12878,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.15';
+        window.__NF_APP_VERSION = 'v160.16';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
