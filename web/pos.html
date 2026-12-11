@@ -11606,7 +11606,7 @@ isKepalaTokoRole() {
             },
             removeFromPosCart(productId) { this.state.posCart = this.state.posCart.filter(i => i.id !== productId); this.updatePosCartUI(); },
             clearPosCart() {
-                this.state.posCart = []; this.state.posDiscount = { type: 'nominal', value: 0 };
+                this.state.posCart = []; this.state.pendingPosTxId = ''; this.state.pendingPosTxSig = ''; this.state.posDiscount = { type: 'nominal', value: 0 };
                 this.state.posPrepaidDpAmount = 0;
                 this.state.posActiveMemberDetails = null;
                 this.state.posPointsRedeemed = 0; this.state.posPointsRedeemRp = 0; this.state.posSelectedVoucher = null;
@@ -14478,7 +14478,15 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                     const overallDiscountVal = voucherDiscountVal + memberDiscountVal + pointsRedeemRp + memberVoucherRp;
                     const earnedPts = (buyerMode === 'member') ? this.calculateEarnedPointsForPos(processedItems, this.state.posTotal) : 0;
 
-                    const trxId = this.generateUniqueId('TRX');
+                    const posIdemSig = JSON.stringify([
+                        processedItems.map(i => [i.id, i.qty, i.subtotal, i.price]),
+                        this.state.posTotal, method, buyerMode, finalCustomerPhone, pointsRedeemed, selectedVch?.id || '', prepaidDpVal
+                    ]);
+                    if (!this.state.pendingPosTxId || this.state.pendingPosTxSig !== posIdemSig) {
+                        this.state.pendingPosTxId = this.generateUniqueId('TRX');
+                        this.state.pendingPosTxSig = posIdemSig;
+                    }
+                    const trxId = this.state.pendingPosTxId;
                     const linkedOnlineOrd = this.state.activeLinkedOnlineOrder ? { ...this.state.activeLinkedOnlineOrder } : null;
                     const linkedPoIds = Array.from(new Set(processedItems.map(i => i.linkedPoId).filter(Boolean)));
                     const receiptToken = (linkedOnlineOrd && linkedOnlineOrd.receiptToken) ? String(linkedOnlineOrd.receiptToken).toUpperCase() : this.generateReceiptToken();
@@ -18107,7 +18115,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.14.3';
+        window.__NF_APP_VERSION = 'v160.15';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;

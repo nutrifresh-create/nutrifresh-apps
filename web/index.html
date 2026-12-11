@@ -5733,7 +5733,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
     <main class="flex-1 overflow-y-auto relative" id="mainContent">
         <!-- VIEW 1: KATALOG PELANGGAN -->
         <div id="customerView" class="pb-36 md:pb-12">
-            <!-- PITA STATUS OFFLINE KATALOG (v160.14.3 — Aksesibel aria-live) -->
+            <!-- PITA STATUS OFFLINE KATALOG (v160.15 — Aksesibel aria-live) -->
             <div id="catalogOfflineBanner" role="status" aria-live="polite" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2.5">
                 <div class="bg-amber-50 border border-amber-300 rounded-2xl px-3.5 py-2.5 shadow-sm flex items-center justify-between gap-2.5 text-xs">
                     <div class="flex items-center gap-2.5 min-w-0">
@@ -6600,7 +6600,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     </div>
 
                     <div class="text-center pt-2 pb-4 text-[10.5px] font-semibold text-gray-400">
-                        NutriFresh Katalog • v160.14.3
+                        NutriFresh Katalog • v160.15
                     </div>
                 </div>
             </div>
@@ -7477,7 +7477,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             memberGetPortalRpc, memberUpdateProfileRpc, memberRedeemRewardRpc,
             memberLookupRecoveryEmailRpc, memberSendResetPinOtpEmail, memberVerifyResetPinOtpOnly, memberApplyResetPinAfterOtp, memberVerifyOtpAndResetPinRpc,
             memberSendResetPinOtpByIdentifierRpc, memberVerifyResetPinChallengeRpc, callSendPushEdge, escapeJsAttr, sanitizeSafeUrl,
-            installGlobalErrorTracker, logClientErrorRpc, submitParcelOrderRpc, submitOnlineOrderRpc, getPublicReceiptRpc, customerGetOrdersRpc, customerUploadOrderProofRpc, customerApproveOrderRpc, customerSendOrderChatRpc, uploadDataUrlToStorage, registerPushDeviceRpc
+            installGlobalErrorTracker, logClientErrorRpc, createIdempotencyKey, submitParcelOrderRpc, submitOnlineOrderRpc, getPublicReceiptRpc, customerGetOrdersRpc, customerUploadOrderProofRpc, customerApproveOrderRpc, customerSendOrderChatRpc, uploadDataUrlToStorage, registerPushDeviceRpc
         } from "./supabase-adapter.js";
 
         installGlobalErrorTracker("index.html");
@@ -10598,10 +10598,16 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
 
                 try {
                     const fullAddr = (delivery === 'Kirim ke Rumah' && mem && mem.addressNote && address) ? `${address} (Patokan: ${mem.addressNote})` : address;
+                    const ordSig = JSON.stringify([phone, delivery, fullAddr, payment, vch?.voucherCode || '', estimatedTotal, cartSnapshot.map(i => [i.id, i.qty, i.subtotal])]);
+                    if (!this.state.pendingOnlineOrderKey || this.state.pendingOnlineOrderSig !== ordSig) {
+                        this.state.pendingOnlineOrderKey = createIdempotencyKey('ORD');
+                        this.state.pendingOnlineOrderSig = ordSig;
+                    }
                     const res = await submitOnlineOrderRpc({
                         customerName: name, customerPhone: phone, items: cartSnapshot,
                         deliveryMode: delivery, address: fullAddr, paymentMethod: payment,
-                        voucherCode: vch?.voucherCode || '', voucherTitle: vch?.title || '', estimatedTotal
+                        voucherCode: vch?.voucherCode || '', voucherTitle: vch?.title || '', estimatedTotal,
+                        idempotencyKey: this.state.pendingOnlineOrderKey
                     });
                     if (!res || !res.orderCode) throw new Error('Server belum mengembalikan kode pesanan.');
 
@@ -10616,6 +10622,8 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     // Notifikasi order baru ke POS otomatis dikirim oleh DB trigger nf_enqueue_order_push_trg
                     this.state.customerCart = [];
                     this.state.selectedCartVoucher = null;
+                    this.state.pendingOnlineOrderKey = '';
+                    this.state.pendingOnlineOrderSig = '';
                     this.persistCustomerCart();
                     this.updateCustomerCartBadge();
                     this.renderCustomerProducts();
@@ -10678,16 +10686,23 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
 
                 try {
                     if (!this.state.isOfflineMode) {
+                        const waAddr = (delivery === 'Kirim ke Rumah' && mem && mem.addressNote && address) ? `${address} (Patokan: ${mem.addressNote})` : address;
+                        const waSig = JSON.stringify([phone, delivery, waAddr, payment, vch?.voucherCode || '', estimatedTotal, cartSnapshot.map(i => [i.id, i.qty, i.subtotal])]);
+                        if (!this.state.pendingOnlineOrderKey || this.state.pendingOnlineOrderSig !== waSig) {
+                            this.state.pendingOnlineOrderKey = createIdempotencyKey('ORD');
+                            this.state.pendingOnlineOrderSig = waSig;
+                        }
                         const res = await submitOnlineOrderRpc({
                             customerName: name,
                             customerPhone: phone,
                             items: cartSnapshot,
                             deliveryMode: delivery,
-                            address: (delivery === 'Kirim ke Rumah' && mem && mem.addressNote && address) ? `${address} (Patokan: ${mem.addressNote})` : address,
+                            address: waAddr,
                             paymentMethod: payment,
                             voucherCode: vch?.voucherCode || '',
                             voucherTitle: vch?.title || '',
-                            estimatedTotal
+                            estimatedTotal,
+                            idempotencyKey: this.state.pendingOnlineOrderKey
                         });
                         if (res && res.orderCode) {
                             orderCode = res.orderCode;
@@ -10749,6 +10764,8 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     this.saveCustomerOrderRef(orderCode, receiptToken, localRec);
                     this.state.customerCart = [];
                     this.state.selectedCartVoucher = null;
+                    this.state.pendingOnlineOrderKey = '';
+                    this.state.pendingOnlineOrderSig = '';
                     this.persistCustomerCart();
                     this.updateCustomerCartBadge();
                     this.renderCustomerProducts();
@@ -11804,17 +11821,31 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
             },
             redeemMemberReward(rewardId, title, cost) {
                 const mem = this.state.customerMember;
-                if (!mem) return;
+                if (!mem || this._redeemInFlight) return;
                 this.showConfirm(`Tukar ${Number(cost) || 0} Poin untuk "${title}"?`, async () => {
+                    if (this._redeemInFlight) return;
+                    this._redeemInFlight = true;
                     try {
-                        const res = await memberRedeemRewardRpc({ phone: mem.phone, rewardId, pin: this.state.memberSessionPin || '' });
+                        if (!this.state.pendingRedeemKeys) this.state.pendingRedeemKeys = {};
+                        if (!this.state.pendingRedeemKeys[rewardId]) {
+                            this.state.pendingRedeemKeys[rewardId] = createIdempotencyKey('RDM');
+                        }
+                        const res = await memberRedeemRewardRpc({
+                            phone: mem.phone,
+                            rewardId,
+                            pin: this.state.memberSessionPin || '',
+                            idempotencyKey: this.state.pendingRedeemKeys[rewardId]
+                        });
                         if (res && res.portal) {
+                            delete this.state.pendingRedeemKeys[rewardId];
                             this.applyMemberPortalPayload(res.portal);
                             this.switchMemberPortalTab('vouchers');
                             this.showAlert(`Berhasil menukar poin!\nVoucher "${res.voucherTitle}" (Kode: ${res.voucherCode}) sudah aktif di tab Voucher Saya.`);
                         }
                     } catch (err) {
                         this.showAlert(this.cleanRpcErrorMsg(err));
+                    } finally {
+                        this._redeemInFlight = false;
                     }
                 }, 'Ya, Tukar Poin', 'bg-nutri-green hover:bg-nutri-dark text-white');
             },
@@ -12476,18 +12507,26 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                 let savedToCloud = false;
                 try {
                     if (!this.state.isOfflineMode) {
+                        const poSig = JSON.stringify([phone, institution, paymentPlan, totalAmount, items.map(it => [it.parcelType, it.qty, it.unitPrice, it.deliveryDate, it.deliveryTime])]);
+                        if (!this.state.pendingParcelOrderKey || this.state.pendingParcelOrderSig !== poSig) {
+                            this.state.pendingParcelOrderKey = createIdempotencyKey('PO');
+                            this.state.pendingParcelOrderSig = poSig;
+                        }
                         const res = await submitParcelOrderRpc({
                             customerName: name,
                             customerPhone: phone,
                             items,
                             institution,
                             note: '',
-                            paymentPlan
+                            paymentPlan,
+                            idempotencyKey: this.state.pendingParcelOrderKey
                         });
                         if (res && res.orderCode) {
                             orderCode = res.orderCode;
                             if (res.receiptToken) receiptToken = String(res.receiptToken).toUpperCase();
                             savedToCloud = true;
+                            this.state.pendingParcelOrderKey = '';
+                            this.state.pendingParcelOrderSig = '';
                         }
                     }
                 } catch (err) {
@@ -12735,7 +12774,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.14.3';
+        window.__NF_APP_VERSION = 'v160.15';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 

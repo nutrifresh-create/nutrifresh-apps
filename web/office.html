@@ -3272,7 +3272,7 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                                 <span class="off-menu-ico bg-emerald-50 text-emerald-700"><i class="fa-solid fa-cloud-arrow-down"></i></span>
                                 <div class="min-w-0">
                                     <div class="font-bold text-gray-900 text-[13px] nf-upd-btn-label">Periksa Update Aplikasi</div>
-                                    <div class="text-[11px] text-gray-500 truncate mt-0.5">Cek versi terbaru NutriFresh Office (v160.14.3)</div>
+                                    <div class="text-[11px] text-gray-500 truncate mt-0.5">Cek versi terbaru NutriFresh Office (v160.15)</div>
                                 </div>
                             </div>
                             <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
@@ -4808,7 +4808,7 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
 
                 const activeBr = item.branchId || ((this.state.branchFilter && this.state.branchFilter !== 'ALL') ? this.state.branchFilter : getActiveBranchId());
                 const cbEntry = {
-                    id: 'STL-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5).toUpperCase(),
+                    id: 'STL-' + String(id || Date.now()).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 48),
                     branchId: activeBr,
                     date: this.getWibTodayStr(),
                     kind: item.type === 'PIUTANG_TAGIHAN' ? 'SETORAN_TOKO' : 'BEBAN_PERUSAHAAN',
@@ -5244,8 +5244,9 @@ Masukkan keterangan / no. referensi transfer (misal: TF BCA / Tunai):`, 'Transfe
                     this.state.payrollMeta[k] = payRow;
 
                     const todayIso = this.getWibTodayStr();
+                    const safePayKey = String(k || '').replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 48);
                     const cbEntry = {
-                        id: 'PAY-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5).toUpperCase(),
+                        id: 'PAY-' + safePayKey,
                         branchId: activeBr,
                         date: todayIso,
                         kind: 'BEBAN_PERUSAHAAN',
@@ -5255,9 +5256,8 @@ Masukkan keterangan / no. referensi transfer (misal: TF BCA / Tunai):`, 'Transfe
                     };
                     const kasbonSettlementEntries = [];
                     if (kasbonRp > 0) {
-                        const baseTs = Date.now();
                         kasbonSettlementEntries.push({
-                            id: 'PAYK-' + baseTs + 'A',
+                            id: 'PAYK-' + safePayKey + '-A',
                             branchId: activeBr,
                             date: todayIso,
                             kind: 'BEBAN_PERUSAHAAN',
@@ -5266,7 +5266,7 @@ Masukkan keterangan / no. referensi transfer (misal: TF BCA / Tunai):`, 'Transfe
                             amount: Math.round(kasbonRp)
                         });
                         kasbonSettlementEntries.push({
-                            id: 'PAYK-' + baseTs + 'B',
+                            id: 'PAYK-' + safePayKey + '-B',
                             branchId: activeBr,
                             date: todayIso,
                             kind: 'PELUNASAN_PIUTANG',
@@ -5333,7 +5333,7 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                     r.disbursedBy = actor;
                     r.transferRef = cleanRef;
                     const cbEntry = {
-                        id: 'KSB-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5).toUpperCase(),
+                        id: 'KSB-' + String(reqId || Date.now()).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 48),
                         branchId: activeBr,
                         date: this.getWibTodayStr(),
                         kind: 'PIUTANG_KARYAWAN',
@@ -5390,7 +5390,7 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                     l.disbursedBy = actor;
                     l.transferRef = cleanRef;
                     const cbEntry = {
-                        id: 'LND-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5).toUpperCase(),
+                        id: 'LND-' + String(loanId || Date.now()).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 48),
                         branchId: activeBr,
                         date: this.getWibTodayStr(),
                         kind: 'PIUTANG_KARYAWAN',
@@ -7528,7 +7528,7 @@ Catat juga sebagai Kas Masuk (Pelunasan Piutang Karyawan) di Buku Kas Perusahaan
     </div>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.14.3';
+        window.__NF_APP_VERSION = 'v160.15';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 

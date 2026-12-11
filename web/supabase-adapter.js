@@ -2648,16 +2648,38 @@ export async function memberUpdateProfileRpc({ phone, name, address = "", addres
     return data;
 }
 
-export async function memberRedeemRewardRpc({ phone, rewardId, pin = "" }) {
+export function createIdempotencyKey(prefix = "IDEM") {
+    const cleanPrefix = String(prefix || "IDEM").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 12) || "IDEM";
+    try {
+        if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+            return `${cleanPrefix}-${crypto.randomUUID()}`;
+        }
+    } catch (_) {}
+    return `${cleanPrefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+async function rpcWithIdempotencyFallback(fnName, params, idempotencyKey) {
+    const cleanKey = String(idempotencyKey || "").trim();
+    if (cleanKey) {
+        const { data, error } = await supabase.rpc(fnName, { ...params, p_idempotency_key: cleanKey });
+        if (!error) return data;
+        const msg = String(error?.message || "");
+        const isOldSchema = error?.code === "PGRST202" || /could not find the function/i.test(msg);
+        if (!isOldSchema) throw error;
+    }
+    const { data, error } = await supabase.rpc(fnName, params);
+    if (error) throw error;
+    return data;
+}
+
+export async function memberRedeemRewardRpc({ phone, rewardId, pin = "", idempotencyKey = "" }) {
     if (!supabase) throw new Error("Koneksi Supabase belum aktif.");
-    const { data, error } = await supabase.rpc("nf_member_redeem_reward", {
+    return rpcWithIdempotencyFallback("nf_member_redeem_reward", {
         p_phone: String(phone || "").trim(),
         p_reward_id: String(rewardId || "").trim(),
         p_pin: String(pin || "").trim(),
         p_tenant_id: TENANT_ID
-    });
-    if (error) throw error;
-    return data;
+    }, idempotencyKey);
 }
 
 export async function staffResetMemberPinRpc({ memberPhone, newPin, actorName = "Owner" }) {
@@ -2742,10 +2764,11 @@ export async function submitParcelOrderRpc({
     institution = "",
     note = "",
     paymentPlan = "Konfirmasi WA",
-    branchId = getActiveBranchId()
+    branchId = getActiveBranchId(),
+    idempotencyKey = ""
 }) {
     if (!supabase) throw new Error("Supabase belum terkonfigurasi.");
-    const { data, error } = await supabase.rpc("nf_submit_parcel_order", {
+    return rpcWithIdempotencyFallback("nf_submit_parcel_order", {
         p_customer_name: String(customerName || "").trim(),
         p_customer_phone: String(customerPhone || "").trim(),
         p_items: Array.isArray(items) ? items : [],
@@ -2754,9 +2777,7 @@ export async function submitParcelOrderRpc({
         p_payment_plan: String(paymentPlan || "Konfirmasi WA").trim(),
         p_branch_id: String(branchId || getActiveBranchId()),
         p_tenant_id: TENANT_ID
-    });
-    if (error) throw error;
-    return data;
+    }, idempotencyKey);
 }
 
 
@@ -2773,10 +2794,11 @@ export async function submitOnlineOrderRpc({
     voucherCode = "",
     voucherTitle = "",
     estimatedTotal = 0,
-    branchId = getActiveBranchId()
+    branchId = getActiveBranchId(),
+    idempotencyKey = ""
 }) {
     if (!supabase) throw new Error("Supabase belum terkonfigurasi.");
-    const { data, error } = await supabase.rpc("nf_submit_online_order", {
+    return rpcWithIdempotencyFallback("nf_submit_online_order", {
         p_customer_name: String(customerName || "").trim(),
         p_customer_phone: String(customerPhone || "").trim(),
         p_items: Array.isArray(items) ? items : [],
@@ -2788,9 +2810,7 @@ export async function submitOnlineOrderRpc({
         p_estimated_total: Math.max(0, Number(estimatedTotal) || 0),
         p_branch_id: String(branchId || getActiveBranchId()),
         p_tenant_id: TENANT_ID
-    });
-    if (error) throw error;
-    return data;
+    }, idempotencyKey);
 }
 
 export async function getPublicReceiptRpc({ refId, token }) {
