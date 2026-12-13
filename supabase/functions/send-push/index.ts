@@ -1397,6 +1397,109 @@ Deno.serve(async (req: Request) => {
     }
 
     // 3. DISPATCH ORDER PUSH INSTAN DARI APLIKASI (TERAUTENTIKASI: STAFF JWT / SERVICE ROLE / CUSTOMER ORDER TOKEN)
+    if (payload?.action === "broadcast_customer_push") {
+      if (!sb) return new Response(JSON.stringify({ ok: false, error: "Supabase env missing" }), { status: 500, headers: CORS_HEADERS });
+      const isSrv = isServiceRoleRequest(req, serviceKey);
+      if (!isSrv) {
+        const caller = await verifyCallerHrPrivilege(sb, req, tenantId);
+        if (!caller.ok || (!caller.isOwner && !caller.isLead)) {
+          return new Response(JSON.stringify({ ok: false, error: "Akses ditolak: Broadcast Push khusus Owner / Kepala Toko." }), { status: 403, headers: CORS_HEADERS });
+        }
+      }
+      if (!fcmSaRaw) {
+        return new Response(JSON.stringify({ ok: false, error: "FIREBASE_SERVICE_ACCOUNT_JSON belum terpasang di Edge Function." }), { status: 500, headers: CORS_HEADERS });
+      }
+      const title = String(payload.title || "Promo Segar NutriFresh!").trim().slice(0, 110);
+      const bodyText = String(payload.body || "").trim().slice(0, 320);
+      if (!bodyText) {
+        return new Response(JSON.stringify({ ok: false, error: "Isi pesan promo tidak boleh kosong." }), { status: 400, headers: CORS_HEADERS });
+      }
+      const targetMode = String(payload.target_mode || "all_apk").trim().toLowerCase();
+      const rawPhones: string[] = Array.isArray(payload.target_phones)
+        ? payload.target_phones.map((x: any) => String(x || "").replace(/\D/g, "")).filter((x: string) => x.length >= 9)
+        : [];
+      const phoneSet = new Set(rawPhones);
+
+      const { data: devs, error: devErr } = await sb
+        .from("nf_push_devices")
+        .select("token, customer_phone")
+        .eq("tenant_id", tenantId)
+        .eq("app_role", "customer")
+        .limit(500);
+      if (devErr) {
+        return new Response(JSON.stringify({ ok: false, error: devErr.message }), { status: 500, headers: CORS_HEADERS });
+      }
+      let matched = devs || [];
+      if (targetMode === "filtered" && phoneSet.size > 0) {
+        matched = matched.filter((d: any) => {
+          const ph = String(d.customer_phone || "").replace(/\D/g, "");
+          return ph && phoneSet.has(ph);
+        });
+      }
+      const tokens = Array.from(new Set(matched.map((d: any) => String(d.token || "").trim()).filter(Boolean)));
+      if (tokens.length === 0) {
+        return new Response(JSON.stringify({ ok: true, tokensFound: 0, fcmSent: 0, note: "Belum ada perangkat APK pelanggan terdaftar untuk filter ini." }), { headers: CORS_HEADERS });
+      }
+
+      const sa = JSON.parse(fcmSaRaw);
+      const accessToken = await getGoogleAccessToken(sa);
+      const fcmUrl = `https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`;
+      let fcmSent = 0;
+      const staleTokens: string[] = [];
+
+      for (let i = 0; i < tokens.length; i += 20) {
+        const chunk = tokens.slice(i, i + 20);
+        await Promise.all(chunk.map(async (tok) => {
+          try {
+            const fcmRes = await fetch(fcmUrl, {
+              method: "POST",
+              headers: {
+                "Authorization": `Bearer ${accessToken}`,
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                message: {
+                  token: tok,
+                  notification: { title, body: bodyText },
+                  data: {
+                    title,
+                    body: bodyText,
+                    target_role: "customer",
+                    event_type: "promo_broadcast",
+                    dedupe_key: `promo:${Date.now()}:${i}`,
+                  },
+                  android: {
+                    priority: "high",
+                    notification: {
+                      channel_id: "nutrifresh_orders_v1",
+                      sound: "default",
+                    },
+                  },
+                },
+              }),
+            });
+            if (fcmRes.ok) {
+              fcmSent++;
+            } else {
+              const errTxt = await fcmRes.text().catch(() => "");
+              if (/UNREGISTERED|NOT_FOUND/i.test(errTxt)) staleTokens.push(tok);
+            }
+          } catch (_) {}
+        }));
+      }
+
+      if (staleTokens.length > 0) {
+        await sb.from("nf_push_devices").delete().in("token", staleTokens).catch(() => {});
+      }
+
+      return new Response(JSON.stringify({
+        ok: true,
+        tokensFound: tokens.length,
+        fcmSent,
+        staleCleaned: staleTokens.length,
+      }), { headers: CORS_HEADERS });
+    }
+
     if (payload?.action === "dispatch_order_push") {
       if (!sb) return new Response(JSON.stringify({ ok: false, error: "Supabase env missing" }), { status: 500, headers: CORS_HEADERS });
       const orderId = String(payload.order_id || "").replace(/^#/, "").trim();
