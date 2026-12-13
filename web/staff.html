@@ -52,7 +52,7 @@
     <link rel="stylesheet" href="nutri-theme.css">
     <style id="nfStaffStyles">
         /* ==============================================================
-           NUTRIFRESH STAFF v160.16 — CONSOLIDATED MODERN CSS
+           NUTRIFRESH STAFF v160.17 — CONSOLIDATED MODERN CSS
            (8 blok historis v153-v160.5 digabung bersih, nol dead rules)
            ============================================================== */
             .hidden:not(.sm\:inline):not(.sm\:inline-block):not(.sm\:block):not(.sm\:flex):not(.sm\:inline-flex):not(.sm\:grid):not(.md\:inline):not(.md\:inline-block):not(.md\:block):not(.md\:flex):not(.md\:inline-flex):not(.md\:grid):not(.lg\:inline):not(.lg\:inline-block):not(.lg\:block):not(.lg\:flex):not(.lg\:inline-flex):not(.lg\:grid):not(.xl\:inline):not(.xl\:inline-block):not(.xl\:block):not(.xl\:flex):not(.xl\:inline-flex):not(.xl\:grid) { display: none !important; }
@@ -796,7 +796,7 @@
 
                 <!-- SUB-PANE 1: ABSEN HARI INI -->
                 <div id="absSubPane-absen" class="space-y-4">
-                <!-- Kartu Jam & Status GPS (v160.16 — 1 Pandangan, 1 Aksi Utama) -->
+                <!-- Kartu Jam & Status GPS (v160.17 — 1 Pandangan, 1 Aksi Utama) -->
                 <div class="nf-staff-card rounded-3xl p-4 sm:p-5 space-y-3.5">
                     <div class="flex items-center justify-between gap-3">
                         <div class="min-w-0">
@@ -849,46 +849,35 @@
                     </div>
 
                     <div class="grid grid-cols-2 gap-2.5 pt-0.5">
-                        <button type="button" id="btnClockIn" data-nf-spin="Mencatat Masuk..." onclick="staffApp.submitClockIn()" class="bg-nutri-green hover:bg-nutri-dark disabled:opacity-45 text-white font-extrabold py-3.5 px-3 rounded-2xl shadow-md text-xs sm:text-sm flex items-center justify-center gap-1.5 transition">
+                        <button type="button" id="btnClockIn" onclick="staffApp.submitClockIn()" class="bg-nutri-green hover:bg-nutri-dark disabled:opacity-45 text-white font-extrabold py-3.5 px-3 rounded-2xl shadow-md text-xs sm:text-sm flex items-center justify-center gap-1.5 transition">
                             <i class="fa-solid fa-right-to-bracket"></i> <span>Absen Masuk</span>
                         </button>
-                        <button type="button" id="btnClockOut" data-nf-spin="Mencatat Pulang..." onclick="staffApp.submitClockOut()" disabled class="bg-amber-500 hover:bg-amber-600 disabled:opacity-40 text-white font-extrabold py-3.5 px-3 rounded-2xl shadow-md text-xs sm:text-sm flex items-center justify-center gap-1.5 transition">
+                        <button type="button" id="btnClockOut" onclick="staffApp.submitClockOut()" disabled class="bg-amber-500 hover:bg-amber-600 disabled:opacity-40 text-white font-extrabold py-3.5 px-3 rounded-2xl shadow-md text-xs sm:text-sm flex items-center justify-center gap-1.5 transition">
                             <i class="fa-solid fa-right-from-bracket"></i> <span>Absen Pulang</span>
                         </button>
                     </div>
 
-                    <div class="grid grid-cols-2 gap-2">
-                        <button type="button" id="btnToggleAttPhotoDrawer" onclick="staffApp.toggleAttOptionalDrawer('photo')" class="py-2 px-3 rounded-full bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-700 font-bold text-[11px] flex items-center justify-center gap-1.5 transition">
-                            <i class="fa-solid fa-camera text-teal-600"></i> <span id="lblAttPhotoToggle">Lampirkan Foto</span>
-                        </button>
-                        <button type="button" id="btnToggleAttNoteDrawer" onclick="staffApp.toggleAttOptionalDrawer('note')" class="py-2 px-3 rounded-full bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-700 font-bold text-[11px] flex items-center justify-center gap-1.5 transition">
-                            <i class="fa-solid fa-comment-dots text-amber-600"></i> <span id="lblAttNoteToggle">Tambah Alasan</span>
-                        </button>
+                    <!-- Input Kamera Langsung (Terbuka otomatis saat tekan Absen Masuk / Pulang) -->
+                    <input type="file" id="attPhotoBackInput" accept="image/*" capture="environment" class="hidden" onchange="staffApp.handlePhotoPicked(event)">
+                    <input type="file" id="attPhotoFrontInput" accept="image/*" capture="user" class="hidden" onchange="staffApp.handlePhotoPicked(event)">
+
+                    <div id="attCameraHintStrip" class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-2xl bg-gray-50 border border-gray-200 text-[11px]">
+                        <span class="text-gray-600 font-semibold truncate"><i class="fa-solid fa-camera text-teal-600 mr-1.5"></i>Ketuk Absen → kamera langsung terbuka (foto lokasi / selfie)</span>
+                        <button type="button" id="btnToggleAttNoteDrawer" onclick="staffApp.toggleAttOptionalDrawer('note')" class="text-amber-700 font-extrabold whitespace-nowrap flex-shrink-0 hover:underline">+ Alasan</button>
                     </div>
 
-                    <div id="attPhotoDrawer" class="hidden nf-staff-photo-box space-y-2.5">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="text-xs font-extrabold text-gray-800"><i class="fa-solid fa-camera text-teal-600 mr-1"></i> Foto Kehadiran <span class="text-[10px] font-semibold text-gray-500">(Opsional)</span></span>
-                            <span class="text-[10.5px] text-gray-500">Etalase toko atau selfie</span>
+                    <div id="attCameraSkipBar" class="hidden px-3 py-2 rounded-2xl bg-amber-50 border border-amber-200 text-[11px] flex items-center justify-between gap-2">
+                        <span class="text-amber-900 font-bold">Kamera batal / bermasalah?</span>
+                        <button type="button" onclick="staffApp.submitPendingAttWithoutPhoto()" class="px-3 py-1 rounded-full bg-amber-600 text-white font-extrabold text-[10.5px] whitespace-nowrap">Lanjut Tanpa Foto</button>
+                    </div>
+
+                    <div id="attPhotoPreviewBox" class="hidden flex items-center gap-3 bg-white border border-teal-200 rounded-xl p-2">
+                        <img id="attPhotoPreviewImg" src="" alt="Preview Foto Absensi" class="w-12 h-12 rounded-lg object-cover border flex-shrink-0">
+                        <div class="min-w-0 flex-1">
+                            <div class="text-[11px] font-extrabold text-emerald-700"><i class="fa-solid fa-circle-check mr-1"></i> Foto siap dikirim</div>
+                            <div id="attPhotoSizeHint" class="text-[10px] text-gray-500 mt-0.5">Memproses absensi...</div>
                         </div>
-                        <input type="file" id="attPhotoBackInput" accept="image/*" capture="environment" class="hidden" onchange="staffApp.handlePhotoPicked(event)">
-                        <input type="file" id="attPhotoFrontInput" accept="image/*" capture="user" class="hidden" onchange="staffApp.handlePhotoPicked(event)">
-                        <div class="grid grid-cols-2 gap-2">
-                            <button type="button" onclick="document.getElementById('attPhotoBackInput').click()" class="min-h-[40px] py-2 px-3 rounded-xl bg-white hover:bg-teal-50 border border-gray-200 text-gray-800 font-extrabold text-[11.5px] flex items-center justify-center gap-1.5 transition">
-                                <i class="fa-solid fa-store text-teal-700"></i> <span>Foto Tempat</span>
-                            </button>
-                            <button type="button" onclick="document.getElementById('attPhotoFrontInput').click()" class="min-h-[40px] py-2 px-3 rounded-xl bg-white hover:bg-teal-50 border border-gray-200 text-gray-800 font-extrabold text-[11.5px] flex items-center justify-center gap-1.5 transition">
-                                <i class="fa-solid fa-user-check text-teal-600"></i> <span>Selfie Wajah</span>
-                            </button>
-                        </div>
-                        <div id="attPhotoPreviewBox" class="hidden flex items-center gap-3 bg-white border border-teal-200 rounded-xl p-2">
-                            <img id="attPhotoPreviewImg" src="" alt="Preview Foto Absensi" class="w-14 h-14 rounded-lg object-cover border flex-shrink-0">
-                            <div class="min-w-0 flex-1">
-                                <div class="text-[11px] font-extrabold text-emerald-700"><i class="fa-solid fa-circle-check mr-1"></i> Foto siap dilampirkan</div>
-                                <div id="attPhotoSizeHint" class="text-[10px] text-gray-500 mt-0.5">Tersimpan ringan</div>
-                            </div>
-                            <button type="button" onclick="staffApp.clearPickedPhoto()" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-600 font-bold text-[11px]">Hapus</button>
-                        </div>
+                        <button type="button" onclick="staffApp.clearPickedPhoto()" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-600 font-bold text-[11px]">Hapus</button>
                     </div>
 
                     <div id="attNoteDrawer" class="hidden bg-gray-50 border border-gray-200 rounded-2xl p-3 space-y-2">
@@ -1238,7 +1227,7 @@
                         <p class="text-[11px] text-blue-800 leading-relaxed">Ketuk ikon <strong>Bagikan (Share)</strong> di bilah bawah Safari → pilih <strong>Tambah ke Layar Utama</strong> → <strong>Tambah</strong>. Ikon <strong>NF Staff</strong> akan muncul terpisah dari Katalog.</p>
                     </div>
 
-                    <div class="text-center text-[10.5px] text-gray-400 font-semibold pt-1">NutriFresh Staff • v160.16</div>
+                    <div class="text-center text-[10.5px] text-gray-400 font-semibold pt-1">NutriFresh Staff • v160.17</div>
                     <button type="button" onclick="staffApp.logout()" class="w-full bg-white hover:bg-red-50 text-red-600 border border-red-200 font-bold py-3 rounded-2xl text-xs flex items-center justify-center gap-2 transition">
                         <i class="fa-solid fa-right-from-bracket"></i> <span>Keluar dari Akun Staff</span>
                     </button>
@@ -2352,7 +2341,12 @@
             // =================================================================
             handlePhotoPicked(ev) {
                 const file = ev?.target?.files?.[0];
-                if (!file) return;
+                if (!file) {
+                    if (this.state.pendingAttAction) {
+                        document.getElementById('attCameraSkipBar')?.classList.remove('hidden');
+                    }
+                    return;
+                }
                 const reader = new FileReader();
                 reader.onload = (e) => {
                     const img = new Image();
@@ -2369,7 +2363,6 @@
                         const ctx = canvas.getContext('2d');
                         ctx.drawImage(img, 0, 0, w, h);
 
-                        // Cap waktu & jarak tipis di pojok bawah foto
                         const stamp = `${new Date().toLocaleString('id-ID', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })} • ${this.state.gps.distance ?? '?'}m`;
                         ctx.fillStyle = 'rgba(0,0,0,0.52)';
                         ctx.fillRect(0, h - 24, w, 24);
@@ -2379,12 +2372,15 @@
 
                         const compressed = canvas.toDataURL('image/jpeg', 0.55);
                         this.state.pickedPhotoDataUrl = compressed;
-                        const kb = Math.max(1, Math.round((compressed.length * 3) / 4 / 1024));
+                        document.getElementById('attCameraSkipBar')?.classList.add('hidden');
                         document.getElementById('attPhotoPreviewImg').src = compressed;
-                        document.getElementById('attPhotoSizeHint').textContent = `Foto siap dikirim`;
-                        document.getElementById('attPhotoPreviewBox').classList.remove('hidden');
-                        const pt = document.getElementById('lblAttPhotoToggle');
-                        if (pt) pt.textContent = 'Foto Terlampir ✓';
+                        document.getElementById('attPhotoSizeHint').textContent = 'Mengirim absensi...';
+                        document.getElementById('attPhotoPreviewBox')?.classList.remove('hidden');
+
+                        const pending = this.state.pendingAttAction;
+                        this.state.pendingAttAction = '';
+                        if (pending === 'in') this.executeClockInNow();
+                        else if (pending === 'out') this.executeClockOutNow();
                     };
                     img.src = e.target.result;
                 };
@@ -2393,10 +2389,11 @@
             },
             clearPickedPhoto() {
                 this.state.pickedPhotoDataUrl = '';
-                document.getElementById('attPhotoPreviewBox').classList.add('hidden');
-                document.getElementById('attPhotoPreviewImg').src = '';
-                const pt = document.getElementById('lblAttPhotoToggle');
-                if (pt) pt.textContent = 'Lampirkan Foto';
+                this.state.pendingAttAction = '';
+                document.getElementById('attPhotoPreviewBox')?.classList.add('hidden');
+                document.getElementById('attCameraSkipBar')?.classList.add('hidden');
+                const img = document.getElementById('attPhotoPreviewImg');
+                if (img) img.src = '';
             },
             setNote(txt, btnEl = null) {
                 document.getElementById('attNoteInput').value = txt;
@@ -2409,22 +2406,68 @@
                 document.getElementById('staffPhotoModalImg').src = safe;
                 document.getElementById('staffPhotoModal').classList.remove('hidden');
             },
-
+            launchAttendanceCamera(actionKind) {
+                this.state.pendingAttAction = actionKind;
+                const skipBar = document.getElementById('attCameraSkipBar');
+                if (skipBar) skipBar.classList.add('hidden');
+                const inp = document.getElementById('attPhotoBackInput');
+                if (!inp) {
+                    if (actionKind === 'in') this.executeClockInNow();
+                    else this.executeClockOutNow();
+                    return;
+                }
+                const onFocusBack = () => {
+                    setTimeout(() => {
+                        if (this.state.pendingAttAction === actionKind && !this.state.pickedPhotoDataUrl) {
+                            document.getElementById('attCameraSkipBar')?.classList.remove('hidden');
+                        }
+                    }, 900);
+                };
+                window.addEventListener('focus', onFocusBack, { once: true });
+                inp.value = '';
+                inp.click();
+            },
+            submitPendingAttWithoutPhoto() {
+                const act = this.state.pendingAttAction || 'in';
+                this.state.pendingAttAction = '';
+                document.getElementById('attCameraSkipBar')?.classList.add('hidden');
+                if (act === 'out') this.executeClockOutNow();
+                else this.executeClockInNow();
+            },
             async submitClockIn() {
+                if (this.state.gps.status !== 'valid') return this.alert('Anda berada di luar radius toko atau GPS belum terdeteksi.');
+                const p = this.state.profile;
+                if (!p) return;
+                const note = document.getElementById('attNoteInput').value.trim();
+                const mm = this.getScheduleMismatchInfo();
+                if (mm.isMismatch && !note) {
+                    this.toggleAttOptionalDrawer('note', true);
+                    return this.alert(`Pilihan shift berbeda dari jadwal hari ini (Jadwal: ${mm.scheduledShift}). Pilih atau ketik alasan dulu, lalu tekan Absen Masuk.`);
+                }
+                const tol = parseInt(this.state.settings.lateToleranceMinutes, 10) || 10;
+                if (this.calcLateMinutes() > tol && !note) {
+                    this.toggleAttOptionalDrawer('note', true);
+                    return this.alert('Waktu masuk melewati toleransi! Pilih atau ketik alasan terlebih dahulu, lalu tekan Absen Masuk.');
+                }
+                if (!this.state.pickedPhotoDataUrl) {
+                    this.launchAttendanceCamera('in');
+                    return;
+                }
+                await this.executeClockInNow();
+            },
+            async executeClockInNow() {
                 if (this.state.gps.status !== 'valid') return this.alert('Anda berada di luar radius toko atau GPS belum terdeteksi.');
                 const p = this.state.profile;
                 if (!p) return;
                 let note = document.getElementById('attNoteInput').value.trim();
                 const mm = this.getScheduleMismatchInfo();
-                if (mm.isMismatch && !note) return this.alert(`Pilihan shift berbeda dari jadwal hari ini (Jadwal: ${mm.scheduledShift}). Mohon isi alasan di kolom Keterangan terlebih dahulu.`);
-                const tol = parseInt(this.state.settings.lateToleranceMinutes, 10) || 10;
-                if (this.calcLateMinutes() > tol && !note) return this.alert('Waktu masuk melewati toleransi! Mohon isi keterangan keterlambatan terlebih dahulu.');
                 if (mm.isMismatch && !note.includes('[Beda Jadwal')) {
                     note = `[Beda Jadwal: ${mm.scheduledShift}] ${note}`;
                 }
 
                 const btn = document.getElementById('btnClockIn');
-                btn.disabled = true;
+                if (window.nfSetButtonLoading && btn) window.nfSetButtonLoading(btn, true, 'Mencatat Masuk...');
+                else if (btn) btn.disabled = true;
                 try {
                     const saved = await clockInServerRpc({
                         employeeId: p.id,
@@ -2438,29 +2481,30 @@
                     });
 
                     let photoWarning = '';
-                    // Jika melampirkan foto bukti, unggah ke Storage lalu tempelkan URL-nya
                     if (this.state.pickedPhotoDataUrl && saved && saved.id) {
                         try {
                             const url = await uploadDataUrlToStorage(this.state.pickedPhotoDataUrl, 'attendance', `${saved.id}_in`);
                             if (url && url.startsWith('http')) {
                                 await attachAttendancePhotoRpc({ attendanceId: saved.id, kind: 'in', photoUrl: url });
                             } else {
-                                photoWarning = '\n⚠️ Catatan: Foto bukti belum tersimpan (gagal unggah).';
+                                photoWarning = '\nCatatan: Foto bukti belum tersimpan (gagal unggah).';
                             }
                         } catch (photoErr) {
                             console.warn('[Staff] Foto absen masuk gagal unggah:', photoErr?.message || photoErr);
-                            photoWarning = '\n⚠️ Catatan: Foto bukti gagal diunggah ke server.';
+                            photoWarning = '\nCatatan: Foto bukti gagal diunggah ke server.';
                         }
                     }
 
                     this.clearPickedPhoto();
                     document.getElementById('attNoteInput').value = '';
+                    this.toggleAttOptionalDrawer('note', false);
                     await this.loadAllData();
                     this.alert(`Absen Masuk Berhasil (${saved?.status || 'Tercatat'})!${photoWarning}`);
                 } catch (e) {
                     this.alert(e?.message || 'Gagal mencatat absen masuk.');
                 } finally {
-                    btn.disabled = false;
+                    if (window.nfSetButtonLoading && btn) window.nfSetButtonLoading(btn, false);
+                    else if (btn) btn.disabled = false;
                 }
             },
 
@@ -2468,9 +2512,20 @@
                 if (this.state.gps.status !== 'valid') return this.alert('Anda berada di luar radius toko atau GPS belum terdeteksi.');
                 const p = this.state.profile;
                 if (!p) return;
+                if (!this.state.pickedPhotoDataUrl) {
+                    this.launchAttendanceCamera('out');
+                    return;
+                }
+                await this.executeClockOutNow();
+            },
+            async executeClockOutNow() {
+                if (this.state.gps.status !== 'valid') return this.alert('Anda berada di luar radius toko atau GPS belum terdeteksi.');
+                const p = this.state.profile;
+                if (!p) return;
 
                 const btn = document.getElementById('btnClockOut');
-                btn.disabled = true;
+                if (window.nfSetButtonLoading && btn) window.nfSetButtonLoading(btn, true, 'Mencatat Pulang...');
+                else if (btn) btn.disabled = true;
                 try {
                     const saved = await clockOutServerRpc({
                         employeeId: p.id,
@@ -2485,11 +2540,11 @@
                             if (url && url.startsWith('http')) {
                                 await attachAttendancePhotoRpc({ attendanceId: saved.id, kind: 'out', photoUrl: url });
                             } else {
-                                photoWarningOut = '\n⚠️ Catatan: Foto bukti belum tersimpan (gagal unggah).';
+                                photoWarningOut = '\nCatatan: Foto bukti belum tersimpan (gagal unggah).';
                             }
                         } catch (photoErr) {
                             console.warn('[Staff] Foto absen pulang gagal unggah:', photoErr?.message || photoErr);
-                            photoWarningOut = '\n⚠️ Catatan: Foto bukti gagal diunggah ke server.';
+                            photoWarningOut = '\nCatatan: Foto bukti gagal diunggah ke server.';
                         }
                     }
 
@@ -2499,7 +2554,8 @@
                 } catch (e) {
                     this.alert(e?.message || 'Gagal mencatat absen pulang.');
                 } finally {
-                    btn.disabled = false;
+                    if (window.nfSetButtonLoading && btn) window.nfSetButtonLoading(btn, false);
+                    else if (btn) btn.disabled = false;
                 }
             },
 
@@ -4828,7 +4884,7 @@ Alamat ini akan otomatis tercoret di POS & HP Pelanggan.`)) return;
 
     <!-- SERVICE WORKER REGISTER + UPDATE BANNER (WEB/PWA ONLY) -->
     <script>
-        window.__NF_APP_VERSION = 'v160.16';
+        window.__NF_APP_VERSION = 'v160.17';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 

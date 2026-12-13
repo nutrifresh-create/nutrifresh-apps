@@ -3170,7 +3170,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
 
     <style id="nfPosV16016SimpleUx">
         /* ==============================================================
-           NUTRIFRESH POS v160.16 — FORM RINGKAS, ZERO COGNITIVE OVERLOAD
+           NUTRIFRESH POS v160.17 — FORM RINGKAS, ZERO COGNITIVE OVERLOAD
            ============================================================== */
         .nf-pos-chip {
             border-radius: 9999px !important;
@@ -4314,7 +4314,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                             <div id="mpSubTabBar" class="flex flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar w-full sm:w-auto p-1 rounded-full">
                                 <button type="button" id="mpSubBtn-members" onclick="app.switchMemberPromoSubTab('members')" class="flex-shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-nutri-dark shadow-sm transition">Pelanggan</button>
                                 <button type="button" id="mpSubBtn-broadcast" onclick="app.switchMemberPromoSubTab('broadcast')" class="flex-shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-semibold text-gray-600 transition"><i class="fa-brands fa-whatsapp text-green-600 mr-1"></i>Broadcast</button>
-                                <button type="button" id="mpSubBtn-rewards" onclick="app.switchMemberPromoSubTab('rewards')" class="flex-shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-semibold text-gray-600 transition">Hadiah Poin</button>
+                                <button type="button" id="mpSubBtn-rewards" onclick="app.switchMemberPromoSubTab('rewards')" class="flex-shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-semibold text-gray-600 transition">Poin &amp; Hadiah</button>
                                 <button type="button" id="mpSubBtn-resellers" onclick="app.switchMemberPromoSubTab('resellers')" class="flex-shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-semibold text-gray-600 transition">Reseller</button>
                             </div>
                         </div>
@@ -4334,7 +4334,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                                     </select>
                                     <input type="text" id="crmMemberSearchInput" oninput="app.renderReports()" placeholder="Cari nama / No. WA..." class="px-3 py-1.5 border border-amber-300 rounded-xl text-xs bg-white outline-none">
                                     <button type="button" onclick="app.switchMemberPromoSubTab('broadcast')" class="bg-green-600 hover:bg-green-700 text-white px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap"><i class="fa-solid fa-bullhorn mr-1"></i>Broadcast Promo</button>
-                                    <button type="button" onclick="app.switchAdminTab('pengaturan'); app.switchSettingsGroup('memberpromo', 'memberaturan');" class="bg-amber-500 hover:bg-amber-600 text-white px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap">Atur Poin & WA</button>
+                                    <button type="button" onclick="app.switchMemberPromoSubTab('rewards');" class="bg-amber-500 hover:bg-amber-600 text-white px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap">Atur Poin &amp; Hadiah</button>
                                 </div>
                             </div>
 
@@ -4360,65 +4360,125 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
 
                         <!-- SUB-TAB 1B: BROADCAST PROMO BESAR VIA WHATSAPP -->
                         <div id="mpSubPane-broadcast" class="hidden p-4 space-y-4 text-xs">
-                            <div class="bg-gradient-to-r from-emerald-50 to-green-50 border border-emerald-200 p-4 rounded-2xl space-y-3">
+                            <div class="bg-white border border-gray-200 p-4 rounded-2xl space-y-3 shadow-sm">
                                 <div class="flex flex-wrap items-center justify-between gap-2">
                                     <div>
-                                        <h4 class="font-extrabold text-emerald-950 text-sm flex items-center"><i class="fa-solid fa-bullhorn text-emerald-600 mr-2"></i> Broadcast Promo Besar ke Pelanggan (WhatsApp)</h4>
-                                        <p class="text-[11px] text-emerald-800 mt-0.5">Kirim promo terpersonalisasi 1-klik ke Member maupun Pelanggan Reguler yang nomor WA-nya tersimpan, atau salin daftar nomor untuk Broadcast List WA HP toko.</p>
+                                        <h4 class="font-extrabold text-gray-900 text-sm flex items-center gap-1.5"><i class="fa-solid fa-bullhorn text-nutri-green"></i><span>Broadcast Promo Pelanggan (3 Jalur)</span></h4>
+                                        <p class="text-[11px] text-gray-500 mt-0.5">Kirim gratis lewat <strong>Push Notif APK</strong>, <strong>Estafet WA 1-Ketuk</strong>, atau <strong>Auto-Sender PC Anti-Blokir</strong>.</p>
                                     </div>
-                                    <span id="broadcastTargetCountBadge" class="px-3 py-1 rounded-full bg-white border border-emerald-300 text-emerald-900 font-black text-[11px] nf-num">0 Pelanggan</span>
+                                    <span id="broadcastTargetCountBadge" class="px-3 py-1 rounded-full bg-nutri-light border border-green-200 text-nutri-dark font-black text-[11px] nf-num">0 Pelanggan</span>
                                 </div>
 
-                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                                     <div>
                                         <label class="block font-bold text-gray-700 mb-1">Target Penerima</label>
-                                        <select id="broadcastSegmentSelect" onchange="app.renderBroadcastQueue()" class="w-full px-3 py-2 border border-emerald-300 rounded-xl bg-white font-bold text-xs outline-none">
+                                        <select id="broadcastSegmentSelect" onchange="app.renderBroadcastQueue()" class="w-full px-3 py-2 border rounded-xl bg-white font-bold text-xs outline-none">
                                             <option value="ALL">Semua Pelanggan (Member + Reguler)</option>
                                             <option value="MEMBER">Khusus Member Akun</option>
-                                            <option value="REGULER">Khusus Pelanggan Reguler (Non-Akun)</option>
+                                            <option value="REGULER">Khusus Pelanggan Reguler</option>
                                         </select>
                                     </div>
                                     <div>
-                                        <label class="block font-bold text-gray-700 mb-1">Minimal Total Belanja (Rp)</label>
-                                        <input type="text" inputmode="numeric" autocomplete="off" id="broadcastMinSpendInput" oninput="app.formatCurrencyInputEl(this); app.renderBroadcastQueue();" class="w-full px-3 py-2 border border-emerald-300 rounded-xl bg-white font-bold text-xs outline-none nf-num" placeholder="0 (Semua)">
+                                        <label class="block font-bold text-gray-700 mb-1">Min. Total Belanja (Rp)</label>
+                                        <input type="text" inputmode="numeric" autocomplete="off" id="broadcastMinSpendInput" oninput="app.formatCurrencyInputEl(this); app.renderBroadcastQueue();" class="w-full px-3 py-2 border rounded-xl bg-white font-bold text-xs outline-none nf-num" placeholder="0 (Semua)">
                                     </div>
                                     <div>
                                         <label class="block font-bold text-gray-700 mb-1">Cari Nama / Nomor WA</label>
-                                        <input type="text" id="broadcastSearchInput" oninput="app.renderBroadcastQueue()" class="w-full px-3 py-2 border border-emerald-300 rounded-xl bg-white text-xs outline-none" placeholder="Filter antrean...">
+                                        <input type="text" id="broadcastSearchInput" oninput="app.renderBroadcastQueue()" class="w-full px-3 py-2 border rounded-xl bg-white text-xs outline-none" placeholder="Filter antrean...">
                                     </div>
                                 </div>
 
                                 <div class="space-y-1.5">
                                     <div class="flex flex-wrap items-center justify-between gap-2">
-                                        <label class="font-bold text-gray-700">Isi Pesan Promo Besar:</label>
+                                        <label class="font-bold text-gray-700">Isi Pesan Promo:</label>
                                         <div class="flex flex-wrap items-center gap-1">
-                                            <button type="button" onclick="app.insertBroadcastToken('{nama}')" class="px-2 py-0.5 rounded-lg bg-white border border-emerald-300 text-emerald-900 font-bold text-[10px]">+ {nama}</button>
-                                            <button type="button" onclick="app.insertBroadcastToken('{poin}')" class="px-2 py-0.5 rounded-lg bg-white border border-emerald-300 text-emerald-900 font-bold text-[10px]">+ {poin}</button>
-                                            <button type="button" onclick="app.insertBroadcastToken('https://nutrifresh.my.id/')" class="px-2 py-0.5 rounded-lg bg-white border border-emerald-300 text-emerald-900 font-bold text-[10px]">+ Link Katalog</button>
-                                            <button type="button" onclick="app.saveBroadcastTemplate()" class="px-2.5 py-0.5 rounded-lg bg-emerald-600 text-white font-bold text-[10px]">Simpan Template</button>
+                                            <button type="button" onclick="app.insertBroadcastToken('{nama}')" class="px-2 py-0.5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold text-[10px]">+ {nama}</button>
+                                            <button type="button" onclick="app.insertBroadcastToken('{poin}')" class="px-2 py-0.5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold text-[10px]">+ {poin}</button>
+                                            <button type="button" onclick="app.insertBroadcastToken('https://nutrifresh.my.id/')" class="px-2 py-0.5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold text-[10px]">+ Link Katalog</button>
+                                            <button type="button" onclick="app.saveBroadcastTemplate()" class="px-2.5 py-0.5 rounded-full bg-nutri-green hover:bg-nutri-dark text-white font-bold text-[10px]">Simpan Template</button>
                                         </div>
                                     </div>
-                                    <textarea id="broadcastPromoMsgInput" rows="4" oninput="app.persistBroadcastDraft()" class="w-full px-3.5 py-2.5 border border-emerald-300 rounded-xl bg-white text-xs leading-relaxed outline-none" placeholder="Halo Kak {nama}, sedang ada PROMO BESAR buah segar di NutriFresh hari ini! Cek harga & stok langsung di https://nutrifresh.my.id/"></textarea>
-                                </div>
-
-                                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-                                    <div class="flex flex-wrap items-center gap-2">
-                                        <button type="button" onclick="app.copyBroadcastNumbers()" class="bg-slate-800 hover:bg-slate-700 text-white font-extrabold px-3.5 py-2 rounded-xl text-xs shadow-sm transition flex items-center gap-1.5"><i class="fa-solid fa-copy"></i><span>Salin Semua No. WA</span></button>
-                                        <button type="button" onclick="app.copyBroadcastPromoText()" class="bg-white hover:bg-gray-50 text-gray-800 border border-gray-300 font-extrabold px-3 py-2 rounded-xl text-xs transition flex items-center gap-1.5"><i class="fa-regular fa-message"></i><span>Salin Pesan</span></button>
-                                    </div>
-                                    <div class="flex items-center gap-2">
-                                        <span id="broadcastProgressText" class="text-[11px] font-extrabold text-emerald-900 nf-num">Terkirim: 0 / 0</span>
-                                        <button type="button" onclick="app.resetBroadcastSentState()" class="text-[11px] font-bold text-red-600 hover:underline px-2 py-1">Reset Centang</button>
-                                    </div>
+                                    <textarea id="broadcastPromoMsgInput" rows="3" oninput="app.persistBroadcastDraft()" class="w-full px-3.5 py-2.5 border rounded-xl bg-gray-50 focus:bg-white text-xs leading-relaxed outline-none" placeholder="Halo Kak {nama}, hari ini ada buah segar &amp; promo spesial di NutriFresh! Cek di https://nutrifresh.my.id/"></textarea>
+                                    <p class="text-[10.5px] text-gray-500">Tips Anti-Blokir: Bisa pakai variasi kata seperti <code>{Halo|Assalamu'alaikum} Kak {nama}</code> agar tiap pesan berbeda.</p>
                                 </div>
                             </div>
 
-                            <div class="border border-gray-200 rounded-2xl overflow-hidden">
+                            <div class="bg-blue-50/70 border border-blue-200 p-4 rounded-2xl space-y-2.5">
+                                <div>
+                                    <h5 class="font-extrabold text-blue-950 text-xs flex items-center gap-1.5"><i class="fa-solid fa-bell text-blue-600"></i><span>1. Push Notif Massal ke APK Pelanggan (1 Klik • Gratis)</span></h5>
+                                    <p class="text-[11px] text-blue-800 mt-0.5">Langsung berbunyi di HP semua pelanggan yang memasang APK NutriFresh — 0% risiko blokir WA.</p>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                                    <input type="text" id="broadcastPushTitleInput" value="Promo Buah Segar NutriFresh!" placeholder="Judul notifikasi HP..." class="sm:col-span-5 px-3 py-2 border border-blue-200 rounded-xl bg-white font-bold text-xs outline-none">
+                                    <select id="broadcastPushScopeSelect" class="sm:col-span-4 px-3 py-2 border border-blue-200 rounded-xl bg-white font-bold text-xs outline-none">
+                                        <option value="all_apk">Semua HP APK Pelanggan</option>
+                                        <option value="filtered">Sesuai Filter Target di Atas</option>
+                                    </select>
+                                    <button type="button" id="btnSendApkBroadcastPush" onclick="app.sendBroadcastApkPush()" class="sm:col-span-3 py-2 px-3 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs shadow-sm transition flex items-center justify-center gap-1.5 whitespace-nowrap">
+                                        <i class="fa-solid fa-paper-plane"></i><span>Kirim Notif</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div id="broadcastRelayCard" class="bg-nutri-light/80 border border-green-300 p-4 rounded-2xl space-y-2.5">
+                                <div class="flex items-center justify-between gap-2">
+                                    <h5 class="font-extrabold text-nutri-dark text-xs flex items-center gap-1.5"><i class="fa-brands fa-whatsapp text-green-600 text-sm"></i><span>2. Mode Estafet WA 1-Ketuk (Aman di Tablet &amp; HP)</span></h5>
+                                    <span id="broadcastProgressText" class="text-[11px] font-black text-nutri-dark nf-num">Terkirim: 0 / 0</span>
+                                </div>
+                                <div class="w-full h-2 bg-white rounded-full overflow-hidden border border-green-200">
+                                    <div id="broadcastProgressBar" class="h-full bg-nutri-green rounded-full transition-all duration-300" style="width:0%"></div>
+                                </div>
+                                <div id="broadcastRelayNextBox" class="bg-white border border-green-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                                    <div class="min-w-0">
+                                        <span class="text-[10px] font-bold uppercase text-gray-400 block">Antrean Berikutnya</span>
+                                        <div id="broadcastRelayNextName" class="font-extrabold text-gray-900 text-sm truncate">-</div>
+                                        <div id="broadcastRelayNextSub" class="text-[11px] text-gray-500 truncate">-</div>
+                                    </div>
+                                    <div class="flex items-center gap-1.5 flex-shrink-0">
+                                        <button type="button" id="btnRelaySkipNext" onclick="app.skipNextRelayBroadcast()" class="px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs">Lewati</button>
+                                        <button type="button" id="btnRelaySendNext" onclick="app.sendNextRelayBroadcast()" class="px-4 py-2 bg-nutri-green hover:bg-nutri-dark text-white font-extrabold text-xs shadow-sm flex items-center gap-1.5">
+                                            <i class="fa-brands fa-whatsapp text-sm"></i><span>Kirim WA Berikutnya</span>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <button type="button" onclick="app.copyBroadcastNumbers()" class="bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 font-bold px-3 py-1.5 text-[11px]"><i class="fa-solid fa-copy mr-1"></i>Salin No. WA</button>
+                                        <button type="button" onclick="app.copyBroadcastPromoText()" class="bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 font-bold px-3 py-1.5 text-[11px]"><i class="fa-regular fa-message mr-1"></i>Salin Pesan</button>
+                                    </div>
+                                    <button type="button" onclick="app.resetBroadcastSentState()" class="text-[11px] font-bold text-red-600 hover:underline px-2 py-1">Reset Centang</button>
+                                </div>
+                            </div>
+
+                            <div class="bg-amber-50/70 border border-amber-300 p-4 rounded-2xl space-y-2.5">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div>
+                                        <h5 class="font-extrabold text-amber-950 text-xs flex items-center gap-1.5"><i class="fa-solid fa-robot text-amber-600"></i><span>3. Auto-Sender PC/Laptop Anti-Blokir Meta (Tinggal Tunggu)</span></h5>
+                                        <p class="text-[11px] text-amber-900 mt-0.5">Klik antrekan dari Tablet/HP/PC POS; Laptop/PC Windows yang menjalankan Auto-Sender otomatis mengirim 1 per 1 dengan jeda aman 32–68 dtk.</p>
+                                    </div>
+                                    <span id="waAutoQueueStatusPill" class="px-2.5 py-1 rounded-full bg-white border border-amber-300 text-amber-950 font-black text-[10.5px] nf-num">Antrean PC: 0</span>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <select id="waAutoDailyCapSelect" class="px-3 py-2 border border-amber-300 rounded-xl bg-white font-bold text-xs outline-none">
+                                        <option value="20">Batas Aman: 20 Orang / Sesi</option>
+                                        <option value="35" selected>Batas Aman: 35 Orang / Sesi</option>
+                                        <option value="50">Maksimal: 50 Orang / Sesi</option>
+                                    </select>
+                                    <button type="button" id="btnEnqueueWaAutoSender" onclick="app.enqueueBroadcastToAutoSender()" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs shadow-sm flex items-center gap-1.5">
+                                        <i class="fa-solid fa-paper-plane"></i><span>Antrekan ke Auto-Sender</span>
+                                    </button>
+                                    <button type="button" id="btnCancelWaAutoQueue" onclick="app.cancelPendingAutoSenderQueue()" class="hidden px-3 py-2 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold text-xs">Hentikan Antrean</button>
+                                </div>
+                                <div id="waAutoQueueLiveSummary" class="text-[10.5px] text-amber-900 font-semibold">Jalankan <strong>JALANKAN_AUTO_SENDER.bat</strong> di PC/Laptop Windows agar antrean terkirim otomatis.</div>
+                            </div>
+
+                            <div id="broadcastQueueCardsList" class="space-y-2 md:hidden"></div>
+                            <div class="hidden md:block border border-gray-200 rounded-2xl overflow-hidden">
                                 <div class="overflow-x-auto">
                                     <table class="w-full text-left border-collapse">
                                         <thead>
                                             <tr class="bg-gray-100 text-gray-600 text-xs uppercase tracking-wider">
-                                                <th class="p-3 font-bold">Pelanggan & No. WA</th>
+                                                <th class="p-3 font-bold">Pelanggan &amp; No. WA</th>
                                                 <th class="p-3 font-bold">Jenis</th>
                                                 <th class="p-3 font-bold">Total Belanja</th>
                                                 <th class="p-3 font-bold text-center">Status</th>
@@ -4433,23 +4493,103 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
 
                         <!-- SUB-TAB 2: KATALOG PROMO & HADIAH KHUSUS POIN -->
                         <div id="mpSubPane-rewards" class="hidden p-4 space-y-4 text-xs">
-                            <div class="bg-emerald-50 border border-emerald-200 p-3.5 rounded-2xl flex flex-wrap items-center justify-between gap-2">
-                                <div>
-                                    <h4 class="font-extrabold text-emerald-950 flex items-center"><i class="fa-solid fa-gift text-emerald-600 mr-1.5"></i> Katalog Promo Khusus Poin & Voucher</h4>
-                                    <p class="text-[11px] text-emerald-800 mt-0.5">Tampil otomatis di HP pelanggan pada tab <strong>Tukar Poin</strong> (contoh: 500 Poin = Gratis 1 Cup Jus Segar).</p>
+                            <div id="memberPromoLockedOverlay" class="bg-gray-50 border border-gray-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <span class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-key"></i></span>
+                                    <div class="min-w-0">
+                                        <h4 class="font-extrabold text-gray-800 text-xs">Aturan Poin &amp; Diskon Member (Khusus Owner)</h4>
+                                        <p class="text-[11px] text-gray-500">Buka PIN Owner untuk mengubah rasio poin, mematikan sistem poin, atau mengatur diskon otomatis.</p>
+                                    </div>
                                 </div>
-                                <button type="button" onclick="app.openRewardCrudModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-3.5 py-2 rounded-xl shadow-sm transition">+ Tambah Promo Poin</button>
+                                <button type="button" onclick="app.toggleOwnerAccess()" class="bg-amber-600 hover:bg-amber-700 text-white px-3.5 py-2 font-bold text-xs shadow-sm">Buka PIN Owner</button>
                             </div>
-                            <div class="border border-gray-200 rounded-2xl overflow-hidden">
+
+                            <div id="memberPromoUnlockedForm" class="hidden bg-white border border-gray-200 rounded-2xl p-4 space-y-3.5 shadow-sm">
+                                <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2.5">
+                                    <div>
+                                        <h4 class="font-extrabold text-gray-900 text-sm flex items-center gap-1.5"><i class="fa-solid fa-crown text-amber-500"></i><span>Pengaturan Poin &amp; Diskon Member</span></h4>
+                                        <p class="text-[11px] text-gray-500 mt-0.5">Atur perolehan poin, kelipatan tukar, dan apakah katalog hadiah tampil di HP Member.</p>
+                                    </div>
+                                    <span id="setPointsRatePreview" class="text-[11px] font-black bg-nutri-light text-nutri-dark border border-green-200 px-2.5 py-1 rounded-full">Cashback: 2%</span>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                    <label class="flex items-center justify-between gap-2 bg-nutri-light/70 border border-green-200 px-3 py-2.5 rounded-xl cursor-pointer">
+                                        <span class="font-extrabold text-gray-800">Aktifkan Sistem Poin Member</span>
+                                        <input type="checkbox" id="setPointsEnabled" checked class="w-4 h-4 text-nutri-green rounded">
+                                    </label>
+                                    <label class="flex items-center justify-between gap-2 bg-gray-50 border border-gray-200 px-3 py-2.5 rounded-xl cursor-pointer">
+                                        <span class="font-extrabold text-gray-800">Tampilkan Katalog Tukar Poin di HP</span>
+                                        <input type="checkbox" id="setShowPointRewardsCatalog" checked class="w-4 h-4 text-nutri-green rounded">
+                                    </label>
+                                </div>
+
+                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                                    <div>
+                                        <label class="block font-bold text-gray-700 mb-1">Belanja Rp = 1 Poin</label>
+                                        <input type="number" min="100" step="500" id="setPointsRpPerPoint" oninput="app.updatePointsRatePreview()" class="w-full px-3 py-2 border rounded-xl font-extrabold bg-white outline-none nf-num" value="1000">
+                                    </div>
+                                    <div>
+                                        <label class="block font-bold text-gray-700 mb-1">Kelipatan Tukar</label>
+                                        <input type="number" min="1" step="10" id="setPointsRedeemUnit" oninput="app.updatePointsRatePreview()" class="w-full px-3 py-2 border rounded-xl font-extrabold bg-white outline-none nf-num" value="50">
+                                    </div>
+                                    <div>
+                                        <label class="block font-bold text-gray-700 mb-1">Nilai Potongan (Rp)</label>
+                                        <input type="number" min="100" step="500" id="setPointsRedeemRp" oninput="app.updatePointsRatePreview()" class="w-full px-3 py-2 border rounded-xl font-extrabold bg-white outline-none nf-num" value="1000">
+                                    </div>
+                                    <div>
+                                        <label class="block font-bold text-gray-700 mb-1">Maks. Potong (%)</label>
+                                        <input type="number" min="5" max="100" id="setPointsMaxPercent" class="w-full px-3 py-2 border rounded-xl font-extrabold bg-white outline-none nf-num" value="50">
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                    <div>
+                                        <label class="block font-bold text-gray-700 mb-1">Diskon Otomatis Member</label>
+                                        <select id="setMemberDiscType" class="w-full px-3 py-2 border rounded-xl text-xs bg-white font-bold outline-none">
+                                            <option value="none">Tidak Ada Diskon Otomatis</option>
+                                            <option value="percent">Persentase (%) dari Total Belanja</option>
+                                            <option value="nominal">Potongan Nominal Tetap (Rp)</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block font-bold text-gray-700 mb-1">Nilai Diskon (% atau Rp)</label>
+                                        <input type="number" min="0" id="setMemberDiscValue" class="w-full px-3 py-2 border rounded-xl text-xs font-extrabold outline-none nf-num" placeholder="0">
+                                    </div>
+                                </div>
+
+                                <label class="inline-flex items-center cursor-pointer text-[11px] font-bold text-gray-700">
+                                    <input type="checkbox" id="setPointsExcludeObral" checked class="w-3.5 h-3.5 text-nutri-green rounded mr-2">
+                                    <span>Produk Promo Obral tidak mendapat poin (aman untuk margin)</span>
+                                </label>
+                                <textarea id="setMemberWaTemplate" class="hidden"></textarea>
+
+                                <div class="pt-1">
+                                    <button type="button" onclick="app.saveMemberPromoSettings()" class="bg-nutri-green hover:bg-nutri-dark text-white px-5 py-2.5 text-xs font-extrabold shadow-sm transition inline-flex items-center gap-1.5">
+                                        <i class="fa-solid fa-floppy-disk"></i><span>Simpan Pengaturan Poin</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="bg-nutri-light/70 border border-green-200 p-3.5 rounded-2xl flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <h4 class="font-extrabold text-gray-900 flex items-center gap-1.5"><i class="fa-solid fa-gift text-nutri-green"></i><span>Katalog Hadiah &amp; Voucher Poin</span></h4>
+                                    <p class="text-[11px] text-gray-600 mt-0.5">Ketuk tombol <strong>Tampil / Sembunyi</strong> di tiap kartu untuk langsung menampilkan atau menyembunyikan di HP Member.</p>
+                                </div>
+                                <button type="button" onclick="app.openRewardCrudModal()" class="bg-nutri-green hover:bg-nutri-dark text-white font-extrabold px-3.5 py-2 shadow-sm transition">+ Tambah Hadiah Poin</button>
+                            </div>
+
+                            <div id="pointRewardsCardsList" class="space-y-2.5 md:hidden"></div>
+                            <div class="hidden md:block border border-gray-200 rounded-2xl overflow-hidden">
                                 <div class="overflow-x-auto">
                                     <table class="w-full text-left border-collapse">
                                         <thead>
                                             <tr class="bg-gray-100 text-gray-600 text-xs uppercase tracking-wider">
                                                 <th class="p-3 font-bold">Nama Promo / Voucher</th>
-                                                <th class="p-3 font-bold">Jenis & Nilai</th>
+                                                <th class="p-3 font-bold">Jenis &amp; Nilai</th>
                                                 <th class="p-3 font-bold text-center">Biaya Poin</th>
-                                                <th class="p-3 font-bold text-center">Masa Berlaku</th>
-                                                <th class="p-3 font-bold text-center">Status</th>
+                                                <th class="p-3 font-bold text-center">Berlaku</th>
+                                                <th class="p-3 font-bold text-center">Tampil di HP</th>
                                                 <th class="p-3 font-bold text-center">Aksi</th>
                                             </tr>
                                         </thead>
@@ -4461,14 +4601,15 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
 
                         <!-- SUB-TAB 3: DAFTAR RESELLER TERDAFTAR -->
                         <div id="mpSubPane-resellers" class="hidden p-4 space-y-4 text-xs">
-                            <div class="bg-purple-50 border border-purple-200 p-3.5 rounded-2xl flex flex-wrap items-center justify-between gap-2">
+                            <div class="bg-nutri-light/70 border border-green-200 p-3.5 rounded-2xl flex flex-wrap items-center justify-between gap-2">
                                 <div>
-                                    <h4 class="font-extrabold text-purple-950 flex items-center"><i class="fa-solid fa-store text-purple-600 mr-1.5"></i> Master Reseller Terdaftar</h4>
-                                    <p class="text-[11px] text-purple-800 mt-0.5">Hanya reseller yang terdaftar & berstatus <strong>Aktif</strong> di sini yang muncul pada mode kasir <strong>🟣 Reseller</strong>.</p>
+                                    <h4 class="font-extrabold text-gray-900 flex items-center gap-1.5"><i class="fa-solid fa-store text-nutri-green"></i><span>Daftar Reseller Terdaftar</span></h4>
+                                    <p class="text-[11px] text-gray-600 mt-0.5">Reseller berstatus <strong>Aktif</strong> otomatis muncul di pilihan mode Reseller kasir.</p>
                                 </div>
-                                <button type="button" onclick="app.openResellerCrudModal()" class="bg-purple-600 hover:bg-purple-700 text-white font-extrabold px-3.5 py-2 rounded-xl shadow-sm transition">+ Tambah Reseller</button>
+                                <button type="button" onclick="app.openResellerCrudModal()" class="bg-nutri-green hover:bg-nutri-dark text-white font-extrabold px-3.5 py-2 shadow-sm transition">+ Tambah Reseller</button>
                             </div>
-                            <div class="border border-gray-200 rounded-2xl overflow-hidden">
+                            <div id="resellersCardsList" class="space-y-2.5 md:hidden"></div>
+                            <div class="hidden md:block border border-gray-200 rounded-2xl overflow-hidden">
                                 <div class="overflow-x-auto">
                                     <table class="w-full text-left border-collapse">
                                         <thead>
@@ -4907,74 +5048,15 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     </div>
 
                     <div id="setGroupContent-memberpromo" class="hidden">
-                        <div id="memberPromoLockedOverlay" class="bg-white rounded-2xl shadow-sm border border-gray-200/80 p-8 text-center flex flex-col items-center justify-center">
-                            <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center text-xl mb-3 shadow-inner"><i class="fa-solid fa-key"></i></div>
-                            <h4 class="text-sm font-extrabold text-gray-800">Menu Khusus Pemilik Toko (Owner)</h4>
-                            <p class="text-xs text-gray-500 mt-1 max-w-md mb-4 leading-relaxed">Masukkan PIN Owner untuk mengatur diskon otomatis member di kasir dan template pesan penawaran WhatsApp.</p>
-                            <button type="button" onclick="app.toggleOwnerAccess()" class="bg-amber-600 hover:bg-amber-700 text-white px-5 py-2.5 rounded-xl text-xs font-bold shadow-md transition flex items-center"><i class="fa-solid fa-unlock mr-1.5"></i> Buka Akses Owner</button>
-                        </div>
-
-                        <div id="memberPromoUnlockedForm" class="hidden bg-white rounded-2xl shadow-sm border border-gray-200/80 p-5 space-y-4 text-xs">
-                            <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
-                                <div>
-                                    <h3 class="text-sm font-extrabold text-gray-800 flex items-center"><i class="fa-solid fa-crown text-amber-500 mr-2"></i> Aturan Diskon Otomatis & Penawaran WA Member</h3>
-                                    <p class="text-[11px] text-gray-500 mt-0.5">Diskon ini otomatis memotong total belanja saat kasir memilih nomor WA/nama member di POS.</p>
-                                </div>
-                                <button type="button" onclick="app.switchAdminTab('member_promo');" class="bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 px-3 py-1.5 rounded-xl font-extrabold text-xs">Buka Database Member →</button>
-                            </div>
-                            <!-- PENGATURAN SISTEM POIN MEMBER (KEBEBASAN PENUH OWNER) -->
-                            <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 space-y-3">
-                                <div class="flex flex-wrap items-center justify-between gap-2">
-                                    <label class="inline-flex items-center cursor-pointer">
-                                        <input type="checkbox" id="setPointsEnabled" checked class="w-4 h-4 text-nutri-green rounded">
-                                        <span class="ml-2 font-extrabold text-emerald-950 text-xs">⭐ Aktifkan Sistem Poin Member Setia</span>
-                                    </label>
-                                    <span id="setPointsRatePreview" class="text-[11px] font-black bg-white text-nutri-dark border border-green-300 px-2.5 py-1 rounded-xl">Cashback Efektif: 2%</span>
-                                </div>
-                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                                    <div>
-                                        <label class="block font-bold text-gray-700 mb-1">Belanja Rp = 1 Poin</label>
-                                        <input type="number" min="100" step="500" id="setPointsRpPerPoint" oninput="app.updatePointsRatePreview()" class="w-full px-3 py-2 border rounded-xl font-extrabold bg-white outline-none" value="1000">
-                                    </div>
-                                    <div>
-                                        <label class="block font-bold text-gray-700 mb-1">Kelipatan Tukar (Poin)</label>
-                                        <input type="number" min="1" step="10" id="setPointsRedeemUnit" oninput="app.updatePointsRatePreview()" class="w-full px-3 py-2 border rounded-xl font-extrabold bg-white outline-none" value="50">
-                                    </div>
-                                    <div>
-                                        <label class="block font-bold text-gray-700 mb-1">Nilai Potongan (Rp)</label>
-                                        <input type="number" min="100" step="500" id="setPointsRedeemRp" oninput="app.updatePointsRatePreview()" class="w-full px-3 py-2 border rounded-xl font-extrabold bg-white outline-none" value="1000">
-                                    </div>
-                                    <div>
-                                        <label class="block font-bold text-gray-700 mb-1">Maks. Potong / Nota (%)</label>
-                                        <input type="number" min="5" max="100" id="setPointsMaxPercent" class="w-full px-3 py-2 border rounded-xl font-extrabold bg-white outline-none" value="50">
-                                    </div>
-                                </div>
-                                <label class="inline-flex items-center cursor-pointer text-[11px] font-bold text-gray-700">
-                                    <input type="checkbox" id="setPointsExcludeObral" checked class="w-3.5 h-3.5 text-nutri-green rounded mr-2">
-                                    <span>Produk Promo Obral / Flash Sale tidak mendapat poin (aman untuk margin)</span>
-                                </label>
-                            </div>
-
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div>
-                                    <label class="block font-bold text-gray-700 mb-1">Jenis Diskon Otomatis Member</label>
-                                    <select id="setMemberDiscType" class="w-full px-3 py-2 border rounded-xl text-xs bg-white font-bold outline-none">
-                                        <option value="none">Tidak Ada Diskon Otomatis</option>
-                                        <option value="percent">Persentase (%) dari Total Belanja</option>
-                                        <option value="nominal">Potongan Nominal Tetap (Rp)</option>
-                                    </select>
-                                </div>
-                                <div>
-                                    <label class="block font-bold text-gray-700 mb-1">Nilai Diskon (% atau Rp)</label>
-                                    <input type="number" min="0" id="setMemberDiscValue" class="w-full px-3.5 py-2 border rounded-xl text-xs font-extrabold outline-none" placeholder="Misal: 5 (untuk 5%) atau 5000">
-                                </div>
-                            </div>
+                        <div class="bg-white rounded-2xl shadow-sm border border-gray-200/80 p-6 text-center space-y-3 text-xs">
+                            <div class="w-12 h-12 mx-auto rounded-2xl bg-nutri-light text-nutri-dark flex items-center justify-center text-xl"><i class="fa-solid fa-crown"></i></div>
                             <div>
-                                <label class="block font-bold text-gray-700 mb-1">Template Pesan Penawaran WhatsApp ke Member (Gunakan {nama} dan {poin})</label>
-                                <textarea id="setMemberWaTemplate" rows="3" class="w-full px-3.5 py-2 border rounded-xl text-xs bg-gray-50 focus:bg-white outline-none resize-none" placeholder="Halo Kak {nama} 🍐, spesial untuk Member Setia NutriFresh (Poin Anda: {poin})! Hari ini ada promo buah segar..."></textarea>
+                                <h4 class="text-sm font-extrabold text-gray-900">Pengaturan Poin &amp; Promo Kini di Menu Member</h4>
+                                <p class="text-[11px] text-gray-500 mt-1 max-w-md mx-auto leading-relaxed">Seluruh pengaturan rasio poin, diskon otomatis, katalog hadiah poin, dan Broadcast WA sudah disatukan 1 pintu di tab <strong>Member</strong> agar tidak membingungkan.</p>
                             </div>
-                            <button type="button" onclick="app.saveMemberPromoSettings()" class="bg-amber-500 hover:bg-amber-600 text-white px-5 py-2.5 rounded-xl text-xs font-extrabold shadow transition flex items-center">
-                                <i class="fa-solid fa-floppy-disk mr-1.5"></i> Simpan Aturan Promo Member
+                            <button type="button" onclick="app.switchAdminTab('member_promo'); app.switchMemberPromoSubTab('rewards');" class="bg-nutri-green hover:bg-nutri-dark text-white px-5 py-2.5 text-xs font-extrabold shadow-sm transition inline-flex items-center gap-1.5">
+                                <span>Buka Menu Member → Poin &amp; Hadiah</span>
+                                <i class="fa-solid fa-arrow-right text-[10px]"></i>
                             </button>
                         </div>
                     </div>
@@ -6189,7 +6271,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
     <!-- MODAL TAMBAH / EDIT PROMO KHUSUS POIN -->
     <div id="rewardCrudModal" class="fixed inset-0 bg-black/60 z-[88] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4">
         <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden border border-emerald-200">
-            <div class="p-4 border-b bg-emerald-600 text-white flex justify-between items-center">
+            <div class="p-4 border-b bg-gradient-to-r from-[#4f8a2b] to-[#3f7420] text-white flex justify-between items-center">
                 <h3 class="text-sm font-extrabold" id="rewardModalTitle">Tambah Promo Khusus Poin</h3>
                 <button type="button" onclick="document.getElementById('rewardCrudModal').classList.add('hidden')" class="text-white/80 hover:text-white p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
@@ -6207,8 +6289,8 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     <div>
                         <label class="block font-bold text-gray-700 mb-1">Jenis Hadiah *</label>
                         <select id="rwdTypeInput" class="w-full px-3 py-2 border rounded-xl bg-white font-bold outline-none">
-                            <option value="free_product">🍹 Promo Produk / Gratis Jus</option>
-                            <option value="voucher_rp">🎟️ Voucher Potongan Rp</option>
+                            <option value="free_product">Promo Produk / Gratis Jus</option>
+                            <option value="voucher_rp">Voucher Potongan Rp</option>
                         </select>
                     </div>
                     <div>
@@ -6238,7 +6320,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     <input type="checkbox" id="rwdActiveInput" checked class="w-4 h-4 text-nutri-green rounded mr-2">
                     <span>Aktif (Tampil di HP Member)</span>
                 </label>
-                <button type="button" onclick="app.savePointRewardCrud()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3 rounded-xl shadow">Simpan Promo Poin</button>
+                <button type="button" id="btnSavePointRewardCrud" onclick="app.savePointRewardCrud()" class="w-full bg-nutri-green hover:bg-nutri-dark text-white font-extrabold py-3 shadow">Simpan Promo Poin</button>
             </div>
         </div>
     </div>
@@ -6246,7 +6328,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
     <!-- MODAL TAMBAH / EDIT RESELLER TERDAFTAR -->
     <div id="resellerCrudModal" class="fixed inset-0 bg-black/60 z-[88] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4">
         <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden border border-purple-200">
-            <div class="p-4 border-b bg-purple-600 text-white flex justify-between items-center">
+            <div class="p-4 border-b bg-gradient-to-r from-[#4f8a2b] to-[#3f7420] text-white flex justify-between items-center">
                 <h3 class="text-sm font-extrabold" id="resellerModalTitle">Tambah Reseller Terdaftar</h3>
                 <button type="button" onclick="document.getElementById('resellerCrudModal').classList.add('hidden')" class="text-white/80 hover:text-white p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
@@ -6283,7 +6365,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                         </select>
                     </div>
                 </div>
-                <button type="button" onclick="app.saveResellerCrud()" class="w-full bg-purple-600 hover:bg-purple-700 text-white font-extrabold py-3 rounded-xl shadow">Simpan Data Reseller</button>
+                <button type="button" onclick="app.saveResellerCrud()" class="w-full bg-nutri-green hover:bg-nutri-dark text-white font-extrabold py-3 shadow">Simpan Data Reseller</button>
             </div>
         </div>
     </div>
@@ -11579,6 +11661,12 @@ isKepalaTokoRole() {
                     this.state.pointRewards = s.docs.map(d => ({ id: d.id, ...d.data() }));
                     this.renderPointRewardsTable();
                 }, (err) => console.warn('[POS] point_rewards listener:', err?.message || err));
+                try {
+                    onSnapshot(query(collection(db, 'artifacts', appId, 'public', 'data', 'wa_broadcast_queue'), orderBy('createdAt', 'desc'), limit(150)), (s) => {
+                        this.state.waBroadcastQueue = s.docs.map(d => ({ id: d.id, ...d.data() }));
+                        this.renderAutoSenderQueueStatus();
+                    }, () => {});
+                } catch (_wq) {}
                 const unsubResellers = onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'resellers'), (s) => {
                     this.state.resellers = s.docs.map(d => ({ id: d.id, ...d.data() }));
                     this.renderResellersTable();
@@ -16826,30 +16914,214 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                 const recipients = this.getFilteredBroadcastRecipients();
                 const sentSet = this.getBroadcastSentSet();
                 let sentCount = 0;
-                recipients.forEach(r => { if (sentSet.has(r.phone)) sentCount++; });
+                const pendingList = [];
+                recipients.forEach(r => {
+                    if (sentSet.has(r.phone)) sentCount++;
+                    else pendingList.push(r);
+                });
                 const cntBadge = document.getElementById('broadcastTargetCountBadge');
                 if (cntBadge) cntBadge.textContent = `${recipients.length} Pelanggan`;
                 const progEl = document.getElementById('broadcastProgressText');
                 if (progEl) progEl.textContent = `Terkirim: ${sentCount} / ${recipients.length}`;
+                const progBar = document.getElementById('broadcastProgressBar');
+                if (progBar) progBar.style.width = recipients.length > 0 ? `${Math.round((sentCount / recipients.length) * 100)}%` : '0%';
+
+                const nextR = pendingList[0] || null;
+                this._nextRelayRecipient = nextR;
+                const nmEl = document.getElementById('broadcastRelayNextName');
+                const subEl = document.getElementById('broadcastRelayNextSub');
+                const btnSendNext = document.getElementById('btnRelaySendNext');
+                const btnSkipNext = document.getElementById('btnRelaySkipNext');
+                if (nmEl && subEl) {
+                    if (nextR) {
+                        const idxPos = sentCount + 1;
+                        nmEl.textContent = `Orang #${idxPos}: ${nextR.name || 'Pelanggan'}`;
+                        subEl.textContent = `${this.formatLocalWaDisplay(nextR.phone)} • ${nextR.isGuest ? 'Reguler' : 'Member (' + Number(nextR.points || 0) + ' Poin)'} • Belanja ${this.formatCurrency(nextR.totalSpend || 0)}`;
+                        if (btnSendNext) btnSendNext.disabled = false;
+                        if (btnSkipNext) btnSkipNext.disabled = false;
+                    } else if (recipients.length > 0) {
+                        nmEl.textContent = 'Semua pelanggan di filter ini sudah terkirim!';
+                        subEl.textContent = 'Klik "Reset Centang" jika ingin mengirim promo baru.';
+                        if (btnSendNext) btnSendNext.disabled = true;
+                        if (btnSkipNext) btnSkipNext.disabled = true;
+                    } else {
+                        nmEl.textContent = 'Belum ada pelanggan pada filter ini';
+                        subEl.textContent = 'Ubah Target Penerima atau Minimal Belanja di atas.';
+                        if (btnSendNext) btnSendNext.disabled = true;
+                        if (btnSkipNext) btnSkipNext.disabled = true;
+                    }
+                }
+                this.renderAutoSenderQueueStatus();
 
                 const tb = document.getElementById('broadcastQueueTableBody');
-                if (!tb) return;
+                const cardsBox = document.getElementById('broadcastQueueCardsList');
                 if (recipients.length === 0) {
-                    tb.innerHTML = '<tr><td colspan="5" class="p-6 text-center text-gray-400">Belum ada pelanggan dengan nomor WA yang sesuai filter.</td></tr>';
+                    if (tb) tb.innerHTML = '<tr><td colspan="5" class="p-6 text-center text-gray-400">Belum ada pelanggan dengan nomor WA yang sesuai filter.</td></tr>';
+                    if (cardsBox) cardsBox.innerHTML = '<div class="bg-white border border-gray-200 rounded-2xl p-5 text-center text-gray-400">Belum ada pelanggan dengan nomor WA pada filter ini.</div>';
                     return;
                 }
-                tb.innerHTML = recipients.map(r => {
-                    const isSent = sentSet.has(r.phone);
-                    const safeName = this.escapeHtml(r.name || 'Pelanggan');
-                    const localPh = this.formatLocalWaDisplay(r.phone);
-                    return `
-                        <tr class="${isSent ? 'bg-emerald-50/60' : ''}">
-                            <td class="p-3 font-bold">${safeName}<div class="text-[11px] font-mono text-gray-500">${this.escapeHtml(localPh)}</div></td>
-                            <td class="p-3">${r.isGuest ? '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold">Reguler</span>' : `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-black">Member (${Number(r.points || 0)} Poin)</span>`}</td>
-                            <td class="p-3 font-bold nf-num">${this.formatCurrency(r.totalSpend || 0)}<div class="text-[10px] text-gray-400">${r.visits || 0}x belanja</div></td>
-                            <td class="p-3 text-center">${isSent ? '<span class="text-emerald-700 font-extrabold"><i class="fa-solid fa-circle-check mr-1"></i>Terkirim</span>' : '<span class="text-gray-400 font-semibold">Belum</span>'}</td>
-                            <td class="p-3 text-center">
-                                <button type="button" onclick="app.sendSingleBroadcastWa('${this.escapeJs(r.phone)}', '${this.escapeJs(r.name || 'Pelanggan')}', ${Number(r.points) || 0})" class="${isSent ? 'bg-slate-200 hover:bg-slate-300 text-slate-700' : 'bg-green-600 hover:bg-green-700 text-white shadow-sm'} px-3 py-1.5 rounded-xl font-extrabold text-[11px] inline-flex items-center gap-1 transition">
+                if (tb) {
+                    tb.innerHTML = recipients.map(r => {
+                        const isSent = sentSet.has(r.phone);
+                        const safeName = this.escapeHtml(r.name || 'Pelanggan');
+                        const localPh = this.formatLocalWaDisplay(r.phone);
+                        return `
+                            <tr class="${isSent ? 'bg-emerald-50/60' : ''}">
+                                <td class="p-3 font-bold">${safeName}<div class="text-[11px] font-mono text-gray-500">${this.escapeHtml(localPh)}</div></td>
+                                <td class="p-3">${r.isGuest ? '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold">Reguler</span>' : `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-black">Member (${Number(r.points || 0)} Poin)</span>`}</td>
+                                <td class="p-3 font-bold nf-num">${this.formatCurrency(r.totalSpend || 0)}<div class="text-[10px] text-gray-400">${r.visits || 0}x belanja</div></td>
+                                <td class="p-3 text-center">${isSent ? '<span class="text-emerald-700 font-extrabold"><i class="fa-solid fa-circle-check mr-1"></i>Terkirim</span>' : '<span class="text-gray-400 font-semibold">Belum</span>'}</td>
+                                <td class="p-3 text-center">
+                                    <button type="button" onclick="app.sendSingleBroadcastWa('${this.escapeJs(r.phone)}', '${this.escapeJs(r.name || 'Pelanggan')}', ${Number(r.points) || 0})" class="${isSent ? 'bg-slate-200 hover:bg-slate-300 text-slate-700' : 'bg-nutri-green hover:bg-nutri-dark text-white shadow-sm'} px-3 py-1.5 font-extrabold text-[11px] inline-flex items-center gap-1 transition">
+                                        <i class="fa-brands fa-whatsapp"></i><span>${isSent ? 'Kirim Lagi' : 'Kirim WA'}</span>
+                                    </button>
+                                </td>
+                            </tr>`;
+                    }).join('');
+                }
+                if (cardsBox) {
+                    cardsBox.innerHTML = recipients.map(r => {
+                        const isSent = sentSet.has(r.phone);
+                        const safeName = this.escapeHtml(r.name || 'Pelanggan');
+                        const localPh = this.formatLocalWaDisplay(r.phone);
+                        return `<div class="bg-white border ${isSent ? 'border-emerald-200 bg-emerald-50/40' : 'border-gray-200'} rounded-2xl p-3 flex items-center justify-between gap-2.5 shadow-sm">
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span class="font-extrabold text-gray-900 text-xs truncate">${safeName}</span>
+                                    ${r.isGuest ? '<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[9.5px] font-bold">Reguler</span>' : `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[9.5px] font-black">${Number(r.points || 0)} Poin</span>`}
+                                </div>
+                                <div class="text-[11px] text-gray-500 font-mono mt-0.5">${this.escapeHtml(localPh)} • ${this.formatCurrency(r.totalSpend || 0)}</div>
+                            </div>
+                            <button type="button" onclick="app.sendSingleBroadcastWa('${this.escapeJs(r.phone)}', '${this.escapeJs(r.name || 'Pelanggan')}', ${Number(r.points) || 0})" class="${isSent ? 'bg-gray-100 text-gray-600' : 'bg-nutri-green text-white shadow-sm'} px-3 py-2 font-extrabold text-[11px] inline-flex items-center gap-1 flex-shrink-0">
+                                <i class="fa-brands fa-whatsapp"></i><span>${isSent ? 'Lagi' : 'Kirim WA'}</span>
+                            </button>
+                        </div>`;
+                    }).join('');
+                }
+            },
+            sendNextRelayBroadcast() {
+                const r = this._nextRelayRecipient;
+                if (!r) return this.showAlert('Semua pelanggan di filter ini sudah selesai dikirimi!');
+                this.sendSingleBroadcastWa(r.phone, r.name || 'Pelanggan', Number(r.points) || 0);
+            },
+            skipNextRelayBroadcast() {
+                const r = this._nextRelayRecipient;
+                if (!r) return;
+                const sentSet = this.getBroadcastSentSet();
+                sentSet.add(r.phone);
+                this.saveBroadcastSentSet(sentSet);
+                this.renderBroadcastQueue();
+            },
+            async sendBroadcastApkPush() {
+                if (!this.hasStoreManagementAccess()) return this.showAlert('Broadcast Push APK khusus Owner atau Kepala Toko.');
+                const title = (document.getElementById('broadcastPushTitleInput')?.value || '').trim() || 'Promo Segar NutriFresh!';
+                const rawMsg = (document.getElementById('broadcastPromoMsgInput')?.value || '').trim();
+                if (!rawMsg) return this.showAlert('Tulis isi pesan promo terlebih dahulu.');
+                const cleanBody = rawMsg.replace(/\{nama\}/gi, 'Sahabat NutriFresh').replace(/\{poin\}/gi, 'poin Anda').replace(/\{([^{}|]+)\|([^{}]+)\}/g, '$1');
+                const scope = document.getElementById('broadcastPushScopeSelect')?.value || 'all_apk';
+                const targetPhones = scope === 'filtered' ? this.getFilteredBroadcastRecipients().map(r => r.phone) : [];
+                this.showConfirm(`Kirim notifikasi promo ke HP pelanggan (${scope === 'all_apk' ? 'Semua pengguna APK' : targetPhones.length + ' pelanggan terpilih'})?\n\nJudul: ${title}\nIsi: ${cleanBody.slice(0, 120)}`, async () => {
+                    const btn = document.getElementById('btnSendApkBroadcastPush');
+                    if (btn) btn.disabled = true;
+                    try {
+                        const res = await callSendPushEdge({
+                            action: 'broadcast_customer_push',
+                            title,
+                            body: cleanBody,
+                            target_mode: scope,
+                            target_phones: targetPhones
+                        });
+                        if (!res.ok || !res.data?.ok) {
+                            throw new Error(res.data?.error || 'Gagal mengirim notifikasi ke server.');
+                        }
+                        const d = res.data;
+                        if ((d.tokensFound || 0) === 0) {
+                            this.showAlert('Belum ada perangkat APK pelanggan yang terdaftar notifikasi untuk filter ini.');
+                        } else {
+                            this.showAlert(`Push Notifikasi Promo terkirim ke ${d.fcmSent || 0} dari ${d.tokensFound || 0} HP pelanggan!`);
+                        }
+                    } catch (err) {
+                        this.showAlert('Gagal mengirim Push Notif APK: ' + (err?.message || err));
+                    } finally {
+                        if (btn) btn.disabled = false;
+                    }
+                });
+            },
+            renderAutoSenderQueueStatus() {
+                const q = this.state.waBroadcastQueue || [];
+                const pend = q.filter(x => x.status === 'pending' || x.status === 'sending').length;
+                const sent = q.filter(x => x.status === 'sent').length;
+                const fail = q.filter(x => x.status === 'failed').length;
+                const pill = document.getElementById('waAutoQueueStatusPill');
+                const sumEl = document.getElementById('waAutoQueueLiveSummary');
+                const cancelBtn = document.getElementById('btnCancelWaAutoQueue');
+                if (pill) pill.textContent = `Menunggu: ${pend} • Terkirim: ${sent}`;
+                if (cancelBtn) cancelBtn.classList.toggle('hidden', pend === 0);
+                if (sumEl) {
+                    if (pend > 0) {
+                        sumEl.innerHTML = `<span class="text-emerald-800"><i class="fa-solid fa-circle-notch fa-spin mr-1"></i>${pend} pesan sedang antre dikirim Auto-Sender</span> (${sent} terkirim${fail > 0 ? ', ' + fail + ' gagal' : ''}).`;
+                    } else if (sent > 0) {
+                        sumEl.textContent = `Selesai! ${sent} pesan terkirim otomatis lewat Auto-Sender${fail > 0 ? ' (' + fail + ' gagal)' : ''}.`;
+                    } else {
+                        sumEl.innerHTML = 'Jalankan <strong>JALANKAN_AUTO_SENDER.bat</strong> di PC/Laptop Windows agar antrean terkirim otomatis dengan jeda aman.';
+                    }
+                }
+            },
+            async enqueueBroadcastToAutoSender() {
+                if (!this.hasStoreManagementAccess()) return this.showAlert('Auto-Sender PC khusus Owner atau Kepala Toko.');
+                const rawMsg = (document.getElementById('broadcastPromoMsgInput')?.value || '').trim();
+                if (!rawMsg) return this.showAlert('Tulis isi pesan promo terlebih dahulu.');
+                const cap = Math.max(5, Math.min(50, parseInt(document.getElementById('waAutoDailyCapSelect')?.value || '35', 10) || 35));
+                const sentSet = this.getBroadcastSentSet();
+                const targets = this.getFilteredBroadcastRecipients().filter(r => !sentSet.has(r.phone)).slice(0, cap);
+                if (targets.length === 0) return this.showAlert('Tidak ada pelanggan baru (belum terkirim) pada filter ini.');
+                this.showConfirm(`Masukkan ${targets.length} pelanggan ke antrean Smart Auto-Sender?\n\nProgram di PC/Laptop akan mengirim santai 1 per 1 (jeda acak 32-68 detik + variasi kalimat) untuk meminimalisir blokir Meta.`, async () => {
+                    const btn = document.getElementById('btnEnqueueWaAutoSender');
+                    if (btn) btn.disabled = true;
+                    try {
+                        const campId = 'CMP-' + Date.now().toString(36).toUpperCase();
+                        const actor = this.state.currentCashier || 'Owner';
+                        for (let i = 0; i < targets.length; i++) {
+                            const r = targets[i];
+                            const cleanName = (r.name && r.name !== '-' && r.name.toLowerCase() !== 'pelanggan') ? r.name : 'Pelanggan';
+                            const msg = rawMsg
+                                .replace(/\{nama\}/gi, cleanName)
+                                .replace(/\{poin\}/gi, String(Number(r.points) || 0))
+                                .replace(/\{katalog\}/gi, this.getPublicSiteOrigin() + '/');
+                            const qId = `${campId}-${String(i + 1).padStart(3, '0')}`;
+                            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'wa_broadcast_queue', qId), {
+                                id: qId,
+                                campaignId: campId,
+                                phone: r.phone,
+                                customerName: cleanName,
+                                points: Number(r.points) || 0,
+                                messageText: msg,
+                                status: 'pending',
+                                errorMsg: '',
+                                createdBy: actor,
+                                createdAt: new Date(Date.now() + i * 50).toISOString()
+                            });
+                        }
+                        this.showAlert(`${targets.length} pesan berhasil masuk antrean Auto-Sender!\nPastikan JALANKAN_AUTO_SENDER.bat aktif di PC/Laptop Windows.`);
+                    } catch (err) {
+                        this.showAlert('Gagal memasukkan antrean Auto-Sender:\n' + (err?.message || err) + '\n\nPastikan sudah menjalankan SQL migration_v160_17_ux_broadcast.sql di Supabase.');
+                    } finally {
+                        if (btn) btn.disabled = false;
+                    }
+                });
+            },
+            async cancelPendingAutoSenderQueue() {
+                if (!this.hasStoreManagementAccess()) return;
+                const pend = (this.state.waBroadcastQueue || []).filter(x => x.status === 'pending');
+                if (pend.length === 0) return;
+                this.showConfirm(`Hentikan & batalkan ${pend.length} pesan yang masih menunggu di antrean Auto-Sender?`, async () => {
+                    for (const row of pend) {
+                        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'wa_broadcast_queue', row.id), { ...row, status: 'cancelled' }, { merge: true }).catch(() => {});
+                    }
+                    this.showAlert('Antrean pending berhasil dihentikan.');
+                });
+            },
+            sendSingleBroadcastWa('${this.escapeJs(r.phone)}', '${this.escapeJs(r.name || 'Pelanggan')}', ${Number(r.points) || 0})" class="${isSent ? 'bg-slate-200 hover:bg-slate-300 text-slate-700' : 'bg-green-600 hover:bg-green-700 text-white shadow-sm'} px-3 py-1.5 rounded-xl font-extrabold text-[11px] inline-flex items-center gap-1 transition">
                                     <i class="fa-brands fa-whatsapp"></i><span>${isSent ? 'Kirim Lagi' : 'Kirim WA'}</span>
                                 </button>
                             </td>
@@ -16895,23 +17167,53 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
 
             renderPointRewardsTable() {
                 const tb = document.getElementById('pointRewardsTableBody');
-                if (!tb) return;
+                const cardsBox = document.getElementById('pointRewardsCardsList');
                 const list = [...(this.state.pointRewards || [])].sort((a, b) => (Number(a.pointsCost) || 0) - (Number(b.pointsCost) || 0));
-                if (list.length === 0) {
-                    tb.innerHTML = '<tr><td colspan="6" class="p-6 text-center text-gray-400">Belum ada katalog promo poin. Klik "+ Tambah Promo Poin".</td></tr>';
-                    return;
+                if (tb) {
+                    if (list.length === 0) {
+                        tb.innerHTML = '<tr><td colspan="6" class="p-6 text-center text-gray-400">Belum ada hadiah poin. Klik "+ Tambah Hadiah Poin".</td></tr>';
+                    } else {
+                        tb.innerHTML = list.map(r => {
+                            const isActive = r.active !== false;
+                            return `<tr class="hover:bg-gray-50 ${!isActive ? 'opacity-65' : ''}">
+                                <td class="p-3"><div class="font-extrabold text-gray-900">${this.escapeHtml(r.title)}</div><div class="text-[11px] text-gray-500">${this.escapeHtml(r.description || '-')}</div></td>
+                                <td class="p-3"><span class="inline-block whitespace-nowrap px-2 py-0.5 rounded-md text-[10px] font-bold ${r.rewardType === 'free_product' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}">${r.rewardType === 'free_product' ? 'Produk Gratis' : 'Voucher Rp'}</span><div class="font-bold text-gray-800 mt-0.5 nf-num">Nilai: ${this.formatCurrency(r.discountRp || 0)}${Number(r.minSpend) > 0 ? ` (Min. ${this.formatCurrency(r.minSpend)})` : ''}</div></td>
+                                <td class="p-3 text-center font-black text-amber-700 nf-num">${Number(r.pointsCost || 0).toLocaleString('id-ID')} Poin</td>
+                                <td class="p-3 text-center nf-num">${r.validDays || 30} Hari</td>
+                                <td class="p-3 text-center">
+                                    <button type="button" onclick="app.togglePointRewardActive('${this.escapeJs(r.id)}')" class="px-2.5 py-1 rounded-full text-[10.5px] font-extrabold transition ${isActive ? 'bg-green-100 text-nutri-dark border border-green-300' : 'bg-gray-200 text-gray-600 border border-gray-300'}">${isActive ? 'Aktif' : 'Disembunyikan'}</button>
+                                </td>
+                                <td class="p-3 text-center whitespace-nowrap space-x-1"><button type="button" onclick="app.openRewardCrudModal('${this.escapeJs(r.id)}')" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-[11px]">Edit</button><button type="button" onclick="app.deletePointRewardCrud('${this.escapeJs(r.id)}')" class="px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 font-bold text-[11px]"><i class="fa-solid fa-trash-can"></i></button></td>
+                            </tr>`;
+                        }).join('');
+                    }
                 }
-                tb.innerHTML = list.map(r => {
-                    const isActive = r.active !== false;
-                    return `<tr class="hover:bg-gray-50 ${!isActive ? 'opacity-60' : ''}">
-                        <td class="p-3"><div class="font-extrabold text-gray-900">${this.escapeHtml(r.title)}</div><div class="text-[11px] text-gray-500">${this.escapeHtml(r.description || '-')}</div></td>
-                        <td class="p-3"><span class="inline-block whitespace-nowrap px-2 py-0.5 rounded-md text-[10px] font-bold ${r.rewardType === 'free_product' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}">${r.rewardType === 'free_product' ? 'Produk Gratis' : 'Voucher Rp'}</span><div class="font-bold text-gray-800 mt-0.5">Nilai: ${this.formatCurrency(r.discountRp || 0)}${Number(r.minSpend) > 0 ? ` (Min. ${this.formatCurrency(r.minSpend)})` : ''}</div></td>
-                        <td class="p-3 text-center font-black text-amber-700">${Number(r.pointsCost || 0).toLocaleString('id-ID')} Poin</td>
-                        <td class="p-3 text-center">${r.validDays || 30} Hari</td>
-                        <td class="p-3 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-black ${isActive ? 'bg-green-100 text-nutri-dark' : 'bg-gray-200 text-gray-600'}">${isActive ? 'Aktif' : 'Non-Aktif'}</span></td>
-                        <td class="p-3 text-center whitespace-nowrap space-x-1"><button type="button" onclick="app.openRewardCrudModal('${this.escapeJs(r.id)}')" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-[11px]">Edit</button><button type="button" onclick="app.deletePointRewardCrud('${this.escapeJs(r.id)}')" class="px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 font-bold text-[11px]"><i class="fa-solid fa-trash-can"></i></button></td>
-                    </tr>`;
-                }).join('');
+                if (cardsBox) {
+                    if (list.length === 0) {
+                        cardsBox.innerHTML = '<div class="bg-white border border-gray-200 rounded-2xl p-6 text-center text-gray-400">Belum ada hadiah poin. Klik "+ Tambah Hadiah Poin".</div>';
+                    } else {
+                        cardsBox.innerHTML = list.map(r => {
+                            const isActive = r.active !== false;
+                            return `<div class="bg-white border ${isActive ? 'border-gray-200' : 'border-gray-200 opacity-70'} rounded-2xl p-3.5 space-y-2 shadow-sm">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div class="min-w-0">
+                                        <div class="font-extrabold text-gray-900 text-xs">${this.escapeHtml(r.title)}</div>
+                                        <div class="text-[11px] text-gray-500 mt-0.5">${this.escapeHtml(r.description || '-')}</div>
+                                    </div>
+                                    <span class="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 font-black text-[10.5px] flex-shrink-0 nf-num">${Number(r.pointsCost || 0).toLocaleString('id-ID')} Poin</span>
+                                </div>
+                                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-gray-100">
+                                    <div class="text-[11px] font-bold text-gray-700 nf-num">${r.rewardType === 'free_product' ? 'Produk Gratis' : 'Voucher'} • ${this.formatCurrency(r.discountRp || 0)}</div>
+                                    <div class="flex items-center gap-1.5">
+                                        <button type="button" onclick="app.togglePointRewardActive('${this.escapeJs(r.id)}')" class="px-2.5 py-1 rounded-full text-[10.5px] font-extrabold ${isActive ? 'bg-green-100 text-nutri-dark border border-green-300' : 'bg-gray-200 text-gray-700 border border-gray-300'}">${isActive ? 'Tampil ✓' : 'Sembunyi'}</button>
+                                        <button type="button" onclick="app.openRewardCrudModal('${this.escapeJs(r.id)}')" class="px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 font-bold text-[10.5px]">Edit</button>
+                                        <button type="button" onclick="app.deletePointRewardCrud('${this.escapeJs(r.id)}')" class="px-2 py-1 rounded-full bg-red-50 text-red-600 font-bold text-[10.5px]"><i class="fa-solid fa-trash-can"></i></button>
+                                    </div>
+                                </div>
+                            </div>`;
+                        }).join('');
+                    }
+                }
             },
 
             openRewardCrudModal(id = null) {
@@ -16931,11 +17233,31 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                 document.getElementById('rewardCrudModal').classList.remove('hidden');
             },
 
+            async togglePointRewardActive(id) {
+                if (!this.hasStoreManagementAccess()) return this.showAlert("Khusus Owner atau Kepala Toko.");
+                const target = (this.state.pointRewards || []).find(x => x.id === id);
+                if (!target) return;
+                const nextActive = !(target.active !== false);
+                const updated = { ...target, active: nextActive };
+                try {
+                    if (!this.state.isOfflineMode && db) {
+                        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'point_rewards', id), updated, { merge: true });
+                    }
+                    const idx = this.state.pointRewards.findIndex(x => x.id === id);
+                    if (idx > -1) this.state.pointRewards[idx] = updated;
+                    this.renderPointRewardsTable();
+                    this.showToast?.(nextActive ? `"${target.title}" ditampilkan di HP Member` : `"${target.title}" disembunyikan dari HP Member`);
+                } catch (err) {
+                    console.error('[POS] togglePointRewardActive error:', err);
+                    this.showAlert('Gagal mengubah status promo poin: ' + (err?.message || 'Pastikan login akun Gmail Owner / jalankan SQL migrasi v160.17.'));
+                }
+            },
+
             async savePointRewardCrud() {
-                if (!this.hasStoreManagementAccess()) return;
+                if (!this.hasStoreManagementAccess()) return this.showAlert("Khusus Owner atau Kepala Toko.");
                 const editId = document.getElementById('rwdEditId').value.trim();
                 const title = document.getElementById('rwdTitleInput').value.trim();
-                const pointsCost = Math.max(1, parseInt(document.getElementById('rwdPointsCostInput').value) || 0);
+                const pointsCost = Math.max(1, parseInt(document.getElementById('rwdPointsCostInput').value, 10) || 0);
                 if (!title || pointsCost <= 0) return this.showAlert("Judul promo dan biaya poin wajib diisi!");
                 const id = editId || this.generateUniqueId('RWD');
                 const rec = {
@@ -16943,24 +17265,43 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                     description: document.getElementById('rwdDescInput').value.trim(),
                     rewardType: document.getElementById('rwdTypeInput').value || 'voucher_rp',
                     pointsCost,
-                    discountRp: Math.max(0, parseInt(document.getElementById('rwdDiscountRpInput').value) || 0),
-                    minSpend: Math.max(0, parseInt(document.getElementById('rwdMinSpendInput').value) || 0),
-                    validDays: Math.max(1, parseInt(document.getElementById('rwdValidDaysInput').value) || 30),
+                    discountRp: Math.max(0, parseInt(document.getElementById('rwdDiscountRpInput').value, 10) || 0),
+                    minSpend: Math.max(0, parseInt(document.getElementById('rwdMinSpendInput').value, 10) || 0),
+                    validDays: Math.max(1, parseInt(document.getElementById('rwdValidDaysInput').value, 10) || 30),
                     productName: document.getElementById('rwdProductNameInput').value.trim(),
                     active: !!document.getElementById('rwdActiveInput').checked
                 };
-                if (!this.state.isOfflineMode && db) {
-                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'point_rewards', id), rec, { merge: true });
+                const btn = document.getElementById('btnSavePointRewardCrud');
+                if (btn) btn.disabled = true;
+                try {
+                    if (!this.state.isOfflineMode && db) {
+                        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'point_rewards', id), rec, { merge: true });
+                    }
+                    const exIdx = (this.state.pointRewards || []).findIndex(x => x.id === id);
+                    if (exIdx > -1) this.state.pointRewards[exIdx] = rec;
+                    else this.state.pointRewards.push(rec);
+                    this.renderPointRewardsTable();
+                    document.getElementById('rewardCrudModal').classList.add('hidden');
+                    this.showAlert(`Promo poin "${title}" (${rec.active ? 'Aktif' : 'Disembunyikan'}) berhasil disimpan!`);
+                } catch (err) {
+                    console.error('[POS] savePointRewardCrud error:', err);
+                    this.showAlert('Gagal menyimpan promo poin ke server:\n' + (err?.message || err) + '\n\nPastikan Anda masuk pakai akun Gmail Owner (atau jalankan SQL v160.17 di Supabase).');
+                } finally {
+                    if (btn) btn.disabled = false;
                 }
-                document.getElementById('rewardCrudModal').classList.add('hidden');
-                this.showAlert(`Promo poin "${title}" berhasil disimpan!`);
             },
 
             async deletePointRewardCrud(id) {
-                if (!this.hasStoreManagementAccess()) return;
+                if (!this.hasStoreManagementAccess()) return this.showAlert("Khusus Owner atau Kepala Toko.");
                 this.showConfirm("Hapus promo poin ini dari katalog?", async () => {
-                    if (!this.state.isOfflineMode && db) {
-                        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'point_rewards', id));
+                    try {
+                        if (!this.state.isOfflineMode && db) {
+                            await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'point_rewards', id));
+                        }
+                        this.state.pointRewards = (this.state.pointRewards || []).filter(x => x.id !== id);
+                        this.renderPointRewardsTable();
+                    } catch (err) {
+                        this.showAlert('Gagal menghapus promo poin: ' + (err?.message || err));
                     }
                 });
             },
@@ -16984,8 +17325,32 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                         <td class="p-3 text-center whitespace-nowrap space-x-1"><button type="button" onclick="app.openResellerCrudModal('${this.escapeJs(r.id)}')" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-[11px]">Edit</button><button type="button" onclick="app.deleteResellerCrud('${this.escapeJs(r.id)}')" class="px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 font-bold text-[11px]"><i class="fa-solid fa-trash-can"></i></button></td>
                     </tr>`;
                 }).join('');
+            
+                const cardsEl = document.getElementById('resellersCardsList');
+                if (cardsEl) {
+                    cardsEl.innerHTML = list.length === 0
+                        ? '<div class="bg-white border border-gray-200 rounded-2xl p-6 text-center text-gray-400">Belum ada reseller terdaftar.</div>'
+                        : list.map(r => {
+                            const isAct = r.status !== 'Non-Aktif';
+                            return `<div class="bg-white border border-gray-200 rounded-2xl p-3.5 space-y-2 shadow-sm ${!isAct ? 'opacity-65' : ''}">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div class="min-w-0">
+                                        <div class="font-extrabold text-gray-900 text-xs">${this.escapeHtml(r.name)}${r.shopName ? ' • ' + this.escapeHtml(r.shopName) : ''}</div>
+                                        <div class="text-[11px] text-gray-500 font-mono mt-0.5">${this.escapeHtml(this.formatLocalWaDisplay(r.phone || ''))}${r.address ? ' • ' + this.escapeHtml(r.address) : ''}</div>
+                                    </div>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-black ${isAct ? 'bg-green-100 text-nutri-dark' : 'bg-gray-200 text-gray-600'}">${isAct ? 'Aktif' : 'Non-Aktif'}</span>
+                                </div>
+                                <div class="flex items-center justify-between pt-2 border-t border-gray-100">
+                                    <span class="text-[11px] font-bold text-gray-700 nf-num">${r.totalOrders || 0} order • ${this.formatCurrency(r.totalSpend || 0)}</span>
+                                    <div class="flex items-center gap-1.5">
+                                        <button type="button" onclick="app.openResellerCrudModal('${this.escapeJs(r.id)}')" class="px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 font-bold text-[10.5px]">Edit</button>
+                                        <button type="button" onclick="app.deleteResellerCrud('${this.escapeJs(r.id)}')" class="px-2 py-1 rounded-full bg-red-50 text-red-600 font-bold text-[10.5px]"><i class="fa-solid fa-trash-can"></i></button>
+                                    </div>
+                                </div>
+                            </div>`;
+                        }).join('');
+                }
             },
-
             openResellerCrudModal(id = null) {
                 if (!this.hasStoreManagementAccess()) return this.showAlert("Pendaftaran Reseller hanya untuk Owner atau Kepala Toko.");
                 const r = id ? this.state.resellers.find(x => x.id === id) : null;
@@ -18544,6 +18909,8 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                 if (document.getElementById('setPointsRedeemRp')) document.getElementById('setPointsRedeemRp').value = this.state.settings.pointsRedeemRp || 1000;
                 if (document.getElementById('setPointsMaxPercent')) document.getElementById('setPointsMaxPercent').value = this.state.settings.pointsMaxRedeemPercent || 50;
                 if (document.getElementById('setPointsExcludeObral')) document.getElementById('setPointsExcludeObral').checked = this.state.settings.pointsExcludeObral !== false;
+                const shRw = document.getElementById('setShowPointRewardsCatalog');
+                if (shRw) shRw.checked = this.state.settings.showPointRewardsCatalog !== false;
                 this.updatePointsRatePreview();
                 if (document.getElementById('setMemberDiscType')) document.getElementById('setMemberDiscType').value = this.state.settings.memberDiscountType || 'none';
                 if (document.getElementById('setMemberDiscValue')) document.getElementById('setMemberDiscValue').value = this.state.settings.memberDiscountValue || 0;
@@ -18679,9 +19046,11 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
                 this.state.settings.pointsRedeemRp = Math.max(100, Number(document.getElementById('setPointsRedeemRp')?.value) || 1000);
                 this.state.settings.pointsMaxRedeemPercent = Math.min(100, Math.max(5, Number(document.getElementById('setPointsMaxPercent')?.value) || 50));
                 this.state.settings.pointsExcludeObral = !!document.getElementById('setPointsExcludeObral')?.checked;
+                this.state.settings.showPointRewardsCatalog = !!document.getElementById('setShowPointRewardsCatalog')?.checked;
                 this.state.settings.memberDiscountType = document.getElementById('setMemberDiscType').value || 'none';
                 this.state.settings.memberDiscountValue = Math.max(0, Number(document.getElementById('setMemberDiscValue').value) || 0);
-                this.state.settings.memberWaTemplate = document.getElementById('setMemberWaTemplate').value.trim();
+                const bcTxt = (document.getElementById('broadcastPromoMsgInput')?.value || document.getElementById('setMemberWaTemplate')?.value || '').trim();
+                if (bcTxt) this.state.settings.memberWaTemplate = bcTxt;
                 await this.persistSettings();
                 this.updatePosCartUI();
                 this.showAlert("Pengaturan Sistem Poin, Diskon Otomatis & Template WA Member berhasil disimpan!");
@@ -18814,7 +19183,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.16';
+        window.__NF_APP_VERSION = 'v160.17';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;

@@ -5586,7 +5586,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
 
     <style id="nfV16016DockTabs">
         /* ==============================================================
-           NUTRIFRESH KATALOG v160.16 — DOCK PERMANEN 4 TAB UTAMA (HP)
+           NUTRIFRESH KATALOG v160.17 — DOCK PERMANEN 4 TAB UTAMA (HP)
            - Beranda, Parsel, Pesanan, Member berpindah mulus di tempat
            - Dock bawah tetap tampil di atas 4 tab utama (z:48 > z:44)
            - Layar aksi terfokus (Keranjang, Detail Buah, Detail Pesanan, Pengaturan) tetap full-screen di atas dock
@@ -5793,7 +5793,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
     <main class="flex-1 overflow-y-auto relative" id="mainContent">
         <!-- VIEW 1: KATALOG PELANGGAN -->
         <div id="customerView" class="pb-36 md:pb-12">
-            <!-- PITA STATUS OFFLINE KATALOG (v160.16 — Aksesibel aria-live) -->
+            <!-- PITA STATUS OFFLINE KATALOG (v160.17 — Aksesibel aria-live) -->
             <div id="catalogOfflineBanner" role="status" aria-live="polite" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2.5">
                 <div class="bg-amber-50 border border-amber-300 rounded-2xl px-3.5 py-2.5 shadow-sm flex items-center justify-between gap-2.5 text-xs">
                     <div class="flex items-center gap-2.5 min-w-0">
@@ -6660,7 +6660,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     </div>
 
                     <div class="text-center pt-2 pb-4 text-[10.5px] font-semibold text-gray-400">
-                        NutriFresh Katalog • v160.16
+                        NutriFresh Katalog • v160.17
                     </div>
                 </div>
             </div>
@@ -11798,15 +11798,17 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                 document.getElementById('memPortalSpendText').textContent = this.formatCurrency(mem.totalSpend || 0);
                 document.getElementById('memPortalRuleSummary').innerHTML = `Tunjukkan QR atau sebutkan Nomor WA di kasir setiap kali belanja agar poin otomatis masuk. Gunakan poin Anda untuk <strong>potong belanja di kasir</strong> atau tukar hadiah spesial di tab <strong>Tukar Poin</strong>!`;
 
-                // Tab 2: Tukar Poin & Promo Khusus
+                // Tab 2: Tukar Poin & Promo Khusus (hormati sakelar global showRewardsCatalog)
+                const showRewardsCat = (this.state.memberPointConfig?.showRewardsCatalog !== false) && (this.state.settings?.showPointRewardsCatalog !== false);
+                const visibleRewards = showRewardsCat ? (rewards || []).filter(r => r && r.active !== false) : [];
                 const rPill = document.getElementById('memRewardsBalancePill');
                 if (rPill) rPill.textContent = `${pts.toLocaleString('id-ID')} Poin`;
                 const rBox = document.getElementById('memRewardsListContainer');
                 if (rBox) {
-                    if (rewards.length === 0) {
+                    if (!showRewardsCat || visibleRewards.length === 0) {
                         rBox.innerHTML = '<div class="bg-white border border-gray-200 rounded-2xl p-6 text-center text-gray-400">Belum ada katalog promo khusus poin aktif saat ini.</div>';
                     } else {
-                        rBox.innerHTML = rewards.map(r => {
+                        rBox.innerHTML = visibleRewards.map(r => {
                             const enough = pts >= (Number(r.pointsCost) || 0);
                             const isProduct = r.rewardType === 'free_product';
                             return `
@@ -12878,7 +12880,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.16';
+        window.__NF_APP_VERSION = 'v160.17';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 

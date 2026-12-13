@@ -756,6 +756,29 @@ const COLLECTION_MAP = {
             annual_quota: Math.round(toNum(d.annualQuota, 12)),
             used_days: Math.round(toNum(d.usedDays, 0))
         })
+    },
+    wa_broadcast_queue: {
+        table: "nf_wa_broadcast_queue",
+        fields: {
+            campaignId: "campaign_id",
+            phone: "phone",
+            customerName: "customer_name",
+            status: "status",
+            createdAt: "created_at",
+            sentAt: "sent_at"
+        },
+        extract: (d) => ({
+            campaign_id: d.campaignId || "",
+            phone: d.phone || "",
+            customer_name: d.customerName || "Pelanggan",
+            points: Math.round(toNum(d.points, 0)),
+            message_text: d.messageText || "",
+            status: d.status || "pending",
+            error_msg: d.errorMsg || "",
+            created_by: d.createdBy || "",
+            sent_at: toIsoOrNull(d.sentAt),
+            created_at: toIsoOrNull(d.createdAt) || new Date().toISOString()
+        })
     }
 };
 
@@ -1777,16 +1800,26 @@ export async function setDoc(docRef, payload, options = {}) {
         updated_at: new Date().toISOString()
     };
 
+    let activePayload = { ...rowPayload };
     let { error } = await supabase
         .from(meta.table)
-        .upsert(rowPayload, { onConflict: "tenant_id,id" });
+        .upsert(activePayload, { onConflict: "tenant_id,id" });
     if (error && /branch_id/i.test(String(error.message || ""))) {
-        const retryPayload = { ...rowPayload };
-        delete retryPayload.branch_id;
-        const retryRes = await supabase
+        delete activePayload.branch_id;
+        ({ error } = await supabase
             .from(meta.table)
-            .upsert(retryPayload, { onConflict: "tenant_id,id" });
-        error = retryRes.error;
+            .upsert(activePayload, { onConflict: "tenant_id,id" }));
+    }
+    if (error && (error.code === "42P10" || /no unique or exclusion constraint/i.test(String(error.message || "")))) {
+        ({ error } = await supabase
+            .from(meta.table)
+            .upsert(activePayload, { onConflict: "id" }));
+        if (error && /branch_id/i.test(String(error.message || ""))) {
+            delete activePayload.branch_id;
+            ({ error } = await supabase
+                .from(meta.table)
+                .upsert(activePayload, { onConflict: "id" }));
+        }
     }
     if (error) throw error;
 
