@@ -1,1 +1,18 @@
-
+{
+  "supabaseUrl": "https://dsidhlpgdanmgndrbksx.supabase.co",
+  "supabaseServiceRoleKey": "TEMPEL_SERVICE_ROLE_KEY_SUPABASE_ANDA_DI_SINI",
+  "tenantId": "nutrifresh",
+  "dailyLimitMax": 40,
+  "warmupDays": 3,
+  "warmupDailyLimit": 18,
+  "minDelaySec": 32,
+  "maxDelaySec": 68,
+  "coffeeBreakEvery": 10,
+  "coffeeBreakMinSec": 180,
+  "coffeeBreakMaxSec": 300,
+  "quietHoursStart": 21,
+  "quietHoursEnd": 7,
+  "maxConsecutiveErrors": 3,
+  "addSmartVariation": true,
+  "pollIntervalSec": 15
+}

@@ -1,0 +1,13 @@
+{
+  "name": "nutrifresh-wa-autosender",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Smart Anti-Ban WhatsApp Web Auto-Sender untuk NutriFresh POS (PC / Laptop Windows)",
+  "scripts": {
+    "start": "node sender.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.45.0",
+    "playwright": "^1.48.0"
+  }
+}
