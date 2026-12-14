@@ -915,6 +915,10 @@
             depth++;
         }
         if (window.officeApp && window.officeApp.state) {
+            const offSetEl = document.getElementById("panel-pengaturan");
+            if (window.officeApp.state.activeTab === "pengaturan" && offSetEl && offSetEl.classList.contains("off-set-mob-detail") && window.innerWidth < 768) {
+                depth++;
+            }
             if (window.officeApp.state.activeFinanceDrawer) depth++;
             const homeTab = window.officeApp.isTabAllowedForRole("ringkasan") ? "ringkasan" : "hrd";
             if (window.officeApp.state.activeTab && window.officeApp.state.activeTab !== homeTab && window.officeApp.isTabAllowedForRole(homeTab)) {
@@ -1044,7 +1048,8 @@
             realApp.closePosFullChat();
             return true;
         }
-        top.classList.add("hidden");
+        if (window.nfMotion) window.nfMotion.closeModal(top);
+        else top.classList.add("hidden");
         return true;
     }
 
@@ -1091,8 +1096,17 @@
             return "HANDLED";
         }
 
-        // 5. OFFICE (office.html): tutup form lipat kas dulu, lalu kembali ke tab awal (Kas & Beban / Persetujuan HR)
+        // 5. OFFICE (office.html): kembali dari Detail Pengaturan -> Daftar Pengaturan, tutup form lipat kas, lalu kembali ke tab awal
         if (window.officeApp && window.officeApp.state) {
+            const offSetEl = document.getElementById("panel-pengaturan");
+            if (window.officeApp.state.activeTab === "pengaturan" && offSetEl && offSetEl.classList.contains("off-set-mob-detail") && window.innerWidth < 768) {
+                if (typeof window.officeApp.closeOfficeSettingsMobileDetail === "function") {
+                    window.officeApp.closeOfficeSettingsMobileDetail();
+                } else {
+                    offSetEl.classList.remove("off-set-mob-detail");
+                }
+                return "HANDLED";
+            }
             if (window.officeApp.state.activeFinanceDrawer && typeof window.officeApp.toggleFinanceDrawer === "function") {
                 window.officeApp.toggleFinanceDrawer("");
                 return "HANDLED";
@@ -2217,7 +2231,7 @@
             appRole: role,
             platform: "windows",
             versionCode: 0,
-            versionName: String(window.__NF_APP_VERSION || "160.23").replace(/^v/i, ""),
+            versionName: String(window.__NF_APP_VERSION || "160.24").replace(/^v/i, ""),
             exeFileName: role === "office" ? "NutriFresh_Office.exe" : "NutriFresh_POS.exe",
             updateManifestUrl: `https://github.com/nutrifresh-create/nutrifresh-apps/releases/download/latest-desktop/update-desktop-${role}.json`
         };

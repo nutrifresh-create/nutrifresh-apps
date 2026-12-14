@@ -1239,7 +1239,7 @@
                         <p class="text-[11px] text-blue-800 leading-relaxed">Ketuk ikon <strong>Bagikan (Share)</strong> di bilah bawah Safari → pilih <strong>Tambah ke Layar Utama</strong> → <strong>Tambah</strong>. Ikon <strong>NF Staff</strong> akan muncul terpisah dari Katalog.</p>
                     </div>
 
-                    <div class="text-center text-[10.5px] text-gray-400 font-semibold pt-1">NutriFresh Staff • v160.23</div>
+                    <div class="text-center text-[10.5px] text-gray-400 font-semibold pt-1">NutriFresh Staff • v160.24</div>
                     <button type="button" onclick="staffApp.logout()" class="w-full bg-white hover:bg-red-50 text-red-600 border border-red-200 font-bold py-3 rounded-2xl text-xs flex items-center justify-center gap-2 transition">
                         <i class="fa-solid fa-right-from-bracket"></i> <span>Keluar dari Akun Staff</span>
                     </button>
@@ -4924,7 +4924,7 @@ Alamat ini akan otomatis tercoret di POS & HP Pelanggan.`)) return;
 
     <!-- SERVICE WORKER REGISTER + UPDATE BANNER (WEB/PWA ONLY) -->
     <script>
-        window.__NF_APP_VERSION = 'v160.23';
+        window.__NF_APP_VERSION = 'v160.24';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
@@ -5032,52 +5032,43 @@ Alamat ini akan otomatis tercoret di POS & HP Pelanggan.`)) return;
     <script src="./nf-motion.js"></script>
     <script>
         (function wireStaffMotion() {
-            function bind() {
-                const m = window.nfMotion;
-                if (!m) return;
+            const m = window.nfMotion;
+            if (!m) return;
+            m.whenReady(() => window.staffApp && window.staffApp.state && typeof window.staffApp.executeClockInNow === 'function' ? window.staffApp : null, (staffApp) => {
                 m.observeStaggerContainers([
                     '#myAttendanceList', '#myHrRequestsList', '#myScheduleList',
                     '#courierOrdersList', '#timApprovalList', '#timTodayAttendanceList'
                 ]);
-                if (window.staffApp) {
-                    m.wrapObjectMethods(window.staffApp, {
-                        loginGoogle: { loadingText: 'Membuka Google...', successText: 'Berhasil masuk', errorText: 'Login dibatalkan', pill: true, timeoutMs: 25000 },
-                        executeClockInNow: { loadingText: 'Mencatat Masuk...', successText: 'Absen Masuk OK!', errorText: 'Gagal absen, coba lagi', pill: true, alwaysShowResultPill: true, timeoutMs: 20000 },
-                        executeClockOutNow: { loadingText: 'Mencatat Pulang...', successText: 'Absen Pulang OK!', errorText: 'Gagal absen, coba lagi', pill: true, alwaysShowResultPill: true, timeoutMs: 20000 },
-                        submitHrRequest: { loadingText: 'Mengirim pengajuan...', successText: 'Terkirim!', errorText: 'Gagal kirim, coba lagi', pill: true, alwaysShowResultPill: true },
-                        saveReminderPrefs: { loadingText: 'Menyimpan...', successText: 'Pengingat disimpan', errorText: 'Gagal simpan' },
-                        toggleDzikirToday: { loadingText: 'Menyimpan...', successText: 'Tercatat', errorText: 'Gagal catat' },
-                        completeDzikirFromReader: { loadingText: 'Mencatat...', successText: 'Selesai!', errorText: 'Gagal catat', pill: true },
-                        toggleCourierStandby: { loadingText: 'Memperbarui...', successText: 'Status diperbarui', errorText: 'Gagal ubah' },
-                        courierTakeoverDelivery: { loadingText: 'Mengambil order...', successText: 'Order diambil!', errorText: 'Gagal ambil', pill: true, alwaysShowResultPill: true },
-                        courierStartDelivery: { loadingText: 'Memulai antar...', successText: 'Sedang diantar!', errorText: 'Gagal mulai', pill: true, alwaysShowResultPill: true },
-                        courierMarkDelivered: { loadingText: 'Menyelesaikan...', successText: 'Order Selesai!', errorText: 'Gagal selesai', pill: true, alwaysShowResultPill: true },
-                        courierMarkDestDelivered: { loadingText: 'Menyimpan...', successText: 'Tujuan selesai!', errorText: 'Gagal simpan', pill: true },
-                        sendCourierChat: { loadingText: 'Mengirim...', successText: 'Terkirim', errorText: 'Gagal kirim' },
-                        sendCourierFullChat: { loadingText: 'Mengirim...', successText: 'Terkirim', errorText: 'Gagal kirim' },
-                        saveTimScheduleChanges: { loadingText: 'Menyimpan shift...', successText: 'Shift disimpan', errorText: 'Gagal simpan', pill: true },
-                        reviewTeamRequest: { loadingText: 'Memproses...', successText: 'Berhasil diproses', errorText: 'Gagal proses', pill: true },
-                        submitTimOvertimeForStaff: { loadingText: 'Mencatat lembur...', successText: 'Lembur tercatat', errorText: 'Gagal catat', pill: true },
-                        refreshAll: { loadingText: 'Menyegarkan...', successText: 'Terbarui', errorText: 'Gagal muat', shouldMorph: (showSpin) => !!showSpin }
-                    });
-                    if (typeof window.staffApp.switchTab === 'function' && !window.staffApp.switchTab.__nfPanelWrapped) {
-                        const origSt = window.staffApp.switchTab;
-                        window.staffApp.switchTab = function (tab, ...rest) {
-                            const r = origSt.call(this, tab, ...rest);
-                            const pane = document.getElementById(`panel-${tab}`);
-                            if (pane && !m.isReducedMotion()) {
-                                pane.classList.remove('nf-panel-enter');
-                                void pane.offsetWidth;
-                                pane.classList.add('nf-panel-enter');
-                            }
-                            return r;
-                        };
-                        window.staffApp.switchTab.__nfPanelWrapped = true;
-                    }
+                m.wrapObjectMethods(staffApp, {
+                    loginGoogle: { loadingText: 'Membuka Google...', successText: 'Berhasil masuk', errorText: 'Login dibatalkan', pill: true, timeoutMs: 25000 },
+                    executeClockInNow: { loadingText: 'Mencatat Masuk...', successText: 'Absen Masuk OK!', errorText: 'Gagal absen, coba lagi', pill: true, alwaysShowResultPill: true, timeoutMs: 20000 },
+                    executeClockOutNow: { loadingText: 'Mencatat Pulang...', successText: 'Absen Pulang OK!', errorText: 'Gagal absen, coba lagi', pill: true, alwaysShowResultPill: true, timeoutMs: 20000 },
+                    submitHrRequest: { loadingText: 'Mengirim pengajuan...', successText: 'Terkirim!', errorText: 'Gagal kirim, coba lagi', pill: true, alwaysShowResultPill: true },
+                    saveReminderPrefs: { loadingText: 'Menyimpan...', successText: 'Pengingat disimpan', errorText: 'Gagal simpan' },
+                    toggleDzikirToday: { loadingText: 'Menyimpan...', successText: 'Tercatat', errorText: 'Gagal catat' },
+                    completeDzikirFromReader: { loadingText: 'Mencatat...', successText: 'Selesai!', errorText: 'Gagal catat', pill: true },
+                    toggleCourierStandby: { loadingText: 'Memperbarui...', successText: 'Status diperbarui', errorText: 'Gagal ubah' },
+                    courierTakeoverDelivery: { loadingText: 'Mengambil order...', successText: 'Order diambil!', errorText: 'Gagal ambil', pill: true, alwaysShowResultPill: true },
+                    courierStartDelivery: { loadingText: 'Memulai antar...', successText: 'Sedang diantar!', errorText: 'Gagal mulai', pill: true, alwaysShowResultPill: true },
+                    courierMarkDelivered: { loadingText: 'Menyelesaikan...', successText: 'Order Selesai!', errorText: 'Gagal selesai', pill: true, alwaysShowResultPill: true },
+                    courierMarkDestDelivered: { loadingText: 'Menyimpan...', successText: 'Tujuan selesai!', errorText: 'Gagal simpan', pill: true },
+                    sendCourierChat: { loadingText: 'Mengirim...', successText: 'Terkirim', errorText: 'Gagal kirim' },
+                    sendCourierFullChat: { loadingText: 'Mengirim...', successText: 'Terkirim', errorText: 'Gagal kirim' },
+                    saveTimScheduleChanges: { loadingText: 'Menyimpan shift...', successText: 'Shift disimpan', errorText: 'Gagal simpan', pill: true },
+                    reviewTeamRequest: { loadingText: 'Memproses...', successText: 'Berhasil diproses', errorText: 'Gagal proses', pill: true },
+                    submitTimOvertimeForStaff: { loadingText: 'Mencatat lembur...', successText: 'Lembur tercatat', errorText: 'Gagal catat', pill: true },
+                    refreshAll: { loadingText: 'Menyegarkan...', successText: 'Terbarui', errorText: 'Gagal muat', shouldMorph: (showSpin) => !!showSpin }
+                });
+                if (typeof staffApp.switchTab === 'function' && !staffApp.switchTab.__nfPanelWrapped) {
+                    const origSt = staffApp.switchTab;
+                    staffApp.switchTab = function (tab, ...rest) {
+                        const r = origSt.call(this, tab, ...rest);
+                        m.animatePanel(`panel-${tab}`, false);
+                        return r;
+                    };
+                    staffApp.switchTab.__nfPanelWrapped = true;
                 }
-            }
-            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(bind, 130));
-            else setTimeout(bind, 130);
+            });
         })();
     </script>
 </body>

@@ -3631,7 +3631,7 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                                             <span class="off-menu-ico bg-emerald-50 text-emerald-700"><i class="fa-solid fa-cloud-arrow-down"></i></span>
                                             <div class="min-w-0">
                                                 <div class="font-bold text-gray-900 text-[13px] nf-upd-btn-label">Periksa Update Aplikasi</div>
-                                                <div class="text-[11px] text-gray-500 truncate mt-0.5">Cek versi terbaru NutriFresh Office (v160.23)</div>
+                                                <div class="text-[11px] text-gray-500 truncate mt-0.5">Cek versi terbaru NutriFresh Office (v160.24)</div>
                                             </div>
                                         </div>
                                         <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
@@ -8345,7 +8345,7 @@ Catat juga sebagai Kas Masuk (Pelunasan Piutang Karyawan) di Buku Kas Perusahaan
     </div>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.23';
+        window.__NF_APP_VERSION = 'v160.24';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
@@ -8571,9 +8571,9 @@ Catat juga sebagai Kas Masuk (Pelunasan Piutang Karyawan) di Buku Kas Perusahaan
             }
         });
         (function wireOfficeMotion() {
-            function bind() {
-                const m = window.nfMotion;
-                if (!m) return;
+            const m = window.nfMotion;
+            if (!m) return;
+            m.whenReady(() => window.officeApp && window.officeApp.state && typeof window.officeApp.submitQuickFinance === 'function' ? window.officeApp : null, (officeApp) => {
                 m.observeStaggerContainers([
                     '#cashbookTableBody', '#masterEmployeeTableBody', '#payrollTableBody',
                     '#officeSettingsNavCol', '#hrTableBody', '#debtsTableBody', '#assetsTableBody',
@@ -8587,63 +8587,71 @@ Catat juga sebagai Kas Masuk (Pelunasan Piutang Karyawan) di Buku Kas Perusahaan
                     'miniAssetBookValue', 'miniReceivableTotal', 'miniPayableTotal',
                     'cfCapexMonth', 'cfModalMonth', 'cfPriveMonth'
                 ]);
-                if (window.officeApp) {
-                    m.wrapObjectMethods(window.officeApp, {
-                        submitQuickFinance: { loadingText: 'Mencatat...', successText: 'Tercatat!', errorText: 'Gagal catat, coba lagi', pill: true, alwaysShowResultPill: true },
-                        addTransaction: { loadingText: 'Menyimpan...', successText: 'Tercatat!', errorText: 'Gagal simpan', pill: true },
-                        addReserveMutation: { loadingText: 'Memindahkan...', successText: 'Mutasi tercatat', errorText: 'Gagal mutasi', pill: true },
-                        addDebtReceivable: { loadingText: 'Menyimpan...', successText: 'Tersimpan', errorText: 'Gagal simpan' },
-                        settleDebtReceivable: { loadingText: 'Melunasi...', successText: 'Lunas!', errorText: 'Gagal lunasi', pill: true },
-                        addAsset: { loadingText: 'Menyimpan aset...', successText: 'Aset tercatat', errorText: 'Gagal simpan' },
-                        deleteAsset: { loadingText: 'Menghapus...', successText: 'Terhapus', errorText: 'Gagal hapus' },
-                        setHrStatus: { loadingText: 'Memproses...', successText: 'Status diubah', errorText: 'Gagal ubah', pill: true },
-                        submitPayrollToFinance: { loadingText: 'Mengajukan...', successText: 'Diajukan', errorText: 'Gagal ajukan', pill: true },
-                        paySalary: { loadingText: 'Mentransfer...', successText: 'Gaji ditransfer!', errorText: 'Gagal transfer', pill: true, alwaysShowResultPill: true },
-                        disburseHrKasbon: { loadingText: 'Mencairkan...', successText: 'Kasbon cair!', errorText: 'Gagal cairkan', pill: true, alwaysShowResultPill: true },
-                        disburseLoan: { loadingText: 'Mencairkan...', successText: 'Pinjaman cair!', errorText: 'Gagal cairkan', pill: true, alwaysShowResultPill: true },
-                        saveMasterEmployee: { loadingText: 'Menyimpan...', successText: 'Karyawan tersimpan', errorText: 'Gagal simpan' },
-                        reloadEmployeesNow: { loadingText: 'Memuat...', successText: 'Terbarui', errorText: 'Gagal muat' },
-                        saveScheduleGridChanges: { loadingText: 'Menyimpan shift...', successText: 'Shift tersimpan', errorText: 'Gagal simpan', pill: true },
-                        saveSchedule: { loadingText: 'Menyimpan...', successText: 'Jadwal disimpan', errorText: 'Gagal simpan' },
-                        addLoanRecord: { loadingText: 'Menyimpan...', successText: 'Pinjaman dicatat', errorText: 'Gagal simpan' },
-                        payLoanInstallment: { loadingText: 'Mencatat cicilan...', successText: 'Cicilan tercatat', errorText: 'Gagal catat', pill: true },
-                        saveLeaveQuota: { loadingText: 'Menyimpan kuota...', successText: 'Kuota disimpan', errorText: 'Gagal simpan' },
-                        addAnnouncement: { loadingText: 'Mengirim...', successText: 'Pengumuman tayang', errorText: 'Gagal kirim', pill: true },
-                        saveStoreProfileFromOffice: { loadingText: 'Menyimpan profil...', successText: 'Profil tersimpan', errorText: 'Gagal simpan', pill: true },
-                        addStoreBranchFromOffice: { loadingText: 'Menambah cabang...', successText: 'Cabang ditambah', errorText: 'Gagal tambah' },
-                        saveGpsShiftFromOffice: { loadingText: 'Menyimpan GPS...', successText: 'GPS & Shift disimpan', errorText: 'Gagal simpan', pill: true },
-                        saveOwnerSecurityFromOffice: { loadingText: 'Menyimpan...', successText: 'Keamanan disimpan', errorText: 'Gagal simpan', pill: true },
-                        cleanupOldProofsFromOffice: { loadingText: 'Membersihkan...', successText: 'Selesai dibersihkan', errorText: 'Gagal bersih', pill: true },
-                        loadStorageStatsFromOffice: { loadingText: 'Memeriksa...', successText: 'Data dimuat', errorText: 'Gagal cek' },
-                        loadErrorLogsFromOffice: { loadingText: 'Memuat log...', successText: 'Log dimuat', errorText: 'Gagal muat' },
-                        exportExcelReport: { loadingText: 'Membuat Excel...', successText: 'Excel diunduh', errorText: 'Gagal ekspor', pill: true, alwaysShowResultPill: true },
-                        triggerFullBackupDownload: { loadingText: 'Membuat Backup...', successText: 'Backup diunduh', errorText: 'Gagal backup', pill: true, alwaysShowResultPill: true }
-                    });
-                    // Subtle panel entrance when switching Office tabs
-                    if (typeof window.officeApp.switchTab === 'function' && !window.officeApp.switchTab.__nfPanelWrapped) {
-                        const origSwitch = window.officeApp.switchTab;
-                        window.officeApp.switchTab = function (tab, ...rest) {
-                            const r = origSwitch.call(this, tab, ...rest);
-                            const realTab = tab === 'buku_kas' ? 'ringkasan' : (this.state.activeTab || tab);
-                            const panel = document.getElementById(`panel-${realTab}`);
-                            if (panel && !m.isReducedMotion()) {
-                                panel.classList.remove('nf-panel-enter');
-                                void panel.offsetWidth;
-                                panel.classList.add('nf-panel-enter');
-                            }
-                            return r;
-                        };
-                        window.officeApp.switchTab.__nfPanelWrapped = true;
-                    }
+                m.wrapObjectMethods(officeApp, {
+                    submitQuickFinance: { loadingText: 'Mencatat...', successText: 'Tercatat!', errorText: 'Gagal catat, coba lagi', pill: true, alwaysShowResultPill: true },
+                    addTransaction: { loadingText: 'Menyimpan...', successText: 'Tercatat!', errorText: 'Gagal simpan', pill: true },
+                    addReserveMutation: { loadingText: 'Memindahkan...', successText: 'Mutasi tercatat', errorText: 'Gagal mutasi', pill: true },
+                    addDebtReceivable: { loadingText: 'Menyimpan...', successText: 'Tersimpan', errorText: 'Gagal simpan' },
+                    settleDebtReceivable: { loadingText: 'Melunasi...', successText: 'Lunas!', errorText: 'Gagal lunasi', pill: true },
+                    addAsset: { loadingText: 'Menyimpan aset...', successText: 'Aset tercatat', errorText: 'Gagal simpan' },
+                    deleteAsset: { loadingText: 'Menghapus...', successText: 'Terhapus', errorText: 'Gagal hapus' },
+                    setHrStatus: { loadingText: 'Memproses...', successText: 'Status diubah', errorText: 'Gagal ubah', pill: true },
+                    submitPayrollToFinance: { loadingText: 'Mengajukan...', successText: 'Diajukan', errorText: 'Gagal ajukan', pill: true },
+                    paySalary: { loadingText: 'Mentransfer...', successText: 'Gaji ditransfer!', errorText: 'Gagal transfer', pill: true, alwaysShowResultPill: true },
+                    disburseHrKasbon: { loadingText: 'Mencairkan...', successText: 'Kasbon cair!', errorText: 'Gagal cairkan', pill: true, alwaysShowResultPill: true },
+                    disburseLoan: { loadingText: 'Mencairkan...', successText: 'Pinjaman cair!', errorText: 'Gagal cairkan', pill: true, alwaysShowResultPill: true },
+                    saveMasterEmployee: { loadingText: 'Menyimpan...', successText: 'Karyawan tersimpan', errorText: 'Gagal simpan' },
+                    reloadEmployeesNow: { loadingText: 'Memuat...', successText: 'Terbarui', errorText: 'Gagal muat' },
+                    saveScheduleGridChanges: { loadingText: 'Menyimpan shift...', successText: 'Shift tersimpan', errorText: 'Gagal simpan', pill: true },
+                    saveSchedule: { loadingText: 'Menyimpan...', successText: 'Jadwal disimpan', errorText: 'Gagal simpan' },
+                    addLoanRecord: { loadingText: 'Menyimpan...', successText: 'Pinjaman dicatat', errorText: 'Gagal simpan' },
+                    payLoanInstallment: { loadingText: 'Mencatat cicilan...', successText: 'Cicilan tercatat', errorText: 'Gagal catat', pill: true },
+                    saveLeaveQuota: { loadingText: 'Menyimpan kuota...', successText: 'Kuota disimpan', errorText: 'Gagal simpan' },
+                    addAnnouncement: { loadingText: 'Mengirim...', successText: 'Pengumuman tayang', errorText: 'Gagal kirim', pill: true },
+                    saveStoreProfileFromOffice: { loadingText: 'Menyimpan profil...', successText: 'Profil tersimpan', errorText: 'Gagal simpan', pill: true },
+                    addStoreBranchFromOffice: { loadingText: 'Menambah cabang...', successText: 'Cabang ditambah', errorText: 'Gagal tambah' },
+                    saveGpsShiftFromOffice: { loadingText: 'Menyimpan GPS...', successText: 'GPS & Shift disimpan', errorText: 'Gagal simpan', pill: true },
+                    saveOwnerSecurityFromOffice: { loadingText: 'Menyimpan...', successText: 'Keamanan disimpan', errorText: 'Gagal simpan', pill: true },
+                    cleanupOldProofsFromOffice: { loadingText: 'Membersihkan...', successText: 'Selesai dibersihkan', errorText: 'Gagal bersih', pill: true },
+                    loadStorageStatsFromOffice: { loadingText: 'Memeriksa...', successText: 'Data dimuat', errorText: 'Gagal cek' },
+                    loadErrorLogsFromOffice: { loadingText: 'Memuat log...', successText: 'Log dimuat', errorText: 'Gagal muat' },
+                    exportExcelReport: { loadingText: 'Membuat Excel...', successText: 'Excel diunduh', errorText: 'Gagal ekspor', pill: true, alwaysShowResultPill: true },
+                    triggerFullBackupDownload: { loadingText: 'Membuat Backup...', successText: 'Backup diunduh', errorText: 'Gagal backup', pill: true, alwaysShowResultPill: true }
+                });
+                if (typeof officeApp.switchTab === 'function' && !officeApp.switchTab.__nfPanelWrapped) {
+                    const origSwitch = officeApp.switchTab;
+                    officeApp.switchTab = function (tab, ...rest) {
+                        const r = origSwitch.call(this, tab, ...rest);
+                        const realTab = tab === 'buku_kas' ? 'ringkasan' : (this.state.activeTab || tab);
+                        m.animatePanel(`panel-${realTab}`, false);
+                        return r;
+                    };
+                    officeApp.switchTab.__nfPanelWrapped = true;
                 }
-                if (window.__officeCloud) {
-                    m.wrapObjectMethods(window.__officeCloud, {
-                        signInGoogle: { loadingText: 'Membuka Google...', successText: 'Berhasil masuk', errorText: 'Login dibatalkan', pill: true, timeoutMs: 25000 }
-                    });
+                if (typeof officeApp.switchOfficeSettingsPane === 'function' && !officeApp.switchOfficeSettingsPane.__nfPanelWrapped) {
+                    const origPane = officeApp.switchOfficeSettingsPane;
+                    officeApp.switchOfficeSettingsPane = function (pane, fromUserClick) {
+                        const r = origPane.call(this, pane, fromUserClick);
+                        m.animatePanel('offSettingsDetailCol', !!fromUserClick);
+                        return r;
+                    };
+                    officeApp.switchOfficeSettingsPane.__nfPanelWrapped = true;
                 }
-            }
-            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(bind, 140));
-            else setTimeout(bind, 140);
+                if (typeof officeApp.closeOfficeSettingsMobileDetail === 'function' && !officeApp.closeOfficeSettingsMobileDetail.__nfPanelWrapped) {
+                    const origBack = officeApp.closeOfficeSettingsMobileDetail;
+                    officeApp.closeOfficeSettingsMobileDetail = function () {
+                        const r = origBack.call(this);
+                        m.animatePanel('offSettingsNavCol', false);
+                        return r;
+                    };
+                    officeApp.closeOfficeSettingsMobileDetail.__nfPanelWrapped = true;
+                }
+            });
+            m.whenReady(() => window.__officeCloud, (cloud) => {
+                m.wrapObjectMethods(cloud, {
+                    signInGoogle: { loadingText: 'Membuka Google...', successText: 'Berhasil masuk', errorText: 'Login dibatalkan', pill: true, timeoutMs: 25000 }
+                });
+            });
         })();
     </script>
 </body>

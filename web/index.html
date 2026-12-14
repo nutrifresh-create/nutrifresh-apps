@@ -6674,7 +6674,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     </div>
 
                     <div class="text-center pt-2 pb-4 text-[10.5px] font-semibold text-gray-400">
-                        NutriFresh Katalog • v160.23
+                        NutriFresh Katalog • v160.24
                     </div>
                 </div>
             </div>
@@ -13018,7 +13018,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.23';
+        window.__NF_APP_VERSION = 'v160.24';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
@@ -13572,47 +13572,52 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
     <script src="./nf-motion.js"></script>
     <script>
         (function wireCatalogMotion() {
-            function bind() {
-                const m = window.nfMotion;
-                if (!m) return;
+            const m = window.nfMotion;
+            if (!m) return;
+            m.whenReady(() => window.__nutriReadyApp && typeof window.__nutriReadyApp.submitAppDirectOrder === 'function' ? window.__nutriReadyApp : null, (app) => {
                 m.observeStaggerContainers(['#customerProductGrid', '#customerOrdersList', '#memRewardsGrid', '#memVoucherList']);
                 m.observeRollingNumbers([
                     'customerCartTotal', 'floatCartTotalText', 'cartStep2TotalMirror',
                     'custModalEstimatedSubtotal', 'memPortalPointsValue', 'memPortalPointsWorth',
                     'poGrandTotalDisplay', 'poItemSubtotalPreview'
                 ]);
-                if (window.app) {
-                    m.wrapObjectMethods(window.app, {
-                        submitAppDirectOrder: { loadingText: 'Mengirim pesanan...', successText: 'Pesanan terkirim', errorText: 'Gagal kirim, coba lagi', pill: true, alwaysShowResultPill: true },
-                        sendWhatsAppOrder: { loadingText: 'Menyiapkan WhatsApp...', successText: 'Siap ke WhatsApp', errorText: 'Gagal, coba lagi', pill: true },
-                        submitParcelPreOrder: { loadingText: 'Mengirim PO Parsel...', successText: 'PO Parsel terkirim', errorText: 'Gagal kirim PO', pill: true, alwaysShowResultPill: true },
-                        confirmCustomerOrderReceived: { loadingText: 'Mengonfirmasi...', successText: 'Dikonfirmasi', errorText: 'Gagal, tekan lagi', pill: true },
-                        approveCustomerOrder: { loadingText: 'Menyetujui...', successText: 'Disetujui', errorText: 'Gagal, coba lagi', pill: true },
-                        sendCustomerFullChat: { loadingText: 'Mengirim...', successText: 'Terkirim', errorText: 'Gagal kirim' },
-                        sendCustomerOrderChat: { loadingText: 'Mengirim...', successText: 'Terkirim', errorText: 'Gagal kirim' },
-                        saveCustomerDynamicQrisPng: { loadingText: 'Menyimpan QRIS...', successText: 'QRIS tersimpan', errorText: 'Gagal simpan', pill: true },
-                        downloadPublicReceiptPng: { loadingText: 'Menyiapkan Resi...', successText: 'Resi tersimpan', errorText: 'Gagal unduh', pill: true },
-                        loginMemberWithGoogle: { loadingText: 'Membuka Google...', successText: 'Berhasil masuk', errorText: 'Login dibatalkan', pill: true, timeoutMs: 25000 },
-                        submitMemberLoginPin: { loadingText: 'Memverifikasi PIN...', successText: 'Berhasil masuk', errorText: 'PIN salah / gagal' },
-                        submitMemberRegisterPin: { loadingText: 'Mendaftarkan...', successText: 'Member aktif!', errorText: 'Gagal daftar' },
-                        saveMemberProfileUpdate: { loadingText: 'Menyimpan...', successText: 'Tersimpan', errorText: 'Gagal simpan' },
-                        refreshMemberPortal: { loadingText: 'Menyegarkan...', successText: 'Terbarui', errorText: 'Gagal muat', shouldMorph: (showToast) => !!showToast },
-                        refreshCustomerOrders: { loadingText: 'Memuat...', successText: 'Terbarui', errorText: 'Gagal muat', shouldMorph: (showSpin) => !!showSpin },
-                        retryCatalogOnlineSync: { loadingText: 'Menyambungkan...', successText: 'Tersambung', errorText: 'Masih offline', pill: true },
-                        forceRefreshCatalogApp: { loadingText: 'Menyegarkan...', successText: 'Siap', errorText: 'Gagal' },
-                        triggerPwaInstall: { loadingText: 'Menyiapkan...', successText: 'Siap dipasang', errorText: 'Gagal' }
-                    });
-                    if (typeof window.app.filterCustomerCategory === 'function' && !window.app.filterCustomerCategory.__nfLayoutWrapped) {
-                        const origCat = window.app.filterCustomerCategory;
-                        window.app.filterCustomerCategory = function (...args) {
-                            return m.animateLayout('#customerProductGrid', () => origCat.apply(this, args));
-                        };
-                        window.app.filterCustomerCategory.__nfLayoutWrapped = true;
-                    }
+                m.wrapObjectMethods(app, {
+                    submitAppDirectOrder: { loadingText: 'Mengirim pesanan...', successText: 'Pesanan terkirim', errorText: 'Gagal kirim, coba lagi', pill: true, alwaysShowResultPill: true },
+                    sendWhatsAppOrder: { loadingText: 'Menyiapkan WhatsApp...', successText: 'Siap ke WhatsApp', errorText: 'Gagal, coba lagi', pill: true },
+                    submitParcelPreOrder: { loadingText: 'Mengirim PO Parsel...', successText: 'PO Parsel terkirim', errorText: 'Gagal kirim PO', pill: true, alwaysShowResultPill: true },
+                    confirmCustomerOrderReceived: { loadingText: 'Mengonfirmasi...', successText: 'Dikonfirmasi', errorText: 'Gagal, tekan lagi', pill: true },
+                    approveCustomerOrder: { loadingText: 'Menyetujui...', successText: 'Disetujui', errorText: 'Gagal, coba lagi', pill: true },
+                    sendCustomerFullChat: { loadingText: 'Mengirim...', successText: 'Terkirim', errorText: 'Gagal kirim' },
+                    sendCustomerOrderChat: { loadingText: 'Mengirim...', successText: 'Terkirim', errorText: 'Gagal kirim' },
+                    saveCustomerDynamicQrisPng: { loadingText: 'Menyimpan QRIS...', successText: 'QRIS tersimpan', errorText: 'Gagal simpan', pill: true, alwaysShowResultPill: true },
+                    downloadPublicReceiptPng: { loadingText: 'Menyiapkan Resi...', successText: 'Resi tersimpan', errorText: 'Gagal unduh', pill: true, alwaysShowResultPill: true },
+                    loginMemberWithGoogle: { loadingText: 'Membuka Google...', successText: 'Berhasil masuk', errorText: 'Login dibatalkan', pill: true, timeoutMs: 25000 },
+                    submitMemberLoginPin: { loadingText: 'Memverifikasi PIN...', successText: 'Berhasil masuk', errorText: 'PIN salah / gagal' },
+                    submitMemberRegisterPin: { loadingText: 'Mendaftarkan...', successText: 'Member aktif!', errorText: 'Gagal daftar' },
+                    saveMemberProfileUpdate: { loadingText: 'Menyimpan...', successText: 'Tersimpan', errorText: 'Gagal simpan' },
+                    refreshMemberPortal: { loadingText: 'Menyegarkan...', successText: 'Terbarui', errorText: 'Gagal muat', shouldMorph: (showToast) => !!showToast },
+                    refreshCustomerOrders: { loadingText: 'Memuat...', successText: 'Terbarui', errorText: 'Gagal muat', shouldMorph: (showSpin) => !!showSpin },
+                    retryCatalogOnlineSync: { loadingText: 'Menyambungkan...', successText: 'Tersambung', errorText: 'Masih offline', pill: true },
+                    forceRefreshCatalogApp: { loadingText: 'Menyegarkan...', successText: 'Siap', errorText: 'Gagal', pill: true },
+                    triggerPwaInstall: { loadingText: 'Menyiapkan...', successText: 'Siap dipasang', errorText: 'Gagal' }
+                });
+                if (typeof app.filterCustomerCategory === 'function' && !app.filterCustomerCategory.__nfLayoutWrapped) {
+                    const origCat = app.filterCustomerCategory;
+                    app.filterCustomerCategory = function (...args) {
+                        return m.animateLayout('#customerProductGrid', () => origCat.apply(this, args));
+                    };
+                    app.filterCustomerCategory.__nfLayoutWrapped = true;
                 }
-            }
-            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(bind, 120));
-            else setTimeout(bind, 120);
+                if (typeof app.switchMemberPortalTab === 'function' && !app.switchMemberPortalTab.__nfPanelWrapped) {
+                    const origMem = app.switchMemberPortalTab;
+                    app.switchMemberPortalTab = function (tab, ...rest) {
+                        const r = origMem.call(this, tab, ...rest);
+                        m.animatePanel(`memPortalPane-${tab}`, false);
+                        return r;
+                    };
+                    app.switchMemberPortalTab.__nfPanelWrapped = true;
+                }
+            });
         })();
     </script>
     <script>

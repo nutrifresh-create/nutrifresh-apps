@@ -3991,7 +3991,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                                 <p class="text-base md:text-lg font-extrabold text-gray-900 mt-1" id="reportTodayIncome">Rp 0</p>
                                 <span class="text-[11px] text-gray-400 mt-0.5 block" id="reportTodayCount">0 transaksi</span>
                             </div>
-                            <div class="bg-white p-3.5 rounded-2xl shadow-sm border-l-4 border-blue-500 border border-gray-200/70">
+                            <div class="owner-only-col bg-white p-3.5 rounded-2xl shadow-sm border-l-4 border-blue-500 border border-gray-200/70">
                                 <p class="text-[11px] text-gray-500 font-bold uppercase tracking-wider">Laba Kotor</p>
                                 <p class="text-base md:text-lg font-extrabold text-blue-600 mt-1" id="reportTotalProfit">Rp 0</p>
                                 <span class="text-[11px] text-gray-400 mt-0.5 block">(Omset - HPP - Komisi)</span>
@@ -4006,7 +4006,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                                 <p class="text-base md:text-lg font-extrabold text-amber-700 mt-1" id="reportTotalExpenseCost">Rp 0</p>
                                 <span class="text-[11px] text-gray-400 mt-0.5 block" id="reportTotalExpenseCount">0 pengeluaran</span>
                             </div>
-                            <div class="col-span-2 lg:col-span-1 bg-gradient-to-br from-emerald-600 to-green-700 p-3.5 rounded-2xl shadow-md text-white">
+                            <div class="owner-only-col col-span-2 lg:col-span-1 bg-gradient-to-br from-emerald-600 to-green-700 p-3.5 rounded-2xl shadow-md text-white">
                                 <p class="text-[11px] text-green-100 font-bold uppercase tracking-wider">Laba Bersih Akhir</p>
                                 <p class="text-base md:text-lg font-black text-white mt-1" id="reportNetProfit">Rp 0</p>
                                 <span class="text-[11px] text-green-100 mt-0.5 block">(Kotor - Susut - Kas Keluar)</span>
@@ -4025,7 +4025,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                             <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-200/80">
                                 <h4 class="text-xs font-extrabold text-gray-700 uppercase tracking-wider mb-3 flex items-center justify-between"><span><i class="fa-solid fa-boxes-stacked text-nutri-brown mr-1.5"></i> Valuasi Aset Stok Saat Ini</span><span class="text-[11px] text-gray-400 font-normal">Real-Time</span></h4>
                                 <div class="grid grid-cols-2 gap-3">
-                                    <div class="bg-amber-50/60 border border-amber-200/80 p-2.5 rounded-xl"><span class="text-[11px] font-bold text-amber-900 block">Total Modal Stok</span><span class="text-sm font-extrabold text-amber-800 mt-0.5 block" id="rekapAssetCost">Rp 0</span></div>
+                                    <div class="owner-only-col bg-amber-50/60 border border-amber-200/80 p-2.5 rounded-xl"><span class="text-[11px] font-bold text-amber-900 block">Total Modal Stok</span><span class="text-sm font-extrabold text-amber-800 mt-0.5 block" id="rekapAssetCost">Rp 0</span></div>
                                     <div class="bg-nutri-light border border-green-200/80 p-2.5 rounded-xl"><span class="text-[11px] font-bold text-green-900 block">Potensi Omset Jual</span><span class="text-sm font-extrabold text-nutri-green mt-0.5 block" id="rekapAssetRevenue">Rp 0</span></div>
                                 </div>
                             </div>
@@ -18185,10 +18185,10 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                 document.getElementById('supplierLockedOverlay')?.classList.toggle('hidden', canStoreMgmt);
                 document.getElementById('supplierUnlockedForm')?.classList.toggle('hidden', !canStoreMgmt);
 
-                // Ringkasan Omset/Laba Bersih & Ekspor Excel KHUSUS Strict Owner!
-                document.getElementById('reportCashierNoticeBanner')?.classList.toggle('hidden', isStrictOwner);
-                document.getElementById('reportOwnerSection')?.classList.toggle('hidden', !isStrictOwner);
-                document.getElementById('btnExportExcel')?.classList.toggle('hidden', !isStrictOwner);
+                // Ringkasan Laporan Penjualan Toko & Ekspor Excel aktif untuk Owner & Kepala Toko (Laba/Modal tetap terkunci owner-only-col khusus Owner!)
+                document.getElementById('reportCashierNoticeBanner')?.classList.toggle('hidden', canStoreMgmt);
+                document.getElementById('reportOwnerSection')?.classList.toggle('hidden', !canStoreMgmt);
+                document.getElementById('btnExportExcel')?.classList.toggle('hidden', !canStoreMgmt);
 
                 // Sub-tab operasional (Kulakan, Dapur, Rusak) boleh untuk Owner & Kepala Toko; kolom Laba Kotor khusus Strict Owner
                 document.querySelectorAll('.owner-only-subtab').forEach(el => {
@@ -19577,7 +19577,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.23';
+        window.__NF_APP_VERSION = 'v160.24';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;
@@ -20182,175 +20182,212 @@ window.openOfficeWithDarkLoader = function(ev) {
     <script src="./nf-motion.js"></script>
     <script>
         (function wirePosMotion() {
-            function bind() {
-                const m = window.nfMotion;
-                if (!m) return;
+            const m = window.nfMotion;
+            if (!m) return;
+            m.whenReady(() => window.__nutriReadyApp && typeof window.__nutriReadyApp.reprintTransaction === 'function' ? window.__nutriReadyApp : null, (app) => {
                 m.observeStaggerContainers([
                     '#posProductGrid', '#posCartItems', '#posSettingsNavCol',
-                    '#inventoryTableBody', '#reportTxTableBody', '#onlineOrdersListBody'
+                    '#inventoryTableBody', '#transactionsTable', '#onlineOrdersListBody'
                 ]);
                 m.observeRollingNumbers([
                     'posTotalDisplay', 'posCartSubtotalDisplay', 'posChangeDisplay', 'posGrandTotal',
-                    'reportTotalRevenue', 'reportTotalProfit', 'reportTotalExpenseCost', 'reportTotalWasteCost',
-                    'repOmzetDisplay', 'repProfitDisplay', 'mobileCartTotalText'
+                    'reportTodayIncome', 'reportTodayCount', 'reportTotalProfit', 'reportTotalWasteCost',
+                    'reportTotalExpenseCost', 'reportNetProfit', 'rekapPayTunai', 'rekapPayQRIS',
+                    'rekapPayTransfer', 'rekapAssetCost', 'rekapAssetRevenue', 'mobileCartTotalText'
                 ]);
-                if (window.app) {
-                    // Wrap core print, hardware, checkout, auth, stock & broadcast async methods with Morph + Status Pill
-                    m.wrapObjectMethods(window.app, {
-                        printReceipt: {
-                            loadingText: 'Mencetak struk...',
-                            successText: 'Struk tercetak',
-                            failText: 'Gagal cetak — tekan lagi',
-                            errorText: 'Printer gagal respon',
-                            pill: true,
-                            alwaysShowResultPill: true,
-                            timeoutMs: 14000,
-                            shouldMorph: () => !window.__nfInReprintWrapper
-                        },
-                        reprintTransaction: {
-                            loadingText: 'Mencetak ulang...',
-                            successText: 'Struk tercetak',
-                            failText: 'Gagal cetak, tekan lagi',
-                            errorText: 'Gagal cetak ulang',
-                            pill: true,
-                            alwaysShowResultPill: true,
-                            timeoutMs: 14000
-                        },
-                        reprintActiveDigitalReceipt: {
-                            loadingText: 'Mencetak struk...',
-                            successText: 'Struk tercetak',
-                            failText: 'Gagal cetak, tekan lagi',
-                            errorText: 'Gagal cetak struk',
-                            pill: true,
-                            alwaysShowResultPill: true,
-                            timeoutMs: 14000
-                        },
-                        printShiftReportReceipt: {
-                            loadingText: 'Mencetak shift...',
-                            successText: 'Shift tercetak',
-                            failText: 'Gagal cetak shift',
-                            errorText: 'Gagal cetak shift',
-                            pill: true,
-                            alwaysShowResultPill: true,
-                            timeoutMs: 14000
-                        },
-                        printBarcodeLabel: {
-                            loadingText: 'Mencetak label...',
-                            successText: 'Label tercetak',
-                            failText: 'Gagal cetak label',
-                            errorText: 'Gagal cetak label',
-                            pill: true,
-                            alwaysShowResultPill: true,
-                            timeoutMs: 14000
-                        },
-                        processBatchLabelPrint: {
-                            loadingText: 'Mencetak batch...',
-                            successText: 'Semua label tercetak',
-                            failText: 'Gagal cetak batch',
-                            errorText: 'Gagal cetak batch',
-                            pill: true,
-                            alwaysShowResultPill: true,
-                            timeoutMs: 20000
-                        },
-                        printParcelOrderStickers: {
-                            loadingText: 'Menyiapkan stiker...',
-                            successText: 'Stiker siap cetak',
-                            failText: 'Gagal cetak stiker',
-                            errorText: 'Gagal cetak stiker',
-                            pill: true,
-                            timeoutMs: 14000
-                        },
-                        testDirectPrinter: {
-                            loadingText: 'Tes printer...',
-                            successText: 'Printer siap!',
-                            failText: 'Printer tak merespon',
-                            errorText: 'Tes printer gagal',
-                            pill: true,
-                            alwaysShowResultPill: true,
-                            timeoutMs: 12000
-                        },
-                        connectBluetoothPrinter: {
-                            loadingText: 'Menyambung BT...',
-                            successText: 'BT Terhubung',
-                            failText: 'BT gagal sambung',
-                            errorText: 'BT gagal sambung',
-                            pill: true,
-                            alwaysShowResultPill: true,
-                            timeoutMs: 22000
-                        },
-                        connectUsbPrinter: {
-                            loadingText: 'Menyambung USB...',
-                            successText: 'USB Terhubung',
-                            failText: 'USB gagal sambung',
-                            errorText: 'USB gagal sambung',
-                            pill: true,
-                            alwaysShowResultPill: true,
-                            timeoutMs: 15000
-                        },
-                        processPayment: {
-                            loadingText: 'Memproses bayar...',
-                            successText: 'Transaksi Lunas',
-                            failText: 'Cek nominal bayar',
-                            errorText: 'Gagal bayar, coba lagi',
-                            pill: true,
-                            pillDelayMs: 320,
-                            timeoutMs: 18000
-                        },
-                        loginWithGoogle: { loadingText: 'Membuka Google...', successText: 'Berhasil masuk', errorText: 'Login dibatalkan', pill: true, timeoutMs: 25000 },
-                        loginWithTerminalPin: { loadingText: 'Memeriksa PIN...', successText: 'Berhasil masuk', failText: 'PIN salah', errorText: 'Gagal login PIN' },
-                        verifyOwnerPin: { loadingText: 'Memverifikasi...', successText: 'Akses terbuka', failText: 'PIN salah', errorText: 'Gagal verifikasi' },
-                        saveProduct: { loadingText: 'Menyimpan produk...', successText: 'Produk tersimpan', errorText: 'Gagal simpan' },
-                        processRestockFruit: { loadingText: 'Menyimpan stok...', successText: 'Stok bertambah', errorText: 'Gagal restock' },
-                        processJuiceBuild: { loadingText: 'Memproses jus...', successText: 'Jus tercatat', errorText: 'Gagal proses' },
-                        processParcelBuild: { loadingText: 'Merakit parsel...', successText: 'Parsel selesai', errorText: 'Gagal rakit' },
-                        saveAllQuickPrices: { loadingText: 'Menyimpan harga...', successText: 'Harga tersimpan', errorText: 'Gagal simpan', pill: true },
-                        savePosParcelOrder: { loadingText: 'Menyimpan PO...', successText: 'PO tersimpan', errorText: 'Gagal simpan PO' },
-                        saveExpense: { loadingText: 'Mencatat beban...', successText: 'Beban tercatat', errorText: 'Gagal catat' },
-                        saveSupplierAccount: { loadingText: 'Menyimpan...', successText: 'Supplier tersimpan', errorText: 'Gagal simpan' },
-                        saveBannerSlide: { loadingText: 'Menyimpan banner...', successText: 'Banner tersimpan', errorText: 'Gagal simpan' },
-                        saveMemberPromoSettings: { loadingText: 'Menyimpan...', successText: 'Promo tersimpan', errorText: 'Gagal simpan' },
-                        saveProfileSettings: { loadingText: 'Menyimpan profil...', successText: 'Profil tersimpan', errorText: 'Gagal simpan', shouldMorph: (silent) => !silent },
-                        saveSecuritySettings: { loadingText: 'Menyimpan...', successText: 'Keamanan disimpan', errorText: 'Gagal simpan' },
-                        savePointRewardCrud: { loadingText: 'Menyimpan hadiah...', successText: 'Hadiah tersimpan', errorText: 'Gagal simpan' },
-                        saveResellerCrud: { loadingText: 'Menyimpan...', successText: 'Reseller tersimpan', errorText: 'Gagal simpan' },
-                        sendBroadcastApkPush: { loadingText: 'Mengirim push...', successText: 'Push terkirim', errorText: 'Gagal kirim push', pill: true, alwaysShowResultPill: true },
-                        enqueueBroadcastToAutoSender: { loadingText: 'Mengantre WA...', successText: 'Masuk antrean WA', errorText: 'Gagal antre WA', pill: true, alwaysShowResultPill: true },
-                        sendSingleBroadcastWa: { loadingText: 'Menyiapkan WA...', successText: 'Siap kirim', errorText: 'Gagal kirim' },
-                        sendActiveDigitalReceiptWa: { loadingText: 'Menyiapkan WA...', successText: 'Siap kirim', errorText: 'Gagal kirim', pill: true },
-                        downloadActiveDigitalReceiptPng: { loadingText: 'Menyiapkan PNG...', successText: 'PNG tersimpan', errorText: 'Gagal unduh', pill: true },
-                        downloadBarcodeLabelPng: { loadingText: 'Menyiapkan PNG...', successText: 'Label tersimpan', errorText: 'Gagal unduh', pill: true },
-                        openNewCashierShift: { loadingText: 'Membuka shift...', successText: 'Shift aktif', errorText: 'Gagal buka shift', pill: true },
-                        closeCurrentShift: { loadingText: 'Menutup shift...', successText: 'Shift ditutup', errorText: 'Gagal tutup shift', pill: true },
-                        processCustomerReturn: { loadingText: 'Memproses retur...', successText: 'Retur selesai', errorText: 'Gagal retur', pill: true },
-                        exportToExcel: { loadingText: 'Membuat Excel...', successText: 'Excel diunduh', errorText: 'Gagal ekspor', pill: true, alwaysShowResultPill: true },
-                        triggerFullBackupDownload: { loadingText: 'Membuat Backup...', successText: 'Backup selesai', errorText: 'Gagal backup', pill: true, alwaysShowResultPill: true },
-                        flushOfflinePosQueue: { loadingText: 'Menyinkronkan...', successText: 'Tersinkron', errorText: 'Gagal sinkron', shouldMorph: (showFb) => !!showFb, pill: true },
-                        syncInventoryFromServer: { loadingText: 'Menyegarkan...', successText: 'Stok terbaru', errorText: 'Gagal muat', shouldMorph: (showFb) => !!showFb },
-                        forceRefreshAppCache: { loadingText: 'Menyegarkan...', successText: 'Memuat ulang...', errorText: 'Gagal', pill: true }
-                    });
-                    // Ensure reprintTransaction / reprintActiveDigitalReceipt avoid double pill from inner printReceipt
-                    ['reprintTransaction', 'reprintActiveDigitalReceipt'].forEach((fnName) => {
-                        const wrappedFn = window.app[fnName];
-                        if (typeof wrappedFn === 'function') {
-                            window.app[fnName] = async function (...args) {
-                                window.__nfInReprintWrapper = true;
-                                try { return await wrappedFn.apply(this, args); }
-                                finally { window.__nfInReprintWrapper = false; }
-                            };
-                        }
-                    });
-                    // Layout animation when switching POS category filter
-                    if (typeof window.app.filterPosCategory === 'function' && !window.app.filterPosCategory.__nfLayoutWrapped) {
-                        const origPosCat = window.app.filterPosCategory;
-                        window.app.filterPosCategory = function (...args) {
-                            return m.animateLayout('#posProductGrid', () => origPosCat.apply(this, args));
+                m.wrapObjectMethods(app, {
+                    printReceipt: {
+                        loadingText: 'Mencetak struk...',
+                        successText: 'Struk tercetak',
+                        failText: 'Gagal cetak — tekan lagi',
+                        errorText: 'Printer gagal respon',
+                        pill: true,
+                        alwaysShowResultPill: true,
+                        timeoutMs: 14000,
+                        shouldMorph: () => !window.__nfInReprintWrapper
+                    },
+                    reprintTransaction: {
+                        loadingText: 'Mencetak ulang...',
+                        successText: 'Struk tercetak',
+                        failText: 'Gagal cetak — tekan lagi',
+                        errorText: 'Printer tak merespon',
+                        pill: true,
+                        alwaysShowResultPill: true,
+                        timeoutMs: 14000
+                    },
+                    reprintActiveDigitalReceipt: {
+                        loadingText: 'Mencetak struk...',
+                        successText: 'Struk tercetak',
+                        failText: 'Gagal cetak — tekan lagi',
+                        errorText: 'Printer tak merespon',
+                        pill: true,
+                        alwaysShowResultPill: true,
+                        timeoutMs: 14000
+                    },
+                    openDigitalReceiptModalById: {
+                        loadingText: 'Membuka resi...',
+                        successText: 'Resi siap',
+                        errorText: 'Gagal muat resi',
+                        pill: true,
+                        pillDelayMs: 280
+                    },
+                    printShiftReportReceipt: {
+                        loadingText: 'Mencetak shift...',
+                        successText: 'Shift tercetak',
+                        failText: 'Gagal cetak shift',
+                        errorText: 'Gagal cetak shift',
+                        pill: true,
+                        alwaysShowResultPill: true,
+                        timeoutMs: 14000
+                    },
+                    printBarcodeLabel: {
+                        loadingText: 'Mencetak label...',
+                        successText: 'Label tercetak',
+                        failText: 'Gagal cetak label',
+                        errorText: 'Gagal cetak label',
+                        pill: true,
+                        alwaysShowResultPill: true,
+                        timeoutMs: 14000
+                    },
+                    processBatchLabelPrint: {
+                        loadingText: 'Mencetak batch...',
+                        successText: 'Semua label tercetak',
+                        failText: 'Gagal cetak batch',
+                        errorText: 'Gagal cetak batch',
+                        pill: true,
+                        alwaysShowResultPill: true,
+                        timeoutMs: 20000
+                    },
+                    printParcelOrderStickers: {
+                        loadingText: 'Menyiapkan stiker...',
+                        successText: 'Stiker siap cetak',
+                        failText: 'Gagal cetak stiker',
+                        errorText: 'Gagal cetak stiker',
+                        pill: true,
+                        alwaysShowResultPill: true,
+                        timeoutMs: 14000
+                    },
+                    testDirectPrinter: {
+                        loadingText: 'Tes printer...',
+                        successText: 'Printer siap!',
+                        failText: 'Printer tak merespon',
+                        errorText: 'Tes printer gagal',
+                        pill: true,
+                        alwaysShowResultPill: true,
+                        timeoutMs: 12000
+                    },
+                    connectBluetoothPrinter: {
+                        loadingText: 'Menyambung BT...',
+                        successText: 'BT Terhubung',
+                        failText: 'BT gagal sambung',
+                        errorText: 'BT gagal sambung',
+                        pill: true,
+                        alwaysShowResultPill: true,
+                        timeoutMs: 22000
+                    },
+                    connectUsbPrinter: {
+                        loadingText: 'Menyambung USB...',
+                        successText: 'USB Terhubung',
+                        failText: 'USB gagal sambung',
+                        errorText: 'USB gagal sambung',
+                        pill: true,
+                        alwaysShowResultPill: true,
+                        timeoutMs: 15000
+                    },
+                    processPayment: {
+                        loadingText: 'Memproses bayar...',
+                        successText: 'Transaksi Lunas',
+                        failText: 'Cek nominal bayar',
+                        errorText: 'Gagal bayar, coba lagi',
+                        pill: true,
+                        pillDelayMs: 260,
+                        timeoutMs: 18000
+                    },
+                    loadReportRangeFromServer: {
+                        loadingText: 'Menarik data...',
+                        successText: 'Laporan terbaru',
+                        errorText: 'Gagal tarik data',
+                        pill: true,
+                        shouldMorph: (_p, force) => !!force
+                    },
+                    loginWithGoogle: { loadingText: 'Membuka Google...', successText: 'Berhasil masuk', errorText: 'Login dibatalkan', pill: true, timeoutMs: 25000 },
+                    loginWithTerminalPin: { loadingText: 'Memeriksa PIN...', successText: 'Berhasil masuk', failText: 'PIN salah', errorText: 'Gagal login PIN' },
+                    verifyOwnerPin: { loadingText: 'Memverifikasi...', successText: 'Akses terbuka', failText: 'PIN salah', errorText: 'Gagal verifikasi' },
+                    saveProduct: { loadingText: 'Menyimpan produk...', successText: 'Produk tersimpan', errorText: 'Gagal simpan' },
+                    processRestockFruit: { loadingText: 'Menyimpan stok...', successText: 'Stok bertambah', errorText: 'Gagal restock' },
+                    processJuiceBuild: { loadingText: 'Memproses jus...', successText: 'Jus tercatat', errorText: 'Gagal proses' },
+                    processParcelBuild: { loadingText: 'Merakit parsel...', successText: 'Parsel selesai', errorText: 'Gagal rakit' },
+                    saveAllQuickPrices: { loadingText: 'Menyimpan harga...', successText: 'Harga tersimpan', errorText: 'Gagal simpan', pill: true },
+                    savePosParcelOrder: { loadingText: 'Menyimpan PO...', successText: 'PO tersimpan', errorText: 'Gagal simpan PO' },
+                    saveExpense: { loadingText: 'Mencatat beban...', successText: 'Beban tercatat', errorText: 'Gagal catat' },
+                    saveSupplierAccount: { loadingText: 'Menyimpan...', successText: 'Supplier tersimpan', errorText: 'Gagal simpan' },
+                    saveBannerSlide: { loadingText: 'Menyimpan banner...', successText: 'Banner tersimpan', errorText: 'Gagal simpan' },
+                    saveMemberPromoSettings: { loadingText: 'Menyimpan...', successText: 'Promo tersimpan', errorText: 'Gagal simpan' },
+                    saveProfileSettings: { loadingText: 'Menyimpan profil...', successText: 'Profil tersimpan', errorText: 'Gagal simpan', shouldMorph: (silent) => !silent },
+                    saveSecuritySettings: { loadingText: 'Menyimpan...', successText: 'Keamanan disimpan', errorText: 'Gagal simpan' },
+                    savePointRewardCrud: { loadingText: 'Menyimpan hadiah...', successText: 'Hadiah tersimpan', errorText: 'Gagal simpan' },
+                    saveResellerCrud: { loadingText: 'Menyimpan...', successText: 'Reseller tersimpan', errorText: 'Gagal simpan' },
+                    sendBroadcastApkPush: { loadingText: 'Mengirim push...', successText: 'Push terkirim', errorText: 'Gagal kirim push', pill: true, alwaysShowResultPill: true },
+                    enqueueBroadcastToAutoSender: { loadingText: 'Mengantre WA...', successText: 'Masuk antrean WA', errorText: 'Gagal antre WA', pill: true, alwaysShowResultPill: true },
+                    sendSingleBroadcastWa: { loadingText: 'Menyiapkan WA...', successText: 'Siap kirim', errorText: 'Gagal kirim' },
+                    sendActiveDigitalReceiptWa: { loadingText: 'Menyiapkan WA...', successText: 'Siap kirim', errorText: 'Gagal kirim', pill: true },
+                    shareActiveDigitalReceiptImageWa: { loadingText: 'Menyiapkan gambar...', successText: 'Siap bagikan', errorText: 'Gagal siapkan', pill: true },
+                    downloadActiveDigitalReceiptPng: { loadingText: 'Menyiapkan PNG...', successText: 'PNG tersimpan', errorText: 'Gagal unduh', pill: true },
+                    downloadBarcodeLabelPng: { loadingText: 'Menyiapkan PNG...', successText: 'Label tersimpan', errorText: 'Gagal unduh', pill: true },
+                    openNewCashierShift: { loadingText: 'Membuka shift...', successText: 'Shift aktif', errorText: 'Gagal buka shift', pill: true },
+                    closeCurrentShift: { loadingText: 'Menutup shift...', successText: 'Shift ditutup', errorText: 'Gagal tutup shift', pill: true },
+                    processCustomerReturn: { loadingText: 'Memproses retur...', successText: 'Retur selesai', errorText: 'Gagal retur', pill: true },
+                    exportToExcel: { loadingText: 'Membuat Excel...', successText: 'Excel diunduh', errorText: 'Gagal ekspor', pill: true, alwaysShowResultPill: true },
+                    triggerFullBackupDownload: { loadingText: 'Membuat Backup...', successText: 'Backup selesai', errorText: 'Gagal backup', pill: true, alwaysShowResultPill: true },
+                    flushOfflinePosQueue: { loadingText: 'Menyinkronkan...', successText: 'Tersinkron', errorText: 'Gagal sinkron', shouldMorph: (showFb) => !!showFb, pill: true },
+                    syncInventoryFromServer: { loadingText: 'Menyegarkan...', successText: 'Stok terbaru', errorText: 'Gagal muat', shouldMorph: (showFb) => !!showFb },
+                    forceRefreshAppCache: { loadingText: 'Menyegarkan...', successText: 'Memuat ulang...', errorText: 'Gagal', pill: true }
+                });
+                ['reprintTransaction', 'reprintActiveDigitalReceipt'].forEach((fnName) => {
+                    const wrappedFn = app[fnName];
+                    if (typeof wrappedFn === 'function') {
+                        app[fnName] = async function (...args) {
+                            window.__nfInReprintWrapper = true;
+                            try { return await wrappedFn.apply(this, args); }
+                            finally { window.__nfInReprintWrapper = false; }
                         };
-                        window.app.filterPosCategory.__nfLayoutWrapped = true;
                     }
+                });
+                if (typeof app.filterPosCategory === 'function' && !app.filterPosCategory.__nfLayoutWrapped) {
+                    const origPosCat = app.filterPosCategory;
+                    app.filterPosCategory = function (...args) {
+                        return m.animateLayout('#posProductGrid', () => origPosCat.apply(this, args));
+                    };
+                    app.filterPosCategory.__nfLayoutWrapped = true;
                 }
-            }
-            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(bind, 120));
-            else setTimeout(bind, 120);
+                if (typeof app.switchAdminTab === 'function' && !app.switchAdminTab.__nfPanelWrapped) {
+                    const origTab = app.switchAdminTab;
+                    app.switchAdminTab = function (tab, ...rest) {
+                        const r = origTab.call(this, tab, ...rest);
+                        m.animatePanel(`content-${tab}`, false);
+                        return r;
+                    };
+                    app.switchAdminTab.__nfPanelWrapped = true;
+                }
+                if (typeof app.switchReportSubTab === 'function' && !app.switchReportSubTab.__nfPanelWrapped) {
+                    const origRep = app.switchReportSubTab;
+                    app.switchReportSubTab = function (sub, ...rest) {
+                        const r = origRep.call(this, sub, ...rest);
+                        m.animatePanel(`reportSubContent-${sub}`, false);
+                        return r;
+                    };
+                    app.switchReportSubTab.__nfPanelWrapped = true;
+                }
+                if (typeof app.switchSettingsGroup === 'function' && !app.switchSettingsGroup.__nfPanelWrapped) {
+                    const origGrp = app.switchSettingsGroup;
+                    app.switchSettingsGroup = function (group, sub, fromClick) {
+                        const r = origGrp.call(this, group, sub, fromClick);
+                        m.animatePanel('posSettingsDetailCol', !!fromClick);
+                        return r;
+                    };
+                    app.switchSettingsGroup.__nfPanelWrapped = true;
+                }
+            });
         })();
     </script>
 </body>

@@ -1,12 +1,11 @@
 /* ==========================================================================
-   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v160.23)
-   Implements all 8 Motion Words + Universal Button Morph Feedback across
-   Katalog, POS, Staff, Office, Bio, and Download portals.
+   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v160.24)
+   Silky, unhurried, unmistakable motion + guaranteed async module binding.
    Zero external dependencies, 100% offline-safe, compositor-first.
    ========================================================================== */
 (function () {
     "use strict";
-    if (window.nfMotion && window.nfMotion.__version === "v160.23") return;
+    if (window.nfMotion && window.nfMotion.__version === "v160.24") return;
 
     const STORAGE_KEY_REDUCED = "nutri_reduced_motion";
     const SUPPORTS_SIBLING_INDEX = !!(
@@ -14,6 +13,26 @@
         typeof window.CSS.supports === "function" &&
         window.CSS.supports("animation-delay: calc(sibling-index() * 0.1s)")
     );
+
+    // ----------------------------------------------------------------------
+    // RELIABLE ASYNC MODULE READY HELPER (NEVER MISSES <script type="module">)
+    // ----------------------------------------------------------------------
+    function whenReady(getterFn, callback, maxWaitMs = 20000) {
+        const started = Date.now();
+        function check() {
+            try {
+                const val = getterFn();
+                if (val) {
+                    callback(val);
+                    return;
+                }
+            } catch (_) {}
+            if (Date.now() - started < maxWaitMs) {
+                setTimeout(check, 60);
+            }
+        }
+        check();
+    }
 
     // ----------------------------------------------------------------------
     // 08. REDUCED MOTION (OS PREFERENCE + IN-APP "KURANGI GERAKAN" TOGGLE)
@@ -55,9 +74,9 @@
         } catch (_) {}
         syncReducedMotionUI();
         showStatusPill(
-            enabled ? "Kurangi Gerakan aktif — transisi jadi fade ringan" : "Animasi penuh aktif",
+            enabled ? "Kurangi Gerakan aktif — transisi jadi fade ringan" : "Animasi penuh halus aktif",
             "success",
-            1700
+            1900
         );
     }
 
@@ -80,7 +99,6 @@
     // ----------------------------------------------------------------------
     // POINTER & LAST-CLICKED BUTTON TRACKER (FOR SHARED ELEMENT & MORPH)
     // ----------------------------------------------------------------------
-    let lastTriggerEl = null;
     let lastTriggerRect = null;
     let lastTriggerAt = 0;
     let lastClickedBtn = null;
@@ -96,7 +114,6 @@
         try {
             const r = trigger.getBoundingClientRect();
             if (r && r.width > 4 && r.height > 4) {
-                lastTriggerEl = trigger;
                 lastTriggerRect = {
                     left: r.left,
                     top: r.top,
@@ -121,17 +138,16 @@
         captureTrigger(e.target);
         const btn = e.target && typeof e.target.closest === "function" ? e.target.closest("button") : null;
         if (btn && !btn.disabled && !isReducedMotion()) {
-            // Subtle immediate press pulse so user clearly feels tap registered
             if (!btn.hasAttribute("data-nf-morph")) {
                 btn.classList.remove("nf-tap-pulse");
                 void btn.offsetWidth;
                 btn.classList.add("nf-tap-pulse");
-                setTimeout(() => btn.classList.remove("nf-tap-pulse"), 300);
+                setTimeout(() => btn.classList.remove("nf-tap-pulse"), 440);
             }
         }
     }, { capture: true, passive: true });
 
-    function getRecentClickedBtn(maxAgeMs = 600) {
+    function getRecentClickedBtn(maxAgeMs = 900) {
         if (lastClickedBtn && lastClickedBtn.isConnected && Date.now() - lastClickedBtnAt <= maxAgeMs) {
             return lastClickedBtn;
         }
@@ -201,11 +217,11 @@
         statusPillHideTimer = setTimeout(() => {
             pill.hidden = true;
             pill.classList.remove("is-hiding");
-        }, 160);
+        }, 250);
     }
 
     // ----------------------------------------------------------------------
-    // 03. MORPH — BUTTON IDLE -> LOADING -> SUCCESS / ERROR + TIMEOUT GUARD
+    // 03. MORPH — VIDEO-STYLE BUTTON MORPH (IDLE -> LOADING -> SUCCESS / ERROR)
     // ----------------------------------------------------------------------
     const morphStates = new WeakMap();
 
@@ -216,26 +232,32 @@
         return txt.length === 0 || (rect.width > 0 && rect.width <= 54);
     }
 
+    function isTransparentBg(btn) {
+        try {
+            const bg = window.getComputedStyle(btn).backgroundColor || "";
+            return !bg || bg === "transparent" || bg === "rgba(0, 0, 0, 0)";
+        } catch (_) {
+            return false;
+        }
+    }
+
     function morphStart(btn, loadingText = "Memproses...", opts = {}) {
         if (!btn || !btn.isConnected) return null;
         const prev = morphStates.get(btn);
         if (prev && prev.restoreTimer) clearTimeout(prev.restoreTimer);
         if (prev && prev.timeoutTimer) clearTimeout(prev.timeoutTimer);
+        if (prev && prev.finishTimer) clearTimeout(prev.finishTimer);
 
         const origHtml = prev ? prev.origHtml : btn.innerHTML;
         const origDisabled = prev ? prev.origDisabled : btn.disabled;
-        const origMinW = prev ? prev.origMinW : btn.style.minWidth;
-        const rect = btn.getBoundingClientRect();
         const compact = isCompactIconButton(btn);
-
-        // Preserve width slightly so button never collapses awkwardly during morph
-        if (!compact && rect.width >= 60) {
-            btn.style.minWidth = Math.round(rect.width) + "px";
-        }
+        const ghost = isTransparentBg(btn);
 
         btn.disabled = true;
         btn.setAttribute("aria-busy", "true");
         btn.setAttribute("data-nf-morph", "loading");
+        if (ghost) btn.classList.add("nf-morph-ghost");
+
         btn.innerHTML = compact
             ? `<span class="nf-morph-inner"><span class="nf-morph-ring" aria-hidden="true"></span></span>`
             : `<span class="nf-morph-inner"><span class="nf-morph-ring" aria-hidden="true"></span><span>${escapeHtml(loadingText)}</span></span>`;
@@ -243,19 +265,22 @@
         const token = {
             origHtml,
             origDisabled,
-            origMinW,
             compact,
+            ghost,
+            startedAt: Date.now(),
             done: false,
             restoreTimer: 0,
-            timeoutTimer: 0
+            timeoutTimer: 0,
+            finishTimer: 0
         };
 
-        const timeoutMs = Number(opts.timeoutMs) > 0 ? Number(opts.timeoutMs) : 18000;
+        const timeoutMs = Number(opts.timeoutMs) > 0 ? Number(opts.timeoutMs) : 16000;
         token.timeoutTimer = setTimeout(() => {
             if (!token.done) {
                 morphFinish(btn, false, opts.timeoutText || "Tidak merespon — tekan lagi", {
                     pill: opts.pill !== false,
-                    restoreMs: 1800
+                    restoreMs: 2100,
+                    minLoadingMs: 0
                 });
             }
         }, timeoutMs);
@@ -267,28 +292,36 @@
     function morphFinish(btn, ok = true, statusText = "", opts = {}) {
         if (!btn || !btn.isConnected) {
             if (opts.pill && statusText) {
-                showStatusPill(statusText, ok ? "success" : "error", ok ? 1800 : 2800);
+                showStatusPill(statusText, ok ? "success" : "error", ok ? 2100 : 3200);
             }
             return;
         }
         const st = morphStates.get(btn);
         if (!st) return;
+
+        // Keep loading spinner visible for at least minLoadingMs (default 460ms) so fast actions don't flash invisibly!
+        const minWait = typeof opts.minLoadingMs === "number" ? opts.minLoadingMs : (isReducedMotion() ? 180 : 460);
+        const elapsed = Date.now() - (st.startedAt || 0);
+        if (elapsed < minWait) {
+            if (st.finishTimer) clearTimeout(st.finishTimer);
+            st.finishTimer = setTimeout(() => {
+                st.finishTimer = 0;
+                morphFinish(btn, ok, statusText, { ...opts, minLoadingMs: 0 });
+            }, minWait - elapsed);
+            return;
+        }
+
         st.done = true;
-        if (st.timeoutTimer) {
-            clearTimeout(st.timeoutTimer);
-            st.timeoutTimer = 0;
-        }
-        if (st.restoreTimer) {
-            clearTimeout(st.restoreTimer);
-            st.restoreTimer = 0;
-        }
+        if (st.timeoutTimer) { clearTimeout(st.timeoutTimer); st.timeoutTimer = 0; }
+        if (st.restoreTimer) { clearTimeout(st.restoreTimer); st.restoreTimer = 0; }
 
         const stateName = ok ? "success" : "error";
         btn.setAttribute("aria-busy", "false");
         btn.setAttribute("data-nf-morph", stateName);
+        btn.classList.remove("nf-morph-ghost");
 
         const iconClass = ok ? "fa-check" : "fa-xmark";
-        const fallbackLbl = ok ? "Berhasil" : "Gagal, coba lagi";
+        const fallbackLbl = ok ? "Berhasil" : "Gagal, tekan lagi";
         const lbl = statusText || fallbackLbl;
 
         btn.innerHTML = st.compact
@@ -296,71 +329,70 @@
             : `<span class="nf-morph-inner"><i class="fa-solid ${iconClass} nf-morph-badge-icon" aria-hidden="true"></i><span>${escapeHtml(lbl)}</span></span>`;
 
         if (!ok) {
-            try { if (navigator.vibrate) navigator.vibrate([35, 30, 35]); } catch (_) {}
+            try { if (navigator.vibrate) navigator.vibrate([40, 35, 40]); } catch (_) {}
         } else {
-            try { if (navigator.vibrate) navigator.vibrate(12); } catch (_) {}
+            try { if (navigator.vibrate) navigator.vibrate(14); } catch (_) {}
         }
 
-        const restoreMs = Number(opts.restoreMs) > 0 ? Number(opts.restoreMs) : (ok ? 1050 : 1550);
+        const restoreMs = Number(opts.restoreMs) > 0 ? Number(opts.restoreMs) : (ok ? 1300 : 1850);
         st.restoreTimer = setTimeout(() => {
             if (btn.isConnected) {
                 btn.innerHTML = st.origHtml;
                 btn.disabled = !!st.origDisabled;
-                btn.style.minWidth = st.origMinW || "";
                 btn.removeAttribute("data-nf-morph");
                 btn.removeAttribute("aria-busy");
+                btn.classList.remove("nf-morph-ghost");
             }
             morphStates.delete(btn);
         }, restoreMs);
     }
 
     async function runButtonAction(btnOrNull, asyncFn, opts = {}) {
-        const btn = btnOrNull || getRecentClickedBtn(550);
+        const btn = btnOrNull || getRecentClickedBtn(900);
         const loadingText = opts.loadingText || "Memproses...";
         const successText = opts.successText || "Berhasil";
         const errorText = opts.errorText || "Gagal, tekan lagi";
         const usePill = !!opts.pill;
-        const pillOnlyIfSlowMs = typeof opts.pillDelayMs === "number" ? opts.pillDelayMs : 0;
+        const pillDelay = typeof opts.pillDelayMs === "number" ? opts.pillDelayMs : 0;
 
-        let pillDelayTimer = 0;
+        let pillTimer = 0;
         let pillShown = false;
+        const startedAt = Date.now();
 
         if (btn) morphStart(btn, loadingText, opts);
         if (usePill) {
-            if (pillOnlyIfSlowMs > 0) {
-                pillDelayTimer = setTimeout(() => {
+            if (pillDelay > 0) {
+                pillTimer = setTimeout(() => {
                     pillShown = true;
                     showStatusPill(opts.pillLoadingText || loadingText, "loading", 0);
-                }, pillOnlyIfSlowMs);
+                }, pillDelay);
             } else {
                 pillShown = true;
                 showStatusPill(opts.pillLoadingText || loadingText, "loading", 0);
             }
         }
 
+        const finalizePill = (ok, txt) => {
+            if (!usePill) return;
+            if (!pillShown && !opts.alwaysShowResultPill && ok) return;
+            const minPill = isReducedMotion() ? 180 : 460;
+            const remain = Math.max(0, minPill - (Date.now() - startedAt));
+            setTimeout(() => {
+                showStatusPill(txt, ok ? "success" : "error", ok ? 2000 : 3200);
+            }, remain);
+        };
+
         try {
             const res = await asyncFn();
-            if (pillDelayTimer) clearTimeout(pillDelayTimer);
-            // Treat explicit boolean `false` as failed/cancelled so button shows clear retry cue
-            const isExplicitFail = res === false;
-            if (isExplicitFail) {
-                if (btn) morphFinish(btn, false, opts.failText || errorText, opts);
-                if (usePill && (pillShown || opts.alwaysShowResultPill)) {
-                    showStatusPill(opts.pillFailText || opts.failText || errorText, "error", 2600);
-                }
-            } else {
-                if (btn) morphFinish(btn, true, successText, opts);
-                if (usePill && (pillShown || opts.alwaysShowResultPill)) {
-                    showStatusPill(opts.pillSuccessText || successText, "success", 1800);
-                }
-            }
+            if (pillTimer) clearTimeout(pillTimer);
+            const failed = res === false;
+            if (btn) morphFinish(btn, !failed, failed ? (opts.failText || errorText) : successText, opts);
+            finalizePill(!failed, failed ? (opts.pillFailText || opts.failText || errorText) : (opts.pillSuccessText || successText));
             return res;
         } catch (err) {
-            if (pillDelayTimer) clearTimeout(pillDelayTimer);
+            if (pillTimer) clearTimeout(pillTimer);
             if (btn) morphFinish(btn, false, errorText, opts);
-            if (usePill) {
-                showStatusPill(opts.pillErrorText || errorText, "error", 2800);
-            }
+            finalizePill(false, opts.pillErrorText || errorText);
             throw err;
         }
     }
@@ -372,47 +404,54 @@
             if (typeof orig !== "function" || orig.__nfMorphWrapped) return;
             const cfg = specs[methodName] || {};
             const wrapped = function (...args) {
-                const btn = (cfg.btnId && document.getElementById(cfg.btnId)) || getRecentClickedBtn(550);
-                // If neither a button nor a pill is requested, run directly
+                const btn = (cfg.btnId && document.getElementById(cfg.btnId)) || getRecentClickedBtn(900);
                 if (!btn && !cfg.pill) {
                     return orig.apply(this, args);
                 }
-                // Check optional guard (e.g., skip morph when silent background call)
                 if (typeof cfg.shouldMorph === "function" && !cfg.shouldMorph.apply(this, args)) {
                     return orig.apply(this, args);
                 }
                 const self = this;
+                const startedAt = Date.now();
+                const usePill = !!cfg.pill;
+                const pillDelay = typeof cfg.pillDelayMs === "number" ? cfg.pillDelayMs : 0;
+                let pillTimer = 0;
+                let pillVisible = false;
+
+                if (btn) morphStart(btn, cfg.loadingText || "Memproses...", cfg);
+                if (usePill) {
+                    if (pillDelay > 0) {
+                        pillTimer = setTimeout(() => {
+                            pillVisible = true;
+                            showStatusPill(cfg.pillLoadingText || cfg.loadingText || "Memproses...", "loading", 0);
+                        }, pillDelay);
+                    } else {
+                        pillVisible = true;
+                        showStatusPill(cfg.pillLoadingText || cfg.loadingText || "Memproses...", "loading", 0);
+                    }
+                }
+
+                const finishPill = (failed, txt) => {
+                    if (!usePill) return;
+                    if (!pillVisible && !cfg.alwaysShowResultPill && !failed) return;
+                    const minPill = isReducedMotion() ? 180 : 460;
+                    const remain = Math.max(0, minPill - (Date.now() - startedAt));
+                    setTimeout(() => {
+                        showStatusPill(txt, failed ? "error" : "success", failed ? 3200 : 2000);
+                    }, remain);
+                };
+
                 let retVal;
                 try {
                     retVal = orig.apply(self, args);
                 } catch (syncErr) {
-                    if (btn) {
-                        morphStart(btn, cfg.loadingText || "Memproses...", cfg);
-                        morphFinish(btn, false, cfg.errorText || "Gagal, tekan lagi", cfg);
-                    }
-                    if (cfg.pill) showStatusPill(cfg.pillErrorText || cfg.errorText || "Gagal — coba tekan lagi", "error", 2600);
+                    if (pillTimer) clearTimeout(pillTimer);
+                    if (btn) morphFinish(btn, false, cfg.errorText || "Gagal, tekan lagi", cfg);
+                    finishPill(true, cfg.pillErrorText || cfg.errorText || "Gagal — coba tekan lagi");
                     throw syncErr;
                 }
-                // Handle Promise / async functions cleanly
+
                 if (retVal && typeof retVal.then === "function") {
-                    const usePill = !!cfg.pill;
-                    const pillDelay = typeof cfg.pillDelayMs === "number" ? cfg.pillDelayMs : 0;
-                    let pillTimer = 0;
-                    let pillVisible = false;
-
-                    if (btn) morphStart(btn, cfg.loadingText || "Memproses...", cfg);
-                    if (usePill) {
-                        if (pillDelay > 0) {
-                            pillTimer = setTimeout(() => {
-                                pillVisible = true;
-                                showStatusPill(cfg.pillLoadingText || cfg.loadingText || "Memproses...", "loading", 0);
-                            }, pillDelay);
-                        } else {
-                            pillVisible = true;
-                            showStatusPill(cfg.pillLoadingText || cfg.loadingText || "Memproses...", "loading", 0);
-                        }
-                    }
-
                     return retVal.then(
                         (res) => {
                             if (pillTimer) clearTimeout(pillTimer);
@@ -421,31 +460,32 @@
                                 morphFinish(
                                     btn,
                                     !failed,
-                                    failed ? (cfg.failText || cfg.errorText || "Gagal, coba lagi") : (cfg.successText || "Berhasil"),
+                                    failed ? (cfg.failText || cfg.errorText || "Gagal, tekan lagi") : (cfg.successText || "Berhasil"),
                                     cfg
                                 );
                             }
-                            if (usePill && (pillVisible || cfg.alwaysShowResultPill || failed)) {
-                                showStatusPill(
-                                    failed
-                                        ? (cfg.pillFailText || cfg.failText || "Gagal — silakan tekan ulang")
-                                        : (cfg.pillSuccessText || cfg.successText || "Berhasil"),
-                                    failed ? "error" : "success",
-                                    failed ? 2800 : 1700
-                                );
-                            }
+                            finishPill(
+                                failed,
+                                failed
+                                    ? (cfg.pillFailText || cfg.failText || "Gagal — silakan tekan ulang")
+                                    : (cfg.pillSuccessText || cfg.successText || "Berhasil")
+                            );
                             return res;
                         },
                         (err) => {
                             if (pillTimer) clearTimeout(pillTimer);
                             if (btn) morphFinish(btn, false, cfg.errorText || "Gagal, tekan lagi", cfg);
-                            if (usePill) {
-                                showStatusPill(cfg.pillErrorText || cfg.errorText || "Gagal — silakan tekan ulang", "error", 2800);
-                            }
+                            finishPill(true, cfg.pillErrorText || cfg.errorText || "Gagal — silakan tekan ulang");
                             throw err;
                         }
                     );
                 }
+
+                // Synchronous return (still show smooth morph confirmation!)
+                if (pillTimer) clearTimeout(pillTimer);
+                const failed = retVal === false;
+                if (btn) morphFinish(btn, !failed, failed ? (cfg.failText || "Gagal, tekan lagi") : (cfg.successText || "Berhasil"), cfg);
+                finishPill(failed, failed ? (cfg.pillFailText || "Gagal — tekan ulang") : (cfg.pillSuccessText || cfg.successText || "Berhasil"));
                 return retVal;
             };
             wrapped.__nfMorphWrapped = true;
@@ -454,19 +494,28 @@
     }
 
     // ----------------------------------------------------------------------
-    // 01. SHARED ELEMENT + 07. EXIT ANIMATION (ENTRY 250ms, EXIT 150ms)
+    // 01. SHARED ELEMENT (420ms) + 07. EXIT ANIMATION (260ms)
     // ----------------------------------------------------------------------
     function animateModalSharedEntry(modalEl) {
         if (!modalEl || isReducedMotion()) return;
-        // Skip full-screen splash loaders or auth gates
         if (modalEl.id && /splash|authgate/i.test(modalEl.id)) return;
         const panel = modalEl.querySelector(":scope > .off-modal-panel, :scope > div");
         if (!panel) return;
         const pRect = panel.getBoundingClientRect();
         if (!pRect || pRect.width < 40 || pRect.height < 40) return;
 
-        // Only play Shared Element FLIP if a trigger was tapped within the last 550ms
-        const hasFreshTrigger = lastTriggerRect && (Date.now() - lastTriggerAt <= 550);
+        // Smooth backdrop fade
+        if (typeof modalEl.animate === "function") {
+            try {
+                modalEl.animate([{ opacity: 0 }, { opacity: 1 }], {
+                    duration: 300,
+                    easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+                    fill: "none"
+                });
+            } catch (_) {}
+        }
+
+        const hasFreshTrigger = lastTriggerRect && (Date.now() - lastTriggerAt <= 700);
         if (hasFreshTrigger && typeof panel.animate === "function") {
             const tr = lastTriggerRect;
             const trCx = tr.left + tr.width / 2;
@@ -474,19 +523,18 @@
             const pCx = pRect.left + pRect.width / 2;
             const pCy = pRect.top + pRect.height / 2;
 
-            // Clamp delta so distant triggers still feel natural and crisp, never chaotic
-            const dx = Math.max(-180, Math.min(180, trCx - pCx));
-            const dy = Math.max(-220, Math.min(220, trCy - pCy));
-            const sx = Math.max(0.72, Math.min(0.95, tr.width / pRect.width));
-            const sy = Math.max(0.72, Math.min(0.95, tr.height / pRect.height));
-            const startScale = Math.max(0.8, Math.min(0.94, (sx + sy) / 2));
+            const dx = Math.max(-220, Math.min(220, trCx - pCx));
+            const dy = Math.max(-280, Math.min(280, trCy - pCy));
+            const sx = Math.max(0.68, Math.min(0.92, tr.width / pRect.width));
+            const sy = Math.max(0.68, Math.min(0.92, tr.height / pRect.height));
+            const startScale = Math.max(0.76, Math.min(0.90, (sx + sy) / 2));
 
             try {
                 panel.animate(
                     [
                         {
                             opacity: 0,
-                            transform: `translate3d(${Math.round(dx * 0.42)}px, ${Math.round(dy * 0.42)}px, 0) scale(${startScale.toFixed(3)})`
+                            transform: `translate3d(${Math.round(dx * 0.52)}px, ${Math.round(dy * 0.52)}px, 0) scale(${startScale.toFixed(3)})`
                         },
                         {
                             opacity: 1,
@@ -494,7 +542,7 @@
                         }
                     ],
                     {
-                        duration: 260,
+                        duration: 420,
                         easing: "cubic-bezier(0.22, 1, 0.36, 1)",
                         fill: "none"
                     }
@@ -503,15 +551,14 @@
             } catch (_) {}
         }
 
-        // Standard smooth 250ms entry when opened programmatically without trigger
         if (typeof panel.animate === "function") {
             try {
                 panel.animate(
                     [
-                        { opacity: 0, transform: "translate3d(0, 16px, 0) scale(0.97)" },
+                        { opacity: 0, transform: "translate3d(0, 28px, 0) scale(0.94)" },
                         { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" }
                     ],
-                    { duration: 250, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
+                    { duration: 400, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
                 );
             } catch (_) {}
         }
@@ -553,10 +600,18 @@
                 if (typeof onDone === "function") onDone();
             }
             el._nfCloseTimer = 0;
-        }, 155);
+        }, 250);
     }
 
-    // Observe existing modals across all apps so even legacy .classList.remove('hidden') gets Shared Element entry!
+    function animatePanel(elOrId, isDrill = false) {
+        const el = typeof elOrId === "string" ? document.getElementById(elOrId) : elOrId;
+        if (!el || isReducedMotion()) return;
+        const cls = isDrill ? "nf-drill-enter" : "nf-panel-enter";
+        el.classList.remove("nf-panel-enter", "nf-drill-enter");
+        void el.offsetWidth;
+        el.classList.add(cls);
+    }
+
     function installModalObserver() {
         if (!document.body || typeof MutationObserver === "undefined") return;
         const obs = new MutationObserver((mutations) => {
@@ -568,7 +623,7 @@
                 const isModal =
                     el.classList.contains("off-modal-backdrop") ||
                     el.hasAttribute("data-nf-modal") ||
-                    (el.classList.contains("fixed") && el.classList.contains("inset-0") && /modal|drawer|sheet/i.test(el.id || ""));
+                    (el.classList.contains("fixed") && el.classList.contains("inset-0") && /modal|drawer|sheet|overlay/i.test(el.id || ""));
                 if (!isModal) continue;
                 const wasHidden = String(m.oldValue || "").split(/\s+/).includes("hidden");
                 const isNowHidden = el.classList.contains("hidden");
@@ -592,7 +647,7 @@
     }
 
     // ----------------------------------------------------------------------
-    // 04. STAGGER — 40MS SEQUENTIAL REVEAL (CAPPED AT 12 ITEMS)
+    // 04. STAGGER — 45MS SMOOTH CASCADING REVEAL (CAPPED AT 12 ITEMS)
     // ----------------------------------------------------------------------
     function applyStagger(containerOrSel, childSelector) {
         const container = typeof containerOrSel === "string"
@@ -643,7 +698,7 @@
     }
 
     // ----------------------------------------------------------------------
-    // 05. LAYOUT ANIMATION (FLIP + OPTIONAL VIEW TRANSITION)
+    // 05. LAYOUT ANIMATION (380ms SMOOTH FLIP + OPTIONAL VIEW TRANSITION)
     // ----------------------------------------------------------------------
     function animateLayout(containerOrSel, updateFn, keyAttr = "data-nf-key") {
         const container = typeof containerOrSel === "string"
@@ -680,7 +735,7 @@
                             { transform: "translate3d(0, 0, 0)" }
                         ],
                         {
-                            duration: 280,
+                            duration: 380,
                             easing: "cubic-bezier(0.22, 1, 0.36, 1)",
                             fill: "none"
                         }
@@ -703,9 +758,9 @@
     }
 
     // ----------------------------------------------------------------------
-    // 06. ROLLING NUMBERS — SMOOTH DIGIT ROLL FOR RP / TOTALS / POINTS
+    // 06. ROLLING NUMBERS — 520ms SMOOTH DIGIT ROLL (MICROTASK-SAFE)
     // ----------------------------------------------------------------------
-    const NUM_REGEX = /^([+-]?\s*(?:Rp\.?\s*)?)(-?\d{1,3}(?:\.\d{3})+|-?\d+)(\s*(?:Poin|pt|pts|item|pcs|orang|hari|jam|menit|%)?)$/i;
+    const NUM_REGEX = /^([+-]?\s*(?:Rp\.?\s*)?)(-?\d{1,3}(?:\.\d{3})+|-?\d+)(\s*(?:Poin|pt|pts|item|pcs|orang|hari|jam|menit|transaksi|catatan|pengeluaran|%)?)$/i;
     const rollMeta = new WeakMap();
 
     function parseFormattedNumber(raw) {
@@ -747,7 +802,7 @@
         if (!parsedNext) return;
         let meta = rollMeta.get(el);
         if (!meta) {
-            meta = { lastVal: parsedNext.val, rafId: 0, internal: false };
+            meta = { lastVal: parsedNext.val, rafId: 0, expectedText: undefined };
             rollMeta.set(el, meta);
             el.classList.add("nf-num-rolling");
             return;
@@ -769,7 +824,7 @@
         el.classList.add("nf-num-tick");
 
         const start = performance.now();
-        const dur = 360;
+        const dur = 520;
 
         const step = (now) => {
             const p = Math.min(1, (now - start) / dur);
@@ -801,7 +856,7 @@
                 el.dataset.nfRollBound = "1";
                 const initParsed = parseFormattedNumber(el.textContent);
                 if (initParsed) {
-                    rollMeta.set(el, { lastVal: initParsed.val, rafId: 0, internal: false });
+                    rollMeta.set(el, { lastVal: initParsed.val, rafId: 0, expectedText: undefined });
                     el.classList.add("nf-num-rolling");
                 }
                 const obs = new MutationObserver(() => {
@@ -823,7 +878,6 @@
             .replace(/'/g, "&#39;");
     }
 
-    // Boot observers cleanly
     function initMotionEngine() {
         syncReducedMotionUI();
         installModalObserver();
@@ -841,7 +895,8 @@
     }
 
     window.nfMotion = {
-        __version: "v160.23",
+        __version: "v160.24",
+        whenReady,
         isReducedMotion,
         setReducedMotion,
         toggleReducedMotion,
@@ -855,6 +910,7 @@
         hideStatusPill,
         openModal,
         closeModal,
+        animatePanel,
         applyStagger,
         observeStaggerContainers,
         animateLayout,
