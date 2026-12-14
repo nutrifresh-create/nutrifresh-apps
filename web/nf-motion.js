@@ -1,11 +1,11 @@
 /* ==========================================================================
-   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v160.26)
+   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v160.27)
    Silky, unhurried, unmistakable motion + guaranteed async module binding.
    Zero external dependencies, 100% offline-safe, compositor-first.
    ========================================================================== */
 (function () {
     "use strict";
-    if (window.nfMotion && window.nfMotion.__version === "v160.26") return;
+    if (window.nfMotion && window.nfMotion.__version === "v160.27") return;
 
     const STORAGE_KEY_REDUCED = "nutri_reduced_motion";
     const SUPPORTS_SIBLING_INDEX = !!(
@@ -655,7 +655,7 @@
         requestAnimationFrame(() => animateModalSharedEntry(el));
     }
 
-    function closeModal(elOrId, onDone) {
+    function closeModal(elOrId, onDone, opts = {}) {
         const el = typeof elOrId === "string" ? document.getElementById(elOrId) : elOrId;
         if (!el) return;
         if (el.classList.contains("hidden")) {
@@ -674,16 +674,18 @@
         el.classList.add("nf-modal-animated");
         el.setAttribute("data-nf-closing", "1");
 
-        const isQuickSheet = el.classList.contains("nf-mode-quicksheet");
-        const isFullPage = el.classList.contains("nf-fullpage-modal") || el.classList.contains("nf-mode-fullpage");
-        const dur = isQuickSheet ? 210 : (isFullPage ? 200 : 190);
+        const fromY = Number(opts && opts.fromY) > 0 ? Math.round(Number(opts.fromY)) : 0;
+        const fromOp = (opts && typeof opts.fromOpacity === "number") ? opts.fromOpacity : 1;
+        const isQuickSheet = el.classList.contains("nf-mode-quicksheet") || fromY > 0;
+        const isFullPage = !fromY && (el.classList.contains("nf-fullpage-modal") || el.classList.contains("nf-mode-fullpage"));
+        const dur = fromY > 0 ? 185 : (isQuickSheet ? 210 : (isFullPage ? 200 : 190));
         const anims = [];
 
         try {
             if (isQuickSheet) {
-                anims.push(el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: dur, easing: "ease-out", fill: "forwards" }));
+                anims.push(el.animate([{ opacity: fromOp }, { opacity: 0 }], { duration: dur, easing: "ease-out", fill: "forwards" }));
                 anims.push(panel.animate(
-                    [{ transform: "translate3d(0, 0, 0)" }, { transform: "translate3d(0, 100%, 0)" }],
+                    [{ transform: `translate3d(0, ${fromY}px, 0)` }, { transform: "translate3d(0, 100%, 0)" }],
                     { duration: dur, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "forwards" }
                 ));
             } else if (isFullPage) {
@@ -767,7 +769,7 @@
     }
 
     // ----------------------------------------------------------------------
-    // 04. STAGGER — 45MS SMOOTH CASCADING REVEAL (CAPPED AT 12 ITEMS)
+    // 04. STAGGER — UNIFORM 24MS GENTLE FLOW (ZERO DIM-MIDDLE CHECKERBOARD)
     // ----------------------------------------------------------------------
     function applyStagger(containerOrSel, childSelector) {
         const container = typeof containerOrSel === "string"
@@ -777,12 +779,12 @@
         const children = childSelector
             ? Array.from(container.querySelectorAll(childSelector))
             : Array.from(container.children);
-        const maxAnimated = 12;
+        const maxAnimated = 24;
         for (let i = 0; i < children.length && i < maxAnimated; i++) {
             const el = children[i];
-            if (!el || el.nodeType !== 1) continue;
+            if (!el || el.nodeType !== 1 || el.classList.contains("nf-skel-card")) continue;
             if (!SUPPORTS_SIBLING_INDEX) {
-                el.style.setProperty("--sibling-index", String(i + 1));
+                el.style.setProperty("--sibling-index", String(Math.min(i + 1, 7)));
             }
             el.classList.remove("nf-stagger-item");
             void el.offsetWidth;
@@ -818,32 +820,49 @@
     }
 
     // ----------------------------------------------------------------------
-    // 05. LAYOUT ANIMATION (380ms SMOOTH FLIP + OPTIONAL VIEW TRANSITION)
+    // 05. LAYOUT ANIMATION (340ms SMOOTH FLIP + data-nf-flip-id + ENTER)
     // ----------------------------------------------------------------------
-    function animateLayout(containerOrSel, updateFn, keyAttr = "data-nf-key") {
+    function animateLayout(containerOrSel, updateFn, keyAttr = "data-nf-flip-id") {
         const container = typeof containerOrSel === "string"
             ? document.querySelector(containerOrSel)
             : containerOrSel;
         if (!container || isReducedMotion() || typeof Element.prototype.animate !== "function") {
             return updateFn();
         }
+        const getKey = (el, idx) =>
+            el.getAttribute(keyAttr) || el.getAttribute("data-nf-key") || el.id || `i-${idx}`;
         const firstMap = new Map();
         const children = Array.from(container.children);
         children.forEach((el, idx) => {
-            const key = el.getAttribute(keyAttr) || el.id || `i-${idx}`;
-            firstMap.set(key, el.getBoundingClientRect());
+            if (!el || el.nodeType !== 1) return;
+            firstMap.set(getKey(el, idx), el.getBoundingClientRect());
         });
 
         const res = updateFn();
 
         requestAnimationFrame(() => {
             const nextChildren = Array.from(container.children);
-            const maxFlip = Math.min(nextChildren.length, 24);
+            const maxFlip = Math.min(nextChildren.length, 32);
             for (let i = 0; i < maxFlip; i++) {
                 const el = nextChildren[i];
-                const key = el.getAttribute(keyAttr) || el.id || `i-${i}`;
+                if (!el || el.nodeType !== 1) continue;
+                const key = getKey(el, i);
                 const first = firstMap.get(key);
-                if (!first) continue;
+                if (!first) {
+                    // Gently reveal newly inserted rows
+                    if (firstMap.size > 0) {
+                        try {
+                            el.animate(
+                                [
+                                    { opacity: 0.2, transform: "translate3d(0, 10px, 0)" },
+                                    { opacity: 1, transform: "translate3d(0, 0, 0)" }
+                                ],
+                                { duration: 280, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
+                            );
+                        } catch (_) {}
+                    }
+                    continue;
+                }
                 const last = el.getBoundingClientRect();
                 const dx = first.left - last.left;
                 const dy = first.top - last.top;
@@ -855,7 +874,7 @@
                             { transform: "translate3d(0, 0, 0)" }
                         ],
                         {
-                            duration: 380,
+                            duration: 340,
                             easing: "cubic-bezier(0.22, 1, 0.36, 1)",
                             fill: "none"
                         }
@@ -998,9 +1017,430 @@
             .replace(/'/g, "&#39;");
     }
 
+    // ----------------------------------------------------------------------
+    // 10. SPRING SLIDING PILL INDICATOR ([data-nf-seg])
+    // ----------------------------------------------------------------------
+    const segStates = new WeakMap();
+
+    function detectActiveSegBtn(buttons) {
+        for (let i = 0; i < buttons.length; i++) {
+            const b = buttons[i];
+            if (
+                b.classList.contains("is-active") ||
+                b.classList.contains("nf-mood-pill-active") ||
+                b.classList.contains("bg-white") ||
+                b.getAttribute("aria-selected") === "true" ||
+                b.getAttribute("aria-pressed") === "true"
+            ) {
+                return b;
+            }
+        }
+        return buttons[0] || null;
+    }
+
+    function syncSegmentedPills(containerOrNull, instant = false) {
+        const targets = containerOrNull
+            ? [typeof containerOrNull === "string" ? document.querySelector(containerOrNull) : containerOrNull].filter(Boolean)
+            : Array.from(document.querySelectorAll("[data-nf-seg]"));
+
+        targets.forEach((container) => {
+            if (!container || container.classList.contains("nf-slide-track")) return;
+            bindSegmentedContainer(container);
+            const st = segStates.get(container);
+            if (!st || st.updating) return;
+            st.updating = true;
+            if (st.mo) st.mo.disconnect();
+            try {
+                let pill = container.querySelector(":scope > .nf-seg-pill");
+                if (!pill) {
+                    pill = document.createElement("span");
+                    pill.className = "nf-seg-pill";
+                    pill.setAttribute("aria-hidden", "true");
+                    container.insertBefore(pill, container.firstChild);
+                }
+                const btns = Array.from(container.children).filter(
+                    (el) => el !== pill && el.tagName === "BUTTON" && !el.classList.contains("hidden") && el.offsetWidth > 0
+                );
+                if (!btns.length || container.offsetWidth === 0 || container.offsetHeight === 0) {
+                    pill.style.opacity = "0";
+                    container.removeAttribute("data-nf-seg-ready");
+                    return;
+                }
+                const active = detectActiveSegBtn(btns);
+                if (!active) {
+                    pill.style.opacity = "0";
+                    return;
+                }
+                const isMood =
+                    active.classList.contains("nf-mood-pill-active") ||
+                    active.classList.contains("off-subtab-btn");
+                pill.classList.toggle("is-mood", isMood);
+
+                btns.forEach((b) => {
+                    const isAct = b === active;
+                    b.classList.toggle("nf-seg-active", isAct);
+                    b.classList.toggle("is-mood-text", isAct && isMood);
+                });
+
+                const cRect = container.getBoundingClientRect();
+                const aRect = active.getBoundingClientRect();
+                const x = (aRect.left - cRect.left) + (container.scrollLeft || 0) - (container.clientLeft || 0);
+                const y = (aRect.top - cRect.top) + (container.scrollTop || 0) - (container.clientTop || 0);
+                const w = aRect.width;
+                const h = aRect.height;
+                const rad = window.getComputedStyle(active).borderRadius || "9999px";
+
+                if (instant || isReducedMotion() || !st.positioned) {
+                    const prev = pill.style.transition;
+                    pill.style.transition = "none";
+                    pill.style.width = `${w}px`;
+                    pill.style.height = `${h}px`;
+                    pill.style.borderRadius = rad;
+                    pill.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+                    pill.style.opacity = "1";
+                    void pill.offsetWidth;
+                    pill.style.transition = prev;
+                } else {
+                    pill.style.width = `${w}px`;
+                    pill.style.height = `${h}px`;
+                    pill.style.borderRadius = rad;
+                    pill.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+                    pill.style.opacity = "1";
+                }
+                st.positioned = true;
+                container.setAttribute("data-nf-seg-ready", "1");
+            } finally {
+                st.updating = false;
+                if (st.mo) {
+                    st.mo.observe(container, { attributes: true, subtree: true, childList: true, attributeFilter: ["class", "aria-selected", "aria-pressed"] });
+                }
+            }
+        });
+    }
+
+    function bindSegmentedContainer(container) {
+        if (!container || segStates.has(container) || container.classList.contains("nf-slide-track")) return;
+        container.classList.add("nf-seg-track");
+        const st = { updating: false, positioned: false, rafId: 0, mo: null };
+        segStates.set(container, st);
+
+        const schedule = (instant) => {
+            if (st.rafId) return;
+            st.rafId = requestAnimationFrame(() => {
+                st.rafId = 0;
+                syncSegmentedPills(container, instant);
+            });
+        };
+
+        container.addEventListener("click", (e) => {
+            if (e.target && e.target.closest && e.target.closest("button")) {
+                setTimeout(() => schedule(false), 16);
+            }
+        });
+
+        if (typeof MutationObserver !== "undefined") {
+            st.mo = new MutationObserver(() => {
+                if (!st.updating) schedule(false);
+            });
+            st.mo.observe(container, { attributes: true, subtree: true, childList: true, attributeFilter: ["class", "aria-selected", "aria-pressed"] });
+        }
+
+        if (typeof ResizeObserver !== "undefined") {
+            const ro = new ResizeObserver(() => schedule(true));
+            ro.observe(container);
+        }
+    }
+
+    function initSegmentedPills() {
+        syncSegmentedPills(null, true);
+        // Re-sync when modals reveal hidden segmented controls
+        document.addEventListener("click", () => {
+            setTimeout(() => {
+                document.querySelectorAll("[data-nf-seg]").forEach((c) => {
+                    if (c.offsetWidth > 0 && c.getAttribute("data-nf-seg-ready") !== "1") {
+                        syncSegmentedPills(c, true);
+                    }
+                });
+            }, 60);
+        }, true);
+    }
+
+    // ----------------------------------------------------------------------
+    // 11. TRUE SHARED-ELEMENT HERO PHOTO FLIGHT (KATALOG DETAIL PRODUK)
+    // ----------------------------------------------------------------------
+    function flyHeroToModal(sourceRectOrEl, targetImgEl, fallbackSrc) {
+        if (isReducedMotion() || !targetImgEl || typeof Element.prototype.animate !== "function") return;
+        const srcRect = sourceRectOrEl && typeof sourceRectOrEl.getBoundingClientRect === "function"
+            ? sourceRectOrEl.getBoundingClientRect()
+            : sourceRectOrEl;
+        if (!srcRect || srcRect.width < 20 || srcRect.height < 20) return;
+
+        requestAnimationFrame(() => {
+            const dstRect = targetImgEl.getBoundingClientRect();
+            if (!dstRect || dstRect.width < 40 || dstRect.height < 40) return;
+            const imgSrc = targetImgEl.currentSrc || targetImgEl.src || fallbackSrc;
+            if (!imgSrc) return;
+
+            const clone = document.createElement("img");
+            clone.src = imgSrc;
+            clone.alt = "";
+            clone.className = "nf-hero-clone";
+            clone.style.width = `${srcRect.width}px`;
+            clone.style.height = `${srcRect.height}px`;
+            clone.style.transform = `translate3d(${Math.round(srcRect.left)}px, ${Math.round(srcRect.top)}px, 0)`;
+            clone.style.borderRadius = "20px";
+            document.body.appendChild(clone);
+
+            targetImgEl.style.opacity = "0";
+            let cleaned = false;
+            const cleanup = () => {
+                if (cleaned) return;
+                cleaned = true;
+                targetImgEl.style.opacity = "";
+                if (clone.parentNode) clone.parentNode.removeChild(clone);
+            };
+
+            try {
+                const anim = clone.animate(
+                    [
+                        {
+                            transform: `translate3d(${Math.round(srcRect.left)}px, ${Math.round(srcRect.top)}px, 0)`,
+                            width: `${Math.round(srcRect.width)}px`,
+                            height: `${Math.round(srcRect.height)}px`,
+                            borderRadius: "20px"
+                        },
+                        {
+                            transform: `translate3d(${Math.round(dstRect.left)}px, ${Math.round(dstRect.top)}px, 0)`,
+                            width: `${Math.round(dstRect.width)}px`,
+                            height: `${Math.round(dstRect.height)}px`,
+                            borderRadius: "0px"
+                        }
+                    ],
+                    {
+                        duration: 340,
+                        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+                        fill: "forwards"
+                    }
+                );
+                anim.finished.then(cleanup).catch(cleanup);
+            } catch (_) {
+                cleanup();
+            }
+            setTimeout(cleanup, 420);
+        });
+    }
+
+    // ----------------------------------------------------------------------
+    // 12. FLY-TO-CART MICRO-CELEBRATION (ARC ORB + SPRING CART BOUNCE)
+    // ----------------------------------------------------------------------
+    function findVisibleTarget(selector) {
+        const els = Array.from(document.querySelectorAll(selector));
+        for (let i = 0; i < els.length; i++) {
+            const r = els[i].getBoundingClientRect();
+            if (r && r.width > 8 && r.height > 8) return { el: els[i], rect: r };
+        }
+        return null;
+    }
+
+    function flyToCart(sourceRectOrEl, targetSelector, imgSrc) {
+        const dest = findVisibleTarget(targetSelector || "#mobNav-cart");
+        if (!dest) return;
+        const popCart = () => {
+            if (!dest.el || typeof dest.el.animate !== "function") return;
+            try {
+                dest.el.animate(
+                    isReducedMotion()
+                        ? [{ opacity: 0.72 }, { opacity: 1 }]
+                        : [
+                            { transform: "scale(1)" },
+                            { transform: "scale(1.16)" },
+                            { transform: "scale(0.95)" },
+                            { transform: "scale(1)" }
+                        ],
+                    {
+                        duration: isReducedMotion() ? 160 : 340,
+                        easing: "cubic-bezier(0.34, 1.48, 0.64, 1)",
+                        fill: "none"
+                    }
+                );
+            } catch (_) {}
+        };
+
+        if (isReducedMotion() || typeof Element.prototype.animate !== "function") {
+            popCart();
+            return;
+        }
+
+        const srcRect = sourceRectOrEl && typeof sourceRectOrEl.getBoundingClientRect === "function"
+            ? sourceRectOrEl.getBoundingClientRect()
+            : sourceRectOrEl;
+        if (!srcRect || (srcRect.width === 0 && srcRect.height === 0)) {
+            popCart();
+            return;
+        }
+
+        const startX = srcRect.left + srcRect.width / 2 - 17;
+        const startY = srcRect.top + srcRect.height / 2 - 17;
+        const endX = dest.rect.left + dest.rect.width / 2 - 17;
+        const endY = dest.rect.top + dest.rect.height / 2 - 17;
+        const midX = (startX + endX) / 2;
+        const midY = Math.min(startY, endY) - 52;
+
+        const orb = document.createElement("div");
+        orb.className = "nf-fly-orb";
+        if (imgSrc && typeof imgSrc === "string" && !/javascript:/i.test(imgSrc)) {
+            const im = document.createElement("img");
+            im.src = imgSrc;
+            im.alt = "";
+            im.onerror = () => { im.remove(); };
+            orb.appendChild(im);
+        }
+        document.body.appendChild(orb);
+
+        let done = false;
+        const finish = () => {
+            if (done) return;
+            done = true;
+            if (orb.parentNode) orb.parentNode.removeChild(orb);
+            popCart();
+        };
+
+        try {
+            const anim = orb.animate(
+                [
+                    { transform: `translate3d(${Math.round(startX)}px, ${Math.round(startY)}px, 0) scale(1)`, opacity: 1 },
+                    { transform: `translate3d(${Math.round(midX)}px, ${Math.round(midY)}px, 0) scale(0.84)`, opacity: 0.96, offset: 0.48 },
+                    { transform: `translate3d(${Math.round(endX)}px, ${Math.round(endY)}px, 0) scale(0.32)`, opacity: 0.2 }
+                ],
+                {
+                    duration: 420,
+                    easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+                    fill: "forwards"
+                }
+            );
+            anim.finished.then(finish).catch(finish);
+        } catch (_) {
+            finish();
+        }
+        setTimeout(finish, 480);
+    }
+
+    // ----------------------------------------------------------------------
+    // 13. SWIPE-DOWN TO DISMISS ON MOBILE BOTTOM SHEETS
+    // ----------------------------------------------------------------------
+    function hasScrolledAncestor(target, boundary) {
+        let cur = target;
+        while (cur && cur !== boundary && cur !== document.body) {
+            if (cur.scrollHeight > cur.clientHeight + 2 && cur.scrollTop > 2) {
+                return true;
+            }
+            cur = cur.parentElement;
+        }
+        return false;
+    }
+
+    function installSheetSwipeDismiss() {
+        // Inject subtle grabber on mobile [data-nf-sheet] modals that lack one
+        document.querySelectorAll("[data-nf-sheet]").forEach((panel) => {
+            if (!panel.querySelector(".nf-sheet-grabber")) {
+                const grab = document.createElement("div");
+                grab.className = "nf-sheet-grabber";
+                grab.setAttribute("aria-hidden", "true");
+                panel.insertBefore(grab, panel.firstChild);
+            }
+        });
+
+        let drag = null;
+
+        document.addEventListener("touchstart", (e) => {
+            if (window.innerWidth > 768 || !e.touches || e.touches.length !== 1) return;
+            const modal = e.target && e.target.closest ? e.target.closest("[data-nf-swipe-close], .nf-mode-quicksheet") : null;
+            if (!modal || modal.classList.contains("hidden") || modal.getAttribute("data-nf-closing") === "1") return;
+            // On #customerItemModal, ONLY swipe-dismiss in quicksheet mode (not full-page detail)
+            if (modal.id === "customerItemModal" && !modal.classList.contains("nf-mode-quicksheet")) return;
+
+            const panel = modal.querySelector(":scope > .off-modal-panel, :scope > div");
+            if (!panel || hasScrolledAncestor(e.target, panel)) return;
+
+            drag = {
+                modal,
+                panel,
+                startY: e.touches[0].clientY,
+                startX: e.touches[0].clientX,
+                startAt: Date.now(),
+                dy: 0,
+                locked: false,
+                aborted: false
+            };
+        }, { passive: true });
+
+        document.addEventListener("touchmove", (e) => {
+            if (!drag || drag.aborted || !e.touches || e.touches.length !== 1) return;
+            const curY = e.touches[0].clientY;
+            const curX = e.touches[0].clientX;
+            const rawDy = curY - drag.startY;
+            const rawDx = curX - drag.startX;
+
+            if (!drag.locked) {
+                if (Math.abs(rawDx) > Math.abs(rawDy) && Math.abs(rawDx) > 8) {
+                    drag.aborted = true;
+                    return;
+                }
+                if (rawDy < 8) {
+                    if (rawDy < -12) drag.aborted = true;
+                    return;
+                }
+                drag.locked = true;
+                drag.panel.style.transition = "none";
+            }
+
+            if (drag.locked) {
+                const effDy = rawDy >= 0 ? rawDy : rawDy * 0.16;
+                drag.dy = effDy;
+                drag.panel.style.transform = `translate3d(0, ${Math.round(effDy)}px, 0)`;
+                const fade = Math.max(0.35, 1 - Math.max(0, effDy) / 420);
+                drag.modal.style.opacity = String(fade.toFixed(3));
+            }
+        }, { passive: true });
+
+        const finishSwipe = () => {
+            if (!drag) return;
+            const d = drag;
+            drag = null;
+            if (!d.locked) return;
+
+            const dt = Math.max(16, Date.now() - d.startAt);
+            const vy = d.dy / dt;
+            const shouldDismiss = d.dy > 85 || vy > 0.55;
+
+            if (shouldDismiss) {
+                const startOp = parseFloat(d.modal.style.opacity || "1") || 1;
+                d.panel.style.transition = "";
+                d.modal.style.opacity = "";
+                d.panel.style.transform = "";
+                closeModal(d.modal, null, { fromY: Math.max(1, Math.round(d.dy)), fromOpacity: startOp });
+            } else {
+                d.modal.style.transition = "opacity 220ms ease-out";
+                d.panel.style.transition = "transform 320ms cubic-bezier(0.34, 1.48, 0.64, 1)";
+                d.modal.style.opacity = "";
+                d.panel.style.transform = "translate3d(0, 0, 0)";
+                setTimeout(() => {
+                    d.modal.style.transition = "";
+                    d.panel.style.transition = "";
+                    d.panel.style.transform = "";
+                }, 340);
+            }
+        };
+
+        document.addEventListener("touchend", finishSwipe, { passive: true });
+        document.addEventListener("touchcancel", finishSwipe, { passive: true });
+    }
+
     function initMotionEngine() {
         syncReducedMotionUI();
         installModalObserver();
+        initSegmentedPills();
+        installSheetSwipeDismiss();
         observeRollingNumbers("[data-nf-roll]");
         document.querySelectorAll("[data-nf-stagger]").forEach((el) => {
             observeStaggerContainers(el);
@@ -1015,7 +1455,7 @@
     }
 
     window.nfMotion = {
-        __version: "v160.26",
+        __version: "v160.27",
         whenReady,
         isReducedMotion,
         setReducedMotion,
@@ -1036,6 +1476,9 @@
         animateLayout,
         viewTransition,
         observeRollingNumbers,
-        rollElementValue
+        rollElementValue,
+        syncSegmentedPills,
+        flyHeroToModal,
+        flyToCart
     };
 })();

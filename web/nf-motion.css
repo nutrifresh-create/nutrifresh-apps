@@ -1,23 +1,30 @@
 /* ==========================================================================
-   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v160.26)
+   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v160.27)
    Silky, unhurried, unmistakable motion across all NutriFresh apps:
-     01. Shared element  — Modal/sheet grows smoothly from tapped card/button (420ms)
+     01. Shared element  — True Hero Photo flight & modal grow from trigger
      02. Spring          — Real physics linear() spring on buttons, switches & pills
      03. Morph           — Video-style pill morph: Idle -> Loading -> Success / Error
-     04. Stagger         — 45ms smooth cascading wave (sibling-index + JS fallback)
-     05. Layout anim     — Smooth 380ms FLIP & scoped View Transitions on filters
+     04. Stagger         — Uniform gentle 24ms cascade (zero dim-row checkerboard)
+     05. Layout anim     — Smooth 340ms FLIP (data-nf-flip-id) & View Transitions
      06. Rolling numbers — 520ms smooth number roll for Rp totals, balances, points
-     07. Exit animation  — Smooth 260ms exit (calm & faster than 420ms entry)
+     07. Exit & Swipe    — Zero-bounce WAAPI exit + swipe-down bottom sheet dismiss
      08. Reduced motion  — OS prefers-reduced-motion + "Kurangi Gerakan" toggle
+     09. Skeleton        — Semantic shimmer skeleton cards (aria-busy="true")
+     10. Fly-to-Cart     — Parabolic fruit/orb arc + spring bounce on Cart button
    ========================================================================== */
 
 :root {
     --nf-dur-enter: 420ms;
     --nf-dur-exit: 260ms;
-    --nf-stagger-step: 45ms;
+    --nf-stagger-step: 24ms;
     --nf-ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+    --nf-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     --nf-ease-exit: cubic-bezier(0.4, 0, 0.2, 1);
     --nf-ease-spring-fb: cubic-bezier(0.34, 1.48, 0.64, 1);
+    --nf-ease-spring: linear(
+        0, 0.014 1.2%, 0.056 2.5%, 0.22 5.5%, 0.66 13%, 0.96 22%,
+        1.06 31%, 1.055 38%, 1.02 52%, 0.994 68%, 1.003 84%, 1
+    );
     view-transition-name: none;
 }
 
@@ -310,25 +317,25 @@ html[data-theme="dark"] .nf-switch[aria-checked="true"] {
 }
 
 /* ==========================================================================
-   04. STAGGER — 32MS GENTLE NON-BLINKY FLOW (sibling-index + JS fallback)
+   04. STAGGER — UNIFORM 24MS GENTLE FLOW (ZERO DIM-MIDDLE CHECKERBOARD)
    ========================================================================== */
 .nf-stagger-item {
-    --stagger-time: 32ms;
-    animation: nfStaggerIn 300ms var(--nf-ease-smooth) both;
-    animation-delay: calc(min(var(--sibling-index, 1) - 1, 7) * var(--stagger-time));
+    --stagger-time: 24ms;
+    animation: nfStaggerIn 260ms var(--nf-ease-smooth) both;
+    animation-delay: calc(min(var(--sibling-index, 1) - 1, 6) * var(--stagger-time));
 }
 
 @supports (animation-delay: calc(sibling-index() * 0.1s)) {
     .nf-stagger-item {
-        animation-delay: calc(min(sibling-index() - 1, 7) * var(--stagger-time));
+        animation-delay: calc(min(sibling-index() - 1, 6) * var(--stagger-time));
     }
 }
 
 @keyframes nfStaggerIn {
     from {
-        opacity: 0.18;
-        translate: 0 12px;
-        scale: 0.985;
+        opacity: 0.62;
+        translate: 0 10px;
+        scale: 0.99;
     }
     to {
         opacity: 1;
@@ -528,4 +535,193 @@ html[data-reduced-motion="1"] .off-modal-backdrop > div {
 @keyframes nfFadeOnly {
     from { opacity: 0; }
     to { opacity: 1; }
+}
+
+/* ==========================================================================
+   09. SEMANTIC SHIMMER SKELETON (aria-busy="true") — ZERO BLANK FLASH
+   ========================================================================== */
+.nf-skel-card {
+    pointer-events: none;
+    user-select: none;
+    display: flex;
+    flex-direction: column;
+}
+.nf-skel-box,
+.nf-skel-line {
+    --nf-skel-base: #e5e9ef;
+    --nf-skel-hi: #f4f7fa;
+    background-color: var(--nf-skel-base);
+    position: relative;
+    overflow: hidden;
+}
+.nf-skel-box {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    border-radius: 20px;
+}
+.nf-skel-box.nf-skel-pos {
+    aspect-ratio: auto;
+    height: 96px;
+    border-radius: 14px;
+}
+.nf-skel-line {
+    height: 11px;
+    border-radius: 9999px;
+}
+html[data-theme="dark"] .nf-skel-box,
+html[data-theme="dark"] .nf-skel-line {
+    --nf-skel-base: #1e293b;
+    --nf-skel-hi: #2d3c52;
+}
+@supports (background: color-mix(in oklab, black, white)) {
+    .nf-skel-box,
+    .nf-skel-line {
+        --nf-skel-base: color-mix(in oklab, #94a3b8 20%, transparent);
+        --nf-skel-hi: color-mix(in oklab, #ffffff 68%, transparent);
+    }
+    html[data-theme="dark"] .nf-skel-box,
+    html[data-theme="dark"] .nf-skel-line {
+        --nf-skel-base: color-mix(in oklab, #cbd5e1 11%, transparent);
+        --nf-skel-hi: color-mix(in oklab, #ffffff 18%, transparent);
+    }
+}
+@media (prefers-reduced-motion: no-preference) {
+    html:not([data-reduced-motion="1"]) .nf-skel-box::after,
+    html:not([data-reduced-motion="1"]) .nf-skel-line::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(105deg, transparent 22%, var(--nf-skel-hi) 50%, transparent 78%);
+        transform: translateX(-100%);
+        animation: nfSkelSweep 1.35s ease-in-out infinite;
+    }
+}
+@keyframes nfSkelSweep {
+    to { transform: translateX(100%); }
+}
+@media (forced-colors: active) {
+    .nf-skel-box,
+    .nf-skel-line {
+        border: 1px solid CanvasText;
+        background: Canvas;
+    }
+}
+
+/* ==========================================================================
+   10. SPRING SLIDING PILL INDICATOR ([data-nf-seg])
+   ========================================================================== */
+.nf-seg-track {
+    position: relative !important;
+    isolation: isolate;
+}
+.nf-seg-track > button {
+    position: relative;
+    z-index: 1;
+}
+.nf-seg-pill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 0;
+    pointer-events: none;
+    border-radius: 9999px;
+    background: #ffffff;
+    box-shadow: 0 2px 10px -3px rgba(15, 23, 42, 0.16), 0 1px 2px rgba(15, 23, 42, 0.06);
+    opacity: 0;
+    will-change: transform, width, height;
+    transition:
+        transform 360ms var(--nf-ease-spring-fb),
+        width 300ms var(--nf-ease-smooth),
+        height 300ms var(--nf-ease-smooth),
+        opacity 160ms ease,
+        background-color 220ms ease;
+    transition-timing-function: var(--nf-ease-spring), var(--nf-ease-smooth), var(--nf-ease-smooth), ease, ease;
+}
+html[data-theme="dark"] .nf-seg-pill {
+    background: #1e293b;
+    box-shadow: 0 2px 10px -2px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.10);
+}
+.nf-seg-pill.is-mood {
+    background: var(--nf-mood-accent, #3f7a20);
+    box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.28);
+}
+html[data-theme="dark"] .nf-seg-pill.is-mood {
+    background: var(--nf-mood-dark-accent, #84cc16);
+}
+.nf-seg-track[data-nf-seg-ready="1"] > button.nf-seg-active {
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+}
+.nf-seg-track[data-nf-seg-ready="1"] > button.nf-seg-active.is-mood-text {
+    color: #ffffff !important;
+}
+html[data-theme="dark"] .nf-seg-track[data-nf-seg-ready="1"] > button.nf-seg-active.is-mood-text {
+    color: #0b1120 !important;
+}
+html[data-reduced-motion="1"] .nf-seg-pill {
+    transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+    .nf-seg-pill {
+        transition: none !important;
+    }
+}
+
+/* ==========================================================================
+   11. BOTTOM SHEET SWIPE HANDLE + 12. FLY-TO-CART & HERO PHOTO CLONE
+   ========================================================================== */
+.nf-sheet-grabber {
+    display: none;
+}
+@media (max-width: 767px) {
+    .nf-sheet-grabber {
+        display: block;
+        width: 42px;
+        height: 4.5px;
+        border-radius: 9999px;
+        background: rgba(148, 163, 184, 0.55);
+        margin: 0 auto 10px;
+        flex-shrink: 0;
+        touch-action: none;
+    }
+    html[data-theme="dark"] .nf-sheet-grabber {
+        background: rgba(148, 163, 184, 0.35);
+    }
+}
+
+.nf-fly-orb {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 34px;
+    height: 34px;
+    border-radius: 9999px;
+    z-index: 100070;
+    pointer-events: none;
+    background: radial-gradient(circle at 30% 30%, #84cc16, #3f7a20);
+    border: 2px solid rgba(255, 255, 255, 0.92);
+    box-shadow: 0 8px 20px -4px rgba(63, 122, 32, 0.55);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    will-change: transform, opacity;
+}
+.nf-fly-orb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.nf-hero-clone {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 100060;
+    pointer-events: none;
+    object-fit: cover;
+    will-change: transform, width, height, border-radius;
+    box-shadow: 0 18px 42px -12px rgba(15, 23, 42, 0.35);
 }

@@ -294,6 +294,23 @@
         html[data-theme="dark"] #staffMainView > header button i { color: var(--nf-mood-dark-accent) !important; }
 
         /* 4. FLOATING GLASS DOCK (HP) & TOP CAPSULE NAV (DESKTOP >= 1024px) */
+        #btnClockIn:disabled,
+        #btnClockOut:disabled {
+            background: #e2e8f0 !important;
+            color: #475569 !important;
+            border: 1px solid #cbd5e1 !important;
+            opacity: 1 !important;
+            box-shadow: none !important;
+            cursor: not-allowed !important;
+        }
+        html[data-theme="dark"] #btnClockIn:disabled,
+        html[data-theme="dark"] #btnClockOut:disabled {
+            background: #1e293b !important;
+            color: #94a3b8 !important;
+            border: 1px solid #334155 !important;
+            opacity: 1 !important;
+            box-shadow: none !important;
+        }
         #staffMainView > nav {
             position: fixed;
             left: 12px; right: 12px;
@@ -864,8 +881,8 @@
                     <!-- Input Kamera Langsung (Terbuka otomatis saat tekan Absen Masuk / Pulang) -->
                     <input type="file" id="attPhotoBackInput" accept="image/*" capture="environment" class="hidden" onchange="staffApp.handlePhotoPicked(event)">
 
-                    <div id="attCameraHintStrip" class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-2xl bg-gray-50 border border-gray-200 text-[11px]">
-                        <span class="text-gray-600 font-semibold truncate"><i class="fa-solid fa-camera text-teal-600 mr-1.5"></i>Ketuk Absen → kamera langsung terbuka (foto lokasi / selfie)</span>
+                    <div id="attCameraHintStrip" class="flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-gray-50 border border-gray-200 text-[11px]">
+                        <span class="text-gray-600 font-semibold truncate"><i class="fa-solid fa-camera text-teal-600 mr-1.5"></i>Foto selfie otomatis saat absen</span>
                         <button type="button" id="btnToggleAttNoteDrawer" onclick="staffApp.toggleAttOptionalDrawer('note')" class="text-amber-700 font-extrabold whitespace-nowrap flex-shrink-0 hover:underline">+ Alasan</button>
                     </div>
 
@@ -932,15 +949,6 @@
                             <button type="button" onclick="staffApp.openDzikirReader('petang')" class="w-full py-2 px-2.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-300/80 text-indigo-900 font-extrabold text-[11px] flex items-center justify-center gap-1.5 transition active:scale-[0.98]">
                                 <i class="fa-solid fa-book-open text-indigo-600 text-[10px]"></i>
                                 <span>Bacaan Petang</span>
-                            </button>
-                        </div>
-                        <div class="pt-2.5 border-t border-gray-100 flex items-center justify-between gap-3">
-                            <div class="min-w-0">
-                                <span class="font-extrabold text-gray-900 text-xs block">Kurangi Gerakan</span>
-                                <span data-reduced-motion-label class="text-[10.5px] text-gray-500 block leading-tight mt-0.5">Nonaktif (Animasi penuh halus)</span>
-                            </div>
-                            <button type="button" role="switch" aria-checked="false" aria-label="Kurangi gerakan animasi" data-reduced-motion-switch onclick="window.toggleNutriReducedMotion && window.toggleNutriReducedMotion()" class="nf-switch">
-                                <span class="nf-switch-knob"></span>
                             </button>
                         </div>
                     </div>
@@ -1239,7 +1247,7 @@
                         <p class="text-[11px] text-blue-800 leading-relaxed">Ketuk ikon <strong>Bagikan (Share)</strong> di bilah bawah Safari → pilih <strong>Tambah ke Layar Utama</strong> → <strong>Tambah</strong>. Ikon <strong>NF Staff</strong> akan muncul terpisah dari Katalog.</p>
                     </div>
 
-                    <div class="text-center text-[10.5px] text-gray-400 font-semibold pt-1">NutriFresh Staff • v160.26</div>
+                    <div class="text-center text-[10.5px] text-gray-400 font-semibold pt-1">NutriFresh Staff • v160.27</div>
                     <button type="button" onclick="staffApp.logout()" class="w-full bg-white hover:bg-red-50 text-red-600 border border-red-200 font-bold py-3 rounded-2xl text-xs flex items-center justify-center gap-2 transition">
                         <i class="fa-solid fa-right-from-bracket"></i> <span>Keluar dari Akun Staff</span>
                     </button>
@@ -4924,7 +4932,7 @@ Alamat ini akan otomatis tercoret di POS & HP Pelanggan.`)) return;
 
     <!-- SERVICE WORKER REGISTER + UPDATE BANNER (WEB/PWA ONLY) -->
     <script>
-        window.__NF_APP_VERSION = 'v160.26';
+        window.__NF_APP_VERSION = 'v160.27';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 

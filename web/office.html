@@ -2218,6 +2218,31 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
             border: 1px solid rgba(248, 113, 113, 0.35) !important;
         }
     </style>
+    <style id="nfV16027OfficeUxFix">
+        /* === v160.27 OFFICE P0 UI/UX & ERGONOMICS === */
+        /* 1. Mobile bottom clearance: dock NEVER overlaps last Laba Rugi / table rows */
+        @media (max-width: 767px) {
+            html body.nf-office-page #officeAppShell {
+                padding-bottom: calc(118px + var(--nf-sab, env(safe-area-inset-bottom, 0px))) !important;
+            }
+        }
+        /* 2. Comfortable PC sidebar button height (>= 40px) & Buku Kas filter pills (>= 34px) */
+        @media (min-width: 768px) {
+            html body.nf-office-page #officeSidebar .office-side-btn {
+                min-height: 40px !important;
+                padding: 10px 14px !important;
+            }
+        }
+        html body.nf-office-page #cbScopeBtn-month,
+        html body.nf-office-page #cbScopeBtn-all {
+            min-height: 34px !important;
+            padding: 6px 14px !important;
+        }
+        /* 3. Ensure legacy #financeInputGrid card never reappears redundantly */
+        #financeInputGrid {
+            display: none !important;
+        }
+    </style>
 </head>
 <body class="nf-office-page text-slate-100 min-h-screen flex flex-col bg-[#0b1120]">
 
@@ -2405,7 +2430,7 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
             </div>
 
             <!-- SUB-NAVIGASI CEPAT UNTUK PILAR KEUANGAN & KARYAWAN/HR (SERAGAM DI PC & HP) -->
-            <div id="officeMobileGroupSubBar" class="hidden off-subtab-bar"></div>
+            <div id="officeMobileGroupSubBar" class="hidden off-subtab-bar" data-nf-seg="pill"></div>
 
             <!-- PENGINGAT BACKUP RUTIN 7 HARI (KHUSUS OWNER) -->
         <div id="officeBackupReminderBanner" class="hidden bg-white border border-slate-200 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2.5 text-xs shadow-sm">
@@ -2612,7 +2637,7 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
             <!-- TOMBOL AKSI CEPAT BENDAHARA (FORM LIPAT AGAR LAYAR LEGA & TIDAK PENUH TABEL) -->
             </div>
             <div id="ringSubPane-cashbook" class="hidden space-y-4">
-            <div id="financeInputGrid" class="bg-white rounded-3xl border border-gray-200/80 p-4 shadow-sm space-y-3 text-xs">
+            <div id="financeInputGrid" class="hidden" aria-hidden="true">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <span class="font-black text-gray-900 text-xs sm:text-sm flex items-center gap-1.5">
                         <i class="fa-solid fa-pen-to-square text-nutri-green"></i>
@@ -2715,12 +2740,17 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                         <span id="cashbookCountLabel" class="text-[11px] font-bold text-gray-500">0 catatan</span>
                     </div>
                     <div class="flex flex-wrap items-center gap-1.5">
-                        <div class="inline-flex items-center p-0.5 rounded-full bg-gray-200/80 border border-gray-300/60">
-                            <button type="button" id="cbScopeBtn-month" onclick="officeApp.setCashbookScope('month')" class="nf-mood-pill-active px-3 py-1 rounded-full text-[11px] font-extrabold transition">Bulan Ini</button>
-                            <button type="button" id="cbScopeBtn-all" onclick="officeApp.setCashbookScope('all')" class="px-3 py-1 rounded-full text-[11px] font-bold text-gray-600 transition">Semua Waktu</button>
+                        <div class="inline-flex items-center p-0.5 rounded-full bg-gray-200/80 border border-gray-300/60" data-nf-seg="pill">
+                            <button type="button" id="cbScopeBtn-month" onclick="officeApp.setCashbookScope('month')" class="nf-mood-pill-active px-3.5 py-1.5 rounded-full text-[11px] font-extrabold transition">Bulan Ini</button>
+                            <button type="button" id="cbScopeBtn-all" onclick="officeApp.setCashbookScope('all')" class="px-3.5 py-1.5 rounded-full text-[11px] font-bold text-gray-600 transition">Semua Waktu</button>
                         </div>
                         <input type="text" id="cashbookSearchInput" oninput="officeApp.renderAll()" placeholder="Cari catatan / aset / gaji..." class="px-3 py-1.5 border rounded-full text-[11px] outline-none w-44">
                     </div>
+                </div>
+                <div id="officeCashQuickStrip" class="md:hidden px-4 py-2 border-b bg-slate-50/70 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                    <button type="button" onclick="officeApp.openQuickFinanceModal('out')" class="px-3 py-1.5 rounded-full bg-red-50 text-red-700 border border-red-200 font-extrabold text-[11px] whitespace-nowrap">− Pengeluaran</button>
+                    <button type="button" onclick="officeApp.openQuickFinanceModal('in')" class="px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-extrabold text-[11px] whitespace-nowrap">+ Uang Masuk</button>
+                    <button type="button" onclick="officeApp.openQuickFinanceModal('res')" class="px-3 py-1.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200 font-extrabold text-[11px] whitespace-nowrap">⇄ Pindah Kas</button>
                 </div>
                 <div id="cashbookOtherMonthsNotice" class="hidden px-4 py-2 bg-amber-50 border-b border-amber-200 text-[11px] text-amber-900 flex flex-wrap items-center justify-between gap-2">
                     <span id="cashbookOtherMonthsText">Ada catatan kas di bulan lain yang memengaruhi Saldo Kas Utama.</span>
@@ -3631,7 +3661,7 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                                             <span class="off-menu-ico bg-emerald-50 text-emerald-700"><i class="fa-solid fa-cloud-arrow-down"></i></span>
                                             <div class="min-w-0">
                                                 <div class="font-bold text-gray-900 text-[13px] nf-upd-btn-label">Periksa Update Aplikasi</div>
-                                                <div class="text-[11px] text-gray-500 truncate mt-0.5">Cek versi terbaru NutriFresh Office (v160.26)</div>
+                                                <div class="text-[11px] text-gray-500 truncate mt-0.5">Cek versi terbaru NutriFresh Office (v160.27)</div>
                                             </div>
                                         </div>
                                         <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
@@ -4227,26 +4257,43 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                     { id: 'karyawan', perm: 'karyawan', label: 'Data Karyawan', icon: 'fa-id-card' }
                 ];
                 let groupItems = null;
-                if (finList.some(x => x.id === effTab)) groupItems = finList;
-                else if (hrList.some(x => x.id === effTab)) groupItems = hrList;
+                let groupKey = '';
+                if (finList.some(x => x.id === effTab)) { groupItems = finList; groupKey = 'fin'; }
+                else if (hrList.some(x => x.id === effTab)) { groupItems = hrList; groupKey = 'hr'; }
 
                 if (!groupItems) {
                     bar.classList.add('hidden');
+                    bar.dataset.nfGroupKey = '';
                     bar.innerHTML = '';
                     return;
                 }
                 const visibleItems = groupItems.filter(x => this.isTabAllowedForRole(x.perm));
                 if (visibleItems.length <= 1) {
                     bar.classList.add('hidden');
+                    bar.dataset.nfGroupKey = '';
                     bar.innerHTML = '';
                     return;
                 }
                 bar.classList.remove('hidden');
+                const sig = groupKey + ':' + visibleItems.map(x => x.id).join(',');
+                if (bar.dataset.nfGroupKey === sig && bar.querySelectorAll('button.off-subtab-btn').length === visibleItems.length) {
+                    bar.querySelectorAll('button.off-subtab-btn').forEach(btn => {
+                        btn.classList.toggle('is-active', btn.dataset.subId === effTab);
+                    });
+                    if (window.nfMotion && typeof window.nfMotion.syncSegmentedPills === 'function') {
+                        window.nfMotion.syncSegmentedPills(bar);
+                    }
+                    return;
+                }
+                bar.dataset.nfGroupKey = sig;
                 bar.innerHTML = visibleItems.map(x => `
-                    <button type="button" onclick="officeApp.switchTab('${x.id}')" class="off-subtab-btn ${x.id === effTab ? 'is-active' : ''}">
+                    <button type="button" data-sub-id="${x.id}" onclick="officeApp.switchTab('${x.id}')" class="off-subtab-btn ${x.id === effTab ? 'is-active' : ''}">
                         <i class="fa-solid ${x.icon}"></i><span>${x.label}</span>
                     </button>
                 `).join('');
+                if (window.nfMotion && typeof window.nfMotion.syncSegmentedPills === 'function') {
+                    window.nfMotion.syncSegmentedPills(bar, true);
+                }
             },
             parseEmployeeRolesArray(roleVal) {
                 if (Array.isArray(roleVal)) return roleVal.map(x => String(x || '').trim()).filter(Boolean);
@@ -4359,7 +4406,8 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                 const canExcel = isOwner || allowedTabs.includes('export_excel');
 
                 if (accessCard) accessCard.classList.toggle('hidden', !isStrictOwner);
-                if (finGrid) finGrid.classList.toggle('hidden', !canFinanceAny);
+                if (finGrid) finGrid.classList.add('hidden');
+                document.getElementById('officeCashQuickStrip')?.classList.toggle('hidden', !canFinanceAny);
                 if (excelBtn) excelBtn.classList.toggle('hidden', !canExcel);
                 document.getElementById('btnOfficeQuickFinance')?.classList.toggle('hidden', !canFinanceAny);
                 document.getElementById('sideBtnQuickFin')?.classList.toggle('hidden', !canFinanceAny);
@@ -5308,9 +5356,16 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                 this.state.cashbookScope = (scope === 'all') ? 'all' : 'month';
                 const bm = document.getElementById('cbScopeBtn-month');
                 const ba = document.getElementById('cbScopeBtn-all');
-                if (bm) bm.className = this.state.cashbookScope === 'month' ? 'nf-mood-pill-active px-3 py-1 rounded-full text-[11px] font-extrabold transition' : 'px-3 py-1 rounded-full text-[11px] font-bold text-gray-600 transition';
-                if (ba) ba.className = this.state.cashbookScope === 'all' ? 'nf-mood-pill-active px-3 py-1 rounded-full text-[11px] font-extrabold transition' : 'px-3 py-1 rounded-full text-[11px] font-bold text-gray-600 transition';
-                this.renderAll();
+                if (bm) bm.className = this.state.cashbookScope === 'month' ? 'nf-mood-pill-active px-3.5 py-1.5 rounded-full text-[11px] font-extrabold transition' : 'px-3.5 py-1.5 rounded-full text-[11px] font-bold text-gray-600 transition';
+                if (ba) ba.className = this.state.cashbookScope === 'all' ? 'nf-mood-pill-active px-3.5 py-1.5 rounded-full text-[11px] font-extrabold transition' : 'px-3.5 py-1.5 rounded-full text-[11px] font-bold text-gray-600 transition';
+                if (window.nfMotion && typeof window.nfMotion.syncSegmentedPills === 'function') {
+                    window.nfMotion.syncSegmentedPills(bm?.parentElement);
+                }
+                if (window.nfMotion && typeof window.nfMotion.animateLayout === 'function') {
+                    window.nfMotion.animateLayout('#cashbookTableBody', () => this.renderAll());
+                } else {
+                    this.renderAll();
+                }
             },
             getWibTodayStr() {
                 return new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
@@ -6465,7 +6520,7 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                                     : (grp === 'PIUTANG_KARYAWAN'
                                         ? ' <span class="px-1.5 py-0.5 rounded bg-orange-100 text-orange-900 text-[9px] font-black">PIUTANG KARYAWAN</span>'
                                         : (grp === 'PELUNASAN_PIUTANG' ? ' <span class="px-1.5 py-0.5 rounded bg-teal-100 text-teal-900 text-[9px] font-black">PELUNASAN PIUTANG</span>' : ''))));
-                        return `<tr class="hover:bg-gray-50 ${isVoid ? 'opacity-65' : ''}"><td class="p-3 font-mono text-gray-500 whitespace-nowrap">${this.escapeHtml(row.date)}</td><td class="p-3"><div class="flex flex-wrap items-center gap-1"><span class="inline-block whitespace-nowrap px-2 py-0.5 rounded-md text-[10px] font-bold ${isVoid ? 'bg-slate-100 text-slate-500 border border-slate-200' : (isPos ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-700 border border-red-200')}">${this.escapeHtml(row.category)}</span>${grpTag}${isFromPos ? '<span class="inline-block whitespace-nowrap px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200 text-[9px] font-bold">POS</span>' : ''}${isVoid ? '<span class="inline-block whitespace-nowrap px-1.5 py-0.5 rounded bg-red-50 text-red-600 border border-red-200 text-[9px] font-bold">VOID</span>' : ''}</div></td><td class="p-3 text-gray-700"><span class="${isVoid ? 'line-through text-gray-400' : ''}">${this.escapeHtml(row.note)}</span>${isVoid ? `<div class="text-[10px] text-red-500 font-semibold mt-0.5">Batal: ${this.escapeHtml(row.voidReason || '-')}</div>` : ''}</td><td class="p-3 text-right font-bold whitespace-nowrap nf-num ${isVoid ? 'line-through text-gray-400' : (isPos ? 'text-nutri-dark' : 'text-red-600')}">${isPos ? '+' : '-'} ${this.formatRp(row.amount)}</td><td class="p-3 text-center">${isVoid ? '<span class="text-[10px] font-bold text-gray-400">—</span>' : `<button type="button" onclick="officeApp.deleteCashbookEntry('${this.escapeJs(row.id)}')" title="Batalkan (VOID) Catatan Kas" class="px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 font-semibold text-[10.5px] whitespace-nowrap"><i class="fa-solid fa-ban mr-0.5"></i> Void</button>`}</td></tr>`;
+                        return `<tr data-nf-flip-id="${this.escapeHtml(row.id)}" class="hover:bg-gray-50 ${isVoid ? 'opacity-65' : ''}"><td class="p-3 font-mono text-gray-500 whitespace-nowrap">${this.escapeHtml(row.date)}</td><td class="p-3"><div class="flex flex-wrap items-center gap-1"><span class="inline-block whitespace-nowrap px-2 py-0.5 rounded-md text-[10px] font-bold ${isVoid ? 'bg-slate-100 text-slate-500 border border-slate-200' : (isPos ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-700 border border-red-200')}">${this.escapeHtml(row.category)}</span>${grpTag}${isFromPos ? '<span class="inline-block whitespace-nowrap px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200 text-[9px] font-bold">POS</span>' : ''}${isVoid ? '<span class="inline-block whitespace-nowrap px-1.5 py-0.5 rounded bg-red-50 text-red-600 border border-red-200 text-[9px] font-bold">VOID</span>' : ''}</div></td><td class="p-3 text-gray-700"><span class="${isVoid ? 'line-through text-gray-400' : ''}">${this.escapeHtml(row.note)}</span>${isVoid ? `<div class="text-[10px] text-red-500 font-semibold mt-0.5">Batal: ${this.escapeHtml(row.voidReason || '-')}</div>` : ''}</td><td class="p-3 text-right font-bold whitespace-nowrap nf-num ${isVoid ? 'line-through text-gray-400' : (isPos ? 'text-nutri-dark' : 'text-red-600')}">${isPos ? '+' : '-'} ${this.formatRp(row.amount)}</td><td class="p-3 text-center">${isVoid ? '<span class="text-[10px] font-bold text-gray-400">—</span>' : `<button type="button" onclick="officeApp.deleteCashbookEntry('${this.escapeJs(row.id)}')" title="Batalkan (VOID) Catatan Kas" class="px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 font-semibold text-[10.5px] whitespace-nowrap"><i class="fa-solid fa-ban mr-0.5"></i> Void</button>`}</td></tr>`;
                     }).join('');
 
                 const isDebtVoid = (d) => ['VOID', 'voided'].includes(String(d?.status || ''));
@@ -8174,8 +8229,8 @@ Catat juga sebagai Kas Masuk (Pelunasan Piutang Karyawan) di Buku Kas Perusahaan
     </script>
     
     <!-- MODAL CEPAT CATAT KEUANGAN (1 KLIK DARI MANA SAJA — ALA JURNAL / BUKUWARUNG) -->
-    <div id="officeQuickFinModal" class="off-modal-backdrop hidden" onclick="if(event.target===this)officeApp.closeOfficeModal('officeQuickFinModal')">
-        <div class="off-modal-panel p-5 space-y-4 text-xs">
+    <div id="officeQuickFinModal" class="off-modal-backdrop hidden" data-nf-swipe-close="officeQuickFinModal" onclick="if(event.target===this)officeApp.closeOfficeModal('officeQuickFinModal')">
+        <div class="off-modal-panel p-5 space-y-4 text-xs" data-nf-sheet="1">
             <div class="flex items-center justify-between border-b pb-3">
                 <div>
                     <h2 class="text-sm font-black text-gray-900 flex items-center gap-2"><i class="fa-solid fa-circle-plus text-nutri-green"></i><span>Catat Keuangan Cepat</span></h2>
@@ -8345,7 +8400,7 @@ Catat juga sebagai Kas Masuk (Pelunasan Piutang Karyawan) di Buku Kas Perusahaan
     </div>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.26';
+        window.__NF_APP_VERSION = 'v160.27';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 

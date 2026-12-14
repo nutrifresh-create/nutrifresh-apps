@@ -3247,6 +3247,88 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             border: none !important;
         }
     </style>
+    <style id="nfV16027PosUxFix">
+        /* === v160.27 POS P0 UI/UX & MOTION ERGONOMICS === */
+        /* 1. Dark Mode top-left brand pill: no bright-white glare */
+        html[data-theme="dark"] body #adminTopHeader > div > div:first-child {
+            background: rgba(30, 41, 59, 0.88) !important;
+            border: 1px solid rgba(255, 255, 255, 0.14) !important;
+            box-shadow: 0 2px 10px -4px rgba(0, 0, 0, 0.45) !important;
+        }
+        html[data-theme="dark"] body #adminTopHeader > div > div:first-child img {
+            background: rgba(255, 255, 255, 0.92) !important;
+            padding: 2px 7px !important;
+            border-radius: 9999px !important;
+            height: 24px !important;
+        }
+        html[data-theme="dark"] body #adminTopHeader #posHeaderBranchBadge {
+            background: rgba(132, 204, 22, 0.15) !important;
+            color: #bef264 !important;
+            border-color: rgba(163, 230, 53, 0.28) !important;
+        }
+
+        /* 2. Mobile Bottom Dock: 5 visible Kasir tabs fill 100% width evenly without right-side gap */
+        @media (max-width: 767px) {
+            html body #adminView > div:first-child nav button.admin-tab {
+                flex: 1 0 58px !important;
+                min-width: 58px !important;
+            }
+            /* 3. Ergonomic touch targets >= 38px on Mobile POS */
+            html body #btnOwnerToggleMobile,
+            html body #shiftClosedActionBtns button,
+            html body #shiftOpenActionBtns button {
+                min-height: 38px !important;
+                padding: 8px 14px !important;
+            }
+            html body #mobPosTab-products,
+            html body #mobPosTab-cart {
+                min-height: 40px !important;
+                padding: 9px 12px !important;
+            }
+            html body #posCategoryChipsBar .nf-pos-cat-chip {
+                min-height: 36px !important;
+                padding: 7px 13px !important;
+            }
+            html body #btnPosModeGrid,
+            html body #btnPosModeList {
+                min-width: 38px !important;
+                min-height: 38px !important;
+                display: inline-flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+            }
+        }
+
+        /* 4. Smooth Physics Spring Glide on existing POS Sliding Lens */
+        html body .nf-slide-lens {
+            transition:
+                transform 360ms var(--nf-ease-spring, cubic-bezier(0.22, 1, 0.36, 1)),
+                width 320ms var(--nf-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+                height 320ms var(--nf-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+                opacity 180ms ease !important;
+        }
+        html.nf-reduce-motion body .nf-slide-lens {
+            transition: none !important;
+        }
+
+        /* 5. POS Cart 2-row buyer inputs (independent of precompiled Tailwind col-span classes) */
+        .nf-pos-buyer-grid {
+            display: grid !important;
+            grid-template-columns: minmax(0, 1fr) !important;
+            gap: 6px !important;
+            align-items: center !important;
+        }
+        @media (min-width: 640px) {
+            .nf-pos-buyer-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            }
+            #posSalesChannelWrap,
+            #posBuyerEmployeeWrap,
+            #posBuyerResellerWrap {
+                grid-column: 1 / -1 !important;
+            }
+        }
+    </style>
 </head>
 <body class="text-gray-800 h-screen flex flex-col overflow-hidden">
 
@@ -3636,7 +3718,14 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                             </div>
                             <span id="posBestSellerCountHint" class="sr-only">Real-Time</span>
                             <div class="flex-1 overflow-y-auto bg-white p-2.5 rounded-2xl shadow-sm border border-gray-200/80 min-h-[45vh]">
-                                <div id="posProductGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+                                <div id="posProductGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                                    <div class="nf-skel-card" aria-busy="true" aria-label="Memuat produk"><div class="nf-skel-box nf-skel-pos"></div><div class="nf-skel-line w-3/4 mt-2"></div><div class="nf-skel-line w-1/2 mt-1.5"></div></div>
+                                    <div class="nf-skel-card" aria-busy="true" aria-hidden="true"><div class="nf-skel-box nf-skel-pos"></div><div class="nf-skel-line w-3/4 mt-2"></div><div class="nf-skel-line w-1/2 mt-1.5"></div></div>
+                                    <div class="nf-skel-card" aria-busy="true" aria-hidden="true"><div class="nf-skel-box nf-skel-pos"></div><div class="nf-skel-line w-3/4 mt-2"></div><div class="nf-skel-line w-1/2 mt-1.5"></div></div>
+                                    <div class="nf-skel-card" aria-busy="true" aria-hidden="true"><div class="nf-skel-box nf-skel-pos"></div><div class="nf-skel-line w-3/4 mt-2"></div><div class="nf-skel-line w-1/2 mt-1.5"></div></div>
+                                    <div class="nf-skel-card hidden sm:block" aria-busy="true" aria-hidden="true"><div class="nf-skel-box nf-skel-pos"></div><div class="nf-skel-line w-3/4 mt-2"></div><div class="nf-skel-line w-1/2 mt-1.5"></div></div>
+                                    <div class="nf-skel-card hidden sm:block" aria-busy="true" aria-hidden="true"><div class="nf-skel-box nf-skel-pos"></div><div class="nf-skel-line w-3/4 mt-2"></div><div class="nf-skel-line w-1/2 mt-1.5"></div></div>
+                                </div>
                                 <div id="posProductList" class="hidden divide-y divide-gray-100"></div>
                             </div>
                         </div>
@@ -3674,9 +3763,9 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                                     <button type="button" id="posBuyerBtn-reseller" onclick="app.setPosBuyerMode('reseller')" class="py-1.5 px-1 rounded-lg text-[11px] font-semibold text-gray-600 hover:text-purple-800 transition flex items-center justify-center">Reseller</button>
                                 </div>
 
-                                <div class="grid grid-cols-1 sm:grid-cols-12 gap-1.5 items-center">
-                                    <div class="sm:col-span-4">
-                                        <select id="posSalesChannel" onchange="app.handleSalesChannelChange(this.value)" aria-label="Kanal Order" class="w-full px-2.5 py-1.5 border border-blue-200 rounded-xl text-xs bg-white font-bold text-gray-800 outline-none">
+                                <div class="nf-pos-buyer-grid">
+                                    <div id="posSalesChannelWrap">
+                                        <select id="posSalesChannel" onchange="app.handleSalesChannelChange(this.value)" aria-label="Kanal Order" class="w-full px-2.5 py-2 border border-blue-200 rounded-xl text-xs bg-white font-bold text-gray-800 outline-none">
                                             <option value="Offline / Toko">Toko Langsung</option>
                                             <option value="WhatsApp">WhatsApp</option>
                                             <option value="Instagram">Instagram</option>
@@ -3688,25 +3777,25 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                                         </select>
                                     </div>
 
-                                    <!-- INPUT REGULER / MEMBER (NO. WA & NAMA SELALU TERSEDIA UNTUK STRUK WA & SIMPAN DATA) -->
-                                    <div id="posBuyerPhoneWrap" class="sm:col-span-4 relative">
-                                        <input type="tel" id="posCustomerPhone" autocomplete="off" oninput="app.handlePosMemberLookup(this.value, 'phone')" onfocus="app.handlePosMemberLookup(this.value, 'phone')" onkeydown="if(event.key==='Enter'){ event.preventDefault(); app.lookupPosMemberDirect(this.value); }" class="w-full px-2.5 py-1.5 border border-gray-200 rounded-xl text-xs bg-white focus:ring-1 focus:ring-nutri-green outline-none font-mono" placeholder="No. WA (Opsional, struk WA)">
+                                    <!-- INPUT REGULER / MEMBER (NO. WA & NAMA LEGA 2 KOLOM ANTI TERPOTONG) -->
+                                    <div id="posBuyerPhoneWrap" class="relative">
+                                        <input type="tel" id="posCustomerPhone" autocomplete="off" oninput="app.handlePosMemberLookup(this.value, 'phone')" onfocus="app.handlePosMemberLookup(this.value, 'phone')" onkeydown="if(event.key==='Enter'){ event.preventDefault(); app.lookupPosMemberDirect(this.value); }" class="w-full px-2.5 py-2 border border-gray-200 rounded-xl text-xs bg-white focus:ring-1 focus:ring-nutri-green outline-none font-mono" placeholder="No. WA (Opsional)">
                                     </div>
-                                    <div id="posBuyerNameWrap" class="sm:col-span-4 flex items-center space-x-1 relative">
-                                        <input type="text" id="posCustomerName" autocomplete="off" oninput="app.handlePosMemberLookup(this.value, 'name')" onfocus="app.handlePosMemberLookup(this.value, 'name')" class="w-full px-2.5 py-1.5 border border-gray-200 rounded-xl text-xs bg-white focus:ring-1 focus:ring-nutri-green outline-none" placeholder="Nama Pelanggan (Opsional)">
+                                    <div id="posBuyerNameWrap" class="flex items-center space-x-1 relative">
+                                        <input type="text" id="posCustomerName" autocomplete="off" oninput="app.handlePosMemberLookup(this.value, 'name')" onfocus="app.handlePosMemberLookup(this.value, 'name')" class="w-full px-2.5 py-2 border border-gray-200 rounded-xl text-xs bg-white focus:ring-1 focus:ring-nutri-green outline-none" placeholder="Nama Pelanggan">
                                         <span id="posMemberStatusBadge" class="text-[10px] font-extrabold bg-green-100 text-green-700 px-1.5 py-1 rounded-lg hidden flex-shrink-0" title="Pelanggan Tersimpan">✓</span>
                                     </div>
 
                                     <!-- DROPDOWN KARYAWAN TERDAFTAR -->
-                                    <div id="posBuyerEmployeeWrap" class="sm:col-span-8 hidden">
-                                        <select id="posEmployeeSelect" onchange="app.onPosSpecialBuyerChange()" class="w-full px-2.5 py-1.5 border-2 border-blue-300 rounded-xl text-xs bg-blue-50/50 font-extrabold text-blue-950 outline-none">
+                                    <div id="posBuyerEmployeeWrap" class="hidden">
+                                        <select id="posEmployeeSelect" onchange="app.onPosSpecialBuyerChange()" class="w-full px-2.5 py-2 border-2 border-blue-300 rounded-xl text-xs bg-blue-50/50 font-extrabold text-blue-950 outline-none">
                                             <option value="">-- Pilih Nama Karyawan Aktif --</option>
                                         </select>
                                     </div>
 
                                     <!-- DROPDOWN RESELLER TERDAFTAR -->
-                                    <div id="posBuyerResellerWrap" class="sm:col-span-8 hidden">
-                                        <select id="posResellerSelect" onchange="app.onPosSpecialBuyerChange()" class="w-full px-2.5 py-1.5 border-2 border-purple-300 rounded-xl text-xs bg-purple-50/50 font-extrabold text-purple-950 outline-none">
+                                    <div id="posBuyerResellerWrap" class="hidden">
+                                        <select id="posResellerSelect" onchange="app.onPosSpecialBuyerChange()" class="w-full px-2.5 py-2 border-2 border-purple-300 rounded-xl text-xs bg-purple-50/50 font-extrabold text-purple-950 outline-none">
                                             <option value="">-- Pilih Reseller Terdaftar --</option>
                                         </select>
                                     </div>
@@ -12371,11 +12460,22 @@ isKepalaTokoRole() {
                 const product = this.state.inventory.find(p => p.id === productId) || item, effStock = item.skipStockDeduction ? 9999 : this.getPosOrderableMaxQty(product), step = (item.unit === 'Gram') ? 100 : 1;
                 let newQty = Math.round(item.qty + (change * step));
                 if (newQty > effStock) newQty = effStock;
-                if (newQty <= 0) this.state.posCart = this.state.posCart.filter(i => i.id !== productId);
-                else { item.qty = newQty; item.customNominal = null; item.inputMode = 'qty'; }
+                if (newQty <= 0) {
+                    return this.removeFromPosCart(productId);
+                } else { item.qty = newQty; item.customNominal = null; item.inputMode = 'qty'; }
                 this.updatePosCartUI();
             },
-            removeFromPosCart(productId) { this.state.posCart = this.state.posCart.filter(i => i.id !== productId); this.updatePosCartUI(); },
+            removeFromPosCart(productId) {
+                const doRemove = () => {
+                    this.state.posCart = this.state.posCart.filter(i => i.id !== productId);
+                    this.updatePosCartUI();
+                };
+                if (window.nfMotion && typeof window.nfMotion.animateLayout === 'function') {
+                    window.nfMotion.animateLayout('#posCartItems', doRemove);
+                } else {
+                    doRemove();
+                }
+            },
             clearPosCart() {
                 this.state.posCart = []; this.state.pendingPosTxId = ''; this.state.pendingPosTxSig = ''; this.state.posDiscount = { type: 'nominal', value: 0 };
                 this.state.posPrepaidDpAmount = 0;
@@ -12632,6 +12732,7 @@ isKepalaTokoRole() {
                     this.state.posSubtotal += netItemSub;
 
                     const row = document.createElement('div');
+                    row.setAttribute('data-nf-flip-id', String(item.id));
                     row.className = 'bg-white border border-gray-200/90 px-3 py-2.5 rounded-2xl shadow-sm flex items-center justify-between gap-2';
                     row.innerHTML = `
                         <div class="min-w-0 flex-1 cursor-pointer" onclick="app.openPosItemInputModal('${this.escapeJs(item.id)}')" title="Klik untuk ubah berat / diskon / catatan">
@@ -12652,7 +12753,7 @@ isKepalaTokoRole() {
                                 <button type="button" aria-label="Tambah" onclick="app.updatePosCartQty('${this.escapeJs(item.id)}', 1)" class="w-7 h-7 rounded-lg bg-nutri-green text-white font-black text-xs shadow-sm flex items-center justify-center">+</button>
                             </div>
                             <span class="min-w-[74px] text-right text-xs font-black text-nutri-brown nf-num">${this.formatCurrency(netItemSub)}</span>
-                            <button type="button" aria-label="Hapus baris" onclick="app.removeFromPosCart('${this.escapeJs(item.id)}')" class="w-7 h-7 rounded-lg text-gray-400 hover:bg-red-50 hover:text-red-600 flex items-center justify-center transition"><i class="fa-solid fa-xmark text-xs"></i></button>
+                            <button type="button" aria-label="Hapus baris" onclick="app.removeFromPosCart('${this.escapeJs(item.id)}')" class="w-8 h-8 rounded-lg text-gray-400 hover:bg-red-50 hover:text-red-600 flex items-center justify-center transition"><i class="fa-solid fa-xmark text-xs"></i></button>
                         </div>
                     `;
                     container.appendChild(row);
@@ -18373,11 +18474,8 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                 const posWarnBtn = document.getElementById('posShiftAlertBtn');
                 if (posWarn && posWarnTxt && posWarnBtn) {
                     if (!isOpen) {
-                        posWarn.className = 'mb-2 px-3.5 py-2 rounded-2xl border border-amber-300 bg-amber-50 text-amber-950 text-xs flex flex-wrap items-center justify-between gap-2 flex-shrink-0';
-                        posWarnTxt.textContent = 'Kasir saat ini berstatus TUTUP. Buka kasir terlebih dahulu untuk mencatat modal awal laci.';
-                        posWarnBtn.textContent = 'Buka Kasir';
-                        posWarnBtn.onclick = () => this.openShiftModal('open');
-                        posWarn.classList.remove('hidden');
+                        /* #sidebarCashDrawerBox sudah menampilkan status TUTUP & tombol Buka Kasir di HP maupun PC — hindari duplikasi banner */
+                        posWarn.classList.add('hidden');
                     } else if (this.state.shift.openedAt) {
                         const openedD = new Date(this.state.shift.openedAt);
                         const hoursOpen = (Date.now() - openedD.getTime()) / 3600000;
@@ -19577,7 +19675,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.26';
+        window.__NF_APP_VERSION = 'v160.27';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;

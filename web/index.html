@@ -5648,6 +5648,53 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             }
         }
     </style>
+    <style id="nfV16027KatalogUxFix">
+        /* === v160.27 KATALOG P0 UI/UX & DARK MODE POLISH === */
+        /* 1. Perluas area sentuh tombol Lokasi di Trust Strip tanpa merusak tinggi strip tipis */
+        html body #customerHeader > div.nf-trust-strip button[onclick*="openStoreGoogleMaps"] {
+            min-height: 30px !important;
+            padding: 4px 2px !important;
+            margin: -4px 0 !important;
+            border-radius: 9999px !important;
+        }
+        @media (max-width: 420px) {
+            html[data-theme] body #customerHeader > div.nf-trust-strip > .nf-trust-strip-inner > div {
+                gap: 5px !important;
+                padding: 4px 8px !important;
+            }
+            html[data-theme] body #customerHeader > div.nf-trust-strip button,
+            html[data-theme] body #customerHeader > div.nf-trust-strip span {
+                font-size: 10px !important;
+            }
+        }
+        /* 2. Area sentuh lega untuk dot indikator banner tanpa mengubah ukuran visual dot */
+        html body #heroBannerDeckDots button {
+            position: relative !important;
+        }
+        html body #heroBannerDeckDots button::after {
+            content: '';
+            position: absolute;
+            inset: -8px -5px;
+        }
+        /* 3. Dark Mode: kurangi silau kartu foto produk & tingkatkan kontras bottom dock */
+        html[data-theme="dark"] .modern-prod-card .nf-prod-photo-box {
+            border: 1px solid rgba(255, 255, 255, 0.11) !important;
+            box-shadow: 0 4px 16px -6px rgba(0, 0, 0, 0.55) !important;
+        }
+        html[data-theme="dark"] .modern-prod-card .nf-prod-photo-box img {
+            filter: brightness(0.93) contrast(1.03);
+        }
+        @media (max-width: 767px) {
+            html[data-theme="dark"] .nf-alan-dock-pill {
+                background: rgba(15, 23, 42, 0.88) !important;
+                border-color: rgba(255, 255, 255, 0.18) !important;
+                box-shadow: 0 12px 30px -6px rgba(0, 0, 0, 0.68) !important;
+            }
+            html[data-theme="dark"] .nf-alan-dock-pill > button:not(.nf-dock-active):not(.text-nutri-green) {
+                color: #cbd5e1 !important;
+            }
+        }
+    </style>
 </head>
 <body class="text-gray-800 h-screen flex flex-col overflow-hidden">
 
@@ -6018,9 +6065,12 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                         </button>
                     </div>
                     <div id="customerProductGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 md:gap-4">
-                        <div class="col-span-full text-center py-16 text-gray-400">
-                            <i class="fa-solid fa-spinner fa-spin text-3xl mb-3 text-nutri-green"></i><br>Memuat katalog buah segar...
-                        </div>
+                        <div class="nf-skel-card" aria-busy="true" aria-label="Memuat katalog buah segar"><div class="nf-skel-box aspect-square rounded-[20px]"></div><div class="nf-skel-line w-4/5 mt-2.5"></div><div class="nf-skel-line w-1/3 mt-1.5"></div><div class="nf-skel-line w-1/2 mt-2 h-3.5"></div></div>
+                        <div class="nf-skel-card" aria-busy="true" aria-hidden="true"><div class="nf-skel-box aspect-square rounded-[20px]"></div><div class="nf-skel-line w-4/5 mt-2.5"></div><div class="nf-skel-line w-1/3 mt-1.5"></div><div class="nf-skel-line w-1/2 mt-2 h-3.5"></div></div>
+                        <div class="nf-skel-card" aria-busy="true" aria-hidden="true"><div class="nf-skel-box aspect-square rounded-[20px]"></div><div class="nf-skel-line w-4/5 mt-2.5"></div><div class="nf-skel-line w-1/3 mt-1.5"></div><div class="nf-skel-line w-1/2 mt-2 h-3.5"></div></div>
+                        <div class="nf-skel-card" aria-busy="true" aria-hidden="true"><div class="nf-skel-box aspect-square rounded-[20px]"></div><div class="nf-skel-line w-4/5 mt-2.5"></div><div class="nf-skel-line w-1/3 mt-1.5"></div><div class="nf-skel-line w-1/2 mt-2 h-3.5"></div></div>
+                        <div class="nf-skel-card hidden sm:block" aria-busy="true" aria-hidden="true"><div class="nf-skel-box aspect-square rounded-[20px]"></div><div class="nf-skel-line w-4/5 mt-2.5"></div><div class="nf-skel-line w-1/3 mt-1.5"></div><div class="nf-skel-line w-1/2 mt-2 h-3.5"></div></div>
+                        <div class="nf-skel-card hidden md:block" aria-busy="true" aria-hidden="true"><div class="nf-skel-box aspect-square rounded-[20px]"></div><div class="nf-skel-line w-4/5 mt-2.5"></div><div class="nf-skel-line w-1/3 mt-1.5"></div><div class="nf-skel-line w-1/2 mt-2 h-3.5"></div></div>
                     </div>
                 </div>
             </div>
@@ -6282,7 +6332,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                             </div>
 
                             <!-- Switch Masuk vs Daftar Baru -->
-                            <div class="grid grid-cols-2 bg-gray-200/80 p-1 rounded-2xl gap-1">
+                            <div class="grid grid-cols-2 bg-gray-200/80 p-1 rounded-2xl gap-1" data-nf-seg="pill">
                                 <button type="button" id="memAuthTab-login" onclick="app.switchMemberAuthTab('login')" class="py-2 rounded-xl text-xs font-extrabold bg-white text-amber-800 shadow-sm transition">Masuk Member</button>
                                 <button type="button" id="memAuthTab-register" onclick="app.switchMemberAuthTab('register')" class="py-2 rounded-xl text-xs font-bold text-gray-600 hover:text-gray-800 transition">Daftar Baru</button>
                             </div>
@@ -6674,14 +6724,14 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     </div>
 
                     <div class="text-center pt-2 pb-4 text-[10.5px] font-semibold text-gray-400">
-                        NutriFresh Katalog • v160.26
+                        NutriFresh Katalog • v160.27
                     </div>
                 </div>
             </div>
         </div>
 
         <!-- HALAMAN PENUH DETAIL BUAH + QUICK-ADD SHEET (v154 — ALA MY SUPER INDO) -->
-        <div id="customerItemModal" class="nf-mode-fullpage fixed inset-0 bg-black/60 z-[65] hidden flex items-center justify-center fade-in" onclick="if(event.target===this && this.classList.contains('nf-mode-quicksheet')) app.closeCustomerItemModal();">
+        <div id="customerItemModal" data-nf-swipe-close="customerItemModal" class="nf-mode-fullpage fixed inset-0 bg-black/60 z-[65] hidden flex items-center justify-center fade-in" onclick="if(event.target===this && this.classList.contains('nf-mode-quicksheet')) app.closeCustomerItemModal();">
             <div class="bg-[#f4f6f5] shadow-2xl w-full max-w-md mx-auto overflow-hidden flex flex-col h-full">
                 <!-- Header Full-Page (Hijau Solid + Tombol Kembali Bertahap & Keranjang) -->
                 <div class="nf-fullpage-only nf-page-topbar px-3.5 py-3 flex items-center justify-between gap-2 flex-shrink-0">
@@ -7310,7 +7360,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
 
             <!-- 2 TAB: BERJALAN vs RIWAYAT -->
             <div class="px-4 py-2.5 bg-white border-b border-gray-200/80 flex-shrink-0 text-xs">
-                <div class="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl">
+                <div class="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl" data-nf-seg="pill">
                     <button type="button" id="custOrdTab-active" onclick="app.setCustomerOrdersTab('active')" class="py-2 rounded-lg font-bold bg-white text-nutri-dark shadow-sm transition">Sedang Berjalan</button>
                     <button type="button" id="custOrdTab-done" onclick="app.setCustomerOrdersTab('done')" class="py-2 rounded-lg font-semibold text-gray-600 transition">Riwayat</button>
                 </div>
@@ -8904,13 +8954,17 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 const latestInCart = this.state.customerCart.find(i => i.id === p.id);
                 this.showCustomerToast(`${p.name} (${this.formatStockDisplay(latestInCart.qty, p.unit)}) di keranjang`);
             },
-            stepCustomerCardQty(productId, delta) {
+            stepCustomerCardQty(productId, delta, triggerEl) {
                 const item = this.state.customerCart.find(i => i.id === productId);
                 if (!item) return;
                 const prod = this.state.inventory.find(p => p.id === productId) || item;
                 const maxAvail = this.state.inventory.length > 0 ? this.getOrderableMaxQty(prod) : 999999;
                 const step = item.unit === 'Gram' ? 250 : 1;
                 const nextQty = Math.round(item.qty + (delta * step));
+                if (delta > 0 && window.nfMotion && typeof window.nfMotion.flyToCart === 'function') {
+                    const srcEl = triggerEl || document.querySelector(`[data-nf-prod-id="${CSS.escape(String(productId))}"]`);
+                    window.nfMotion.flyToCart(srcEl, '#mobNav-cart, #customerHeader button[onclick*="showCustomerCartModal"]', prod.img);
+                }
                 if (nextQty <= 0) this.state.customerCart = this.state.customerCart.filter(i => i.id !== productId);
                 else item.qty = maxAvail > 0 ? Math.min(maxAvail, nextQty) : nextQty;
                 this.persistCustomerCart();
@@ -8942,7 +8996,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 const nm = this.escapeHtml(String(product.name || '').replace('[OBRAL]', '').trim());
                 const cls = isObral ? ' nf-fab-obral' : '';
                 if (inCart) {
-                    return `<div class="nf-card-fab-wrap" onclick="event.stopPropagation()"><div class="nf-fab-step${cls}" role="group" aria-label="Jumlah ${nm} di keranjang"><button type="button" aria-label="Kurangi ${nm}" onclick="event.stopPropagation();app.stepCustomerCardQty('${id}', -1)">−</button><button type="button" class="nf-fab-qty nf-num" aria-label="Ubah jumlah ${nm}" onclick="event.stopPropagation();app.openCustomerItemModal('${id}')">${this.formatStockDisplay(inCart.qty, product.unit)}</button><button type="button" class="nf-fab-plus" aria-label="Tambah ${nm}" onclick="event.stopPropagation();app.stepCustomerCardQty('${id}', 1)">+</button></div></div>`;
+                    return `<div class="nf-card-fab-wrap" onclick="event.stopPropagation()"><div class="nf-fab-step${cls}" role="group" aria-label="Jumlah ${nm} di keranjang"><button type="button" aria-label="Kurangi ${nm}" onclick="event.stopPropagation();app.stepCustomerCardQty('${id}', -1, this)">−</button><button type="button" class="nf-fab-qty nf-num" aria-label="Ubah jumlah ${nm}" onclick="event.stopPropagation();app.openCustomerItemModal('${id}')">${this.formatStockDisplay(inCart.qty, product.unit)}</button><button type="button" class="nf-fab-plus" aria-label="Tambah ${nm}" onclick="event.stopPropagation();app.stepCustomerCardQty('${id}', 1, this)">+</button></div></div>`;
                 }
                 return `<div class="nf-card-fab-wrap" onclick="event.stopPropagation()"><button type="button" class="nf-card-fab${cls}" aria-label="Tambah ${nm} ke keranjang" onclick="event.stopPropagation();app.openCustomerItemModal('${id}', 'quick')"><i class="fa-solid fa-plus" aria-hidden="true"></i></button></div>`;
             },
@@ -8965,7 +9019,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                         const inCart = this.state.customerCart.find(c => c.id === product.id);
                         const fabHtml = this.buildCardFabHtml(product, inCart, true);
                         const card = document.createElement('div'); card.className = `modern-prod-card ${inCart ? 'nf-in-cart' : ''} flex flex-col justify-between h-full relative group`;
-                        card.innerHTML = `<div class="cursor-pointer" onclick="app.openCustomerItemModal('${this.escapeJs(product.id)}')"><div class="nf-prod-photo-box"><img src="${this.escapeHtml(this.safeUrl(product.img))}" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.src='https://placehold.co/400x400/ffebee/c62828?text=Buah+Obral'"><span class="absolute top-2.5 left-2.5 bg-red-600 text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full shadow-sm nf-num">-${discPercent}%</span>${fabHtml}</div><div class="pt-2.5 px-0.5"><div class="flex items-center justify-between gap-1 text-[10.5px] text-orange-600 font-semibold"><span>Obral Segar</span><span class="nf-num">Sisa ${this.formatStockDisplay(effStock, product.unit)}</span></div><h3 class="font-bold text-gray-900 text-[13.5px] md:text-sm line-clamp-2 mt-0.5 leading-snug">${this.escapeHtml((product.name || '').replace('[OBRAL]', '').trim())}</h3><div class="mt-1.5 flex items-baseline gap-1.5 nf-num"><span class="text-sm md:text-[15px] font-extrabold text-red-600">${this.formatCurrency(product.price)}</span><span class="text-[11px] text-gray-400 line-through">${this.formatCurrency(origPrice)}</span></div></div></div>`;
+                        card.innerHTML = `<div class="cursor-pointer" onclick="app.openCustomerItemModal('${this.escapeJs(product.id)}')"><div class="nf-prod-photo-box"><img data-nf-prod-id="${this.escapeHtml(product.id)}" data-nf-hero-img="1" src="${this.escapeHtml(this.safeUrl(product.img))}" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.src='https://placehold.co/400x400/ffebee/c62828?text=Buah+Obral'"><span class="absolute top-2.5 left-2.5 bg-red-600 text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full shadow-sm nf-num">-${discPercent}%</span>${fabHtml}</div><div class="pt-2.5 px-0.5"><div class="flex items-center justify-between gap-1 text-[10.5px] text-orange-600 font-semibold"><span>Obral Segar</span><span class="nf-num">Sisa ${this.formatStockDisplay(effStock, product.unit)}</span></div><h3 class="font-bold text-gray-900 text-[13.5px] md:text-sm line-clamp-2 mt-0.5 leading-snug">${this.escapeHtml((product.name || '').replace('[OBRAL]', '').trim())}</h3><div class="mt-1.5 flex items-baseline gap-1.5 nf-num"><span class="text-sm md:text-[15px] font-extrabold text-red-600">${this.formatCurrency(product.price)}</span><span class="text-[11px] text-gray-400 line-through">${this.formatCurrency(origPrice)}</span></div></div></div>`;
                         obralGrid.appendChild(card);
                     });
                 } else obralSection.classList.add('hidden');
@@ -9011,7 +9065,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                         : '';
                     const fabHtml = isPoParcel ? '' : this.buildCardFabHtml(product, inCart, false);
                     const div = document.createElement('div'); div.className = `modern-prod-card ${inCart ? 'nf-in-cart' : ''} flex flex-col justify-between h-full group`;
-                    div.innerHTML = `<div class="cursor-pointer" onclick="app.openCustomerItemModal('${this.escapeJs(product.id)}')"><div class="nf-prod-photo-box"><img src="${this.escapeHtml(this.safeUrl(product.img))}" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.src='https://placehold.co/400x400/e2e8f0/64748b?text=Buah+Segar'"><span class="absolute top-2.5 left-2.5 bg-white/90 backdrop-blur-sm text-gray-800 px-2.5 py-0.5 rounded-full text-[10px] font-bold shadow-sm pointer-events-none">${this.escapeHtml(cleanCatLabel)}</span>${topRightBadge}${fabHtml}</div><div class="pt-2.5 px-0.5 ${isPoParcel ? 'pb-1.5' : 'pb-1'}"><h3 class="font-bold text-gray-900 text-[13.5px] md:text-sm line-clamp-2 leading-snug">${this.escapeHtml(product.name)}</h3><div class="flex items-center justify-between gap-1 text-[11px] text-gray-500 mt-0.5">${rightMetaHtml}</div><div class="mt-1 nf-num"><span class="text-gray-900 font-extrabold text-[14.5px] md:text-[15px]">${this.formatCurrency(product.price)}</span><span class="text-[11px] text-gray-500 font-medium">/${priceUnit}</span></div></div></div>${bottomActionHtml ? `<div class="pt-1">${bottomActionHtml}</div>` : ''}`;
+                    div.innerHTML = `<div class="cursor-pointer" onclick="app.openCustomerItemModal('${this.escapeJs(product.id)}')"><div class="nf-prod-photo-box"><img data-nf-prod-id="${this.escapeHtml(product.id)}" data-nf-hero-img="1" src="${this.escapeHtml(this.safeUrl(product.img))}" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.src='https://placehold.co/400x400/e2e8f0/64748b?text=Buah+Segar'"><span class="absolute top-2.5 left-2.5 bg-white/90 backdrop-blur-sm text-gray-800 px-2.5 py-0.5 rounded-full text-[10px] font-bold shadow-sm pointer-events-none">${this.escapeHtml(cleanCatLabel)}</span>${topRightBadge}${fabHtml}</div><div class="pt-2.5 px-0.5 ${isPoParcel ? 'pb-1.5' : 'pb-1'}"><h3 class="font-bold text-gray-900 text-[13.5px] md:text-sm line-clamp-2 leading-snug">${this.escapeHtml(product.name)}</h3><div class="flex items-center justify-between gap-1 text-[11px] text-gray-500 mt-0.5">${rightMetaHtml}</div><div class="mt-1 nf-num"><span class="text-gray-900 font-extrabold text-[14.5px] md:text-[15px]">${this.formatCurrency(product.price)}</span><span class="text-[11px] text-gray-500 font-medium">/${priceUnit}</span></div></div></div>${bottomActionHtml ? `<div class="pt-1">${bottomActionHtml}</div>` : ''}`;
                     regularGrid.appendChild(div);
                 });
             },
@@ -9112,9 +9166,14 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     }
                 }
                 this.updateCustomerModalSubtotal();
+                const srcHeroImg = (!isQuick && !fromRelated) ? document.querySelector(`img[data-nf-hero-img="1"][data-nf-prod-id="${CSS.escape(String(p.id))}"]`) : null;
+                const srcHeroRect = (srcHeroImg && typeof srcHeroImg.getBoundingClientRect === 'function') ? srcHeroImg.getBoundingClientRect() : null;
                 if (modal) modal.classList.remove('hidden');
                 const sc = document.getElementById('custItemScrollBody');
                 if (sc) sc.scrollTop = 0;
+                if (srcHeroRect && srcHeroRect.width > 20 && window.nfMotion && typeof window.nfMotion.flyHeroToModal === 'function') {
+                    window.nfMotion.flyHeroToModal(srcHeroRect, document.getElementById('custModalFullHeroImg'), p.img);
+                }
             },
             handleCustomerItemBack() {
                 if (Array.isArray(this.state.productDetailStack) && this.state.productDetailStack.length > 0) {
@@ -9294,7 +9353,13 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 const itemNote = document.getElementById('custModalItemNote').value.trim();
                 if (ex) { ex.qty = qty; ex.weightPref = weightPref; ex.itemNote = itemNote; }
                 else this.state.customerCart.push({ ...p, qty, weightPref, itemNote });
+                const flySrc = document.getElementById('custModalItemImg') || document.getElementById('custModalFullHeroImg');
+                const flyRect = (flySrc && flySrc.offsetParent) ? flySrc.getBoundingClientRect() : null;
                 this.persistCustomerCart(); this.updateCustomerCartBadge(); this.renderCustomerProducts(); this.closeCustomerItemModal();
+                if (window.nfMotion && typeof window.nfMotion.flyToCart === 'function') {
+                    const fallbackEl = document.querySelector(`img[data-nf-prod-id="${CSS.escape(String(p.id))}"]`);
+                    window.nfMotion.flyToCart(flyRect || fallbackEl, '#mobNav-cart, #customerHeader button[onclick*="showCustomerCartModal"]', p.img);
+                }
                 this.showCustomerToast(`${p.name} disimpan ke keranjang`);
             },
             stepCustomerCartItemQty(id, delta) {
@@ -9303,13 +9368,20 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 const maxAvail = this.state.inventory.length > 0 ? this.getOrderableMaxQty(prod) : 999999;
                 const step = item.unit === 'Gram' ? 250 : 1;
                 const nextQty = Math.round(item.qty + (delta * step));
-                if (nextQty <= 0) this.state.customerCart = this.state.customerCart.filter(i => i.id !== id);
-                else item.qty = maxAvail > 0 ? Math.min(maxAvail, nextQty) : nextQty;
+                if (nextQty <= 0) return this.removeCustomerCartItem(id);
+                item.qty = maxAvail > 0 ? Math.min(maxAvail, nextQty) : nextQty;
                 this.persistCustomerCart(); this.updateCustomerCartBadge(); this.renderCustomerProducts(); this.showCustomerCartModal();
             },
             removeCustomerCartItem(id) {
-                this.state.customerCart = this.state.customerCart.filter(i => i.id !== id);
-                this.persistCustomerCart(); this.updateCustomerCartBadge(); this.renderCustomerProducts(); this.showCustomerCartModal();
+                const doRemove = () => {
+                    this.state.customerCart = this.state.customerCart.filter(i => i.id !== id);
+                    this.persistCustomerCart(); this.updateCustomerCartBadge(); this.renderCustomerProducts(); this.showCustomerCartModal();
+                };
+                if (window.nfMotion && typeof window.nfMotion.animateLayout === 'function') {
+                    window.nfMotion.animateLayout('#customerCartItems', doRemove);
+                } else {
+                    doRemove();
+                }
             },
             editCustomerCartItem(id) {
                 document.getElementById('customerCartModal').classList.add('hidden');
@@ -9407,7 +9479,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     const shortPref = item.unit === 'Gram' && item.weightPref
                         ? (item.weightPref.includes('lebih') ? 'Boleh lebih dikit' : (item.weightPref.includes('Kurang') ? 'Jangan lebih' : 'Paling mendekati'))
                         : '';
-                    c.innerHTML += `<div class="bg-white p-3 rounded-2xl border border-gray-200/90 space-y-2.5 text-xs shadow-[0_2px_8px_-4px_rgba(15,23,42,0.06)]"><div class="flex items-start gap-3">${safeThumb ? `<img src="${this.escapeHtml(safeThumb)}" alt="" onclick="app.editCustomerCartItem('${safeId}')" class="w-16 h-16 rounded-xl object-cover bg-gray-100 border border-gray-100 flex-shrink-0 cursor-pointer" onerror="this.style.display='none'">` : ''}<div class="min-w-0 flex-1"><div class="flex items-start justify-between gap-2"><strong onclick="app.editCustomerCartItem('${safeId}')" class="text-gray-900 text-[13px] leading-snug line-clamp-2 cursor-pointer">${this.escapeHtml(item.name)}</strong><span class="font-black text-nutri-brown text-sm flex-shrink-0 nf-num">${this.formatCurrency(sub)}</span></div><span class="text-[11px] text-gray-500 nf-num block mt-0.5">${this.formatStockDisplay(item.qty, item.unit)} × ${this.formatCurrency(item.price)}/${this.formatCatalogPriceUnit(item.unit)}</span><div class="flex flex-wrap gap-1 mt-1.5">${shortPref ? `<button type="button" onclick="app.editCustomerCartItem('${safeId}')" class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-900 border border-amber-200/80 text-[10px] font-bold inline-flex items-center gap-1"><i class="fa-solid fa-scale-balanced text-[9px] text-amber-600"></i><span>${this.escapeHtml(shortPref)}</span></button>` : ''}${item.itemNote ? `<button type="button" onclick="app.editCustomerCartItem('${safeId}')" class="nf-cart-note-chip px-2 py-0.5 rounded-md bg-[#eef6e7] text-nutri-dark border border-green-200 text-[10px] font-bold inline-flex items-center gap-1 max-w-full truncate"><i class="fa-regular fa-note-sticky text-[9px]"></i><span class="truncate">${this.escapeHtml(item.itemNote)}</span></button>` : ''}</div></div></div><div class="flex items-center justify-between pt-2 border-t border-gray-100"><button type="button" onclick="app.editCustomerCartItem('${safeId}')" class="px-2.5 py-1.5 rounded-lg bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-700 font-bold text-[11px] inline-flex items-center gap-1.5 transition"><i class="fa-regular fa-pen-to-square text-nutri-dark"></i><span>${item.itemNote ? 'Ubah Catatan' : 'Tambah Catatan'}</span></button><div class="inline-flex items-center bg-gray-100/90 border border-gray-200 rounded-full p-0.5 gap-1"><button type="button" aria-label="${isMinStep ? 'Hapus produk' : 'Kurangi jumlah'}" onclick="app.stepCustomerCartItemQty('${safeId}', -1)" class="w-8 h-8 rounded-full bg-white hover:bg-red-50 font-black flex items-center justify-center shadow-sm transition ${isMinStep ? 'text-red-500' : 'text-gray-800'}">${isMinStep ? '<i class="fa-regular fa-trash-can text-xs"></i>' : '−'}</button><button type="button" onclick="app.editCustomerCartItem('${safeId}')" class="px-2.5 py-1 text-gray-900 font-extrabold text-[11.5px] min-w-[58px] text-center nf-num">${this.formatStockDisplay(item.qty, item.unit)}</button><button type="button" aria-label="Tambah jumlah" onclick="app.stepCustomerCartItemQty('${safeId}', 1)" class="w-8 h-8 rounded-full bg-[#4f8a2b] text-white font-black flex items-center justify-center shadow-sm transition">+</button></div></div></div>`;
+                    c.innerHTML += `<div data-nf-flip-id="${this.escapeHtml(item.id)}" class="bg-white p-3 rounded-2xl border border-gray-200/90 space-y-2.5 text-xs shadow-[0_2px_8px_-4px_rgba(15,23,42,0.06)]"><div class="flex items-start gap-3">${safeThumb ? `<img src="${this.escapeHtml(safeThumb)}" alt="" onclick="app.editCustomerCartItem('${safeId}')" class="w-16 h-16 rounded-xl object-cover bg-gray-100 border border-gray-100 flex-shrink-0 cursor-pointer" onerror="this.style.display='none'">` : ''}<div class="min-w-0 flex-1"><div class="flex items-start justify-between gap-2"><strong onclick="app.editCustomerCartItem('${safeId}')" class="text-gray-900 text-[13px] leading-snug line-clamp-2 cursor-pointer">${this.escapeHtml(item.name)}</strong><span class="font-black text-nutri-brown text-sm flex-shrink-0 nf-num">${this.formatCurrency(sub)}</span></div><span class="text-[11px] text-gray-500 nf-num block mt-0.5">${this.formatStockDisplay(item.qty, item.unit)} × ${this.formatCurrency(item.price)}/${this.formatCatalogPriceUnit(item.unit)}</span><div class="flex flex-wrap gap-1 mt-1.5">${shortPref ? `<button type="button" onclick="app.editCustomerCartItem('${safeId}')" class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-900 border border-amber-200/80 text-[10px] font-bold inline-flex items-center gap-1"><i class="fa-solid fa-scale-balanced text-[9px] text-amber-600"></i><span>${this.escapeHtml(shortPref)}</span></button>` : ''}${item.itemNote ? `<button type="button" onclick="app.editCustomerCartItem('${safeId}')" class="nf-cart-note-chip px-2 py-0.5 rounded-md bg-[#eef6e7] text-nutri-dark border border-green-200 text-[10px] font-bold inline-flex items-center gap-1 max-w-full truncate"><i class="fa-regular fa-note-sticky text-[9px]"></i><span class="truncate">${this.escapeHtml(item.itemNote)}</span></button>` : ''}</div></div></div><div class="flex items-center justify-between pt-2 border-t border-gray-100"><button type="button" onclick="app.editCustomerCartItem('${safeId}')" class="px-2.5 py-1.5 rounded-lg bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-700 font-bold text-[11px] inline-flex items-center gap-1.5 transition"><i class="fa-regular fa-pen-to-square text-nutri-dark"></i><span>${item.itemNote ? 'Ubah Catatan' : 'Tambah Catatan'}</span></button><div class="inline-flex items-center bg-gray-100/90 border border-gray-200 rounded-full p-0.5 gap-1"><button type="button" aria-label="${isMinStep ? 'Hapus produk' : 'Kurangi jumlah'}" onclick="app.stepCustomerCartItemQty('${safeId}', -1)" class="w-8 h-8 rounded-full bg-white hover:bg-red-50 font-black flex items-center justify-center shadow-sm transition ${isMinStep ? 'text-red-500' : 'text-gray-800'}">${isMinStep ? '<i class="fa-regular fa-trash-can text-xs"></i>' : '−'}</button><button type="button" onclick="app.editCustomerCartItem('${safeId}')" class="px-2.5 py-1 text-gray-900 font-extrabold text-[11.5px] min-w-[58px] text-center nf-num">${this.formatStockDisplay(item.qty, item.unit)}</button><button type="button" aria-label="Tambah jumlah" onclick="app.stepCustomerCartItemQty('${safeId}', 1)" class="w-8 h-8 rounded-full bg-[#4f8a2b] text-white font-black flex items-center justify-center shadow-sm transition">+</button></div></div></div>`;
                 });
                 if (this.state.customerCart.length > 0) {
                     const ptsEnabled = this.state.settings?.pointsEnabled !== false;
@@ -13021,7 +13093,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.26';
+        window.__NF_APP_VERSION = 'v160.27';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
