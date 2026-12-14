@@ -3170,7 +3170,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
 
     <style id="nfPosV16016SimpleUx">
         /* ==============================================================
-           NUTRIFRESH POS v160.19 — FORM RINGKAS, ZERO COGNITIVE OVERLOAD
+           NUTRIFRESH POS v160.20 — FORM RINGKAS, ZERO COGNITIVE OVERLOAD
            ============================================================== */
         .nf-pos-chip {
             border-radius: 9999px !important;
@@ -4492,7 +4492,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                                     </div>
                                 </div>
                                 <div id="broadcastRelayPhotoNotice" class="hidden bg-white/90 border border-green-200 rounded-xl px-3 py-2 text-[10.5px] text-gray-700 flex flex-wrap items-center justify-between gap-2">
-                                    <span><i class="fa-solid fa-circle-info text-nutri-green mr-1"></i>Tautan <strong>Kirim WA</strong> langsung hanya membawa teks (aturan WhatsApp). Untuk kirim <strong>Foto + Teks</strong> dari HP, tekan tombol Share di samping — atau pakai <strong>Auto-Sender PC</strong> di bawah.</span>
+                                    <span><i class="fa-solid fa-circle-info text-nutri-green mr-1"></i>Di <strong>APK POS Android</strong>, tombol <strong>Kirim WA</strong> &amp; <strong>Bagikan Foto</strong> langsung membawa <strong>Foto Asli + Teks</strong> ke WhatsApp! (Di browser PC/web, pakai <strong>Auto-Sender PC</strong> di bawah).</span>
                                     <button type="button" onclick="app.shareBroadcastPhotoNative()" class="px-3 py-1.5 rounded-full bg-nutri-green hover:bg-nutri-dark text-white font-extrabold text-[10.5px] inline-flex items-center gap-1 whitespace-nowrap"><i class="fa-solid fa-share-nodes"></i><span>Bagikan Foto + Teks (HP)</span></button>
                                 </div>
                                 <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
@@ -17093,6 +17093,7 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                         const compressed = canvas.toDataURL('image/jpeg', 0.80);
                         const estKb = Math.max(1, Math.round((compressed.length * 3) / 4 / 1024));
                         this.state.broadcastPhotoDataUrl = compressed;
+                        this.state.broadcastPhotoPngDataUrl = '';
                         this.state.broadcastPhotoUploadedUrl = '';
                         const prevImg = document.getElementById('broadcastPhotoPreviewImg');
                         const prevWrap = document.getElementById('broadcastPhotoPreviewWrap');
@@ -17109,12 +17110,43 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
             },
             clearBroadcastPhoto() {
                 this.state.broadcastPhotoDataUrl = '';
+                this.state.broadcastPhotoPngDataUrl = '';
                 this.state.broadcastPhotoUploadedUrl = '';
                 const prevWrap = document.getElementById('broadcastPhotoPreviewWrap');
                 const prevImg = document.getElementById('broadcastPhotoPreviewImg');
                 if (prevWrap) prevWrap.classList.add('hidden');
                 document.getElementById('broadcastRelayPhotoNotice')?.classList.add('hidden');
                 if (prevImg) prevImg.src = '';
+            },
+            async getBroadcastPhotoPngDataUrl() {
+                if (!this.state.broadcastPhotoDataUrl) return '';
+                if (this.state.broadcastPhotoPngDataUrl && this.state.broadcastPhotoPngDataUrl.startsWith('data:image/png')) {
+                    return this.state.broadcastPhotoPngDataUrl;
+                }
+                return await new Promise((resolve) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        try {
+                            const maxSide = 960;
+                            let w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+                            if (w > maxSide || h > maxSide) {
+                                if (w >= h) { h = Math.round((h * maxSide) / w); w = maxSide; }
+                                else { w = Math.round((w * maxSide) / h); h = maxSide; }
+                            }
+                            const c = document.createElement('canvas');
+                            c.width = w; c.height = h;
+                            const ctx = c.getContext('2d');
+                            ctx.fillStyle = '#ffffff';
+                            ctx.fillRect(0, 0, w, h);
+                            ctx.drawImage(img, 0, 0, w, h);
+                            const pngUrl = c.toDataURL('image/png');
+                            this.state.broadcastPhotoPngDataUrl = pngUrl;
+                            resolve(pngUrl);
+                        } catch (_) { resolve(this.state.broadcastPhotoDataUrl); }
+                    };
+                    img.onerror = () => resolve(this.state.broadcastPhotoDataUrl);
+                    img.src = this.state.broadcastPhotoDataUrl;
+                });
             },
             async ensureBroadcastPhotoUploaded() {
                 if (!this.state.broadcastPhotoDataUrl) return '';
@@ -17268,13 +17300,13 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
             },
             async cancelPendingAutoSenderQueue() {
                 if (!this.hasStoreManagementAccess()) return;
-                const pend = (this.state.waBroadcastQueue || []).filter(x => x.status === 'pending');
+                const pend = (this.state.waBroadcastQueue || []).filter(x => x.status === 'pending' || x.status === 'sending');
                 if (pend.length === 0) return;
-                this.showConfirm(`Hentikan & batalkan ${pend.length} pesan yang masih menunggu di antrean Auto-Sender?`, async () => {
+                this.showConfirm(`Hentikan & batalkan ${pend.length} pesan yang masih menunggu/tertahan di antrean Auto-Sender?`, async () => {
                     for (const row of pend) {
-                        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'wa_broadcast_queue', row.id), { ...row, status: 'cancelled' }, { merge: true }).catch(() => {});
+                        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'wa_broadcast_queue', row.id), { ...row, status: 'cancelled', errorMsg: 'Dibatalkan dari POS' }, { merge: true }).catch(() => {});
                     }
-                    this.showAlert('Antrean pending berhasil dihentikan.');
+                    this.showAlert('Seluruh antrean pending/tertahan berhasil dihentikan.');
                 });
             },
             async sendSingleBroadcastWa(phone, name, points) {
@@ -17286,7 +17318,25 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                 let msg = rawMsg
                     .replace(/\{nama\}/gi, cleanName || 'Pelanggan')
                     .replace(/\{poin\}/gi, String(points || 0))
-                    .replace(/\{katalog\}/gi, this.getPublicSiteOrigin() + '/');
+                    .replace(/\{katalog\}/gi, this.getPublicSiteOrigin() + '/')
+                    .replace(/\{([^{}|]+)\|([^{}]+)\}/g, '$1');
+                const sentSet = this.getBroadcastSentSet();
+                sentSet.add(norm);
+                this.saveBroadcastSentSet(sentSet);
+                this.renderBroadcastQueue();
+
+                // 1. Jika di APK POS Android & ada foto promo: kirim FOTO ASLI + CAPTION langsung ke chat WA pelanggan!
+                if (this.state.broadcastPhotoDataUrl && window.NfAndroidNative && typeof window.NfAndroidNative.sharePngToWhatsApp === 'function') {
+                    try {
+                        const pngDataUrl = await this.getBroadcastPhotoPngDataUrl();
+                        const natRes = String(window.NfAndroidNative.sharePngToWhatsApp(`Promo_NutriFresh_${Date.now()}.png`, pngDataUrl, norm, msg) || '');
+                        if (natRes === 'OK' || natRes.startsWith('OK:')) return;
+                    } catch (natErr) {
+                        console.warn('[POS] Broadcast native WA photo fallback:', natErr?.message || natErr);
+                    }
+                }
+
+                // 2. Jalur Browser / Desktop: wa.me (opsional lampirkan link foto jika dicentang)
                 const includePhotoLink = !!document.getElementById('broadcastIncludePhotoLinkInWa')?.checked;
                 if (includePhotoLink && this.state.broadcastPhotoDataUrl) {
                     try {
@@ -17294,10 +17344,6 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                         if (imgUrl) msg += `\n\nLihat gambar promo: ${imgUrl}`;
                     } catch (_) {}
                 }
-                const sentSet = this.getBroadcastSentSet();
-                sentSet.add(norm);
-                this.saveBroadcastSentSet(sentSet);
-                this.renderBroadcastQueue();
                 window.open(`https://wa.me/${norm}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
             },
             async shareBroadcastPhotoNative() {
@@ -17308,7 +17354,30 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                 const caption = rawMsg
                     .replace(/\{nama\}/gi, cleanName)
                     .replace(/\{poin\}/gi, String(Number(nextR?.points) || 0))
-                    .replace(/\{katalog\}/gi, this.getPublicSiteOrigin() + '/');
+                    .replace(/\{katalog\}/gi, this.getPublicSiteOrigin() + '/')
+                    .replace(/\{([^{}|]+)\|([^{}]+)\}/g, '$1');
+
+                // 1. Jalur Native Android APK (langsung buka WhatsApp bawa Foto + Caption!)
+                if (window.NfAndroidNative && typeof window.NfAndroidNative.sharePngToWhatsApp === 'function') {
+                    try {
+                        const pngDataUrl = await this.getBroadcastPhotoPngDataUrl();
+                        const targetPhone = nextR?.phone ? this.normalizeWaPhone(nextR.phone) : '';
+                        const natRes = String(window.NfAndroidNative.sharePngToWhatsApp(`Promo_NutriFresh_${Date.now()}.png`, pngDataUrl, targetPhone, caption) || '');
+                        if (natRes === 'OK' || natRes.startsWith('OK:')) {
+                            if (targetPhone) {
+                                const sentSet = this.getBroadcastSentSet();
+                                sentSet.add(targetPhone);
+                                this.saveBroadcastSentSet(sentSet);
+                                this.renderBroadcastQueue();
+                            }
+                            return;
+                        }
+                    } catch (natErr) {
+                        console.warn('[POS] shareBroadcastPhotoNative native fallback:', natErr?.message || natErr);
+                    }
+                }
+
+                // 2. Jalur Chrome Mobile / iOS Safari: Web Share API
                 try {
                     const res = await fetch(this.state.broadcastPhotoDataUrl);
                     const blob = await res.blob();
@@ -17317,13 +17386,12 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                         await navigator.share({ files: [file], text: caption, title: 'Promo NutriFresh' });
                         return;
                     }
-                    // Fallback: unduh gambar + salin teks
                     const a = document.createElement('a');
                     a.href = this.state.broadcastPhotoDataUrl;
                     a.download = 'promo-nutrifresh.jpg';
                     a.click();
                     if (navigator.clipboard && caption) await navigator.clipboard.writeText(caption).catch(() => {});
-                    this.showAlert('Perangkat ini tidak mendukung Share Foto langsung. Foto sudah diunduh & teks promo disalin — tinggal tempel di WhatsApp!');
+                    this.showAlert('Browser ini tidak mendukung Share Foto langsung. Foto sudah diunduh & teks promo disalin — tinggal tempel di WhatsApp!');
                 } catch (err) {
                     if (err && err.name === 'AbortError') return;
                     this.showAlert('Gagal membuka menu Bagikan HP: ' + (err?.message || err));
@@ -17442,7 +17510,7 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                     this.showToast?.(nextActive ? `"${target.title}" ditampilkan di HP Member` : `"${target.title}" disembunyikan dari HP Member`);
                 } catch (err) {
                     console.error('[POS] togglePointRewardActive error:', err);
-                    this.showAlert('Gagal mengubah status promo poin: ' + (err?.message || 'Pastikan login akun Gmail Owner / jalankan SQL migrasi v160.19.'));
+                    this.showAlert('Gagal mengubah status promo poin: ' + (err?.message || 'Pastikan login akun Gmail Owner / jalankan SQL migrasi v160.20.'));
                 }
             },
 
@@ -17478,7 +17546,7 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                     this.showAlert(`Promo poin "${title}" (${rec.active ? 'Aktif' : 'Disembunyikan'}) berhasil disimpan!`);
                 } catch (err) {
                     console.error('[POS] savePointRewardCrud error:', err);
-                    this.showAlert('Gagal menyimpan promo poin ke server:\n' + (err?.message || err) + '\n\nPastikan Anda masuk pakai akun Gmail Owner (atau jalankan SQL v160.19 di Supabase).');
+                    this.showAlert('Gagal menyimpan promo poin ke server:\n' + (err?.message || err) + '\n\nPastikan Anda masuk pakai akun Gmail Owner (atau jalankan SQL v160.20 di Supabase).');
                 } finally {
                     if (btn) btn.disabled = false;
                 }
@@ -19376,7 +19444,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.19';
+        window.__NF_APP_VERSION = 'v160.20';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;
