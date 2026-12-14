@@ -1,0 +1,548 @@
+/* ==========================================================================
+   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v160.23)
+   8 Motion Words:
+     01. Shared element  — Modal/sheet opens from tapped item/trigger rect
+     02. Spring          — Physics-based linear() easing with smooth fallback
+     03. Morph           — Button state morph: Idle -> Loading -> Success / Error
+     04. Stagger         — 40ms sequential wave (sibling-index + fallback)
+     05. Layout anim     — FLIP & scoped View Transitions (no sudden jumps)
+     06. Rolling numbers — Smooth digit roll for Rp totals, balances, points
+     07. Exit animation  — Entry 250ms, Exit 150ms (@starting-style + fallback)
+     08. Reduced motion  — OS prefers-reduced-motion + in-app "Kurangi Gerakan"
+   ========================================================================== */
+
+:root {
+    --nf-dur-enter: 250ms;
+    --nf-dur-exit: 150ms;
+    --nf-stagger-step: 40ms;
+    --nf-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --nf-ease-in: cubic-bezier(0.4, 0, 1, 1);
+    --nf-ease-spring-fb: cubic-bezier(0.34, 1.42, 0.64, 1);
+    /* Disable root full-page view transition so only targeted elements animate */
+    view-transition-name: none;
+}
+
+::view-transition {
+    pointer-events: none;
+}
+
+/* ==========================================================================
+   02. SPRING — TACTILE PRESS, TOGGLE SWITCHES & SPRING SURFACES
+   ========================================================================== */
+:where(button, a[role="button"], .nf-spring-tap) {
+    -webkit-tap-highlight-color: transparent;
+    transition-property: transform, scale, box-shadow, background-color, border-color, color, opacity;
+    transition-duration: 240ms;
+    transition-timing-function: cubic-bezier(0.34, 1.42, 0.64, 1);
+    transition-timing-function: linear(
+        0, 0.012 1%, 0.048 2.2%, 0.19 5%, 0.62 12%, 0.94 20%,
+        1.045 28%, 1.055 34%, 1.022 46%, 0.996 62%, 1.002 78%, 1
+    );
+}
+
+:where(button:not(:disabled):not([data-nf-morph="loading"]), a[role="button"], .nf-spring-tap):active {
+    scale: 0.96;
+    transition-duration: 90ms;
+    transition-timing-function: ease-out;
+}
+
+/* Immediate visual tap pulse ring so user always knows tap registered */
+.nf-tap-pulse {
+    animation: nfTapPulse 280ms ease-out;
+}
+@keyframes nfTapPulse {
+    0% { box-shadow: 0 0 0 0 rgba(85, 139, 47, 0.36); }
+    100% { box-shadow: 0 0 0 10px rgba(85, 139, 47, 0); }
+}
+
+/* Spring toggle switch (used for Reduced Motion & modern switches) */
+.nf-switch {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    width: 46px;
+    height: 26px;
+    border-radius: 9999px;
+    background: #cbd5e1;
+    padding: 3px;
+    border: none;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 220ms ease-out;
+}
+html[data-theme="dark"] .nf-switch {
+    background: #334155;
+}
+.nf-switch[aria-checked="true"] {
+    background: #4f7f16 !important;
+}
+html[data-theme="dark"] .nf-switch[aria-checked="true"] {
+    background: #65a30d !important;
+}
+.nf-switch-knob {
+    width: 20px;
+    height: 20px;
+    border-radius: 9999px;
+    background: #ffffff;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+    translate: 0 0;
+    transition: translate 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    transition-timing-function: linear(
+        0, 0.02 2%, 0.14 6%, 0.54 14%, 0.96 24%, 1.07 34%,
+        1.04 46%, 0.99 64%, 1.005 82%, 1
+    );
+    pointer-events: none;
+}
+.nf-switch[aria-checked="true"] .nf-switch-knob {
+    translate: 20px 0;
+}
+
+/* ==========================================================================
+   03. MORPH — BUTTON IDLE -> LOADING SPINNER -> SUCCESS / ERROR + SHAKE
+   ========================================================================== */
+[data-nf-morph] {
+    position: relative;
+    overflow: hidden;
+    transition:
+        background-color 220ms ease-out,
+        border-color 220ms ease-out,
+        color 220ms ease-out,
+        box-shadow 220ms ease-out,
+        scale 280ms cubic-bezier(0.34, 1.42, 0.64, 1);
+}
+
+[data-nf-morph="loading"] {
+    pointer-events: none;
+    cursor: progress !important;
+    opacity: 0.94;
+}
+
+[data-nf-morph="loading"]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        110deg,
+        transparent 25%,
+        rgba(255, 255, 255, 0.22) 50%,
+        transparent 75%
+    );
+    transform: translateX(-100%);
+    animation: nfMorphShimmer 1.15s ease-in-out infinite;
+    pointer-events: none;
+}
+
+@keyframes nfMorphShimmer {
+    to { transform: translateX(100%); }
+}
+
+[data-nf-morph="success"] {
+    background: #15803d !important;
+    border-color: #16a34a !important;
+    color: #ffffff !important;
+    box-shadow: 0 6px 20px -6px rgba(21, 128, 61, 0.55) !important;
+    animation: nfMorphPop 340ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+[data-nf-morph="success"] i,
+[data-nf-morph="success"] span {
+    color: #ffffff !important;
+}
+
+[data-nf-morph="error"] {
+    background: #dc2626 !important;
+    border-color: #ef4444 !important;
+    color: #ffffff !important;
+    box-shadow: 0 6px 20px -6px rgba(220, 38, 38, 0.55) !important;
+    animation: nfMorphShake 360ms ease-out;
+}
+[data-nf-morph="error"] i,
+[data-nf-morph="error"] span {
+    color: #ffffff !important;
+}
+
+.nf-morph-inner {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    animation: nfMorphContentIn 180ms ease-out both;
+}
+
+.nf-morph-ring {
+    width: 15px;
+    height: 15px;
+    border-radius: 9999px;
+    border: 2.2px solid currentColor;
+    border-top-color: transparent;
+    display: inline-block;
+    flex-shrink: 0;
+    animation: nfSpinRing 0.72s linear infinite;
+}
+
+.nf-morph-badge-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    animation: nfMorphIconPop 280ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes nfSpinRing {
+    to { rotate: 1turn; }
+}
+@keyframes nfMorphContentIn {
+    from { opacity: 0; scale: 0.88; }
+    to { opacity: 1; scale: 1; }
+}
+@keyframes nfMorphPop {
+    0% { scale: 0.94; }
+    55% { scale: 1.03; }
+    100% { scale: 1; }
+}
+@keyframes nfMorphIconPop {
+    0% { scale: 0.4; opacity: 0; }
+    70% { scale: 1.18; opacity: 1; }
+    100% { scale: 1; opacity: 1; }
+}
+@keyframes nfMorphShake {
+    0%, 100% { translate: 0 0; }
+    20% { translate: -6px 0; }
+    40% { translate: 5px 0; }
+    60% { translate: -4px 0; }
+    80% { translate: 3px 0; }
+}
+
+/* Floating Action / Print Status Pill (Dynamic Island style for waiting jobs) */
+#nfActionStatusPill {
+    position: fixed;
+    left: 50%;
+    top: max(14px, env(safe-area-inset-top));
+    z-index: 100080;
+    transform: translate3d(-50%, 0, 0);
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    max-width: min(92vw, 380px);
+    padding: 9px 16px;
+    border-radius: 9999px;
+    font-family: Inter, system-ui, -apple-system, sans-serif;
+    font-size: 12.5px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    background: rgba(15, 23, 42, 0.92);
+    color: #f8fafc;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 14px 36px -10px rgba(15, 23, 42, 0.48);
+    backdrop-filter: blur(18px) saturate(180%);
+    -webkit-backdrop-filter: blur(18px) saturate(180%);
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+    pointer-events: auto;
+    transition:
+        opacity 250ms ease-out,
+        translate 300ms cubic-bezier(0.34, 1.42, 0.64, 1),
+        scale 300ms cubic-bezier(0.34, 1.42, 0.64, 1),
+        background-color 220ms ease-out,
+        border-color 220ms ease-out,
+        display 150ms;
+    transition-behavior: allow-discrete;
+}
+
+@starting-style {
+    #nfActionStatusPill {
+        opacity: 0;
+        translate: 0 -16px;
+        scale: 0.88;
+    }
+}
+
+#nfActionStatusPill.is-hiding,
+#nfActionStatusPill[hidden] {
+    opacity: 0;
+    translate: 0 -12px;
+    scale: 0.92;
+    transition-duration: 150ms;
+    transition-timing-function: ease-in;
+}
+
+#nfActionStatusPill[hidden] {
+    display: none;
+}
+
+#nfActionStatusPill[data-state="success"] {
+    background: rgba(21, 128, 61, 0.95);
+    border-color: rgba(134, 239, 172, 0.45);
+}
+
+#nfActionStatusPill[data-state="error"] {
+    background: rgba(185, 28, 28, 0.95);
+    border-color: rgba(252, 165, 165, 0.45);
+    animation: nfPillShake 360ms ease-out;
+}
+
+@keyframes nfPillShake {
+    0%, 100% { transform: translate3d(-50%, 0, 0); }
+    20% { transform: translate3d(calc(-50% - 6px), 0, 0); }
+    45% { transform: translate3d(calc(-50% + 5px), 0, 0); }
+    70% { transform: translate3d(calc(-50% - 3px), 0, 0); }
+}
+
+#nfActionStatusPill .nf-pill-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ==========================================================================
+   04. STAGGER — 40MS SEQUENTIAL REVEAL (sibling-index + JS fallback)
+   ========================================================================== */
+.nf-stagger-item {
+    --stagger-time: 40ms;
+    animation: nfStaggerIn 280ms var(--nf-ease-out) both;
+    animation-delay: calc(min(var(--sibling-index, 1) - 1, 11) * var(--stagger-time));
+}
+
+@supports (animation-delay: calc(sibling-index() * 0.1s)) {
+    .nf-stagger-item {
+        animation-delay: calc(min(sibling-index() - 1, 11) * var(--stagger-time));
+    }
+}
+
+@keyframes nfStaggerIn {
+    from {
+        opacity: 0;
+        translate: 0 12px;
+        scale: 0.985;
+    }
+    to {
+        opacity: 1;
+        translate: 0 0;
+        scale: 1;
+    }
+}
+
+/* ==========================================================================
+   05. LAYOUT ANIMATION — VIEW TRANSITION GROUPS
+   ========================================================================== */
+::view-transition-group(.nf-layout-item) {
+    animation-duration: 280ms;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+::view-transition-new(.nf-layout-item):only-child {
+    animation: nfVtEnter 250ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+::view-transition-old(.nf-layout-item):only-child {
+    animation: nfVtExit 150ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+@keyframes nfVtEnter {
+    from { opacity: 0; scale: 0.94; translate: 0 8px; }
+    to { opacity: 1; scale: 1; translate: 0 0; }
+}
+@keyframes nfVtExit {
+    from { opacity: 1; scale: 1; }
+    to { opacity: 0; scale: 0.94; }
+}
+
+/* ==========================================================================
+   06. ROLLING NUMBERS — SUBTLE VERTICAL POP ON VALUE UPDATE
+   ========================================================================== */
+.nf-num-rolling {
+    font-variant-numeric: tabular-nums;
+    display: inline-block;
+    will-change: transform;
+}
+.nf-num-tick {
+    animation: nfNumPop 260ms cubic-bezier(0.34, 1.42, 0.64, 1);
+}
+@keyframes nfNumPop {
+    0% { translate: 0 3px; opacity: 0.72; }
+    65% { translate: 0 -1px; opacity: 1; }
+    100% { translate: 0 0; opacity: 1; }
+}
+
+/* ==========================================================================
+   07. EXIT ANIMATION — ENTRY 250ms, EXIT 150ms (MODALS, SHEETS & PANELS)
+   ========================================================================== */
+.nf-modal-animated,
+.off-modal-backdrop {
+    opacity: 1;
+    transition:
+        opacity 250ms ease-out,
+        display 150ms;
+    transition-behavior: allow-discrete;
+}
+
+@starting-style {
+    .nf-modal-animated:not(.hidden),
+    .off-modal-backdrop:not(.hidden) {
+        opacity: 0;
+    }
+}
+
+.nf-modal-animated[data-nf-closing="1"],
+.off-modal-backdrop[data-nf-closing="1"] {
+    opacity: 0 !important;
+    transition-duration: 150ms !important;
+    transition-timing-function: ease-in !important;
+    pointer-events: none !important;
+}
+
+.nf-modal-animated > div,
+.off-modal-backdrop > .off-modal-panel,
+.off-modal-backdrop > div {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+    transition:
+        opacity 250ms ease-out,
+        translate 250ms cubic-bezier(0.22, 1, 0.36, 1),
+        scale 250ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@starting-style {
+    .nf-modal-animated:not(.hidden) > div,
+    .off-modal-backdrop:not(.hidden) > .off-modal-panel,
+    .off-modal-backdrop:not(.hidden) > div {
+        opacity: 0;
+        translate: 0 18px;
+        scale: 0.96;
+    }
+}
+
+.nf-modal-animated[data-nf-closing="1"] > div,
+.off-modal-backdrop[data-nf-closing="1"] > .off-modal-panel,
+.off-modal-backdrop[data-nf-closing="1"] > div {
+    opacity: 0 !important;
+    translate: 0 12px !important;
+    scale: 0.96 !important;
+    transition-duration: 150ms !important;
+    transition-timing-function: ease-in !important;
+}
+
+/* Tab / panel smooth entrance */
+.nf-panel-enter {
+    animation: nfPanelEnter 250ms var(--nf-ease-out) both;
+}
+@keyframes nfPanelEnter {
+    from {
+        opacity: 0;
+        translate: 0 8px;
+    }
+    to {
+        opacity: 1;
+        translate: 0 0;
+    }
+}
+
+/* ==========================================================================
+   08. REDUCED MOTION — OS prefers-reduced-motion OR IN-APP TOGGLE
+   Big spatial motions are replaced with gentle 120ms opacity fades;
+   spinners slow down gracefully so users still see active loading state.
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+    :where(button, a[role="button"], .nf-spring-tap) {
+        transition-duration: 100ms !important;
+        transition-timing-function: ease-out !important;
+    }
+    :where(button, a[role="button"], .nf-spring-tap):active {
+        scale: 1 !important;
+        opacity: 0.85;
+    }
+    .nf-switch-knob {
+        transition-duration: 120ms !important;
+        transition-timing-function: ease-out !important;
+    }
+    .nf-stagger-item {
+        animation: nfFadeOnly 140ms ease-out both !important;
+        animation-delay: 0ms !important;
+    }
+    .nf-panel-enter {
+        animation: nfFadeOnly 140ms ease-out both !important;
+    }
+    .nf-num-tick {
+        animation: none !important;
+    }
+    [data-nf-morph="loading"]::after {
+        animation: none !important;
+    }
+    [data-nf-morph="success"],
+    [data-nf-morph="error"],
+    .nf-morph-badge-icon,
+    #nfActionStatusPill[data-state="error"] {
+        animation: none !important;
+    }
+    .nf-morph-ring {
+        animation-duration: 3.2s !important;
+    }
+    #nfActionStatusPill,
+    .nf-modal-animated,
+    .off-modal-backdrop,
+    .nf-modal-animated > div,
+    .off-modal-backdrop > .off-modal-panel,
+    .off-modal-backdrop > div {
+        translate: none !important;
+        scale: none !important;
+        transition-property: opacity, display !important;
+        transition-duration: 120ms !important;
+    }
+    @starting-style {
+        #nfActionStatusPill,
+        .nf-modal-animated:not(.hidden) > div,
+        .off-modal-backdrop:not(.hidden) > .off-modal-panel,
+        .off-modal-backdrop:not(.hidden) > div {
+            translate: none !important;
+            scale: none !important;
+        }
+    }
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+        animation: none !important;
+    }
+}
+
+html[data-reduced-motion="1"] :where(button, a[role="button"], .nf-spring-tap) {
+    transition-duration: 100ms !important;
+    transition-timing-function: ease-out !important;
+}
+html[data-reduced-motion="1"] :where(button, a[role="button"], .nf-spring-tap):active {
+    scale: 1 !important;
+    opacity: 0.85;
+}
+html[data-reduced-motion="1"] .nf-switch-knob {
+    transition-duration: 120ms !important;
+    transition-timing-function: ease-out !important;
+}
+html[data-reduced-motion="1"] .nf-stagger-item,
+html[data-reduced-motion="1"] .nf-panel-enter {
+    animation: nfFadeOnly 140ms ease-out both !important;
+    animation-delay: 0ms !important;
+}
+html[data-reduced-motion="1"] .nf-num-tick,
+html[data-reduced-motion="1"] [data-nf-morph="loading"]::after,
+html[data-reduced-motion="1"] [data-nf-morph="success"],
+html[data-reduced-motion="1"] [data-nf-morph="error"],
+html[data-reduced-motion="1"] .nf-morph-badge-icon,
+html[data-reduced-motion="1"] #nfActionStatusPill[data-state="error"] {
+    animation: none !important;
+}
+html[data-reduced-motion="1"] .nf-morph-ring {
+    animation-duration: 3.2s !important;
+}
+html[data-reduced-motion="1"] #nfActionStatusPill,
+html[data-reduced-motion="1"] .nf-modal-animated,
+html[data-reduced-motion="1"] .off-modal-backdrop,
+html[data-reduced-motion="1"] .nf-modal-animated > div,
+html[data-reduced-motion="1"] .off-modal-backdrop > .off-modal-panel,
+html[data-reduced-motion="1"] .off-modal-backdrop > div {
+    translate: none !important;
+    scale: none !important;
+    transition-property: opacity, display !important;
+    transition-duration: 120ms !important;
+}
+
+@keyframes nfFadeOnly {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}

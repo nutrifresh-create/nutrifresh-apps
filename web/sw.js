@@ -1,5 +1,5 @@
-const SW_VERSION = 'v160.22';
-const CACHE_NAME = 'nutrifresh-v160.22';
+const SW_VERSION = 'v160.23';
+const CACHE_NAME = 'nutrifresh-v160.23';
 const CDN_CACHE_NAME = 'nutrifresh-cdn-static-v1580';
 const CACHEABLE_CDN_HOSTS = [
   'cdn.tailwindcss.com',
@@ -31,6 +31,8 @@ const CORE_ASSETS = [
   '/vendor/fa/webfonts/fa-brands-400.woff2',
   '/supabase-adapter.js',
   '/nutri-theme.css',
+  '/nf-motion.css',
+  '/nf-motion.js',
   '/native-bridge.js',
   '/manifest-staff.json',
   '/manifest-pos.json',

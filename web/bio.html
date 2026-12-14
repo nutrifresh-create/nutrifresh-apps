@@ -36,6 +36,7 @@
 
     <link rel="stylesheet" href="vendor/tailwind.min.css">
     <link rel="stylesheet" href="vendor/fa/css/all.min.css">
+    <link rel="stylesheet" href="./nf-motion.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
@@ -1163,6 +1164,24 @@
             } catch (err) {
                 console.warn('[Bio] Sync skipped:', err?.message || err);
             }
+        })();
+    </script>
+    <script src="./nf-motion.js"></script>
+    <script>
+        (function wireBioMotion() {
+            function bind() {
+                const m = window.nfMotion;
+                if (!m) return;
+                document.querySelectorAll('main a, .bio-card, .bio-link').forEach((el, idx) => {
+                    if (idx < 12) {
+                        el.style.setProperty('--sibling-index', String(idx + 1));
+                        el.classList.add('nf-stagger-item');
+                    }
+                });
+                m.observeRollingNumbers(['bioLiveCount', 'bioStockCount', 'bioPromoCount']);
+            }
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
+            else bind();
         })();
     </script>
 </body>

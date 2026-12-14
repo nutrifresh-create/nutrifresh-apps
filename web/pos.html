@@ -13,6 +13,9 @@
                     document.documentElement.classList.add('nf-hide-scrollbars');
                 }
                 document.documentElement.setAttribute('data-theme', savedTheme);
+                if (localStorage.getItem('nutri_reduced_motion') === '1') {
+                    document.documentElement.setAttribute('data-reduced-motion', '1');
+                }
                 try {
                     if (window.NfAndroidNative && typeof window.NfAndroidNative.getSystemInsetsJson === 'function') {
                         var _ins = JSON.parse(window.NfAndroidNative.getSystemInsetsJson() || '{}');
@@ -43,6 +46,7 @@
     <link rel="manifest" href="manifest-pos.json">
     <link rel="stylesheet" href="vendor/tailwind.min.css">
     <link rel="stylesheet" href="vendor/fa/css/all.min.css">
+    <link rel="stylesheet" href="./nf-motion.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
@@ -4888,6 +4892,15 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                                             </div>
                                         </div>
                                         <span class="nf-theme-check hidden text-nutri-green text-base flex-shrink-0"><i class="fa-solid fa-circle-check"></i></span>
+                                    </button>
+                                </div>
+                                <div class="pt-2.5 border-t border-gray-100 flex items-center justify-between gap-3">
+                                    <div class="min-w-0">
+                                        <span class="font-extrabold text-gray-800 text-xs block">Kurangi Gerakan</span>
+                                        <span data-reduced-motion-label class="text-[10.5px] text-gray-500 block leading-tight mt-0.5">Nonaktif (Animasi penuh halus)</span>
+                                    </div>
+                                    <button type="button" role="switch" aria-checked="false" aria-label="Kurangi gerakan animasi" data-reduced-motion-switch onclick="window.toggleNutriReducedMotion && window.toggleNutriReducedMotion()" class="nf-switch">
+                                        <span class="nf-switch-knob"></span>
                                     </button>
                                 </div>
                             </div>
@@ -11398,7 +11411,8 @@ Setelah dikonfirmasi, tombol "Selesaikan & Terbitkan Resi" akan langsung terbuka
                     .catch(() => this.showAlert(resiLink));
             },
             async reprintActiveDigitalReceipt() {
-                if (this.state.activeDigitalReceiptTx) await this.printReceipt(this.state.activeDigitalReceiptTx, { explicitUserAction: true });
+                if (!this.state.activeDigitalReceiptTx) return false;
+                return await this.printReceipt(this.state.activeDigitalReceiptTx, { explicitUserAction: true });
             },
             async downloadBarcodeLabelPng(id) {
                 try { await ensureJsBarcodeLoaded(); } catch (e) { return this.showAlert(e.message || 'Gagal memuat pustaka barcode.'); }
@@ -18660,7 +18674,7 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                 this.showAlert(`Retur berhasil dicatat & masuk Audit Trail.${refundNote}`);
                 });
             },
-            async reprintTransaction(id) { const t = this.state.transactions.find(x => x.id === id); if (t) await this.printReceipt(t, { explicitUserAction: true }); },
+            async reprintTransaction(id) { const t = this.state.transactions.find(x => x.id === id); if (!t) return false; return await this.printReceipt(t, { explicitUserAction: true }); },
             cancelTransaction(id) {
                 if (!this.hasStoreManagementAccess()) return this.showAlert("Khusus Pemilik Toko (Owner) atau Kepala Toko!");
                 const t = this.state.transactions.find(x => x.id === id);
@@ -19563,7 +19577,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.22';
+        window.__NF_APP_VERSION = 'v160.23';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;
@@ -20165,5 +20179,179 @@ window.openOfficeWithDarkLoader = function(ev) {
     </script>
 
     <script src="./native-bridge.js"></script>
+    <script src="./nf-motion.js"></script>
+    <script>
+        (function wirePosMotion() {
+            function bind() {
+                const m = window.nfMotion;
+                if (!m) return;
+                m.observeStaggerContainers([
+                    '#posProductGrid', '#posCartItems', '#posSettingsNavCol',
+                    '#inventoryTableBody', '#reportTxTableBody', '#onlineOrdersListBody'
+                ]);
+                m.observeRollingNumbers([
+                    'posTotalDisplay', 'posCartSubtotalDisplay', 'posChangeDisplay', 'posGrandTotal',
+                    'reportTotalRevenue', 'reportTotalProfit', 'reportTotalExpenseCost', 'reportTotalWasteCost',
+                    'repOmzetDisplay', 'repProfitDisplay', 'mobileCartTotalText'
+                ]);
+                if (window.app) {
+                    // Wrap core print, hardware, checkout, auth, stock & broadcast async methods with Morph + Status Pill
+                    m.wrapObjectMethods(window.app, {
+                        printReceipt: {
+                            loadingText: 'Mencetak struk...',
+                            successText: 'Struk tercetak',
+                            failText: 'Gagal cetak — tekan lagi',
+                            errorText: 'Printer gagal respon',
+                            pill: true,
+                            alwaysShowResultPill: true,
+                            timeoutMs: 14000,
+                            shouldMorph: () => !window.__nfInReprintWrapper
+                        },
+                        reprintTransaction: {
+                            loadingText: 'Mencetak ulang...',
+                            successText: 'Struk tercetak',
+                            failText: 'Gagal cetak, tekan lagi',
+                            errorText: 'Gagal cetak ulang',
+                            pill: true,
+                            alwaysShowResultPill: true,
+                            timeoutMs: 14000
+                        },
+                        reprintActiveDigitalReceipt: {
+                            loadingText: 'Mencetak struk...',
+                            successText: 'Struk tercetak',
+                            failText: 'Gagal cetak, tekan lagi',
+                            errorText: 'Gagal cetak struk',
+                            pill: true,
+                            alwaysShowResultPill: true,
+                            timeoutMs: 14000
+                        },
+                        printShiftReportReceipt: {
+                            loadingText: 'Mencetak shift...',
+                            successText: 'Shift tercetak',
+                            failText: 'Gagal cetak shift',
+                            errorText: 'Gagal cetak shift',
+                            pill: true,
+                            alwaysShowResultPill: true,
+                            timeoutMs: 14000
+                        },
+                        printBarcodeLabel: {
+                            loadingText: 'Mencetak label...',
+                            successText: 'Label tercetak',
+                            failText: 'Gagal cetak label',
+                            errorText: 'Gagal cetak label',
+                            pill: true,
+                            alwaysShowResultPill: true,
+                            timeoutMs: 14000
+                        },
+                        processBatchLabelPrint: {
+                            loadingText: 'Mencetak batch...',
+                            successText: 'Semua label tercetak',
+                            failText: 'Gagal cetak batch',
+                            errorText: 'Gagal cetak batch',
+                            pill: true,
+                            alwaysShowResultPill: true,
+                            timeoutMs: 20000
+                        },
+                        printParcelOrderStickers: {
+                            loadingText: 'Menyiapkan stiker...',
+                            successText: 'Stiker siap cetak',
+                            failText: 'Gagal cetak stiker',
+                            errorText: 'Gagal cetak stiker',
+                            pill: true,
+                            timeoutMs: 14000
+                        },
+                        testDirectPrinter: {
+                            loadingText: 'Tes printer...',
+                            successText: 'Printer siap!',
+                            failText: 'Printer tak merespon',
+                            errorText: 'Tes printer gagal',
+                            pill: true,
+                            alwaysShowResultPill: true,
+                            timeoutMs: 12000
+                        },
+                        connectBluetoothPrinter: {
+                            loadingText: 'Menyambung BT...',
+                            successText: 'BT Terhubung',
+                            failText: 'BT gagal sambung',
+                            errorText: 'BT gagal sambung',
+                            pill: true,
+                            alwaysShowResultPill: true,
+                            timeoutMs: 22000
+                        },
+                        connectUsbPrinter: {
+                            loadingText: 'Menyambung USB...',
+                            successText: 'USB Terhubung',
+                            failText: 'USB gagal sambung',
+                            errorText: 'USB gagal sambung',
+                            pill: true,
+                            alwaysShowResultPill: true,
+                            timeoutMs: 15000
+                        },
+                        processPayment: {
+                            loadingText: 'Memproses bayar...',
+                            successText: 'Transaksi Lunas',
+                            failText: 'Cek nominal bayar',
+                            errorText: 'Gagal bayar, coba lagi',
+                            pill: true,
+                            pillDelayMs: 320,
+                            timeoutMs: 18000
+                        },
+                        loginWithGoogle: { loadingText: 'Membuka Google...', successText: 'Berhasil masuk', errorText: 'Login dibatalkan', pill: true, timeoutMs: 25000 },
+                        loginWithTerminalPin: { loadingText: 'Memeriksa PIN...', successText: 'Berhasil masuk', failText: 'PIN salah', errorText: 'Gagal login PIN' },
+                        verifyOwnerPin: { loadingText: 'Memverifikasi...', successText: 'Akses terbuka', failText: 'PIN salah', errorText: 'Gagal verifikasi' },
+                        saveProduct: { loadingText: 'Menyimpan produk...', successText: 'Produk tersimpan', errorText: 'Gagal simpan' },
+                        processRestockFruit: { loadingText: 'Menyimpan stok...', successText: 'Stok bertambah', errorText: 'Gagal restock' },
+                        processJuiceBuild: { loadingText: 'Memproses jus...', successText: 'Jus tercatat', errorText: 'Gagal proses' },
+                        processParcelBuild: { loadingText: 'Merakit parsel...', successText: 'Parsel selesai', errorText: 'Gagal rakit' },
+                        saveAllQuickPrices: { loadingText: 'Menyimpan harga...', successText: 'Harga tersimpan', errorText: 'Gagal simpan', pill: true },
+                        savePosParcelOrder: { loadingText: 'Menyimpan PO...', successText: 'PO tersimpan', errorText: 'Gagal simpan PO' },
+                        saveExpense: { loadingText: 'Mencatat beban...', successText: 'Beban tercatat', errorText: 'Gagal catat' },
+                        saveSupplierAccount: { loadingText: 'Menyimpan...', successText: 'Supplier tersimpan', errorText: 'Gagal simpan' },
+                        saveBannerSlide: { loadingText: 'Menyimpan banner...', successText: 'Banner tersimpan', errorText: 'Gagal simpan' },
+                        saveMemberPromoSettings: { loadingText: 'Menyimpan...', successText: 'Promo tersimpan', errorText: 'Gagal simpan' },
+                        saveProfileSettings: { loadingText: 'Menyimpan profil...', successText: 'Profil tersimpan', errorText: 'Gagal simpan', shouldMorph: (silent) => !silent },
+                        saveSecuritySettings: { loadingText: 'Menyimpan...', successText: 'Keamanan disimpan', errorText: 'Gagal simpan' },
+                        savePointRewardCrud: { loadingText: 'Menyimpan hadiah...', successText: 'Hadiah tersimpan', errorText: 'Gagal simpan' },
+                        saveResellerCrud: { loadingText: 'Menyimpan...', successText: 'Reseller tersimpan', errorText: 'Gagal simpan' },
+                        sendBroadcastApkPush: { loadingText: 'Mengirim push...', successText: 'Push terkirim', errorText: 'Gagal kirim push', pill: true, alwaysShowResultPill: true },
+                        enqueueBroadcastToAutoSender: { loadingText: 'Mengantre WA...', successText: 'Masuk antrean WA', errorText: 'Gagal antre WA', pill: true, alwaysShowResultPill: true },
+                        sendSingleBroadcastWa: { loadingText: 'Menyiapkan WA...', successText: 'Siap kirim', errorText: 'Gagal kirim' },
+                        sendActiveDigitalReceiptWa: { loadingText: 'Menyiapkan WA...', successText: 'Siap kirim', errorText: 'Gagal kirim', pill: true },
+                        downloadActiveDigitalReceiptPng: { loadingText: 'Menyiapkan PNG...', successText: 'PNG tersimpan', errorText: 'Gagal unduh', pill: true },
+                        downloadBarcodeLabelPng: { loadingText: 'Menyiapkan PNG...', successText: 'Label tersimpan', errorText: 'Gagal unduh', pill: true },
+                        openNewCashierShift: { loadingText: 'Membuka shift...', successText: 'Shift aktif', errorText: 'Gagal buka shift', pill: true },
+                        closeCurrentShift: { loadingText: 'Menutup shift...', successText: 'Shift ditutup', errorText: 'Gagal tutup shift', pill: true },
+                        processCustomerReturn: { loadingText: 'Memproses retur...', successText: 'Retur selesai', errorText: 'Gagal retur', pill: true },
+                        exportToExcel: { loadingText: 'Membuat Excel...', successText: 'Excel diunduh', errorText: 'Gagal ekspor', pill: true, alwaysShowResultPill: true },
+                        triggerFullBackupDownload: { loadingText: 'Membuat Backup...', successText: 'Backup selesai', errorText: 'Gagal backup', pill: true, alwaysShowResultPill: true },
+                        flushOfflinePosQueue: { loadingText: 'Menyinkronkan...', successText: 'Tersinkron', errorText: 'Gagal sinkron', shouldMorph: (showFb) => !!showFb, pill: true },
+                        syncInventoryFromServer: { loadingText: 'Menyegarkan...', successText: 'Stok terbaru', errorText: 'Gagal muat', shouldMorph: (showFb) => !!showFb },
+                        forceRefreshAppCache: { loadingText: 'Menyegarkan...', successText: 'Memuat ulang...', errorText: 'Gagal', pill: true }
+                    });
+                    // Ensure reprintTransaction / reprintActiveDigitalReceipt avoid double pill from inner printReceipt
+                    ['reprintTransaction', 'reprintActiveDigitalReceipt'].forEach((fnName) => {
+                        const wrappedFn = window.app[fnName];
+                        if (typeof wrappedFn === 'function') {
+                            window.app[fnName] = async function (...args) {
+                                window.__nfInReprintWrapper = true;
+                                try { return await wrappedFn.apply(this, args); }
+                                finally { window.__nfInReprintWrapper = false; }
+                            };
+                        }
+                    });
+                    // Layout animation when switching POS category filter
+                    if (typeof window.app.filterPosCategory === 'function' && !window.app.filterPosCategory.__nfLayoutWrapped) {
+                        const origPosCat = window.app.filterPosCategory;
+                        window.app.filterPosCategory = function (...args) {
+                            return m.animateLayout('#posProductGrid', () => origPosCat.apply(this, args));
+                        };
+                        window.app.filterPosCategory.__nfLayoutWrapped = true;
+                    }
+                }
+            }
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(bind, 120));
+            else setTimeout(bind, 120);
+        })();
+    </script>
 </body>
 </html>

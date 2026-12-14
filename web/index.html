@@ -12,6 +12,9 @@
                     document.documentElement.classList.add('nf-hide-scrollbars');
                 }
                 document.documentElement.setAttribute('data-theme', savedTheme);
+                if (localStorage.getItem('nutri_reduced_motion') === '1') {
+                    document.documentElement.setAttribute('data-reduced-motion', '1');
+                }
                 try {
                     if (window.NfAndroidNative && typeof window.NfAndroidNative.getSystemInsetsJson === 'function') {
                         var _ins = JSON.parse(window.NfAndroidNative.getSystemInsetsJson() || '{}');
@@ -42,6 +45,7 @@
     <link rel="manifest" href="manifest.json">
     <link rel="stylesheet" href="vendor/tailwind.min.css">
     <link rel="stylesheet" href="vendor/fa/css/all.min.css">
+    <link rel="stylesheet" href="./nf-motion.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
@@ -6593,6 +6597,15 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                                     </div>
                                 </button>
                             </div>
+                            <div class="pt-2 border-t border-gray-100 flex items-center justify-between gap-3">
+                                <div class="min-w-0">
+                                    <span class="font-extrabold text-gray-900 text-xs block">Kurangi Gerakan</span>
+                                    <span data-reduced-motion-label class="text-[10px] text-gray-500 block leading-tight mt-0.5">Nonaktif (Animasi penuh halus)</span>
+                                </div>
+                                <button type="button" role="switch" aria-checked="false" aria-label="Kurangi gerakan animasi" data-reduced-motion-switch onclick="window.toggleNutriReducedMotion && window.toggleNutriReducedMotion()" class="nf-switch">
+                                    <span class="nf-switch-knob"></span>
+                                </button>
+                            </div>
                         </div>
                     </div>
 
@@ -6661,7 +6674,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     </div>
 
                     <div class="text-center pt-2 pb-4 text-[10.5px] font-semibold text-gray-400">
-                        NutriFresh Katalog • v160.22
+                        NutriFresh Katalog • v160.23
                     </div>
                 </div>
             </div>
@@ -9125,7 +9138,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 document.getElementById('custModalQtyInput').value = Math.min(this.getOrderableMaxQty(p), Number(p.bundleQty));
                 this.updateCustomerModalSubtotal();
             },
-            closeCustomerItemModal() { this.state.productDetailStack = []; this.state.activeDetailProductId = ''; document.getElementById('customerItemModal').classList.add('hidden'); },
+            closeCustomerItemModal() { this.state.productDetailStack = []; this.state.activeDetailProductId = ''; if (window.nfMotion) window.nfMotion.closeModal('customerItemModal'); else document.getElementById('customerItemModal')?.classList.add('hidden'); },
             setCustomerModalQty(v) { document.getElementById('custModalQtyInput').value = v; this.updateCustomerModalSubtotal(); },
             stepCustomerModalQty(d) {
                 const p = this.state.inventory.find(i => i.id === document.getElementById('custModalProductId').value); if (!p) return;
@@ -11732,7 +11745,8 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                 } catch (e) {}
             },
             closeCatalogSettingsModal() {
-                document.getElementById('catalogSettingsModal')?.classList.add('hidden');
+                if (window.nfMotion) window.nfMotion.closeModal('catalogSettingsModal');
+                else document.getElementById('catalogSettingsModal')?.classList.add('hidden');
             },
             openMemberProfileSub(subKey) {
                 const sub = subKey || '';
@@ -11763,7 +11777,8 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
             },
             closeMemberModal() {
                 this.openMemberProfileSub('');
-                document.getElementById('memberModal')?.classList.add('hidden');
+                if (window.nfMotion) window.nfMotion.closeModal('memberModal');
+                else document.getElementById('memberModal')?.classList.add('hidden');
                 this.syncCustomerDockTab('home');
             },
             switchMemberPortalTab(tab) {
@@ -12166,7 +12181,8 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
             },
             closeCustomerOrdersModal() {
                 this.closeCustomerOrderDetailPage();
-                document.getElementById('customerOrdersModal')?.classList.add('hidden');
+                if (window.nfMotion) window.nfMotion.closeModal('customerOrdersModal');
+                else document.getElementById('customerOrdersModal')?.classList.add('hidden');
                 this.syncCustomerDockTab('home');
             },
             openParcelPreOrderModal() {
@@ -13002,7 +13018,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.22';
+        window.__NF_APP_VERSION = 'v160.23';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
@@ -13553,6 +13569,52 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
     </script>
 
     <script src="./native-bridge.js"></script>
+    <script src="./nf-motion.js"></script>
+    <script>
+        (function wireCatalogMotion() {
+            function bind() {
+                const m = window.nfMotion;
+                if (!m) return;
+                m.observeStaggerContainers(['#customerProductGrid', '#customerOrdersList', '#memRewardsGrid', '#memVoucherList']);
+                m.observeRollingNumbers([
+                    'customerCartTotal', 'floatCartTotalText', 'cartStep2TotalMirror',
+                    'custModalEstimatedSubtotal', 'memPortalPointsValue', 'memPortalPointsWorth',
+                    'poGrandTotalDisplay', 'poItemSubtotalPreview'
+                ]);
+                if (window.app) {
+                    m.wrapObjectMethods(window.app, {
+                        submitAppDirectOrder: { loadingText: 'Mengirim pesanan...', successText: 'Pesanan terkirim', errorText: 'Gagal kirim, coba lagi', pill: true, alwaysShowResultPill: true },
+                        sendWhatsAppOrder: { loadingText: 'Menyiapkan WhatsApp...', successText: 'Siap ke WhatsApp', errorText: 'Gagal, coba lagi', pill: true },
+                        submitParcelPreOrder: { loadingText: 'Mengirim PO Parsel...', successText: 'PO Parsel terkirim', errorText: 'Gagal kirim PO', pill: true, alwaysShowResultPill: true },
+                        confirmCustomerOrderReceived: { loadingText: 'Mengonfirmasi...', successText: 'Dikonfirmasi', errorText: 'Gagal, tekan lagi', pill: true },
+                        approveCustomerOrder: { loadingText: 'Menyetujui...', successText: 'Disetujui', errorText: 'Gagal, coba lagi', pill: true },
+                        sendCustomerFullChat: { loadingText: 'Mengirim...', successText: 'Terkirim', errorText: 'Gagal kirim' },
+                        sendCustomerOrderChat: { loadingText: 'Mengirim...', successText: 'Terkirim', errorText: 'Gagal kirim' },
+                        saveCustomerDynamicQrisPng: { loadingText: 'Menyimpan QRIS...', successText: 'QRIS tersimpan', errorText: 'Gagal simpan', pill: true },
+                        downloadPublicReceiptPng: { loadingText: 'Menyiapkan Resi...', successText: 'Resi tersimpan', errorText: 'Gagal unduh', pill: true },
+                        loginMemberWithGoogle: { loadingText: 'Membuka Google...', successText: 'Berhasil masuk', errorText: 'Login dibatalkan', pill: true, timeoutMs: 25000 },
+                        submitMemberLoginPin: { loadingText: 'Memverifikasi PIN...', successText: 'Berhasil masuk', errorText: 'PIN salah / gagal' },
+                        submitMemberRegisterPin: { loadingText: 'Mendaftarkan...', successText: 'Member aktif!', errorText: 'Gagal daftar' },
+                        saveMemberProfileUpdate: { loadingText: 'Menyimpan...', successText: 'Tersimpan', errorText: 'Gagal simpan' },
+                        refreshMemberPortal: { loadingText: 'Menyegarkan...', successText: 'Terbarui', errorText: 'Gagal muat', shouldMorph: (showToast) => !!showToast },
+                        refreshCustomerOrders: { loadingText: 'Memuat...', successText: 'Terbarui', errorText: 'Gagal muat', shouldMorph: (showSpin) => !!showSpin },
+                        retryCatalogOnlineSync: { loadingText: 'Menyambungkan...', successText: 'Tersambung', errorText: 'Masih offline', pill: true },
+                        forceRefreshCatalogApp: { loadingText: 'Menyegarkan...', successText: 'Siap', errorText: 'Gagal' },
+                        triggerPwaInstall: { loadingText: 'Menyiapkan...', successText: 'Siap dipasang', errorText: 'Gagal' }
+                    });
+                    if (typeof window.app.filterCustomerCategory === 'function' && !window.app.filterCustomerCategory.__nfLayoutWrapped) {
+                        const origCat = window.app.filterCustomerCategory;
+                        window.app.filterCustomerCategory = function (...args) {
+                            return m.animateLayout('#customerProductGrid', () => origCat.apply(this, args));
+                        };
+                        window.app.filterCustomerCategory.__nfLayoutWrapped = true;
+                    }
+                }
+            }
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(bind, 120));
+            else setTimeout(bind, 120);
+        })();
+    </script>
     <script>
         window.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {

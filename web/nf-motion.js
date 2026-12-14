@@ -1,0 +1,865 @@
+/* ==========================================================================
+   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v160.23)
+   Implements all 8 Motion Words + Universal Button Morph Feedback across
+   Katalog, POS, Staff, Office, Bio, and Download portals.
+   Zero external dependencies, 100% offline-safe, compositor-first.
+   ========================================================================== */
+(function () {
+    "use strict";
+    if (window.nfMotion && window.nfMotion.__version === "v160.23") return;
+
+    const STORAGE_KEY_REDUCED = "nutri_reduced_motion";
+    const SUPPORTS_SIBLING_INDEX = !!(
+        window.CSS &&
+        typeof window.CSS.supports === "function" &&
+        window.CSS.supports("animation-delay: calc(sibling-index() * 0.1s)")
+    );
+
+    // ----------------------------------------------------------------------
+    // 08. REDUCED MOTION (OS PREFERENCE + IN-APP "KURANGI GERAKAN" TOGGLE)
+    // ----------------------------------------------------------------------
+    const osReducedMq = window.matchMedia
+        ? window.matchMedia("(prefers-reduced-motion: reduce)")
+        : null;
+
+    function getStoredReducedPref() {
+        try {
+            const v = localStorage.getItem(STORAGE_KEY_REDUCED);
+            if (v === "1") return true;
+            if (v === "0") return false;
+        } catch (_) {}
+        return null;
+    }
+
+    function isReducedMotion() {
+        const stored = getStoredReducedPref();
+        if (stored !== null) return stored;
+        return !!(osReducedMq && osReducedMq.matches);
+    }
+
+    function syncReducedMotionUI() {
+        const active = isReducedMotion();
+        document.documentElement.setAttribute("data-reduced-motion", active ? "1" : "0");
+        document.querySelectorAll("[data-reduced-motion-switch]").forEach((btn) => {
+            btn.setAttribute("aria-checked", active ? "true" : "false");
+            btn.classList.toggle("is-on", active);
+        });
+        document.querySelectorAll("[data-reduced-motion-label]").forEach((el) => {
+            el.textContent = active ? "Aktif (Hemat gerakan — fade ringan)" : "Nonaktif (Animasi penuh halus)";
+        });
+    }
+
+    function setReducedMotion(enabled) {
+        try {
+            localStorage.setItem(STORAGE_KEY_REDUCED, enabled ? "1" : "0");
+        } catch (_) {}
+        syncReducedMotionUI();
+        showStatusPill(
+            enabled ? "Kurangi Gerakan aktif — transisi jadi fade ringan" : "Animasi penuh aktif",
+            "success",
+            1700
+        );
+    }
+
+    function toggleReducedMotion() {
+        setReducedMotion(!isReducedMotion());
+    }
+
+    window.getNutriReducedMotion = isReducedMotion;
+    window.setNutriReducedMotion = setReducedMotion;
+    window.toggleNutriReducedMotion = toggleReducedMotion;
+
+    if (osReducedMq && typeof osReducedMq.addEventListener === "function") {
+        osReducedMq.addEventListener("change", syncReducedMotionUI);
+    }
+    window.addEventListener("storage", (ev) => {
+        if (ev && ev.key === STORAGE_KEY_REDUCED) syncReducedMotionUI();
+    });
+    syncReducedMotionUI();
+
+    // ----------------------------------------------------------------------
+    // POINTER & LAST-CLICKED BUTTON TRACKER (FOR SHARED ELEMENT & MORPH)
+    // ----------------------------------------------------------------------
+    let lastTriggerEl = null;
+    let lastTriggerRect = null;
+    let lastTriggerAt = 0;
+    let lastClickedBtn = null;
+    let lastClickedBtnAt = 0;
+
+    function captureTrigger(target) {
+        if (!target || typeof target.closest !== "function") return;
+        const trigger = target.closest(
+            "button, a, [role='button'], [onclick], .nf-card-trigger, .pos-set-nav-btn, .off-menu-row"
+        );
+        if (!trigger) return;
+        const now = Date.now();
+        try {
+            const r = trigger.getBoundingClientRect();
+            if (r && r.width > 4 && r.height > 4) {
+                lastTriggerEl = trigger;
+                lastTriggerRect = {
+                    left: r.left,
+                    top: r.top,
+                    width: r.width,
+                    height: r.height
+                };
+                lastTriggerAt = now;
+            }
+        } catch (_) {}
+
+        const btn = target.closest("button, [role='button']");
+        if (btn && !btn.disabled) {
+            lastClickedBtn = btn;
+            lastClickedBtnAt = now;
+            window.__nfLastClickedBtn = btn;
+            window.__nfLastClickedBtnAt = now;
+        }
+    }
+
+    document.addEventListener("pointerdown", (e) => captureTrigger(e.target), { capture: true, passive: true });
+    document.addEventListener("click", (e) => {
+        captureTrigger(e.target);
+        const btn = e.target && typeof e.target.closest === "function" ? e.target.closest("button") : null;
+        if (btn && !btn.disabled && !isReducedMotion()) {
+            // Subtle immediate press pulse so user clearly feels tap registered
+            if (!btn.hasAttribute("data-nf-morph")) {
+                btn.classList.remove("nf-tap-pulse");
+                void btn.offsetWidth;
+                btn.classList.add("nf-tap-pulse");
+                setTimeout(() => btn.classList.remove("nf-tap-pulse"), 300);
+            }
+        }
+    }, { capture: true, passive: true });
+
+    function getRecentClickedBtn(maxAgeMs = 600) {
+        if (lastClickedBtn && lastClickedBtn.isConnected && Date.now() - lastClickedBtnAt <= maxAgeMs) {
+            return lastClickedBtn;
+        }
+        return null;
+    }
+
+    // ----------------------------------------------------------------------
+    // FLOATING ACTION / PRINT STATUS PILL (DYNAMIC ISLAND STYLE)
+    // ----------------------------------------------------------------------
+    let statusPillHideTimer = 0;
+
+    function ensureStatusPill() {
+        let pill = document.getElementById("nfActionStatusPill");
+        if (!pill && document.body) {
+            pill = document.createElement("div");
+            pill.id = "nfActionStatusPill";
+            pill.setAttribute("role", "status");
+            pill.setAttribute("aria-live", "polite");
+            pill.hidden = true;
+            pill.innerHTML = `<span class="nf-pill-icon"></span><span class="nf-pill-text"></span>`;
+            document.body.appendChild(pill);
+        }
+        return pill;
+    }
+
+    function showStatusPill(text, state = "loading", autoHideMs = 0) {
+        const pill = ensureStatusPill();
+        if (!pill) return;
+        if (statusPillHideTimer) {
+            clearTimeout(statusPillHideTimer);
+            statusPillHideTimer = 0;
+        }
+        pill.classList.remove("is-hiding");
+        pill.setAttribute("data-state", state);
+        const iconEl = pill.querySelector(".nf-pill-icon");
+        const textEl = pill.querySelector(".nf-pill-text");
+        if (iconEl) {
+            if (state === "loading") {
+                iconEl.innerHTML = `<span class="nf-morph-ring" aria-hidden="true"></span>`;
+            } else if (state === "success") {
+                iconEl.innerHTML = `<i class="fa-solid fa-circle-check nf-morph-badge-icon" aria-hidden="true"></i>`;
+            } else {
+                iconEl.innerHTML = `<i class="fa-solid fa-circle-exclamation nf-morph-badge-icon" aria-hidden="true"></i>`;
+            }
+        }
+        if (textEl) textEl.textContent = String(text || "");
+        pill.hidden = false;
+
+        if (autoHideMs > 0) {
+            statusPillHideTimer = setTimeout(() => hideStatusPill(), autoHideMs);
+        }
+    }
+
+    function hideStatusPill() {
+        const pill = document.getElementById("nfActionStatusPill");
+        if (!pill || pill.hidden) return;
+        if (statusPillHideTimer) {
+            clearTimeout(statusPillHideTimer);
+            statusPillHideTimer = 0;
+        }
+        if (isReducedMotion()) {
+            pill.hidden = true;
+            pill.classList.remove("is-hiding");
+            return;
+        }
+        pill.classList.add("is-hiding");
+        statusPillHideTimer = setTimeout(() => {
+            pill.hidden = true;
+            pill.classList.remove("is-hiding");
+        }, 160);
+    }
+
+    // ----------------------------------------------------------------------
+    // 03. MORPH — BUTTON IDLE -> LOADING -> SUCCESS / ERROR + TIMEOUT GUARD
+    // ----------------------------------------------------------------------
+    const morphStates = new WeakMap();
+
+    function isCompactIconButton(btn) {
+        if (!btn) return false;
+        const rect = btn.getBoundingClientRect();
+        const txt = (btn.textContent || "").trim();
+        return txt.length === 0 || (rect.width > 0 && rect.width <= 54);
+    }
+
+    function morphStart(btn, loadingText = "Memproses...", opts = {}) {
+        if (!btn || !btn.isConnected) return null;
+        const prev = morphStates.get(btn);
+        if (prev && prev.restoreTimer) clearTimeout(prev.restoreTimer);
+        if (prev && prev.timeoutTimer) clearTimeout(prev.timeoutTimer);
+
+        const origHtml = prev ? prev.origHtml : btn.innerHTML;
+        const origDisabled = prev ? prev.origDisabled : btn.disabled;
+        const origMinW = prev ? prev.origMinW : btn.style.minWidth;
+        const rect = btn.getBoundingClientRect();
+        const compact = isCompactIconButton(btn);
+
+        // Preserve width slightly so button never collapses awkwardly during morph
+        if (!compact && rect.width >= 60) {
+            btn.style.minWidth = Math.round(rect.width) + "px";
+        }
+
+        btn.disabled = true;
+        btn.setAttribute("aria-busy", "true");
+        btn.setAttribute("data-nf-morph", "loading");
+        btn.innerHTML = compact
+            ? `<span class="nf-morph-inner"><span class="nf-morph-ring" aria-hidden="true"></span></span>`
+            : `<span class="nf-morph-inner"><span class="nf-morph-ring" aria-hidden="true"></span><span>${escapeHtml(loadingText)}</span></span>`;
+
+        const token = {
+            origHtml,
+            origDisabled,
+            origMinW,
+            compact,
+            done: false,
+            restoreTimer: 0,
+            timeoutTimer: 0
+        };
+
+        const timeoutMs = Number(opts.timeoutMs) > 0 ? Number(opts.timeoutMs) : 18000;
+        token.timeoutTimer = setTimeout(() => {
+            if (!token.done) {
+                morphFinish(btn, false, opts.timeoutText || "Tidak merespon — tekan lagi", {
+                    pill: opts.pill !== false,
+                    restoreMs: 1800
+                });
+            }
+        }, timeoutMs);
+
+        morphStates.set(btn, token);
+        return token;
+    }
+
+    function morphFinish(btn, ok = true, statusText = "", opts = {}) {
+        if (!btn || !btn.isConnected) {
+            if (opts.pill && statusText) {
+                showStatusPill(statusText, ok ? "success" : "error", ok ? 1800 : 2800);
+            }
+            return;
+        }
+        const st = morphStates.get(btn);
+        if (!st) return;
+        st.done = true;
+        if (st.timeoutTimer) {
+            clearTimeout(st.timeoutTimer);
+            st.timeoutTimer = 0;
+        }
+        if (st.restoreTimer) {
+            clearTimeout(st.restoreTimer);
+            st.restoreTimer = 0;
+        }
+
+        const stateName = ok ? "success" : "error";
+        btn.setAttribute("aria-busy", "false");
+        btn.setAttribute("data-nf-morph", stateName);
+
+        const iconClass = ok ? "fa-check" : "fa-xmark";
+        const fallbackLbl = ok ? "Berhasil" : "Gagal, coba lagi";
+        const lbl = statusText || fallbackLbl;
+
+        btn.innerHTML = st.compact
+            ? `<span class="nf-morph-inner"><i class="fa-solid ${iconClass} nf-morph-badge-icon" aria-hidden="true"></i></span>`
+            : `<span class="nf-morph-inner"><i class="fa-solid ${iconClass} nf-morph-badge-icon" aria-hidden="true"></i><span>${escapeHtml(lbl)}</span></span>`;
+
+        if (!ok) {
+            try { if (navigator.vibrate) navigator.vibrate([35, 30, 35]); } catch (_) {}
+        } else {
+            try { if (navigator.vibrate) navigator.vibrate(12); } catch (_) {}
+        }
+
+        const restoreMs = Number(opts.restoreMs) > 0 ? Number(opts.restoreMs) : (ok ? 1050 : 1550);
+        st.restoreTimer = setTimeout(() => {
+            if (btn.isConnected) {
+                btn.innerHTML = st.origHtml;
+                btn.disabled = !!st.origDisabled;
+                btn.style.minWidth = st.origMinW || "";
+                btn.removeAttribute("data-nf-morph");
+                btn.removeAttribute("aria-busy");
+            }
+            morphStates.delete(btn);
+        }, restoreMs);
+    }
+
+    async function runButtonAction(btnOrNull, asyncFn, opts = {}) {
+        const btn = btnOrNull || getRecentClickedBtn(550);
+        const loadingText = opts.loadingText || "Memproses...";
+        const successText = opts.successText || "Berhasil";
+        const errorText = opts.errorText || "Gagal, tekan lagi";
+        const usePill = !!opts.pill;
+        const pillOnlyIfSlowMs = typeof opts.pillDelayMs === "number" ? opts.pillDelayMs : 0;
+
+        let pillDelayTimer = 0;
+        let pillShown = false;
+
+        if (btn) morphStart(btn, loadingText, opts);
+        if (usePill) {
+            if (pillOnlyIfSlowMs > 0) {
+                pillDelayTimer = setTimeout(() => {
+                    pillShown = true;
+                    showStatusPill(opts.pillLoadingText || loadingText, "loading", 0);
+                }, pillOnlyIfSlowMs);
+            } else {
+                pillShown = true;
+                showStatusPill(opts.pillLoadingText || loadingText, "loading", 0);
+            }
+        }
+
+        try {
+            const res = await asyncFn();
+            if (pillDelayTimer) clearTimeout(pillDelayTimer);
+            // Treat explicit boolean `false` as failed/cancelled so button shows clear retry cue
+            const isExplicitFail = res === false;
+            if (isExplicitFail) {
+                if (btn) morphFinish(btn, false, opts.failText || errorText, opts);
+                if (usePill && (pillShown || opts.alwaysShowResultPill)) {
+                    showStatusPill(opts.pillFailText || opts.failText || errorText, "error", 2600);
+                }
+            } else {
+                if (btn) morphFinish(btn, true, successText, opts);
+                if (usePill && (pillShown || opts.alwaysShowResultPill)) {
+                    showStatusPill(opts.pillSuccessText || successText, "success", 1800);
+                }
+            }
+            return res;
+        } catch (err) {
+            if (pillDelayTimer) clearTimeout(pillDelayTimer);
+            if (btn) morphFinish(btn, false, errorText, opts);
+            if (usePill) {
+                showStatusPill(opts.pillErrorText || errorText, "error", 2800);
+            }
+            throw err;
+        }
+    }
+
+    function wrapObjectMethods(targetObj, specs) {
+        if (!targetObj || typeof targetObj !== "object") return;
+        Object.keys(specs || {}).forEach((methodName) => {
+            const orig = targetObj[methodName];
+            if (typeof orig !== "function" || orig.__nfMorphWrapped) return;
+            const cfg = specs[methodName] || {};
+            const wrapped = function (...args) {
+                const btn = (cfg.btnId && document.getElementById(cfg.btnId)) || getRecentClickedBtn(550);
+                // If neither a button nor a pill is requested, run directly
+                if (!btn && !cfg.pill) {
+                    return orig.apply(this, args);
+                }
+                // Check optional guard (e.g., skip morph when silent background call)
+                if (typeof cfg.shouldMorph === "function" && !cfg.shouldMorph.apply(this, args)) {
+                    return orig.apply(this, args);
+                }
+                const self = this;
+                let retVal;
+                try {
+                    retVal = orig.apply(self, args);
+                } catch (syncErr) {
+                    if (btn) {
+                        morphStart(btn, cfg.loadingText || "Memproses...", cfg);
+                        morphFinish(btn, false, cfg.errorText || "Gagal, tekan lagi", cfg);
+                    }
+                    if (cfg.pill) showStatusPill(cfg.pillErrorText || cfg.errorText || "Gagal — coba tekan lagi", "error", 2600);
+                    throw syncErr;
+                }
+                // Handle Promise / async functions cleanly
+                if (retVal && typeof retVal.then === "function") {
+                    const usePill = !!cfg.pill;
+                    const pillDelay = typeof cfg.pillDelayMs === "number" ? cfg.pillDelayMs : 0;
+                    let pillTimer = 0;
+                    let pillVisible = false;
+
+                    if (btn) morphStart(btn, cfg.loadingText || "Memproses...", cfg);
+                    if (usePill) {
+                        if (pillDelay > 0) {
+                            pillTimer = setTimeout(() => {
+                                pillVisible = true;
+                                showStatusPill(cfg.pillLoadingText || cfg.loadingText || "Memproses...", "loading", 0);
+                            }, pillDelay);
+                        } else {
+                            pillVisible = true;
+                            showStatusPill(cfg.pillLoadingText || cfg.loadingText || "Memproses...", "loading", 0);
+                        }
+                    }
+
+                    return retVal.then(
+                        (res) => {
+                            if (pillTimer) clearTimeout(pillTimer);
+                            const failed = res === false;
+                            if (btn) {
+                                morphFinish(
+                                    btn,
+                                    !failed,
+                                    failed ? (cfg.failText || cfg.errorText || "Gagal, coba lagi") : (cfg.successText || "Berhasil"),
+                                    cfg
+                                );
+                            }
+                            if (usePill && (pillVisible || cfg.alwaysShowResultPill || failed)) {
+                                showStatusPill(
+                                    failed
+                                        ? (cfg.pillFailText || cfg.failText || "Gagal — silakan tekan ulang")
+                                        : (cfg.pillSuccessText || cfg.successText || "Berhasil"),
+                                    failed ? "error" : "success",
+                                    failed ? 2800 : 1700
+                                );
+                            }
+                            return res;
+                        },
+                        (err) => {
+                            if (pillTimer) clearTimeout(pillTimer);
+                            if (btn) morphFinish(btn, false, cfg.errorText || "Gagal, tekan lagi", cfg);
+                            if (usePill) {
+                                showStatusPill(cfg.pillErrorText || cfg.errorText || "Gagal — silakan tekan ulang", "error", 2800);
+                            }
+                            throw err;
+                        }
+                    );
+                }
+                return retVal;
+            };
+            wrapped.__nfMorphWrapped = true;
+            targetObj[methodName] = wrapped;
+        });
+    }
+
+    // ----------------------------------------------------------------------
+    // 01. SHARED ELEMENT + 07. EXIT ANIMATION (ENTRY 250ms, EXIT 150ms)
+    // ----------------------------------------------------------------------
+    function animateModalSharedEntry(modalEl) {
+        if (!modalEl || isReducedMotion()) return;
+        // Skip full-screen splash loaders or auth gates
+        if (modalEl.id && /splash|authgate/i.test(modalEl.id)) return;
+        const panel = modalEl.querySelector(":scope > .off-modal-panel, :scope > div");
+        if (!panel) return;
+        const pRect = panel.getBoundingClientRect();
+        if (!pRect || pRect.width < 40 || pRect.height < 40) return;
+
+        // Only play Shared Element FLIP if a trigger was tapped within the last 550ms
+        const hasFreshTrigger = lastTriggerRect && (Date.now() - lastTriggerAt <= 550);
+        if (hasFreshTrigger && typeof panel.animate === "function") {
+            const tr = lastTriggerRect;
+            const trCx = tr.left + tr.width / 2;
+            const trCy = tr.top + tr.height / 2;
+            const pCx = pRect.left + pRect.width / 2;
+            const pCy = pRect.top + pRect.height / 2;
+
+            // Clamp delta so distant triggers still feel natural and crisp, never chaotic
+            const dx = Math.max(-180, Math.min(180, trCx - pCx));
+            const dy = Math.max(-220, Math.min(220, trCy - pCy));
+            const sx = Math.max(0.72, Math.min(0.95, tr.width / pRect.width));
+            const sy = Math.max(0.72, Math.min(0.95, tr.height / pRect.height));
+            const startScale = Math.max(0.8, Math.min(0.94, (sx + sy) / 2));
+
+            try {
+                panel.animate(
+                    [
+                        {
+                            opacity: 0,
+                            transform: `translate3d(${Math.round(dx * 0.42)}px, ${Math.round(dy * 0.42)}px, 0) scale(${startScale.toFixed(3)})`
+                        },
+                        {
+                            opacity: 1,
+                            transform: "translate3d(0, 0, 0) scale(1)"
+                        }
+                    ],
+                    {
+                        duration: 260,
+                        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+                        fill: "none"
+                    }
+                );
+                return;
+            } catch (_) {}
+        }
+
+        // Standard smooth 250ms entry when opened programmatically without trigger
+        if (typeof panel.animate === "function") {
+            try {
+                panel.animate(
+                    [
+                        { opacity: 0, transform: "translate3d(0, 16px, 0) scale(0.97)" },
+                        { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" }
+                    ],
+                    { duration: 250, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
+                );
+            } catch (_) {}
+        }
+    }
+
+    function openModal(elOrId) {
+        const el = typeof elOrId === "string" ? document.getElementById(elOrId) : elOrId;
+        if (!el) return;
+        el.removeAttribute("data-nf-closing");
+        if (el._nfCloseTimer) {
+            clearTimeout(el._nfCloseTimer);
+            el._nfCloseTimer = 0;
+        }
+        el.classList.add("nf-modal-animated");
+        el.classList.remove("hidden");
+        requestAnimationFrame(() => animateModalSharedEntry(el));
+    }
+
+    function closeModal(elOrId, onDone) {
+        const el = typeof elOrId === "string" ? document.getElementById(elOrId) : elOrId;
+        if (!el) return;
+        if (el.classList.contains("hidden")) {
+            if (typeof onDone === "function") onDone();
+            return;
+        }
+        if (isReducedMotion()) {
+            el.removeAttribute("data-nf-closing");
+            el.classList.add("hidden");
+            if (typeof onDone === "function") onDone();
+            return;
+        }
+        el.classList.add("nf-modal-animated");
+        el.setAttribute("data-nf-closing", "1");
+        if (el._nfCloseTimer) clearTimeout(el._nfCloseTimer);
+        el._nfCloseTimer = setTimeout(() => {
+            if (el.getAttribute("data-nf-closing") === "1") {
+                el.removeAttribute("data-nf-closing");
+                el.classList.add("hidden");
+                if (typeof onDone === "function") onDone();
+            }
+            el._nfCloseTimer = 0;
+        }, 155);
+    }
+
+    // Observe existing modals across all apps so even legacy .classList.remove('hidden') gets Shared Element entry!
+    function installModalObserver() {
+        if (!document.body || typeof MutationObserver === "undefined") return;
+        const obs = new MutationObserver((mutations) => {
+            for (let i = 0; i < mutations.length; i++) {
+                const m = mutations[i];
+                if (m.type !== "attributes" || m.attributeName !== "class") continue;
+                const el = m.target;
+                if (!el || el.nodeType !== 1) continue;
+                const isModal =
+                    el.classList.contains("off-modal-backdrop") ||
+                    el.hasAttribute("data-nf-modal") ||
+                    (el.classList.contains("fixed") && el.classList.contains("inset-0") && /modal|drawer|sheet/i.test(el.id || ""));
+                if (!isModal) continue;
+                const wasHidden = String(m.oldValue || "").split(/\s+/).includes("hidden");
+                const isNowHidden = el.classList.contains("hidden");
+                if (wasHidden && !isNowHidden) {
+                    if (el.hasAttribute("data-nf-closing")) continue;
+                    el.classList.add("nf-modal-animated");
+                    requestAnimationFrame(() => {
+                        if (!el.hasAttribute("data-nf-closing") && !el.classList.contains("hidden")) {
+                            animateModalSharedEntry(el);
+                        }
+                    });
+                }
+            }
+        });
+        obs.observe(document.body, {
+            subtree: true,
+            attributes: true,
+            attributeFilter: ["class"],
+            attributeOldValue: true
+        });
+    }
+
+    // ----------------------------------------------------------------------
+    // 04. STAGGER — 40MS SEQUENTIAL REVEAL (CAPPED AT 12 ITEMS)
+    // ----------------------------------------------------------------------
+    function applyStagger(containerOrSel, childSelector) {
+        const container = typeof containerOrSel === "string"
+            ? document.querySelector(containerOrSel)
+            : containerOrSel;
+        if (!container) return;
+        const children = childSelector
+            ? Array.from(container.querySelectorAll(childSelector))
+            : Array.from(container.children);
+        const maxAnimated = 12;
+        for (let i = 0; i < children.length && i < maxAnimated; i++) {
+            const el = children[i];
+            if (!el || el.nodeType !== 1) continue;
+            if (!SUPPORTS_SIBLING_INDEX) {
+                el.style.setProperty("--sibling-index", String(i + 1));
+            }
+            el.classList.remove("nf-stagger-item");
+            void el.offsetWidth;
+            el.classList.add("nf-stagger-item");
+        }
+    }
+
+    function observeStaggerContainers(selectors) {
+        if (!document.body || typeof MutationObserver === "undefined") return;
+        const list = Array.isArray(selectors) ? selectors : [selectors];
+        list.forEach((sel) => {
+            const container = typeof sel === "string" ? document.querySelector(sel) : sel;
+            if (!container || container.dataset.nfStaggerBound === "1") return;
+            container.dataset.nfStaggerBound = "1";
+            let rafId = 0;
+            const obs = new MutationObserver((muts) => {
+                let added = false;
+                for (let i = 0; i < muts.length; i++) {
+                    if (muts[i].addedNodes && muts[i].addedNodes.length > 0) {
+                        added = true;
+                        break;
+                    }
+                }
+                if (!added) return;
+                if (rafId) cancelAnimationFrame(rafId);
+                rafId = requestAnimationFrame(() => {
+                    rafId = 0;
+                    applyStagger(container);
+                });
+            });
+            obs.observe(container, { childList: true });
+        });
+    }
+
+    // ----------------------------------------------------------------------
+    // 05. LAYOUT ANIMATION (FLIP + OPTIONAL VIEW TRANSITION)
+    // ----------------------------------------------------------------------
+    function animateLayout(containerOrSel, updateFn, keyAttr = "data-nf-key") {
+        const container = typeof containerOrSel === "string"
+            ? document.querySelector(containerOrSel)
+            : containerOrSel;
+        if (!container || isReducedMotion() || typeof Element.prototype.animate !== "function") {
+            return updateFn();
+        }
+        const firstMap = new Map();
+        const children = Array.from(container.children);
+        children.forEach((el, idx) => {
+            const key = el.getAttribute(keyAttr) || el.id || `i-${idx}`;
+            firstMap.set(key, el.getBoundingClientRect());
+        });
+
+        const res = updateFn();
+
+        requestAnimationFrame(() => {
+            const nextChildren = Array.from(container.children);
+            const maxFlip = Math.min(nextChildren.length, 24);
+            for (let i = 0; i < maxFlip; i++) {
+                const el = nextChildren[i];
+                const key = el.getAttribute(keyAttr) || el.id || `i-${i}`;
+                const first = firstMap.get(key);
+                if (!first) continue;
+                const last = el.getBoundingClientRect();
+                const dx = first.left - last.left;
+                const dy = first.top - last.top;
+                if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
+                try {
+                    el.animate(
+                        [
+                            { transform: `translate3d(${Math.round(dx)}px, ${Math.round(dy)}px, 0)` },
+                            { transform: "translate3d(0, 0, 0)" }
+                        ],
+                        {
+                            duration: 280,
+                            easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+                            fill: "none"
+                        }
+                    );
+                } catch (_) {}
+            }
+        });
+        return res;
+    }
+
+    function viewTransition(updateFn) {
+        if (isReducedMotion() || typeof document.startViewTransition !== "function") {
+            return updateFn();
+        }
+        try {
+            return document.startViewTransition(() => updateFn());
+        } catch (_) {
+            return updateFn();
+        }
+    }
+
+    // ----------------------------------------------------------------------
+    // 06. ROLLING NUMBERS — SMOOTH DIGIT ROLL FOR RP / TOTALS / POINTS
+    // ----------------------------------------------------------------------
+    const NUM_REGEX = /^([+-]?\s*(?:Rp\.?\s*)?)(-?\d{1,3}(?:\.\d{3})+|-?\d+)(\s*(?:Poin|pt|pts|item|pcs|orang|hari|jam|menit|%)?)$/i;
+    const rollMeta = new WeakMap();
+
+    function parseFormattedNumber(raw) {
+        const s = String(raw || "").trim();
+        const m = NUM_REGEX.exec(s);
+        if (!m) return null;
+        const prefix = m[1] || "";
+        const digitsStr = m[2] || "0";
+        const suffix = m[3] || "";
+        const useDots = digitsStr.includes(".") || /Rp/i.test(prefix);
+        const val = parseInt(digitsStr.replace(/\./g, ""), 10);
+        if (!Number.isFinite(val)) return null;
+        const isNegPrefix = prefix.trim().startsWith("-");
+        return {
+            raw: s,
+            prefix,
+            suffix,
+            useDots,
+            val: isNegPrefix && val > 0 ? -val : val
+        };
+    }
+
+    function formatRolledNumber(parsed, num) {
+        const rounded = Math.round(num);
+        const absVal = Math.abs(rounded);
+        const formattedAbs = parsed.useDots ? absVal.toLocaleString("id-ID") : String(absVal);
+        let prefix = parsed.prefix;
+        if (rounded < 0 && !prefix.includes("-")) {
+            prefix = "-" + prefix;
+        } else if (rounded >= 0 && prefix.trim().startsWith("-")) {
+            prefix = prefix.replace("-", "");
+        }
+        return `${prefix}${formattedAbs}${parsed.suffix}`;
+    }
+
+    function rollElementValue(el, nextText) {
+        if (!el) return;
+        const parsedNext = parseFormattedNumber(nextText);
+        if (!parsedNext) return;
+        let meta = rollMeta.get(el);
+        if (!meta) {
+            meta = { lastVal: parsedNext.val, rafId: 0, internal: false };
+            rollMeta.set(el, meta);
+            el.classList.add("nf-num-rolling");
+            return;
+        }
+        if (meta.lastVal === parsedNext.val) return;
+        const fromVal = meta.lastVal;
+        const toVal = parsedNext.val;
+        meta.lastVal = toVal;
+
+        if (meta.rafId) {
+            cancelAnimationFrame(meta.rafId);
+            meta.rafId = 0;
+        }
+        if (isReducedMotion()) return;
+
+        el.classList.add("nf-num-rolling");
+        el.classList.remove("nf-num-tick");
+        void el.offsetWidth;
+        el.classList.add("nf-num-tick");
+
+        const start = performance.now();
+        const dur = 360;
+
+        const step = (now) => {
+            const p = Math.min(1, (now - start) / dur);
+            const eased = 1 - Math.pow(1 - p, 3);
+            const cur = fromVal + (toVal - fromVal) * eased;
+            const txt = p >= 1 ? parsedNext.raw : formatRolledNumber(parsedNext, cur);
+            meta.expectedText = txt;
+            el.textContent = txt;
+            if (p < 1) {
+                meta.rafId = requestAnimationFrame(step);
+            } else {
+                meta.rafId = 0;
+            }
+        };
+        meta.rafId = requestAnimationFrame(step);
+    }
+
+    function observeRollingNumbers(idsOrSelectors) {
+        if (typeof MutationObserver === "undefined") return;
+        const arr = Array.isArray(idsOrSelectors) ? idsOrSelectors : [idsOrSelectors];
+        arr.forEach((sel) => {
+            const els = typeof sel === "string"
+                ? (sel.startsWith("#") || sel.startsWith(".") || sel.startsWith("[")
+                    ? Array.from(document.querySelectorAll(sel))
+                    : [document.getElementById(sel)].filter(Boolean))
+                : [sel].filter(Boolean);
+            els.forEach((el) => {
+                if (!el || el.dataset.nfRollBound === "1") return;
+                el.dataset.nfRollBound = "1";
+                const initParsed = parseFormattedNumber(el.textContent);
+                if (initParsed) {
+                    rollMeta.set(el, { lastVal: initParsed.val, rafId: 0, internal: false });
+                    el.classList.add("nf-num-rolling");
+                }
+                const obs = new MutationObserver(() => {
+                    const meta = rollMeta.get(el);
+                    if (meta && meta.expectedText !== undefined && el.textContent === meta.expectedText) return;
+                    rollElementValue(el, el.textContent);
+                });
+                obs.observe(el, { childList: true, characterData: true, subtree: true });
+            });
+        });
+    }
+
+    function escapeHtml(str) {
+        return String(str || "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    }
+
+    // Boot observers cleanly
+    function initMotionEngine() {
+        syncReducedMotionUI();
+        installModalObserver();
+        observeRollingNumbers("[data-nf-roll]");
+        document.querySelectorAll("[data-nf-stagger]").forEach((el) => {
+            observeStaggerContainers(el);
+            applyStagger(el);
+        });
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initMotionEngine);
+    } else {
+        initMotionEngine();
+    }
+
+    window.nfMotion = {
+        __version: "v160.23",
+        isReducedMotion,
+        setReducedMotion,
+        toggleReducedMotion,
+        syncReducedMotionUI,
+        getRecentClickedBtn,
+        morphStart,
+        morphFinish,
+        runButtonAction,
+        wrapObjectMethods,
+        showStatusPill,
+        hideStatusPill,
+        openModal,
+        closeModal,
+        applyStagger,
+        observeStaggerContainers,
+        animateLayout,
+        viewTransition,
+        observeRollingNumbers,
+        rollElementValue
+    };
+})();
