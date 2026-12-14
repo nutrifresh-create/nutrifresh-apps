@@ -759,6 +759,79 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
             flex-shrink: 0;
             font-size: 14px;
         }
+        /* Pengaturan Pusat Office (2-kolom di PC, drill-down ala Settings HP di Mobile) */
+        .off-set-shell {
+            display: grid;
+            grid-template-columns: 270px minmax(0, 1fr);
+            gap: 16px;
+            align-items: start;
+        }
+        .off-set-row-active {
+            background: rgba(124, 179, 66, 0.14) !important;
+        }
+        @media (max-width: 767px) {
+            .off-set-shell {
+                display: block;
+            }
+            #panel-pengaturan:not(.off-set-mob-detail) #offSettingsDetailCol {
+                display: none !important;
+            }
+            #panel-pengaturan.off-set-mob-detail #offSettingsNavCol {
+                display: none !important;
+            }
+            #panel-pengaturan.off-set-mob-detail #offSettingsMobileBackBtn {
+                display: inline-flex !important;
+            }
+        }
+        /* Modal Cepat Catat Keuangan (+ Catat) */
+        .off-qf-tab {
+            padding: 8px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 800;
+            border: 1px solid #e2e8f0;
+            background: #f8fafc;
+            color: #475569;
+            transition: all 140ms ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+        }
+        html[data-theme="dark"] .off-qf-tab {
+            background: #1e293b;
+            border-color: rgba(148, 163, 184, 0.22);
+            color: #cbd5e1;
+        }
+        .off-qf-tab.is-active-out { background: #dc2626 !important; border-color: #dc2626 !important; color: #ffffff !important; }
+        .off-qf-tab.is-active-in { background: #558b2f !important; border-color: #558b2f !important; color: #ffffff !important; }
+        .off-qf-tab.is-active-res { background: #2563eb !important; border-color: #2563eb !important; color: #ffffff !important; }
+        .off-qf-tab.is-active-more { background: #936e3b !important; border-color: #936e3b !important; color: #ffffff !important; }
+        .off-qf-chip {
+            padding: 6px 11px;
+            border-radius: 9999px;
+            font-size: 11px;
+            font-weight: 700;
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            color: #334155;
+            transition: all 130ms ease;
+        }
+        html[data-theme="dark"] .off-qf-chip {
+            background: #0f172a;
+            border-color: rgba(148, 163, 184, 0.28);
+            color: #e2e8f0;
+        }
+        .off-qf-chip.is-picked {
+            background: #fef2f2 !important;
+            border-color: #ef4444 !important;
+            color: #b91c1c !important;
+        }
+        html[data-theme="dark"] .off-qf-chip.is-picked {
+            background: rgba(220, 38, 38, 0.22) !important;
+            border-color: #f87171 !important;
+            color: #fecaca !important;
+        }
         .off-role-chk-chip {
             display: flex;
             align-items: center;
@@ -2001,6 +2074,22 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
             color: #f8fafc !important;
             border-radius: 9999px !important;
         }
+        html[data-theme="natural"] body > header#officeTopHeader > div > div:last-child #btnOfficeQuickFinance {
+            background: #4f7f16 !important;
+            border-color: #4f7f16 !important;
+            color: #ffffff !important;
+        }
+        html[data-theme="natural"] body > header#officeTopHeader > div > div:last-child #btnOfficeQuickFinance i {
+            color: #ffffff !important;
+        }
+        html[data-theme="dark"] body > header#officeTopHeader > div > div:last-child #btnOfficeQuickFinance {
+            background: #22c55e !important;
+            border-color: #22c55e !important;
+            color: #052e16 !important;
+        }
+        html[data-theme="dark"] body > header#officeTopHeader > div > div:last-child #btnOfficeQuickFinance i {
+            color: #052e16 !important;
+        }
         html[data-theme="dark"] body > header#officeTopHeader > div > div:last-child #btnOfficeExportExcel {
             background: var(--nf-mood-dark-accent) !important;
             border-color: var(--nf-mood-dark-accent) !important;
@@ -2011,10 +2100,15 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
         }
         @media (max-width: 639px) {
             html body > header#officeTopHeader > div > div:last-child button {
-                width: 38px !important;
-                height: 38px !important;
+                width: 34px !important;
+                height: 34px !important;
                 padding: 0 !important;
                 justify-content: center !important;
+            }
+        }
+        @media (max-width: 767px) {
+            html body > header#officeTopHeader #btnOfficeHeaderSettings {
+                display: none !important;
             }
         }
         /* Hapus garis hijau nyasar di atas pil aktif dock mobile Office */
@@ -2221,16 +2315,19 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
             </div>
 
             <div class="flex items-center gap-1.5 flex-shrink-0">
+                <button type="button" id="btnOfficeQuickFinance" onclick="officeApp.openQuickFinanceModal('out')" title="Catat Pemasukan / Pengeluaran Cepat" aria-label="Catat Keuangan Cepat" class="px-3.5 py-2 rounded-full bg-nutri-green hover:bg-nutri-dark text-white font-extrabold text-xs shadow transition inline-flex items-center gap-1.5">
+                    <i class="fa-solid fa-plus"></i> <span class="hidden sm:inline">Catat</span>
+                </button>
                 <button type="button" onclick="officeApp.goToStore()" title="Buka POS Toko" aria-label="Buka POS Toko" class="px-3 py-2 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs transition inline-flex items-center gap-1.5">
                     <i class="fa-solid fa-store text-lime-400"></i> <span class="hidden sm:inline">POS Toko</span>
                 </button>
-                <button type="button" id="btnOfficeExportExcel" onclick="officeApp.exportExcelReport()" title="Unduh Laporan Excel" aria-label="Unduh Laporan Excel" class="px-3 py-2 rounded-full bg-nutri-green hover:bg-nutri-dark text-white font-extrabold text-xs shadow transition inline-flex items-center gap-1.5">
-                    <i class="fa-solid fa-file-excel"></i> <span class="hidden sm:inline">Laporan</span>
+                <button type="button" id="btnOfficeExportExcel" onclick="officeApp.exportExcelReport()" title="Unduh Laporan Excel" aria-label="Unduh Laporan Excel" class="px-3 py-2 rounded-full bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 font-extrabold text-xs shadow-sm transition inline-flex items-center gap-1.5">
+                    <i class="fa-solid fa-file-excel"></i> <span class="hidden lg:inline">Laporan</span>
                 </button>
                 <button type="button" onclick="window.toggleNutriTheme && window.toggleNutriTheme()" title="Ganti Tema (Natural / Dark)" aria-label="Ganti Tema Natural atau Dark" class="px-3 py-2 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs transition inline-flex items-center gap-1.5">
                     <i class="fa-solid fa-circle-half-stroke text-amber-300"></i> <span class="hidden xl:inline">Tema</span>
                 </button>
-                <button type="button" onclick="officeApp.openAppSettingsTab()" title="Pengaturan Aplikasi, Tema &amp; Backup" aria-label="Pengaturan Aplikasi" class="px-3 py-2 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs transition inline-flex items-center gap-1.5">
+                <button type="button" id="btnOfficeHeaderSettings" onclick="officeApp.openAppSettingsTab()" title="Pengaturan Pusat, GPS &amp; Backup" aria-label="Pengaturan Pusat" class="px-3 py-2 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs transition inline-flex items-center gap-1.5">
                     <i class="fa-solid fa-gear text-slate-300"></i> <span class="hidden md:inline">Atur</span>
                 </button>
                 <button type="button" onclick="window.__officeCloud && window.__officeCloud.logoutOffice()" title="Keluar dari akun" aria-label="Keluar dari akun" class="px-3 py-2 rounded-full bg-red-500/15 hover:bg-red-500/25 text-red-300 border border-red-500/30 font-bold text-xs transition inline-flex items-center gap-1.5">
@@ -2243,55 +2340,32 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
     <!-- SHELL UTAMA ALA POS: SIDEBAR KIRI (PC) + FLOATING BOTTOM DOCK (HP) -->
     <div id="officeAppShell" class="flex-1 max-w-[1560px] w-full mx-auto flex flex-col md:flex-row gap-4 px-3 sm:px-5 pt-3 pb-24 md:pb-8 min-w-0">
 
-        <!-- SIDEBAR KIRI KHUSUS PC / DESKTOP -->
-        <aside id="officeSidebar" class="hidden md:flex md:w-60 flex-shrink-0 flex-col gap-1 md:sticky md:top-[68px] md:max-h-[calc(100vh-84px)] overflow-y-auto no-scrollbar rounded-3xl p-3 bg-[#111827] border border-slate-800 shadow-lg self-start">
-            <div id="sideGrpKeuangan" class="px-2.5 pt-1 pb-0.5 text-[10px] font-black uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
-                <i class="fa-solid fa-coins text-[10px]"></i> <span>Keuangan &amp; Bendahara</span>
-            </div>
-            <button type="button" id="sideBtn-ringkasan" onclick="officeApp.switchTab('ringkasan')" class="office-side-btn is-active w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-extrabold text-white transition text-left">
-                <span class="flex items-center gap-2.5 min-w-0"><i class="fa-solid fa-wallet w-4 text-center flex-shrink-0"></i> <span class="truncate">Kas, Beban &amp; ACC TF</span></span>
+        <!-- SIDEBAR KIRI KHUSUS PC / DESKTOP (5 PILAR UTAMA BERSIH ALA JURNAL & TALENTA) -->
+        <aside id="officeSidebar" class="hidden md:flex md:w-60 flex-shrink-0 flex-col gap-1.5 md:sticky md:top-[68px] md:max-h-[calc(100vh-84px)] overflow-y-auto no-scrollbar rounded-3xl p-3 bg-[#111827] border border-slate-800 shadow-lg self-start">
+            <button type="button" id="sideBtnQuickFin" onclick="officeApp.openQuickFinanceModal('out')" class="w-full mb-1.5 py-2.5 px-3.5 rounded-2xl bg-nutri-green hover:bg-nutri-dark text-white font-extrabold text-xs shadow-md transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-circle-plus text-sm"></i><span>Catat Keuangan</span>
+            </button>
+
+            <div class="px-2.5 pt-0.5 pb-0.5 text-[10px] font-black uppercase tracking-wider text-slate-400">Menu Utama</div>
+            <button type="button" id="sidePillar-beranda" onclick="officeApp.switchPillar('beranda')" class="office-side-btn is-active w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl text-xs font-extrabold text-white transition text-left">
+                <span class="flex items-center gap-2.5 min-w-0"><i class="fa-solid fa-house w-4 text-center flex-shrink-0"></i> <span class="truncate">Beranda</span></span>
                 <span id="sidePendingFinanceBadge" class="hidden bg-rose-500 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full flex-shrink-0">0</span>
             </button>
-            <button type="button" id="sideBtn-kewajiban" onclick="officeApp.switchTab('kewajiban')" class="office-side-btn w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 transition text-left">
-                <span class="flex items-center gap-2.5 min-w-0"><i class="fa-solid fa-file-invoice w-4 text-center flex-shrink-0"></i> <span class="truncate">Hutang &amp; Piutang</span></span>
+            <button type="button" id="sidePillar-keuangan" onclick="officeApp.switchPillar('keuangan')" class="office-side-btn w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl text-xs font-bold text-slate-300 hover:bg-slate-800 transition text-left">
+                <span class="flex items-center gap-2.5 min-w-0"><i class="fa-solid fa-wallet w-4 text-center flex-shrink-0"></i> <span class="truncate">Keuangan</span></span>
             </button>
-            <button type="button" id="sideBtn-aset" onclick="officeApp.switchTab('aset')" class="office-side-btn w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 transition text-left">
-                <span class="flex items-center gap-2.5 min-w-0"><i class="fa-solid fa-boxes-packing w-4 text-center flex-shrink-0"></i> <span class="truncate">Aset &amp; Penyusutan</span></span>
-            </button>
-
-            <div id="sideDividerSep" class="my-1.5 border-t border-slate-800"></div>
-
-            <div id="sideGrpHr" class="px-2.5 pt-0.5 pb-0.5 text-[10px] font-black uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
-                <i class="fa-solid fa-users text-[10px]"></i> <span>HR &amp; Operasional Tim</span>
-            </div>
-            <button type="button" id="sideBtn-hrd" onclick="officeApp.switchTab('hrd')" class="office-side-btn w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 transition text-left">
-                <span class="flex items-center gap-2.5 min-w-0"><i class="fa-solid fa-file-signature w-4 text-center flex-shrink-0"></i> <span class="truncate">Persetujuan HR</span></span>
+            <button type="button" id="sidePillar-hr" onclick="officeApp.switchPillar('hr')" class="office-side-btn w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl text-xs font-bold text-slate-300 hover:bg-slate-800 transition text-left">
+                <span class="flex items-center gap-2.5 min-w-0"><i class="fa-solid fa-users w-4 text-center flex-shrink-0"></i> <span class="truncate">Karyawan &amp; HR</span></span>
                 <span id="sidePendingHrBadge" class="hidden bg-amber-500 text-slate-950 text-[10px] font-black px-1.5 py-0.5 rounded-full flex-shrink-0">0</span>
             </button>
-            <button type="button" id="sideBtn-absensi_foto" onclick="officeApp.switchTab('absensi_foto')" class="office-side-btn w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 transition text-left">
-                <span class="flex items-center gap-2.5 min-w-0"><i class="fa-solid fa-camera w-4 text-center flex-shrink-0"></i> <span class="truncate">Absensi, Foto &amp; Dzikir</span></span>
-            </button>
-            <button type="button" id="sideBtn-jadwal_shift" onclick="officeApp.switchTab('jadwal_shift')" class="office-side-btn w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 transition text-left">
-                <span class="flex items-center gap-2.5 min-w-0"><i class="fa-solid fa-calendar-days w-4 text-center flex-shrink-0"></i> <span class="truncate">Jadwal Shift</span></span>
-            </button>
-            <button type="button" id="sideBtn-cuti_pinjaman" onclick="officeApp.switchTab('cuti_pinjaman')" class="office-side-btn w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 transition text-left">
-                <span class="flex items-center gap-2.5 min-w-0"><i class="fa-solid fa-hand-holding-dollar w-4 text-center flex-shrink-0"></i> <span class="truncate">Cuti &amp; Pinjaman</span></span>
-            </button>
-            <button type="button" id="sideBtn-pengumuman" onclick="officeApp.switchTab('pengumuman')" class="office-side-btn w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 transition text-left">
-                <span class="flex items-center gap-2.5 min-w-0"><i class="fa-solid fa-bullhorn w-4 text-center flex-shrink-0"></i> <span class="truncate">Pengumuman Tim</span></span>
-            </button>
-
-            <div class="my-1.5 border-t border-slate-800"></div>
-
-            <div class="px-2.5 pt-0.5 pb-0.5 text-[10px] font-black uppercase tracking-wider text-sky-300 flex items-center gap-1.5">
-                <i class="fa-solid fa-sitemap text-[10px]"></i> <span>Payroll &amp; Pengaturan</span>
-            </div>
-            <button type="button" id="sideBtn-payroll" onclick="officeApp.switchTab('payroll')" class="office-side-btn w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 transition text-left">
-                <span class="flex items-center gap-2.5 min-w-0"><i class="fa-solid fa-money-check-dollar w-4 text-center flex-shrink-0"></i> <span class="truncate">Payroll Gaji</span></span>
+            <button type="button" id="sidePillar-payroll" onclick="officeApp.switchTab('payroll')" class="office-side-btn w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl text-xs font-bold text-slate-300 hover:bg-slate-800 transition text-left">
+                <span class="flex items-center gap-2.5 min-w-0"><i class="fa-solid fa-money-check-dollar w-4 text-center flex-shrink-0"></i> <span class="truncate">Gaji (Payroll)</span></span>
                 <span id="sidePendingPayrollBadge" class="hidden bg-sky-400 text-slate-950 text-[10px] font-black px-1.5 py-0.5 rounded-full flex-shrink-0">0</span>
             </button>
-            <button type="button" id="sideBtn-karyawan" onclick="officeApp.switchTab('karyawan')" class="office-side-btn w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 transition text-left">
-                <span class="flex items-center gap-2.5 min-w-0"><i class="fa-solid fa-id-card w-4 text-center flex-shrink-0"></i> <span class="truncate">Karyawan &amp; Akses</span></span>
+
+            <div class="my-1 border-t border-slate-800/80"></div>
+            <button type="button" id="sidePillar-pengaturan" onclick="officeApp.switchTab('pengaturan')" class="office-side-btn w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl text-xs font-bold text-slate-300 hover:bg-slate-800 transition text-left">
+                <span class="flex items-center gap-2.5 min-w-0"><i class="fa-solid fa-sliders w-4 text-center flex-shrink-0"></i> <span class="truncate">Pengaturan Pusat</span></span>
             </button>
         </aside>
 
@@ -2326,8 +2400,8 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                 </div>
             </div>
 
-            <!-- SUB-NAVIGASI CEPAT UNTUK GRUP KEUANGAN & TIM HR (KHUSUS HP / TABLET) -->
-            <div id="officeMobileGroupSubBar" class="hidden md:hidden off-subtab-bar"></div>
+            <!-- SUB-NAVIGASI CEPAT UNTUK PILAR KEUANGAN & KARYAWAN/HR (SERAGAM DI PC & HP) -->
+            <div id="officeMobileGroupSubBar" class="hidden off-subtab-bar"></div>
 
             <!-- PENGINGAT BACKUP RUTIN 7 HARI (KHUSUS OWNER) -->
         <div id="officeBackupReminderBanner" class="hidden bg-white border border-slate-200 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2.5 text-xs shadow-sm">
@@ -2348,15 +2422,11 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
             </div>
         </div>
 
-        <!-- 1. KAS, LABA RUGI & NERACA MINI (TERHUBUNG OTOMATIS DENGAN POS — v149) -->
+        <!-- 1. BERANDA (RINGKASAN EKSEKUTIF, LABA RUGI, NERACA MINI & BUKU KAS) -->
         <section id="panel-ringkasan" class="office-panel hidden space-y-4">
-            <div class="off-subtab-bar">
-                <button type="button" id="ringSubBtn-overview" onclick="officeApp.switchRingkasanSub('overview')" class="off-subtab-btn is-active">
-                    <i class="fa-solid fa-chart-pie"></i><span>Ringkasan &amp; Laba Rugi</span>
-                </button>
-                <button type="button" id="ringSubBtn-cashbook" onclick="officeApp.switchRingkasanSub('cashbook')" class="off-subtab-btn">
-                    <i class="fa-solid fa-book"></i><span>Buku Kas &amp; Catat</span>
-                </button>
+            <div class="hidden">
+                <button type="button" id="ringSubBtn-overview" onclick="officeApp.switchRingkasanSub('overview')" class="off-subtab-btn is-active">Ringkasan</button>
+                <button type="button" id="ringSubBtn-cashbook" onclick="officeApp.switchRingkasanSub('cashbook')" class="off-subtab-btn">Buku Kas</button>
             </div>
             <div id="ringSubPane-overview" class="space-y-4">
             <!-- 3 KARTU RINGKASAN EKSEKUTIF OWNER & BENDAHARA -->
@@ -2545,9 +2615,9 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                         <span>Catat Transaksi Kas Perusahaan</span>
                     </span>
                     <div id="officeCashActionBtns" class="flex flex-wrap gap-1.5">
-                        <button type="button" id="finDrawerBtn-in" onclick="officeApp.toggleFinanceDrawer('in')" class="px-3.5 py-2 rounded-full bg-nutri-green hover:bg-nutri-dark text-white font-extrabold text-[11px] shadow-sm transition">+ Setoran / Modal</button>
-                        <button type="button" id="finDrawerBtn-out" onclick="officeApp.toggleFinanceDrawer('out')" class="px-3.5 py-2 rounded-full bg-red-600 hover:bg-red-700 text-white font-extrabold text-[11px] shadow-sm transition">− Beban / Prive</button>
-                        <button type="button" id="finDrawerBtn-res" onclick="officeApp.toggleFinanceDrawer('res')" class="px-3.5 py-2 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-[11px] shadow-sm transition">⇄ Kas Cadangan</button>
+                        <button type="button" id="finDrawerBtn-out" onclick="officeApp.openQuickFinanceModal('out')" class="px-3.5 py-2 rounded-full bg-red-600 hover:bg-red-700 text-white font-extrabold text-[11px] shadow-sm transition">− Catat Pengeluaran</button>
+                        <button type="button" id="finDrawerBtn-in" onclick="officeApp.openQuickFinanceModal('in')" class="px-3.5 py-2 rounded-full bg-nutri-green hover:bg-nutri-dark text-white font-extrabold text-[11px] shadow-sm transition">+ Catat Uang Masuk</button>
+                        <button type="button" id="finDrawerBtn-res" onclick="officeApp.openQuickFinanceModal('res')" class="px-3.5 py-2 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-[11px] shadow-sm transition">⇄ Pindah Kas</button>
                     </div>
                 </div>
 
@@ -3133,25 +3203,16 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
             </div>
         </section>
 
-        <!-- 6. KARYAWAN & PENGATURAN HAK AKSES OFFICE -->
+        <!-- 6. DAFTAR KARYAWAN (BAGIAN DARI PILAR KARYAWAN & HR) -->
         <section id="panel-karyawan" class="office-panel hidden space-y-4 text-xs">
-            <!-- 4 SUB-TAB TERSTRUKTUR: KARYAWAN | JABATAN & POS | AKSES OFFICE | APLIKASI & BACKUP -->
-            <div class="off-subtab-bar">
-                <button type="button" id="timSubBtn-karyawan" onclick="officeApp.switchTimSub('karyawan')" class="off-subtab-btn is-active">
-                    <i class="fa-solid fa-users"></i><span>Karyawan</span>
-                </button>
-                <button type="button" id="timSubBtn-roles" onclick="officeApp.switchTimSub('roles')" class="off-subtab-btn">
-                    <i class="fa-solid fa-layer-group"></i><span>Jabatan &amp; POS</span>
-                </button>
-                <button type="button" id="timSubBtn-access" onclick="officeApp.switchTimSub('access')" class="off-subtab-btn">
-                    <i class="fa-solid fa-shield-halved"></i><span>Akses Office</span>
-                </button>
-                <button type="button" id="timSubBtn-app" onclick="officeApp.switchTimSub('app')" class="off-subtab-btn">
-                    <i class="fa-solid fa-sliders"></i><span>Aplikasi &amp; Backup</span>
-                </button>
+            <div class="hidden">
+                <button type="button" id="timSubBtn-karyawan" onclick="officeApp.switchTimSub('karyawan')"></button>
+                <button type="button" id="timSubBtn-roles" onclick="officeApp.switchTimSub('roles')"></button>
+                <button type="button" id="timSubBtn-access" onclick="officeApp.switchTimSub('access')"></button>
+                <button type="button" id="timSubBtn-app" onclick="officeApp.switchTimSub('app')"></button>
             </div>
 
-            <!-- SUB-TAB 1: DAFTAR KARYAWAN (DATA-FIRST + TOMBOL TAMBAH MODAL + MULTI-JABATAN) -->
+            <!-- DAFTAR KARYAWAN (DATA-FIRST + TOMBOL TAMBAH MODAL + MULTI-JABATAN) -->
             <div id="timSubPane-karyawan" class="bg-white rounded-3xl border border-gray-200/80 overflow-hidden shadow-sm">
                 <div class="px-4 py-3.5 border-b bg-gray-50 flex flex-wrap items-center justify-between gap-2.5">
                     <div class="flex items-center gap-2.5">
@@ -3189,98 +3250,7 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                 </div>
             </div>
 
-            <!-- SUB-TAB 2: DAFTAR BAGIAN / ROLE PEGAWAI -->
-            <div id="timSubPane-roles" class="hidden bg-white rounded-3xl border border-gray-200/80 p-5 shadow-sm space-y-4">
-                <div class="flex flex-wrap items-center justify-between gap-2.5 border-b pb-3">
-                    <div>
-                        <h3 class="text-sm font-black text-gray-900 flex items-center gap-2">
-                            <i class="fa-solid fa-layer-group text-nutri-green"></i><span>Daftar Bagian / Jabatan Pegawai</span>
-                        </h3>
-                        <p class="text-[11px] text-gray-500 mt-0.5">Kelola nama jabatan dan hak akses tab di aplikasi POS Toko. Satu karyawan dapat memilih 2 atau lebih jabatan.</p>
-                    </div>
-                    <button type="button" onclick="officeApp.openNewRoleModal()" class="px-4 py-2 rounded-xl bg-nutri-green hover:bg-nutri-dark text-white font-extrabold text-xs shadow-sm transition inline-flex items-center gap-1.5">
-                        <i class="fa-solid fa-plus"></i><span>Tambah Bagian</span>
-                    </button>
-                </div>
-                <div id="officeRolesListBox" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
-            </div>
-
-            <!-- SUB-TAB 3: HAK AKSES MENU OFFICE PER PERAN -->
-            <div id="timSubPane-access" class="hidden">
-                <div id="officeMenuAccessConfigCard" class="bg-white rounded-3xl border border-gray-200/80 p-5 shadow-sm space-y-4">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b pb-3">
-                        <div>
-                            <h3 class="text-sm font-black text-gray-900 flex items-center gap-2">
-                                <i class="fa-solid fa-shield-halved text-amber-500"></i><span>Hak Akses Menu Office</span>
-                            </h3>
-                            <p class="text-[11px] text-gray-500 mt-0.5">Atur hak akses menu untuk <strong>Owner</strong>, <strong>Bendahara</strong>, dan <strong>HR / SDM</strong>.</p>
-                        </div>
-                        <button type="button" data-nf-spin="Menyimpan..." onclick="officeApp.saveOfficeMenuAccess()" class="bg-nutri-green hover:bg-nutri-dark text-white font-extrabold px-4 py-2 rounded-xl text-xs shadow-sm transition self-start sm:self-center whitespace-nowrap inline-flex items-center gap-1.5">
-                            <i class="fa-solid fa-floppy-disk"></i><span>Simpan Hak Akses</span>
-                        </button>
-                    </div>
-                    <div id="officeMenuAccessMatrixGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
-                </div>
-            </div>
-
-            <!-- SUB-TAB 4: PENGATURAN APLIKASI, TEMA, IZIN & BACKUP (POLA BARIS MENU BERSIH ALA STAFF/IOS) -->
-            <div id="timSubPane-app" class="hidden max-w-2xl space-y-4">
-                <div class="space-y-1.5">
-                    <span class="px-1 text-[10.5px] font-extrabold uppercase tracking-wider text-gray-500 block">Tampilan &amp; Tema Office</span>
-                    <div class="bg-white rounded-2xl border border-gray-200/80 p-4 space-y-3 shadow-sm">
-                        <div class="grid grid-cols-2 gap-2.5">
-                            <button type="button" data-theme-card="natural" onclick="window.setNutriTheme && window.setNutriTheme('natural')" class="nf-theme-card p-3 rounded-xl border border-gray-200 hover:border-nutri-green text-left transition">
-                                <div class="w-8 h-8 rounded-lg bg-lime-100 text-nutri-dark flex items-center justify-center mb-2"><i class="fa-solid fa-sun"></i></div>
-                                <div class="font-extrabold text-gray-900 text-xs">Natural</div>
-                                <div class="text-[10px] text-gray-500 mt-0.5">Terang &amp; ringan</div>
-                            </button>
-                            <button type="button" data-theme-card="dark" onclick="window.setNutriTheme && window.setNutriTheme('dark')" class="nf-theme-card p-3 rounded-xl border border-gray-200 hover:border-nutri-green text-left transition">
-                                <div class="w-8 h-8 rounded-lg bg-slate-800 text-sky-300 flex items-center justify-center mb-2"><i class="fa-solid fa-moon"></i></div>
-                                <div class="font-extrabold text-gray-900 text-xs">Dark</div>
-                                <div class="text-[10px] text-gray-500 mt-0.5">Gelap fokus</div>
-                            </button>
-                        </div>
-                        <button type="button" id="btnOfficeThemeToggle" onclick="window.toggleNutriTheme()" class="hidden">Tema</button>
-                    </div>
-                </div>
-
-                <div class="space-y-1.5">
-                    <span class="px-1 text-[10.5px] font-extrabold uppercase tracking-wider text-gray-500 block">Perangkat, Data &amp; Pembaruan</span>
-                    <div class="off-menu-group shadow-sm">
-                        <button type="button" id="btnOfficePermCheck" onclick="window.nfPermissions && window.nfPermissions.open('office')" class="off-menu-row">
-                            <div class="flex items-center gap-3 min-w-0">
-                                <span class="off-menu-ico bg-amber-50 text-amber-600"><i class="fa-solid fa-bell"></i></span>
-                                <div class="min-w-0">
-                                    <div class="font-bold text-gray-900 text-[13px]">Perizinan HP &amp; Notifikasi</div>
-                                    <div class="text-[11px] text-gray-500 truncate mt-0.5">Aktifkan izin notifikasi ACC &amp; tanpa batas baterai</div>
-                                </div>
-                            </div>
-                            <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
-                        </button>
-                        <button type="button" id="btnOfficeBackupDb" onclick="officeApp.triggerFullBackupDownload()" class="off-menu-row">
-                            <div class="flex items-center gap-3 min-w-0">
-                                <span class="off-menu-ico bg-blue-50 text-blue-600"><i class="fa-solid fa-database"></i></span>
-                                <div class="min-w-0">
-                                    <div class="font-bold text-gray-900 text-[13px]">Cadangan Data Lengkap (JSON)</div>
-                                    <div class="text-[11px] text-gray-500 truncate mt-0.5">Unduh salinan aman data transaksi, kas &amp; karyawan</div>
-                                </div>
-                            </div>
-                            <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
-                        </button>
-                        <button type="button" id="btnOfficeCheckUpdate" onclick="window.nfUpdater && window.nfUpdater.check(true)" data-desktop-label="Update" class="off-menu-row">
-                            <div class="flex items-center gap-3 min-w-0">
-                                <span class="off-menu-ico bg-emerald-50 text-emerald-700"><i class="fa-solid fa-cloud-arrow-down"></i></span>
-                                <div class="min-w-0">
-                                    <div class="font-bold text-gray-900 text-[13px] nf-upd-btn-label">Periksa Update Aplikasi</div>
-                                    <div class="text-[11px] text-gray-500 truncate mt-0.5">Cek versi terbaru NutriFresh Office (v160.21)</div>
-                                </div>
-                            </div>
-                            <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
-                        </button>
-                    </div>
-                </div>
-            </div>
-
+            <!-- SUB-TAB LAMA DIKELOLA DI PILAR PENGATURAN PUSAT (#panel-pengaturan) -->
             <!-- MODAL TAMBAH / EDIT KARYAWAN (MULTI-JABATAN CENTANG v155.0) -->
             <div id="officeEmpModal" class="off-modal-backdrop hidden" onclick="if(event.target===this)officeApp.closeOfficeModal('officeEmpModal')">
                 <div class="off-modal-panel p-5 space-y-3.5">
@@ -3387,6 +3357,280 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
             </div>
         </section>
 
+        <!-- 7. PILAR 5: PENGATURAN PUSAT (POLA DAFTAR MENU RAPI ALA SETTINGS HP) -->
+        <section id="panel-pengaturan" class="office-panel hidden space-y-4 text-xs">
+            <div class="off-set-shell">
+                <!-- DAFTAR MENU PENGATURAN (KIRI DI PC | LAYAR DAFTAR DI HP) -->
+                <div id="offSettingsNavCol" class="space-y-3">
+                    <div class="off-menu-group shadow-sm">
+                        <button type="button" id="offSetNav-toko" onclick="officeApp.switchOfficeSettingsPane('toko', true)" class="off-menu-row">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <span class="off-menu-ico bg-emerald-50 text-nutri-dark"><i class="fa-solid fa-store"></i></span>
+                                <div class="min-w-0">
+                                    <div class="font-bold text-gray-900 text-[13px]">Profil Toko &amp; Cabang</div>
+                                    <div class="text-[11px] text-gray-500 truncate mt-0.5">Alamat, WA, jam buka, rekening &amp; cabang</div>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
+                        </button>
+                        <button type="button" id="offSetNav-gps" onclick="officeApp.switchOfficeSettingsPane('gps', true)" class="off-menu-row">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <span class="off-menu-ico bg-blue-50 text-blue-600"><i class="fa-solid fa-location-crosshairs"></i></span>
+                                <div class="min-w-0">
+                                    <div class="font-bold text-gray-900 text-[13px]">Lokasi GPS &amp; Jam Shift</div>
+                                    <div class="text-[11px] text-gray-500 truncate mt-0.5">Titik absen, radius &amp; jadwal 2 shift</div>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
+                        </button>
+                        <button type="button" id="offSetNav-akses" onclick="officeApp.switchOfficeSettingsPane('akses', true)" class="off-menu-row">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <span class="off-menu-ico bg-amber-50 text-amber-600"><i class="fa-solid fa-shield-halved"></i></span>
+                                <div class="min-w-0">
+                                    <div class="font-bold text-gray-900 text-[13px]">Jabatan POS &amp; Akses Office</div>
+                                    <div class="text-[11px] text-gray-500 truncate mt-0.5">Hak akses menu tiap peran tim</div>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
+                        </button>
+                        <button type="button" id="offSetNav-keamanan" onclick="officeApp.switchOfficeSettingsPane('keamanan', true)" class="off-menu-row">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <span class="off-menu-ico bg-rose-50 text-rose-600"><i class="fa-solid fa-key"></i></span>
+                                <div class="min-w-0">
+                                    <div class="font-bold text-gray-900 text-[13px]">Keamanan, Backup &amp; Sistem</div>
+                                    <div class="text-[11px] text-gray-500 truncate mt-0.5">PIN Owner, backup, storage &amp; log error</div>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
+                        </button>
+                        <button type="button" id="offSetNav-aplikasi" onclick="officeApp.switchOfficeSettingsPane('aplikasi', true)" class="off-menu-row off-set-row-active">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <span class="off-menu-ico bg-purple-50 text-purple-600"><i class="fa-solid fa-palette"></i></span>
+                                <div class="min-w-0">
+                                    <div class="font-bold text-gray-900 text-[13px]">Tampilan, Izin &amp; Update</div>
+                                    <div class="text-[11px] text-gray-500 truncate mt-0.5">Tema gelap/terang, izin HP &amp; versi</div>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ISI PENGATURAN TERPILIH (KANAN DI PC | SUB-HALAMAN DI HP) -->
+                <div id="offSettingsDetailCol" class="min-w-0 space-y-4">
+                    <button type="button" id="offSettingsMobileBackBtn" onclick="officeApp.closeOfficeSettingsMobileDetail()" class="hidden items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-gray-200 text-xs font-extrabold text-nutri-dark shadow-sm">
+                        <i class="fa-solid fa-arrow-left text-[11px]"></i><span>Kembali ke Pengaturan</span>
+                    </button>
+
+                    <!-- PANE 1: PROFIL TOKO, PEMBAYARAN & MULTI-CABANG -->
+                    <div id="offSetPane-toko" class="hidden space-y-4">
+                        <div class="bg-white rounded-3xl border border-gray-200/80 p-5 shadow-sm space-y-3.5">
+                            <div class="border-b pb-2.5">
+                                <h3 class="text-sm font-black text-gray-900 flex items-center gap-2"><i class="fa-solid fa-store text-nutri-green"></i><span>Profil Toko, Pengiriman &amp; Rekening</span></h3>
+                                <p class="text-[11px] text-gray-500 mt-0.5">Perubahan di sini otomatis sinkron ke Katalog Pelanggan dan POS Kasir.</p>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div><label class="block font-bold text-gray-700 mb-1">Nomor WA Toko (628xxx)</label><input type="text" id="offSetWaNumber" class="w-full px-3 py-2 border rounded-xl bg-gray-50 outline-none"></div>
+                                <div><label class="block font-bold text-gray-700 mb-1">Jam Buka Operasional</label><input type="text" id="offSetHours" class="w-full px-3 py-2 border rounded-xl bg-gray-50 outline-none" placeholder="07.00 - 21.00 WIB"></div>
+                                <div><label class="block font-bold text-gray-700 mb-1">Alamat Fisik Toko</label><input type="text" id="offSetAddress" class="w-full px-3 py-2 border rounded-xl bg-gray-50 outline-none"></div>
+                                <div><label class="block font-bold text-gray-700 mb-1">Link Google Maps Toko</label><input type="url" id="offSetGmapsUrl" class="w-full px-3 py-2 border rounded-xl bg-gray-50 font-mono outline-none"></div>
+                                <div>
+                                    <label class="block font-bold text-gray-700 mb-1">Mode Pengiriman Utama</label>
+                                    <select id="offSetDeliveryChannel" class="w-full px-3 py-2 border rounded-xl bg-white font-bold outline-none">
+                                        <option value="ojol">Maxim / Ojol (Bayar ke Driver)</option>
+                                        <option value="staff">Staff Kurir Internal (App Staff)</option>
+                                    </select>
+                                </div>
+                                <div><label class="block font-bold text-gray-700 mb-1">Minimal Gratis Ongkir (Rp)</label><input type="number" min="0" step="5000" id="offSetFreeShippingMin" class="w-full px-3 py-2 border rounded-xl bg-gray-50 font-bold outline-none" placeholder="0"></div>
+                            </div>
+                            <div>
+                                <label class="block font-bold text-gray-700 mb-1">Info Rekening Transfer Bank</label>
+                                <textarea id="offSetBankInfo" rows="2" class="w-full px-3 py-2 border rounded-xl bg-gray-50 outline-none resize-none" placeholder="Contoh: BCA 1234567890 a.n. NutriFresh Cilacap"></textarea>
+                            </div>
+                            <button type="button" onclick="officeApp.saveStoreProfileFromOffice()" class="bg-nutri-green hover:bg-nutri-dark text-white font-extrabold px-5 py-2.5 rounded-xl text-xs shadow-sm transition inline-flex items-center gap-1.5">
+                                <i class="fa-solid fa-floppy-disk"></i><span>Simpan Profil Toko</span>
+                            </button>
+                        </div>
+
+                        <div class="bg-white rounded-3xl border border-gray-200/80 p-5 shadow-sm space-y-3">
+                            <h3 class="text-sm font-black text-gray-900 flex items-center gap-2"><i class="fa-solid fa-code-branch text-emerald-600"></i><span>Daftar Cabang Toko</span></h3>
+                            <div id="offSetBranchesList" class="flex flex-wrap gap-2"></div>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t">
+                                <input type="text" id="offNewBranchCode" placeholder="Kode (cth: cabang-2)" class="px-3 py-2 border rounded-xl bg-gray-50 font-mono outline-none">
+                                <input type="text" id="offNewBranchName" placeholder="Nama (cth: Cabang 2 - Kroya)" class="px-3 py-2 border rounded-xl bg-gray-50 outline-none">
+                                <button type="button" onclick="officeApp.addStoreBranchFromOffice()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-4 py-2 rounded-xl text-xs transition">+ Tambah Cabang</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- PANE 2: TITIK GPS TOKO & JAM 2 SHIFT (TERPUSAT BERSAMA HRD) -->
+                    <div id="offSetPane-gps" class="hidden bg-white rounded-3xl border border-gray-200/80 p-5 shadow-sm space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2.5">
+                            <div>
+                                <h3 class="text-sm font-black text-gray-900 flex items-center gap-2"><i class="fa-solid fa-location-crosshairs text-blue-600"></i><span>Titik GPS Absen &amp; Jadwal 2 Shift</span></h3>
+                                <p class="text-[11px] text-gray-500 mt-0.5">Digunakan langsung oleh aplikasi NutriFresh Staff saat karyawan melakukan Absen Masuk &amp; Pulang.</p>
+                            </div>
+                            <button type="button" onclick="officeApp.captureStoreGpsFromOffice()" class="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-bold text-xs inline-flex items-center gap-1.5">
+                                <i class="fa-solid fa-crosshairs"></i><span>Ambil Lokasi Sekarang</span>
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div><label class="block font-bold text-gray-700 mb-1">Latitude Toko</label><input type="text" id="offSetStoreLat" class="w-full px-3 py-2 border rounded-xl bg-gray-50 font-mono outline-none"></div>
+                            <div><label class="block font-bold text-gray-700 mb-1">Longitude Toko</label><input type="text" id="offSetStoreLng" class="w-full px-3 py-2 border rounded-xl bg-gray-50 font-mono outline-none"></div>
+                            <div><label class="block font-bold text-gray-700 mb-1">Radius Absen (Meter)</label><input type="number" min="15" id="offSetStoreRadius" class="w-full px-3 py-2 border rounded-xl bg-gray-50 font-bold outline-none" placeholder="50"></div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div class="p-3 rounded-2xl bg-gray-50 border border-gray-200">
+                                <span class="font-extrabold text-gray-800 block mb-1.5"><i class="fa-solid fa-sun text-amber-500 mr-1"></i>Shift 1 (Pagi)</span>
+                                <div class="flex items-center gap-1.5"><input type="time" id="offSetShift1Start" class="w-1/2 px-2 py-1.5 border rounded-lg bg-white font-mono"><span>-</span><input type="time" id="offSetShift1End" class="w-1/2 px-2 py-1.5 border rounded-lg bg-white font-mono"></div>
+                            </div>
+                            <div class="p-3 rounded-2xl bg-gray-50 border border-gray-200">
+                                <span class="font-extrabold text-gray-800 block mb-1.5"><i class="fa-solid fa-cloud-sun text-orange-500 mr-1"></i>Shift 2 (Sore)</span>
+                                <div class="flex items-center gap-1.5"><input type="time" id="offSetShift2Start" class="w-1/2 px-2 py-1.5 border rounded-lg bg-white font-mono"><span>-</span><input type="time" id="offSetShift2End" class="w-1/2 px-2 py-1.5 border rounded-lg bg-white font-mono"></div>
+                            </div>
+                            <div class="p-3 rounded-2xl bg-gray-50 border border-gray-200">
+                                <span class="font-extrabold text-gray-800 block mb-1.5"><i class="fa-solid fa-clock text-blue-500 mr-1"></i>Toleransi Telat (Menit)</span>
+                                <input type="number" min="0" id="offSetLateTolerance" class="w-full px-2.5 py-1.5 border rounded-lg bg-white font-bold" placeholder="10">
+                            </div>
+                        </div>
+                        <button type="button" onclick="officeApp.saveGpsShiftFromOffice()" class="bg-blue-600 hover:bg-blue-700 text-white font-extrabold px-5 py-2.5 rounded-xl text-xs shadow-sm transition inline-flex items-center gap-1.5">
+                            <i class="fa-solid fa-floppy-disk"></i><span>Simpan GPS &amp; Jam Shift</span>
+                        </button>
+                    </div>
+
+                    <!-- PANE 3: JABATAN POS & HAK AKSES OFFICE -->
+                    <div id="offSetPane-akses" class="hidden space-y-4">
+                        <div id="timSubPane-roles" class="bg-white rounded-3xl border border-gray-200/80 p-5 shadow-sm space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2.5 border-b pb-3">
+                                <div>
+                                    <h3 class="text-sm font-black text-gray-900 flex items-center gap-2">
+                                        <i class="fa-solid fa-layer-group text-nutri-green"></i><span>Daftar Bagian / Jabatan Pegawai (POS)</span>
+                                    </h3>
+                                    <p class="text-[11px] text-gray-500 mt-0.5">Kelola nama jabatan dan hak akses tab di aplikasi POS Toko.</p>
+                                </div>
+                                <button type="button" onclick="officeApp.openNewRoleModal()" class="px-4 py-2 rounded-xl bg-nutri-green hover:bg-nutri-dark text-white font-extrabold text-xs shadow-sm transition inline-flex items-center gap-1.5">
+                                    <i class="fa-solid fa-plus"></i><span>Tambah Bagian</span>
+                                </button>
+                            </div>
+                            <div id="officeRolesListBox" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+                        </div>
+
+                        <div id="timSubPane-access">
+                            <div id="officeMenuAccessConfigCard" class="bg-white rounded-3xl border border-gray-200/80 p-5 shadow-sm space-y-4">
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b pb-3">
+                                    <div>
+                                        <h3 class="text-sm font-black text-gray-900 flex items-center gap-2">
+                                            <i class="fa-solid fa-shield-halved text-amber-500"></i><span>Hak Akses Menu Office</span>
+                                        </h3>
+                                        <p class="text-[11px] text-gray-500 mt-0.5">Atur hak akses menu untuk <strong>Owner</strong>, <strong>Bendahara</strong>, dan <strong>HR / SDM</strong>.</p>
+                                    </div>
+                                    <button type="button" data-nf-spin="Menyimpan..." onclick="officeApp.saveOfficeMenuAccess()" class="bg-nutri-green hover:bg-nutri-dark text-white font-extrabold px-4 py-2 rounded-xl text-xs shadow-sm transition self-start sm:self-center whitespace-nowrap inline-flex items-center gap-1.5">
+                                        <i class="fa-solid fa-floppy-disk"></i><span>Simpan Hak Akses</span>
+                                    </button>
+                                </div>
+                                <div id="officeMenuAccessMatrixGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- PANE 4: KEAMANAN OWNER, BACKUP, STORAGE & LOG ERROR -->
+                    <div id="offSetPane-keamanan" class="hidden space-y-4">
+                        <div class="bg-white rounded-3xl border border-gray-200/80 p-5 shadow-sm space-y-3.5">
+                            <h3 class="text-sm font-black text-gray-900 flex items-center gap-2"><i class="fa-solid fa-crown text-amber-500"></i><span>Gmail Owner &amp; PIN Cepat POS</span></h3>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div><label class="block font-bold text-gray-700 mb-1">Gmail Pemilik Toko (Owner)</label><input type="email" id="offSetOwnerEmail" class="w-full px-3 py-2 border rounded-xl bg-gray-50 font-mono outline-none" placeholder="pemilik@gmail.com"></div>
+                                <div><label class="block font-bold text-amber-900 mb-1">PIN Cepat Owner (4–8 Digit)</label><input type="password" id="offSetOwnerPin" maxlength="8" inputmode="numeric" class="w-full px-3 py-2 border border-amber-300 rounded-xl bg-amber-50/40 font-mono outline-none" placeholder="Kosongkan jika tidak ganti"></div>
+                            </div>
+                            <button type="button" onclick="officeApp.saveOwnerSecurityFromOffice()" class="bg-amber-600 hover:bg-amber-700 text-white font-extrabold px-5 py-2.5 rounded-xl text-xs shadow-sm transition inline-flex items-center gap-1.5">
+                                <i class="fa-solid fa-lock"></i><span>Simpan Keamanan Owner</span>
+                            </button>
+                        </div>
+
+                        <div class="bg-white rounded-3xl border border-gray-200/80 p-5 shadow-sm space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <h3 class="text-sm font-black text-gray-900 flex items-center gap-2"><i class="fa-solid fa-hard-drive text-indigo-600"></i><span>Backup &amp; Perawatan Penyimpanan</span></h3>
+                                <div class="flex items-center gap-1.5">
+                                    <button type="button" id="btnOfficeBackupDb" onclick="officeApp.triggerFullBackupDownload()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs shadow-sm transition"><i class="fa-solid fa-download mr-1"></i>Backup JSON</button>
+                                    <button type="button" onclick="officeApp.loadStorageStatsFromOffice()" class="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold text-xs transition"><i class="fa-solid fa-chart-simple mr-1"></i>Cek Kuota</button>
+                                </div>
+                            </div>
+                            <div id="offStorageStatsBox" class="p-3 rounded-2xl bg-gray-50 border border-gray-200 text-[11px] text-gray-600">Klik <strong>Cek Kuota</strong> untuk melihat jumlah data &amp; foto bukti bayar lama.</div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <select id="offCleanupProofMonths" class="px-3 py-2 border rounded-xl bg-white font-bold text-xs outline-none">
+                                    <option value="6">Foto Bukti &gt; 6 Bulan</option>
+                                    <option value="12">Foto Bukti &gt; 12 Bulan</option>
+                                </select>
+                                <button type="button" id="btnOffCleanupProofs" onclick="officeApp.cleanupOldProofsFromOffice()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs transition"><i class="fa-solid fa-broom mr-1"></i>Bersihkan Foto Lama</button>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-3xl border border-gray-200/80 p-5 shadow-sm space-y-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <h3 class="text-sm font-black text-gray-900 flex items-center gap-2"><i class="fa-solid fa-bug text-rose-600"></i><span>Log Error Sistem</span></h3>
+                                <button type="button" onclick="officeApp.loadErrorLogsFromOffice()" class="px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-[11px] transition"><i class="fa-solid fa-rotate mr-1"></i>Muat Log</button>
+                            </div>
+                            <div class="overflow-x-auto border border-gray-200 rounded-2xl">
+                                <table class="w-full text-left border-collapse text-[11px]">
+                                    <thead><tr class="bg-gray-50 text-gray-600 uppercase"><th class="p-2.5 font-bold">Waktu</th><th class="p-2.5 font-bold">Halaman</th><th class="p-2.5 font-bold">Pesan</th></tr></thead>
+                                    <tbody id="offErrorLogsBody" class="divide-y divide-gray-100"><tr><td colspan="3" class="p-4 text-center text-gray-400">Klik <strong>Muat Log</strong> untuk memeriksa catatan error.</td></tr></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- PANE 5: TAMPILAN, IZIN HP & UPDATE APLIKASI -->
+                    <div id="offSetPane-aplikasi" class="space-y-4">
+                        <div id="timSubPane-app" class="space-y-4">
+                            <div class="space-y-1.5">
+                                <span class="px-1 text-[10.5px] font-extrabold uppercase tracking-wider text-gray-500 block">Tampilan &amp; Tema Office</span>
+                                <div class="bg-white rounded-2xl border border-gray-200/80 p-4 space-y-3 shadow-sm">
+                                    <div class="grid grid-cols-2 gap-2.5">
+                                        <button type="button" data-theme-card="natural" onclick="window.setNutriTheme && window.setNutriTheme('natural')" class="nf-theme-card p-3 rounded-xl border border-gray-200 hover:border-nutri-green text-left transition">
+                                            <div class="w-8 h-8 rounded-lg bg-lime-100 text-nutri-dark flex items-center justify-center mb-2"><i class="fa-solid fa-sun"></i></div>
+                                            <div class="font-extrabold text-gray-900 text-xs">Natural</div>
+                                            <div class="text-[10px] text-gray-500 mt-0.5">Terang &amp; ringan</div>
+                                        </button>
+                                        <button type="button" data-theme-card="dark" onclick="window.setNutriTheme && window.setNutriTheme('dark')" class="nf-theme-card p-3 rounded-xl border border-gray-200 hover:border-nutri-green text-left transition">
+                                            <div class="w-8 h-8 rounded-lg bg-slate-800 text-sky-300 flex items-center justify-center mb-2"><i class="fa-solid fa-moon"></i></div>
+                                            <div class="font-extrabold text-gray-900 text-xs">Dark</div>
+                                            <div class="text-[10px] text-gray-500 mt-0.5">Gelap fokus</div>
+                                        </button>
+                                    </div>
+                                    <button type="button" id="btnOfficeThemeToggle" onclick="window.toggleNutriTheme()" class="hidden">Tema</button>
+                                </div>
+                            </div>
+
+                            <div class="space-y-1.5">
+                                <span class="px-1 text-[10.5px] font-extrabold uppercase tracking-wider text-gray-500 block">Perangkat &amp; Pembaruan</span>
+                                <div class="off-menu-group shadow-sm">
+                                    <button type="button" id="btnOfficePermCheck" onclick="window.nfPermissions && window.nfPermissions.open('office')" class="off-menu-row">
+                                        <div class="flex items-center gap-3 min-w-0">
+                                            <span class="off-menu-ico bg-amber-50 text-amber-600"><i class="fa-solid fa-bell"></i></span>
+                                            <div class="min-w-0">
+                                                <div class="font-bold text-gray-900 text-[13px]">Perizinan HP &amp; Notifikasi</div>
+                                                <div class="text-[11px] text-gray-500 truncate mt-0.5">Aktifkan izin notifikasi ACC &amp; tanpa batas baterai</div>
+                                            </div>
+                                        </div>
+                                        <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
+                                    </button>
+                                    <button type="button" id="btnOfficeCheckUpdate" onclick="window.nfUpdater && window.nfUpdater.check(true)" data-desktop-label="Update" class="off-menu-row">
+                                        <div class="flex items-center gap-3 min-w-0">
+                                            <span class="off-menu-ico bg-emerald-50 text-emerald-700"><i class="fa-solid fa-cloud-arrow-down"></i></span>
+                                            <div class="min-w-0">
+                                                <div class="font-bold text-gray-900 text-[13px] nf-upd-btn-label">Periksa Update Aplikasi</div>
+                                                <div class="text-[11px] text-gray-500 truncate mt-0.5">Cek versi terbaru NutriFresh Office (v160.22)</div>
+                                            </div>
+                                        </div>
+                                        <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         </main>
     </div>
 
@@ -3397,24 +3641,24 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
         </div>
     </div>
 
-    <!-- FLOATING BOTTOM DOCK KHUSUS HP (5 PINTU UTAMA RAPI TANPA GESER — v155.0) -->
+    <!-- FLOATING BOTTOM DOCK KHUSUS HP (5 PILAR UTAMA SERAGAM DENGAN PC) -->
     <nav id="officeMobileDock" class="md:hidden fixed bottom-2.5 inset-x-2.5 z-40">
         <div class="bg-[#111827]/95 backdrop-blur-md border border-slate-700/80 rounded-full p-1.5 shadow-2xl grid grid-cols-5 gap-1">
-            <button type="button" id="dockGrp-kas" onclick="officeApp.switchTab('ringkasan')" class="office-dock-btn is-active relative py-1.5 rounded-full flex flex-col items-center justify-center text-[10px] font-extrabold text-white bg-nutri-green transition">
-                <i class="fa-solid fa-wallet text-sm mb-0.5"></i><span>Kas</span>
+            <button type="button" id="dockGrp-kas" onclick="officeApp.switchPillar('beranda')" class="office-dock-btn is-active relative py-1.5 rounded-full flex flex-col items-center justify-center text-[10px] font-extrabold text-white bg-nutri-green transition">
+                <i class="fa-solid fa-house text-sm mb-0.5"></i><span>Beranda</span>
                 <span id="dockPendingFinanceBadge" class="hidden absolute top-0.5 right-2 bg-rose-500 text-white text-[8.5px] font-black min-w-[14px] h-[14px] px-1 rounded-full flex items-center justify-center">0</span>
             </button>
-            <button type="button" id="dockGrp-keuangan" onclick="officeApp.switchMobileGroup('keuangan')" class="office-dock-btn py-1.5 rounded-full flex flex-col items-center justify-center text-[10px] font-bold text-slate-300 transition">
-                <i class="fa-solid fa-file-invoice text-sm mb-0.5"></i><span>Keuangan</span>
+            <button type="button" id="dockGrp-keuangan" onclick="officeApp.switchPillar('keuangan')" class="office-dock-btn py-1.5 rounded-full flex flex-col items-center justify-center text-[10px] font-bold text-slate-300 transition">
+                <i class="fa-solid fa-wallet text-sm mb-0.5"></i><span>Keuangan</span>
             </button>
-            <button type="button" id="dockGrp-hr" onclick="officeApp.switchMobileGroup('hr')" class="office-dock-btn relative py-1.5 rounded-full flex flex-col items-center justify-center text-[10px] font-bold text-slate-300 transition">
+            <button type="button" id="dockGrp-hr" onclick="officeApp.switchPillar('hr')" class="office-dock-btn relative py-1.5 rounded-full flex flex-col items-center justify-center text-[10px] font-bold text-slate-300 transition">
                 <i class="fa-solid fa-users text-sm mb-0.5"></i><span>Tim HR</span>
                 <span id="dockPendingHrBadge" class="hidden absolute top-0.5 right-2 bg-amber-400 text-slate-950 text-[8.5px] font-black min-w-[14px] h-[14px] px-1 rounded-full flex items-center justify-center">0</span>
             </button>
             <button type="button" id="dockGrp-payroll" onclick="officeApp.switchTab('payroll')" class="office-dock-btn relative py-1.5 rounded-full flex flex-col items-center justify-center text-[10px] font-bold text-slate-300 transition">
-                <i class="fa-solid fa-money-check-dollar text-sm mb-0.5"></i><span>Payroll</span>
+                <i class="fa-solid fa-money-check-dollar text-sm mb-0.5"></i><span>Gaji</span>
             </button>
-            <button type="button" id="dockGrp-atur" onclick="officeApp.switchTab('karyawan')" class="office-dock-btn py-1.5 rounded-full flex flex-col items-center justify-center text-[10px] font-bold text-slate-300 transition">
+            <button type="button" id="dockGrp-atur" onclick="officeApp.switchTab('pengaturan')" class="office-dock-btn py-1.5 rounded-full flex flex-col items-center justify-center text-[10px] font-bold text-slate-300 transition">
                 <i class="fa-solid fa-sliders text-sm mb-0.5"></i><span>Atur</span>
             </button>
         </div>
@@ -3432,7 +3676,8 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
             ensureXlsxLoaded, logClientErrorRpc, installGlobalErrorTracker,
             getBackupReminderState, downloadFullBackupJson, downloadBlobSmart,
             getOfficeCashSummaryRpc, fetchCollectionRangeRpc, getActiveBranchId,
-            registerPushDeviceRpc, callSendPushEdge, escapeJsAttr, sanitizeSafeUrl
+            registerPushDeviceRpc, callSendPushEdge, escapeJsAttr, sanitizeSafeUrl,
+            setOwnerSecurityRpc, getStorageMaintenanceStatsRpc, cleanupOldPaymentProofsRpc, cleanupExpiredOrderMediaRpc, fetchErrorLogsRpc
         } from "./supabase-adapter.js";
 
         installGlobalErrorTracker("office.html");
@@ -3458,6 +3703,10 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                 activeRingSub: 'overview',
                 activeLoanSub: 'loans',
                 activeTimSub: 'karyawan',
+                activeSettingsPane: 'aplikasi',
+                quickFinMode: 'out',
+                quickOutCategory: 'Listrik & Air',
+                storeSettings: {},
                 branchFilter: 'ALL',
                 branchesList: [{ id: 'cabang-1', name: 'Cabang 1 - Cilacap Tengah' }],
                 serverCashSummary: null,
@@ -3758,8 +4007,13 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                 if (scopeEl) scopeEl.textContent = scopeMap[cleanRole] || 'Hak akses aktif';
 
                 if (!this._userPickedTab) {
-                    const defaultTabByRole = { owner: 'ringkasan', bendahara: 'ringkasan', hr: 'hrd' };
-                    this.switchTab(defaultTabByRole[cleanRole] || 'ringkasan', false);
+                    const hashTab = String(window.location.hash || '').replace(/^#/, '').trim().toLowerCase();
+                    if (hashTab === 'pengaturan') {
+                        this.switchTab('pengaturan', false);
+                    } else {
+                        const defaultTabByRole = { owner: 'ringkasan', bendahara: 'ringkasan', hr: 'hrd' };
+                        this.switchTab(defaultTabByRole[cleanRole] || 'ringkasan', false);
+                    }
                 } else {
                     this.applyRoleView();
                 }
@@ -3833,6 +4087,10 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                     document.getElementById(`ringSubPane-${k}`)?.classList.toggle('hidden', k !== s);
                     document.getElementById(`ringSubBtn-${k}`)?.classList.toggle('is-active', k === s);
                 });
+                if (this.state.activeTab === 'ringkasan') {
+                    this.syncPillarHighlight();
+                    this.renderMobileGroupSubBar(s === 'cashbook' ? 'buku_kas' : 'ringkasan');
+                }
             },
             switchLoanQuotaSub(sub) {
                 const s = sub === 'quota' ? 'quota' : 'loans';
@@ -3843,19 +4101,80 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                 });
             },
             switchTimSub(sub) {
-                const allowed = ['karyawan', 'roles', 'access', 'app'];
-                const s = allowed.includes(sub) ? sub : 'karyawan';
-                this.state.activeTimSub = s;
-                allowed.forEach(k => {
-                    document.getElementById(`timSubPane-${k}`)?.classList.toggle('hidden', k !== s);
-                    document.getElementById(`timSubBtn-${k}`)?.classList.toggle('is-active', k === s);
-                });
-                if (s === 'roles') this.renderOfficeRolesList();
-                if (s === 'access') this.renderOfficeMenuAccessMatrix();
+                if (sub === 'roles' || sub === 'access') {
+                    this.switchTab('pengaturan', true);
+                    this.switchOfficeSettingsPane('akses', true);
+                    return;
+                }
+                if (sub === 'app') {
+                    this.switchTab('pengaturan', true);
+                    this.switchOfficeSettingsPane('aplikasi', true);
+                    return;
+                }
+                this.state.activeTimSub = 'karyawan';
+                this.switchTab('karyawan', true);
             },
             openAppSettingsTab() {
-                this.switchTab('karyawan', true);
-                this.switchTimSub('app');
+                this.switchTab('pengaturan', true);
+            },
+            switchPillar(pillar) {
+                if (pillar === 'beranda') {
+                    this.state.activeRingSub = 'overview';
+                    this.switchTab('ringkasan', true);
+                    this.switchRingkasanSub('overview');
+                    return;
+                }
+                if (pillar === 'keuangan') {
+                    if (this.isTabAllowedForRole('ringkasan')) {
+                        this.state.activeRingSub = 'cashbook';
+                        this.switchTab('ringkasan', true);
+                        this.switchRingkasanSub('cashbook');
+                        return;
+                    }
+                    const nextFin = ['kewajiban', 'aset'].find(t => this.isTabAllowedForRole(t));
+                    if (nextFin) this.switchTab(nextFin, true);
+                    return;
+                }
+                if (pillar === 'hr') {
+                    const nextHr = ['hrd', 'absensi_foto', 'jadwal_shift', 'cuti_pinjaman', 'pengumuman', 'karyawan'].find(t => this.isTabAllowedForRole(t));
+                    if (nextHr) this.switchTab(nextHr, true);
+                    return;
+                }
+                if (pillar === 'payroll') {
+                    this.switchTab('payroll', true);
+                    return;
+                }
+                if (pillar === 'pengaturan') {
+                    this.switchTab('pengaturan', true);
+                }
+            },
+            getActivePillarKey() {
+                const t = this.state.activeTab || 'ringkasan';
+                if (t === 'ringkasan') return this.state.activeRingSub === 'cashbook' ? 'keuangan' : 'beranda';
+                if (t === 'kewajiban' || t === 'aset') return 'keuangan';
+                if (['hrd', 'absensi_foto', 'jadwal_shift', 'cuti_pinjaman', 'pengumuman', 'karyawan'].includes(t)) return 'hr';
+                if (t === 'payroll') return 'payroll';
+                return 'pengaturan';
+            },
+            syncPillarHighlight() {
+                const activePillar = this.getActivePillarKey();
+                const mapDock = { beranda: 'kas', keuangan: 'keuangan', hr: 'hr', payroll: 'payroll', pengaturan: 'atur' };
+                ['beranda', 'keuangan', 'hr', 'payroll', 'pengaturan'].forEach(p => {
+                    const sideBtn = document.getElementById(`sidePillar-${p}`);
+                    if (sideBtn) {
+                        const wasHidden = sideBtn.classList.contains('hidden');
+                        sideBtn.className = (p === activePillar)
+                            ? `office-side-btn is-active w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl text-xs font-extrabold text-white transition text-left${wasHidden ? ' hidden' : ''}`
+                            : `office-side-btn w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl text-xs font-bold text-slate-300 hover:bg-slate-800 transition text-left${wasHidden ? ' hidden' : ''}`;
+                    }
+                    const dk = document.getElementById(`dockGrp-${mapDock[p]}`);
+                    if (dk) {
+                        const wasHidden = dk.classList.contains('hidden');
+                        dk.className = (p === activePillar)
+                            ? `office-dock-btn is-active relative py-1.5 rounded-full flex flex-col items-center justify-center text-[10px] font-extrabold text-white bg-nutri-green transition${wasHidden ? ' hidden' : ''}`
+                            : `office-dock-btn relative py-1.5 rounded-full flex flex-col items-center justify-center text-[10px] font-bold text-slate-300 transition${wasHidden ? ' hidden' : ''}`;
+                    }
+                });
             },
             openNewEmployeeModal() {
                 this.resetEmployeeForm();
@@ -3867,37 +4186,35 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                 this.openOfficeModal('officeRoleModal');
             },
             switchMobileGroup(grp) {
-                const map = {
-                    keuangan: ['kewajiban', 'aset'],
-                    hr: ['hrd', 'absensi_foto', 'jadwal_shift', 'cuti_pinjaman', 'pengumuman']
-                };
-                const list = (map[grp] || []).filter(t => this.isTabAllowedForRole(t));
-                if (list.length > 0) this.switchTab(list[0], true);
+                this.switchPillar(grp);
             },
             renderMobileGroupSubBar(activeTab) {
                 const bar = document.getElementById('officeMobileGroupSubBar');
                 if (!bar) return;
+                const effTab = (activeTab === 'ringkasan' && this.state.activeRingSub === 'cashbook') ? 'buku_kas' : activeTab;
                 const finList = [
-                    { id: 'kewajiban', label: 'Hutang & Piutang', icon: 'fa-file-invoice' },
-                    { id: 'aset', label: 'Aset', icon: 'fa-boxes-packing' }
+                    { id: 'buku_kas', perm: 'ringkasan', label: 'Buku Kas', icon: 'fa-book-open' },
+                    { id: 'kewajiban', perm: 'kewajiban', label: 'Hutang & Piutang', icon: 'fa-file-invoice' },
+                    { id: 'aset', perm: 'aset', label: 'Aset & Susut', icon: 'fa-boxes-packing' }
                 ];
                 const hrList = [
-                    { id: 'hrd', label: 'Pengajuan', icon: 'fa-file-signature' },
-                    { id: 'absensi_foto', label: 'Absensi', icon: 'fa-camera' },
-                    { id: 'jadwal_shift', label: 'Jadwal', icon: 'fa-calendar-days' },
-                    { id: 'cuti_pinjaman', label: 'Pinjaman & Cuti', icon: 'fa-hand-holding-dollar' },
-                    { id: 'pengumuman', label: 'Info Tim', icon: 'fa-bullhorn' }
+                    { id: 'hrd', perm: 'hrd', label: 'Persetujuan HR', icon: 'fa-file-signature' },
+                    { id: 'absensi_foto', perm: 'absensi_foto', label: 'Absensi & Foto', icon: 'fa-camera' },
+                    { id: 'jadwal_shift', perm: 'jadwal_shift', label: 'Jadwal Shift', icon: 'fa-calendar-days' },
+                    { id: 'cuti_pinjaman', perm: 'cuti_pinjaman', label: 'Cuti & Pinjaman', icon: 'fa-hand-holding-dollar' },
+                    { id: 'pengumuman', perm: 'pengumuman', label: 'Pengumuman', icon: 'fa-bullhorn' },
+                    { id: 'karyawan', perm: 'karyawan', label: 'Data Karyawan', icon: 'fa-id-card' }
                 ];
                 let groupItems = null;
-                if (finList.some(x => x.id === activeTab)) groupItems = finList;
-                else if (hrList.some(x => x.id === activeTab)) groupItems = hrList;
+                if (finList.some(x => x.id === effTab)) groupItems = finList;
+                else if (hrList.some(x => x.id === effTab)) groupItems = hrList;
 
                 if (!groupItems) {
                     bar.classList.add('hidden');
                     bar.innerHTML = '';
                     return;
                 }
-                const visibleItems = groupItems.filter(x => this.isTabAllowedForRole(x.id));
+                const visibleItems = groupItems.filter(x => this.isTabAllowedForRole(x.perm));
                 if (visibleItems.length <= 1) {
                     bar.classList.add('hidden');
                     bar.innerHTML = '';
@@ -3905,7 +4222,7 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                 }
                 bar.classList.remove('hidden');
                 bar.innerHTML = visibleItems.map(x => `
-                    <button type="button" onclick="officeApp.switchTab('${x.id}')" class="off-subtab-btn ${x.id === activeTab ? 'is-active' : ''}">
+                    <button type="button" onclick="officeApp.switchTab('${x.id}')" class="off-subtab-btn ${x.id === effTab ? 'is-active' : ''}">
                         <i class="fa-solid ${x.icon}"></i><span>${x.label}</span>
                     </button>
                 `).join('');
@@ -3924,7 +4241,7 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                 return out.length > 0 ? out : ['karyawan'];
             },
             getEffectiveAllowedTabs(roleKey = null) {
-                const allTabs = ['ringkasan', 'kewajiban', 'aset', 'hrd', 'absensi_foto', 'jadwal_shift', 'cuti_pinjaman', 'pengumuman', 'payroll', 'karyawan', 'export_excel'];
+                const allTabs = ['ringkasan', 'kewajiban', 'aset', 'hrd', 'absensi_foto', 'jadwal_shift', 'cuti_pinjaman', 'pengumuman', 'payroll', 'karyawan', 'pengaturan', 'export_excel'];
                 const viewRole = roleKey ? String(roleKey).toLowerCase() : this.getEffectiveUiRole();
                 if (viewRole === 'owner' && this.state.verifiedRole === 'owner') return allTabs;
                 const roleKeys = (!roleKey && this.state.verifiedRole !== 'owner' && Array.isArray(this.state.verifiedRoles) && this.state.verifiedRoles.length > 0)
@@ -3932,10 +4249,10 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                     : [viewRole];
                 if (this.state.verifiedRole === 'owner' && roleKeys.includes('owner')) return allTabs;
                 const defaultMap = {
-                    bendahara: ['ringkasan', 'kewajiban', 'aset', 'export_excel'],
-                    hr: ['hrd', 'absensi_foto', 'jadwal_shift', 'cuti_pinjaman', 'pengumuman', 'payroll', 'karyawan', 'export_excel']
+                    bendahara: ['ringkasan', 'kewajiban', 'aset', 'pengaturan', 'export_excel'],
+                    hr: ['hrd', 'absensi_foto', 'jadwal_shift', 'cuti_pinjaman', 'pengumuman', 'payroll', 'karyawan', 'pengaturan', 'export_excel']
                 };
-                const merged = new Set();
+                const merged = new Set(['pengaturan']);
                 roleKeys.forEach(rk => {
                     const saved = (this.state.officeMenuAccess && Array.isArray(this.state.officeMenuAccess[rk]))
                         ? [...this.state.officeMenuAccess[rk]]
@@ -3949,64 +4266,56 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                     }
                     list.forEach(t => merged.add(t));
                 });
-                // Selalu izinkan akses tab pengaturan aplikasi di panel-karyawan untuk tim inti
                 return Array.from(merged);
             },
 
             isTabAllowedForRole(tab, roleKey = null) {
+                if (tab === 'pengaturan') return true;
+                if (tab === 'buku_kas') return this.getEffectiveAllowedTabs(roleKey).includes('ringkasan');
                 return this.getEffectiveAllowedTabs(roleKey).includes(tab);
             },
 
             switchTab(tab, isUserClick = true) {
                 if (isUserClick) this._userPickedTab = true;
-                const allPanels = ['ringkasan', 'kewajiban', 'aset', 'hrd', 'absensi_foto', 'jadwal_shift', 'cuti_pinjaman', 'pengumuman', 'payroll', 'karyawan'];
+                if (tab === 'buku_kas') {
+                    this.state.activeRingSub = 'cashbook';
+                    tab = 'ringkasan';
+                }
+                const allPanels = ['ringkasan', 'kewajiban', 'aset', 'hrd', 'absensi_foto', 'jadwal_shift', 'cuti_pinjaman', 'pengumuman', 'payroll', 'karyawan', 'pengaturan'];
                 if (!this.isTabAllowedForRole(tab)) {
-                    tab = allPanels.find(t => this.isTabAllowedForRole(t)) || 'ringkasan';
+                    tab = allPanels.find(t => this.isTabAllowedForRole(t)) || 'pengaturan';
                 }
                 this.state.activeTab = tab;
                 const officeMoodMap = {
-                    ringkasan: 'all', kewajiban: 'keuangan', aset: 'aset',
-                    hrd: 'hr', absensi_foto: 'hr', jadwal_shift: 'hr', cuti_pinjaman: 'hr', pengumuman: 'hr',
-                    payroll: 'payroll', karyawan: 'atur'
+                    ringkasan: this.state.activeRingSub === 'cashbook' ? 'keuangan' : 'all',
+                    kewajiban: 'keuangan', aset: 'aset',
+                    hrd: 'hr', absensi_foto: 'hr', jadwal_shift: 'hr', cuti_pinjaman: 'hr', pengumuman: 'hr', karyawan: 'hr',
+                    payroll: 'payroll', pengaturan: 'atur'
                 };
                 document.documentElement.setAttribute('data-app-mood', officeMoodMap[tab] || 'all');
                 allPanels.forEach(t => {
                     const panel = document.getElementById(`panel-${t}`);
                     if (panel) panel.classList.toggle('hidden', t !== tab);
-                    const allowBtn = this.isTabAllowedForRole(t);
-
-                    // 1. Desktop Sidebar button
-                    const sideBtn = document.getElementById(`sideBtn-${t}`);
-                    if (sideBtn) {
-                        sideBtn.className = (t === tab)
-                            ? `office-side-btn is-active w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl text-xs font-extrabold text-white transition text-left${allowBtn ? '' : ' hidden'}`
-                            : `office-side-btn w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl text-xs font-bold text-slate-300 hover:bg-slate-800 transition text-left${allowBtn ? '' : ' hidden'}`;
-                    }
-
-                    // 2. Mobile Floating Dock (5 Pintu Utama)
-                    const dockGrpMap = {
-                        ringkasan: 'kas',
-                        kewajiban: 'keuangan', aset: 'keuangan',
-                        hrd: 'hr', absensi_foto: 'hr', jadwal_shift: 'hr', cuti_pinjaman: 'hr', pengumuman: 'hr',
-                        payroll: 'payroll', karyawan: 'atur'
-                    };
-                    const activeDockGrp = dockGrpMap[tab] || 'kas';
-                    ['kas', 'keuangan', 'hr', 'payroll', 'atur'].forEach(g => {
-                        const dbEl = document.getElementById(`dockGrp-${g}`);
-                        if (!dbEl) return;
-                        dbEl.className = (g === activeDockGrp)
-                            ? 'office-dock-btn is-active relative py-1.5 rounded-full flex flex-col items-center justify-center text-[10px] font-extrabold text-white bg-nutri-green transition'
-                            : 'office-dock-btn relative py-1.5 rounded-full flex flex-col items-center justify-center text-[10px] font-bold text-slate-300 transition';
-                    });
                 });
 
+                if (tab === 'ringkasan') {
+                    ['overview', 'cashbook'].forEach(k => {
+                        document.getElementById(`ringSubPane-${k}`)?.classList.toggle('hidden', k !== this.state.activeRingSub);
+                    });
+                }
                 if (tab === 'absensi_foto') this.renderOfficeAttendanceTable();
                 if (tab === 'jadwal_shift') { this.populateHrPlusEmployeeSelects(); this.renderSchedulesTable(); }
                 if (tab === 'cuti_pinjaman') { this.populateHrPlusEmployeeSelects(); this.renderLoansTable(); }
                 if (tab === 'pengumuman') this.renderAnnouncementsList();
-                this.renderMobileGroupSubBar(tab);
-
+                if (tab === 'karyawan') this.renderMasterEmployeeTable();
+                if (tab === 'pengaturan') {
+                    document.getElementById('panel-pengaturan')?.classList.remove('off-set-mob-detail');
+                    this.loadOfficeCentralSettingsForm();
+                    this.switchOfficeSettingsPane(this.state.activeSettingsPane || 'aplikasi', false);
+                }
                 this.applyRoleView();
+                this.syncPillarHighlight();
+                this.renderMobileGroupSubBar(tab);
             },
 
             applyRoleView() {
@@ -4014,49 +4323,388 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                 const accessCard = document.getElementById('officeMenuAccessConfigCard');
                 const finGrid = document.getElementById('financeInputGrid');
                 const excelBtn = document.getElementById('btnOfficeExportExcel');
-                const sideSep = document.getElementById('sideDividerSep');
 
                 const allowedTabs = this.getEffectiveAllowedTabs(role);
                 const isOwner = (role === 'owner');
+                const isStrictOwner = isOwner && this.state.verifiedRole === 'owner';
+                const isHr = role === 'hr' || (Array.isArray(this.state.verifiedRoles) && this.state.verifiedRoles.includes('hr'));
                 const finKeys = ['ringkasan', 'kewajiban', 'aset'];
-                const hrKeys = ['hrd', 'absensi_foto', 'jadwal_shift', 'cuti_pinjaman', 'pengumuman', 'payroll', 'karyawan'];
+                const hrKeys = ['hrd', 'absensi_foto', 'jadwal_shift', 'cuti_pinjaman', 'pengumuman', 'karyawan'];
 
+                const canBeranda = isOwner || allowedTabs.includes('ringkasan');
                 const canFinanceAny = isOwner || finKeys.some(k => allowedTabs.includes(k));
                 const canHrAny = isOwner || hrKeys.some(k => allowedTabs.includes(k));
+                const canPayroll = isOwner || allowedTabs.includes('payroll');
                 const canExcel = isOwner || allowedTabs.includes('export_excel');
 
-                if (accessCard) accessCard.classList.toggle('hidden', !(isOwner && this.state.verifiedRole === 'owner'));
+                if (accessCard) accessCard.classList.toggle('hidden', !isStrictOwner);
                 if (finGrid) finGrid.classList.toggle('hidden', !canFinanceAny);
                 if (excelBtn) excelBtn.classList.toggle('hidden', !canExcel);
+                document.getElementById('btnOfficeQuickFinance')?.classList.toggle('hidden', !canFinanceAny);
+                document.getElementById('sideBtnQuickFin')?.classList.toggle('hidden', !canFinanceAny);
                 const backupBtn = document.getElementById('btnOfficeBackupDb');
                 if (backupBtn) backupBtn.classList.toggle('hidden', !isOwner);
                 this.refreshBackupReminderUI(isOwner);
-                if (sideSep) sideSep.classList.toggle('hidden', !(canFinanceAny && canHrAny));
 
                 const toggleEl = (id, show) => {
                     const el = document.getElementById(id);
                     if (el) el.classList.toggle('hidden', !show);
                 };
 
-                toggleEl('sideGrpKeuangan', canFinanceAny);
-                toggleEl('sideGrpHr', canHrAny);
+                // 5 Pilar Desktop Sidebar & 5 Ikon Mobile Dock
+                toggleEl('sidePillar-beranda', canBeranda);
+                toggleEl('sidePillar-keuangan', canFinanceAny);
+                toggleEl('sidePillar-hr', canHrAny);
+                toggleEl('sidePillar-payroll', canPayroll);
+                toggleEl('sidePillar-pengaturan', true);
 
-                [...finKeys, ...hrKeys].forEach(k => {
-                    const allow = isOwner || allowedTabs.includes(k);
-                    toggleEl(`sideBtn-${k}`, allow);
-                });
-                toggleEl('dockGrp-kas', isOwner || allowedTabs.includes('ringkasan'));
-                toggleEl('dockGrp-keuangan', isOwner || allowedTabs.includes('kewajiban') || allowedTabs.includes('aset'));
-                toggleEl('dockGrp-hr', isOwner || ['hrd', 'absensi_foto', 'jadwal_shift', 'cuti_pinjaman', 'pengumuman'].some(k => allowedTabs.includes(k)));
-                toggleEl('dockGrp-payroll', isOwner || allowedTabs.includes('payroll'));
+                toggleEl('dockGrp-kas', canBeranda);
+                toggleEl('dockGrp-keuangan', canFinanceAny);
+                toggleEl('dockGrp-hr', canHrAny);
+                toggleEl('dockGrp-payroll', canPayroll);
                 toggleEl('dockGrp-atur', true);
-                toggleEl('timSubBtn-access', isOwner && this.state.verifiedRole === 'owner');
-                toggleEl('timSubBtn-karyawan', isOwner || allowedTabs.includes('karyawan'));
-                toggleEl('timSubBtn-roles', isOwner || allowedTabs.includes('karyawan'));
 
-                if (!isOwner && !allowedTabs.includes(this.state.activeTab)) {
-                    const firstAvailable = [...finKeys, ...hrKeys].find(k => allowedTabs.includes(k));
+                // Pengaturan Pusat: tampilkan baris sesuai hak peran
+                toggleEl('offSetNav-toko', isOwner);
+                toggleEl('offSetNav-gps', isOwner || isHr);
+                toggleEl('offSetNav-akses', isOwner || isHr);
+                toggleEl('offSetNav-keamanan', isOwner);
+                toggleEl('offSetNav-aplikasi', true);
+                toggleEl('timSubPane-access', isStrictOwner);
+
+                if (!isOwner && !this.isTabAllowedForRole(this.state.activeTab)) {
+                    const firstAvailable = ['ringkasan', 'kewajiban', 'aset', 'hrd', 'absensi_foto', 'jadwal_shift', 'cuti_pinjaman', 'pengumuman', 'payroll', 'karyawan', 'pengaturan'].find(k => this.isTabAllowedForRole(k));
                     if (firstAvailable) this.switchTab(firstAvailable, false);
+                }
+                this.syncPillarHighlight();
+            },
+
+            // =================================================================
+            // MODAL CEPAT CATAT KEUANGAN (+ CATAT) — 1 KLIK DARI MANA SAJA
+            // =================================================================
+            openQuickFinanceModal(mode = 'out') {
+                if (!this.hasVerifiedOfficeRole('owner', 'bendahara')) {
+                    return alert('Hanya Owner atau Bendahara yang dapat mencatat transaksi keuangan.');
+                }
+                const today = new Date().toISOString().slice(0, 10);
+                ['qfOutDate', 'qfInDate', 'qfResDate'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el && !el.value) el.value = today;
+                });
+                this.setQuickFinanceMode(mode || 'out');
+                this.openOfficeModal('officeQuickFinModal');
+                setTimeout(() => {
+                    const focusId = mode === 'in' ? 'qfInAmount' : (mode === 'res' ? 'qfResAmount' : 'qfOutAmount');
+                    document.getElementById(focusId)?.focus();
+                }, 80);
+            },
+            setQuickFinanceMode(mode = 'out') {
+                const valid = ['out', 'in', 'res', 'more'].includes(mode) ? mode : 'out';
+                this.state.quickFinMode = valid;
+                ['out', 'in', 'res', 'more'].forEach(m => {
+                    document.getElementById(`qfPane-${m}`)?.classList.toggle('hidden', m !== valid);
+                    const btn = document.getElementById(`qfTab-${m}`);
+                    if (btn) {
+                        btn.classList.remove('is-active-out', 'is-active-in', 'is-active-res', 'is-active-more');
+                        if (m === valid) btn.classList.add(`is-active-${m}`);
+                    }
+                });
+            },
+            pickQuickOutCat(btnEl) {
+                if (!btnEl) return;
+                const cat = btnEl.getAttribute('data-cat') || 'Biaya Umum Lainnya';
+                this.state.quickOutCategory = cat;
+                document.querySelectorAll('#qfOutCatChips .off-qf-chip').forEach(b => {
+                    b.classList.toggle('is-picked', b === btnEl);
+                });
+                const noteInp = document.getElementById('qfOutNote');
+                if (noteInp) noteInp.placeholder = `Catatan untuk ${cat} (opsional)...`;
+            },
+            addQuickNominal(inputId, delta) {
+                const inp = document.getElementById(inputId);
+                if (!inp) return;
+                const cur = Math.max(0, Number(inp.value) || 0);
+                inp.value = String(cur + delta);
+                inp.focus();
+            },
+            async submitQuickFinance(mode) {
+                if (!this.hasVerifiedOfficeRole('owner', 'bendahara')) {
+                    return alert('Hanya Owner atau Bendahara yang dapat mencatat transaksi keuangan.');
+                }
+                return this.runWithActionLock('off_quick_fin', async () => {
+                    const activeBr = (this.state.branchFilter && this.state.branchFilter !== 'ALL') ? this.state.branchFilter : getActiveBranchId();
+                    let entry = null;
+                    if (mode === 'out') {
+                        const date = document.getElementById('qfOutDate')?.value || new Date().toISOString().slice(0, 10);
+                        const amount = Number(document.getElementById('qfOutAmount')?.value) || 0;
+                        const category = this.state.quickOutCategory || 'Biaya Umum Lainnya';
+                        const rawNote = (document.getElementById('qfOutNote')?.value || '').trim();
+                        if (amount <= 0) return alert('Masukkan nominal pengeluaran lebih dari 0.');
+                        const entryGroup = String(category).toLowerCase().includes('prive') ? 'PRIVE_OWNER' : 'OPERASIONAL';
+                        entry = {
+                            id: 'CB-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5).toUpperCase(),
+                            branchId: activeBr,
+                            date,
+                            kind: 'BEBAN_PERUSAHAAN',
+                            category,
+                            entryGroup,
+                            note: rawNote || category,
+                            amount
+                        };
+                        document.getElementById('qfOutAmount').value = '';
+                        document.getElementById('qfOutNote').value = '';
+                    } else if (mode === 'in') {
+                        const date = document.getElementById('qfInDate')?.value || new Date().toISOString().slice(0, 10);
+                        const amount = Number(document.getElementById('qfInAmount')?.value) || 0;
+                        const inType = document.getElementById('qfInType')?.value || 'SETORAN';
+                        const rawNote = (document.getElementById('qfInNote')?.value || '').trim();
+                        if (amount <= 0) return alert('Masukkan nominal uang masuk lebih dari 0.');
+                        const isModal = inType === 'MODAL';
+                        entry = {
+                            id: 'CB-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5).toUpperCase(),
+                            branchId: activeBr,
+                            date,
+                            kind: 'SETORAN_TOKO',
+                            category: isModal ? 'Modal Awal / Suntik Owner' : 'Setoran (NutriFresh Cilacap)',
+                            entryGroup: isModal ? 'MODAL_OWNER' : 'OPERASIONAL',
+                            note: rawNote || (isModal ? 'Suntik modal Owner' : 'Setoran kas toko'),
+                            amount
+                        };
+                        document.getElementById('qfInAmount').value = '';
+                        document.getElementById('qfInNote').value = '';
+                    } else if (mode === 'res') {
+                        const date = document.getElementById('qfResDate')?.value || new Date().toISOString().slice(0, 10);
+                        const amount = Number(document.getElementById('qfResAmount')?.value) || 0;
+                        const dir = document.getElementById('qfResDir')?.value || 'KE_CADANGAN';
+                        const rawNote = (document.getElementById('qfResNote')?.value || '').trim();
+                        if (amount <= 0) return alert('Masukkan nominal pindah kas lebih dari 0.');
+                        entry = {
+                            id: 'RES-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5).toUpperCase(),
+                            branchId: activeBr,
+                            date,
+                            kind: dir,
+                            category: 'Kas Cadangan',
+                            note: rawNote || 'Mutasi kas cadangan',
+                            amount
+                        };
+                        document.getElementById('qfResAmount').value = '';
+                        document.getElementById('qfResNote').value = '';
+                    }
+                    if (!entry) return;
+                    this.state.cashbook.unshift(entry);
+                    this.saveLocalCache();
+                    this.renderAll();
+                    this.closeOfficeModal('officeQuickFinModal');
+                    if (window.__officeCloud) {
+                        await window.__officeCloud.upsertRow('office_cashbook', entry);
+                        this.refreshServerCashSummary();
+                    }
+                });
+            },
+
+            // =================================================================
+            // PENGATURAN PUSAT OFFICE (PROFIL TOKO, GPS/SHIFT, AKSES, KEAMANAN)
+            // =================================================================
+            switchOfficeSettingsPane(pane, fromUserClick = false) {
+                const role = this.getEffectiveUiRole();
+                const isOwner = role === 'owner';
+                const isHr = role === 'hr' || (Array.isArray(this.state.verifiedRoles) && this.state.verifiedRoles.includes('hr'));
+                const allowed = ['aplikasi'];
+                if (isOwner) allowed.unshift('toko', 'gps', 'akses', 'keamanan');
+                else if (isHr) allowed.unshift('gps', 'akses');
+                const active = allowed.includes(pane) ? pane : allowed[0];
+                this.state.activeSettingsPane = active;
+                ['toko', 'gps', 'akses', 'keamanan', 'aplikasi'].forEach(k => {
+                    document.getElementById(`offSetPane-${k}`)?.classList.toggle('hidden', k !== active);
+                    document.getElementById(`offSetNav-${k}`)?.classList.toggle('off-set-row-active', k === active);
+                });
+                if (active === 'akses') {
+                    this.renderOfficeRolesList();
+                    if (isOwner && this.state.verifiedRole === 'owner') this.renderOfficeMenuAccessMatrix();
+                }
+                if (fromUserClick) {
+                    document.getElementById('panel-pengaturan')?.classList.add('off-set-mob-detail');
+                }
+            },
+            closeOfficeSettingsMobileDetail() {
+                document.getElementById('panel-pengaturan')?.classList.remove('off-set-mob-detail');
+            },
+            loadOfficeCentralSettingsForm() {
+                const s = this.state.storeSettings || {};
+                const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v ?? ''; };
+                setVal('offSetWaNumber', s.waNumber || '');
+                setVal('offSetHours', s.shopHours || '');
+                setVal('offSetAddress', s.shopAddress || '');
+                setVal('offSetGmapsUrl', s.gmapsUrl || '');
+                setVal('offSetDeliveryChannel', s.defaultDeliveryChannel || 'ojol');
+                setVal('offSetFreeShippingMin', Number(s.freeShippingMinOrder || 0));
+                setVal('offSetBankInfo', s.bankTransferInfo || '');
+                setVal('offSetStoreLat', s.storeLat ?? '');
+                setVal('offSetStoreLng', s.storeLng ?? '');
+                setVal('offSetStoreRadius', s.storeRadiusMeters || 50);
+                setVal('offSetShift1Start', s.shift1Start || '07:00');
+                setVal('offSetShift1End', s.shift1End || '14:30');
+                setVal('offSetShift2Start', s.shift2Start || '14:00');
+                setVal('offSetShift2End', s.shift2End || '21:30');
+                setVal('offSetLateTolerance', s.lateToleranceMinutes ?? 10);
+                setVal('offSetOwnerEmail', s.ownerEmail || this.state.currentUserEmail || '');
+                const brBox = document.getElementById('offSetBranchesList');
+                if (brBox) {
+                    const list = Array.isArray(this.state.branchesList) && this.state.branchesList.length > 0
+                        ? this.state.branchesList
+                        : [{ id: 'cabang-1', name: 'Cabang 1 - Cilacap Tengah' }];
+                    brBox.innerHTML = list.map(b => `<span class="px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-nutri-dark font-bold text-[11px]"><i class="fa-solid fa-store mr-1"></i>${this.escapeHtml(b.id)} — ${this.escapeHtml(b.name)}</span>`).join('');
+                }
+            },
+            async persistStoreSettingsPatch(patchObj) {
+                if (!window.__officeCloud || !window.__officeCloud.db) throw new Error('Koneksi server belum aktif.');
+                const next = { ...(this.state.storeSettings || {}), ...patchObj, updatedAt: new Date().toISOString() };
+                delete next.ownerPinHash;
+                await setDoc(doc(window.__officeCloud.db, 'artifacts', appId, 'public', 'data', 'settings', 'store_settings'), next, { merge: true });
+                this.state.storeSettings = next;
+                return next;
+            },
+            async saveStoreProfileFromOffice() {
+                if (!this.isStrictVerifiedOwner()) return alert('Hanya Owner yang dapat mengubah profil toko.');
+                try {
+                    await this.persistStoreSettingsPatch({
+                        waNumber: (document.getElementById('offSetWaNumber')?.value || '').trim(),
+                        shopHours: (document.getElementById('offSetHours')?.value || '').trim(),
+                        shopAddress: (document.getElementById('offSetAddress')?.value || '').trim(),
+                        gmapsUrl: (document.getElementById('offSetGmapsUrl')?.value || '').trim(),
+                        defaultDeliveryChannel: document.getElementById('offSetDeliveryChannel')?.value || 'ojol',
+                        freeShippingMinOrder: Math.max(0, Number(document.getElementById('offSetFreeShippingMin')?.value) || 0),
+                        bankTransferInfo: (document.getElementById('offSetBankInfo')?.value || '').trim()
+                    });
+                    alert('Profil toko & pembayaran berhasil disimpan dan disinkronkan ke Katalog & POS!');
+                } catch (err) {
+                    alert('Gagal menyimpan profil toko: ' + (err?.message || err));
+                }
+            },
+            async addStoreBranchFromOffice() {
+                if (!this.isStrictVerifiedOwner()) return alert('Hanya Owner yang dapat menambah cabang baru.');
+                const code = (document.getElementById('offNewBranchCode')?.value || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '-');
+                const name = (document.getElementById('offNewBranchName')?.value || '').trim();
+                if (!code || code.length < 2 || !name) return alert('Isi kode cabang (misal: cabang-2) dan nama cabang.');
+                const list = [...(this.state.branchesList || [{ id: 'cabang-1', name: 'Cabang 1 - Cilacap Tengah' }])];
+                if (list.some(b => b.id === code)) return alert(`Kode cabang "${code}" sudah terdaftar.`);
+                list.push({ id: code, name });
+                try {
+                    await this.persistStoreSettingsPatch({ branches: list });
+                    this.state.branchesList = list;
+                    document.getElementById('offNewBranchCode').value = '';
+                    document.getElementById('offNewBranchName').value = '';
+                    this.syncBranchFilterDropdown();
+                    this.loadOfficeCentralSettingsForm();
+                    alert(`Cabang baru "${code} — ${name}" berhasil ditambahkan!`);
+                } catch (err) {
+                    alert('Gagal menambah cabang: ' + (err?.message || err));
+                }
+            },
+            captureStoreGpsFromOffice() {
+                if (!navigator.geolocation) return alert('Browser/perangkat ini tidak mendukung GPS.');
+                navigator.geolocation.getCurrentPosition(
+                    (pos) => {
+                        const latEl = document.getElementById('offSetStoreLat');
+                        const lngEl = document.getElementById('offSetStoreLng');
+                        if (latEl) latEl.value = pos.coords.latitude.toFixed(6);
+                        if (lngEl) lngEl.value = pos.coords.longitude.toFixed(6);
+                        alert('Koordinat lokasi saat ini berhasil diambil! Klik Simpan GPS & Jam Shift untuk menerapkan.');
+                    },
+                    (err) => alert('Gagal mengambil lokasi GPS: ' + (err?.message || 'Pastikan izin lokasi aktif.'))
+                );
+            },
+            async saveGpsShiftFromOffice() {
+                if (!this.hasVerifiedOfficeRole('owner', 'hr')) return alert('Hanya Owner atau HR yang dapat mengubah GPS & Jam Shift.');
+                try {
+                    await this.persistStoreSettingsPatch({
+                        storeLat: parseFloat(document.getElementById('offSetStoreLat')?.value || '0') || 0,
+                        storeLng: parseFloat(document.getElementById('offSetStoreLng')?.value || '0') || 0,
+                        storeRadiusMeters: Math.max(15, parseInt(document.getElementById('offSetStoreRadius')?.value || '50', 10) || 50),
+                        shift1Start: document.getElementById('offSetShift1Start')?.value || '07:00',
+                        shift1End: document.getElementById('offSetShift1End')?.value || '14:30',
+                        shift2Start: document.getElementById('offSetShift2Start')?.value || '14:00',
+                        shift2End: document.getElementById('offSetShift2End')?.value || '21:30',
+                        lateToleranceMinutes: Math.max(0, parseInt(document.getElementById('offSetLateTolerance')?.value || '10', 10) || 10)
+                    });
+                    alert('Pengaturan GPS Toko & Jam 2 Shift berhasil disimpan!');
+                } catch (err) {
+                    alert('Gagal menyimpan GPS & Jam Shift: ' + (err?.message || err));
+                }
+            },
+            async saveOwnerSecurityFromOffice() {
+                if (!this.isStrictVerifiedOwner()) return alert('Hanya Owner yang dapat mengubah Gmail Owner & PIN.');
+                const email = (document.getElementById('offSetOwnerEmail')?.value || '').trim().toLowerCase();
+                const pin = (document.getElementById('offSetOwnerPin')?.value || '').trim();
+                if (pin && (pin.length < 4 || pin.length > 8)) return alert('PIN Owner harus 4 sampai 8 digit!');
+                try {
+                    await setOwnerSecurityRpc(email, pin || null);
+                    if (email && email.includes('@')) {
+                        await this.persistStoreSettingsPatch({ ownerEmail: email });
+                    }
+                    document.getElementById('offSetOwnerPin').value = '';
+                    alert('Pengaturan Gmail Owner & PIN (terenkripsi server) berhasil disimpan!');
+                } catch (err) {
+                    alert('Gagal menyimpan keamanan Owner: ' + (err?.message || err));
+                }
+            },
+            async loadStorageStatsFromOffice() {
+                if (!this.isStrictVerifiedOwner()) return alert('Khusus Owner.');
+                const box = document.getElementById('offStorageStatsBox');
+                if (!box) return;
+                box.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-indigo-600 mr-1.5"></i> Memeriksa statistik database...';
+                try {
+                    const st = await getStorageMaintenanceStatsRpc();
+                    box.innerHTML = `
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                            <div class="bg-white p-2 rounded-xl border"><span class="text-[10px] text-gray-500 block">Transaksi</span><strong class="text-sm text-gray-900">${Number(st?.transactions_total || 0).toLocaleString('id-ID')}</strong></div>
+                            <div class="bg-white p-2 rounded-xl border"><span class="text-[10px] text-gray-500 block">Produk/Stok</span><strong class="text-sm text-gray-900">${Number(st?.inventory_total || 0).toLocaleString('id-ID')}</strong></div>
+                            <div class="bg-white p-2 rounded-xl border"><span class="text-[10px] text-gray-500 block">Total Foto Bukti</span><strong class="text-sm text-indigo-700">${Number(st?.proofs_total || 0)} file</strong></div>
+                            <div class="bg-amber-50 p-2 rounded-xl border border-amber-200"><span class="text-[10px] text-amber-800 block">Bukti &gt; 6 Bln</span><strong class="text-sm text-amber-900">${Number(st?.proofs_older_6m || 0)} file</strong></div>
+                            <div class="bg-rose-50 p-2 rounded-xl border border-rose-200"><span class="text-[10px] text-rose-800 block">Bukti &gt; 12 Bln</span><strong class="text-sm text-rose-900">${Number(st?.proofs_older_12m || 0)} file</strong></div>
+                            <div class="bg-white p-2 rounded-xl border"><span class="text-[10px] text-gray-500 block">Log Error</span><strong class="text-sm text-gray-900">${Number(st?.error_logs_total || 0)}</strong></div>
+                        </div>`;
+                } catch (err) {
+                    box.textContent = 'Gagal memuat statistik: ' + (err?.message || err);
+                }
+            },
+            async cleanupOldProofsFromOffice() {
+                if (!this.isStrictVerifiedOwner()) return alert('Khusus Owner.');
+                const months = parseInt(document.getElementById('offCleanupProofMonths')?.value || '6', 10) || 6;
+                if (!confirm(`Bersihkan foto bukti bayar lama (> ${months} bulan)?\nRiwayat transaksi & nominal tetap utuh 100%.`)) return;
+                const btn = document.getElementById('btnOffCleanupProofs');
+                if (btn) btn.disabled = true;
+                try {
+                    const res = await cleanupOldPaymentProofsRpc(months);
+                    const mediaRes = await cleanupExpiredOrderMediaRpc(Math.min(365, Math.max(1, months) * 30)).catch(() => null);
+                    const cleanedRows = (Number(res?.cleaned_rows) || 0) + (Number(mediaRes?.cleanedOrders) || 0);
+                    const deletedFiles = (Number(res?.storage_files_deleted) || 0) + (Number(mediaRes?.deletedFiles) || 0);
+                    await this.loadStorageStatsFromOffice();
+                    alert(`Perawatan selesai!\nNota dibersihkan: ${cleanedRows}\nFile foto dihapus: ${deletedFiles}`);
+                } catch (err) {
+                    alert('Gagal membersihkan foto lama: ' + (err?.message || err));
+                } finally {
+                    if (btn) btn.disabled = false;
+                }
+            },
+            async loadErrorLogsFromOffice() {
+                if (!this.isStrictVerifiedOwner()) return alert('Khusus Owner.');
+                const tb = document.getElementById('offErrorLogsBody');
+                if (!tb) return;
+                tb.innerHTML = '<tr><td colspan="3" class="p-4 text-center text-gray-400">Memuat log error...</td></tr>';
+                try {
+                    const rows = await fetchErrorLogsRpc(50);
+                    if (!rows || rows.length === 0) {
+                        tb.innerHTML = '<tr><td colspan="3" class="p-4 text-center text-emerald-700 font-bold">Bersih! Belum ada catatan error sistem.</td></tr>';
+                        return;
+                    }
+                    tb.innerHTML = rows.map(r => `<tr>
+                        <td class="p-2.5 whitespace-nowrap text-gray-500 font-mono">${this.escapeHtml(String(r.created_at || '').slice(0, 16).replace('T', ' '))}</td>
+                        <td class="p-2.5 font-bold text-gray-700">${this.escapeHtml(r.page || '-')} • ${this.escapeHtml(r.context || '-')}</td>
+                        <td class="p-2.5 text-rose-700 break-all">${this.escapeHtml(r.message || '-')}</td>
+                    </tr>`).join('');
+                } catch (err) {
+                    tb.innerHTML = `<tr><td colspan="3" class="p-4 text-center text-rose-600">Gagal memuat log: ${this.escapeHtml(err?.message || err)}</td></tr>`;
                 }
             },
 
@@ -7221,10 +7869,15 @@ Catat juga sebagai Kas Masuk (Pelunasan Piutang Karyawan) di Buku Kas Perusahaan
 
                 try {
                     const setSnap = await getDoc(doc(this.db, "artifacts", appId, "public", "data", "settings", "store_settings"));
-                    if (setSnap.exists() && Array.isArray(setSnap.data()?.branches) && setSnap.data().branches.length > 0) {
-                        officeApp.state.branchesList = setSnap.data().branches;
+                    if (setSnap.exists()) {
+                        const sData = setSnap.data() || {};
+                        officeApp.state.storeSettings = sData;
+                        if (Array.isArray(sData.branches) && sData.branches.length > 0) {
+                            officeApp.state.branchesList = sData.branches;
+                        }
+                        if (officeApp.state.activeTab === 'pengaturan') officeApp.loadOfficeCentralSettingsForm();
                     }
-                } catch (e) { console.warn("[Office] Baca daftar cabang:", e?.message || e); }
+                } catch (e) { console.warn("[Office] Baca pengaturan toko:", e?.message || e); }
                 officeApp.syncBranchFilterDropdown();
                 await officeApp.syncRoleFromFirebaseAuth(u, this.db, appId, hint);
                 officeApp.refreshServerCashSummary();
@@ -7478,6 +8131,14 @@ Catat juga sebagai Kas Masuk (Pelunasan Piutang Karyawan) di Buku Kas Perusahaan
             }
         };
 
+        window.addEventListener("keydown", (ev) => {
+            if (ev.key === "Escape") {
+                ['officeQuickFinModal', 'officeDebtModal', 'officeAssetModal', 'officeScheduleModal', 'officeLoanModal', 'officeAnnModal', 'officeEmpModal', 'officeRoleModal'].forEach(mid => {
+                    const el = document.getElementById(mid);
+                    if (el && !el.classList.contains('hidden')) el.classList.add('hidden');
+                });
+            }
+        });
         window.addEventListener("pageshow", (ev) => { if (ev && ev.persisted) officeApp.hideSplash(); });
         window.addEventListener("DOMContentLoaded", () => {
             try {
@@ -7491,6 +8152,141 @@ Catat juga sebagai Kas Masuk (Pelunasan Piutang Karyawan) di Buku Kas Perusahaan
         
     </script>
     
+    <!-- MODAL CEPAT CATAT KEUANGAN (1 KLIK DARI MANA SAJA — ALA JURNAL / BUKUWARUNG) -->
+    <div id="officeQuickFinModal" class="off-modal-backdrop hidden" onclick="if(event.target===this)officeApp.closeOfficeModal('officeQuickFinModal')">
+        <div class="off-modal-panel p-5 space-y-4 text-xs">
+            <div class="flex items-center justify-between border-b pb-3">
+                <div>
+                    <h2 class="text-sm font-black text-gray-900 flex items-center gap-2"><i class="fa-solid fa-circle-plus text-nutri-green"></i><span>Catat Keuangan Cepat</span></h2>
+                    <p class="text-[11px] text-gray-500 mt-0.5">Pilih jenis, ketuk kategori, isi nominal lalu simpan.</p>
+                </div>
+                <button type="button" onclick="officeApp.closeOfficeModal('officeQuickFinModal')" aria-label="Tutup" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <!-- 4 PILIHAN MODE -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                <button type="button" id="qfTab-out" onclick="officeApp.setQuickFinanceMode('out')" class="off-qf-tab is-active-out"><i class="fa-solid fa-arrow-up-from-bracket"></i><span>Pengeluaran</span></button>
+                <button type="button" id="qfTab-in" onclick="officeApp.setQuickFinanceMode('in')" class="off-qf-tab"><i class="fa-solid fa-arrow-down-to-bracket"></i><span>Uang Masuk</span></button>
+                <button type="button" id="qfTab-res" onclick="officeApp.setQuickFinanceMode('res')" class="off-qf-tab"><i class="fa-solid fa-right-left"></i><span>Pindah Kas</span></button>
+                <button type="button" id="qfTab-more" onclick="officeApp.setQuickFinanceMode('more')" class="off-qf-tab"><i class="fa-solid fa-file-invoice"></i><span>Hutang / Aset</span></button>
+            </div>
+
+            <!-- MODE 1: PENGELUARAN / BEBAN / PRIVE -->
+            <div id="qfPane-out" class="space-y-3">
+                <div>
+                    <label class="block font-bold text-gray-700 mb-1.5">1. Pilih Pos Pengeluaran</label>
+                    <div id="qfOutCatChips" class="flex flex-wrap gap-1.5">
+                        <button type="button" data-cat="Listrik &amp; Air" onclick="officeApp.pickQuickOutCat(this)" class="off-qf-chip is-picked">Listrik &amp; Air</button>
+                        <button type="button" data-cat="Sewa Toko / Ruko" onclick="officeApp.pickQuickOutCat(this)" class="off-qf-chip">Sewa Toko</button>
+                        <button type="button" data-cat="Internet &amp; Sistem" onclick="officeApp.pickQuickOutCat(this)" class="off-qf-chip">Internet &amp; WiFi</button>
+                        <button type="button" data-cat="Operasional &amp; Perawatan" onclick="officeApp.pickQuickOutCat(this)" class="off-qf-chip">Operasional</button>
+                        <button type="button" data-cat="Pajak &amp; Legalitas" onclick="officeApp.pickQuickOutCat(this)" class="off-qf-chip">Pajak</button>
+                        <button type="button" data-cat="Prive / Tarik Untung Owner" onclick="officeApp.pickQuickOutCat(this)" class="off-qf-chip">Prive Owner</button>
+                        <button type="button" data-cat="Biaya Umum Lainnya" onclick="officeApp.pickQuickOutCat(this)" class="off-qf-chip">Lainnya</button>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block font-bold text-gray-700 mb-1">2. Nominal (Rp) *</label>
+                        <input type="number" id="qfOutAmount" min="0" step="1000" inputmode="numeric" placeholder="Contoh: 250000" class="w-full px-3.5 py-2.5 border-2 border-red-200 rounded-xl font-black text-base text-red-700 outline-none">
+                        <div class="flex flex-wrap gap-1 mt-1.5">
+                            <button type="button" onclick="officeApp.addQuickNominal('qfOutAmount', 50000)" class="px-2 py-0.5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-[10px]">+50rb</button>
+                            <button type="button" onclick="officeApp.addQuickNominal('qfOutAmount', 100000)" class="px-2 py-0.5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-[10px]">+100rb</button>
+                            <button type="button" onclick="officeApp.addQuickNominal('qfOutAmount', 500000)" class="px-2 py-0.5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-[10px]">+500rb</button>
+                            <button type="button" onclick="officeApp.addQuickNominal('qfOutAmount', 1000000)" class="px-2 py-0.5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-[10px]">+1jt</button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-gray-700 mb-1">Tanggal</label>
+                        <input type="date" id="qfOutDate" class="w-full px-3 py-2.5 border rounded-xl bg-gray-50 font-semibold outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-bold text-gray-700 mb-1">3. Keterangan Singkat *</label>
+                    <input type="text" id="qfOutNote" placeholder="Misal: Token listrik toko bulan ini" class="w-full px-3.5 py-2.5 border rounded-xl bg-gray-50 outline-none">
+                </div>
+                <button type="button" onclick="officeApp.submitQuickFinance('out')" class="w-full py-3 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs shadow transition">
+                    <i class="fa-solid fa-check mr-1.5"></i>Simpan Pengeluaran
+                </button>
+            </div>
+
+            <!-- MODE 2: UANG MASUK (SETORAN / MODAL) -->
+            <div id="qfPane-in" class="hidden space-y-3">
+                <div>
+                    <label class="block font-bold text-gray-700 mb-1.5">1. Sumber Uang Masuk</label>
+                    <select id="qfInType" class="w-full px-3.5 py-2.5 border rounded-xl bg-white font-bold outline-none">
+                        <option value="SETORAN">Setoran Kas Toko</option>
+                        <option value="MODAL">Modal Awal / Suntik Owner</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block font-bold text-gray-700 mb-1">2. Nominal (Rp) *</label>
+                        <input type="number" id="qfInAmount" min="0" step="1000" inputmode="numeric" placeholder="Contoh: 2000000" class="w-full px-3.5 py-2.5 border-2 border-green-200 rounded-xl font-black text-base text-nutri-dark outline-none">
+                        <div class="flex flex-wrap gap-1 mt-1.5">
+                            <button type="button" onclick="officeApp.addQuickNominal('qfInAmount', 500000)" class="px-2 py-0.5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-[10px]">+500rb</button>
+                            <button type="button" onclick="officeApp.addQuickNominal('qfInAmount', 1000000)" class="px-2 py-0.5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-[10px]">+1jt</button>
+                            <button type="button" onclick="officeApp.addQuickNominal('qfInAmount', 2000000)" class="px-2 py-0.5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-[10px]">+2jt</button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-gray-700 mb-1">Tanggal</label>
+                        <input type="date" id="qfInDate" class="w-full px-3 py-2.5 border rounded-xl bg-gray-50 font-semibold outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-bold text-gray-700 mb-1">3. Keterangan (Opsional)</label>
+                    <input type="text" id="qfInNote" placeholder="Misal: Setoran shift sore / Tambah modal" class="w-full px-3.5 py-2.5 border rounded-xl bg-gray-50 outline-none">
+                </div>
+                <button type="button" onclick="officeApp.submitQuickFinance('in')" class="w-full py-3 rounded-2xl bg-nutri-green hover:bg-nutri-dark text-white font-extrabold text-xs shadow transition">
+                    <i class="fa-solid fa-check mr-1.5"></i>Simpan Uang Masuk
+                </button>
+            </div>
+
+            <!-- MODE 3: PINDAH KAS (UTAMA <-> CADANGAN) -->
+            <div id="qfPane-res" class="hidden space-y-3">
+                <div>
+                    <label class="block font-bold text-gray-700 mb-1.5">1. Arah Perpindahan Dana</label>
+                    <select id="qfResDir" class="w-full px-3.5 py-2.5 border rounded-xl bg-white font-bold outline-none">
+                        <option value="KE_CADANGAN">Kas Utama → Kas Cadangan</option>
+                        <option value="DARI_CADANGAN">Kas Cadangan → Kas Utama</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block font-bold text-gray-700 mb-1">2. Nominal (Rp) *</label>
+                        <input type="number" id="qfResAmount" min="0" step="1000" inputmode="numeric" placeholder="Contoh: 500000" class="w-full px-3.5 py-2.5 border-2 border-blue-200 rounded-xl font-black text-base text-blue-800 outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-gray-700 mb-1">Tanggal</label>
+                        <input type="date" id="qfResDate" class="w-full px-3 py-2.5 border rounded-xl bg-gray-50 font-semibold outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-bold text-gray-700 mb-1">3. Catatan (Opsional)</label>
+                    <input type="text" id="qfResNote" placeholder="Misal: Sisihkan dana darurat toko" class="w-full px-3.5 py-2.5 border rounded-xl bg-gray-50 outline-none">
+                </div>
+                <button type="button" onclick="officeApp.submitQuickFinance('res')" class="w-full py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs shadow transition">
+                    <i class="fa-solid fa-check mr-1.5"></i>Simpan Pindah Kas
+                </button>
+            </div>
+
+            <!-- MODE 4: PINTASAN HUTANG / PIUTANG & ASET -->
+            <div id="qfPane-more" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <button type="button" onclick="officeApp.closeOfficeModal('officeQuickFinModal'); officeApp.switchTab('kewajiban'); officeApp.openOfficeModal('officeDebtModal');" class="p-4 rounded-2xl border border-amber-200 bg-amber-50/70 hover:bg-amber-100/70 text-left space-y-1 transition">
+                    <div class="w-9 h-9 rounded-xl bg-nutri-brown text-white flex items-center justify-center text-sm mb-1.5"><i class="fa-solid fa-file-invoice"></i></div>
+                    <div class="font-black text-gray-900 text-xs">Catat Hutang / Piutang</div>
+                    <div class="text-[11px] text-gray-600">Nota kulakan tempo supplier atau tagihan piutang.</div>
+                </button>
+                <button type="button" onclick="officeApp.closeOfficeModal('officeQuickFinModal'); officeApp.switchTab('aset'); officeApp.openOfficeModal('officeAssetModal');" class="p-4 rounded-2xl border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100/70 text-left space-y-1 transition">
+                    <div class="w-9 h-9 rounded-xl bg-nutri-green text-white flex items-center justify-center text-sm mb-1.5"><i class="fa-solid fa-boxes-packing"></i></div>
+                    <div class="font-black text-gray-900 text-xs">Tambah Aset Toko</div>
+                    <div class="text-[11px] text-gray-600">Kulkas, timbangan, rak, atau renovasi + penyusutan.</div>
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- MODAL LIGHTBOX FOTO BUKTI ABSENSI -->
     <div id="officePhotoModal" class="fixed inset-0 bg-black/80 z-[97] hidden flex items-center justify-center backdrop-blur-sm p-4" onclick="if(event.target===this)this.classList.add('hidden')">
         <div class="bg-[#111827] border border-slate-700 rounded-3xl shadow-2xl w-full max-w-md overflow-hidden text-xs">
@@ -7528,7 +8324,7 @@ Catat juga sebagai Kas Masuk (Pelunasan Piutang Karyawan) di Buku Kas Perusahaan
     </div>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.21';
+        window.__NF_APP_VERSION = 'v160.22';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
