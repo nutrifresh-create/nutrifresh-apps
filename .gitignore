@@ -8,3 +8,6 @@ mobile/*/node_modules/
 *.apk
 *.exe
 __pycache__/
+# Folder tool PC lokal (Auto-Sender WA & kunci konfigurasi pribadi — jangan di-upload ke GitHub)
+tools/
+

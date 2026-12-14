@@ -807,6 +807,20 @@ function rowToItem(row) {
     if ("delivery_proof_url" in row && row.delivery_proof_url) base.deliveryProofUrl = row.delivery_proof_url;
     if ("order_chat" in row && Array.isArray(row.order_chat)) base.orderChat = row.order_chat;
     if ("customer_approved_at" in row && row.customer_approved_at) base.customerApprovedAt = row.customer_approved_at;
+    // Sinkronisasi kolom relasional nf_wa_broadcast_queue agar status dari Auto-Sender PC langsung terbaca di POS
+    if ("campaign_id" in row && "message_text" in row) {
+        if (row.campaign_id !== undefined) base.campaignId = row.campaign_id;
+        if (row.phone !== undefined) base.phone = row.phone;
+        if (row.customer_name !== undefined) base.customerName = row.customer_name;
+        if (row.points !== null && row.points !== undefined) base.points = Number(row.points);
+        if (row.message_text !== undefined) base.messageText = row.message_text;
+        if (row.status !== undefined && row.status !== null) base.status = row.status;
+        if (row.error_msg !== undefined && row.error_msg !== null) base.errorMsg = row.error_msg;
+        if (row.created_by !== undefined) base.createdBy = row.created_by;
+        if (row.sent_at !== undefined) base.sentAt = row.sent_at;
+        if (row.created_at && !base.createdAt) base.createdAt = row.created_at;
+        if (row.updated_at) base.updatedAt = row.updated_at;
+    }
     return base;
 }
 
@@ -2705,13 +2719,23 @@ async function rpcWithIdempotencyFallback(fnName, params, idempotencyKey) {
     return data;
 }
 
-export async function memberRedeemRewardRpc({ phone, rewardId, pin = "", idempotencyKey = "" }) {
+export async function memberRedeemRewardRpc({ phone, rewardId, pin = "", sessionToken = "", idempotencyKey = "" }) {
     if (!supabase) throw new Error("Koneksi Supabase belum aktif.");
+    const rawPin = String(pin || "").trim();
+    let pPin = rawPin;
+    let pSession = String(sessionToken || "").trim();
+    if (!pSession && rawPin.startsWith("SES:")) {
+        pSession = rawPin.slice(4).trim();
+        pPin = "";
+    } else if (pSession.startsWith("SES:")) {
+        pSession = pSession.slice(4).trim();
+    }
     return rpcWithIdempotencyFallback("nf_member_redeem_reward", {
         p_phone: String(phone || "").trim(),
         p_reward_id: String(rewardId || "").trim(),
-        p_pin: String(pin || "").trim(),
-        p_tenant_id: TENANT_ID
+        p_pin: pPin,
+        p_tenant_id: TENANT_ID,
+        p_session_token: pSession
     }, idempotencyKey);
 }
 

@@ -5632,7 +5632,8 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 display: none !important;
             }
             /* Saat membuka sub-halaman (Detail 1 Pesanan / Ubah Profil / Ganti PIN): sembunyikan dock agar fokus */
-            html body.nf-subpage-open #customerBottomNav {
+            html body.nf-subpage-open #customerView nav#customerBottomNav,
+            html[data-theme] body.nf-subpage-open #customerView nav#customerBottomNav {
                 display: none !important;
             }
             html body.nf-subpage-open #memberModal #memberModalBodyScroll {
@@ -6660,7 +6661,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     </div>
 
                     <div class="text-center pt-2 pb-4 text-[10.5px] font-semibold text-gray-400">
-                        NutriFresh Katalog • v160.19
+                        NutriFresh Katalog • v160.21
                     </div>
                 </div>
             </div>
@@ -8203,12 +8204,13 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                         const data = snapshot.data();
                         delete data.ownerPinHash;
                         Object.assign(this.state.settings, data);
+                        this.state._settingsLoadedFromServer = true;
                         try { localStorage.setItem('nutrifresh_offline_set', JSON.stringify(this.state.settings)); } catch (e) { console.warn("[Katalog] Cache settings:", e?.message || e); }
                         this.applySettings();
                         if (window.__nfPendingPromoPushRef) {
                             const ref = window.__nfPendingPromoPushRef;
                             window.__nfPendingPromoPushRef = '';
-                            setTimeout(() => this.openPromoFromPush(ref), 150);
+                            setTimeout(() => this.openPromoFromPush(ref, { skipRefetch: true }), 120);
                         }
                     }
                 }, (err) => console.warn("[Katalog] Settings listener:", err?.message || err));
@@ -9456,6 +9458,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 if (!v) return;
                 this.state.selectedCartVoucher = v;
                 document.getElementById('memberModal')?.classList.add('hidden');
+                this.syncCustomerDockTab('home');
                 this.showCustomerToast(`Voucher ${v.voucherCode} dipasang ke keranjang!`);
                 this.showCustomerCartModal();
             },
@@ -10280,6 +10283,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 this.updateCustomerCartBadge();
                 this.renderCustomerProducts();
                 document.getElementById('customerOrdersModal')?.classList.add('hidden');
+                this.syncCustomerDockTab('home');
                 this.showCustomerCartModal();
                 this.showCustomerToast(`${added} item dimasukkan kembali ke keranjang!`);
                 if (skipped.length > 0) {
@@ -11323,6 +11327,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                         // Google berhasil, tetapi belum menautkan Nomor WA (wajib 1x)
                         this._pendingGoogleProfile = res;
                         document.getElementById('memberModal')?.classList.remove('hidden');
+                        this.syncCustomerDockTab('account');
                         document.getElementById('memberAuthContainer')?.classList.remove('hidden');
                         document.getElementById('memberPortalContainer')?.classList.add('hidden');
                         document.getElementById('memberAuthMainPane')?.classList.add('hidden');
@@ -11339,6 +11344,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                         this.applyMemberPortalPayload(res, '');
                         if (isExplicitLogin) {
                             document.getElementById('memberModal')?.classList.remove('hidden');
+                            this.syncCustomerDockTab('account');
                             this.switchMemberPortalTab('card');
                             this.showCustomerToast(`Selamat datang kembali, ${res.member.name}!`);
                         }
@@ -11829,7 +11835,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                 document.getElementById('memPortalRuleSummary').innerHTML = `Tunjukkan QR atau sebutkan Nomor WA di kasir setiap kali belanja agar poin otomatis masuk. Gunakan poin Anda untuk <strong>potong belanja di kasir</strong> atau tukar hadiah spesial di tab <strong>Tukar Poin</strong>!`;
 
                 // Tab 2: Tukar Poin & Promo Khusus (hormati sakelar global showRewardsCatalog)
-                const showRewardsCat = (this.state.memberPointConfig?.showRewardsCatalog !== false) && (this.state.settings?.showPointRewardsCatalog !== false);
+                const showRewardsCat = this.state.settings?.showPointRewardsCatalog !== false;
                 const visibleRewards = showRewardsCat ? (rewards || []).filter(r => r && r.active !== false) : [];
                 const rPill = document.getElementById('memRewardsBalancePill');
                 if (rPill) rPill.textContent = `${pts.toLocaleString('id-ID')} Poin`;
@@ -12005,6 +12011,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                 if (mTitle) mTitle.textContent = 'Akun & Member';
                 if (mSub) mSub.textContent = 'Kumpulkan poin tiap belanja & tukar promo';
                 document.getElementById('memberModal')?.classList.add('hidden');
+                this.syncCustomerDockTab('home');
                 this.updateCustomerHeader();
                 this.refreshStaffReentryPrompt();
             },
@@ -12056,7 +12063,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
             goToObralFromPromoPopup() {
                 this.closePromoBroadcastPopup();
                 this.switchCustomerHomeTab();
-                const hasObral = (this.state.inventory || []).some(p => p && p.active !== false && Number(p.stock || 0) > 0 && Number(p.promoPrice || 0) > 0 && Number(p.promoPrice) < Number(p.price || 0));
+                const hasObral = (this.state.inventory || []).some(p => p && p.active !== false && Number(p.stock || 0) > 0 && (p.isObral || String(p.name || '').startsWith('[OBRAL]')));
                 if (hasObral) {
                     this.setCustomerCategory('Obral', true);
                 } else {
@@ -12064,8 +12071,31 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                     if (banner) banner.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 }
             },
-            openPromoFromPush(rawRef = 'PROMO:promo_popup') {
+            async openPromoFromPush(rawRef = 'PROMO:promo_popup', opts = {}) {
                 const action = String(rawRef || 'PROMO:promo_popup').replace(/^PROMO:/i, '').trim().toLowerCase() || 'promo_popup';
+                // Jika dipanggil saat cold-boot sebelum store_settings server masuk, simpan ref agar dieksekusi segera setelah data server tiba
+                if (action === 'promo_popup' && !this.state._settingsLoadedFromServer && !opts.skipRefetch && db) {
+                    window.__nfPendingPromoPushRef = rawRef;
+                    try {
+                        const snap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'store_settings'));
+                        if (snap && snap.exists()) {
+                            const data = snap.data();
+                            delete data.ownerPinHash;
+                            Object.assign(this.state.settings, data);
+                            this.state._settingsLoadedFromServer = true;
+                        }
+                    } catch (_) {}
+                } else if (action === 'promo_popup' && opts.fromPushTap && !opts.skipRefetch && db) {
+                    try {
+                        const snap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'store_settings'));
+                        if (snap && snap.exists()) {
+                            const data = snap.data();
+                            delete data.ownerPinHash;
+                            Object.assign(this.state.settings, data);
+                            this.state._settingsLoadedFromServer = true;
+                        }
+                    } catch (_) {}
+                }
                 window.__nfPendingPromoPushRef = '';
                 this.closeCustomerOrderDetailPage();
                 this.openMemberProfileSub('');
@@ -12972,7 +13002,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.19';
+        window.__NF_APP_VERSION = 'v160.21';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 

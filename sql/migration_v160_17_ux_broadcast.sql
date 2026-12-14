@@ -14,42 +14,18 @@ BEGIN
         DROP POLICY IF EXISTS "nf_point_rewards_read_all" ON public.nf_point_rewards;
         DROP POLICY IF EXISTS "nf_point_rewards_staff_write" ON public.nf_point_rewards;
 
-        CREATE POLICY "nf_point_rewards_read_all"
+        CREATE POLICY "nf_point_rewards_public_read"
         ON public.nf_point_rewards
         FOR SELECT
         TO anon, authenticated
-        USING (true);
+        USING (active = true OR public.nf_is_active_staff_t6(tenant_id));
 
         CREATE POLICY "nf_point_rewards_staff_write"
         ON public.nf_point_rewards
         FOR ALL
         TO authenticated
-        USING (
-            EXISTS (
-                SELECT 1 FROM public.nf_settings s
-                WHERE s.id = 'security_config'
-                  AND lower(COALESCE(s.data->>'ownerEmail', '')) = lower(COALESCE(auth.jwt()->>'email', ''))
-            )
-            OR EXISTS (
-                SELECT 1 FROM public.nf_employees e
-                WHERE lower(COALESCE(e.email, e.data->>'email', '')) = lower(COALESCE(auth.jwt()->>'email', ''))
-                  AND COALESCE(e.status, 'Aktif') <> 'Non-Aktif'
-                  AND lower(COALESCE(e.role, e.data->>'role', '')) LIKE '%kepala toko%'
-            )
-        )
-        WITH CHECK (
-            EXISTS (
-                SELECT 1 FROM public.nf_settings s
-                WHERE s.id = 'security_config'
-                  AND lower(COALESCE(s.data->>'ownerEmail', '')) = lower(COALESCE(auth.jwt()->>'email', ''))
-            )
-            OR EXISTS (
-                SELECT 1 FROM public.nf_employees e
-                WHERE lower(COALESCE(e.email, e.data->>'email', '')) = lower(COALESCE(auth.jwt()->>'email', ''))
-                  AND COALESCE(e.status, 'Aktif') <> 'Non-Aktif'
-                  AND lower(COALESCE(e.role, e.data->>'role', '')) LIKE '%kepala toko%'
-            )
-        );
+        USING (public.nf_can_manage_promo_v160(tenant_id))
+        WITH CHECK (public.nf_can_manage_promo_v160(tenant_id));
     END IF;
 END $$;
 
@@ -83,38 +59,8 @@ CREATE POLICY "nf_wa_bc_queue_staff_all"
 ON public.nf_wa_broadcast_queue
 FOR ALL
 TO authenticated
-USING (
-    EXISTS (
-        SELECT 1 FROM public.nf_settings s
-        WHERE s.id = 'security_config'
-          AND lower(COALESCE(s.data->>'ownerEmail', '')) = lower(COALESCE(auth.jwt()->>'email', ''))
-    )
-    OR EXISTS (
-        SELECT 1 FROM public.nf_employees e
-        WHERE lower(COALESCE(e.email, e.data->>'email', '')) = lower(COALESCE(auth.jwt()->>'email', ''))
-          AND COALESCE(e.status, 'Aktif') <> 'Non-Aktif'
-          AND (
-              lower(COALESCE(e.role, e.data->>'role', '')) LIKE '%kepala toko%'
-              OR lower(COALESCE(e.role, e.data->>'role', '')) LIKE '%owner%'
-          )
-    )
-)
-WITH CHECK (
-    EXISTS (
-        SELECT 1 FROM public.nf_settings s
-        WHERE s.id = 'security_config'
-          AND lower(COALESCE(s.data->>'ownerEmail', '')) = lower(COALESCE(auth.jwt()->>'email', ''))
-    )
-    OR EXISTS (
-        SELECT 1 FROM public.nf_employees e
-        WHERE lower(COALESCE(e.email, e.data->>'email', '')) = lower(COALESCE(auth.jwt()->>'email', ''))
-          AND COALESCE(e.status, 'Aktif') <> 'Non-Aktif'
-          AND (
-              lower(COALESCE(e.role, e.data->>'role', '')) LIKE '%kepala toko%'
-              OR lower(COALESCE(e.role, e.data->>'role', '')) LIKE '%owner%'
-          )
-    )
-);
+USING (public.nf_can_manage_promo_v160(tenant_id))
+WITH CHECK (public.nf_can_manage_promo_v160(tenant_id));
 
 DO $$
 BEGIN

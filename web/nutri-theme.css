@@ -1490,6 +1490,30 @@ html[data-theme="dark"] .nf-alan-3d-art-img {
 #nfPhotoSourceModal > div {
     animation: nfModalPopIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+html[data-theme="dark"] #nfPermChecklistModal > div {
+    background: #111827 !important;
+    border-color: rgba(255, 255, 255, 0.14) !important;
+    color: #f8fafc !important;
+}
+html[data-theme="dark"] #nfPermChecklistModal > div > div:nth-child(2) > div {
+    background: rgba(30, 41, 59, 0.85) !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
+    color: #f8fafc !important;
+}
+html[data-theme="dark"] #nfPermChecklistModal > div > div:nth-child(2) > div div[style*="color:#0f172a"] {
+    color: #f8fafc !important;
+}
+html[data-theme="dark"] #nfPermChecklistModal > div > div:nth-child(2) > div div[style*="color:#64748b"] {
+    color: #94a3b8 !important;
+}
+html[data-theme="dark"] #nfPermChecklistModal #nfPermDoneBtn {
+    background: #334155 !important;
+    color: #f8fafc !important;
+}
+html[data-theme="dark"] #nfPermChecklistModal #nfPermRecheckBtn {
+    border-color: rgba(255, 255, 255, 0.18) !important;
+    color: #cbd5e1 !important;
+}
 
 /* Tema Konsisten Pop-Out (QRIS, Alert, Prompt, Owner PIN, Shift, Expense, Printer) */
 html[data-theme="natural"] #posQrisFullscreenModal > div,

@@ -859,7 +859,6 @@
 
                     <!-- Input Kamera Langsung (Terbuka otomatis saat tekan Absen Masuk / Pulang) -->
                     <input type="file" id="attPhotoBackInput" accept="image/*" capture="environment" class="hidden" onchange="staffApp.handlePhotoPicked(event)">
-                    <input type="file" id="attPhotoFrontInput" accept="image/*" capture="user" class="hidden" onchange="staffApp.handlePhotoPicked(event)">
 
                     <div id="attCameraHintStrip" class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-2xl bg-gray-50 border border-gray-200 text-[11px]">
                         <span class="text-gray-600 font-semibold truncate"><i class="fa-solid fa-camera text-teal-600 mr-1.5"></i>Ketuk Absen → kamera langsung terbuka (foto lokasi / selfie)</span>
@@ -1227,7 +1226,7 @@
                         <p class="text-[11px] text-blue-800 leading-relaxed">Ketuk ikon <strong>Bagikan (Share)</strong> di bilah bawah Safari → pilih <strong>Tambah ke Layar Utama</strong> → <strong>Tambah</strong>. Ikon <strong>NF Staff</strong> akan muncul terpisah dari Katalog.</p>
                     </div>
 
-                    <div class="text-center text-[10.5px] text-gray-400 font-semibold pt-1">NutriFresh Staff • v160.17</div>
+                    <div class="text-center text-[10.5px] text-gray-400 font-semibold pt-1">NutriFresh Staff • v160.21</div>
                     <button type="button" onclick="staffApp.logout()" class="w-full bg-white hover:bg-red-50 text-red-600 border border-red-200 font-bold py-3 rounded-2xl text-xs flex items-center justify-center gap-2 transition">
                         <i class="fa-solid fa-right-from-bracket"></i> <span>Keluar dari Akun Staff</span>
                     </button>
@@ -2229,8 +2228,7 @@
                 if (btn) btn.textContent = show ? 'Tutup' : 'Ubah';
             },
             toggleAttOptionalDrawer(kind, forceShow = null) {
-                const targetId = kind === 'photo' ? 'attPhotoDrawer' : 'attNoteDrawer';
-                const el = document.getElementById(targetId);
+                const el = document.getElementById('attNoteDrawer');
                 if (!el) return;
                 const show = forceShow !== null ? !!forceShow : el.classList.contains('hidden');
                 el.classList.toggle('hidden', !show);
@@ -2416,14 +2414,27 @@
                     else this.executeClockOutNow();
                     return;
                 }
-                const onFocusBack = () => {
+                const revealSkipIfNeeded = () => {
                     setTimeout(() => {
                         if (this.state.pendingAttAction === actionKind && !this.state.pickedPhotoDataUrl) {
                             document.getElementById('attCameraSkipBar')?.classList.remove('hidden');
                         }
                     }, 900);
                 };
-                window.addEventListener('focus', onFocusBack, { once: true });
+                const onVisBack = () => {
+                    if (!document.hidden) {
+                        document.removeEventListener('visibilitychange', onVisBack);
+                        revealSkipIfNeeded();
+                    }
+                };
+                window.addEventListener('focus', revealSkipIfNeeded, { once: true });
+                document.addEventListener('visibilitychange', onVisBack);
+                setTimeout(() => {
+                    document.removeEventListener('visibilitychange', onVisBack);
+                    if (this.state.pendingAttAction === actionKind && !this.state.pickedPhotoDataUrl) {
+                        document.getElementById('attCameraSkipBar')?.classList.remove('hidden');
+                    }
+                }, 6000);
                 inp.value = '';
                 inp.click();
             },
@@ -2434,21 +2445,27 @@
                 if (act === 'out') this.executeClockOutNow();
                 else this.executeClockInNow();
             },
-            async submitClockIn() {
-                if (this.state.gps.status !== 'valid') return this.alert('Anda berada di luar radius toko atau GPS belum terdeteksi.');
-                const p = this.state.profile;
-                if (!p) return;
-                const note = document.getElementById('attNoteInput').value.trim();
+            validateClockInReason() {
+                const note = (document.getElementById('attNoteInput')?.value || '').trim();
                 const mm = this.getScheduleMismatchInfo();
                 if (mm.isMismatch && !note) {
                     this.toggleAttOptionalDrawer('note', true);
-                    return this.alert(`Pilihan shift berbeda dari jadwal hari ini (Jadwal: ${mm.scheduledShift}). Pilih atau ketik alasan dulu, lalu tekan Absen Masuk.`);
+                    this.alert(`Pilihan shift berbeda dari jadwal hari ini (Jadwal: ${mm.scheduledShift}). Pilih atau ketik alasan dulu, lalu tekan Absen Masuk.`);
+                    return false;
                 }
                 const tol = parseInt(this.state.settings.lateToleranceMinutes, 10) || 10;
                 if (this.calcLateMinutes() > tol && !note) {
                     this.toggleAttOptionalDrawer('note', true);
-                    return this.alert('Waktu masuk melewati toleransi! Pilih atau ketik alasan terlebih dahulu, lalu tekan Absen Masuk.');
+                    this.alert('Waktu masuk melewati toleransi! Pilih atau ketik alasan terlebih dahulu, lalu tekan Absen Masuk.');
+                    return false;
                 }
+                return true;
+            },
+            async submitClockIn() {
+                if (this.state.gps.status !== 'valid') return this.alert('Anda berada di luar radius toko atau GPS belum terdeteksi.');
+                const p = this.state.profile;
+                if (!p) return;
+                if (!this.validateClockInReason()) return;
                 if (!this.state.pickedPhotoDataUrl) {
                     this.launchAttendanceCamera('in');
                     return;
@@ -2459,6 +2476,7 @@
                 if (this.state.gps.status !== 'valid') return this.alert('Anda berada di luar radius toko atau GPS belum terdeteksi.');
                 const p = this.state.profile;
                 if (!p) return;
+                if (!this.validateClockInReason()) return;
                 let note = document.getElementById('attNoteInput').value.trim();
                 const mm = this.getScheduleMismatchInfo();
                 if (mm.isMismatch && !note.includes('[Beda Jadwal')) {
@@ -2504,7 +2522,7 @@
                     this.alert(e?.message || 'Gagal mencatat absen masuk.');
                 } finally {
                     if (window.nfSetButtonLoading && btn) window.nfSetButtonLoading(btn, false);
-                    else if (btn) btn.disabled = false;
+                    this.renderAttendance();
                 }
             },
 
@@ -2555,7 +2573,7 @@
                     this.alert(e?.message || 'Gagal mencatat absen pulang.');
                 } finally {
                     if (window.nfSetButtonLoading && btn) window.nfSetButtonLoading(btn, false);
-                    else if (btn) btn.disabled = false;
+                    this.renderAttendance();
                 }
             },
 
@@ -4884,7 +4902,7 @@ Alamat ini akan otomatis tercoret di POS & HP Pelanggan.`)) return;
 
     <!-- SERVICE WORKER REGISTER + UPDATE BANNER (WEB/PWA ONLY) -->
     <script>
-        window.__NF_APP_VERSION = 'v160.17';
+        window.__NF_APP_VERSION = 'v160.21';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 

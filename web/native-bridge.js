@@ -376,7 +376,9 @@
     // LIVE THEME TOKEN READER FOR NATIVE POP-OUTS (v160.5 — Natural & Dark)
     // =========================================================================
     function getNfThemeTokens() {
-        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        const isDark = document.documentElement.getAttribute("data-theme") === "dark"
+            || document.documentElement.classList.contains("dark")
+            || Boolean(document.body && (document.body.getAttribute("data-theme") === "dark" || document.body.classList.contains("dark")));
         const cs = window.getComputedStyle ? window.getComputedStyle(document.documentElement) : null;
         const readVar = (name, fallback) => {
             try {
@@ -2215,7 +2217,7 @@
             appRole: role,
             platform: "windows",
             versionCode: 0,
-            versionName: String(window.__NF_APP_VERSION || "160.19").replace(/^v/i, ""),
+            versionName: String(window.__NF_APP_VERSION || "160.21").replace(/^v/i, ""),
             exeFileName: role === "office" ? "NutriFresh_Office.exe" : "NutriFresh_POS.exe",
             updateManifestUrl: `https://github.com/nutrifresh-create/nutrifresh-apps/releases/download/latest-desktop/update-desktop-${role}.json`
         };
@@ -2602,7 +2604,7 @@
                 if (rawRef.toUpperCase().startsWith("PROMO:")) {
                     window.__nfPendingPromoPushRef = rawRef;
                     if (realApp && typeof realApp.openPromoFromPush === "function") {
-                        realApp.openPromoFromPush(rawRef);
+                        realApp.openPromoFromPush(rawRef, { fromPushTap: true });
                     }
                     return;
                 }

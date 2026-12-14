@@ -9349,8 +9349,11 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             pickPosPoQuickType(typeName, btnEl = null) {
                 const inp = document.getElementById('posPoItemType');
                 if (inp) inp.value = typeName;
+                const normType = String(typeName || '').trim().toLowerCase();
                 document.querySelectorAll('#posPoQuickTypeRow .nf-pos-chip').forEach(b => {
-                    b.classList.toggle('is-active', btnEl ? (b === btnEl) : b.textContent.trim().toLowerCase().includes(String(typeName || '').toLowerCase().replace('parcel ', '')));
+                    const oc = String(b.getAttribute('onclick') || '').toLowerCase();
+                    const matched = btnEl ? (b === btnEl) : (normType ? oc.includes(`'${normType}'`) : false);
+                    b.classList.toggle('is-active', matched);
                 });
             },
             pickPosPoQuickPrice(val) {
@@ -9444,6 +9447,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 this.pickPosPoQuickType(pType);
                 document.getElementById('posPoItemPrice').value = String(price);
                 document.getElementById('posPoItemQty').value = String(qty);
+                this.syncPosPoSingleDestQty();
                 this.renderPosPoDests();
                 const addrM = clean.match(/(?:diantar|kirim(?:\s*ke)?|alamat)\s*(?:jam\s*\d{1,2}[:.]\d{2}\s*)?(.{3,60})$/i);
                 if (addrM && modeEl?.value === 'Diantar') {
@@ -9633,6 +9637,14 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 const dpRaw = Math.max(0, parseInt(document.getElementById('posPoDpAmount')?.value, 10) || 0);
 
                 if (!customerName) return this.showAlert('Nama pemesan wajib diisi.');
+                const pendingEditIdx = parseInt(document.getElementById('posPoItemEditIdx')?.value || '-1', 10);
+                if (pendingEditIdx >= 0 && this.state.posPoDraftItems[pendingEditIdx]) {
+                    const builtEdited = this.buildPosPoItemFromForm();
+                    if (!builtEdited) return;
+                    this.state.posPoDraftItems[pendingEditIdx] = builtEdited;
+                    this.resetPosPoItemBuilder();
+                    this.renderPosPoDraftItems();
+                }
                 if (this.state.posPoDraftItems.length === 0) {
                     const built = this.buildPosPoItemFromForm();
                     if (!built) return;
@@ -13862,6 +13874,11 @@ isKepalaTokoRole() {
                 const show = forceShow !== null ? !!forceShow : dr.classList.contains('hidden');
                 dr.classList.toggle('hidden', !show);
                 if (ch) ch.className = show ? 'fa-solid fa-chevron-up text-[10px] text-gray-500' : 'fa-solid fa-chevron-down text-[10px] text-gray-500';
+                const val = document.getElementById('juiceTargetSelect')?.value || '__NEW__';
+                const isNew = val === '__NEW__';
+                const existingJuice = !isNew ? this.state.inventory.find(i => i.id === val) : null;
+                const hasSavedJuiceRec = !!(existingJuice && Array.isArray(existingJuice.juiceRecipe) && existingJuice.juiceRecipe.length > 0);
+                document.getElementById('juiceNewNameBox')?.classList.toggle('hidden', !isNew && hasSavedJuiceRec && !show);
             },
             stepBuildQty(inputId, delta, kind) {
                 const inp = document.getElementById(inputId);
@@ -13884,21 +13901,34 @@ isKepalaTokoRole() {
                 this.toggleJuiceRecipeDrawer(isNew || !hasSavedJuiceRec);
                 const priceWrap = document.getElementById('juicePriceFieldWrap');
                 if (priceWrap) priceWrap.classList.toggle('sm:col-span-2', !isNew);
-                if (!isNew) {
-                    const existing = this.state.inventory.find(i => i.id === val);
-                    if (existing) {
-                        const priceInp = document.getElementById('juiceNewPriceInput');
-                        if (priceInp && (Number(existing.price) || 0) > 0) priceInp.value = String(Math.round(Number(existing.price)));
-                        const jFeeInp = document.getElementById('juiceServiceFeeInput');
-                        if (jFeeInp && existing.juiceServiceFee !== undefined && existing.juiceServiceFee !== null && existing.juiceServiceFee !== '') {
-                            jFeeInp.value = String(Math.max(0, parseInt(existing.juiceServiceFee, 10) || 0));
-                        }
-                        if (Array.isArray(existing.juiceRecipe) && existing.juiceRecipe.length > 0) {
-                            this.state.juiceComponentsTemp = existing.juiceRecipe.map(c => { const live = this.state.inventory.find(i => i.id === c.id); return { id: c.id, name: live ? live.name : c.name, unit: live ? live.unit : c.unit, cost: live ? (live.cost || 0) : (c.cost || 0), price: live ? (live.price || 0) : (c.price || 0), category: live ? live.category : (c.category || 'Buah Lokal'), qty: c.qty }; });
-                            this.renderJuiceComponentsList();
-                            return;
-                        }
+                if (isNew) {
+                    const nmInp = document.getElementById('juiceNewNameInput');
+                    const priceInp = document.getElementById('juiceNewPriceInput');
+                    const jFeeInp = document.getElementById('juiceServiceFeeInput');
+                    if (nmInp) nmInp.value = '';
+                    if (priceInp) priceInp.value = '';
+                    if (jFeeInp) jFeeInp.value = '';
+                    this.state.juiceComponentsTemp = [];
+                    this.renderJuiceComponentsList();
+                    return;
+                }
+                const existing = this.state.inventory.find(i => i.id === val);
+                if (existing) {
+                    const priceInp = document.getElementById('juiceNewPriceInput');
+                    if (priceInp) priceInp.value = (Number(existing.price) || 0) > 0 ? String(Math.round(Number(existing.price))) : '';
+                    const jFeeInp = document.getElementById('juiceServiceFeeInput');
+                    if (jFeeInp) {
+                        jFeeInp.value = (existing.juiceServiceFee !== undefined && existing.juiceServiceFee !== null && existing.juiceServiceFee !== '')
+                            ? String(Math.max(0, parseInt(existing.juiceServiceFee, 10) || 0))
+                            : '';
                     }
+                    if (Array.isArray(existing.juiceRecipe) && existing.juiceRecipe.length > 0) {
+                        this.state.juiceComponentsTemp = existing.juiceRecipe.map(c => { const live = this.state.inventory.find(i => i.id === c.id); return { id: c.id, name: live ? live.name : c.name, unit: live ? live.unit : c.unit, cost: live ? (live.cost || 0) : (c.cost || 0), price: live ? (live.price || 0) : (c.price || 0), category: live ? live.category : (c.category || 'Buah Lokal'), qty: c.qty }; });
+                    } else {
+                        this.state.juiceComponentsTemp = [];
+                    }
+                    this.renderJuiceComponentsList();
+                    return;
                 }
                 this.recalculateJuiceCost();
             },
@@ -14082,6 +14112,11 @@ isKepalaTokoRole() {
                 const show = forceShow !== null ? !!forceShow : dr.classList.contains('hidden');
                 dr.classList.toggle('hidden', !show);
                 if (ch) ch.className = show ? 'fa-solid fa-chevron-up text-[10px] text-gray-500' : 'fa-solid fa-chevron-down text-[10px] text-gray-500';
+                const val = document.getElementById('parcelTargetSelect')?.value || '__NEW__';
+                const isNew = val === '__NEW__';
+                const existingParcel = !isNew ? this.state.inventory.find(i => i.id === val) : null;
+                const hasSavedParcelRec = !!(existingParcel && Array.isArray(existingParcel.parcelRecipe) && existingParcel.parcelRecipe.length > 0);
+                document.getElementById('parcelNewNameBox')?.classList.toggle('hidden', !isNew && hasSavedParcelRec && !this._activePoBuildId && !show);
             },
             handleParcelTargetChange() {
                 const val = document.getElementById('parcelTargetSelect').value;
@@ -14094,25 +14129,38 @@ isKepalaTokoRole() {
                 const pSub = document.getElementById('parcelSelectedSummarySub');
                 if (pSub) pSub.textContent = existingParcel ? `${existingParcel.name} • Rp ${(Number(existingParcel.price)||0).toLocaleString('id-ID')}` : 'Isi nama parsel & pilih isi buah di bawah';
                 const pLbl = document.getElementById('lblParcelRecipeDrawerToggle');
-                if (pLbl) pLbl.innerHTML = hasSavedParcelRec ? `<i class="fa-solid fa-sliders text-nutri-green mr-1.5"></i> Resep Siap (${existingParcel.parcelRecipe.length} item) — Ubah Isi / Jasa` : `<i class="fa-solid fa-sliders text-nutri-green mr-1.5"></i> Atur Isi Buah, Wadah &amp; Jasa Rakit`;
+                if (pLbl) pLbl.innerHTML = hasSavedParcelRec ? `<i class="fa-solid fa-sliders text-nutri-green mr-1.5"></i> Resep Siap (${existingParcel.parcelRecipe.length} item) — Ubah Isi / Harga` : `<i class="fa-solid fa-sliders text-nutri-green mr-1.5"></i> Atur Isi Buah, Wadah &amp; Jasa Rakit`;
                 this.toggleParcelRecipeDrawer(mustShowBuilder);
                 const priceWrap = document.getElementById('parcelPriceFieldWrap');
                 if (priceWrap) priceWrap.classList.toggle('sm:col-span-2', !isNew);
-                if (!isNew) {
-                    const existing = this.state.inventory.find(i => i.id === val);
-                    if (existing) {
-                        const priceInp = document.getElementById('parcelNewPriceInput');
-                        if (priceInp && (Number(existing.price) || 0) > 0) priceInp.value = String(Math.round(Number(existing.price)));
-                        const feeInp = document.getElementById('parcelServiceFeeInput');
-                        if (feeInp && existing.parcelServiceFee !== undefined && existing.parcelServiceFee !== null && existing.parcelServiceFee !== '') {
-                            feeInp.value = String(Math.max(0, parseInt(existing.parcelServiceFee, 10) || 0));
-                        }
-                        if (Array.isArray(existing.parcelRecipe) && existing.parcelRecipe.length > 0) {
-                            this.state.parcelComponentsTemp = existing.parcelRecipe.map(c => { const live = this.state.inventory.find(i => i.id === c.id); return { id: c.id, name: live ? live.name : c.name, unit: live ? live.unit : c.unit, cost: live ? (live.cost || 0) : (c.cost || 0), price: live ? (live.price || 0) : (c.price || 0), category: live ? live.category : (c.category || 'Buah Lokal'), qty: c.qty }; });
-                            this.renderParcelComponentsList();
-                            return;
-                        }
+                if (isNew) {
+                    const nmInp = document.getElementById('parcelNewNameInput');
+                    const priceInp = document.getElementById('parcelNewPriceInput');
+                    const feeInp = document.getElementById('parcelServiceFeeInput');
+                    if (nmInp) nmInp.value = '';
+                    if (priceInp) priceInp.value = '';
+                    if (feeInp) feeInp.value = '';
+                    this.state.parcelComponentsTemp = [];
+                    this.renderParcelComponentsList();
+                    return;
+                }
+                const existing = this.state.inventory.find(i => i.id === val);
+                if (existing) {
+                    const priceInp = document.getElementById('parcelNewPriceInput');
+                    if (priceInp) priceInp.value = (Number(existing.price) || 0) > 0 ? String(Math.round(Number(existing.price))) : '';
+                    const feeInp = document.getElementById('parcelServiceFeeInput');
+                    if (feeInp) {
+                        feeInp.value = (existing.parcelServiceFee !== undefined && existing.parcelServiceFee !== null && existing.parcelServiceFee !== '')
+                            ? String(Math.max(0, parseInt(existing.parcelServiceFee, 10) || 0))
+                            : '';
                     }
+                    if (Array.isArray(existing.parcelRecipe) && existing.parcelRecipe.length > 0) {
+                        this.state.parcelComponentsTemp = existing.parcelRecipe.map(c => { const live = this.state.inventory.find(i => i.id === c.id); return { id: c.id, name: live ? live.name : c.name, unit: live ? live.unit : c.unit, cost: live ? (live.cost || 0) : (c.cost || 0), price: live ? (live.price || 0) : (c.price || 0), category: live ? live.category : (c.category || 'Buah Lokal'), qty: c.qty }; });
+                    } else {
+                        this.state.parcelComponentsTemp = [];
+                    }
+                    this.renderParcelComponentsList();
+                    return;
                 }
                 this.recalculateParcelCost();
             },
@@ -14959,6 +15007,9 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
             handleCustomerSearch(query) {
                 this.state.customerSearchQuery = query.toLowerCase().trim();
                 this.renderCustomerProducts();
+            },
+            showToast(msg) {
+                return this.showCustomerToast(msg);
             },
             showCustomerToast(msg) {
                 const toast = document.getElementById('nutriToast');
@@ -17164,14 +17215,23 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                 this.state.broadcastPhotoUploadedUrl = uploaded;
                 return uploaded;
             },
+            resolveSpintax(text) {
+                return String(text || '').replace(/\{([^{}]+\|[^{}]+)\}/g, (_, opts) => {
+                    const parts = opts.split('|').map(s => s.trim()).filter(Boolean);
+                    return parts.length > 0 ? parts[Math.floor(Math.random() * parts.length)] : '';
+                });
+            },
             async sendBroadcastApkPush() {
                 if (!this.hasStoreManagementAccess()) return this.showAlert('Broadcast Push APK khusus Owner atau Kepala Toko.');
                 const title = (document.getElementById('broadcastPushTitleInput')?.value || '').trim() || 'Promo Segar NutriFresh!';
                 const rawMsg = (document.getElementById('broadcastPromoMsgInput')?.value || '').trim();
                 if (!rawMsg) return this.showAlert('Tulis isi pesan promo terlebih dahulu.');
-                const cleanBody = rawMsg.replace(/\{nama\}/gi, 'Sahabat NutriFresh').replace(/\{poin\}/gi, 'poin Anda').replace(/\{([^{}|]+)\|([^{}]+)\}/g, '$1');
+                const cleanBody = this.resolveSpintax(rawMsg.replace(/\{nama\}/gi, 'Sahabat NutriFresh').replace(/\{poin\}/gi, 'poin Anda'));
                 const scope = document.getElementById('broadcastPushScopeSelect')?.value || 'all_apk';
                 const targetPhones = scope === 'filtered' ? this.getFilteredBroadcastRecipients().map(r => r.phone) : [];
+                if (scope === 'filtered' && targetPhones.length === 0) {
+                    return this.showAlert('Tidak ada pelanggan yang cocok dengan filter ini. Ubah filter terlebih dahulu sebelum mengirim Push Notif.');
+                }
                 const hasPhoto = !!this.state.broadcastPhotoDataUrl;
                 this.showConfirm(`Kirim notifikasi promo${hasPhoto ? ' BERGAMBAR' : ''} ke HP pelanggan (${scope === 'all_apk' ? 'Semua pengguna APK' : targetPhones.length + ' pelanggan terpilih'})?\n\nJudul: ${title}\nIsi: ${cleanBody.slice(0, 120)}`, async () => {
                     const btn = document.getElementById('btnSendApkBroadcastPush');
@@ -17235,7 +17295,8 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                         const dt = String(item.sentAt || item.updatedAt || item.createdAt || '');
                         const itemMs = dt ? (Date.parse(dt) || 0) : 0;
                         if (resetAtMs > 0 && itemMs <= resetAtMs) return;
-                        if (!dt || dt.startsWith(todayPrefix)) {
+                        const itemWibDate = itemMs ? new Date(itemMs + 7 * 3600 * 1000).toISOString().slice(0, 10) : '';
+                        if (!dt || itemWibDate === todayPrefix) {
                             const norm = this.normalizeWaPhone(item.phone);
                             if (norm && !sentSet.has(norm)) {
                                 sentSet.add(norm);
@@ -17315,47 +17376,66 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                 const rawMsg = (document.getElementById('broadcastPromoMsgInput')?.value || '').trim();
                 if (!rawMsg) return this.showAlert('Tulis pesan promo terlebih dahulu!');
                 const cleanName = (name && name !== '-' && name.toLowerCase() !== 'pelanggan') ? name : '';
-                let msg = rawMsg
+                let msg = this.resolveSpintax(rawMsg
                     .replace(/\{nama\}/gi, cleanName || 'Pelanggan')
                     .replace(/\{poin\}/gi, String(points || 0))
-                    .replace(/\{katalog\}/gi, this.getPublicSiteOrigin() + '/')
-                    .replace(/\{([^{}|]+)\|([^{}]+)\}/g, '$1');
-                const sentSet = this.getBroadcastSentSet();
-                sentSet.add(norm);
-                this.saveBroadcastSentSet(sentSet);
-                this.renderBroadcastQueue();
+                    .replace(/\{katalog\}/gi, this.getPublicSiteOrigin() + '/'));
+
+                const markSent = () => {
+                    const sentSet = this.getBroadcastSentSet();
+                    sentSet.add(norm);
+                    this.saveBroadcastSentSet(sentSet);
+                    this.renderBroadcastQueue();
+                };
 
                 // 1. Jika di APK POS Android & ada foto promo: kirim FOTO ASLI + CAPTION langsung ke chat WA pelanggan!
                 if (this.state.broadcastPhotoDataUrl && window.NfAndroidNative && typeof window.NfAndroidNative.sharePngToWhatsApp === 'function') {
                     try {
                         const pngDataUrl = await this.getBroadcastPhotoPngDataUrl();
                         const natRes = String(window.NfAndroidNative.sharePngToWhatsApp(`Promo_NutriFresh_${Date.now()}.png`, pngDataUrl, norm, msg) || '');
-                        if (natRes === 'OK' || natRes.startsWith('OK:')) return;
+                        if (natRes === 'OK' || natRes.startsWith('OK:')) {
+                            markSent();
+                            return;
+                        }
                     } catch (natErr) {
                         console.warn('[POS] Broadcast native WA photo fallback:', natErr?.message || natErr);
                     }
                 }
 
-                // 2. Jalur Browser / Desktop: wa.me (opsional lampirkan link foto jika dicentang)
+                // 2. Jalur Browser / Desktop: buka tab secara sinkron SEBELUM await upload agar tidak diblokir popup blocker
                 const includePhotoLink = !!document.getElementById('broadcastIncludePhotoLinkInWa')?.checked;
+                const needUpload = Boolean(includePhotoLink && this.state.broadcastPhotoDataUrl && !(this.state.broadcastPhotoUploadedUrl && this.state.broadcastPhotoUploadedUrl.startsWith('http')));
+                const preWin = needUpload ? window.open('about:blank', '_blank') : null;
                 if (includePhotoLink && this.state.broadcastPhotoDataUrl) {
                     try {
                         const imgUrl = await this.ensureBroadcastPhotoUploaded();
                         if (imgUrl) msg += `\n\nLihat gambar promo: ${imgUrl}`;
                     } catch (_) {}
                 }
-                window.open(`https://wa.me/${norm}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+                const waUrl = `https://wa.me/${norm}?text=${encodeURIComponent(msg)}`;
+                let opened = false;
+                if (preWin && !preWin.closed) {
+                    preWin.location.href = waUrl;
+                    opened = true;
+                } else {
+                    const win = window.open(waUrl, '_blank', 'noopener,noreferrer');
+                    opened = !!win;
+                }
+                if (opened) {
+                    markSent();
+                } else {
+                    this.showAlert('Jendela WhatsApp diblokir oleh browser. Izinkan pop-up untuk situs ini lalu klik kirim lagi.');
+                }
             },
             async shareBroadcastPhotoNative() {
                 if (!this.state.broadcastPhotoDataUrl) return this.showAlert('Pilih foto promo terlebih dahulu.');
                 const rawMsg = (document.getElementById('broadcastPromoMsgInput')?.value || '').trim();
                 const nextR = this._nextRelayRecipient;
                 const cleanName = (nextR && nextR.name && nextR.name !== '-') ? nextR.name : 'Sahabat NutriFresh';
-                const caption = rawMsg
+                const caption = this.resolveSpintax(rawMsg
                     .replace(/\{nama\}/gi, cleanName)
                     .replace(/\{poin\}/gi, String(Number(nextR?.points) || 0))
-                    .replace(/\{katalog\}/gi, this.getPublicSiteOrigin() + '/')
-                    .replace(/\{([^{}|]+)\|([^{}]+)\}/g, '$1');
+                    .replace(/\{katalog\}/gi, this.getPublicSiteOrigin() + '/'));
 
                 // 1. Jalur Native Android APK (langsung buka WhatsApp bawa Foto + Caption!)
                 if (window.NfAndroidNative && typeof window.NfAndroidNative.sharePngToWhatsApp === 'function') {
@@ -17510,7 +17590,7 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                     this.showToast?.(nextActive ? `"${target.title}" ditampilkan di HP Member` : `"${target.title}" disembunyikan dari HP Member`);
                 } catch (err) {
                     console.error('[POS] togglePointRewardActive error:', err);
-                    this.showAlert('Gagal mengubah status promo poin: ' + (err?.message || 'Pastikan login akun Gmail Owner / jalankan SQL migrasi v160.20.'));
+                    this.showAlert('Gagal mengubah status promo poin: ' + (err?.message || 'Pastikan Anda masuk menggunakan akun Owner atau Kepala Toko.'));
                 }
             },
 
@@ -17546,7 +17626,7 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                     this.showAlert(`Promo poin "${title}" (${rec.active ? 'Aktif' : 'Disembunyikan'}) berhasil disimpan!`);
                 } catch (err) {
                     console.error('[POS] savePointRewardCrud error:', err);
-                    this.showAlert('Gagal menyimpan promo poin ke server:\n' + (err?.message || err) + '\n\nPastikan Anda masuk pakai akun Gmail Owner (atau jalankan SQL v160.20 di Supabase).');
+                    this.showAlert('Gagal menyimpan promo poin ke server:\n' + (err?.message || err) + '\n\nPastikan Anda masuk menggunakan akun Owner atau Kepala Toko.');
                 } finally {
                     if (btn) btn.disabled = false;
                 }
@@ -17573,6 +17653,10 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                 const list = [...(this.state.resellers || [])].sort((a, b) => (a.name || '').localeCompare(b.name || '', 'id'));
                 if (list.length === 0) {
                     tb.innerHTML = '<tr><td colspan="6" class="p-6 text-center text-gray-400">Belum ada reseller terdaftar. Klik "+ Tambah Reseller" agar muncul di Kasir POS.</td></tr>';
+                    const cardsElEmpty = document.getElementById('resellersCardsList');
+                    if (cardsElEmpty) {
+                        cardsElEmpty.innerHTML = '<div class="bg-white border border-gray-200 rounded-2xl p-6 text-center text-gray-400">Belum ada reseller terdaftar.</div>';
+                    }
                     return;
                 }
                 tb.innerHTML = list.map(r => {
@@ -19300,7 +19384,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
                 el.textContent = `Cashback Efektif: ${pct.toFixed(2).replace(/\.00$/, '')}% (${unitPts * 2} Poin = ${this.formatCurrency(unitRp * 2)})`;
             },
             async saveMemberPromoSettings() {
-                if (!this.state.isOwnerUnlocked) return;
+                if (!this.hasStoreManagementAccess()) return this.showAlert('Pengaturan Poin & Diskon Member khusus Owner atau Kepala Toko.');
                 this.state.settings.pointsEnabled = !!document.getElementById('setPointsEnabled')?.checked;
                 this.state.settings.pointsRpPerPoint = Math.max(100, Number(document.getElementById('setPointsRpPerPoint')?.value) || 1000);
                 this.state.settings.pointsRedeemUnit = Math.max(1, Number(document.getElementById('setPointsRedeemUnit')?.value) || 50);
@@ -19444,7 +19528,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.20';
+        window.__NF_APP_VERSION = 'v160.21';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;

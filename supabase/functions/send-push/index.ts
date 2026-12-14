@@ -1,5 +1,5 @@
-// Supabase Edge Function: send-push (NutriFresh v157.1)
-// Fitur lengkap + Security Hardening v157.1:
+// Supabase Edge Function: send-push (NutriFresh v160.21)
+// Fitur lengkap + Security Hardening v160.21:
 // 0. Health Ping (ping: true) & Pembersihan Fisik Media Storage (action: "cleanup_expired_media", Owner JWT)
 // 0B. Pemulihan PIN Member via OTP Server-Side tanpa membocorkan email utuh (member_send_reset_otp / member_verify_reset_otp)
 // 1. Direct Reply terverifikasi (action: "direct_reply")
@@ -613,7 +613,7 @@ Deno.serve(async (req: Request) => {
   try {
     const payload = await req.json().catch(() => ({}));
     if (payload?.ping === true || payload?.action === "ping") {
-      return new Response(JSON.stringify({ ok: true, pong: true, version: "v157.1" }), { headers: CORS_HEADERS });
+      return new Response(JSON.stringify({ ok: true, pong: true, version: "v160.21" }), { headers: CORS_HEADERS });
     }
     const supabaseUrl = (Deno.env.get("SUPABASE_URL") || "").trim();
     const serviceKey = (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "").trim();
@@ -1402,7 +1402,7 @@ Deno.serve(async (req: Request) => {
       const isSrv = isServiceRoleRequest(req, serviceKey);
       if (!isSrv) {
         const caller = await verifyCallerHrPrivilege(sb, req, tenantId);
-        if (!caller.ok || (!caller.isOwner && !caller.isLead)) {
+        if (!caller.ok || (!caller.isOwner && !caller.isHead)) {
           return new Response(JSON.stringify({ ok: false, error: "Akses ditolak: Broadcast Push khusus Owner / Kepala Toko." }), { status: 403, headers: CORS_HEADERS });
         }
       }
@@ -1420,12 +1420,41 @@ Deno.serve(async (req: Request) => {
         return new Response(JSON.stringify({ ok: false, error: "Isi pesan promo tidak boleh kosong." }), { status: 400, headers: CORS_HEADERS });
       }
       const targetMode = String(payload.target_mode || "all_apk").trim().toLowerCase();
+      const rawPhones: string[] = Array.isArray(payload.target_phones)
+        ? payload.target_phones.map((x: any) => normPhone(x)).filter((x: string) => x.length >= 9)
+        : [];
+      const phoneSet = new Set(rawPhones);
+      if (targetMode === "filtered" && phoneSet.size === 0) {
+        return new Response(JSON.stringify({ ok: true, tokensFound: 0, fcmSent: 0, note: "Tidak ada nomor pelanggan yang cocok dengan filter ini." }), { headers: CORS_HEADERS });
+      }
 
-      // Simpan info promo terbaru ke store_settings agar saat pelanggan tap notif, APK langsung menampilkan detail promo + fotonya
+      const { data: devs, error: devErr } = await sb
+        .from("nf_push_devices")
+        .select("token, customer_phone")
+        .eq("tenant_id", tenantId)
+        .eq("app_role", "customer")
+        .limit(5000);
+      if (devErr) {
+        return new Response(JSON.stringify({ ok: false, error: devErr.message }), { status: 500, headers: CORS_HEADERS });
+      }
+      let matched = devs || [];
+      if (targetMode === "filtered") {
+        matched = matched.filter((d: any) => {
+          const ph = normPhone(d.customer_phone);
+          return Boolean(ph && phoneSet.has(ph));
+        });
+      }
+      const tokens = Array.from(new Set(matched.map((d: any) => String(d.token || "").trim()).filter(Boolean)));
+      if (tokens.length === 0) {
+        return new Response(JSON.stringify({ ok: true, tokensFound: 0, fcmSent: 0, note: "Belum ada perangkat APK pelanggan terdaftar untuk filter ini." }), { headers: CORS_HEADERS });
+      }
+
+      // Simpan info promo terbaru ke store_settings (scoped tenant_id) agar saat pelanggan tap notif, APK menampilkan detail promo terbaru
       try {
         const { data: setRow } = await sb
           .from("nf_settings")
           .select("data")
+          .eq("tenant_id", tenantId)
           .eq("id", "store_settings")
           .limit(1)
           .maybeSingle();
@@ -1444,33 +1473,9 @@ Deno.serve(async (req: Request) => {
         await sb
           .from("nf_settings")
           .update({ data: nextData, updated_at: new Date().toISOString() })
+          .eq("tenant_id", tenantId)
           .eq("id", "store_settings");
       } catch (_spErr) {}
-      const rawPhones: string[] = Array.isArray(payload.target_phones)
-        ? payload.target_phones.map((x: any) => String(x || "").replace(/\D/g, "")).filter((x: string) => x.length >= 9)
-        : [];
-      const phoneSet = new Set(rawPhones);
-
-      const { data: devs, error: devErr } = await sb
-        .from("nf_push_devices")
-        .select("token, customer_phone")
-        .eq("tenant_id", tenantId)
-        .eq("app_role", "customer")
-        .limit(500);
-      if (devErr) {
-        return new Response(JSON.stringify({ ok: false, error: devErr.message }), { status: 500, headers: CORS_HEADERS });
-      }
-      let matched = devs || [];
-      if (targetMode === "filtered" && phoneSet.size > 0) {
-        matched = matched.filter((d: any) => {
-          const ph = String(d.customer_phone || "").replace(/\D/g, "");
-          return ph && phoneSet.has(ph);
-        });
-      }
-      const tokens = Array.from(new Set(matched.map((d: any) => String(d.token || "").trim()).filter(Boolean)));
-      if (tokens.length === 0) {
-        return new Response(JSON.stringify({ ok: true, tokensFound: 0, fcmSent: 0, note: "Belum ada perangkat APK pelanggan terdaftar untuk filter ini." }), { headers: CORS_HEADERS });
-      }
 
       const sa = JSON.parse(fcmSaRaw);
       const accessToken = await getGoogleAccessToken(sa);
@@ -1508,8 +1513,8 @@ Deno.serve(async (req: Request) => {
                   android: {
                     priority: "high",
                     notification: imageUrl
-                      ? { channel_id: "nutrifresh_orders_v1", sound: "default", image: imageUrl }
-                      : { channel_id: "nutrifresh_orders_v1", sound: "default" },
+                      ? { channel_id: "nutrifresh_alerts", sound: "default", image: imageUrl }
+                      : { channel_id: "nutrifresh_alerts", sound: "default" },
                   },
                 },
               }),
@@ -1525,7 +1530,14 @@ Deno.serve(async (req: Request) => {
       }
 
       if (staleTokens.length > 0) {
-        await sb.from("nf_push_devices").delete().in("token", staleTokens).catch(() => {});
+        try {
+          const { error: staleErr } = await sb
+            .from("nf_push_devices")
+            .delete()
+            .eq("tenant_id", tenantId)
+            .in("token", staleTokens);
+          if (staleErr) console.warn("[broadcast_customer_push] stale token cleanup:", staleErr.message);
+        } catch (_stErr) {}
       }
 
       return new Response(JSON.stringify({
