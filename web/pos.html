@@ -3170,7 +3170,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
 
     <style id="nfPosV16016SimpleUx">
         /* ==============================================================
-           NUTRIFRESH POS v160.17.1 — FORM RINGKAS, ZERO COGNITIVE OVERLOAD
+           NUTRIFRESH POS v160.18 — FORM RINGKAS, ZERO COGNITIVE OVERLOAD
            ============================================================== */
         .nf-pos-chip {
             border-radius: 9999px !important;
@@ -4400,6 +4400,27 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                                     </div>
                                     <textarea id="broadcastPromoMsgInput" rows="3" oninput="app.persistBroadcastDraft()" class="w-full px-3.5 py-2.5 border rounded-xl bg-gray-50 focus:bg-white text-xs leading-relaxed outline-none" placeholder="Halo Kak {nama}, hari ini ada buah segar &amp; promo spesial di NutriFresh! Cek di https://nutrifresh.my.id/"></textarea>
                                     <p class="text-[10.5px] text-gray-500">Tips Anti-Blokir: Bisa pakai variasi kata seperti <code>{Halo|Assalamu'alaikum} Kak {nama}</code> agar tiap pesan berbeda.</p>
+                                </div>
+
+                                <!-- FOTO PROMO / FLYER OPSIONAL (v160.18) -->
+                                <div class="pt-2 border-t border-gray-100 space-y-2">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <span class="font-bold text-gray-700 flex items-center gap-1.5"><i class="fa-regular fa-image text-nutri-green"></i><span>Foto Promo / Flyer <span class="text-[10px] font-semibold text-gray-400">(Opsional)</span></span></span>
+                                        <div class="flex items-center gap-1.5">
+                                            <input type="file" id="broadcastPhotoFileInput" accept="image/*" class="hidden" onchange="app.handleBroadcastPhotoPicked(event)">
+                                            <input type="file" id="broadcastPhotoCamInput" accept="image/*" capture="environment" class="hidden" onchange="app.handleBroadcastPhotoPicked(event)">
+                                            <button type="button" onclick="document.getElementById('broadcastPhotoFileInput').click()" class="px-2.5 py-1 rounded-full bg-nutri-light hover:bg-green-100 border border-green-300 text-nutri-dark font-extrabold text-[10.5px] inline-flex items-center gap-1"><i class="fa-solid fa-images"></i><span>Pilih Galeri</span></button>
+                                            <button type="button" onclick="document.getElementById('broadcastPhotoCamInput').click()" class="px-2.5 py-1 rounded-full bg-gray-100 hover:bg-gray-200 border border-gray-200 text-gray-700 font-bold text-[10.5px] inline-flex items-center gap-1"><i class="fa-solid fa-camera"></i><span>Kamera</span></button>
+                                        </div>
+                                    </div>
+                                    <div id="broadcastPhotoPreviewWrap" class="hidden flex items-center gap-3 bg-nutri-light/60 border border-green-200 rounded-xl p-2.5">
+                                        <img id="broadcastPhotoPreviewImg" src="" alt="Preview Foto Promo" class="w-16 h-16 rounded-lg object-cover border border-green-200 bg-white flex-shrink-0">
+                                        <div class="min-w-0 flex-1">
+                                            <div class="font-extrabold text-nutri-dark text-[11px] flex items-center gap-1"><i class="fa-solid fa-circle-check"></i><span>Foto promo siap dikirim</span></div>
+                                            <div id="broadcastPhotoMetaText" class="text-[10.5px] text-gray-600 mt-0.5">Terkirim otomatis ke Push Notif APK (gambar besar) &amp; Auto-Sender PC (anti-hash).</div>
+                                        </div>
+                                        <button type="button" onclick="app.clearBroadcastPhoto()" class="px-2.5 py-1.5 rounded-full bg-red-50 hover:bg-red-100 text-red-600 font-extrabold text-[10.5px] flex-shrink-0">Hapus</button>
+                                    </div>
                                 </div>
                             </div>
 
@@ -17012,6 +17033,66 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                 this.saveBroadcastSentSet(sentSet);
                 this.renderBroadcastQueue();
             },
+            handleBroadcastPhotoPicked(ev) {
+                const file = ev?.target?.files?.[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const maxSide = 960;
+                        let w = img.width, h = img.height;
+                        if (w > maxSide || h > maxSide) {
+                            if (w >= h) { h = Math.round((h * maxSide) / w); w = maxSide; }
+                            else { w = Math.round((w * maxSide) / h); h = maxSide; }
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(0, 0, w, h);
+                        ctx.drawImage(img, 0, 0, w, h);
+                        const compressed = canvas.toDataURL('image/jpeg', 0.80);
+                        const estKb = Math.max(1, Math.round((compressed.length * 3) / 4 / 1024));
+                        this.state.broadcastPhotoDataUrl = compressed;
+                        this.state.broadcastPhotoUploadedUrl = '';
+                        const prevImg = document.getElementById('broadcastPhotoPreviewImg');
+                        const prevWrap = document.getElementById('broadcastPhotoPreviewWrap');
+                        const metaEl = document.getElementById('broadcastPhotoMetaText');
+                        if (prevImg) prevImg.src = compressed;
+                        if (metaEl) metaEl.textContent = `${w}×${h}px (~${estKb} KB) • Otomatis tampil di Push APK & Auto-Sender PC (anti-hash).`;
+                        if (prevWrap) prevWrap.classList.remove('hidden');
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+                ev.target.value = '';
+            },
+            clearBroadcastPhoto() {
+                this.state.broadcastPhotoDataUrl = '';
+                this.state.broadcastPhotoUploadedUrl = '';
+                const prevWrap = document.getElementById('broadcastPhotoPreviewWrap');
+                const prevImg = document.getElementById('broadcastPhotoPreviewImg');
+                if (prevWrap) prevWrap.classList.add('hidden');
+                if (prevImg) prevImg.src = '';
+            },
+            async ensureBroadcastPhotoUploaded() {
+                if (!this.state.broadcastPhotoDataUrl) return '';
+                if (this.state.broadcastPhotoUploadedUrl && this.state.broadcastPhotoUploadedUrl.startsWith('http')) {
+                    return this.state.broadcastPhotoUploadedUrl;
+                }
+                const uploaded = await uploadDataUrlToStorage(
+                    this.state.broadcastPhotoDataUrl,
+                    'broadcast_media',
+                    `promo_${Date.now()}`
+                );
+                if (!uploaded || !String(uploaded).startsWith('http')) {
+                    throw new Error('Gagal mengunggah foto promo ke penyimpanan server. Cek koneksi internet Anda lalu coba lagi.');
+                }
+                this.state.broadcastPhotoUploadedUrl = uploaded;
+                return uploaded;
+            },
             async sendBroadcastApkPush() {
                 if (!this.hasStoreManagementAccess()) return this.showAlert('Broadcast Push APK khusus Owner atau Kepala Toko.');
                 const title = (document.getElementById('broadcastPushTitleInput')?.value || '').trim() || 'Promo Segar NutriFresh!';
@@ -17020,14 +17101,17 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                 const cleanBody = rawMsg.replace(/\{nama\}/gi, 'Sahabat NutriFresh').replace(/\{poin\}/gi, 'poin Anda').replace(/\{([^{}|]+)\|([^{}]+)\}/g, '$1');
                 const scope = document.getElementById('broadcastPushScopeSelect')?.value || 'all_apk';
                 const targetPhones = scope === 'filtered' ? this.getFilteredBroadcastRecipients().map(r => r.phone) : [];
-                this.showConfirm(`Kirim notifikasi promo ke HP pelanggan (${scope === 'all_apk' ? 'Semua pengguna APK' : targetPhones.length + ' pelanggan terpilih'})?\n\nJudul: ${title}\nIsi: ${cleanBody.slice(0, 120)}`, async () => {
+                const hasPhoto = !!this.state.broadcastPhotoDataUrl;
+                this.showConfirm(`Kirim notifikasi promo${hasPhoto ? ' BERGAMBAR' : ''} ke HP pelanggan (${scope === 'all_apk' ? 'Semua pengguna APK' : targetPhones.length + ' pelanggan terpilih'})?\n\nJudul: ${title}\nIsi: ${cleanBody.slice(0, 120)}`, async () => {
                     const btn = document.getElementById('btnSendApkBroadcastPush');
                     if (btn) btn.disabled = true;
                     try {
+                        const imageUrl = hasPhoto ? await this.ensureBroadcastPhotoUploaded() : '';
                         const res = await callSendPushEdge({
                             action: 'broadcast_customer_push',
                             title,
                             body: cleanBody,
+                            image_url: imageUrl,
                             target_mode: scope,
                             target_phones: targetPhones
                         });
@@ -17038,7 +17122,7 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                         if ((d.tokensFound || 0) === 0) {
                             this.showAlert('Belum ada perangkat APK pelanggan yang terdaftar notifikasi untuk filter ini.');
                         } else {
-                            this.showAlert(`Push Notifikasi Promo terkirim ke ${d.fcmSent || 0} dari ${d.tokensFound || 0} HP pelanggan!`);
+                            this.showAlert(`Push Notifikasi Promo${imageUrl ? ' Bergambar' : ''} terkirim ke ${d.fcmSent || 0} dari ${d.tokensFound || 0} HP pelanggan!`);
                         }
                     } catch (err) {
                         this.showAlert('Gagal mengirim Push Notif APK: ' + (err?.message || err));
@@ -17066,6 +17150,29 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                         sumEl.innerHTML = 'Jalankan <strong>JALANKAN_AUTO_SENDER.bat</strong> di PC/Laptop Windows agar antrean terkirim otomatis dengan jeda aman.';
                     }
                 }
+                // Sinkronkan status terkirim Auto-Sender hari ini ke tabel/kartu broadcast agar tidak membingungkan
+                const todayPrefix = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+                const sentSet = this.getBroadcastSentSet();
+                let changed = false;
+                q.forEach(item => {
+                    if (item && item.status === 'sent' && item.phone) {
+                        const dt = String(item.sentAt || item.updatedAt || item.createdAt || '');
+                        if (!dt || dt.startsWith(todayPrefix)) {
+                            const norm = this.normalizeWaPhone(item.phone);
+                            if (norm && !sentSet.has(norm)) {
+                                sentSet.add(norm);
+                                changed = true;
+                            }
+                        }
+                    }
+                });
+                if (changed) {
+                    this.saveBroadcastSentSet(sentSet);
+                    if (!this._syncingBroadcastTable) {
+                        this._syncingBroadcastTable = true;
+                        try { this.renderBroadcastQueue(); } finally { this._syncingBroadcastTable = false; }
+                    }
+                }
             },
             async enqueueBroadcastToAutoSender() {
                 if (!this.hasStoreManagementAccess()) return this.showAlert('Auto-Sender PC khusus Owner atau Kepala Toko.');
@@ -17074,11 +17181,13 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                 const cap = Math.max(5, Math.min(50, parseInt(document.getElementById('waAutoDailyCapSelect')?.value || '35', 10) || 35));
                 const sentSet = this.getBroadcastSentSet();
                 const targets = this.getFilteredBroadcastRecipients().filter(r => !sentSet.has(r.phone)).slice(0, cap);
-                if (targets.length === 0) return this.showAlert('Tidak ada pelanggan baru (belum terkirim) pada filter ini.');
-                this.showConfirm(`Masukkan ${targets.length} pelanggan ke antrean Smart Auto-Sender?\n\nProgram di PC/Laptop akan mengirim santai 1 per 1 (jeda acak 32-68 detik + variasi kalimat) untuk meminimalisir blokir Meta.`, async () => {
+                if (targets.length === 0) return this.showAlert('Tidak ada pelanggan baru (belum terkirim) pada filter ini. Klik "Reset Centang" jika ingin mengirim promo baru.');
+                const hasPhoto = !!this.state.broadcastPhotoDataUrl;
+                this.showConfirm(`Masukkan ${targets.length} pelanggan ke antrean Smart Auto-Sender${hasPhoto ? ' (+ Foto Promo Anti-Hash)' : ''}?\n\nProgram di PC/Laptop akan mengirim santai 1 per 1 dengan jeda aman & variasi per pelanggan untuk meminimalisir blokir Meta.`, async () => {
                     const btn = document.getElementById('btnEnqueueWaAutoSender');
                     if (btn) btn.disabled = true;
                     try {
+                        const imageUrl = hasPhoto ? await this.ensureBroadcastPhotoUploaded() : '';
                         const campId = 'CMP-' + Date.now().toString(36).toUpperCase();
                         const actor = this.state.currentCashier || 'Owner';
                         for (let i = 0; i < targets.length; i++) {
@@ -17096,15 +17205,16 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                                 customerName: cleanName,
                                 points: Number(r.points) || 0,
                                 messageText: msg,
+                                imageUrl: imageUrl,
                                 status: 'pending',
                                 errorMsg: '',
                                 createdBy: actor,
                                 createdAt: new Date(Date.now() + i * 50).toISOString()
                             });
                         }
-                        this.showAlert(`${targets.length} pesan berhasil masuk antrean Auto-Sender!\nPastikan JALANKAN_AUTO_SENDER.bat aktif di PC/Laptop Windows.`);
+                        this.showAlert(`${targets.length} pesan${imageUrl ? ' bergambar' : ''} berhasil masuk antrean Auto-Sender!\nPastikan JALANKAN_AUTO_SENDER.bat (sender.mjs v1.3) aktif di PC/Laptop Windows.`);
                     } catch (err) {
-                        this.showAlert('Gagal memasukkan antrean Auto-Sender:\n' + (err?.message || err) + '\n\nPastikan sudah menjalankan SQL migration_v160_17_ux_broadcast.sql di Supabase.');
+                        this.showAlert('Gagal memasukkan antrean Auto-Sender:\n' + (err?.message || err));
                     } finally {
                         if (btn) btn.disabled = false;
                     }
@@ -17242,7 +17352,7 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                     this.showToast?.(nextActive ? `"${target.title}" ditampilkan di HP Member` : `"${target.title}" disembunyikan dari HP Member`);
                 } catch (err) {
                     console.error('[POS] togglePointRewardActive error:', err);
-                    this.showAlert('Gagal mengubah status promo poin: ' + (err?.message || 'Pastikan login akun Gmail Owner / jalankan SQL migrasi v160.17.1.'));
+                    this.showAlert('Gagal mengubah status promo poin: ' + (err?.message || 'Pastikan login akun Gmail Owner / jalankan SQL migrasi v160.18.'));
                 }
             },
 
@@ -17278,7 +17388,7 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                     this.showAlert(`Promo poin "${title}" (${rec.active ? 'Aktif' : 'Disembunyikan'}) berhasil disimpan!`);
                 } catch (err) {
                     console.error('[POS] savePointRewardCrud error:', err);
-                    this.showAlert('Gagal menyimpan promo poin ke server:\n' + (err?.message || err) + '\n\nPastikan Anda masuk pakai akun Gmail Owner (atau jalankan SQL v160.17.1 di Supabase).');
+                    this.showAlert('Gagal menyimpan promo poin ke server:\n' + (err?.message || err) + '\n\nPastikan Anda masuk pakai akun Gmail Owner (atau jalankan SQL v160.18 di Supabase).');
                 } finally {
                     if (btn) btn.disabled = false;
                 }
@@ -19176,7 +19286,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.17.1';
+        window.__NF_APP_VERSION = 'v160.18';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;
