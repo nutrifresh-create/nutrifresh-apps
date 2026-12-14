@@ -2012,7 +2012,7 @@
                         </div>
                     </div>
                     <div style="margin-top:12px;display:inline-flex;align-items:center;gap:8px;padding:5px 11px;border-radius:999px;background:${T.pillVerBg};color:${T.pillVerText};font-size:11px;font-weight:800;">
-                        <span>v${escapeHtml(localInfo?.versionName || '160.17')}</span>
+                        <span>v${escapeHtml(localInfo?.versionName || '160.19')}</span>
                         <i class="fa-solid fa-arrow-right" style="font-size:10px;opacity:.75;"></i>
                         <span style="color:${T.pillVerNext};">v${escapeHtml(remoteInfo.versionName || '')}</span>
                     </div>
@@ -2119,7 +2119,7 @@
                 }
                 renderAppUpdateModal(local, remote);
             } else if (wasManual) {
-                showUpdateNoticeToast(`Aplikasi sudah versi terbaru (v${local.versionName || '160.17'}) ✓`);
+                showUpdateNoticeToast(`Aplikasi sudah versi terbaru (v${local.versionName || '160.19'}) ✓`);
             }
         } catch (_) {
             if (wasManual) showUpdateNoticeToast("Gagal membaca info versi terbaru.");
@@ -2215,7 +2215,7 @@
             appRole: role,
             platform: "windows",
             versionCode: 0,
-            versionName: String(window.__NF_APP_VERSION || "160.17").replace(/^v/i, ""),
+            versionName: String(window.__NF_APP_VERSION || "160.19").replace(/^v/i, ""),
             exeFileName: role === "office" ? "NutriFresh_Office.exe" : "NutriFresh_POS.exe",
             updateManifestUrl: `https://github.com/nutrifresh-create/nutrifresh-apps/releases/download/latest-desktop/update-desktop-${role}.json`
         };
@@ -2262,7 +2262,7 @@
                         </div>
                     </div>
                     <div style="margin-top:12px;display:inline-flex;align-items:center;gap:8px;padding:5px 11px;border-radius:999px;background:${T.pillVerBg};color:${T.pillVerText};font-size:11px;font-weight:800;">
-                        <span>v${escapeHtml(localInfo?.versionName || '160.17')}</span>
+                        <span>v${escapeHtml(localInfo?.versionName || '160.19')}</span>
                         <i class="fa-solid fa-arrow-right" style="font-size:10px;opacity:.75;"></i>
                         <span style="color:${T.pillVerNext};">v${escapeHtml(remoteInfo.versionName || '')}</span>
                     </div>
@@ -2387,7 +2387,7 @@
                 renderDesktopUpdateModal(local, remote);
                 return true;
             } else if (manual) {
-                showUpdateNoticeToast(`Aplikasi Desktop sudah versi terbaru (v${local.versionName || "160.17"}) ✓`);
+                showUpdateNoticeToast(`Aplikasi Desktop sudah versi terbaru (v${local.versionName || "160.19"}) ✓`);
             }
         } catch (err) {
             if (manual) {
@@ -2575,7 +2575,8 @@
                     tag: unifiedTag,
                     sound: eventType === "order_status" ? "order" : "status",
                     onClick: () => {
-                        if (window.__nfOpenOrderFromNotif) window.__nfOpenOrderFromNotif(refId);
+                        const targetRef = refId || (eventType === "promo_broadcast" ? "PROMO:promo_popup" : "");
+                        if (window.__nfOpenOrderFromNotif) window.__nfOpenOrderFromNotif(targetRef);
                     }
                 });
             }
@@ -2595,10 +2596,20 @@
 
     window.__nfOpenOrderFromNotif = function (orderId) {
         try {
+            const rawRef = String(orderId || "").trim();
             const realApp = getReadyApp();
-            if (document.getElementById("customerView") && realApp && typeof realApp.openCustomerOrdersModal === "function") {
-                realApp.openCustomerOrdersModal("active");
-                return;
+            if (document.getElementById("customerView")) {
+                if (rawRef.toUpperCase().startsWith("PROMO:")) {
+                    window.__nfPendingPromoPushRef = rawRef;
+                    if (realApp && typeof realApp.openPromoFromPush === "function") {
+                        realApp.openPromoFromPush(rawRef);
+                    }
+                    return;
+                }
+                if (realApp && typeof realApp.openCustomerOrdersModal === "function") {
+                    realApp.openCustomerOrdersModal("active");
+                    return;
+                }
             }
             if (document.getElementById("posSearch") && realApp && typeof realApp.openOnlineOrdersModal === "function") {
                 realApp.openOnlineOrdersModal();

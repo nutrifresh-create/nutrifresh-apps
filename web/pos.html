@@ -3170,7 +3170,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
 
     <style id="nfPosV16016SimpleUx">
         /* ==============================================================
-           NUTRIFRESH POS v160.18 — FORM RINGKAS, ZERO COGNITIVE OVERLOAD
+           NUTRIFRESH POS v160.19 — FORM RINGKAS, ZERO COGNITIVE OVERLOAD
            ============================================================== */
         .nf-pos-chip {
             border-radius: 9999px !important;
@@ -4360,6 +4360,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
 
                         <!-- SUB-TAB 1B: BROADCAST PROMO BESAR VIA WHATSAPP -->
                         <div id="mpSubPane-broadcast" class="hidden p-4 space-y-4 text-xs">
+                            <!-- 1. TULIS PESAN, FOTO PROMO, FILTER & STATUS BERSAMA (UNTUK ESTAFET + AUTO-SENDER) -->
                             <div class="bg-white border border-gray-200 p-4 rounded-2xl space-y-3 shadow-sm">
                                 <div class="flex flex-wrap items-center justify-between gap-2">
                                     <div>
@@ -4402,7 +4403,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                                     <p class="text-[10.5px] text-gray-500">Tips Anti-Blokir: Bisa pakai variasi kata seperti <code>{Halo|Assalamu'alaikum} Kak {nama}</code> agar tiap pesan berbeda.</p>
                                 </div>
 
-                                <!-- FOTO PROMO / FLYER OPSIONAL (v160.18) -->
+                                <!-- FOTO PROMO / FLYER OPSIONAL -->
                                 <div class="pt-2 border-t border-gray-100 space-y-2">
                                     <div class="flex flex-wrap items-center justify-between gap-2">
                                         <span class="font-bold text-gray-700 flex items-center gap-1.5"><i class="fa-regular fa-image text-nutri-green"></i><span>Foto Promo / Flyer <span class="text-[10px] font-semibold text-gray-400">(Opsional)</span></span></span>
@@ -4417,37 +4418,65 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                                         <img id="broadcastPhotoPreviewImg" src="" alt="Preview Foto Promo" class="w-16 h-16 rounded-lg object-cover border border-green-200 bg-white flex-shrink-0">
                                         <div class="min-w-0 flex-1">
                                             <div class="font-extrabold text-nutri-dark text-[11px] flex items-center gap-1"><i class="fa-solid fa-circle-check"></i><span>Foto promo siap dikirim</span></div>
-                                            <div id="broadcastPhotoMetaText" class="text-[10.5px] text-gray-600 mt-0.5">Terkirim otomatis ke Push Notif APK (gambar besar) &amp; Auto-Sender PC (anti-hash).</div>
+                                            <div id="broadcastPhotoMetaText" class="text-[10.5px] text-gray-600 mt-0.5">Terkirim otomatis ke Push Notif APK &amp; Auto-Sender PC (anti-hash).</div>
                                         </div>
                                         <button type="button" onclick="app.clearBroadcastPhoto()" class="px-2.5 py-1.5 rounded-full bg-red-50 hover:bg-red-100 text-red-600 font-extrabold text-[10.5px] flex-shrink-0">Hapus</button>
                                     </div>
                                 </div>
+
+                                <!-- STATUS PROGRES & RESET CENTANG BERSAMA (BERLAKU UNTUK ESTAFET WA & AUTO-SENDER PC) -->
+                                <div class="pt-2.5 border-t border-gray-100 space-y-2">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <div class="flex items-center gap-2">
+                                            <span id="broadcastProgressText" class="text-[11px] font-black text-nutri-dark nf-num">Terkirim: 0 / 0</span>
+                                            <span class="text-[10.5px] text-gray-400">• Berlaku untuk Estafet &amp; Auto-Sender</span>
+                                        </div>
+                                        <button type="button" onclick="app.resetBroadcastSentState()" class="px-3 py-1 rounded-full bg-red-50 hover:bg-red-100 border border-red-200 text-red-600 font-extrabold text-[11px] inline-flex items-center gap-1 transition">
+                                            <i class="fa-solid fa-rotate-left text-[10px]"></i><span>Reset Centang (Mulai Promo Baru)</span>
+                                        </button>
+                                    </div>
+                                    <div class="w-full h-2 bg-gray-100 rounded-full overflow-hidden border border-gray-200">
+                                        <div id="broadcastProgressBar" class="h-full bg-nutri-green rounded-full transition-all duration-300" style="width:0%"></div>
+                                    </div>
+                                </div>
                             </div>
 
+                            <!-- JALUR 1: PUSH NOTIF MASSAL KE APK PELANGGAN -->
                             <div class="bg-blue-50/70 border border-blue-200 p-4 rounded-2xl space-y-2.5">
                                 <div>
-                                    <h5 class="font-extrabold text-blue-950 text-xs flex items-center gap-1.5"><i class="fa-solid fa-bell text-blue-600"></i><span>1. Push Notif Massal ke APK Pelanggan (1 Klik • Gratis)</span></h5>
-                                    <p class="text-[11px] text-blue-800 mt-0.5">Langsung berbunyi di HP semua pelanggan yang memasang APK NutriFresh — 0% risiko blokir WA.</p>
+                                    <h5 class="font-extrabold text-blue-950 text-xs flex items-center gap-1.5"><i class="fa-solid fa-bell text-blue-600"></i><span>1. Push Notif Massal ke APK Pelanggan (1 Klik • Gratis • Mendukung Foto)</span></h5>
+                                    <p class="text-[11px] text-blue-800 mt-0.5">Langsung berbunyi + menampilkan foto besar di HP pelanggan, dan saat diklik langsung membuka halaman tujuan di bawah.</p>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    <div>
+                                        <label class="block text-[10.5px] font-bold text-blue-900 mb-1">Judul Notifikasi HP</label>
+                                        <input type="text" id="broadcastPushTitleInput" value="Promo Buah Segar NutriFresh!" placeholder="Judul notifikasi HP..." class="w-full px-3 py-2 border border-blue-200 rounded-xl bg-white font-bold text-xs outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10.5px] font-bold text-blue-900 mb-1">Tujuan Saat Notif Diklik Pelanggan</label>
+                                        <select id="broadcastPushActionSelect" class="w-full px-3 py-2 border border-blue-200 rounded-xl bg-white font-bold text-xs outline-none">
+                                            <option value="promo_popup">Popup Detail Promo + Foto &amp; Tombol Obral</option>
+                                            <option value="obral">Langsung ke Kategori Promo / Obral</option>
+                                            <option value="parcel">Langsung ke Halaman Pre-Order Parsel</option>
+                                            <option value="member_rewards">Langsung ke Menu Tukar Poin Member</option>
+                                        </select>
+                                    </div>
                                 </div>
                                 <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
-                                    <input type="text" id="broadcastPushTitleInput" value="Promo Buah Segar NutriFresh!" placeholder="Judul notifikasi HP..." class="sm:col-span-5 px-3 py-2 border border-blue-200 rounded-xl bg-white font-bold text-xs outline-none">
-                                    <select id="broadcastPushScopeSelect" class="sm:col-span-4 px-3 py-2 border border-blue-200 rounded-xl bg-white font-bold text-xs outline-none">
+                                    <select id="broadcastPushScopeSelect" class="sm:col-span-8 px-3 py-2 border border-blue-200 rounded-xl bg-white font-bold text-xs outline-none">
                                         <option value="all_apk">Semua HP APK Pelanggan</option>
                                         <option value="filtered">Sesuai Filter Target di Atas</option>
                                     </select>
-                                    <button type="button" id="btnSendApkBroadcastPush" onclick="app.sendBroadcastApkPush()" class="sm:col-span-3 py-2 px-3 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs shadow-sm transition flex items-center justify-center gap-1.5 whitespace-nowrap">
-                                        <i class="fa-solid fa-paper-plane"></i><span>Kirim Notif</span>
+                                    <button type="button" id="btnSendApkBroadcastPush" onclick="app.sendBroadcastApkPush()" class="sm:col-span-4 py-2 px-3 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs shadow-sm transition flex items-center justify-center gap-1.5 whitespace-nowrap">
+                                        <i class="fa-solid fa-paper-plane"></i><span>Kirim Notif APK</span>
                                     </button>
                                 </div>
                             </div>
 
+                            <!-- JALUR 2: MODE ESTAFET WA 1-KETUK -->
                             <div id="broadcastRelayCard" class="bg-nutri-light/80 border border-green-300 p-4 rounded-2xl space-y-2.5">
                                 <div class="flex items-center justify-between gap-2">
-                                    <h5 class="font-extrabold text-nutri-dark text-xs flex items-center gap-1.5"><i class="fa-brands fa-whatsapp text-green-600 text-sm"></i><span>2. Mode Estafet WA 1-Ketuk (Aman di Tablet &amp; HP)</span></h5>
-                                    <span id="broadcastProgressText" class="text-[11px] font-black text-nutri-dark nf-num">Terkirim: 0 / 0</span>
-                                </div>
-                                <div class="w-full h-2 bg-white rounded-full overflow-hidden border border-green-200">
-                                    <div id="broadcastProgressBar" class="h-full bg-nutri-green rounded-full transition-all duration-300" style="width:0%"></div>
+                                    <h5 class="font-extrabold text-nutri-dark text-xs flex items-center gap-1.5"><i class="fa-brands fa-whatsapp text-green-600 text-sm"></i><span>2. Mode Estafet WA 1-Ketuk (Kirim Manual di Tablet &amp; HP)</span></h5>
                                 </div>
                                 <div id="broadcastRelayNextBox" class="bg-white border border-green-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                                     <div class="min-w-0">
@@ -4462,20 +4491,28 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                                         </button>
                                     </div>
                                 </div>
+                                <div id="broadcastRelayPhotoNotice" class="hidden bg-white/90 border border-green-200 rounded-xl px-3 py-2 text-[10.5px] text-gray-700 flex flex-wrap items-center justify-between gap-2">
+                                    <span><i class="fa-solid fa-circle-info text-nutri-green mr-1"></i>Tautan <strong>Kirim WA</strong> langsung hanya membawa teks (aturan WhatsApp). Untuk kirim <strong>Foto + Teks</strong> dari HP, tekan tombol Share di samping — atau pakai <strong>Auto-Sender PC</strong> di bawah.</span>
+                                    <button type="button" onclick="app.shareBroadcastPhotoNative()" class="px-3 py-1.5 rounded-full bg-nutri-green hover:bg-nutri-dark text-white font-extrabold text-[10.5px] inline-flex items-center gap-1 whitespace-nowrap"><i class="fa-solid fa-share-nodes"></i><span>Bagikan Foto + Teks (HP)</span></button>
+                                </div>
                                 <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
                                     <div class="flex flex-wrap items-center gap-1.5">
                                         <button type="button" onclick="app.copyBroadcastNumbers()" class="bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 font-bold px-3 py-1.5 text-[11px]"><i class="fa-solid fa-copy mr-1"></i>Salin No. WA</button>
                                         <button type="button" onclick="app.copyBroadcastPromoText()" class="bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 font-bold px-3 py-1.5 text-[11px]"><i class="fa-regular fa-message mr-1"></i>Salin Pesan</button>
                                     </div>
-                                    <button type="button" onclick="app.resetBroadcastSentState()" class="text-[11px] font-bold text-red-600 hover:underline px-2 py-1">Reset Centang</button>
+                                    <label class="inline-flex items-center gap-1.5 text-[10.5px] font-semibold text-gray-600 cursor-pointer select-none">
+                                        <input type="checkbox" id="broadcastIncludePhotoLinkInWa" class="rounded text-nutri-green">
+                                        <span>Sertakan link foto di teks WA langsung</span>
+                                    </label>
                                 </div>
                             </div>
 
+                            <!-- JALUR 3: AUTO-SENDER PC/LAPTOP ANTI-BLOKIR META -->
                             <div class="bg-amber-50/70 border border-amber-300 p-4 rounded-2xl space-y-2.5">
                                 <div class="flex flex-wrap items-center justify-between gap-2">
                                     <div>
-                                        <h5 class="font-extrabold text-amber-950 text-xs flex items-center gap-1.5"><i class="fa-solid fa-robot text-amber-600"></i><span>3. Auto-Sender PC/Laptop Anti-Blokir Meta (Tinggal Tunggu)</span></h5>
-                                        <p class="text-[11px] text-amber-900 mt-0.5">Klik antrekan dari Tablet/HP/PC POS; Laptop/PC Windows yang menjalankan Auto-Sender otomatis mengirim 1 per 1 dengan jeda aman 32–68 dtk.</p>
+                                        <h5 class="font-extrabold text-amber-950 text-xs flex items-center gap-1.5"><i class="fa-solid fa-robot text-amber-600"></i><span>3. Auto-Sender PC/Laptop Anti-Blokir Meta (Otomatis Foto + Teks)</span></h5>
+                                        <p class="text-[11px] text-amber-900 mt-0.5">Klik antrekan dari HP/Tablet/PC; Laptop Windows otomatis mengirim <strong>Foto + Caption personal</strong> 1 per 1 dengan jeda aman &amp; anti-hash foto.</p>
                                     </div>
                                     <span id="waAutoQueueStatusPill" class="px-2.5 py-1 rounded-full bg-white border border-amber-300 text-amber-950 font-black text-[10.5px] nf-num">Antrean PC: 0</span>
                                 </div>
@@ -17063,6 +17100,7 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                         if (prevImg) prevImg.src = compressed;
                         if (metaEl) metaEl.textContent = `${w}×${h}px (~${estKb} KB) • Otomatis tampil di Push APK & Auto-Sender PC (anti-hash).`;
                         if (prevWrap) prevWrap.classList.remove('hidden');
+                        document.getElementById('broadcastRelayPhotoNotice')?.classList.remove('hidden');
                     };
                     img.src = e.target.result;
                 };
@@ -17075,6 +17113,7 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                 const prevWrap = document.getElementById('broadcastPhotoPreviewWrap');
                 const prevImg = document.getElementById('broadcastPhotoPreviewImg');
                 if (prevWrap) prevWrap.classList.add('hidden');
+                document.getElementById('broadcastRelayPhotoNotice')?.classList.add('hidden');
                 if (prevImg) prevImg.src = '';
             },
             async ensureBroadcastPhotoUploaded() {
@@ -17107,11 +17146,13 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                     if (btn) btn.disabled = true;
                     try {
                         const imageUrl = hasPhoto ? await this.ensureBroadcastPhotoUploaded() : '';
+                        const targetAction = document.getElementById('broadcastPushActionSelect')?.value || 'promo_popup';
                         const res = await callSendPushEdge({
                             action: 'broadcast_customer_push',
                             title,
                             body: cleanBody,
                             image_url: imageUrl,
+                            target_action: targetAction,
                             target_mode: scope,
                             target_phones: targetPhones
                         });
@@ -17150,13 +17191,18 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                         sumEl.innerHTML = 'Jalankan <strong>JALANKAN_AUTO_SENDER.bat</strong> di PC/Laptop Windows agar antrean terkirim otomatis dengan jeda aman.';
                     }
                 }
-                // Sinkronkan status terkirim Auto-Sender hari ini ke tabel/kartu broadcast agar tidak membingungkan
+                // Sinkronkan status terkirim Auto-Sender hari ini ke tabel/kartu broadcast,
+                // NAMUN abaikan kiriman lama sebelum tombol "Reset Centang" terakhir diklik!
                 const todayPrefix = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+                let resetAtMs = 0;
+                try { resetAtMs = Date.parse(localStorage.getItem('nutri_broadcast_reset_at') || '') || 0; } catch (_e) {}
                 const sentSet = this.getBroadcastSentSet();
                 let changed = false;
                 q.forEach(item => {
                     if (item && item.status === 'sent' && item.phone) {
                         const dt = String(item.sentAt || item.updatedAt || item.createdAt || '');
+                        const itemMs = dt ? (Date.parse(dt) || 0) : 0;
+                        if (resetAtMs > 0 && itemMs <= resetAtMs) return;
                         if (!dt || dt.startsWith(todayPrefix)) {
                             const norm = this.normalizeWaPhone(item.phone);
                             if (norm && !sentSet.has(norm)) {
@@ -17231,21 +17277,57 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                     this.showAlert('Antrean pending berhasil dihentikan.');
                 });
             },
-            sendSingleBroadcastWa(phone, name, points) {
+            async sendSingleBroadcastWa(phone, name, points) {
                 const norm = this.normalizeWaPhone(phone);
                 if (!norm || norm.length < 10) return this.showAlert('Nomor WA tidak valid.');
                 const rawMsg = (document.getElementById('broadcastPromoMsgInput')?.value || '').trim();
                 if (!rawMsg) return this.showAlert('Tulis pesan promo terlebih dahulu!');
                 const cleanName = (name && name !== '-' && name.toLowerCase() !== 'pelanggan') ? name : '';
-                const msg = rawMsg
+                let msg = rawMsg
                     .replace(/\{nama\}/gi, cleanName || 'Pelanggan')
                     .replace(/\{poin\}/gi, String(points || 0))
                     .replace(/\{katalog\}/gi, this.getPublicSiteOrigin() + '/');
+                const includePhotoLink = !!document.getElementById('broadcastIncludePhotoLinkInWa')?.checked;
+                if (includePhotoLink && this.state.broadcastPhotoDataUrl) {
+                    try {
+                        const imgUrl = await this.ensureBroadcastPhotoUploaded();
+                        if (imgUrl) msg += `\n\nLihat gambar promo: ${imgUrl}`;
+                    } catch (_) {}
+                }
                 const sentSet = this.getBroadcastSentSet();
                 sentSet.add(norm);
                 this.saveBroadcastSentSet(sentSet);
                 this.renderBroadcastQueue();
                 window.open(`https://wa.me/${norm}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+            },
+            async shareBroadcastPhotoNative() {
+                if (!this.state.broadcastPhotoDataUrl) return this.showAlert('Pilih foto promo terlebih dahulu.');
+                const rawMsg = (document.getElementById('broadcastPromoMsgInput')?.value || '').trim();
+                const nextR = this._nextRelayRecipient;
+                const cleanName = (nextR && nextR.name && nextR.name !== '-') ? nextR.name : 'Sahabat NutriFresh';
+                const caption = rawMsg
+                    .replace(/\{nama\}/gi, cleanName)
+                    .replace(/\{poin\}/gi, String(Number(nextR?.points) || 0))
+                    .replace(/\{katalog\}/gi, this.getPublicSiteOrigin() + '/');
+                try {
+                    const res = await fetch(this.state.broadcastPhotoDataUrl);
+                    const blob = await res.blob();
+                    const file = new File([blob], 'promo-nutrifresh.jpg', { type: 'image/jpeg' });
+                    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                        await navigator.share({ files: [file], text: caption, title: 'Promo NutriFresh' });
+                        return;
+                    }
+                    // Fallback: unduh gambar + salin teks
+                    const a = document.createElement('a');
+                    a.href = this.state.broadcastPhotoDataUrl;
+                    a.download = 'promo-nutrifresh.jpg';
+                    a.click();
+                    if (navigator.clipboard && caption) await navigator.clipboard.writeText(caption).catch(() => {});
+                    this.showAlert('Perangkat ini tidak mendukung Share Foto langsung. Foto sudah diunduh & teks promo disalin — tinggal tempel di WhatsApp!');
+                } catch (err) {
+                    if (err && err.name === 'AbortError') return;
+                    this.showAlert('Gagal membuka menu Bagikan HP: ' + (err?.message || err));
+                }
             },
             copyBroadcastNumbers() {
                 const recipients = this.getFilteredBroadcastRecipients();
@@ -17264,8 +17346,16 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                     .catch(() => this.showAlert(genericMsg));
             },
             resetBroadcastSentState() {
-                try { localStorage.removeItem('nutri_broadcast_sent_phones'); } catch (_e) {}
+                try {
+                    localStorage.removeItem('nutri_broadcast_sent_phones');
+                    localStorage.setItem('nutri_broadcast_reset_at', new Date().toISOString());
+                } catch (_e) {}
                 this.renderBroadcastQueue();
+                if (typeof this.showToast === 'function') {
+                    this.showToast('Centang terkirim direset! Siap untuk promo baru.');
+                } else {
+                    this.showAlert('Centang terkirim berhasil direset! Semua pelanggan di filter siap dikirim promo baru.');
+                }
             },
 
             renderPointRewardsTable() {
@@ -17352,7 +17442,7 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                     this.showToast?.(nextActive ? `"${target.title}" ditampilkan di HP Member` : `"${target.title}" disembunyikan dari HP Member`);
                 } catch (err) {
                     console.error('[POS] togglePointRewardActive error:', err);
-                    this.showAlert('Gagal mengubah status promo poin: ' + (err?.message || 'Pastikan login akun Gmail Owner / jalankan SQL migrasi v160.18.'));
+                    this.showAlert('Gagal mengubah status promo poin: ' + (err?.message || 'Pastikan login akun Gmail Owner / jalankan SQL migrasi v160.19.'));
                 }
             },
 
@@ -17388,7 +17478,7 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                     this.showAlert(`Promo poin "${title}" (${rec.active ? 'Aktif' : 'Disembunyikan'}) berhasil disimpan!`);
                 } catch (err) {
                     console.error('[POS] savePointRewardCrud error:', err);
-                    this.showAlert('Gagal menyimpan promo poin ke server:\n' + (err?.message || err) + '\n\nPastikan Anda masuk pakai akun Gmail Owner (atau jalankan SQL v160.18 di Supabase).');
+                    this.showAlert('Gagal menyimpan promo poin ke server:\n' + (err?.message || err) + '\n\nPastikan Anda masuk pakai akun Gmail Owner (atau jalankan SQL v160.19 di Supabase).');
                 } finally {
                     if (btn) btn.disabled = false;
                 }
@@ -19286,7 +19376,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.18';
+        window.__NF_APP_VERSION = 'v160.19';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;

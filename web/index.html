@@ -5586,7 +5586,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
 
     <style id="nfV16016DockTabs">
         /* ==============================================================
-           NUTRIFRESH KATALOG v160.17 — DOCK PERMANEN 4 TAB UTAMA (HP)
+           NUTRIFRESH KATALOG v160.19 — DOCK PERMANEN 4 TAB UTAMA (HP)
            - Beranda, Parsel, Pesanan, Member berpindah mulus di tempat
            - Dock bawah tetap tampil di atas 4 tab utama (z:48 > z:44)
            - Layar aksi terfokus (Keranjang, Detail Buah, Detail Pesanan, Pengaturan) tetap full-screen di atas dock
@@ -5793,7 +5793,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
     <main class="flex-1 overflow-y-auto relative" id="mainContent">
         <!-- VIEW 1: KATALOG PELANGGAN -->
         <div id="customerView" class="pb-36 md:pb-12">
-            <!-- PITA STATUS OFFLINE KATALOG (v160.17 — Aksesibel aria-live) -->
+            <!-- PITA STATUS OFFLINE KATALOG (v160.19 — Aksesibel aria-live) -->
             <div id="catalogOfflineBanner" role="status" aria-live="polite" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2.5">
                 <div class="bg-amber-50 border border-amber-300 rounded-2xl px-3.5 py-2.5 shadow-sm flex items-center justify-between gap-2.5 text-xs">
                     <div class="flex items-center gap-2.5 min-w-0">
@@ -6660,7 +6660,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     </div>
 
                     <div class="text-center pt-2 pb-4 text-[10.5px] font-semibold text-gray-400">
-                        NutriFresh Katalog • v160.17
+                        NutriFresh Katalog • v160.19
                     </div>
                 </div>
             </div>
@@ -7510,6 +7510,31 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
 
         <div id="customModal" class="fixed inset-0 bg-black/60 z-[100] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm mx-auto overflow-hidden p-6 border border-gray-100"><h3 class="text-base font-extrabold text-gray-800 mb-2 flex items-center" id="customModalTitle">Informasi</h3><p id="customModalMessage" class="text-xs text-gray-600 mb-4 whitespace-pre-line leading-relaxed"></p><input type="text" id="customModalInput" class="w-full px-3.5 py-2 border rounded-xl outline-none mb-4 hidden text-sm"><div class="flex justify-end space-x-2" id="customModalButtons"></div></div></div>
 
+    <!-- MODAL DETAIL PROMO DARI PUSH NOTIFIKASI (v160.19) -->
+    <div id="promoBroadcastPopupModal" class="fixed inset-0 bg-black/60 z-[95] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4" onclick="if(event.target===this) app.closePromoBroadcastPopup()">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm mx-auto overflow-hidden border border-green-200">
+            <div id="promoPushImgWrap" class="hidden relative bg-gray-100 max-h-60 overflow-hidden">
+                <img id="promoPushImgEl" src="" alt="Promo NutriFresh" class="w-full h-full max-h-60 object-cover">
+                <button type="button" onclick="app.closePromoBroadcastPopup()" aria-label="Tutup promo" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/55 text-white flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-5 space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-nutri-light border border-green-200 text-nutri-dark text-[10.5px] font-extrabold"><i class="fa-solid fa-bolt text-amber-500"></i><span>Promo Spesial NutriFresh</span></span>
+                    <button type="button" id="promoPushCloseNoImg" onclick="app.closePromoBroadcastPopup()" class="text-gray-400 hover:text-gray-700 p-1"><i class="fa-solid fa-xmark text-base"></i></button>
+                </div>
+                <h3 id="promoPushTitleEl" class="text-base font-black text-gray-900 leading-snug">Promo Buah Segar NutriFresh!</h3>
+                <p id="promoPushBodyEl" class="text-xs text-gray-600 whitespace-pre-line leading-relaxed"></p>
+                <div class="grid grid-cols-2 gap-2 pt-2">
+                    <button type="button" onclick="app.goToObralFromPromoPopup()" class="col-span-2 py-2.5 px-4 bg-nutri-green hover:bg-nutri-dark text-white font-extrabold text-xs shadow-sm flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-tag"></i><span>Lihat Promo &amp; Obral Sekarang</span>
+                    </button>
+                    <button type="button" onclick="app.closePromoBroadcastPopup(); app.openParcelPreOrderModal();" class="py-2 px-3 bg-nutri-light hover:bg-green-100 text-nutri-dark font-bold text-[11.5px] border border-green-200">Pesan Parsel</button>
+                    <button type="button" onclick="app.closePromoBroadcastPopup()" class="py-2 px-3 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-[11.5px]">Tutup</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- PENJAGA SINKRON SEBELUM MODUL ES DIMUAT -->
     <script>
         window.__nutriPendingCalls = [];
@@ -8180,6 +8205,11 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                         Object.assign(this.state.settings, data);
                         try { localStorage.setItem('nutrifresh_offline_set', JSON.stringify(this.state.settings)); } catch (e) { console.warn("[Katalog] Cache settings:", e?.message || e); }
                         this.applySettings();
+                        if (window.__nfPendingPromoPushRef) {
+                            const ref = window.__nfPendingPromoPushRef;
+                            window.__nfPendingPromoPushRef = '';
+                            setTimeout(() => this.openPromoFromPush(ref), 150);
+                        }
                     }
                 }, (err) => console.warn("[Katalog] Settings listener:", err?.message || err));
 
@@ -12020,6 +12050,68 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                 this.updatePoItemPreview();
                 this.showCustomerToast(`Paket "${p.name}" dipilih — silakan atur buah & jadwal kirim.`);
             },
+            closePromoBroadcastPopup() {
+                document.getElementById('promoBroadcastPopupModal')?.classList.add('hidden');
+            },
+            goToObralFromPromoPopup() {
+                this.closePromoBroadcastPopup();
+                this.switchCustomerHomeTab();
+                const hasObral = (this.state.inventory || []).some(p => p && p.active !== false && Number(p.stock || 0) > 0 && Number(p.promoPrice || 0) > 0 && Number(p.promoPrice) < Number(p.price || 0));
+                if (hasObral) {
+                    this.setCustomerCategory('Obral', true);
+                } else {
+                    const banner = document.getElementById('heroBannerGridContainer');
+                    if (banner) banner.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            },
+            openPromoFromPush(rawRef = 'PROMO:promo_popup') {
+                const action = String(rawRef || 'PROMO:promo_popup').replace(/^PROMO:/i, '').trim().toLowerCase() || 'promo_popup';
+                window.__nfPendingPromoPushRef = '';
+                this.closeCustomerOrderDetailPage();
+                this.openMemberProfileSub('');
+                document.getElementById('customerOrdersModal')?.classList.add('hidden');
+                if (action === 'parcel') {
+                    this.openParcelPreOrderModal();
+                    return;
+                }
+                if (action === 'member_rewards') {
+                    this.openMemberModal();
+                    if (typeof this.switchMemberPortalTab === 'function') this.switchMemberPortalTab('rewards');
+                    return;
+                }
+                this.switchCustomerHomeTab();
+                if (action === 'obral') {
+                    this.setCustomerCategory('Obral', true);
+                    return;
+                }
+                // Default: promo_popup — tampilkan detail + foto promo terbaru di atas halaman promo
+                const promo = this.state.settings?.latestBroadcastPromo;
+                const modal = document.getElementById('promoBroadcastPopupModal');
+                if (promo && modal) {
+                    const imgWrap = document.getElementById('promoPushImgWrap');
+                    const imgEl = document.getElementById('promoPushImgEl');
+                    const closeNoImg = document.getElementById('promoPushCloseNoImg');
+                    const titleEl = document.getElementById('promoPushTitleEl');
+                    const bodyEl = document.getElementById('promoPushBodyEl');
+                    const safeImg = (promo.imageUrl && /^https:\/\//i.test(promo.imageUrl)) ? promo.imageUrl : '';
+                    if (titleEl) titleEl.textContent = promo.title || 'Promo Spesial NutriFresh!';
+                    if (bodyEl) bodyEl.textContent = promo.body || 'Yuk cek promo buah segar terbaru hari ini di NutriFresh!';
+                    if (imgWrap && imgEl) {
+                        if (safeImg) {
+                            imgEl.src = safeImg;
+                            imgWrap.classList.remove('hidden');
+                            closeNoImg?.classList.add('hidden');
+                        } else {
+                            imgEl.src = '';
+                            imgWrap.classList.add('hidden');
+                            closeNoImg?.classList.remove('hidden');
+                        }
+                    }
+                    modal.classList.remove('hidden');
+                } else {
+                    this.goToObralFromPromoPopup();
+                }
+            },
             syncCustomerDockTab(activeTab = 'home') {
                 const map = { home: 'mobNav-home', parcel: 'mobNav-parcel', orders: 'mobNav-orders', account: 'mobNav-account' };
                 Object.entries(map).forEach(([k, elId]) => {
@@ -12880,7 +12972,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.17';
+        window.__NF_APP_VERSION = 'v160.19';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 

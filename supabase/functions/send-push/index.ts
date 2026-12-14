@@ -1411,10 +1411,41 @@ Deno.serve(async (req: Request) => {
       }
       const title = String(payload.title || "Promo Segar NutriFresh!").trim().slice(0, 110);
       const bodyText = String(payload.body || "").trim().slice(0, 320);
+      const rawImageUrl = String(payload.image_url || "").trim().slice(0, 650);
+      const imageUrl = /^https:\/\//i.test(rawImageUrl) ? rawImageUrl : "";
+      const rawAction = String(payload.target_action || "promo_popup").trim().toLowerCase();
+      const targetAction = ["promo_popup", "obral", "parcel", "member_rewards"].includes(rawAction) ? rawAction : "promo_popup";
+      const promoRefId = `PROMO:${targetAction}`;
       if (!bodyText) {
         return new Response(JSON.stringify({ ok: false, error: "Isi pesan promo tidak boleh kosong." }), { status: 400, headers: CORS_HEADERS });
       }
       const targetMode = String(payload.target_mode || "all_apk").trim().toLowerCase();
+
+      // Simpan info promo terbaru ke store_settings agar saat pelanggan tap notif, APK langsung menampilkan detail promo + fotonya
+      try {
+        const { data: setRow } = await sb
+          .from("nf_settings")
+          .select("data")
+          .eq("id", "store_settings")
+          .limit(1)
+          .maybeSingle();
+        const prevData = (setRow && setRow.data && typeof setRow.data === "object") ? setRow.data : {};
+        const nextData = {
+          ...prevData,
+          latestBroadcastPromo: {
+            id: `PROMO-${Date.now()}`,
+            title,
+            body: bodyText,
+            imageUrl,
+            targetAction,
+            sentAt: new Date().toISOString(),
+          },
+        };
+        await sb
+          .from("nf_settings")
+          .update({ data: nextData, updated_at: new Date().toISOString() })
+          .eq("id", "store_settings");
+      } catch (_spErr) {}
       const rawPhones: string[] = Array.isArray(payload.target_phones)
         ? payload.target_phones.map((x: any) => String(x || "").replace(/\D/g, "")).filter((x: string) => x.length >= 9)
         : [];
@@ -1460,20 +1491,25 @@ Deno.serve(async (req: Request) => {
               body: JSON.stringify({
                 message: {
                   token: tok,
-                  notification: { title, body: bodyText },
+                  notification: imageUrl
+                    ? { title, body: bodyText, image: imageUrl }
+                    : { title, body: bodyText },
                   data: {
                     title,
                     body: bodyText,
+                    image_url: imageUrl,
                     target_role: "customer",
                     event_type: "promo_broadcast",
+                    ref_id: promoRefId,
+                    nf_open_order_id: promoRefId,
+                    promo_action: targetAction,
                     dedupe_key: `promo:${Date.now()}:${i}`,
                   },
                   android: {
                     priority: "high",
-                    notification: {
-                      channel_id: "nutrifresh_orders_v1",
-                      sound: "default",
-                    },
+                    notification: imageUrl
+                      ? { channel_id: "nutrifresh_orders_v1", sound: "default", image: imageUrl }
+                      : { channel_id: "nutrifresh_orders_v1", sound: "default" },
                   },
                 },
               }),
@@ -1496,6 +1532,7 @@ Deno.serve(async (req: Request) => {
         ok: true,
         tokensFound: tokens.length,
         fcmSent,
+        hasImage: Boolean(imageUrl),
         staleCleaned: staleTokens.length,
       }), { headers: CORS_HEADERS });
     }
