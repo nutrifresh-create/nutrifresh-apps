@@ -1,5 +1,5 @@
 /* ==========================================================================
-   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v160.25)
+   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v160.26)
    Silky, unhurried, unmistakable motion across all NutriFresh apps:
      01. Shared element  — Modal/sheet grows smoothly from tapped card/button (420ms)
      02. Spring          — Real physics linear() spring on buttons, switches & pills
@@ -256,13 +256,11 @@ html[data-theme="dark"] .nf-switch[aria-checked="true"] {
     scale: 1;
     pointer-events: auto;
     transition:
-        opacity 320ms ease-out,
-        translate 420ms cubic-bezier(0.34, 1.48, 0.64, 1),
-        scale 420ms cubic-bezier(0.34, 1.48, 0.64, 1),
-        background-color 300ms ease-out,
-        border-color 300ms ease-out,
-        display 240ms;
-    transition-behavior: allow-discrete;
+        opacity 280ms ease-out,
+        translate 360ms cubic-bezier(0.34, 1.48, 0.64, 1),
+        scale 360ms cubic-bezier(0.34, 1.48, 0.64, 1),
+        background-color 260ms ease-out,
+        border-color 260ms ease-out;
 }
 
 @starting-style {
@@ -379,93 +377,18 @@ html[data-theme="dark"] .nf-switch[aria-checked="true"] {
 }
 
 /* ==========================================================================
-   07. ENTRY & EXIT ANIMATIONS — ZERO-GHOST FULLPAGE + NATIVE BOTTOM SHEET
+   07. ENTRY & EXIT ANIMATIONS — ZERO-GHOST, ZERO-BOUNCE-BACK MODALS & SHEETS
+   NOTE: Never put `transition: display` / `allow-discrete` on modals closed
+   via `nfMotion.closeModal()`, so `.hidden` hides cleanly on the exact frame
+   the exit finishes with zero reverse bounce-back!
    ========================================================================== */
-.nf-modal-animated,
-.off-modal-backdrop {
-    opacity: 1;
-    transition:
-        opacity 280ms cubic-bezier(0.22, 1, 0.36, 1),
-        display 220ms;
-    transition-behavior: allow-discrete;
+.nf-modal-animated.fade-in,
+.nf-modal-animated > div {
+    animation: none !important;
 }
-
-@starting-style {
-    .nf-modal-animated:not(.hidden),
-    .off-modal-backdrop:not(.hidden) {
-        opacity: 0;
-    }
-}
-
-/* Standard center modal / dialog exit */
-.nf-modal-animated[data-nf-closing="1"]:not(.nf-fullpage-modal):not(.nf-mode-fullpage):not(.nf-mode-quicksheet),
+.nf-modal-animated[data-nf-closing="1"],
 .off-modal-backdrop[data-nf-closing="1"] {
-    opacity: 0 !important;
-    transition-duration: 210ms !important;
-    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1) !important;
     pointer-events: none !important;
-}
-
-.nf-modal-animated > div,
-.off-modal-backdrop > .off-modal-panel,
-.off-modal-backdrop > div {
-    opacity: 1;
-    translate: 0 0;
-    scale: 1;
-    transition:
-        opacity 260ms cubic-bezier(0.22, 1, 0.36, 1),
-        translate 340ms cubic-bezier(0.22, 1, 0.36, 1),
-        scale 340ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-@starting-style {
-    .nf-modal-animated:not(.hidden):not(.nf-fullpage-modal):not(.nf-mode-fullpage):not(.nf-mode-quicksheet) > div,
-    .off-modal-backdrop:not(.hidden) > .off-modal-panel,
-    .off-modal-backdrop:not(.hidden) > div {
-        opacity: 0;
-        translate: 0 24px;
-        scale: 0.94;
-    }
-}
-
-.nf-modal-animated[data-nf-closing="1"]:not(.nf-fullpage-modal):not(.nf-mode-fullpage):not(.nf-mode-quicksheet) > div,
-.off-modal-backdrop[data-nf-closing="1"] > .off-modal-panel,
-.off-modal-backdrop[data-nf-closing="1"] > div {
-    opacity: 0 !important;
-    translate: 0 18px !important;
-    scale: 0.95 !important;
-    transition-duration: 210ms !important;
-    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1) !important;
-}
-
-/* FULL-PAGE SCREENS (.nf-fullpage-modal / .nf-mode-fullpage):
-   Keep panel SOLID OPAQUE during exit slide so text NEVER double-exposes/ghosts! */
-.nf-modal-animated.nf-fullpage-modal[data-nf-closing="1"],
-.nf-modal-animated.nf-mode-fullpage[data-nf-closing="1"] {
-    background-color: transparent !important;
-    transition: background-color 200ms ease-out !important;
-    pointer-events: none !important;
-}
-.nf-modal-animated.nf-fullpage-modal[data-nf-closing="1"] > div,
-.nf-modal-animated.nf-mode-fullpage[data-nf-closing="1"] > div {
-    opacity: 1 !important;
-    translate: 0 100% !important;
-    scale: 1 !important;
-    transition: translate 220ms cubic-bezier(0.4, 0, 0.2, 1) !important;
-}
-
-/* QUICK-ADD BOTTOM SHEET (.nf-mode-quicksheet):
-   Native bottom-sheet slide UP from 100% -> 0 and slide DOWN 0 -> 100% solid opaque! */
-.nf-modal-animated.nf-mode-quicksheet[data-nf-closing="1"] {
-    opacity: 0 !important;
-    transition: opacity 220ms ease-out !important;
-    pointer-events: none !important;
-}
-.nf-modal-animated.nf-mode-quicksheet[data-nf-closing="1"] > div {
-    opacity: 1 !important;
-    translate: 0 100% !important;
-    scale: 1 !important;
-    transition: translate 220ms cubic-bezier(0.4, 0, 0.2, 1) !important;
 }
 
 /* Smooth tab / sub-panel / drill-down entrance */

@@ -1,11 +1,11 @@
 /* ==========================================================================
-   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v160.25)
+   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v160.26)
    Silky, unhurried, unmistakable motion + guaranteed async module binding.
    Zero external dependencies, 100% offline-safe, compositor-first.
    ========================================================================== */
 (function () {
     "use strict";
-    if (window.nfMotion && window.nfMotion.__version === "v160.25") return;
+    if (window.nfMotion && window.nfMotion.__version === "v160.26") return;
 
     const STORAGE_KEY_REDUCED = "nutri_reduced_motion";
     const SUPPORTS_SIBLING_INDEX = !!(
@@ -633,14 +633,23 @@
         }
     }
 
-    function openModal(elOrId) {
-        const el = typeof elOrId === "string" ? document.getElementById(elOrId) : elOrId;
+    function cancelModalAnims(el) {
         if (!el) return;
-        el.removeAttribute("data-nf-closing");
+        if (el._nfExitAnims) {
+            el._nfExitAnims.forEach((a) => { try { a.cancel(); } catch (_) {} });
+            el._nfExitAnims = null;
+        }
         if (el._nfCloseTimer) {
             clearTimeout(el._nfCloseTimer);
             el._nfCloseTimer = 0;
         }
+    }
+
+    function openModal(elOrId) {
+        const el = typeof elOrId === "string" ? document.getElementById(elOrId) : elOrId;
+        if (!el) return;
+        cancelModalAnims(el);
+        el.removeAttribute("data-nf-closing");
         el.classList.add("nf-modal-animated");
         el.classList.remove("hidden");
         requestAnimationFrame(() => animateModalSharedEntry(el));
@@ -653,23 +662,64 @@
             if (typeof onDone === "function") onDone();
             return;
         }
-        if (isReducedMotion()) {
+        cancelModalAnims(el);
+        const panel = el.querySelector(":scope > .off-modal-panel, :scope > div");
+        if (isReducedMotion() || typeof el.animate !== "function" || !panel) {
             el.removeAttribute("data-nf-closing");
             el.classList.add("hidden");
             if (typeof onDone === "function") onDone();
             return;
         }
+
         el.classList.add("nf-modal-animated");
         el.setAttribute("data-nf-closing", "1");
-        if (el._nfCloseTimer) clearTimeout(el._nfCloseTimer);
-        el._nfCloseTimer = setTimeout(() => {
-            if (el.getAttribute("data-nf-closing") === "1") {
-                el.removeAttribute("data-nf-closing");
-                el.classList.add("hidden");
-                if (typeof onDone === "function") onDone();
+
+        const isQuickSheet = el.classList.contains("nf-mode-quicksheet");
+        const isFullPage = el.classList.contains("nf-fullpage-modal") || el.classList.contains("nf-mode-fullpage");
+        const dur = isQuickSheet ? 210 : (isFullPage ? 200 : 190);
+        const anims = [];
+
+        try {
+            if (isQuickSheet) {
+                anims.push(el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: dur, easing: "ease-out", fill: "forwards" }));
+                anims.push(panel.animate(
+                    [{ transform: "translate3d(0, 0, 0)" }, { transform: "translate3d(0, 100%, 0)" }],
+                    { duration: dur, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "forwards" }
+                ));
+            } else if (isFullPage) {
+                anims.push(panel.animate(
+                    [{ transform: "translate3d(0, 0, 0)" }, { transform: "translate3d(0, 100%, 0)" }],
+                    { duration: dur, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "forwards" }
+                ));
+            } else {
+                anims.push(el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: dur, easing: "ease-out", fill: "forwards" }));
+                anims.push(panel.animate(
+                    [{ opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" }, { opacity: 0, transform: "translate3d(0, 18px, 0) scale(0.95)" }],
+                    { duration: dur, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "forwards" }
+                ));
             }
-            el._nfCloseTimer = 0;
-        }, 225);
+        } catch (_) {}
+
+        el._nfExitAnims = anims;
+        let finished = false;
+        const finishClose = () => {
+            if (finished) return;
+            finished = true;
+            if (el.getAttribute("data-nf-closing") === "1") {
+                // Hide element FIRST while WAAPI `fill: forwards` still holds it at offscreen/0 opacity — ZERO bounce-back!
+                el.classList.add("hidden");
+                el.removeAttribute("data-nf-closing");
+                cancelModalAnims(el);
+                if (typeof onDone === "function") onDone();
+            } else {
+                cancelModalAnims(el);
+            }
+        };
+
+        if (anims.length > 0) {
+            Promise.allSettled(anims.map((a) => a.finished)).then(finishClose);
+        }
+        el._nfCloseTimer = setTimeout(finishClose, dur + 55);
     }
 
     function animatePanel(elOrId, isDrill = false) {
@@ -698,6 +748,7 @@
                 const isNowHidden = el.classList.contains("hidden");
                 if (wasHidden && !isNowHidden) {
                     if (el.hasAttribute("data-nf-closing")) continue;
+                    cancelModalAnims(el);
                     el.classList.add("nf-modal-animated");
                     requestAnimationFrame(() => {
                         if (!el.hasAttribute("data-nf-closing") && !el.classList.contains("hidden")) {
@@ -964,7 +1015,7 @@
     }
 
     window.nfMotion = {
-        __version: "v160.25",
+        __version: "v160.26",
         whenReady,
         isReducedMotion,
         setReducedMotion,
