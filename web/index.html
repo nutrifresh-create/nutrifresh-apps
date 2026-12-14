@@ -6674,7 +6674,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     </div>
 
                     <div class="text-center pt-2 pb-4 text-[10.5px] font-semibold text-gray-400">
-                        NutriFresh Katalog • v160.24
+                        NutriFresh Katalog • v160.25
                     </div>
                 </div>
             </div>
@@ -9374,6 +9374,8 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             handleCartHeaderBack() {
                 if (this.state.cartStep === 2) {
                     this.setCustomerCartStep(1);
+                } else if (window.nfMotion) {
+                    window.nfMotion.closeModal('customerCartModal');
                 } else {
                     document.getElementById('customerCartModal')?.classList.add('hidden');
                 }
@@ -12290,7 +12292,8 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                 this.renderPoAvailableFruitsChips();
             },
             closeParcelPreOrderModal() {
-                document.getElementById('parcelPreOrderModal')?.classList.add('hidden');
+                if (window.nfMotion) window.nfMotion.closeModal('parcelPreOrderModal');
+                else document.getElementById('parcelPreOrderModal')?.classList.add('hidden');
                 this.syncCustomerDockTab('home');
             },
             getPoTypePricingConfig(typeName) {
@@ -13018,7 +13021,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.24';
+        window.__NF_APP_VERSION = 'v160.25';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 

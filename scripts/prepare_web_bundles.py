@@ -10,6 +10,8 @@ SHARED_ASSETS = [
     "supabase-adapter.js",
     "native-bridge.js",
     "nutri-theme.css",
+    "nf-motion.css",
+    "nf-motion.js",
     "export-download.html",
     "logo.png",
     "icon.png",

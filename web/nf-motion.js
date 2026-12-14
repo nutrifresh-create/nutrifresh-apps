@@ -1,11 +1,11 @@
 /* ==========================================================================
-   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v160.24)
+   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v160.25)
    Silky, unhurried, unmistakable motion + guaranteed async module binding.
    Zero external dependencies, 100% offline-safe, compositor-first.
    ========================================================================== */
 (function () {
     "use strict";
-    if (window.nfMotion && window.nfMotion.__version === "v160.24") return;
+    if (window.nfMotion && window.nfMotion.__version === "v160.25") return;
 
     const STORAGE_KEY_REDUCED = "nutri_reduced_motion";
     const SUPPORTS_SIBLING_INDEX = !!(
@@ -147,8 +147,29 @@
         }
     }, { capture: true, passive: true });
 
+    const NAV_DOCK_EXCLUDE_SEL = [
+        "#customerBottomNav",
+        "#officeMobileDock",
+        "#officeSidebar",
+        "#staffBottomDockGrid",
+        "#adminView > div:first-child nav",
+        ".admin-tab",
+        ".office-dock-btn",
+        ".office-side-btn",
+        ".nf-dock-btn",
+        ".nf-cat-pill",
+        ".period-pill",
+        "[data-no-morph]"
+    ].join(", ");
+
+    function isNavDockButton(btn) {
+        if (!btn || typeof btn.closest !== "function") return false;
+        return !!btn.closest(NAV_DOCK_EXCLUDE_SEL);
+    }
+
     function getRecentClickedBtn(maxAgeMs = 900) {
         if (lastClickedBtn && lastClickedBtn.isConnected && Date.now() - lastClickedBtnAt <= maxAgeMs) {
+            if (isNavDockButton(lastClickedBtn)) return null;
             return lastClickedBtn;
         }
         return null;
@@ -234,7 +255,11 @@
 
     function isTransparentBg(btn) {
         try {
-            const bg = window.getComputedStyle(btn).backgroundColor || "";
+            const cs = window.getComputedStyle(btn);
+            const bg = cs.backgroundColor || "";
+            const bgImg = cs.backgroundImage || "";
+            const hasGradientOrImg = bgImg && bgImg !== "none";
+            if (hasGradientOrImg) return false;
             return !bg || bg === "transparent" || bg === "rgba(0, 0, 0, 0)";
         } catch (_) {
             return false;
@@ -504,11 +529,55 @@
         const pRect = panel.getBoundingClientRect();
         if (!pRect || pRect.width < 40 || pRect.height < 40) return;
 
-        // Smooth backdrop fade
+        // 1. QUICK-ADD BOTTOM SHEET (.nf-mode-quicksheet): Native silky slide UP from bottom!
+        if (modalEl.classList.contains("nf-mode-quicksheet") && typeof panel.animate === "function") {
+            try {
+                if (typeof modalEl.animate === "function") {
+                    modalEl.animate([{ opacity: 0 }, { opacity: 1 }], {
+                        duration: 260,
+                        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+                        fill: "none"
+                    });
+                }
+                panel.animate(
+                    [
+                        { transform: "translate3d(0, 100%, 0)" },
+                        { transform: "translate3d(0, 0, 0)" }
+                    ],
+                    {
+                        duration: 360,
+                        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+                        fill: "none"
+                    }
+                );
+                return;
+            } catch (_) {}
+        }
+
+        // 2. FULL-PAGE SCREENS (.nf-fullpage-modal / .nf-mode-fullpage):
+        //    Solid opaque smooth slide-up (zero transparent double-text ghosting!)
+        if ((modalEl.classList.contains("nf-fullpage-modal") || modalEl.classList.contains("nf-mode-fullpage")) && typeof panel.animate === "function") {
+            try {
+                panel.animate(
+                    [
+                        { transform: "translate3d(0, 42px, 0) scale(0.985)", opacity: 0.92 },
+                        { transform: "translate3d(0, 0, 0) scale(1)", opacity: 1 }
+                    ],
+                    {
+                        duration: 320,
+                        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+                        fill: "none"
+                    }
+                );
+                return;
+            } catch (_) {}
+        }
+
+        // 3. STANDARD DIALOGS / POP-UPS: Smooth backdrop fade + Shared Element FLIP grow from trigger!
         if (typeof modalEl.animate === "function") {
             try {
                 modalEl.animate([{ opacity: 0 }, { opacity: 1 }], {
-                    duration: 300,
+                    duration: 280,
                     easing: "cubic-bezier(0.22, 1, 0.36, 1)",
                     fill: "none"
                 });
@@ -542,7 +611,7 @@
                         }
                     ],
                     {
-                        duration: 420,
+                        duration: 380,
                         easing: "cubic-bezier(0.22, 1, 0.36, 1)",
                         fill: "none"
                     }
@@ -555,10 +624,10 @@
             try {
                 panel.animate(
                     [
-                        { opacity: 0, transform: "translate3d(0, 28px, 0) scale(0.94)" },
+                        { opacity: 0, transform: "translate3d(0, 26px, 0) scale(0.94)" },
                         { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" }
                     ],
-                    { duration: 400, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
+                    { duration: 360, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
                 );
             } catch (_) {}
         }
@@ -600,7 +669,7 @@
                 if (typeof onDone === "function") onDone();
             }
             el._nfCloseTimer = 0;
-        }, 250);
+        }, 225);
     }
 
     function animatePanel(elOrId, isDrill = false) {
@@ -895,7 +964,7 @@
     }
 
     window.nfMotion = {
-        __version: "v160.24",
+        __version: "v160.25",
         whenReady,
         isReducedMotion,
         setReducedMotion,
