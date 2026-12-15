@@ -1,5 +1,5 @@
 // ============================================================================
-// NUTRIFRESH v161.4 — POS OPERATIONAL READINESS SUITE (TAHAP 1, 2 & 3)
+// NUTRIFRESH v161.5 — POS OPERATIONAL READINESS SUITE (TAHAP 1, 2 & 3)
 // + Menu Stok Bottom Sheet (Opsi 1) & Universal Searchable Fruit Picker
 // ============================================================================
 
@@ -322,19 +322,22 @@ export function initPosOpsSuite(app, ctx) {
     </div>
     <div class="p-4 sm:p-5 overflow-y-auto space-y-4 text-xs flex-1">
       <!-- Info Faktur -->
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-gray-50 p-3 rounded-2xl border border-gray-200">
-        <div>
-          <label for="spSupplierSelect" class="block font-bold text-gray-700 mb-1">Supplier / Petani *</label>
-          <select id="spSupplierSelect" class="w-full px-3 py-2 border border-gray-300 rounded-xl font-bold bg-white outline-none"></select>
+      <div class="bg-gray-50 p-3 rounded-2xl border border-gray-200 space-y-2.5">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div>
+            <label for="spSupplierSelect" class="block font-bold text-gray-700 mb-1">Supplier / Petani *</label>
+            <select id="spSupplierSelect" onchange="posOps.onSmartPurSupplierChange()" class="w-full px-3 py-2 border border-gray-300 rounded-xl font-bold bg-white outline-none"></select>
+          </div>
+          <div>
+            <label for="spInvoiceNo" class="block font-bold text-gray-700 mb-1">No. Nota / Surat Jalan</label>
+            <input type="text" id="spInvoiceNo" placeholder="Misal: INV-LMU / Nota Mangga" class="w-full px-3 py-2 border border-gray-300 rounded-xl bg-white outline-none">
+          </div>
+          <div>
+            <label for="spDateInput" class="block font-bold text-gray-700 mb-1">Tanggal Datang</label>
+            <input type="date" id="spDateInput" class="w-full px-3 py-2 border border-gray-300 rounded-xl bg-white font-bold outline-none">
+          </div>
         </div>
-        <div>
-          <label for="spInvoiceNo" class="block font-bold text-gray-700 mb-1">No. Nota / Surat Jalan</label>
-          <input type="text" id="spInvoiceNo" placeholder="Misal: INV-LMU / Nota Mangga" class="w-full px-3 py-2 border border-gray-300 rounded-xl bg-white outline-none">
-        </div>
-        <div>
-          <label for="spDateInput" class="block font-bold text-gray-700 mb-1">Tanggal Datang</label>
-          <input type="date" id="spDateInput" class="w-full px-3 py-2 border border-gray-300 rounded-xl bg-white font-bold outline-none">
-        </div>
+        <div id="spSupplierInfoStrip" class="hidden rounded-xl bg-blue-50/80 border border-blue-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]"></div>
       </div>
 
       <!-- Mode Switcher 3 Pola -->
@@ -1495,9 +1498,10 @@ export function initPosOpsSuite(app, ctx) {
         app.state.smartPurPhotos = { invoice: '', proof: '', reject: '' };
 
         const supSel = document.getElementById('spSupplierSelect');
-        const sups = app.state.suppliers || [];
+        const sups = (app.state.suppliers || []).filter(s => s && s.archived !== true);
         supSel.innerHTML = '<option value="Pasar Induk / Petani Umum">Pasar Induk / Petani Umum</option>' +
             sups.map(s => `<option value="${esc(s.name)}">${esc(s.name)}</option>`).join('');
+        onSmartPurSupplierChange();
 
         const prodSel = document.getElementById('spProductSelect');
         const inv = [...(app.state.inventory || [])].sort((a, b) => (a.name || '').localeCompare(b.name || '', 'id'));
@@ -1524,6 +1528,26 @@ export function initPosOpsSuite(app, ctx) {
         onSmartPurProductChange();
         renderSmartPurItemsList();
         document.getElementById('smartPurchaseModal').classList.remove('hidden');
+    }
+
+    function onSmartPurSupplierChange() {
+        const strip = document.getElementById('spSupplierInfoStrip');
+        if (!strip) return;
+        const name = document.getElementById('spSupplierSelect')?.value || '';
+        const sup = (app.state.suppliers || []).find(s => s && s.archived !== true && s.name === name);
+        if (!sup || (!sup.bankAccount && !sup.address && !sup.picName)) {
+            strip.classList.add('hidden');
+            strip.innerHTML = '';
+            return;
+        }
+        const leftParts = [];
+        if (sup.picName) leftParts.push(`<span><i class="fa-solid fa-user-tie mr-1 text-blue-700"></i><strong>${esc(sup.picName)}</strong></span>`);
+        if (sup.address) leftParts.push(`<span class="text-slate-600"><i class="fa-solid fa-location-dot mr-1 text-slate-400"></i>${esc(sup.address)}</span>`);
+        const bankBlock = sup.bankAccount
+            ? `<div class="flex items-center gap-2 flex-wrap"><span class="font-extrabold text-blue-900"><i class="fa-solid fa-building-columns mr-1"></i>${esc(sup.bankName || 'Bank')}: <span class="font-mono">${esc(sup.bankAccount)}</span>${sup.bankHolder ? ` a.n. ${esc(sup.bankHolder)}` : ''}</span><button type="button" onclick="app.copySupplierBank('${escJs(sup.id)}')" class="px-2 py-0.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-[10.5px]"><i class="fa-regular fa-copy mr-1"></i>Salin Rek</button></div>`
+            : '';
+        strip.innerHTML = `<div class="space-y-1 flex-1 min-w-0"><div class="flex flex-wrap gap-x-3 gap-y-0.5">${leftParts.join('')}</div>${bankBlock}</div>`;
+        strip.classList.remove('hidden');
     }
 
     function setSmartPurMode(mode) {
@@ -2819,6 +2843,7 @@ export function initPosOpsSuite(app, ctx) {
         saveQuickPricelistChanges,
         copyPricelistToWa,
         openSmartPurchaseModal,
+        onSmartPurSupplierChange,
         setSmartPurMode,
         onSmartPurProductChange,
         addSmartPurPetiRow,

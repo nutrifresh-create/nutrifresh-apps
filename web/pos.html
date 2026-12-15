@@ -5266,25 +5266,27 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                             <button type="button" onclick="app.toggleOwnerAccess()" class="bg-amber-600 hover:bg-amber-700 text-white px-5 py-2.5 rounded-xl text-xs font-bold shadow-md transition flex items-center"><i class="fa-solid fa-unlock mr-1.5"></i> Buka Akses Owner</button>
                         </div>
 
-                        <div id="supplierUnlockedForm" class="hidden bg-white rounded-2xl shadow-sm border border-gray-200/80 p-5 space-y-3 text-xs">
+                        <div id="supplierUnlockedForm" class="hidden bg-white rounded-2xl shadow-sm border border-gray-200/80 p-4 sm:p-5 space-y-3 text-xs">
                             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                 <div>
-                                    <h3 class="text-sm font-extrabold text-gray-800 flex items-center"><i class="fa-solid fa-truck-field text-nutri-brown mr-2"></i> Master Data Supplier / Agen Buah</h3>
-                                    <p class="text-[11px] text-gray-500">Daftar agen pemasok buah saat staf menekan tombol [+ Kulak] di menu Stok.</p>
+                                    <h3 class="text-sm font-extrabold text-gray-800 flex items-center"><i class="fa-solid fa-truck-field text-nutri-brown mr-2"></i> Master Data Supplier / Agen</h3>
+                                    <p class="text-[11px] text-gray-500">Daftar agen pemasok buah &amp; kemasan lengkap dengan alamat, kontak PIC, dan rekening transfer.</p>
                                 </div>
                                 <div class="flex items-center gap-2">
-                                    <input type="text" id="supplierSearchInput" oninput="app.renderSupplierTable()" placeholder="Cari nama / komoditas..." class="px-3 py-1.5 border rounded-xl text-xs outline-none">
-                                    <button type="button" onclick="app.openSupplierModal()" class="bg-nutri-brown hover:bg-[#7a592e] text-white px-3.5 py-2 rounded-xl text-xs font-extrabold shadow-sm transition whitespace-nowrap"><i class="fa-solid fa-plus mr-1"></i> Tambah Supplier</button>
+                                    <input type="text" id="supplierSearchInput" oninput="app.renderSupplierTable()" placeholder="Cari nama, bank, alamat, komoditas..." class="flex-1 sm:w-56 px-3 py-1.5 border rounded-xl text-xs outline-none">
+                                    <button type="button" onclick="app.openSupplierModal()" class="bg-nutri-brown hover:bg-[#7a592e] text-white px-3.5 py-2 rounded-xl text-xs font-extrabold shadow-sm transition whitespace-nowrap"><i class="fa-solid fa-plus mr-1"></i> Tambah</button>
                                 </div>
                             </div>
-                            <div class="overflow-x-auto border border-gray-200 rounded-2xl">
+                            <div id="ownerSupplierCardsList" class="space-y-2.5 md:hidden"></div>
+                            <div class="hidden md:block overflow-x-auto border border-gray-200 rounded-2xl">
                                 <table class="w-full text-left border-collapse">
                                     <thead>
-                                        <tr class="bg-gray-50 text-gray-600 text-xs uppercase tracking-wider border-b">
-                                            <th class="p-3 font-bold">Nama Supplier / Agen</th>
-                                            <th class="p-3 font-bold">No. WA / Kontak</th>
-                                            <th class="p-3 font-bold">Komoditas</th>
-                                            <th class="p-3 font-bold text-center">Aksi</th>
+                                        <tr class="bg-gray-50 text-gray-600 text-[11px] uppercase tracking-wider border-b">
+                                            <th class="p-3 font-bold">Supplier, PIC &amp; Alamat</th>
+                                            <th class="p-3 font-bold">Kontak</th>
+                                            <th class="p-3 font-bold">Rekening Bank</th>
+                                            <th class="p-3 font-bold">Komoditas &amp; Catatan</th>
+                                            <th class="p-3 font-bold text-center w-24">Aksi</th>
                                         </tr>
                                     </thead>
                                     <tbody id="ownerSupplierTableBody" class="divide-y divide-gray-100 text-xs"></tbody>
@@ -6312,7 +6314,69 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
     <div id="promoObralModal" class="fixed inset-0 bg-black/60 z-[75] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden border border-red-200"><div class="p-4 border-b bg-gradient-to-r from-red-600 to-amber-600 text-white flex justify-between items-center"><h3 class="text-sm font-extrabold">Terbitkan Promo / Obral</h3><button type="button" onclick="document.getElementById('promoObralModal').classList.add('hidden')" class="text-white/80 hover:text-white p-1"><i class="fa-solid fa-xmark text-lg"></i></button></div><div class="p-5 space-y-3.5 text-xs"><input type="hidden" id="promoFruitId"><div class="bg-red-50/70 p-3 rounded-2xl border border-red-200 flex items-center justify-between"><div><h4 class="font-extrabold text-sm text-gray-900" id="promoFruitNameDisplay">-</h4><span class="text-[11px] text-gray-600 font-semibold" id="promoFruitStockDisplay">Stok: 0</span></div><div class="text-right"><span class="text-[11px] text-gray-500 block">Harga Normal</span><span class="text-sm font-black text-gray-800" id="promoNormalPriceDisplay">Rp 0</span></div></div><div><label class="block font-bold text-gray-700 mb-1">Jumlah Stok untuk Promo (<span id="promoUnitDisplay">gr</span>) *</label><input type="number" step="1" id="promoQtyInput" class="w-full px-3.5 py-2 border-2 border-gray-200 rounded-xl font-bold text-sm outline-none"></div><div class="grid grid-cols-2 bg-gray-100 p-1 rounded-xl"><button type="button" id="btnPromoModePrice" onclick="app.setPromoInputMode('price')" class="py-1.5 rounded-lg text-xs font-extrabold bg-white text-red-600 shadow-sm">💵 Harga Promo (Rp)</button><button type="button" id="btnPromoModePercent" onclick="app.setPromoInputMode('percent')" class="py-1.5 rounded-lg text-xs font-bold text-gray-600">💯 Persen Diskon (%)</button></div><div id="promoPriceInputBox"><label class="block font-bold text-gray-700 mb-1">Harga Jual Promo Baru (Rp) *</label><input type="number" id="promoDirectPriceInput" oninput="app.recalculatePromoPreview()" class="w-full px-3.5 py-2.5 border-2 border-red-300 rounded-xl font-black text-base text-red-600 outline-none"></div><div id="promoPercentInputBox" class="hidden"><label class="block font-bold text-gray-700 mb-1">Persentase Diskon (%) *</label><input type="number" id="promoPercentInput" min="1" max="95" oninput="app.recalculatePromoPreview()" class="w-full px-3.5 py-2.5 border-2 border-red-300 rounded-xl font-black text-base text-red-600 outline-none"></div><div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 flex items-center justify-between"><div><span class="text-[11px] font-bold text-amber-800 block">Tampil di Katalog:</span><span class="text-sm font-black text-red-600" id="promoPreviewFinalPrice">Rp 0</span> <span class="text-[11px] text-gray-400 line-through ml-1" id="promoPreviewOldPrice">Rp 0</span></div></div><button type="button" onclick="app.processPromoObralModal()" class="w-full bg-red-600 text-white font-extrabold py-3 rounded-xl shadow text-xs">Terbitkan ke Etalase Promo</button></div></div></div>
     <div id="wasteFruitModal" class="fixed inset-0 bg-black/60 z-[75] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden border border-red-200"><div class="p-4 border-b bg-red-600 text-white flex justify-between items-center"><h3 class="text-sm font-extrabold">Catat Buah Rusak / Busuk</h3><button type="button" onclick="document.getElementById('wasteFruitModal').classList.add('hidden')" class="text-white/80 hover:text-white p-1"><i class="fa-solid fa-xmark text-lg"></i></button></div><div class="p-5 space-y-3.5 text-xs"><input type="hidden" id="wasteFruitId"><div class="bg-red-50 p-3 rounded-2xl border border-red-200"><h4 class="font-extrabold text-sm text-gray-900" id="wasteFruitNameDisplay">-</h4><span class="text-[11px] text-gray-600 font-semibold" id="wasteFruitStockDisplay">Stok: 0</span></div><div><label class="block font-bold text-gray-700 mb-1">Jumlah Buah Rusak (<span id="wasteUnitDisplay">gr</span>) *</label><input type="number" step="1" id="wasteQtyInput" class="w-full px-3.5 py-2.5 border-2 border-red-300 rounded-xl font-bold text-sm outline-none"></div><div><label class="block font-bold text-gray-700 mb-1">Keterangan / Penyebab *</label><input type="text" id="wasteReasonInput" class="w-full px-3.5 py-2 border rounded-xl text-xs outline-none"></div><button type="button" onclick="app.processWasteFruitModal()" class="w-full bg-red-600 text-white font-extrabold py-3 rounded-xl shadow text-xs">Simpan Catatan Buah Rusak</button></div></div></div>
     <div id="supplyUsageModal" class="fixed inset-0 bg-black/60 z-[75] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden border border-indigo-200"><div class="p-4 border-b bg-gradient-to-r from-indigo-600 to-blue-600 text-white flex justify-between items-center"><h3 class="text-sm font-extrabold">Catat Pemakaian Bahan / Perlengkapan</h3><button type="button" onclick="document.getElementById('supplyUsageModal').classList.add('hidden')" class="text-white/80 hover:text-white p-1"><i class="fa-solid fa-xmark text-lg"></i></button></div><div class="p-5 space-y-3.5 text-xs"><input type="hidden" id="supUseItemId"><div class="bg-indigo-50/70 p-3 rounded-2xl border border-indigo-200"><h4 class="font-extrabold text-sm text-gray-900" id="supUseNameDisplay">-</h4><span class="text-[11px] text-gray-600 font-semibold" id="supUseStockDisplay">Stok Gudang: 0</span></div><div><label class="block font-bold text-gray-700 mb-1">Jumlah Dipakai (<span id="supUseUnitDisplay">Pcs</span>) *</label><input type="number" step="1" id="supUseQtyInput" class="w-full px-3.5 py-2.5 border-2 border-indigo-300 rounded-xl font-bold text-sm outline-none"></div><div><label class="block font-bold text-gray-700 mb-1">Keperluan / Bagian Pemakai *</label><input type="text" id="supUseReasonInput" class="w-full px-3.5 py-2 border rounded-xl text-xs outline-none"></div><button type="button" onclick="app.processSupplyUsage()" class="w-full bg-indigo-600 text-white font-extrabold py-3 rounded-xl shadow text-xs">Simpan Pemakaian & Kurangi Stok</button></div></div></div>
-    <div id="supplierModal" class="fixed inset-0 bg-black/60 z-[85] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden border border-gray-100"><div class="p-4 border-b bg-gray-50 flex justify-between items-center"><h3 class="text-sm font-extrabold text-gray-800">Tambah Supplier Buah</h3><button type="button" onclick="document.getElementById('supplierModal').classList.add('hidden')" class="text-gray-400 hover:text-red-500 p-1"><i class="fa-solid fa-xmark text-lg"></i></button></div><div class="p-5 space-y-3.5 text-xs"><div><label class="block font-bold text-gray-700 mb-1">Nama Supplier / Agen *</label><input type="text" id="supNameInput" class="w-full px-3.5 py-2 border rounded-xl text-sm outline-none"></div><div><label class="block font-bold text-gray-700 mb-1">Nomor WhatsApp Supplier</label><input type="tel" id="supPhoneInput" class="w-full px-3.5 py-2 border rounded-xl text-xs font-mono outline-none"></div><div><label class="block font-bold text-gray-700 mb-1">Komoditas Utama / Catatan</label><input type="text" id="supNoteInput" class="w-full px-3.5 py-2 border rounded-xl text-xs outline-none"></div><button type="button" onclick="app.saveSupplierAccount()" class="w-full bg-nutri-brown text-white font-extrabold py-3 rounded-xl shadow text-xs">Simpan Data Supplier</button></div></div></div>
+    <div id="supplierModal" class="fixed inset-0 bg-black/60 z-[85] hidden flex items-end sm:items-center justify-center fade-in backdrop-blur-sm sm:p-4" onclick="if(event.target===this)this.classList.add('hidden')">
+        <div class="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl w-full max-w-lg mx-auto overflow-hidden border border-gray-100 max-h-[92vh] flex flex-col">
+            <div class="p-4 border-b bg-gray-50 flex justify-between items-center flex-shrink-0">
+                <div>
+                    <h3 id="supModalTitle" class="text-sm font-extrabold text-gray-800">Tambah Supplier / Agen</h3>
+                    <p class="text-[11px] text-gray-500">Simpan alamat, PIC, rekening transfer &amp; komoditas terpisah rapi</p>
+                </div>
+                <button type="button" onclick="document.getElementById('supplierModal').classList.add('hidden')" class="text-gray-400 hover:text-red-500 p-1" aria-label="Tutup"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="p-4 sm:p-5 overflow-y-auto space-y-3 text-xs flex-1">
+                <input type="hidden" id="supEditIdInput" value="">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold text-gray-700 mb-1">Nama Supplier / Agen *</label>
+                        <input type="text" id="supNameInput" placeholder="Misal: PT. Laris Manis Utama" class="w-full px-3 py-2 border rounded-xl text-xs font-bold outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-gray-700 mb-1">PIC / Marketing / Staf</label>
+                        <input type="text" id="supPicInput" placeholder="Misal: Retno / Danu (0821...)" class="w-full px-3 py-2 border rounded-xl text-xs outline-none">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold text-gray-700 mb-1">Nomor WA / Telepon</label>
+                        <input type="tel" id="supPhoneInput" placeholder="0812xxxxxxxx" class="w-full px-3 py-2 border rounded-xl text-xs font-mono outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-gray-700 mb-1">Komoditas Utama</label>
+                        <input type="text" id="supCommodityInput" placeholder="Misal: Buah impor karton, Melon" class="w-full px-3 py-2 border rounded-xl text-xs outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-bold text-gray-700 mb-1">Alamat / Cabang</label>
+                    <textarea id="supAddressInput" rows="2" placeholder="Jl. ... / Pasar Induk ..." class="w-full px-3 py-2 border rounded-xl text-xs outline-none resize-none"></textarea>
+                </div>
+                <div class="p-3 rounded-2xl bg-blue-50/70 border border-blue-200/80 space-y-2.5">
+                    <div class="text-[11px] font-extrabold text-blue-900 flex items-center gap-1.5"><i class="fa-solid fa-building-columns"></i> Rekening Transfer (Opsional)</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block font-bold text-blue-900/80 mb-1">Nama Bank</label>
+                            <input type="text" id="supBankNameInput" placeholder="Bank BCA / Mandiri / BRI / CIMB" class="w-full px-3 py-1.5 border border-blue-200 rounded-xl text-xs bg-white outline-none">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-blue-900/80 mb-1">No. Rekening</label>
+                            <input type="text" id="supBankAccountInput" placeholder="1200007294452" class="w-full px-3 py-1.5 border border-blue-200 rounded-xl text-xs font-mono font-bold bg-white outline-none">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-blue-900/80 mb-1">Atas Nama Rekening</label>
+                        <input type="text" id="supBankHolderInput" placeholder="PT. / CV. / Nama Pemilik Rekening" class="w-full px-3 py-1.5 border border-blue-200 rounded-xl text-xs bg-white outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-bold text-gray-700 mb-1">Catatan / Syarat Bayar</label>
+                    <input type="text" id="supNoteInput" placeholder="Misal: COD / Tempo 7 hari / Sebut toko Mas Huda" class="w-full px-3 py-2 border rounded-xl text-xs outline-none">
+                </div>
+            </div>
+            <div class="p-4 border-t bg-gray-50 flex items-center gap-2 flex-shrink-0">
+                <button type="button" onclick="document.getElementById('supplierModal').classList.add('hidden')" class="px-4 py-2.5 rounded-xl bg-white border border-gray-300 text-gray-700 font-bold text-xs">Batal</button>
+                <button type="button" onclick="app.saveSupplierAccount()" class="flex-1 bg-nutri-brown hover:bg-amber-900 text-white font-extrabold py-2.5 rounded-xl shadow text-xs">Simpan Data Supplier</button>
+            </div>
+        </div>
+    </div>
     <div id="returnModal" class="fixed inset-0 bg-black/60 z-[80] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden border border-gray-100"><div class="p-4 border-b bg-red-50/70 flex justify-between items-center"><h3 class="text-sm font-extrabold text-red-800">Form Retur Barang</h3><button type="button" onclick="document.getElementById('returnModal').classList.add('hidden')" class="text-gray-400 hover:text-red-500 p-1"><i class="fa-solid fa-xmark text-lg"></i></button></div><div class="p-5 space-y-3.5 text-xs"><input type="hidden" id="retTrxId"><div class="bg-gray-50 p-3 rounded-xl border border-gray-200"><p class="font-extrabold text-gray-800 text-xs" id="retTrxSummary">-</p></div><div><label class="block font-bold text-gray-700 mb-1">Pilih Produk yang Diretur *</label><select id="retItemSelect" onchange="app.updateReturnItemMaxQty()" class="w-full px-3 py-2 border rounded-xl text-xs bg-white font-bold outline-none"></select></div><div class="grid grid-cols-2 gap-3"><div><label class="block font-bold text-gray-700 mb-1">Jumlah Retur (<span id="retUnitLabel">gr</span>) *</label><input type="number" step="1" id="retQtyInput" class="w-full px-3 py-2 border rounded-xl text-sm font-bold outline-none"></div><div><label class="block font-bold text-gray-700 mb-1">Tindak Lanjut *</label><select id="retConditionSelect" class="w-full px-3 py-2 border rounded-xl text-xs bg-white font-bold outline-none"><option value="Layak Jual">✅ Layak Jual (Tukar Baru)</option><option value="Rusak / Refund">💸 Rusak & Refund Uang</option></select></div></div><div><label class="block font-bold text-gray-700 mb-1">Alasan Retur *</label><input type="text" id="retReasonInput" class="w-full px-3.5 py-2 border rounded-xl text-xs outline-none"></div><button type="button" onclick="app.processCustomerReturn()" class="w-full bg-red-600 text-white font-extrabold py-3 rounded-xl shadow text-xs">Proses & Catat Retur</button></div></div></div>
     <div id="shiftModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden border border-gray-100"><div class="p-4 border-b bg-gray-50 flex justify-between items-center"><h3 class="text-base font-bold text-gray-800" id="shiftModalTitle">Buka & Tutup Kasir (Sinkron Cloud)</h3><button type="button" onclick="document.getElementById('shiftModal').classList.add('hidden')" class="text-gray-400 hover:text-red-500 p-1"><i class="fa-solid fa-xmark text-xl"></i></button></div><div class="p-5 space-y-3.5 text-xs max-h-[85vh] overflow-y-auto"><div id="shiftOpenFormBox" class="space-y-3 bg-nutri-light/70 border border-green-200 p-4 rounded-2xl"><div class="flex items-center space-x-2 text-nutri-dark font-extrabold text-sm"><i class="fa-solid fa-lock-open"></i> <span>Mulai Shift Baru — Buka Kasir</span></div><p class="text-[11px] text-gray-600 leading-relaxed">Hitung uang receh/modal kembalian yang ada di dalam laci saat ini, lalu masukkan angkanya di bawah ini. Status Buka Kasir langsung tersinkronisasi di PC & HP.</p><div><label class="block font-bold text-gray-700 mb-1">Modal Kas Awal di Laci (Rp) *</label><div class="relative"><span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-bold">Rp</span><input type="text" inputmode="numeric" autocomplete="off" id="shiftInitialCashInput" oninput="app.formatCurrencyInputEl(this, { allowZero: true })" class="w-full pl-9 pr-3 py-2.5 border-2 border-nutri-green rounded-xl font-black text-base bg-white outline-none nf-num" placeholder="200.000"></div></div><button type="button" data-nf-spin="Membuka Kasir..." onclick="app.openNewCashierShift()" class="w-full bg-nutri-green hover:bg-nutri-dark text-white font-extrabold py-3 rounded-xl shadow text-xs flex items-center justify-center"><i class="fa-solid fa-check-circle mr-1.5"></i> Buka Kasir & Simpan Modal Awal</button></div><div id="shiftCloseFormBox" class="hidden space-y-3"><div class="bg-gray-50 p-3.5 rounded-2xl border border-gray-200/80 space-y-1.5"><div class="flex justify-between items-center"><span class="text-[11px] font-extrabold text-gray-400 uppercase">Ringkasan Kas Laci Shift Aktif</span><span class="text-[10px] font-bold text-nutri-dark" id="shiftOpenedMetaInfo">-</span></div><div class="flex justify-between text-gray-600"><span>Modal Kas Awal:</span><span class="font-bold text-gray-800" id="shiftModalInitialDisplay">Rp 0</span></div><div class="flex justify-between text-gray-600"><span>Penjualan Tunai Shift Ini:</span><span class="font-bold text-green-700" id="shiftCashSalesDisplay">+ Rp 0</span></div><div class="flex justify-between items-center text-red-600"><span>Pengeluaran Kas Laci: <button type="button" onclick="document.getElementById('shiftModal').classList.add('hidden'); app.openExpenseModal();" class="ml-1 text-[10px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300 px-1.5 py-0.5 rounded-md">+ Catat</button></span><span class="font-bold" id="shiftExpensesDisplay">- Rp 0</span></div><div class="flex justify-between text-blue-700 pt-2 border-t font-black text-sm"><span>Target Fisik Laci Seharusnya:</span><span id="shiftExpectedCashDisplay">Rp 0</span></div></div><div id="shiftDurianRecapContainer"></div><div id="shiftClosingChecklistBox"></div><div class="bg-amber-50/60 border border-amber-200 rounded-2xl p-3.5 space-y-3"><h4 class="font-extrabold text-amber-900">Hitung Uang Fisik Riil di Laci</h4><div><label class="block font-bold text-gray-700 mb-1">Uang Fisik Riil di Laci (Rp) *</label><input type="text" inputmode="numeric" autocomplete="off" id="shiftActualCashInput" oninput="app.formatCurrencyInputEl(this, { allowZero: true }); app.calculateShiftDiscrepancy()" class="w-full px-3.5 py-2.5 border-2 border-amber-300 rounded-xl font-black text-base bg-white outline-none nf-num" placeholder="0"></div><div class="p-2.5 rounded-xl bg-white border border-gray-200 flex justify-between items-center"><span class="font-bold text-gray-600">Status Selisih Laci:</span><span class="font-extrabold text-gray-400" id="shiftDiscrepancyDisplay">Belum Diisi</span></div><div class="bg-emerald-50/90 border border-emerald-200 rounded-xl p-2.5 space-y-1.5"><label class="block font-extrabold text-emerald-900 text-[11px]"><i class="fa-solid fa-building-columns mr-1 text-emerald-600"></i> Nominal Disetor ke Kas Perusahaan / Office (Rp)</label><input type="text" inputmode="numeric" autocomplete="off" id="shiftDepositToOfficeInput" oninput="this.dataset.touched='1'; app.formatCurrencyInputEl(this, { allowZero: true })" class="w-full px-3 py-2 border border-emerald-300 rounded-xl font-black text-sm text-emerald-900 bg-white outline-none nf-num" placeholder="0 (isi 0 jika belum disetor)"><span class="text-[10px] text-emerald-700 block">Otomatis tercatat di <strong>NutriFresh Office → Buku Kas Perusahaan</strong> saat shift ditutup.</span></div><div><label class="block font-bold text-gray-700 mb-1">Catatan Shift / Keterangan Setoran</label><input type="text" id="shiftCloseNoteInput" class="w-full px-3 py-2 border rounded-xl text-xs bg-white outline-none" placeholder="Misal: Setor Rp 391rb ke Owner, tinggal Rp 200rb modal"></div><button type="button" data-nf-spin="Menutup Shift..." onclick="app.closeCurrentShift()" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-extrabold py-3 rounded-xl shadow flex items-center justify-center"><i class="fa-solid fa-print mr-1.5"></i> Konfirmasi Tutup Kasir & Cetak Bukti Shift</button></div></div></div></div></div>
     <div id="expenseModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm mx-auto overflow-hidden border border-gray-100"><div class="p-4 border-b bg-gray-50 flex justify-between items-center"><h3 class="text-base font-bold text-gray-800">Catat Kas Keluar Toko</h3><button type="button" onclick="document.getElementById('expenseModal').classList.add('hidden')" class="text-gray-400 hover:text-red-500 p-1"><i class="fa-solid fa-xmark text-xl"></i></button></div><div class="p-5 space-y-3 text-xs"><div><label for="expenseCategorySelect" class="block font-bold text-gray-700 mb-1">Kategori Kas Keluar *</label><select id="expenseCategorySelect" onchange="document.getElementById('expensePriveHint')?.classList.toggle('hidden', this.value !== 'prive')" class="w-full px-3 py-2.5 border border-gray-300 rounded-xl font-bold bg-white outline-none"><option value="operasional">Operasional Toko (Es, Plastik, Listrik)</option><option value="ongkir_maxim">Ongkir Maxim / GoSend / Paxel</option><option value="belanja_darurat">Belanja Darurat (ABC / Sari Buah)</option><option value="prive">Prive / Keperluan Rumah Owner (Galon, dll)</option></select><p id="expensePriveHint" class="hidden mt-1.5 p-2 rounded-xl bg-purple-50 border border-purple-200 text-[10.5px] font-bold text-purple-800">Tetap mengurangi uang fisik laci kasir, TIDAK memotong Laba Bersih Toko, &amp; otomatis tercatat di Prive Office.</p></div><div><label for="expenseDescInput" class="block font-bold text-gray-700 mb-1">Keperluan Pengeluaran *</label><input type="text" id="expenseDescInput" placeholder="Misal: Ongkir Maxim Ibu Ani / Galon rumah" class="w-full px-3.5 py-2 border rounded-xl outline-none text-sm"></div><div><label for="expenseAmountInput" class="block font-bold text-gray-700 mb-1">Nominal Dikeluarkan (Rp) *</label><input type="text" inputmode="numeric" autocomplete="off" id="expenseAmountInput" oninput="app.formatCurrencyInputEl(this)" class="w-full px-3.5 py-2 border rounded-xl font-bold text-sm outline-none nf-num" placeholder="0"></div><button type="button" data-nf-spin="Menyimpan..." onclick="app.saveExpense()" class="w-full bg-amber-600 text-white font-bold py-3 rounded-xl shadow">Simpan Pengeluaran Kas</button></div></div></div>
@@ -11893,7 +11957,7 @@ isKepalaTokoRole() {
                     this.populatePosSpecialBuyerDropdowns();
                     if (this.state.currentAdminTab === 'laporan') this.renderReports();
                 }, (err) => { console.warn('[POS] Listener error:', err?.message || err); logClientErrorRpc({ page: 'pos.html', context: 'onSnapshot', message: err?.message || String(err) }); });
-                const unsubSup = onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'suppliers'), (s) => { this.state.suppliers = s.docs.map(d => ({ id: d.id, ...d.data() })); this.renderSupplierTable(); this.populateSupplierDropdowns(); }, (err) => { console.warn('[POS] Listener error:', err?.message || err); logClientErrorRpc({ page: 'pos.html', context: 'onSnapshot', message: err?.message || String(err) }); });
+                const unsubSup = onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'suppliers'), (s) => { this.state.suppliers = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(x => x && x.archived !== true); this.renderSupplierTable(); this.populateSupplierDropdowns(); }, (err) => { console.warn('[POS] Listener error:', err?.message || err); logClientErrorRpc({ page: 'pos.html', context: 'onSnapshot', message: err?.message || String(err) }); });
                 const unsubPur = onSnapshot(query(collection(db, 'artifacts', appId, 'public', 'data', 'purchases'), orderBy('date', 'desc'), limit(250)), (s) => { this.state.purchases = s.docs.map(d => ({ id: d.id, ...d.data() })); if (this.state.currentAdminTab === 'laporan') this.renderReports(); }, (err) => { console.warn('[POS] Listener error:', err?.message || err); logClientErrorRpc({ page: 'pos.html', context: 'onSnapshot', message: err?.message || String(err) }); });
                 const unsubSupply = onSnapshot(query(collection(db, 'artifacts', appId, 'public', 'data', 'supply_usages'), orderBy('date', 'desc'), limit(250)), (s) => { this.state.supplyUsages = s.docs.map(d => ({ id: d.id, ...d.data() })); if (this.state.currentAdminTab === 'laporan') this.renderReports(); }, (err) => { console.warn('[POS] Listener error:', err?.message || err); logClientErrorRpc({ page: 'pos.html', context: 'onSnapshot', message: err?.message || String(err) }); });
                 const unsubShift = onSnapshot(query(collection(db, 'artifacts', appId, 'public', 'data', 'shift_logs'), orderBy('closedAt', 'desc'), limit(150)), (s) => { this.state.shiftLogs = s.docs.map(d => ({ id: d.id, ...d.data() })); if (this.state.currentAdminTab === 'laporan') this.renderReports(); }, (err) => { console.warn('[POS] Listener error:', err?.message || err); logClientErrorRpc({ page: 'pos.html', context: 'onSnapshot', message: err?.message || String(err) }); });
@@ -18937,16 +19001,158 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                     }
                 }, false);
             },
-            populateSupplierDropdowns() { const s = document.getElementById('restockSupplierSelect'); if (s) { s.innerHTML = '<option value="Pasar Induk / Tunai Umum">Pasar Induk / Tunai Umum</option>'; this.state.suppliers.forEach(x => { const o = document.createElement('option'); o.value = x.name; o.textContent = x.name; s.appendChild(o); }); } const f = document.getElementById('repPurSupplierFilter'); if (f) { const cur = f.value; const names = new Set(['Pasar Induk / Tunai Umum', ...this.state.suppliers.map(x => x.name), ...this.state.purchases.map(p => p.supplierName).filter(Boolean)]); f.innerHTML = '<option value="Semua">Semua Supplier</option>'; names.forEach(n => { const o = document.createElement('option'); o.value = n; o.textContent = n; f.appendChild(o); }); if (cur) f.value = cur; } },
-            openSupplierModal() { if (!this.state.isOwnerUnlocked) return; document.getElementById('supplierModal').classList.remove('hidden'); },
-            async saveSupplierAccount() { const name = document.getElementById('supNameInput').value.trim(); if (!name) return; const rec = { id: this.generateUniqueId('SUP'), name, phone: document.getElementById('supPhoneInput').value.trim() || '-', note: document.getElementById('supNoteInput').value.trim() || '-' }; if (this.state.isOfflineMode) { this.state.suppliers.push(rec); this.saveOfflineState(); this.renderSupplierTable(); } else if (user) await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'suppliers', rec.id), rec); document.getElementById('supplierModal').classList.add('hidden'); },
-            renderSupplierTable() {
-                const tb = document.getElementById('ownerSupplierTableBody'); if (!tb) return;
-                const q = (document.getElementById('supplierSearchInput')?.value || '').toLowerCase().trim();
-                const list = this.state.suppliers.filter(s => !q || (s.name || '').toLowerCase().includes(q) || (s.note || '').toLowerCase().includes(q));
-                tb.innerHTML = list.map(s => `<tr><td class="p-3 font-bold">${this.escapeHtml(s.name)}</td><td class="p-3 font-mono">${this.escapeHtml(s.phone)}</td><td class="p-3">${this.escapeHtml(s.note)}</td><td class="p-3 text-center"><button type="button" onclick="app.deleteSupplierAccount('${this.escapeJs(s.id)}')" class="text-red-500 hover:bg-red-50 p-1.5 rounded-lg"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('') || '<tr><td colspan="4" class="p-4 text-center text-gray-400">Tidak ada supplier yang cocok.</td></tr>';
+            populateSupplierDropdowns() {
+                const activeSups = (this.state.suppliers || []).filter(x => x && x.archived !== true);
+                const s = document.getElementById('restockSupplierSelect');
+                if (s) {
+                    s.innerHTML = '<option value="Pasar Induk / Tunai Umum">Pasar Induk / Tunai Umum</option>';
+                    activeSups.forEach(x => { const o = document.createElement('option'); o.value = x.name; o.textContent = x.name; s.appendChild(o); });
+                }
+                const f = document.getElementById('repPurSupplierFilter');
+                if (f) {
+                    const cur = f.value;
+                    const names = new Set(['Pasar Induk / Tunai Umum', ...activeSups.map(x => x.name), ...this.state.purchases.map(p => p.supplierName).filter(Boolean)]);
+                    f.innerHTML = '<option value="Semua">Semua Supplier</option>';
+                    names.forEach(n => { const o = document.createElement('option'); o.value = n; o.textContent = n; f.appendChild(o); });
+                    if (cur) f.value = cur;
+                }
             },
-            async deleteSupplierAccount(id) { if (!this.state.isOwnerUnlocked) return; if (this.state.isOfflineMode) { this.state.suppliers = this.state.suppliers.filter(s => s.id !== id); this.saveOfflineState(); this.renderSupplierTable(); } else if (user) await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'suppliers', id)); },
+            openSupplierModal(editId = '') {
+                if (!this.state.isOwnerUnlocked) return;
+                const sup = editId ? (this.state.suppliers || []).find(x => x.id === editId) : null;
+                document.getElementById('supModalTitle').textContent = sup ? 'Edit Data Supplier / Agen' : 'Tambah Supplier / Agen';
+                document.getElementById('supEditIdInput').value = sup ? sup.id : '';
+                document.getElementById('supNameInput').value = sup ? (sup.name || '') : '';
+                document.getElementById('supPicInput').value = sup ? (sup.picName || '') : '';
+                document.getElementById('supPhoneInput').value = sup && sup.phone && sup.phone !== '-' ? sup.phone : '';
+                document.getElementById('supCommodityInput').value = sup ? (sup.commodity || '') : '';
+                document.getElementById('supAddressInput').value = sup ? (sup.address || '') : '';
+                document.getElementById('supBankNameInput').value = sup ? (sup.bankName || '') : '';
+                document.getElementById('supBankAccountInput').value = sup ? (sup.bankAccount || '') : '';
+                document.getElementById('supBankHolderInput').value = sup ? (sup.bankHolder || '') : '';
+                document.getElementById('supNoteInput').value = sup && sup.note && sup.note !== '-' ? sup.note : '';
+                document.getElementById('supplierModal').classList.remove('hidden');
+            },
+            async saveSupplierAccount() {
+                const name = document.getElementById('supNameInput').value.trim();
+                if (!name) return this.showAlert('Nama Supplier / Agen wajib diisi.');
+                const editId = (document.getElementById('supEditIdInput')?.value || '').trim();
+                const rec = {
+                    id: editId || this.generateUniqueId('SUP'),
+                    name,
+                    picName: (document.getElementById('supPicInput')?.value || '').trim(),
+                    phone: (document.getElementById('supPhoneInput')?.value || '').trim() || '-',
+                    address: (document.getElementById('supAddressInput')?.value || '').trim(),
+                    bankName: (document.getElementById('supBankNameInput')?.value || '').trim(),
+                    bankAccount: (document.getElementById('supBankAccountInput')?.value || '').trim(),
+                    bankHolder: (document.getElementById('supBankHolderInput')?.value || '').trim(),
+                    commodity: (document.getElementById('supCommodityInput')?.value || '').trim(),
+                    note: (document.getElementById('supNoteInput')?.value || '').trim()
+                };
+                if (this.state.isOfflineMode) {
+                    const idx = this.state.suppliers.findIndex(x => x.id === rec.id);
+                    if (idx >= 0) this.state.suppliers[idx] = rec;
+                    else this.state.suppliers.push(rec);
+                    this.saveOfflineState();
+                    this.renderSupplierTable();
+                    this.populateSupplierDropdowns();
+                } else if (user) {
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'suppliers', rec.id), rec, { merge: true });
+                }
+                if (window.nfMotion) window.nfMotion.closeModal('supplierModal');
+                else document.getElementById('supplierModal').classList.add('hidden');
+            },
+            copySupplierBank(id) {
+                const s = (this.state.suppliers || []).find(x => x.id === id);
+                if (!s || !s.bankAccount) return;
+                const clean = String(s.bankAccount).replace(/[^\d]/g, '') || s.bankAccount;
+                navigator.clipboard?.writeText(clean).then(
+                    () => this.showAlert(`No. rekening ${s.bankName || 'Bank'} (${clean}) a.n. ${s.bankHolder || s.name} berhasil disalin!`),
+                    () => this.showAlert(`No. Rekening: ${clean}`)
+                );
+            },
+            renderSupplierTable() {
+                const tb = document.getElementById('ownerSupplierTableBody');
+                const cardsEl = document.getElementById('ownerSupplierCardsList');
+                if (!tb && !cardsEl) return;
+                const q = (document.getElementById('supplierSearchInput')?.value || '').toLowerCase().trim();
+                const list = (this.state.suppliers || [])
+                    .filter(s => s && s.archived !== true)
+                    .filter(s => !q || [s.name, s.picName, s.phone, s.address, s.bankName, s.bankAccount, s.bankHolder, s.commodity, s.note].join(' ').toLowerCase().includes(q))
+                    .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'id'));
+
+                const fmtWa = (p) => {
+                    const d = String(p || '').replace(/\D/g, '');
+                    if (!d || d.length < 9 || d.startsWith('021') || d.startsWith('024')) return '';
+                    return d.startsWith('0') ? '62' + d.slice(1) : (d.startsWith('62') ? d : '62' + d);
+                };
+
+                if (tb) {
+                    tb.innerHTML = list.map(s => {
+                        const wa = fmtWa(s.phone);
+                        const bankHtml = s.bankAccount
+                            ? `<div class="space-y-0.5"><div class="font-bold text-blue-900">${this.escapeHtml(s.bankName || 'Bank')}</div><div class="font-mono font-extrabold text-slate-900 flex items-center gap-1.5"><span>${this.escapeHtml(s.bankAccount)}</span><button type="button" onclick="app.copySupplierBank('${this.escapeJs(s.id)}')" class="px-1.5 py-0.5 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 text-[10px] font-sans font-bold" title="Salin Rekening"><i class="fa-regular fa-copy"></i></button></div>${s.bankHolder ? `<div class="text-[10.5px] text-gray-500">a.n. ${this.escapeHtml(s.bankHolder)}</div>` : ''}</div>`
+                            : '<span class="text-gray-400">-</span>';
+                        const commText = s.commodity || s.note || '-';
+                        return `<tr class="align-top">
+                            <td class="p-3">
+                                <div class="font-extrabold text-gray-900">${this.escapeHtml(s.name)}</div>
+                                ${s.picName ? `<div class="text-[11px] text-amber-800 font-semibold mt-0.5"><i class="fa-solid fa-user-tie mr-1 text-[10px]"></i>${this.escapeHtml(s.picName)}</div>` : ''}
+                                ${s.address ? `<div class="text-[11px] text-gray-500 mt-0.5 leading-snug"><i class="fa-solid fa-location-dot mr-1 text-[10px] text-gray-400"></i>${this.escapeHtml(s.address)}</div>` : ''}
+                            </td>
+                            <td class="p-3 whitespace-nowrap">
+                                <div class="font-mono font-bold text-gray-800">${this.escapeHtml(s.phone || '-')}</div>
+                                ${wa ? `<a href="https://wa.me/${wa}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[10px] font-bold"><i class="fa-brands fa-whatsapp"></i> Chat WA</a>` : ''}
+                            </td>
+                            <td class="p-3">${bankHtml}</td>
+                            <td class="p-3">
+                                <div class="text-gray-800 font-semibold leading-snug">${this.escapeHtml(commText)}</div>
+                                ${s.commodity && s.note && s.note !== '-' ? `<div class="text-[10.5px] text-gray-500 mt-1">${this.escapeHtml(s.note)}</div>` : ''}
+                            </td>
+                            <td class="p-3 text-center whitespace-nowrap">
+                                <button type="button" onclick="app.openSupplierModal('${this.escapeJs(s.id)}')" class="text-blue-600 hover:bg-blue-50 p-1.5 rounded-lg" title="Edit Supplier"><i class="fa-solid fa-pen-to-square"></i></button>
+                                <button type="button" onclick="app.deleteSupplierAccount('${this.escapeJs(s.id)}')" class="text-red-500 hover:bg-red-50 p-1.5 rounded-lg" title="Hapus Supplier"><i class="fa-solid fa-trash"></i></button>
+                            </td>
+                        </tr>`;
+                    }).join('') || '<tr><td colspan="5" class="p-4 text-center text-gray-400">Tidak ada supplier yang cocok.</td></tr>';
+                }
+
+                if (cardsEl) {
+                    cardsEl.innerHTML = list.map(s => {
+                        const wa = fmtWa(s.phone);
+                        return `<div class="p-3.5 rounded-2xl border border-gray-200 bg-white space-y-2 shadow-sm">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="min-w-0">
+                                    <div class="font-extrabold text-sm text-gray-900 leading-tight">${this.escapeHtml(s.name)}</div>
+                                    ${s.picName ? `<div class="text-[11px] text-amber-800 font-semibold mt-0.5"><i class="fa-solid fa-user-tie mr-1 text-[10px]"></i>${this.escapeHtml(s.picName)}</div>` : ''}
+                                </div>
+                                <div class="flex items-center gap-1 flex-shrink-0">
+                                    <button type="button" onclick="app.openSupplierModal('${this.escapeJs(s.id)}')" class="w-8 h-8 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center" aria-label="Edit"><i class="fa-solid fa-pen-to-square text-xs"></i></button>
+                                    <button type="button" onclick="app.deleteSupplierAccount('${this.escapeJs(s.id)}')" class="w-8 h-8 rounded-xl bg-red-50 text-red-600 flex items-center justify-center" aria-label="Hapus"><i class="fa-solid fa-trash text-xs"></i></button>
+                                </div>
+                            </div>
+                            ${s.address ? `<div class="text-[11px] text-gray-600 leading-snug"><i class="fa-solid fa-location-dot mr-1 text-gray-400"></i>${this.escapeHtml(s.address)}</div>` : ''}
+                            <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                                <span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 font-mono font-bold"><i class="fa-solid fa-phone mr-1 text-[10px]"></i>${this.escapeHtml(s.phone || '-')}</span>
+                                ${wa ? `<a href="https://wa.me/${wa}" target="_blank" rel="noopener" class="px-2.5 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold"><i class="fa-brands fa-whatsapp mr-1"></i>Chat WA</a>` : ''}
+                            </div>
+                            ${s.bankAccount ? `<div class="p-2.5 rounded-xl bg-blue-50/70 border border-blue-200/80 flex items-center justify-between gap-2">
+                                <div class="min-w-0">
+                                    <div class="text-[10.5px] font-extrabold text-blue-900">${this.escapeHtml(s.bankName || 'Rekening Bank')}</div>
+                                    <div class="font-mono font-black text-xs text-slate-900">${this.escapeHtml(s.bankAccount)}</div>
+                                    ${s.bankHolder ? `<div class="text-[10.5px] text-blue-800/80 truncate">a.n. ${this.escapeHtml(s.bankHolder)}</div>` : ''}
+                                </div>
+                                <button type="button" onclick="app.copySupplierBank('${this.escapeJs(s.id)}')" class="px-2.5 py-1.5 rounded-xl bg-blue-600 text-white font-extrabold text-[10.5px] flex-shrink-0"><i class="fa-regular fa-copy mr-1"></i>Salin</button>
+                            </div>` : ''}
+                            <div class="pt-1.5 border-t border-gray-100 text-[11px]">
+                                <span class="font-bold text-gray-500">Komoditas:</span> <span class="text-gray-800 font-semibold">${this.escapeHtml(s.commodity || s.note || '-')}</span>
+                                ${s.commodity && s.note && s.note !== '-' ? `<div class="text-[10.5px] text-gray-500 mt-0.5">${this.escapeHtml(s.note)}</div>` : ''}
+                            </div>
+                        </div>`;
+                    }).join('') || '<div class="p-5 rounded-2xl border border-dashed border-gray-300 text-center text-gray-400">Tidak ada supplier yang cocok.</div>';
+                }
+            },
+            async deleteSupplierAccount(id) { if (!this.state.isOwnerUnlocked) return; if (this.state.isOfflineMode) { this.state.suppliers = this.state.suppliers.filter(s => s.id !== id); this.saveOfflineState(); this.renderSupplierTable(); this.populateSupplierDropdowns(); } else if (user) await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'suppliers', id)); },
             openReturnModal(trxId) {
                 if (!this.hasStoreManagementAccess()) return this.showAlert("Khusus Pemilik Toko (Owner) atau Kepala Toko!");
                 const t = this.state.transactions.find(x => x.id === trxId); if (!t || t.status === 'cancelled') return;
@@ -19998,7 +20204,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v161.4';
+        window.__NF_APP_VERSION = 'v161.5';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;
