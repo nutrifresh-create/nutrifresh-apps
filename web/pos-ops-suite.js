@@ -1,5 +1,5 @@
 // ============================================================================
-// NUTRIFRESH v161.3 — POS OPERATIONAL READINESS SUITE (TAHAP 1, 2 & 3)
+// NUTRIFRESH v161.4 — POS OPERATIONAL READINESS SUITE (TAHAP 1, 2 & 3)
 // + Menu Stok Bottom Sheet (Opsi 1) & Universal Searchable Fruit Picker
 // ============================================================================
 
@@ -487,25 +487,40 @@ export function initPosOpsSuite(app, ctx) {
         </div>
       </div>
 
-      <!-- Lampiran Foto Nota, Bukti TF & Buah Rijek -->
+      <!-- Lampiran Foto Nota, Bukti TF & Buah Rijek (Kamera Langsung & Galeri) -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-        <div class="p-3 rounded-2xl border border-dashed border-gray-300 bg-white text-center space-y-1.5">
+        <div class="p-3 rounded-2xl border border-dashed border-gray-300 bg-white text-center space-y-2">
           <span class="font-bold text-gray-700 block">Foto Nota / Surat Jalan</span>
+          <input type="file" id="spCamInvoice" accept="image/*" capture="environment" class="hidden" onchange="posOps.handleSmartPurPhoto('invoice', event)">
           <input type="file" id="spFileInvoice" accept="image/*" class="hidden" onchange="posOps.handleSmartPurPhoto('invoice', event)">
-          <button type="button" onclick="document.getElementById('spFileInvoice').click()" class="px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold text-[11px]"><i class="fa-solid fa-camera mr-1"></i> Pilih Foto</button>
+          <div class="flex items-center justify-center gap-1.5">
+            <button type="button" onclick="posOps.triggerSmartPurPhoto('invoice', 'camera')" class="px-2.5 py-1.5 rounded-xl bg-nutri-light hover:bg-green-100 text-nutri-dark border border-green-300 font-extrabold text-[11px]"><i class="fa-solid fa-camera mr-1"></i> Kamera</button>
+            <button type="button" onclick="posOps.triggerSmartPurPhoto('invoice', 'gallery')" class="px-2.5 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 border border-gray-200 font-bold text-[11px]"><i class="fa-regular fa-images mr-1"></i> Galeri</button>
+          </div>
           <img id="spPrev-invoice" src="" alt="" class="hidden max-h-24 mx-auto rounded-lg border">
+          <button type="button" id="spClear-invoice" onclick="posOps.clearSmartPurPhoto('invoice')" class="hidden text-[10.5px] font-bold text-red-600 hover:underline"><i class="fa-solid fa-trash-can mr-0.5"></i> Hapus Foto</button>
         </div>
-        <div class="p-3 rounded-2xl border border-dashed border-blue-200 bg-white text-center space-y-1.5">
+        <div class="p-3 rounded-2xl border border-dashed border-blue-200 bg-white text-center space-y-2">
           <span class="font-bold text-blue-800 block">Bukti Transfer (Livin')</span>
+          <input type="file" id="spCamProof" accept="image/*" capture="environment" class="hidden" onchange="posOps.handleSmartPurPhoto('proof', event)">
           <input type="file" id="spFileProof" accept="image/*" class="hidden" onchange="posOps.handleSmartPurPhoto('proof', event)">
-          <button type="button" onclick="document.getElementById('spFileProof').click()" class="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 font-bold text-[11px]"><i class="fa-solid fa-receipt mr-1"></i> Pilih Foto</button>
+          <div class="flex items-center justify-center gap-1.5">
+            <button type="button" onclick="posOps.triggerSmartPurPhoto('proof', 'camera')" class="px-2.5 py-1.5 rounded-xl bg-nutri-light hover:bg-green-100 text-nutri-dark border border-green-300 font-extrabold text-[11px]"><i class="fa-solid fa-camera mr-1"></i> Kamera</button>
+            <button type="button" onclick="posOps.triggerSmartPurPhoto('proof', 'gallery')" class="px-2.5 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 font-bold text-[11px]"><i class="fa-regular fa-images mr-1"></i> Galeri</button>
+          </div>
           <img id="spPrev-proof" src="" alt="" class="hidden max-h-24 mx-auto rounded-lg border">
+          <button type="button" id="spClear-proof" onclick="posOps.clearSmartPurPhoto('proof')" class="hidden text-[10.5px] font-bold text-red-600 hover:underline"><i class="fa-solid fa-trash-can mr-0.5"></i> Hapus Foto</button>
         </div>
-        <div class="p-3 rounded-2xl border border-dashed border-red-200 bg-white text-center space-y-1.5">
+        <div class="p-3 rounded-2xl border border-dashed border-red-200 bg-white text-center space-y-2">
           <span class="font-bold text-red-700 block">Foto Buah Rijek (Klaim)</span>
+          <input type="file" id="spCamReject" accept="image/*" capture="environment" class="hidden" onchange="posOps.handleSmartPurPhoto('reject', event)">
           <input type="file" id="spFileReject" accept="image/*" class="hidden" onchange="posOps.handleSmartPurPhoto('reject', event)">
-          <button type="button" onclick="document.getElementById('spFileReject').click()" class="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 font-bold text-[11px]"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Foto Rijek</button>
+          <div class="flex items-center justify-center gap-1.5">
+            <button type="button" onclick="posOps.triggerSmartPurPhoto('reject', 'camera')" class="px-2.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-[11px]"><i class="fa-solid fa-camera mr-1"></i> Kamera</button>
+            <button type="button" onclick="posOps.triggerSmartPurPhoto('reject', 'gallery')" class="px-2.5 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold text-[11px]"><i class="fa-regular fa-images mr-1"></i> Galeri</button>
+          </div>
           <img id="spPrev-reject" src="" alt="" class="hidden max-h-24 mx-auto rounded-lg border">
+          <button type="button" id="spClear-reject" onclick="posOps.clearSmartPurPhoto('reject')" class="hidden text-[10.5px] font-bold text-red-600 hover:underline"><i class="fa-solid fa-trash-can mr-0.5"></i> Hapus Foto</button>
         </div>
       </div>
 
@@ -789,6 +804,26 @@ export function initPosOpsSuite(app, ctx) {
           </button>
         </div>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL 9: PRATINJAU & CETAK NOTA RESMI A4 (PO PARSEL & TRANSAKSI KASIR — v161.4) -->
+<div id="officialInvoicePreviewModal" class="fixed inset-0 bg-black/60 z-[96] hidden flex items-center justify-center p-2 sm:p-4" onclick="if(event.target===this)this.classList.add('hidden')">
+  <div class="bg-white rounded-3xl shadow-2xl w-full max-w-3xl mx-auto overflow-hidden border border-slate-200 h-[90vh] flex flex-col">
+    <div class="px-4 py-3 border-b bg-gradient-to-r from-[#3f7a20] to-emerald-700 text-white flex items-center justify-between gap-2 flex-shrink-0">
+      <div class="min-w-0">
+        <h3 class="text-sm sm:text-base font-extrabold flex items-center gap-1.5 truncate"><i class="fa-solid fa-file-invoice"></i> <span id="officialInvModalTitle">Pratinjau Nota Resmi A4</span></h3>
+        <p class="text-[11px] text-emerald-100 truncate">Berlogo resmi NutriFresh • Siap cetak A4 atau simpan PDF</p>
+      </div>
+      <button type="button" onclick="document.getElementById('officialInvoicePreviewModal').classList.add('hidden')" aria-label="Tutup" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="flex-1 bg-slate-100 overflow-hidden">
+      <iframe id="officialInvPreviewFrame" title="Pratinjau Nota Resmi A4" class="w-full h-full border-0 bg-slate-100"></iframe>
+    </div>
+    <div class="p-3 sm:p-4 border-t bg-white flex items-center justify-between gap-2 flex-shrink-0">
+      <button type="button" onclick="document.getElementById('officialInvoicePreviewModal').classList.add('hidden')" class="px-4 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs">Tutup</button>
+      <button type="button" onclick="posOps.executeOfficialInvoicePrint()" class="px-5 py-2.5 rounded-xl bg-nutri-green hover:bg-nutri-dark text-white font-extrabold text-xs shadow flex items-center gap-1.5"><i class="fa-solid fa-print"></i> <span>Cetak / Simpan PDF (A4)</span></button>
     </div>
   </div>
 </div>
@@ -1482,6 +1517,7 @@ export function initPosOpsSuite(app, ctx) {
         ['invoice', 'proof', 'reject'].forEach(k => {
             const img = document.getElementById(`spPrev-${k}`);
             if (img) { img.src = ''; img.classList.add('hidden'); }
+            document.getElementById(`spClear-${k}`)?.classList.add('hidden');
         });
 
         setSmartPurMode('import');
@@ -1697,6 +1733,33 @@ export function initPosOpsSuite(app, ctx) {
         document.getElementById('spDueDateWrap')?.classList.toggle('hidden', tempo <= 0);
     }
 
+    function triggerSmartPurPhoto(kind, source = 'gallery') {
+        const cap = kind.charAt(0).toUpperCase() + kind.slice(1);
+        const inputId = source === 'camera' ? `spCam${cap}` : `spFile${cap}`;
+        if (source === 'camera' && window.NfAndroidNative) {
+            try {
+                if (typeof window.NfAndroidNative.hasCameraPermission === 'function' && !window.NfAndroidNative.hasCameraPermission()) {
+                    if (typeof window.NfAndroidNative.requestCameraPermission === 'function') {
+                        window.NfAndroidNative.requestCameraPermission();
+                    }
+                }
+            } catch (_) {}
+        }
+        const inp = document.getElementById(inputId);
+        if (inp) {
+            inp.value = '';
+            inp.click();
+        }
+    }
+
+    function clearSmartPurPhoto(kind) {
+        if (!app.state.smartPurPhotos) app.state.smartPurPhotos = {};
+        app.state.smartPurPhotos[kind] = '';
+        const img = document.getElementById(`spPrev-${kind}`);
+        if (img) { img.src = ''; img.classList.add('hidden'); }
+        document.getElementById(`spClear-${kind}`)?.classList.add('hidden');
+    }
+
     async function handleSmartPurPhoto(kind, ev) {
         const file = ev?.target?.files?.[0];
         if (!file) return;
@@ -1704,6 +1767,8 @@ export function initPosOpsSuite(app, ctx) {
         app.state.smartPurPhotos[kind] = dataUrl;
         const img = document.getElementById(`spPrev-${kind}`);
         if (img) { img.src = dataUrl; img.classList.remove('hidden'); }
+        document.getElementById(`spClear-${kind}`)?.classList.remove('hidden');
+        if (ev && ev.target) ev.target.value = '';
     }
 
     async function saveSmartPurchase() {
@@ -2418,101 +2483,230 @@ export function initPosOpsSuite(app, ctx) {
         app.showAlert(`Berhasil menggandakan jadwal untuk ${days} hari berikutnya!`);
     }
 
-    function printOfficialPoInvoice(poId) {
-        const po = (app.state.parcelOrders || []).find(x => x.id === poId);
-        if (!po) return app.showAlert('Data PO tidak ditemukan.');
-        const total = Number(po.totalAmount) || 0;
-        const dp = po.paymentStatus === 'Lunas' ? total : (Number(po.dpAmount) || 0);
-        const sisa = Math.max(0, total - dp);
+    let _lastOfficialInvoiceJob = { name: 'Nota_Resmi_NutriFresh', html: '' };
+
+    function buildOfficialInvoiceHtml(payload, logoSrc) {
         const shopAddr = app.state.settings?.shopAddress || 'Jl. Rinjani, Kec. Cilacap Tengah, Kab. Cilacap';
         const shopWa = app.state.settings?.waNumber || '0856-4760-6292';
         const bankInfo = app.state.settings?.bankTransferInfo || 'Bank Mandiri / BCA a.n. NutriFresh Cilacap';
-        const rowsHtml = (po.items || []).map((it, idx) => {
-            const addons = (it.addons || []).length ? ` (${it.addons.join(', ')})` : '';
-            const dests = it.deliveryMode === 'Diantar' && Array.isArray(it.destinations)
-                ? it.destinations.map(d => `${d.qty}x ${d.address}`).join('; ')
-                : 'Diambil di Toko';
-            return `<tr>
-              <td style="padding:8px;border:1px solid #cbd5e1;text-align:center;">${idx + 1}</td>
-              <td style="padding:8px;border:1px solid #cbd5e1;"><strong>${esc(it.parcelType)}${esc(addons)}</strong><div style="font-size:11px;color:#475569;margin-top:2px;">Jadwal: ${esc(it.deliveryDate || po.deliveryDate)} ${esc(it.deliveryTime || '')} • ${esc(dests)}${it.note ? ` • ${esc(it.note)}` : ''}</div></td>
-              <td style="padding:8px;border:1px solid #cbd5e1;text-align:center;">${it.qty}</td>
-              <td style="padding:8px;border:1px solid #cbd5e1;text-align:right;">${rp(it.unitPrice)}</td>
-              <td style="padding:8px;border:1px solid #cbd5e1;text-align:right;font-weight:700;">${rp(it.subtotal)}</td>
-            </tr>`;
-        }).join('');
+        const total = Number(payload.total) || 0;
+        const subtotal = Number(payload.subtotal != null ? payload.subtotal : total) || total;
+        const discount = Number(payload.discount) || 0;
+        const paid = Number(payload.paid) || 0;
+        const remaining = Math.max(0, total - paid);
+        const statusText = String(payload.status || (remaining <= 0 ? 'LUNAS' : (paid > 0 ? 'DP' : 'BELUM BAYAR')));
+        const isLunas = /lunas/i.test(statusText);
+        const isDp = /^dp$/i.test(statusText.trim());
+        const stBg = isLunas ? '#dcfce7' : (isDp ? '#fef3c7' : '#fee2e2');
+        const stFg = isLunas ? '#166534' : (isDp ? '#92400e' : '#b91c1c');
+        const stBd = isLunas ? '#86efac' : (isDp ? '#fcd34d' : '#fca5a5');
+        const logoHtml = logoSrc
+            ? `<img src="${esc(logoSrc)}" alt="NutriFresh" style="height:58px;width:auto;object-fit:contain;display:block;margin-bottom:6px;">`
+            : `<h1 style="margin:0;font-size:21px;color:#1b5e20;letter-spacing:.4px;">NUTRIFRESH BUAH &amp; PARSEL</h1>`;
 
-        const html = `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Nota Resmi ${esc(po.orderCode)}</title>
+        const rowsHtml = (payload.rows || []).map((r, idx) => `
+          <tr style="background:${idx % 2 === 1 ? '#f8fafc' : '#ffffff'};">
+            <td style="padding:9px 8px;border:1px solid #cbd5e1;text-align:center;color:#475569;font-weight:700;">${idx + 1}</td>
+            <td style="padding:9px 10px;border:1px solid #cbd5e1;">
+              <div style="font-weight:800;color:#0f172a;">${esc(r.title)}</div>
+              ${r.sub ? `<div style="font-size:11px;color:#64748b;margin-top:2px;line-height:1.4;">${esc(r.sub)}</div>` : ''}
+            </td>
+            <td style="padding:9px 8px;border:1px solid #cbd5e1;text-align:center;white-space:nowrap;font-weight:700;">${esc(r.qtyLabel)}</td>
+            <td style="padding:9px 8px;border:1px solid #cbd5e1;text-align:right;white-space:nowrap;">${rp(r.unitPrice)}</td>
+            <td style="padding:9px 10px;border:1px solid #cbd5e1;text-align:right;white-space:nowrap;font-weight:800;color:#0f172a;">${rp(r.subtotal)}</td>
+          </tr>`).join('');
+
+        return `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Nota Resmi ${esc(payload.code)}</title>
         <style>
-          body{font-family:Arial,Helvetica,sans-serif;color:#0f172a;margin:0;padding:24px;background:#f8fafc;}
-          .sheet{max-width:780px;margin:0 auto;background:#fff;padding:28px 32px;border:1px solid #cbd5e1;border-radius:12px;}
-          .head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #2e7d32;padding-bottom:14px;margin-bottom:18px;}
-          .brand h1{margin:0;font-size:22px;color:#1b5e20;letter-spacing:.5px;}
-          .brand p{margin:3px 0 0;font-size:12px;color:#475569;}
-          .meta{text-align:right;font-size:12px;}
-          .meta h2{margin:0;font-size:18px;color:#0f172a;}
-          table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:12px;}
-          th{background:#f1f5f9;padding:9px 8px;border:1px solid #cbd5e1;text-align:left;}
-          .summary{display:flex;justify-content:space-between;gap:20px;margin-top:16px;font-size:12.5px;}
-          .terbilang{flex:1;background:#f8fafc;border:1px dashed #94a3b8;padding:10px 12px;border-radius:8px;}
-          .totals{width:280px;}
-          .totals div{display:flex;justify-content:space-between;padding:4px 0;}
-          .grand{border-top:2px solid #0f172a;margin-top:6px;padding-top:6px;font-size:15px;font-weight:900;}
-          .signs{display:flex;justify-content:space-between;margin-top:42px;text-align:center;font-size:12px;}
-          .signs div{width:210px;}
-          .sigline{margin-top:58px;border-top:1px solid #334155;padding-top:4px;font-weight:700;}
-          .noprint{margin-top:18px;text-align:center;}
-          .btn{background:#2e7d32;color:#fff;border:none;padding:10px 22px;border-radius:999px;font-weight:800;cursor:pointer;font-size:13px;}
-          @media print{body{background:#fff;padding:0;}.sheet{border:none;border-radius:0;padding:8px;}.noprint{display:none;}}
+          @page { size: A4; margin: 12mm; }
+          * { box-sizing: border-box; }
+          body { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; color: #0f172a; margin: 0; padding: 18px; background: #f1f5f9; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+          .sheet { max-width: 780px; margin: 0 auto; background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 16px; overflow: hidden; box-shadow: 0 12px 32px -12px rgba(15,23,42,.14); }
+          .accent { height: 7px; background: linear-gradient(90deg, #3f7a20 0%, #65a30d 65%, #a3e635 100%); }
+          .inner { padding: 24px 28px 26px; }
+          .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; border-bottom: 2px solid #e2e8f0; padding-bottom: 14px; margin-bottom: 16px; }
+          .brand p { margin: 2px 0 0; font-size: 11.5px; color: #475569; line-height: 1.45; }
+          .meta { text-align: right; font-size: 11.5px; color: #334155; line-height: 1.55; flex-shrink: 0; }
+          .meta h2 { margin: 0 0 4px; font-size: 17px; font-weight: 900; letter-spacing: .04em; color: #0f172a; white-space: nowrap; }
+          .status-badge { display: inline-block; margin-top: 4px; padding: 3px 11px; border-radius: 999px; font-size: 10.5px; font-weight: 900; letter-spacing: .04em; background: ${stBg}; color: ${stFg}; border: 1px solid ${stBd}; }
+          .cust-card { display: flex; justify-content: space-between; gap: 16px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 11px 14px; font-size: 12px; margin-bottom: 14px; }
+          table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+          th { background: #eef6e7; color: #1f440e; padding: 9px 8px; border: 1px solid #cbd5e1; text-align: left; font-weight: 800; text-transform: uppercase; font-size: 10.5px; letter-spacing: .04em; }
+          .summary { display: flex; justify-content: space-between; gap: 18px; margin-top: 16px; font-size: 12px; }
+          .terbilang { flex: 1; background: #f8fafc; border: 1px dashed #94a3b8; padding: 11px 13px; border-radius: 10px; }
+          .totals { width: 270px; font-variant-numeric: tabular-nums; }
+          .totals .trow { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid #f1f5f9; }
+          .grand { margin-top: 8px; padding: 10px 12px; border-radius: 10px; background: #eef6e7; border: 1.5px solid #86c157; display: flex; justify-content: space-between; font-size: 14.5px; font-weight: 900; color: #1f440e; }
+          .signs { display: flex; justify-content: space-between; margin-top: 34px; text-align: center; font-size: 11.5px; color: #475569; }
+          .signs > div { width: 210px; }
+          .sigline { margin-top: 52px; border-top: 1px solid #64748b; padding-top: 5px; font-weight: 800; color: #0f172a; }
+          .foot { margin-top: 18px; padding-top: 10px; border-top: 1px dashed #e2e8f0; display: flex; justify-content: space-between; font-size: 10px; color: #94a3b8; }
+          @media print { body { background: #fff; padding: 0; } .sheet { border: none; border-radius: 0; box-shadow: none; } .inner { padding: 8px 4px; } }
         </style></head><body>
           <div class="sheet">
-            <div class="head">
-              <div class="brand">
-                <h1>NUTRIFRESH BUAH &amp; PARSEL</h1>
-                <p>${esc(shopAddr)}<br>WhatsApp: ${esc(shopWa)}</p>
+            <div class="accent"></div>
+            <div class="inner">
+              <div class="head">
+                <div class="brand">
+                  ${logoHtml}
+                  <p><strong>NutriFresh Buah &amp; Parsel</strong><br>${esc(shopAddr)}<br>WhatsApp: ${esc(shopWa)}</p>
+                </div>
+                <div class="meta">
+                  <h2>INVOICE / NOTA RESMI</h2>
+                  <div>No. Nota: <strong>${esc(payload.code)}</strong></div>
+                  <div>Tanggal: ${esc(payload.dateText)}</div>
+                  <div><span class="status-badge">${esc(statusText.toUpperCase())}</span></div>
+                </div>
               </div>
-              <div class="meta">
-                <h2>INVOICE / NOTA RESMI</h2>
-                <div>No. Nota: <strong>${esc(po.orderCode)}</strong></div>
-                <div>Tanggal: ${new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</div>
-                <div>Status: <strong>${esc(po.paymentStatus || 'Belum Bayar')}</strong></div>
+
+              <div class="cust-card">
+                <div>
+                  <div style="font-size:10px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.04em;">Kepada Yth.</div>
+                  <div style="font-size:13.5px;font-weight:900;color:#0f172a;margin-top:2px;">${esc(payload.customerName)}${payload.institution ? ` — ${esc(payload.institution)}` : ''}</div>
+                  ${payload.customerPhone ? `<div style="font-size:11.5px;color:#475569;margin-top:2px;">Kontak: ${esc(payload.customerPhone)}</div>` : ''}
+                </div>
+                ${payload.paymentMethod ? `<div style="text-align:right;"><div style="font-size:10px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.04em;">Metode Bayar</div><div style="font-size:12.5px;font-weight:800;color:#0f172a;margin-top:2px;">${esc(payload.paymentMethod)}</div>${payload.cashier ? `<div style="font-size:11px;color:#64748b;margin-top:2px;">Kasir: ${esc(payload.cashier)}</div>` : ''}</div>` : ''}
               </div>
-            </div>
-            <div style="font-size:13px;margin-bottom:10px;">
-              <div>Kepada Yth: <strong>${esc(po.customerName)}</strong>${po.institution ? ` — <strong>${esc(po.institution)}</strong>` : ''}</div>
-              ${po.customerPhone && po.customerPhone !== '-' ? `<div style="font-size:12px;color:#475569;">Kontak: ${esc(po.customerPhone)}</div>` : ''}
-            </div>
-            <table>
-              <thead><tr><th style="width:40px;text-align:center;">No</th><th>Uraian Pesanan</th><th style="width:60px;text-align:center;">Qty</th><th style="width:115px;text-align:right;">Harga Satuan</th><th style="width:125px;text-align:right;">Jumlah</th></tr></thead>
-              <tbody>${rowsHtml}</tbody>
-            </table>
-            <div class="summary">
-              <div class="terbilang">
-                <div style="font-size:11px;color:#64748b;font-weight:700;">TERBILANG:</div>
-                <div style="font-style:italic;font-weight:700;margin-top:3px;">"${esc(numberToTerbilang(total))}"</div>
-                <div style="font-size:11px;color:#475569;margin-top:8px;"><strong>Pembayaran Transfer:</strong><br>${esc(bankInfo)}</div>
+
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:36px;text-align:center;">No</th>
+                    <th>Uraian Pesanan / Produk</th>
+                    <th style="width:74px;text-align:center;">Qty</th>
+                    <th style="width:112px;text-align:right;">Harga Satuan</th>
+                    <th style="width:124px;text-align:right;">Jumlah</th>
+                  </tr>
+                </thead>
+                <tbody>${rowsHtml}</tbody>
+              </table>
+
+              <div class="summary">
+                <div class="terbilang">
+                  <div style="font-size:10px;color:#64748b;font-weight:800;letter-spacing:.04em;">TERBILANG:</div>
+                  <div style="font-style:italic;font-weight:800;color:#1e293b;margin-top:3px;line-height:1.4;">"${esc(numberToTerbilang(total))}"</div>
+                  <div style="font-size:11px;color:#475569;margin-top:9px;padding-top:7px;border-top:1px solid #e2e8f0;"><strong>Pembayaran Transfer:</strong><br>${esc(bankInfo)}</div>
+                </div>
+                <div class="totals">
+                  ${discount > 0 ? `<div class="trow"><span>Subtotal</span><span>${rp(subtotal)}</span></div><div class="trow" style="color:#15803d;font-weight:700;"><span>Diskon</span><span>- ${rp(discount)}</span></div>` : ''}
+                  <div class="trow"><span>Total Tagihan</span><strong>${rp(total)}</strong></div>
+                  <div class="trow"><span>${payload.paidLabel || 'Uang Muka / DP'}</span><span>${rp(paid)}</span></div>
+                  <div class="grand"><span>${remaining <= 0 ? 'Status' : 'Sisa Tagihan'}</span><span>${remaining <= 0 ? 'LUNAS' : rp(remaining)}</span></div>
+                </div>
               </div>
-              <div class="totals">
-                <div><span>Total Tagihan</span><strong>${rp(total)}</strong></div>
-                <div><span>Uang Muka / DP</span><span>${rp(dp)}</span></div>
-                <div class="grand"><span>Sisa Tagihan</span><span>${rp(sisa)}</span></div>
+
+              <div class="signs">
+                <div>Penerima / Pemesan,<div class="sigline">${esc(payload.customerName)}</div></div>
+                <div>Hormat Kami,<div class="sigline">NutriFresh Cilacap</div></div>
               </div>
-            </div>
-            <div class="signs">
-              <div>Penerima / Pemesan<div class="sigline">${esc(po.customerName)}</div></div>
-              <div>Hormat Kami,<div class="sigline">NutriFresh Cilacap</div></div>
+
+              <div class="foot">
+                <span>Terima kasih atas kepercayaan Anda berbelanja di NutriFresh.</span>
+                <span>Nota Resmi A4 • ${esc(payload.code)}</span>
+              </div>
             </div>
           </div>
-          <div class="noprint"><button class="btn" onclick="window.print()">Cetak / Simpan sebagai PDF</button></div>
         </body></html>`;
+    }
 
+    function openOfficialInvoicePreview(title, jobName, html) {
+        injectOpsModalsOnce();
+        _lastOfficialInvoiceJob = { name: jobName, html };
+        const tEl = document.getElementById('officialInvModalTitle');
+        if (tEl) tEl.textContent = title || 'Pratinjau Nota Resmi A4';
+        const fr = document.getElementById('officialInvPreviewFrame');
+        if (fr) fr.srcdoc = html;
+        const modal = document.getElementById('officialInvoicePreviewModal');
+        if (modal) modal.classList.remove('hidden');
+    }
+
+    function executeOfficialInvoicePrint() {
+        if (!_lastOfficialInvoiceJob || !_lastOfficialInvoiceJob.html) return;
+        if (typeof window.nfPrintHtmlSafe === 'function') {
+            window.nfPrintHtmlSafe(_lastOfficialInvoiceJob.name, _lastOfficialInvoiceJob.html);
+            return;
+        }
         const win = window.open('', '_blank', 'width=860,height=900');
         if (win) {
             win.document.open();
-            win.document.write(html);
+            win.document.write(_lastOfficialInvoiceJob.html);
             win.document.close();
         } else {
             app.showAlert('Pop-up cetak diblokir browser. Izinkan pop-up untuk mencetak Nota A4.');
         }
+    }
+
+    async function printOfficialPoInvoice(poId) {
+        const po = (app.state.parcelOrders || []).find(x => x.id === poId);
+        if (!po) return app.showAlert('Data PO tidak ditemukan.');
+        const total = Number(po.totalAmount) || 0;
+        const dp = po.paymentStatus === 'Lunas' ? total : (Number(po.dpAmount) || 0);
+        const rows = (po.items || []).map((it) => {
+            const addons = (it.addons || []).length ? ` (${it.addons.join(', ')})` : '';
+            const dests = it.deliveryMode === 'Diantar' && Array.isArray(it.destinations)
+                ? it.destinations.map(d => `${d.qty}x ${d.address}`).join('; ')
+                : 'Diambil di Toko';
+            return {
+                title: `${it.parcelType || 'Parsel'}${addons}`,
+                sub: `Jadwal: ${it.deliveryDate || po.deliveryDate || '-'} ${it.deliveryTime || ''} • ${dests}${it.note ? ` • ${it.note}` : ''}`.trim(),
+                qtyLabel: `${it.qty || 1} Pkt`,
+                unitPrice: Number(it.unitPrice) || 0,
+                subtotal: Number(it.subtotal) || 0
+            };
+        });
+        const logoSrc = typeof window.nfGetLogoDataUrl === 'function' ? await window.nfGetLogoDataUrl() : '';
+        const html = buildOfficialInvoiceHtml({
+            code: po.orderCode || po.id,
+            dateText: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }),
+            status: po.paymentStatus || 'Belum Bayar',
+            customerName: po.customerName || 'Pelanggan',
+            institution: po.institution || '',
+            customerPhone: po.customerPhone && po.customerPhone !== '-' ? po.customerPhone : '',
+            rows,
+            total,
+            paid: dp,
+            paidLabel: po.paymentStatus === 'Lunas' ? 'Dibayar (Lunas)' : 'Uang Muka / DP'
+        }, logoSrc);
+        openOfficialInvoicePreview(`Nota Resmi A4 • ${po.orderCode || po.id}`, `Nota_Resmi_${po.orderCode || po.id}`, html);
+    }
+
+    async function printOfficialTxInvoice(txOrId) {
+        const tx = (typeof txOrId === 'string')
+            ? (app.state.transactions || []).find(x => x.id === txOrId)
+            : (txOrId || app.state.activeDigitalReceiptTx);
+        if (!tx) return app.showAlert('Data transaksi tidak ditemukan.');
+        const items = Array.isArray(tx.items) ? tx.items : [];
+        const rows = items.map((it) => ({
+            title: it.name || 'Produk',
+            sub: it.itemNote ? String(it.itemNote) : '',
+            qtyLabel: typeof app.formatStockDisplay === 'function' ? app.formatStockDisplay(it.qty, it.unit) : String(it.qty || 1),
+            unitPrice: Number(it.price) || 0,
+            subtotal: Number(it.subtotal) || 0
+        }));
+        const total = Number(tx.total) || 0;
+        const discount = Number(tx.totalDiscount) || 0;
+        const subtotal = total + discount;
+        const isUnpaid = /piutang|tempo|belum/i.test(String(tx.paymentStatus || tx.paymentMethod || '')) && !tx.piutangPaidAt;
+        const paid = isUnpaid ? 0 : total;
+        const logoSrc = typeof window.nfGetLogoDataUrl === 'function' ? await window.nfGetLogoDataUrl() : '';
+        const txDate = tx.date ? new Date(tx.date) : new Date();
+        const html = buildOfficialInvoiceHtml({
+            code: tx.id || 'TRX',
+            dateText: txDate.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }),
+            status: isUnpaid ? 'PIUTANG / TEMPO' : 'LUNAS',
+            customerName: (tx.customerName && tx.customerName !== '-') ? tx.customerName : 'Pelanggan NutriFresh',
+            institution: tx.institution || '',
+            customerPhone: (tx.customerPhone && tx.customerPhone !== '-') ? tx.customerPhone : '',
+            paymentMethod: tx.paymentMethod || 'Tunai',
+            cashier: tx.cashier || '',
+            rows,
+            subtotal,
+            discount,
+            total,
+            paid,
+            paidLabel: isUnpaid ? 'Sudah Dibayar' : 'Dibayar'
+        }, logoSrc);
+        openOfficialInvoicePreview(`Nota Resmi A4 • ${tx.id || 'TRX'}`, `Nota_Resmi_${tx.id || 'TRX'}`, html);
     }
 
     // --- UPDATE BADGES ---
@@ -2635,6 +2829,8 @@ export function initPosOpsSuite(app, ctx) {
         removeSmartPurItem,
         fillSmartPurPayPreset,
         recalcSmartPurPayment,
+        triggerSmartPurPhoto,
+        clearSmartPurPhoto,
         handleSmartPurPhoto,
         saveSmartPurchase,
         openCfdModal,
@@ -2662,6 +2858,8 @@ export function initPosOpsSuite(app, ctx) {
         renderPoStockAlertBanner,
         repeatPosPoDraftMultiDays,
         printOfficialPoInvoice,
+        printOfficialTxInvoice,
+        executeOfficialInvoicePrint,
         updateBadgesAndWidgets,
         syncSplitPaymentFields,
         setSplitQrisPreset,

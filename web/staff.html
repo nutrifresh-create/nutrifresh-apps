@@ -1252,7 +1252,7 @@
                         <p class="text-[11px] text-blue-800 leading-relaxed">Ketuk ikon <strong>Bagikan (Share)</strong> di bilah bawah Safari → pilih <strong>Tambah ke Layar Utama</strong> → <strong>Tambah</strong>. Ikon <strong>NF Staff</strong> akan muncul terpisah dari Katalog.</p>
                     </div>
 
-                    <div class="text-center text-[10.5px] text-gray-400 font-semibold pt-1">NutriFresh Staff • v161.3</div>
+                    <div class="text-center text-[10.5px] text-gray-400 font-semibold pt-1">NutriFresh Staff • v161.4</div>
                     <button type="button" onclick="staffApp.logout()" class="w-full bg-white hover:bg-red-50 text-red-600 border border-red-200 font-bold py-3 rounded-2xl text-xs flex items-center justify-center gap-2 transition">
                         <i class="fa-solid fa-right-from-bracket"></i> <span>Keluar dari Akun Staff</span>
                     </button>
@@ -4323,10 +4323,13 @@ Alamat ini akan otomatis tercoret di POS & HP Pelanggan.`)) return;
                     </div>`;
             },
 
-            printMyPayslip() {
+            async printMyPayslip() {
                 const d = this.computeMyPayslipData();
                 if (!d) return;
-                const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Slip Gaji ${this.esc(d.name)} (${this.esc(d.ym)})</title><style>body{font-family:Inter,Arial,sans-serif;padding:24px;color:#111;max-width:420px;margin:0 auto;}h2{margin:0 0 4px;color:#0f766e;}p.sub{margin:0 0 14px;color:#555;font-size:12px;}table{width:100%;border-collapse:collapse;font-size:13px;}td{padding:8px 0;border-bottom:1px solid #eee;}td.r{text-align:right;font-weight:700;}.tot td{border-top:2px solid #111;border-bottom:2px solid #111;font-size:15px;font-weight:900;padding:10px 0;}</style></head><body><h2>NutriFresh</h2><p class="sub">Slip Gaji Karyawan • Periode ${this.esc(d.ym)} • ${d.isPaid ? 'DIBAYAR' : 'DRAFT'}</p><p style="font-size:12.5px;line-height:1.55;"><strong>Nama:</strong> ${this.esc(d.name)}<br><strong>Jabatan:</strong> ${this.esc(d.role)}<br><strong>Cabang:</strong> ${this.esc(d.branch)}<br><strong>Hadir / Telat / Lembur:</strong> ${d.hadir} Hari / ${d.telat}x / ${d.lemburJam} Jam</p><table><tr><td>Gaji Pokok</td><td class="r">${this.rp(d.baseRp)}</td></tr><tr><td>Tunjangan</td><td class="r">${this.rp(d.allowRp)}</td></tr><tr><td>Bonus Lembur</td><td class="r">+ ${this.rp(d.overtimeBonus)}</td></tr><tr><td>Potongan Telat</td><td class="r">- ${this.rp(d.lateCut)}</td></tr><tr><td>Kasbon</td><td class="r">- ${this.rp(d.kasbonRp)}</td></tr><tr class="tot"><td>Gaji Bersih</td><td class="r">${this.rp(d.netPay)}</td></tr></table></body></html>`;
+                const logoSrc = typeof window.nfGetLogoDataUrl === 'function' ? await window.nfGetLogoDataUrl() : '';
+                const html = typeof window.nfBuildPayslipHtml === 'function'
+                    ? window.nfBuildPayslipHtml({ ...d, empName: d.name }, logoSrc)
+                    : `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Slip Gaji ${this.esc(d.name)} (${this.esc(d.ym)})</title></head><body><h2>NutriFresh</h2><p>${this.esc(d.name)} — ${this.rp(d.netPay)}</p></body></html>`;
                 if (typeof window.nfPrintHtmlSafe === 'function') {
                     window.nfPrintHtmlSafe(`Slip_Gaji_${d.name}_${d.ym}`, html);
                     return;
@@ -4957,7 +4960,7 @@ Alamat ini akan otomatis tercoret di POS & HP Pelanggan.`)) return;
 
     <!-- SERVICE WORKER REGISTER + UPDATE BANNER (WEB/PWA ONLY) -->
     <script>
-        window.__NF_APP_VERSION = 'v161.3';
+        window.__NF_APP_VERSION = 'v161.4';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 

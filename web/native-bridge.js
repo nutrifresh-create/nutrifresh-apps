@@ -2486,6 +2486,194 @@
     }
 
     // =========================================================================
+    // CACHED LOGO DATA-URL HELPER FOR OFFLINE/ANDROID PDF & PRINT HEADERS
+    // =========================================================================
+    let _nfCachedLogoDataUrl = "";
+    window.nfGetLogoDataUrl = function () {
+        if (_nfCachedLogoDataUrl) return Promise.resolve(_nfCachedLogoDataUrl);
+        return new Promise((resolve) => {
+            const img = new Image();
+            img.crossOrigin = "anonymous";
+            let done = false;
+            const finish = (val) => {
+                if (done) return;
+                done = true;
+                resolve(val || "");
+            };
+            img.onload = () => {
+                try {
+                    const maxW = 360;
+                    const scale = img.naturalWidth > maxW ? (maxW / img.naturalWidth) : 1;
+                    const w = Math.max(1, Math.round(img.naturalWidth * scale));
+                    const h = Math.max(1, Math.round(img.naturalHeight * scale));
+                    const cv = document.createElement("canvas");
+                    cv.width = w;
+                    cv.height = h;
+                    const ctx = cv.getContext("2d");
+                    ctx.drawImage(img, 0, 0, w, h);
+                    _nfCachedLogoDataUrl = cv.toDataURL("image/png");
+                    finish(_nfCachedLogoDataUrl);
+                } catch (_) {
+                    finish(new URL("logo.png", window.location.href).href);
+                }
+            };
+            img.onerror = () => finish("");
+            setTimeout(() => finish(""), 2000);
+            try {
+                img.src = new URL("logo.png", window.location.href).href;
+            } catch (_) {
+                img.src = "logo.png";
+            }
+        });
+    };
+
+    // =========================================================================
+    // OFFICIAL BRANDED PAYSLIP PDF TEMPLATE (SHARED BY OFFICE & STAFF — v161.4)
+    // =========================================================================
+    window.nfBuildPayslipHtml = function (d, logoSrc) {
+        const esc = (s) => String(s == null ? "" : s)
+            .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+        const rp = (n) => "Rp " + Math.round(Number(n) || 0).toLocaleString("id-ID");
+        const terbilang = (num) => {
+            const n = Math.floor(Math.abs(Number(num) || 0));
+            if (n === 0) return "Nol Rupiah";
+            const s = ["", "Satu", "Dua", "Tiga", "Empat", "Lima", "Enam", "Tujuh", "Delapan", "Sembilan", "Sepuluh", "Sebelas"];
+            const rec = (x) => {
+                if (x < 12) return s[x];
+                if (x < 20) return rec(x - 10) + " Belas";
+                if (x < 100) return rec(Math.floor(x / 10)) + " Puluh" + (x % 10 ? " " + rec(x % 10) : "");
+                if (x < 200) return "Seratus" + (x - 100 ? " " + rec(x - 100) : "");
+                if (x < 1000) return rec(Math.floor(x / 100)) + " Ratus" + (x % 100 ? " " + rec(x % 100) : "");
+                if (x < 2000) return "Seribu" + (x - 1000 ? " " + rec(x - 1000) : "");
+                if (x < 1000000) return rec(Math.floor(x / 1000)) + " Ribu" + (x % 1000 ? " " + rec(x % 1000) : "");
+                if (x < 1000000000) return rec(Math.floor(x / 1000000)) + " Juta" + (x % 1000000 ? " " + rec(x % 1000000) : "");
+                return rec(Math.floor(x / 1000000000)) + " Miliar" + (x % 1000000000 ? " " + rec(x % 1000000000) : "");
+            };
+            return rec(n).replace(/\s+/g, " ").trim() + " Rupiah";
+        };
+        const formatYm = (ym) => {
+            const m = /^(\d{4})-(\d{2})$/.exec(String(ym || "").trim());
+            if (!m) return String(ym || "-");
+            const months = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+            return `${months[Math.max(0, Math.min(11, Number(m[2]) - 1))]} ${m[1]}`;
+        };
+
+        const empName = d.empName || d.name || "Karyawan";
+        const role = d.role || "Karyawan";
+        const branch = d.branch || "Cabang 1 - Cilacap Tengah";
+        const periodLabel = formatYm(d.ym);
+        const isPaid = !!d.isPaid;
+        const statusBg = isPaid ? "#dcfce7" : "#fef3c7";
+        const statusFg = isPaid ? "#166534" : "#92400e";
+        const statusBd = isPaid ? "#86efac" : "#fcd34d";
+        const statusTxt = isPaid ? "LUNAS / DIBAYAR" : "DRAFT";
+        const baseRp = Number(d.baseRp) || 0;
+        const allowRp = Number(d.allowRp) || 0;
+        const overtimeBonus = Number(d.overtimeBonus) || 0;
+        const lateCut = Number(d.lateCut) || 0;
+        const kasbonRp = Number(d.kasbonRp) || 0;
+        const grossPay = baseRp + allowRp + overtimeBonus;
+        const totalCut = lateCut + kasbonRp;
+        const netPay = Number(d.netPay) || 0;
+        const printDate = new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+        const logoHtml = logoSrc
+            ? `<img src="${esc(logoSrc)}" alt="NutriFresh" style="height:54px;width:auto;object-fit:contain;display:block;">`
+            : `<div style="font-size:20px;font-weight:900;color:#3f7a20;letter-spacing:-0.02em;">NutriFresh</div>`;
+
+        return `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Slip Gaji - ${esc(empName)} (${esc(d.ym || "")})</title>
+<style>
+  @page { size: A4; margin: 14mm; }
+  * { box-sizing: border-box; }
+  body { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; margin: 0; padding: 20px; color: #0f172a; background: #ffffff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .slip { max-width: 580px; margin: 0 auto; border: 1.5px solid #e2e8f0; border-radius: 16px; overflow: hidden; background: #ffffff; }
+  .topbar { height: 6px; background: linear-gradient(90deg, #3f7a20 0%, #65a30d 65%, #a3e635 100%); }
+  .inner { padding: 22px 26px 20px; }
+  .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding-bottom: 14px; border-bottom: 1.5px solid #e2e8f0; }
+  .brand-sub { font-size: 10.5px; color: #64748b; margin-top: 4px; line-height: 1.45; }
+  .doc-meta { text-align: right; }
+  .doc-title { font-size: 15px; font-weight: 900; letter-spacing: 0.04em; color: #0f172a; margin: 0; }
+  .doc-period { font-size: 11.5px; font-weight: 700; color: #475569; margin-top: 3px; }
+  .badge { display: inline-block; margin-top: 6px; padding: 3px 10px; border-radius: 999px; font-size: 10px; font-weight: 800; letter-spacing: 0.04em; background: ${statusBg}; color: ${statusFg}; border: 1px solid ${statusBd}; }
+  .emp-box { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: #f8fafc; border: 1px solid #e2e8f0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; font-size: 11.5px; }
+  .emp-lbl { color: #64748b; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+  .emp-val { color: #0f172a; font-weight: 800; margin-top: 2px; }
+  .sec-title { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: #475569; margin: 16px 0 6px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  td { padding: 7px 4px; border-bottom: 1px solid #f1f5f9; }
+  td.r { text-align: right; font-weight: 700; white-space: nowrap; }
+  tr.sub-row td { background: #f8fafc; font-weight: 800; color: #334155; border-top: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0; padding: 7px 8px; font-size: 12px; }
+  .pos { color: #15803d; }
+  .neg { color: #dc2626; }
+  .net-box { margin-top: 14px; padding: 14px 16px; border-radius: 12px; background: #eef6e7; border: 1.5px solid #86c157; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .net-lbl { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: #2d5516; }
+  .net-terb { font-size: 10.5px; font-style: italic; color: #4d7c0f; margin-top: 3px; }
+  .net-amt { font-size: 20px; font-weight: 900; color: #1f440e; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .signs { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 24px; text-align: center; font-size: 11px; color: #475569; }
+  .sig-line { margin-top: 44px; border-top: 1px solid #94a3b8; padding-top: 5px; font-weight: 800; color: #0f172a; }
+  .foot { margin-top: 16px; padding-top: 10px; border-top: 1px dashed #e2e8f0; display: flex; justify-content: space-between; font-size: 9.5px; color: #94a3b8; }
+  @media print { body { padding: 0; } .slip { border: 1px solid #cbd5e1; } }
+</style></head><body>
+  <div class="slip">
+    <div class="topbar"></div>
+    <div class="inner">
+      <div class="head">
+        <div>
+          ${logoHtml}
+          <div class="brand-sub">NutriFresh Buah &amp; Parsel<br>Jl. Rinjani, Kec. Cilacap Tengah, Kab. Cilacap</div>
+        </div>
+        <div class="doc-meta">
+          <h1 class="doc-title">SLIP GAJI KARYAWAN</h1>
+          <div class="doc-period">Periode: ${esc(periodLabel)}</div>
+          <span class="badge">${statusTxt}</span>
+        </div>
+      </div>
+
+      <div class="emp-box">
+        <div><div class="emp-lbl">Nama Karyawan</div><div class="emp-val">${esc(empName)}</div></div>
+        <div><div class="emp-lbl">Jabatan</div><div class="emp-val">${esc(role)}</div></div>
+        <div><div class="emp-lbl">Cabang / Penempatan</div><div class="emp-val">${esc(branch)}</div></div>
+        <div><div class="emp-lbl">Rekap Kehadiran</div><div class="emp-val">${Number(d.hadir) || 0} Hari • Telat ${Number(d.telat) || 0}x • Lembur ${Number(d.lemburJam) || 0} Jam</div></div>
+      </div>
+
+      <div class="sec-title">A. Penghasilan</div>
+      <table>
+        <tr><td>Gaji Pokok</td><td class="r">${rp(baseRp)}</td></tr>
+        <tr><td>Tunjangan</td><td class="r">${rp(allowRp)}</td></tr>
+        <tr><td>Bonus Lembur (${Number(d.lemburJam) || 0} Jam)</td><td class="r pos">+ ${rp(overtimeBonus)}</td></tr>
+        <tr class="sub-row"><td>Total Penghasilan Bruto</td><td class="r">${rp(grossPay)}</td></tr>
+      </table>
+
+      <div class="sec-title">B. Potongan</div>
+      <table>
+        <tr><td>Potongan Keterlambatan (${Number(d.telat) || 0}x)</td><td class="r neg">- ${rp(lateCut)}</td></tr>
+        <tr><td>Potongan Kasbon / Pinjaman</td><td class="r neg">- ${rp(kasbonRp)}</td></tr>
+        <tr class="sub-row"><td>Total Potongan</td><td class="r neg">- ${rp(totalCut)}</td></tr>
+      </table>
+
+      <div class="net-box">
+        <div>
+          <div class="net-lbl">Gaji Bersih Diterima (Take Home Pay)</div>
+          <div class="net-terb">"${esc(terbilang(netPay))}"</div>
+        </div>
+        <div class="net-amt">${rp(netPay)}</div>
+      </div>
+
+      <div class="signs">
+        <div>Diterima oleh,<div class="sig-line">${esc(empName)}</div></div>
+        <div>Disetujui oleh,<div class="sig-line">NutriFresh Office / HRD</div></div>
+      </div>
+
+      <div class="foot">
+        <span>Dicetak: ${esc(printDate)}</span>
+        <span>Dokumen internal resmi NutriFresh Cilacap</span>
+      </div>
+    </div>
+  </div>
+</body></html>`;
+    };
+
+    // =========================================================================
     // SAFE NATIVE PRINT / SAVE-AS-PDF HELPER (ANTI-WHITE-SCREEN TRAP IN APK v148)
     // =========================================================================
     window.nfPrintHtmlSafe = function (jobName, htmlContent) {
