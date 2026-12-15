@@ -1118,13 +1118,13 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
         }
 
         /* 2. PERBAIKAN KONTRAST INPUT & POP-UP CERAH AIRY (MEMBER, KERANJANG, DETAIL BUAH) */
-        html body #memberModal,
-        html body #customerItemModal,
-        html body #customerCartModal,
-        html body #webEntryChoiceModal,
-        html body #iosInstallGuideModal,
-        html body #customModal {
-            background: rgba(15, 23, 42, 0.44) !important;
+        html body #memberModal:not(.nf-scrim-managed),
+        html body #customerItemModal:not(.nf-scrim-managed),
+        html body #customerCartModal:not(.nf-scrim-managed),
+        html body #webEntryChoiceModal:not(.nf-scrim-managed),
+        html body #iosInstallGuideModal:not(.nf-scrim-managed),
+        html body #customModal:not(.nf-scrim-managed) {
+            background: rgba(15, 23, 42, 0.40) !important;
         }
         html body #memberModal > div,
         html body #customerItemModal > div,
@@ -1436,8 +1436,8 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             border: 1px solid rgba(255, 255, 255, 0.88) !important;
             box-shadow: inset 0 1px 0 #ffffff, 0 10px 24px -14px rgba(15, 23, 42, 0.16) !important;
         }
-        html body #parcelPreOrderModal {
-            background: rgba(15, 23, 42, 0.48) !important;
+        html body #parcelPreOrderModal:not(.nf-scrim-managed) {
+            background: rgba(15, 23, 42, 0.42) !important;
         }
         html body #parcelPreOrderModal > div {
             background: rgba(246, 251, 248, 0.90) !important;
@@ -2032,8 +2032,8 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 padding-bottom: 6px !important;
             }
         }
-        html body #publicReceiptModal {
-            background: rgba(15, 23, 42, 0.56) !important;
+        html body #publicReceiptModal:not(.nf-scrim-managed) {
+            background: rgba(15, 23, 42, 0.44) !important;
         }
         html body #publicReceiptModal > div {
             background: rgba(246, 251, 248, 0.94) !important;
@@ -3067,14 +3067,15 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             from { opacity: 0.4; transform: translate3d(0, 14px, 0); }
             to { opacity: 1; transform: translate3d(0, 0, 0); }
         }
-        /* Full-Page Modal Containers on Mobile (< 640px) & Clean Centered/Drawer on PC */
+        /* Full-Page Modal Containers on Mobile (< 768px): transparent outer container -> ZERO black screen flash! */
         html body #customerCartModal.nf-fullpage-modal,
         html body #customerOrdersModal.nf-fullpage-modal,
         html body #memberModal.nf-fullpage-modal,
         html body #parcelPreOrderModal.nf-fullpage-modal,
         html body #customerItemModal.nf-mode-fullpage {
             padding: 0 !important;
-            background: rgba(15, 23, 42, 0.52) !important;
+            background: transparent !important;
+            background-color: transparent !important;
             -webkit-backdrop-filter: none !important;
             backdrop-filter: none !important;
         }
@@ -3091,6 +3092,8 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             border: none !important;
             margin: 0 !important;
             background: #f4f6f5 !important;
+            -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
         }
         html[data-theme="dark"] body #customerCartModal.nf-fullpage-modal > div,
         html[data-theme="dark"] body #customerOrdersModal.nf-fullpage-modal > div,
@@ -3143,6 +3146,8 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             border-radius: 24px 24px 0 0 !important;
             margin: 0 !important;
             background: #ffffff !important;
+            -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
         }
         .nf-choice-pill {
             border: 1.5px solid #e2e8f0;
@@ -5294,7 +5299,8 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
         }
         html body #catalogSettingsModal.nf-fullpage-modal {
             padding: 0 !important;
-            background: rgba(15, 23, 42, 0.52) !important;
+            background: transparent !important;
+            background-color: transparent !important;
             -webkit-backdrop-filter: none !important;
             backdrop-filter: none !important;
         }
@@ -5307,6 +5313,8 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             border: none !important;
             margin: 0 !important;
             background: #f4f6f5 !important;
+            -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
         }
         html[data-theme="dark"] body #catalogSettingsModal.nf-fullpage-modal > div {
             background: #0b1120 !important;
@@ -6789,7 +6797,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     </div>
 
                     <div class="text-center pt-2 pb-4 text-[10.5px] font-semibold text-gray-400">
-                        NutriFresh Katalog • v161.2
+                        NutriFresh Katalog • v161.3
                     </div>
                 </div>
             </div>
@@ -9258,7 +9266,9 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 const sc = document.getElementById('custItemScrollBody');
                 if (sc) sc.scrollTop = 0;
                 if (canFlyHero) {
-                    window.nfMotion.flyHeroToModal(srcHeroRect, heroImg, p.img, { modalEl: modal, badgeEl: heroBadge });
+                    const srcBox = srcHeroImg && srcHeroImg.parentElement;
+                    const srcRad = srcBox ? (parseFloat(window.getComputedStyle(srcBox).borderRadius) || 20) : 20;
+                    window.nfMotion.flyHeroToModal(srcHeroRect, heroImg, p.img, { modalEl: modal, badgeEl: heroBadge, sourceRadius: srcRad });
                 }
             },
             handleCustomerItemBack() {
@@ -13218,7 +13228,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v161.2';
+        window.__NF_APP_VERSION = 'v161.3';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 

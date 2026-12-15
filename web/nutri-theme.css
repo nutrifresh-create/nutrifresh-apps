@@ -1278,15 +1278,17 @@ html[data-theme="dark"] body.nf-office-page #officeMobileDock > div {
     100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 
-/* Backdrop & Pop-out Card Seragam di Semua Aplikasi */
-html body div[id$="Modal"]:not(.hidden),
-html body div[id$="Overlay"]:not(.hidden) {
-    background-color: rgba(15, 23, 42, 0.50) !important;
-    -webkit-backdrop-filter: blur(8px) saturate(140%) !important;
-    backdrop-filter: blur(8px) saturate(140%) !important;
+/* Backdrop & Pop-out Card Seragam di Semua Aplikasi (v161.3: Blur & Dim Halus via .nf-modal-scrim) */
+html body div[id$="Modal"]:not(.hidden):not(.nf-scrim-managed):not(.nf-fullpage-modal):not(.nf-mode-fullpage),
+html body div[id$="Overlay"]:not(.hidden):not(.nf-scrim-managed) {
+    background-color: rgba(15, 23, 42, 0.40) !important;
+    -webkit-backdrop-filter: blur(6px) saturate(130%) !important;
+    backdrop-filter: blur(6px) saturate(130%) !important;
+}
+html body div[id$="Modal"]:not(.hidden):not(.nf-modal-animated) > div {
+    animation: nfAlanPopIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 html body div[id$="Modal"]:not(.hidden) > div {
-    animation: nfAlanPopIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
     box-shadow: 0 24px 56px -14px rgba(15, 23, 42, 0.32) !important;
 }
 html[data-theme="natural"] body div[id$="Modal"] > div {
@@ -1474,14 +1476,14 @@ html[data-theme="dark"] .nf-alan-3d-art-img {
 .fade-in:not(.hidden):not(.fixed) {
     animation: nfBackdropFadeIn 0.22s ease-out;
 }
-#nfAppUpdateModal,
-#nfPermChecklistModal,
-#nfPhotoSourceModal {
-    animation: nfBackdropFadeIn 0.22s ease-out both;
+#nfAppUpdateModal:not(.nf-scrim-managed),
+#nfPermChecklistModal:not(.nf-scrim-managed),
+#nfPhotoSourceModal:not(.nf-scrim-managed) {
+    animation: nfBackdropFadeIn 0.24s ease-out both;
 }
-#nfAppUpdateModal > div,
-#nfPermChecklistModal > div,
-#nfPhotoSourceModal > div {
+#nfAppUpdateModal:not(.nf-modal-animated) > div,
+#nfPermChecklistModal:not(.nf-modal-animated) > div,
+#nfPhotoSourceModal:not(.nf-modal-animated) > div {
     animation: nfModalPopIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 html[data-theme="dark"] #nfPermChecklistModal > div {

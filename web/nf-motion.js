@@ -1,11 +1,11 @@
 /* ==========================================================================
-   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v161.2)
+   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v161.3)
    Silky, unhurried, 60fps GPU-composited motion across Web & Android APK.
    Zero external dependencies, 100% offline-safe, zero layout-thrash.
    ========================================================================== */
 (function () {
     "use strict";
-    if (window.nfMotion && window.nfMotion.__version === "v161.2") return;
+    if (window.nfMotion && window.nfMotion.__version === "v161.3") return;
 
     const STORAGE_KEY_REDUCED = "nutri_reduced_motion";
     const SUPPORTS_SIBLING_INDEX = !!(
@@ -519,12 +519,89 @@
     }
 
     // ----------------------------------------------------------------------
-    // 01. SHARED ELEMENT & SILKY GPU MODAL ENTRY/EXIT (ZERO 1-FRAME FLASH!)
+    // 01. SHARED ELEMENT & SILKY GPU MODAL SCRIM ENTRY/EXIT (ZERO FLASH!)
     // ----------------------------------------------------------------------
     const MOBILE_DOCK_ROOT_IDS = new Set(["parcelPreOrderModal", "customerOrdersModal", "memberModal"]);
+    const MOBILE_FULLPAGE_EXTRA_IDS = new Set([
+        "onlineOrdersModal",
+        "posParcelOrderModal",
+        "batchLabelModal",
+        "stockCardModal",
+        "staffDzikirReaderModal"
+    ]);
+    const MOBILE_SHEET_IDS = new Set([
+        "paymentModal",
+        "posItemInputModal",
+        "stockActionsSheetModal"
+    ]);
+    const SYSTEM_MODAL_IDS = new Set([
+        "nfAppUpdateModal",
+        "nfPermChecklistModal",
+        "nfPhotoSourceModal"
+    ]);
+
+    function isModalContainer(el) {
+        if (!el || el.nodeType !== 1) return false;
+        if (el.id && /splash|authgate/i.test(el.id)) return false;
+        return !!(
+            el.classList.contains("off-modal-backdrop") ||
+            el.hasAttribute("data-nf-modal") ||
+            (el.id && SYSTEM_MODAL_IDS.has(el.id)) ||
+            (el.classList.contains("fixed") && el.classList.contains("inset-0") && /modal|drawer|sheet|overlay/i.test(el.id || ""))
+        );
+    }
+
+    function getModalPanel(modalEl) {
+        if (!modalEl) return null;
+        return modalEl.querySelector(":scope > .off-modal-panel, :scope > div:not(.nf-modal-scrim)");
+    }
 
     function isMobileDockRootModal(modalEl) {
         return !!(modalEl && modalEl.id && MOBILE_DOCK_ROOT_IDS.has(modalEl.id) && window.innerWidth < 768);
+    }
+
+    function isMobileFullPageModal(modalEl) {
+        if (!modalEl || window.innerWidth >= 768) return false;
+        return !!(
+            modalEl.classList.contains("nf-fullpage-modal") ||
+            modalEl.classList.contains("nf-mode-fullpage") ||
+            (modalEl.id && MOBILE_FULLPAGE_EXTRA_IDS.has(modalEl.id))
+        );
+    }
+
+    function isBottomSheetModal(modalEl) {
+        if (!modalEl) return false;
+        if (window.innerWidth < 640) {
+            if (modalEl.classList.contains("nf-mode-quicksheet")) return true;
+            if (modalEl.id && MOBILE_SHEET_IDS.has(modalEl.id)) return true;
+            if (modalEl.classList.contains("off-modal-backdrop")) return true;
+            if (modalEl.classList.contains("items-end") && !isMobileFullPageModal(modalEl)) return true;
+        }
+        return false;
+    }
+
+    function syncModalScrim(modalEl) {
+        if (!modalEl || (modalEl.id && /splash|authgate/i.test(modalEl.id))) return null;
+        let scrim = modalEl.querySelector(":scope > .nf-modal-scrim");
+        if (isMobileDockRootModal(modalEl)) {
+            modalEl.classList.remove("nf-scrim-managed");
+            if (scrim) scrim.remove();
+            return null;
+        }
+        modalEl.classList.add("nf-scrim-managed");
+        if (isMobileFullPageModal(modalEl)) {
+            if (scrim) scrim.remove();
+            return null;
+        }
+        if (!scrim) {
+            scrim = document.createElement("span");
+            scrim.className = "nf-modal-scrim";
+            scrim.setAttribute("aria-hidden", "true");
+            modalEl.insertBefore(scrim, modalEl.firstChild);
+        }
+        scrim.style.transition = "";
+        scrim.style.opacity = "";
+        return scrim;
     }
 
     function animateDockTab(elOrId) {
@@ -547,13 +624,17 @@
     }
 
     function animateModalSharedEntry(modalEl) {
-        if (!modalEl || isReducedMotion()) return;
+        if (!modalEl) return;
         if (modalEl.id && /splash|authgate/i.test(modalEl.id)) return;
         const now = Date.now();
         if (modalEl._nfLastEntryAt && (now - modalEl._nfLastEntryAt) < 90) return;
         modalEl._nfLastEntryAt = now;
 
-        const panel = modalEl.querySelector(":scope > .off-modal-panel, :scope > div");
+        // Always configure scrim / zero-flash transparent container before reduced-motion early exit
+        const scrim = syncModalScrim(modalEl);
+        if (isReducedMotion()) return;
+
+        const panel = getModalPanel(modalEl);
         if (!panel) return;
         const pRect = panel.getBoundingClientRect();
         if (!pRect || pRect.width < 40 || pRect.height < 40) return;
@@ -565,47 +646,51 @@
             return;
         }
 
-        // 1. QUICK-ADD BOTTOM SHEET (.nf-mode-quicksheet): Unhurried silky slide UP from bottom!
-        //    Animate backdrop alpha only (NOT container opacity) so sheet stays 100% solid opaque!
-        if (modalEl.classList.contains("nf-mode-quicksheet") && typeof panel.animate === "function") {
+        const entryAnims = [];
+
+        // 1. BOTTOM SHEETS (Quick-Add, Menu Stok, POS Payment/Item Input, Mobile Office sheets):
+        //    Silky unhurried rise + GPU scrim blur/dim bloom 0 -> 1 while sheet stays 100% solid opaque!
+        if (isBottomSheetModal(modalEl) && typeof panel.animate === "function") {
             try {
-                if (typeof modalEl.animate === "function") {
-                    modalEl.animate(
-                        [{ backgroundColor: "rgba(0, 0, 0, 0)" }, { backgroundColor: "rgba(0, 0, 0, 0.58)" }],
-                        { duration: 300, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
-                    );
+                if (scrim && typeof scrim.animate === "function") {
+                    entryAnims.push(scrim.animate(
+                        [{ opacity: 0 }, { opacity: 1 }],
+                        { duration: 380, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
+                    ));
                 }
-                panel.animate(
+                entryAnims.push(panel.animate(
                     [
                         { transform: "translate3d(0, 100%, 0)" },
                         { transform: "translate3d(0, 0, 0)" }
                     ],
                     {
-                        duration: 380,
+                        duration: 400,
                         easing: "cubic-bezier(0.22, 1, 0.36, 1)",
                         fill: "none"
                     }
-                );
+                ));
+                modalEl._nfEntryAnims = entryAnims;
                 return;
             } catch (_) {}
         }
 
-        // 2. FULL-PAGE SCREENS (.nf-fullpage-modal / .nf-mode-fullpage):
-        //    When a Hero Photo flight is active, flyHeroToModal choreographs the panel & text bloom!
-        if ((modalEl.classList.contains("nf-fullpage-modal") || modalEl.classList.contains("nf-mode-fullpage")) && typeof panel.animate === "function") {
+        // 2. FULL-PAGE SCREENS (.nf-fullpage-modal / .nf-mode-fullpage / mobile full-page POS/Staff):
+        //    On mobile (< 768px): scrim is null & container is transparent -> ZERO black screen flash!
+        //    When a Hero Photo flight is active, flyHeroToModal choreographs panel, rounded photo & desktop scrim!
+        if ((modalEl.classList.contains("nf-fullpage-modal") || modalEl.classList.contains("nf-mode-fullpage") || isMobileFullPageModal(modalEl)) && typeof panel.animate === "function") {
             if (modalEl.dataset.nfHeroActive === "1") {
                 return;
             }
             try {
-                if (typeof modalEl.animate === "function") {
-                    modalEl.animate(
+                if (scrim && typeof scrim.animate === "function") {
+                    entryAnims.push(scrim.animate(
                         [{ opacity: 0 }, { opacity: 1 }],
-                        { duration: 280, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
-                    );
+                        { duration: 340, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
+                    ));
                 }
-                panel.animate(
+                entryAnims.push(panel.animate(
                     [
-                        { opacity: 0, transform: "translate3d(0, 22px, 0) scale(0.985)" },
+                        { opacity: 0, transform: "translate3d(0, 18px, 0) scale(0.988)" },
                         { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" }
                     ],
                     {
@@ -613,19 +698,21 @@
                         easing: "cubic-bezier(0.22, 1, 0.36, 1)",
                         fill: "none"
                     }
-                );
+                ));
+                modalEl._nfEntryAnims = entryAnims;
                 return;
             } catch (_) {}
         }
 
-        // 3. STANDARD DIALOGS / POP-UPS: Calm, refined backdrop fade + soft scale-glide!
-        if (typeof modalEl.animate === "function") {
+        // 3. STANDARD DIALOGS / POP-UPS (PC & HP):
+        //    Dedicated `.nf-modal-scrim` fades blur & dim smoothly 0 -> 1 independently from crisp card!
+        if (scrim && typeof scrim.animate === "function") {
             try {
-                modalEl.animate([{ opacity: 0 }, { opacity: 1 }], {
-                    duration: 280,
+                entryAnims.push(scrim.animate([{ opacity: 0 }, { opacity: 1 }], {
+                    duration: 340,
                     easing: "cubic-bezier(0.22, 1, 0.36, 1)",
                     fill: "none"
-                });
+                }));
             } catch (_) {}
         }
 
@@ -642,11 +729,11 @@
             const dy = Math.max(-48, Math.min(48, (trCy - pCy) * 0.22)) + 14;
 
             try {
-                panel.animate(
+                entryAnims.push(panel.animate(
                     [
                         {
                             opacity: 0,
-                            transform: `translate3d(${Math.round(dx)}px, ${Math.round(dy)}px, 0) scale(0.945)`
+                            transform: `translate3d(${Math.round(dx)}px, ${Math.round(dy)}px, 0) scale(0.95)`
                         },
                         {
                             opacity: 1,
@@ -658,26 +745,32 @@
                         easing: "cubic-bezier(0.22, 1, 0.36, 1)",
                         fill: "none"
                     }
-                );
+                ));
+                modalEl._nfEntryAnims = entryAnims;
                 return;
             } catch (_) {}
         }
 
         if (typeof panel.animate === "function") {
             try {
-                panel.animate(
+                entryAnims.push(panel.animate(
                     [
-                        { opacity: 0, transform: "translate3d(0, 18px, 0) scale(0.955)" },
+                        { opacity: 0, transform: "translate3d(0, 16px, 0) scale(0.955)" },
                         { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" }
                     ],
                     { duration: 360, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
-                );
+                ));
             } catch (_) {}
         }
+        modalEl._nfEntryAnims = entryAnims;
     }
 
     function cancelModalAnims(el) {
         if (!el) return;
+        if (el._nfEntryAnims) {
+            el._nfEntryAnims.forEach((a) => { try { a.cancel(); } catch (_) {} });
+            el._nfEntryAnims = null;
+        }
         if (el._nfExitAnims) {
             el._nfExitAnims.forEach((a) => { try { a.cancel(); } catch (_) {} });
             el._nfExitAnims = null;
@@ -706,6 +799,17 @@
             if (typeof onDone === "function") onDone();
             return;
         }
+        const scrim = el.querySelector(":scope > .nf-modal-scrim");
+        let liveScrimOpacity = 1;
+        if (opts && typeof opts.fromOpacity === "number" && Number.isFinite(opts.fromOpacity)) {
+            liveScrimOpacity = Math.max(0, Math.min(1, opts.fromOpacity));
+        } else if (scrim) {
+            try {
+                const parsedOp = parseFloat(window.getComputedStyle(scrim).opacity);
+                if (Number.isFinite(parsedOp)) liveScrimOpacity = Math.max(0, Math.min(1, parsedOp));
+            } catch (_) {}
+        }
+
         cancelModalAnims(el);
         delete el.dataset.nfHeroActive;
         document.querySelectorAll(".nf-hero-clone").forEach((n) => n.remove());
@@ -713,8 +817,10 @@
         if (heroEl) heroEl.style.opacity = "";
         const badgeEl = el.querySelector("#custModalHeroLogoBadge");
         if (badgeEl) badgeEl.style.opacity = "";
-        const panel = el.querySelector(":scope > .off-modal-panel, :scope > div");
+
+        const panel = getModalPanel(el);
         if (isReducedMotion() || typeof el.animate !== "function" || !panel) {
+            if (scrim) { scrim.style.transition = ""; scrim.style.opacity = ""; }
             el.removeAttribute("data-nf-closing");
             el.classList.add("hidden");
             if (typeof onDone === "function") onDone();
@@ -725,40 +831,57 @@
         el.setAttribute("data-nf-closing", "1");
 
         const fromY = Number(opts && opts.fromY) > 0 ? Math.round(Number(opts.fromY)) : 0;
-        const fromAlpha = (opts && typeof opts.fromAlpha === "number") ? opts.fromAlpha : 0.58;
-        const isQuickSheet = el.classList.contains("nf-mode-quicksheet") || fromY > 0;
-        const isFullPage = !fromY && (el.classList.contains("nf-fullpage-modal") || el.classList.contains("nf-mode-fullpage"));
-        const dur = fromY > 0 ? 230 : (isQuickSheet ? 290 : (isFullPage ? 300 : 250));
+        const isSheet = isBottomSheetModal(el) || fromY > 0;
+        const isFullPage = !fromY && (el.classList.contains("nf-fullpage-modal") || el.classList.contains("nf-mode-fullpage") || isMobileFullPageModal(el));
+        const dur = fromY > 0 ? 250 : (isSheet ? 310 : (isFullPage ? 290 : 270));
+        const scrimDur = Math.max(200, dur - 15);
         const anims = [];
 
+        if (scrim) {
+            scrim.style.transition = "";
+            scrim.style.opacity = "";
+        }
+
         try {
-            if (isQuickSheet) {
-                anims.push(el.animate(
-                    [{ backgroundColor: `rgba(0, 0, 0, ${fromAlpha.toFixed(3)})` }, { backgroundColor: "rgba(0, 0, 0, 0)" }],
-                    { duration: dur, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
-                ));
+            if (isSheet) {
+                if (scrim && typeof scrim.animate === "function") {
+                    anims.push(scrim.animate(
+                        [{ opacity: liveScrimOpacity }, { opacity: 0 }],
+                        { duration: scrimDur, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
+                    ));
+                }
                 anims.push(panel.animate(
                     [{ transform: `translate3d(0, ${fromY}px, 0)` }, { transform: "translate3d(0, 100%, 0)" }],
                     { duration: dur, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
                 ));
             } else if (isFullPage) {
-                // Silky shared-axis zoom-fade dissolve (zero abrupt guillotine drop!)
-                anims.push(el.animate(
-                    [{ opacity: 1 }, { opacity: 0 }],
-                    { duration: Math.max(240, dur - 20), easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
-                ));
+                // On mobile: scrim is null & container is transparent -> clean dissolve directly to bright page!
+                // On desktop: scrim smoothly fades blur+dim 1 -> 0 alongside card zoom-fade!
+                if (scrim && typeof scrim.animate === "function") {
+                    anims.push(scrim.animate(
+                        [{ opacity: liveScrimOpacity }, { opacity: 0 }],
+                        { duration: scrimDur, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
+                    ));
+                }
                 anims.push(panel.animate(
                     [
                         { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" },
-                        { opacity: 0, transform: "translate3d(0, 24px, 0) scale(0.97)" }
+                        { opacity: 0, transform: "translate3d(0, 20px, 0) scale(0.975)" }
                     ],
                     { duration: dur, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
                 ));
             } else {
-                anims.push(el.animate(
-                    [{ opacity: 1 }, { opacity: 0 }],
-                    { duration: dur, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
-                ));
+                if (scrim && typeof scrim.animate === "function") {
+                    anims.push(scrim.animate(
+                        [{ opacity: liveScrimOpacity }, { opacity: 0 }],
+                        { duration: scrimDur, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
+                    ));
+                } else {
+                    anims.push(el.animate(
+                        [{ opacity: 1 }, { opacity: 0 }],
+                        { duration: scrimDur, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
+                    ));
+                }
                 anims.push(panel.animate(
                     [
                         { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" },
@@ -775,9 +898,10 @@
             if (finished) return;
             finished = true;
             if (el.getAttribute("data-nf-closing") === "1") {
-                // Hide element FIRST while WAAPI `fill: forwards` holds final frame -> ZERO bounce-back!
+                // Hide element FIRST while WAAPI `fill: forwards` holds final frame (opacity 0 / offscreen) -> ZERO bounce-back & ZERO lingering blur!
                 el.classList.add("hidden");
                 el.removeAttribute("data-nf-closing");
+                if (scrim) { scrim.style.transition = ""; scrim.style.opacity = ""; }
                 cancelModalAnims(el);
                 if (typeof onDone === "function") onDone();
             } else {
@@ -820,35 +944,90 @@
     function installModalObserver() {
         if (!document.body || typeof MutationObserver === "undefined") return;
         const obs = new MutationObserver((mutations) => {
+            const openedSet = new Set();
             for (let i = 0; i < mutations.length; i++) {
                 const m = mutations[i];
+                if (m.type === "childList" && m.target === document.body && m.addedNodes) {
+                    for (let j = 0; j < m.addedNodes.length; j++) {
+                        const node = m.addedNodes[j];
+                        if (node && node.nodeType === 1 && node.id && SYSTEM_MODAL_IDS.has(node.id) && !node.classList.contains("hidden")) {
+                            openedSet.add(node);
+                        }
+                    }
+                    continue;
+                }
                 if (m.type !== "attributes" || m.attributeName !== "class") continue;
                 const el = m.target;
-                if (!el || el.nodeType !== 1) continue;
-                const isModal =
-                    el.classList.contains("off-modal-backdrop") ||
-                    el.hasAttribute("data-nf-modal") ||
-                    (el.classList.contains("fixed") && el.classList.contains("inset-0") && /modal|drawer|sheet|overlay/i.test(el.id || ""));
-                if (!isModal) continue;
+                if (!isModalContainer(el)) continue;
                 const wasHidden = String(m.oldValue || "").split(/\s+/).includes("hidden");
                 const isNowHidden = el.classList.contains("hidden");
                 if (wasHidden && !isNowHidden) {
-                    if (el.hasAttribute("data-nf-closing")) continue;
-                    cancelModalAnims(el);
-                    el.classList.add("nf-modal-animated");
-                    // Run synchronously inside MutationObserver microtask (BEFORE browser paint) -> ZERO 1-frame flash!
-                    if (!el.hasAttribute("data-nf-closing") && !el.classList.contains("hidden")) {
-                        animateModalSharedEntry(el);
-                    }
+                    openedSet.add(el);
                 }
             }
+            openedSet.forEach((el) => {
+                if (el.hasAttribute("data-nf-closing") || el.classList.contains("hidden")) return;
+                // If flyHeroToModal already choreographed entry synchronously right after un-hiding, keep its animations intact!
+                if (el.dataset.nfHeroActive === "1") {
+                    el.classList.add("nf-modal-animated");
+                    return;
+                }
+                const now = Date.now();
+                if (el._nfLastEntryAt && (now - el._nfLastEntryAt) < 90) return;
+                cancelModalAnims(el);
+                el.classList.add("nf-modal-animated");
+                // Run synchronously inside MutationObserver microtask (BEFORE browser paint) -> ZERO 1-frame flash!
+                animateModalSharedEntry(el);
+            });
         });
         obs.observe(document.body, {
             subtree: true,
+            childList: true,
             attributes: true,
             attributeFilter: ["class"],
             attributeOldValue: true
         });
+    }
+
+    // Intercept ONLY pure single-statement `.classList.add('hidden')` close triggers (× buttons & backdrops)
+    // so EVERY simple modal across all 4 apps dissolves its blur + card smoothly without affecting custom handlers!
+    const RE_BACKDROP_HIDE = /^\s*if\s*\(\s*event\.target\s*===\s*this\s*\)\s*(?:this|document\.getElementById\(\s*['"][\w-]+['"]\s*\)\??)\.classList\.add\(\s*['"]hidden['"]\s*\)\s*;?\s*$/;
+    const RE_BTN_HIDE_ID = /^\s*document\.getElementById\(\s*['"]([\w-]+)['"]\s*\)\??\.classList\.add\(\s*['"]hidden['"]\s*\)\s*;?\s*$/;
+
+    function installSmoothInlineCloseInterceptor() {
+        document.addEventListener("click", (e) => {
+            if (e.defaultPrevented || isReducedMotion()) return;
+            const rawTarget = e.target;
+            if (!rawTarget || rawTarget.nodeType !== 1) return;
+
+            // 1. Direct backdrop click: onclick="if(event.target===this)this.classList.add('hidden')"
+            if (isModalContainer(rawTarget) && !rawTarget.classList.contains("hidden")) {
+                const oc = rawTarget.getAttribute("onclick");
+                if (oc && RE_BACKDROP_HIDE.test(oc)) {
+                    e.preventDefault();
+                    e.stopImmediatePropagation();
+                    closeModal(rawTarget);
+                    return;
+                }
+            }
+
+            // 2. Pure close button click: onclick="document.getElementById('xxxModal').classList.add('hidden')"
+            const btn = typeof rawTarget.closest === "function"
+                ? rawTarget.closest("button[onclick], a[onclick], [role='button'][onclick]")
+                : null;
+            if (btn && !btn.disabled) {
+                const oc = btn.getAttribute("onclick");
+                const m = oc ? RE_BTN_HIDE_ID.exec(oc) : null;
+                if (m && m[1]) {
+                    const targetModal = document.getElementById(m[1]);
+                    if (targetModal && isModalContainer(targetModal) && !targetModal.classList.contains("hidden")) {
+                        e.preventDefault();
+                        e.stopImmediatePropagation();
+                        closeModal(targetModal);
+                    }
+                }
+            }
+        }, true);
     }
 
     // ----------------------------------------------------------------------
@@ -1349,36 +1528,54 @@
         targetImgEl.style.opacity = "0";
         if (badgeEl) badgeEl.style.opacity = "0";
 
-        // Smoothly bloom the detail page surface & stagger-glide text AFTER takeoff -> ZERO text clash behind flying photo!
+        // Smoothly bloom the detail page surface & stagger-glide text AFTER takeoff -> ZERO dark screen flash!
         if (modalEl) {
-            const panel = modalEl.querySelector(":scope > div");
-            if (panel && typeof panel.animate === "function") {
+            cancelModalAnims(modalEl);
+            modalEl.classList.add("nf-modal-animated");
+            const scrim = syncModalScrim(modalEl);
+            const panel = getModalPanel(modalEl);
+            const heroEntryAnims = [];
+            if (scrim && typeof scrim.animate === "function") {
                 try {
-                    panel.animate(
+                    heroEntryAnims.push(scrim.animate(
                         [{ opacity: 0 }, { opacity: 1 }],
-                        { duration: 260, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
-                    );
+                        { duration: 340, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
+                    ));
                 } catch (_) {}
             }
+            if (panel && typeof panel.animate === "function") {
+                try {
+                    heroEntryAnims.push(panel.animate(
+                        [{ opacity: 0 }, { opacity: 1 }],
+                        { duration: 280, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
+                    ));
+                } catch (_) {}
+            }
+            modalEl._nfEntryAnims = heroEntryAnims;
             const bodyBlocks = modalEl.querySelectorAll("#custItemScrollBody > div:not(.nf-fullpage-only), #custItemScrollBody > .nf-fullpage-only > div:last-child");
             bodyBlocks.forEach((blk) => {
                 try {
                     blk.animate(
                         [
-                            { opacity: 0, transform: "translate3d(0, 18px, 0)" },
+                            { opacity: 0, transform: "translate3d(0, 16px, 0)" },
                             { opacity: 1, transform: "translate3d(0, 0, 0)" }
                         ],
-                        { duration: 340, delay: 80, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "backwards" }
+                        { duration: 340, delay: 75, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "backwards" }
                     );
                 } catch (_) {}
             });
         }
 
-        // Size clone to FINAL dstRect and animate ONLY GPU `transform` (zero layout/width/height/boxShadow thrashing on Android WebView!)
+        // Size clone to FINAL dstRect and animate ONLY GPU `transform` + `clipPath` (rounded takeoff -> full-bleed landing!)
         const dx = srcRect.left - dstRect.left;
         const dy = srcRect.top - dstRect.top;
         const sx = Math.max(0.15, srcRect.width / dstRect.width);
         const sy = Math.max(0.15, srcRect.height / dstRect.height);
+        const cardRadius = (opts && typeof opts.sourceRadius === "number" && opts.sourceRadius >= 0) ? opts.sourceRadius : 20;
+        const rx = Math.round(cardRadius / Math.max(0.18, sx));
+        const ry = Math.round(cardRadius / Math.max(0.18, sy));
+        const startClip = cardRadius > 0 ? `inset(0px round ${rx}px / ${ry}px)` : "inset(0px round 0px / 0px)";
+        const endClip = "inset(0px round 0px / 0px)";
 
         const clone = document.createElement("img");
         clone.src = imgSrc;
@@ -1389,6 +1586,7 @@
         clone.style.width = `${Math.round(dstRect.width)}px`;
         clone.style.height = `${Math.round(dstRect.height)}px`;
         clone.style.borderRadius = "0px";
+        clone.style.clipPath = startClip;
         clone.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
         document.body.appendChild(clone);
 
@@ -1412,11 +1610,17 @@
         try {
             const anim = clone.animate(
                 [
-                    { transform: `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})` },
-                    { transform: "translate3d(0, 0, 0) scale(1, 1)" }
+                    {
+                        transform: `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`,
+                        clipPath: startClip
+                    },
+                    {
+                        transform: "translate3d(0, 0, 0) scale(1, 1)",
+                        clipPath: endClip
+                    }
                 ],
                 {
-                    duration: 380,
+                    duration: 400,
                     easing: "cubic-bezier(0.22, 1, 0.36, 1)",
                     fill: "forwards"
                 }
@@ -1425,7 +1629,7 @@
         } catch (_) {
             cleanup();
         }
-        setTimeout(cleanup, 460);
+        setTimeout(cleanup, 480);
     }
 
     // ----------------------------------------------------------------------
@@ -1613,16 +1817,18 @@
             // On #customerItemModal, ONLY swipe-dismiss in quicksheet mode (not full-page detail)
             if (modal.id === "customerItemModal" && !modal.classList.contains("nf-mode-quicksheet")) return;
 
-            const panel = modal.querySelector(":scope > .off-modal-panel, :scope > div");
+            const panel = getModalPanel(modal);
             if (!panel || hasScrolledAncestor(e.target, panel)) return;
 
             drag = {
                 modal,
                 panel,
+                scrim: modal.querySelector(":scope > .nf-modal-scrim"),
                 startY: e.touches[0].clientY,
                 startX: e.touches[0].clientX,
                 startAt: Date.now(),
                 dy: 0,
+                ratio: 1,
                 locked: false,
                 aborted: false
             };
@@ -1646,16 +1852,19 @@
                 }
                 drag.locked = true;
                 drag.panel.style.transition = "none";
+                if (drag.scrim) drag.scrim.style.transition = "none";
             }
 
             if (drag.locked) {
                 const effDy = rawDy >= 0 ? rawDy : rawDy * 0.16;
                 drag.dy = effDy;
                 drag.panel.style.transform = `translate3d(0, ${Math.round(effDy)}px, 0)`;
-                // Dim ONLY the backdrop background alpha (NEVER container opacity, keeping white sheet 100% solid!)
-                const alpha = Math.max(0.10, 0.60 * (1 - Math.max(0, effDy) / 420));
-                drag.alpha = alpha;
-                drag.modal.style.backgroundColor = `rgba(0, 0, 0, ${alpha.toFixed(3)})`;
+                // Continuously melt BOTH blur and tint via `.nf-modal-scrim` opacity (keeping white sheet 100% solid!)
+                const ratio = Math.max(0.05, Math.min(1, 1 - Math.max(0, effDy) / 360));
+                drag.ratio = ratio;
+                if (drag.scrim) {
+                    drag.scrim.style.opacity = ratio.toFixed(3);
+                }
             }
         }, { passive: true });
 
@@ -1670,20 +1879,28 @@
             const shouldDismiss = d.dy > 85 || vy > 0.55;
 
             if (shouldDismiss) {
-                const startAlpha = typeof d.alpha === "number" ? d.alpha : 0.4;
+                const startOpacity = typeof d.ratio === "number" ? d.ratio : 0.7;
                 d.panel.style.transition = "";
-                d.modal.style.backgroundColor = "";
                 d.panel.style.transform = "";
-                closeModal(d.modal, null, { fromY: Math.max(1, Math.round(d.dy)), fromAlpha: startAlpha });
+                if (d.scrim) {
+                    d.scrim.style.transition = "";
+                    d.scrim.style.opacity = "";
+                }
+                closeModal(d.modal, null, { fromY: Math.max(1, Math.round(d.dy)), fromOpacity: startOpacity });
             } else {
-                d.modal.style.transition = "background-color 240ms ease-out";
                 d.panel.style.transition = "transform 360ms cubic-bezier(0.22, 1, 0.36, 1)";
-                d.modal.style.backgroundColor = "";
                 d.panel.style.transform = "translate3d(0, 0, 0)";
+                if (d.scrim) {
+                    d.scrim.style.transition = "opacity 300ms cubic-bezier(0.22, 1, 0.36, 1)";
+                    d.scrim.style.opacity = "1";
+                }
                 setTimeout(() => {
-                    d.modal.style.transition = "";
                     d.panel.style.transition = "";
                     d.panel.style.transform = "";
+                    if (d.scrim) {
+                        d.scrim.style.transition = "";
+                        d.scrim.style.opacity = "";
+                    }
                 }, 380);
             }
         };
@@ -1695,6 +1912,7 @@
     function initMotionEngine() {
         syncReducedMotionUI();
         installModalObserver();
+        installSmoothInlineCloseInterceptor();
         initSegmentedPills();
         installSheetSwipeDismiss();
         observeRollingNumbers("[data-nf-roll]");
@@ -1717,7 +1935,7 @@
     }
 
     window.nfMotion = {
-        __version: "v161.2",
+        __version: "v161.3",
         whenReady,
         isReducedMotion,
         setReducedMotion,

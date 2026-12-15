@@ -1,13 +1,13 @@
 /* ==========================================================================
-   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v161.2)
+   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v161.3)
    Silky, unhurried, 60fps GPU-composited motion across Web & Android APK:
-     01. Shared element  — Pure-GPU transform Hero Photo flight (zero reflow!)
+     01. Shared element  — Pure-GPU transform + clip-path Hero Photo flight (zero flash!)
      02. Tactile spring  — Critically-damped smooth press & switch (zero kedut!)
      03. Morph           — Video-style pill morph: Idle -> Loading -> Success / Error
      04. Stagger         — First-reveal-only 26ms gentle cascade (zero re-blink!)
      05. Layout anim     — Smooth 360ms FLIP (data-nf-flip-id) & View Transitions
      06. Rolling numbers — Rock-steady tabular-nums digit roll (zero vertical jump!)
-     07. Exit & Swipe    — Unhurried GPU zoom-fade & swipe-down bottom sheet
+     07. Silky Scrim     — Dedicated GPU blur+dim scrim fade-in/out & swipe melt!
      08. Reduced motion  — OS prefers-reduced-motion + "Kurangi Gerakan" toggle
      09. Skeleton        — Semantic shimmer skeleton cards (aria-busy="true")
      10. Dock & Pills    — Silky GPU sliding active capsule for docks & segments
@@ -380,11 +380,50 @@ html[data-theme="dark"] .nf-switch[aria-checked="true"] {
 }
 
 /* ==========================================================================
-   07. ENTRY & EXIT ANIMATIONS — ZERO-GHOST, ZERO-BOUNCE-BACK MODALS & SHEETS
-   NOTE: Never put `transition: display` / `allow-discrete` on modals closed
-   via `nfMotion.closeModal()`, so `.hidden` hides cleanly on the exact frame
-   the exit finishes with zero reverse bounce-back!
+   07. SILKY GPU MODAL SCRIM & ZERO-FLASH FULLPAGE TRANSITIONS (v161.3)
+   - Outer modal container stays transparent with NO backdrop-filter (and NO
+     isolation/opacity Backdrop Root!) so `.nf-modal-scrim` blurs the live page
+     behind it while smoothly fading opacity 0 <-> 1 at 60fps on open, close,
+     and finger swipe-down!
+   - Mobile full-page screens (.nf-fullpage-modal / .nf-mode-fullpage < 768px)
+     have NO scrim and transparent container -> ZERO dark/black flash on fruit
+     card tap or full-page modal open/close!
    ========================================================================== */
+html body .nf-scrim-managed:not(.hidden),
+html body div[id$="Modal"].nf-scrim-managed:not(.hidden),
+html body div[id$="Overlay"].nf-scrim-managed:not(.hidden),
+html body .off-modal-backdrop.nf-scrim-managed:not(.hidden) {
+    background: transparent !important;
+    background-color: transparent !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+.nf-scrim-managed > :where(:not(.nf-modal-scrim)) {
+    position: relative;
+    z-index: 1;
+}
+.nf-modal-scrim {
+    display: block !important;
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 0 !important;
+    pointer-events: none !important;
+    background: rgba(15, 23, 42, 0.38) !important;
+    -webkit-backdrop-filter: blur(7px) saturate(130%) !important;
+    backdrop-filter: blur(7px) saturate(130%) !important;
+    will-change: opacity;
+}
+html[data-theme="dark"] .nf-modal-scrim {
+    background: rgba(2, 6, 23, 0.56) !important;
+    -webkit-backdrop-filter: blur(8px) saturate(135%) !important;
+    backdrop-filter: blur(8px) saturate(135%) !important;
+}
+@media (max-width: 767px) {
+    html body .nf-fullpage-modal.nf-scrim-managed > .nf-modal-scrim,
+    html body .nf-mode-fullpage.nf-scrim-managed > .nf-modal-scrim {
+        display: none !important;
+    }
+}
 .nf-modal-animated.fade-in,
 .nf-modal-animated > div {
     animation: none !important;
@@ -735,8 +774,8 @@ html[data-reduced-motion="1"] .nf-seg-pill {
     pointer-events: none;
     object-fit: cover;
     transform-origin: top left;
-    will-change: transform, opacity;
-    box-shadow: 0 16px 38px -14px rgba(15, 23, 42, 0.24);
+    will-change: transform, clip-path;
+    box-shadow: 0 18px 40px -14px rgba(15, 23, 42, 0.22);
 }
 
 /* ==========================================================================

@@ -1,5 +1,5 @@
 // ============================================================================
-// NUTRIFRESH v161.2 — POS OPERATIONAL READINESS SUITE (TAHAP 1, 2 & 3)
+// NUTRIFRESH v161.3 — POS OPERATIONAL READINESS SUITE (TAHAP 1, 2 & 3)
 // + Menu Stok Bottom Sheet (Opsi 1) & Universal Searchable Fruit Picker
 // ============================================================================
 
@@ -809,14 +809,18 @@ export function initPosOpsSuite(app, ctx) {
         if (modal) modal.classList.remove('hidden');
     }
 
-    function closeStockActionsSheet() {
-        const modal = document.getElementById('stockActionsSheetModal');
+    function closeOpsModal(idOrEl) {
+        const modal = typeof idOrEl === 'string' ? document.getElementById(idOrEl) : idOrEl;
         if (!modal || modal.classList.contains('hidden')) return;
         if (window.nfMotion && typeof window.nfMotion.closeModal === 'function') {
             window.nfMotion.closeModal(modal);
         } else {
             modal.classList.add('hidden');
         }
+    }
+
+    function closeStockActionsSheet() {
+        closeOpsModal('stockActionsSheetModal');
     }
 
     const fruitPickerRegistry = new Map();
@@ -1224,7 +1228,7 @@ export function initPosOpsSuite(app, ctx) {
             await setDoc(doc(getDb(), 'artifacts', getAppId(), 'public', 'data', 'transactions', tx.id), tx, { merge: true });
             await bridgeSettlePiutangSyncRpc({ txId: tx.id, paidMethod, actorName: app.state.currentCashier || 'Kasir' }).catch(() => {});
         }
-        document.getElementById('settlePiutangModal').classList.add('hidden');
+        closeOpsModal('settlePiutangModal');
         app.recalculateShiftCash();
         app.renderReports();
         app.showAlert(`Piutang ${tx.id} (${rp(tx.total)}) ditandai LUNAS via ${paidMethod}!`);
@@ -1316,7 +1320,7 @@ export function initPosOpsSuite(app, ctx) {
                 staffName: app.state.currentCashier || 'Staf'
             }).catch(() => {});
         }
-        document.getElementById('priveTakeModal').classList.add('hidden');
+        closeOpsModal('priveTakeModal');
         await app.syncInventoryFromServer(false).catch(() => {});
         app.showAlert(`Berhasil dicatat! Stok ${p.name} berkurang ${app.formatStockDisplay(qty, p.unit)} sebagai Prive Owner (tidak mengganggu omset kasir).`);
     }
@@ -1823,7 +1827,7 @@ export function initPosOpsSuite(app, ctx) {
                 }).catch(() => {});
             }
 
-            document.getElementById('smartPurchaseModal').classList.add('hidden');
+            closeOpsModal('smartPurchaseModal');
             await app.syncInventoryFromServer(false).catch(() => {});
             app.showAlert(
                 `Faktur Kulakan ${purId} tersimpan!\n• ${items.length} barang ditambahkan ke stok\n• Total Faktur: ${rp(grandTotal)}` +
