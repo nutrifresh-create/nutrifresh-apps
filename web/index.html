@@ -6789,7 +6789,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     </div>
 
                     <div class="text-center pt-2 pb-4 text-[10.5px] font-semibold text-gray-400">
-                        NutriFresh Katalog • v161.1
+                        NutriFresh Katalog • v161.2
                     </div>
                 </div>
             </div>
@@ -7062,7 +7062,12 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                                     <span class="text-[10.5px] font-extrabold text-emerald-900">Buah segar tersedia hari ini:</span>
                                     <span id="poSelectedFruitsCountBadge" class="text-[10px] font-black px-2 py-0.5 rounded-full bg-white text-emerald-800 border border-emerald-200">0/5 dipilih</span>
                                 </div>
-                                <div id="poAvailableFruitsChips" class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto"></div>
+                                <div class="relative">
+                                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-emerald-700/60 text-[11px]"></i>
+                                    <input type="search" id="poFruitSearchInput" oninput="app.renderPoAvailableFruitsChips()" placeholder="Cari nama buah (misal: anggur, apel, jeruk)..." class="w-full pl-8 pr-8 py-2 text-xs bg-white border border-emerald-200 rounded-xl outline-none">
+                                    <button type="button" id="btnClearPoFruitSearch" onclick="const i=document.getElementById('poFruitSearchInput'); if(i){i.value=''; app.renderPoAvailableFruitsChips(); i.focus();}" aria-label="Hapus pencarian buah" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs"><i class="fa-solid fa-circle-xmark"></i></button>
+                                </div>
+                                <div id="poAvailableFruitsChips" class="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto"></div>
                                 <label class="flex items-start gap-2 pt-1.5 border-t border-emerald-200/80 text-[10.5px] text-emerald-950 font-semibold cursor-pointer leading-snug">
                                     <input type="checkbox" id="poAllowReplacement" checked class="mt-0.5 rounded text-nutri-green">
                                     <span>Izinkan toko mengganti dengan buah segar setara jika salah satu stok habis saat dirakit.</span>
@@ -12430,7 +12435,11 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
             renderPoAvailableFruitsChips() {
                 const wrap = document.getElementById('poAvailableFruitsChips');
                 const badge = document.getElementById('poSelectedFruitsCountBadge');
+                const srchInp = document.getElementById('poFruitSearchInput');
+                const clrBtn = document.getElementById('btnClearPoFruitSearch');
                 if (!wrap) return;
+                const q = (srchInp?.value || '').trim().toLowerCase();
+                if (clrBtn) clrBtn.classList.toggle('hidden', !q);
                 const avail = this.getAvailableFruitsForPo();
                 const availNames = new Set(avail.map(p => p.name));
                 this.state.poSelectedFruits = (this.state.poSelectedFruits || []).filter(n => availNames.has(n));
@@ -12439,7 +12448,25 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                     wrap.innerHTML = '<span class="text-[11px] text-gray-500">Daftar buah segar sedang dimuat / seluruh isi akan dipilihkan terbaik oleh toko.</span>';
                     return;
                 }
-                wrap.innerHTML = avail.map(p => {
+                const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+                const filtered = tokens.length === 0
+                    ? avail
+                    : avail.filter(p => {
+                        const hay = `${p.name || ''} ${p.category || ''}`.toLowerCase();
+                        return this.state.poSelectedFruits.includes(p.name) || tokens.every(tk => hay.includes(tk));
+                    });
+                // Tampilkan buah yang sudah dipilih di urutan teratas agar tidak lupa pilihan
+                filtered.sort((a, b) => {
+                    const sa = this.state.poSelectedFruits.includes(a.name) ? 0 : 1;
+                    const sb = this.state.poSelectedFruits.includes(b.name) ? 0 : 1;
+                    if (sa !== sb) return sa - sb;
+                    return String(a.name || '').localeCompare(String(b.name || ''), 'id');
+                });
+                if (filtered.length === 0) {
+                    wrap.innerHTML = `<span class="text-[11px] text-gray-500">Tidak ada buah cocok dengan "${this.escapeHtml(srchInp?.value || '')}".</span>`;
+                    return;
+                }
+                wrap.innerHTML = filtered.map(p => {
                     const selected = this.state.poSelectedFruits.includes(p.name);
                     const safeJs = this.escapeJs(p.name);
                     return `<button type="button" onclick="app.togglePoSelectedFruit('${safeJs}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold border transition ${selected ? 'bg-nutri-green text-white border-nutri-dark shadow-sm' : 'bg-white text-gray-700 border-gray-200 hover:border-nutri-green'}">${selected ? '✓ ' : '+ '}${this.escapeHtml(p.name)}</button>`;
@@ -13191,7 +13218,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v161.1';
+        window.__NF_APP_VERSION = 'v161.2';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 

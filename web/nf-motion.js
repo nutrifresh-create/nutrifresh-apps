@@ -1,11 +1,11 @@
 /* ==========================================================================
-   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v161.1)
+   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v161.2)
    Silky, unhurried, 60fps GPU-composited motion across Web & Android APK.
    Zero external dependencies, 100% offline-safe, zero layout-thrash.
    ========================================================================== */
 (function () {
     "use strict";
-    if (window.nfMotion && window.nfMotion.__version === "v161.1") return;
+    if (window.nfMotion && window.nfMotion.__version === "v161.2") return;
 
     const STORAGE_KEY_REDUCED = "nutri_reduced_motion";
     const SUPPORTS_SIBLING_INDEX = !!(
@@ -1717,7 +1717,7 @@
     }
 
     window.nfMotion = {
-        __version: "v161.1",
+        __version: "v161.2",
         whenReady,
         isReducedMotion,
         setReducedMotion,

@@ -1,16 +1,6 @@
 // ============================================================================
-// NUTRIFRESH v161.0 — POS OPERATIONAL READINESS SUITE (TAHAP 1, 2 & 3)
-// Modul terpisah & modular agar web/pos.html tetap rapi, ringan, dan mudah dirawat.
-// Mencakup:
-//   Tahap 1: Rekap Nutri Durian terpisah, Split Bayar & Piutang, Verifikasi QRIS,
-//            Ambil ke Rumah / Prive Owner (di Tab Stok), Daftar Harga Cepat 1-Layar.
-//   Tahap 2: Kulakan 3 Pola Multi-Item (Impor Karton/CAR, Petani Lokal Multi-Peti
-//            + Tare + Susut %/kg + Pembulatan, Reguler/Kemasan; Bayar Split Cash Laci
-//            + Transfer Owner + Tempo; Upload Foto Nota/TF/Rijek) & Event CFD
-//            (Berangkat -> Pulang).
-//   Tahap 3: Checklist Tutup Toko (Closing SOP), Pengingat Bahan PO Besok,
-//            Nota Resmi A4/PDF Instansi/PT, PO Berulang Multi-Hari,
-//            Durian Titip (Keep) & Retur Garansi, Tombol Minta Kulakan.
+// NUTRIFRESH v161.2 — POS OPERATIONAL READINESS SUITE (TAHAP 1, 2 & 3)
+// + Menu Stok Bottom Sheet (Opsi 1) & Universal Searchable Fruit Picker
 // ============================================================================
 
 const DURIAN_REGEX = /(durian|duren|bawor|musang\s*king|duri\s*hitam|montong|manohara|ochee|black\s*thorn)/i;
@@ -627,6 +617,10 @@ export function initPosOpsSuite(app, ctx) {
           </div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+          <div class="sm:col-span-4">
+            <label for="dhQuickPickProdSelect" class="block font-bold text-gray-700 mb-1">Cari &amp; Pilih Cepat dari Daftar Durian / Buah (Opsional)</label>
+            <select id="dhQuickPickProdSelect" onchange="posOps.onDurianQuickPickChange()" class="w-full px-3 py-2 border border-gray-300 rounded-xl bg-white font-bold outline-none"></select>
+          </div>
           <div class="sm:col-span-2">
             <label for="dhItemLabel" class="block font-bold text-gray-700 mb-1">Jenis Durian &amp; Tanda/Lokasi *</label>
             <input type="text" id="dhItemLabel" required placeholder="Misal: Bawor 3.8kg (Tali merah, rak kanan)" class="w-full px-3 py-2 border border-gray-300 rounded-xl bg-white font-bold outline-none">
@@ -668,6 +662,14 @@ export function initPosOpsSuite(app, ctx) {
       </div>
       <button type="button" onclick="document.getElementById('restockRequestModal').classList.add('hidden')" class="text-white/80 hover:text-white p-1" aria-label="Tutup"><i class="fa-solid fa-xmark text-lg"></i></button>
     </div>
+    <div class="p-3.5 border-b bg-rose-50/50 space-y-2 text-xs flex-shrink-0">
+      <label class="block font-extrabold text-rose-950"><i class="fa-solid fa-plus-circle text-rose-600 mr-1"></i> Cari &amp; Tandai Buah Stok Menipis:</label>
+      <select id="reqQuickAddProdSelect" class="w-full px-3 py-2 border border-rose-200 rounded-xl bg-white font-bold outline-none"></select>
+      <div class="flex gap-2">
+        <input type="text" id="reqQuickAddNote" placeholder="Catatan butuh berapa (misal: 1 krat / habis sore)..." class="flex-1 min-w-0 px-3 py-2 border border-rose-200 rounded-xl bg-white text-xs outline-none">
+        <button type="button" data-nf-spin="Menambah..." onclick="posOps.quickAddRestockRequest()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs whitespace-nowrap shadow-sm"><i class="fa-solid fa-plus mr-1"></i> Tandai</button>
+      </div>
+    </div>
     <div class="p-4 overflow-y-auto space-y-2.5 text-xs flex-1" id="restockRequestList"></div>
     <div class="p-3.5 border-t bg-gray-50 flex flex-wrap items-center justify-between gap-2 flex-shrink-0">
       <button type="button" onclick="posOps.copyRestockRequestsWa()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs"><i class="fa-brands fa-whatsapp mr-1"></i> Salin List WA</button>
@@ -675,8 +677,356 @@ export function initPosOpsSuite(app, ctx) {
     </div>
   </div>
 </div>
+
+<!-- MODAL 8: BOTTOM SHEET MENU STOK TERKELOMPOK (OPSI 1 — BERSIH & RINGKAS) -->
+<div id="stockActionsSheetModal" data-nf-swipe-close="1" class="nf-mode-quicksheet fixed inset-0 bg-black/55 z-[77] hidden flex items-end sm:items-center justify-center sm:p-4" onclick="if(event.target===this)posOps.closeStockActionsSheet()">
+  <div data-nf-sheet="1" class="bg-white shadow-2xl w-full sm:max-w-lg mx-auto overflow-hidden border border-slate-200/80 max-h-[88vh] flex flex-col">
+    <div class="pt-2.5 px-4 pb-3 border-b border-slate-100 flex items-center justify-between gap-3 flex-shrink-0">
+      <div class="min-w-0">
+        <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Menu Stok &amp; Operasional</h3>
+        <p class="text-[11px] text-slate-500">Pilih aktivitas harga, stok non-kasir, atau produksi</p>
+      </div>
+      <button type="button" onclick="posOps.closeStockActionsSheet()" aria-label="Tutup" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-xmark text-sm"></i></button>
+    </div>
+    <div class="p-4 overflow-y-auto space-y-4 text-xs flex-1">
+      <!-- GRUP 1: BELANJA & HARGA -->
+      <div class="space-y-2">
+        <div class="text-[10.5px] font-black uppercase tracking-wider text-slate-400 px-1">Belanja &amp; Harga</div>
+        <div class="space-y-1.5">
+          <button type="button" onclick="posOps.closeStockActionsSheet(); posOps.openQuickPricelistModal();" class="nf-stock-sheet-item">
+            <span class="nf-stock-sheet-ico bg-emerald-100 text-emerald-700"><i class="fa-solid fa-tags"></i></span>
+            <span class="min-w-0 flex-1">
+              <span class="block font-extrabold text-slate-900 text-xs">Daftar Harga Cepat (1 Layar)</span>
+              <span class="block text-[11px] text-slate-500 truncate">Cek cepat harga Umum, Reseller, Karyawan &amp; batch</span>
+            </span>
+            <i class="fa-solid fa-chevron-right text-[11px] text-slate-400"></i>
+          </button>
+          <button type="button" id="btnToggleQuickPrice" onclick="posOps.closeStockActionsSheet(); app.toggleQuickPriceEditMode();" class="nf-stock-sheet-item">
+            <span class="nf-stock-sheet-ico bg-amber-100 text-amber-700"><i class="fa-solid fa-bolt"></i></span>
+            <span class="min-w-0 flex-1">
+              <span class="block font-extrabold text-slate-900 text-xs" id="lblQuickPriceBtn">Edit Harga Massal</span>
+              <span class="block text-[11px] text-slate-500 truncate">Ubah harga banyak buah sekaligus langsung di tabel</span>
+            </span>
+            <i class="fa-solid fa-chevron-right text-[11px] text-slate-400"></i>
+          </button>
+          <button type="button" onclick="posOps.closeStockActionsSheet(); posOps.openRestockRequestBoard();" class="nf-stock-sheet-item">
+            <span class="nf-stock-sheet-ico bg-rose-100 text-rose-600"><i class="fa-solid fa-clipboard-list"></i></span>
+            <span class="min-w-0 flex-1">
+              <span class="flex items-center gap-1.5 font-extrabold text-slate-900 text-xs"><span>Daftar Minta Kulakan</span><span id="btnRestockReqBadge" class="hidden bg-rose-600 text-white text-[9.5px] font-black px-1.5 py-0.5 rounded-full nf-num"></span></span>
+              <span class="block text-[11px] text-slate-500 truncate">Catat &amp; pantau buah yang stoknya mulai menipis</span>
+            </span>
+            <i class="fa-solid fa-chevron-right text-[11px] text-slate-400"></i>
+          </button>
+          <button type="button" id="btnStockOpenSuppliers" onclick="posOps.closeStockActionsSheet(); app.switchAdminTab('pengaturan'); app.switchSettingsGroup('supplier','supplierlist',true);" class="hidden nf-stock-sheet-item">
+            <span class="nf-stock-sheet-ico bg-orange-100 text-orange-700"><i class="fa-solid fa-truck-field"></i></span>
+            <span class="min-w-0 flex-1">
+              <span class="block font-extrabold text-slate-900 text-xs">Data Supplier &amp; Petani</span>
+              <span class="block text-[11px] text-slate-500 truncate">Kelola nama &amp; kontak agen buah langganan</span>
+            </span>
+            <i class="fa-solid fa-chevron-right text-[11px] text-slate-400"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- GRUP 2: STOK NON-KASIR & EVENT -->
+      <div class="space-y-2">
+        <div class="text-[10.5px] font-black uppercase tracking-wider text-slate-400 px-1">Stok Non-Kasir &amp; Event</div>
+        <div class="space-y-1.5">
+          <button type="button" onclick="posOps.closeStockActionsSheet(); posOps.openCfdModal();" class="nf-stock-sheet-item">
+            <span class="nf-stock-sheet-ico bg-teal-100 text-teal-700"><i class="fa-solid fa-store"></i></span>
+            <span class="min-w-0 flex-1">
+              <span class="flex items-center gap-1.5 font-extrabold text-slate-900 text-xs"><span>Event CFD (Berangkat / Pulang)</span><span id="btnCfdActiveBadge" class="hidden bg-amber-400 text-slate-950 text-[9.5px] font-black px-1.5 py-0.5 rounded-full"></span></span>
+              <span class="block text-[11px] text-slate-500 truncate">Pisah stok ke CFD &amp; hitung sisa pulang otomatis</span>
+            </span>
+            <i class="fa-solid fa-chevron-right text-[11px] text-slate-400"></i>
+          </button>
+          <button type="button" onclick="posOps.closeStockActionsSheet(); posOps.openDurianHoldsModal();" class="nf-stock-sheet-item">
+            <span class="nf-stock-sheet-ico bg-amber-100 text-amber-800"><i class="fa-solid fa-box-archive"></i></span>
+            <span class="min-w-0 flex-1">
+              <span class="flex items-center gap-1.5 font-extrabold text-slate-900 text-xs"><span>Durian Titip &amp; Retur Garansi</span><span id="btnDurianHoldBadge" class="hidden bg-amber-600 text-white text-[9.5px] font-black px-1.5 py-0.5 rounded-full nf-num"></span></span>
+              <span class="block text-[11px] text-slate-500 truncate">Keep matang &amp; garansi tukar durian lintas shift</span>
+            </span>
+            <i class="fa-solid fa-chevron-right text-[11px] text-slate-400"></i>
+          </button>
+          <button type="button" onclick="posOps.closeStockActionsSheet(); posOps.openPriveTakeModal();" class="nf-stock-sheet-item">
+            <span class="nf-stock-sheet-ico bg-purple-100 text-purple-700"><i class="fa-solid fa-house-user"></i></span>
+            <span class="min-w-0 flex-1">
+              <span class="block font-extrabold text-slate-900 text-xs">Ambil ke Rumah / Prive Owner</span>
+              <span class="block text-[11px] text-slate-500 truncate">Potong stok fisik tanpa masuk omset kasir</span>
+            </span>
+            <i class="fa-solid fa-chevron-right text-[11px] text-slate-400"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- GRUP 3: PRODUKSI & LABEL -->
+      <div class="space-y-2 pb-2">
+        <div class="text-[10.5px] font-black uppercase tracking-wider text-slate-400 px-1">Produksi &amp; Label</div>
+        <div class="space-y-1.5">
+          <button type="button" onclick="posOps.closeStockActionsSheet(); app.openJuiceModal();" class="nf-stock-sheet-item">
+            <span class="nf-stock-sheet-ico bg-green-100 text-green-700"><i class="fa-solid fa-blender"></i></span>
+            <span class="min-w-0 flex-1">
+              <span class="block font-extrabold text-slate-900 text-xs">Buat Jus Buah Segar</span>
+              <span class="block text-[11px] text-slate-500 truncate">Olah stok buah jadi cup jus &amp; saran harga</span>
+            </span>
+            <i class="fa-solid fa-chevron-right text-[11px] text-slate-400"></i>
+          </button>
+          <button type="button" onclick="posOps.closeStockActionsSheet(); app.openParcelModal();" class="nf-stock-sheet-item">
+            <span class="nf-stock-sheet-ico bg-indigo-100 text-indigo-700"><i class="fa-solid fa-gift"></i></span>
+            <span class="min-w-0 flex-1">
+              <span class="block font-extrabold text-slate-900 text-xs">Rakit Parsel &amp; Paket</span>
+              <span class="block text-[11px] text-slate-500 truncate">Rakit parsel buah &amp; otomatis potong bahan</span>
+            </span>
+            <i class="fa-solid fa-chevron-right text-[11px] text-slate-400"></i>
+          </button>
+          <button type="button" onclick="posOps.closeStockActionsSheet(); app.openBatchLabelModal();" class="nf-stock-sheet-item">
+            <span class="nf-stock-sheet-ico bg-slate-100 text-slate-700"><i class="fa-solid fa-barcode"></i></span>
+            <span class="min-w-0 flex-1">
+              <span class="block font-extrabold text-slate-900 text-xs">Cetak Label Harga / Barcode</span>
+              <span class="block text-[11px] text-slate-500 truncate">Cetak stiker rak &amp; barcode banyak buah sekaligus</span>
+            </span>
+            <i class="fa-solid fa-chevron-right text-[11px] text-slate-400"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
         `;
         document.body.appendChild(wrap);
+    }
+
+    // =========================================================================
+    // 1B. BOTTOM SHEET MENU STOK & UNIVERSAL SEARCHABLE FRUIT PICKER (v161.2)
+    // =========================================================================
+    function openStockActionsSheet() {
+        injectOpsModalsOnce();
+        const canMgmt = typeof app.hasStoreManagementAccess === 'function' ? app.hasStoreManagementAccess() : !!app.state.isOwnerUnlocked;
+        document.getElementById('btnToggleQuickPrice')?.classList.toggle('hidden', !canMgmt);
+        document.getElementById('btnStockOpenSuppliers')?.classList.toggle('hidden', !canMgmt);
+        updateBadgesAndWidgets();
+        const modal = document.getElementById('stockActionsSheetModal');
+        if (modal) modal.classList.remove('hidden');
+    }
+
+    function closeStockActionsSheet() {
+        const modal = document.getElementById('stockActionsSheetModal');
+        if (!modal || modal.classList.contains('hidden')) return;
+        if (window.nfMotion && typeof window.nfMotion.closeModal === 'function') {
+            window.nfMotion.closeModal(modal);
+        } else {
+            modal.classList.add('hidden');
+        }
+    }
+
+    const fruitPickerRegistry = new Map();
+    let fruitPickerOutsideBound = false;
+
+    function ensureFruitPickerOutsideClick() {
+        if (fruitPickerOutsideBound) return;
+        fruitPickerOutsideBound = true;
+        document.addEventListener('click', (e) => {
+            fruitPickerRegistry.forEach((inst) => {
+                if (!inst.wrap || !inst.wrap.isConnected) return;
+                if (!inst.wrap.contains(e.target)) {
+                    inst.closeList();
+                }
+            });
+        });
+    }
+
+    /**
+     * Ubah <select> produk/buah apa pun menjadi Pemilih Buah dengan Pencarian Instan.
+     * Tetap sinkron 100% dengan <select> asli (value + onchange event) agar form lain aman.
+     */
+    function bindFruitPicker(selectId, opts = {}) {
+        const sel = document.getElementById(selectId);
+        if (!sel) return null;
+        ensureFruitPickerOutsideClick();
+
+        let inst = fruitPickerRegistry.get(selectId);
+        if (!inst || !inst.wrap || !inst.wrap.isConnected) {
+            sel.classList.add('hidden');
+            const wrap = document.createElement('div');
+            wrap.className = 'nf-fp-wrap';
+            wrap.dataset.nfFpFor = selectId;
+            wrap.innerHTML = `
+              <div class="nf-fp-trigger-row">
+                <div class="nf-fp-search-box">
+                  <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[11px] pointer-events-none"></i>
+                  <input type="search" autocomplete="off" class="nf-fp-search-input" placeholder="${esc(opts.placeholder || 'Ketik nama buah, kategori, atau PLU...')}">
+                  <button type="button" class="nf-fp-clear hidden absolute right-2 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-slate-200/80 text-slate-600 hover:text-slate-900 flex items-center justify-center text-[10px]" aria-label="Hapus pencarian"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+              </div>
+              <div class="nf-fp-selected-pill hidden" role="button" tabindex="0">
+                <span class="nf-fp-sel-text font-extrabold truncate"></span>
+                <span class="text-[10.5px] font-bold opacity-80 flex items-center gap-1 flex-shrink-0"><span class="nf-fp-sel-stock"></span> <i class="fa-solid fa-chevron-down text-[9px]"></i></span>
+              </div>
+              <div class="nf-fp-dropdown hidden">
+                <div class="nf-fp-dropdown-head">
+                  <span class="nf-fp-count">0 buah</span>
+                  <button type="button" class="nf-fp-close-btn text-slate-500 hover:text-slate-800 font-bold">Tutup</button>
+                </div>
+                <div class="nf-fp-list"></div>
+              </div>
+            `;
+            sel.parentNode.insertBefore(wrap, sel);
+
+            const searchInp = wrap.querySelector('.nf-fp-search-input');
+            const clearBtn = wrap.querySelector('.nf-fp-clear');
+            const selPill = wrap.querySelector('.nf-fp-selected-pill');
+            const selText = wrap.querySelector('.nf-fp-sel-text');
+            const selStock = wrap.querySelector('.nf-fp-sel-stock');
+            const dropdown = wrap.querySelector('.nf-fp-dropdown');
+            const countEl = wrap.querySelector('.nf-fp-count');
+            const closeBtn = wrap.querySelector('.nf-fp-close-btn');
+            const listEl = wrap.querySelector('.nf-fp-list');
+
+            inst = {
+                selectId, sel, wrap, searchInp, clearBtn, selPill, selText, selStock, dropdown, countEl, listEl,
+                items: [],
+                opts,
+                isOpen: false,
+                openList() {
+                    this.isOpen = true;
+                    this.dropdown.classList.remove('hidden');
+                    this.renderList();
+                },
+                closeList() {
+                    this.isOpen = false;
+                    this.dropdown.classList.add('hidden');
+                },
+                syncSelectedPill() {
+                    const curVal = this.sel.value;
+                    const found = this.items.find(x => String(x.id) === String(curVal));
+                    if (found) {
+                        this.selText.textContent = `✓ ${found.name}`;
+                        this.selStock.textContent = found.meta || '';
+                        this.selPill.classList.remove('hidden');
+                    } else {
+                        this.selPill.classList.add('hidden');
+                    }
+                },
+                pickItem(id) {
+                    this.sel.value = id;
+                    this.searchInp.value = '';
+                    this.clearBtn.classList.add('hidden');
+                    this.syncSelectedPill();
+                    this.closeList();
+                    this.sel.dispatchEvent(new Event('change', { bubbles: true }));
+                    if (typeof this.opts.onPick === 'function') {
+                        const found = this.items.find(x => String(x.id) === String(id));
+                        this.opts.onPick(found || null, id);
+                    }
+                },
+                renderList() {
+                    const rawQ = (this.searchInp.value || '').trim().toLowerCase();
+                    const tokens = rawQ ? rawQ.split(/\s+/).filter(Boolean) : [];
+                    const filtered = tokens.length === 0
+                        ? this.items
+                        : this.items.filter(it => {
+                            const hay = `${it.name || ''} ${it.category || ''} ${it.barcode || ''} ${it.meta || ''}`.toLowerCase();
+                            return tokens.every(tk => hay.includes(tk));
+                        }).sort((a, b) => {
+                            const an = String(a.name || '').toLowerCase();
+                            const bn = String(b.name || '').toLowerCase();
+                            const as = an.startsWith(rawQ) ? 0 : (an.includes(rawQ) ? 1 : 2);
+                            const bs = bn.startsWith(rawQ) ? 0 : (bn.includes(rawQ) ? 1 : 2);
+                            if (as !== bs) return as - bs;
+                            return an.localeCompare(bn, 'id');
+                        });
+                    const shown = filtered.slice(0, 60);
+                    this.countEl.textContent = rawQ
+                        ? `Cocok ${filtered.length} dari ${this.items.length} item`
+                        : `Total ${this.items.length} item • Ketik untuk mencari`;
+                    if (shown.length === 0) {
+                        this.listEl.innerHTML = `<div class="p-4 text-center text-[11px] text-slate-400">Tidak ada buah cocok dengan "${esc(this.searchInp.value)}".</div>`;
+                        return;
+                    }
+                    const curVal = String(this.sel.value || '');
+                    this.listEl.innerHTML = shown.map(it => {
+                        const active = String(it.id) === curVal;
+                        return `<button type="button" data-fp-id="${esc(it.id)}" class="nf-fp-option ${active ? 'is-selected' : ''}">
+                          <span class="min-w-0 flex-1">
+                            <span class="block text-xs font-extrabold truncate">${active ? '✓ ' : ''}${esc(it.name)}</span>
+                            <span class="block text-[10.5px] text-slate-500 truncate">${esc(it.category || 'Buah')}${it.barcode ? ` • PLU ${esc(it.barcode)}` : ''}</span>
+                          </span>
+                          <span class="text-right flex-shrink-0">
+                            ${it.meta ? `<span class="block text-[10.5px] font-extrabold ${it.lowStock ? 'text-rose-600' : 'text-emerald-700'} nf-num">${esc(it.meta)}</span>` : ''}
+                            ${it.priceText ? `<span class="block text-[10px] text-slate-500 nf-num">${esc(it.priceText)}</span>` : ''}
+                          </span>
+                        </button>`;
+                    }).join('');
+                }
+            };
+
+            searchInp.addEventListener('focus', () => inst.openList());
+            searchInp.addEventListener('input', () => {
+                clearBtn.classList.toggle('hidden', !searchInp.value);
+                if (!inst.isOpen) inst.openList();
+                else inst.renderList();
+            });
+            searchInp.addEventListener('keydown', (ev) => {
+                if (ev.key === 'Enter') {
+                    ev.preventDefault();
+                    const firstBtn = listEl.querySelector('.nf-fp-option[data-fp-id]');
+                    if (firstBtn) inst.pickItem(firstBtn.getAttribute('data-fp-id'));
+                } else if (ev.key === 'Escape') {
+                    inst.closeList();
+                    searchInp.blur();
+                }
+            });
+            clearBtn.addEventListener('click', (ev) => {
+                ev.stopPropagation();
+                searchInp.value = '';
+                clearBtn.classList.add('hidden');
+                inst.openList();
+                searchInp.focus();
+            });
+            closeBtn.addEventListener('click', (ev) => {
+                ev.stopPropagation();
+                inst.closeList();
+            });
+            selPill.addEventListener('click', (ev) => {
+                ev.stopPropagation();
+                if (inst.isOpen) inst.closeList();
+                else { inst.openList(); searchInp.focus(); }
+            });
+            listEl.addEventListener('click', (ev) => {
+                const btn = ev.target && ev.target.closest ? ev.target.closest('.nf-fp-option[data-fp-id]') : null;
+                if (btn) {
+                    ev.stopPropagation();
+                    inst.pickItem(btn.getAttribute('data-fp-id'));
+                }
+            });
+            fruitPickerRegistry.set(selectId, inst);
+        }
+
+        inst.opts = { ...inst.opts, ...opts };
+        if (opts.placeholder) inst.searchInp.placeholder = opts.placeholder;
+
+        // Build structured items from opts.products OR fall back to native <option> tags
+        if (Array.isArray(opts.products)) {
+            inst.items = opts.products.map(p => ({
+                id: p.id,
+                name: p.name || '-',
+                category: p.category || '',
+                barcode: p.barcode || '',
+                meta: `Stok: ${app.formatStockDisplay(p.stock, p.unit)}`,
+                priceText: p.price ? rp(p.price) : '',
+                lowStock: Number(p.stock) <= 0 || (typeof app.isProductCriticalStock === 'function' && app.isProductCriticalStock(p)),
+                raw: p
+            }));
+        } else {
+            inst.items = Array.from(sel.options)
+                .filter(o => o.value !== '')
+                .map(o => ({ id: o.value, name: o.textContent.trim(), category: '', barcode: '', meta: '', priceText: '', lowStock: false }));
+        }
+        inst.searchInp.value = '';
+        inst.clearBtn.classList.add('hidden');
+        inst.closeList();
+        inst.syncSelectedPill();
+        return inst;
     }
 
     // =========================================================================
@@ -884,10 +1234,16 @@ export function initPosOpsSuite(app, ctx) {
     function openPriveTakeModal(preselectedId = '') {
         injectOpsModalsOnce();
         const sel = document.getElementById('priveProdSelect');
-        const items = (app.state.inventory || []).filter(i => i.category !== '📦 Bahan & Perlengkapan' && Number(i.stock) > 0);
+        const items = [...(app.state.inventory || [])]
+            .filter(i => i.category !== '📦 Bahan & Perlengkapan' && Number(i.stock) > 0)
+            .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'id'));
         sel.innerHTML = items.map(p => `<option value="${esc(p.id)}">${esc(p.name)} (Stok: ${esc(app.formatStockDisplay(p.stock, p.unit))})</option>`).join('')
             || '<option value="">Tidak ada produk berstok</option>';
         if (preselectedId && items.some(p => p.id === preselectedId)) sel.value = preselectedId;
+        bindFruitPicker('priveProdSelect', {
+            products: items,
+            placeholder: 'Cari buah yang diambil ke rumah...'
+        });
         document.getElementById('priveQtyInput').value = '';
         document.getElementById('priveRecipientInput').value = 'Ke rumah Owner (Mba Etik / Mas Huda)';
         onPriveProductChange();
@@ -1105,9 +1461,13 @@ export function initPosOpsSuite(app, ctx) {
             sups.map(s => `<option value="${esc(s.name)}">${esc(s.name)}</option>`).join('');
 
         const prodSel = document.getElementById('spProductSelect');
-        const inv = [...(app.state.inventory || [])].sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+        const inv = [...(app.state.inventory || [])].sort((a, b) => (a.name || '').localeCompare(b.name || '', 'id'));
         prodSel.innerHTML = inv.map(p => `<option value="${esc(p.id)}">${esc(p.name)} (${esc(app.formatStockDisplay(p.stock, p.unit))})</option>`).join('');
         if (preselectedProdId && inv.some(p => p.id === preselectedProdId)) prodSel.value = preselectedProdId;
+        bindFruitPicker('spProductSelect', {
+            products: inv,
+            placeholder: 'Cari buah, bahan, atau PLU untuk dikulak...'
+        });
 
         document.getElementById('spDateInput').value = new Date().toISOString().slice(0, 10);
         document.getElementById('spInvoiceNo').value = '';
@@ -1481,9 +1841,15 @@ export function initPosOpsSuite(app, ctx) {
         injectOpsModalsOnce();
         app.state.cfdDraftItems = [];
         const sel = document.getElementById('cfdPickProduct');
-        const inv = (app.state.inventory || []).filter(p => p.active !== false && p.category !== '📦 Bahan & Perlengkapan' && Number(p.stock) > 0);
+        const inv = [...(app.state.inventory || [])]
+            .filter(p => p.active !== false && p.category !== '📦 Bahan & Perlengkapan' && Number(p.stock) > 0)
+            .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'id'));
         sel.innerHTML = inv.map(p => `<option value="${esc(p.id)}">${esc(p.name)} (Stok: ${esc(app.formatStockDisplay(p.stock, p.unit))})</option>`).join('')
             || '<option value="">Tidak ada stok aktif</option>';
+        bindFruitPicker('cfdPickProduct', {
+            products: inv,
+            placeholder: 'Cari buah yang akan dibawa ke CFD...'
+        });
         const today = new Date().toISOString().slice(0, 10);
         document.getElementById('cfdDateInput').value = today;
         document.getElementById('cfdTitleInput').value = `CFD Minggu (${today})`;
@@ -1777,8 +2143,41 @@ export function initPosOpsSuite(app, ctx) {
     // --- DURIAN TITIP (KEEP) & RETUR GARANSI ---
     function openDurianHoldsModal() {
         injectOpsModalsOnce();
+        const dhSel = document.getElementById('dhQuickPickProdSelect');
+        if (dhSel) {
+            const allFruits = [...(app.state.inventory || [])]
+                .filter(p => p.category !== '📦 Bahan & Perlengkapan')
+                .sort((a, b) => {
+                    const da = isDurianItem(a) ? 0 : 1;
+                    const db = isDurianItem(b) ? 0 : 1;
+                    if (da !== db) return da - db;
+                    return (a.name || '').localeCompare(b.name || '', 'id');
+                });
+            dhSel.innerHTML = '<option value="">-- Pilih cepat jenis durian/buah --</option>' +
+                allFruits.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+            dhSel.value = '';
+            bindFruitPicker('dhQuickPickProdSelect', {
+                products: allFruits,
+                placeholder: 'Cari durian (Bawor, Montong, Musang King) atau buah...'
+            });
+        }
         renderDurianHoldsList();
         document.getElementById('durianHoldsModal').classList.remove('hidden');
+    }
+
+    function onDurianQuickPickChange() {
+        const pid = document.getElementById('dhQuickPickProdSelect')?.value;
+        const p = (app.state.inventory || []).find(i => i.id === pid);
+        if (!p) return;
+        const lblInp = document.getElementById('dhItemLabel');
+        if (lblInp) {
+            lblInp.value = `${p.name} — `;
+            lblInp.focus();
+        }
+        const priceInp = document.getElementById('dhPrice');
+        if (priceInp && !priceInp.value.trim() && Number(p.price) > 0) {
+            app.setCurrencyInputVal(priceInp, Number(p.price), { allowZero: true });
+        }
     }
 
     function setDurianHoldFilter(st) {
@@ -1880,13 +2279,45 @@ export function initPosOpsSuite(app, ctx) {
         }, false);
     }
 
+    async function quickAddRestockRequest() {
+        const pid = document.getElementById('reqQuickAddProdSelect')?.value;
+        const noteInp = document.getElementById('reqQuickAddNote');
+        const p = (app.state.inventory || []).find(i => i.id === pid);
+        if (!p) return app.showAlert('Cari dan pilih buah yang ingin ditandai terlebih dahulu.');
+        const noteVal = (noteInp?.value || '').trim() || 'Stok menipis';
+        await app.saveProductToCloud({
+            ...p,
+            lowStockRequested: true,
+            lowStockNote: noteVal,
+            lowStockRequestedBy: app.state.currentCashier || 'Staf',
+            lowStockRequestedAt: new Date().toISOString()
+        });
+        await app.syncInventoryFromServer(false).catch(() => {});
+        if (noteInp) noteInp.value = '';
+        updateBadgesAndWidgets();
+        openRestockRequestBoard();
+    }
+
     function openRestockRequestBoard() {
         injectOpsModalsOnce();
+        const reqSel = document.getElementById('reqQuickAddProdSelect');
+        if (reqSel) {
+            const unflagged = [...(app.state.inventory || [])]
+                .filter(p => p.active !== false && !p.lowStockRequested)
+                .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'id'));
+            reqSel.innerHTML = '<option value="">-- Cari buah yang perlu dikulak --</option>' +
+                unflagged.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+            reqSel.value = '';
+            bindFruitPicker('reqQuickAddProdSelect', {
+                products: unflagged,
+                placeholder: 'Cari nama buah / bahan yang mulai habis...'
+            });
+        }
         const box = document.getElementById('restockRequestList');
         const flagged = (app.state.inventory || []).filter(p => p.lowStockRequested);
         if (box) {
             box.innerHTML = flagged.length === 0
-                ? '<div class="p-6 text-center text-gray-400">Belum ada permintaan kulakan dari staf. Klik ikon <strong>Minta Kulak</strong> di baris stok bila ada buah mulai habis.</div>'
+                ? '<div class="p-6 text-center text-gray-400">Belum ada permintaan kulakan. Cari &amp; tandai buah di atas bila ada stok mulai menipis.</div>'
                 : flagged.map(p => `
                   <div class="p-3 rounded-2xl border border-rose-200 bg-rose-50/40 flex items-center justify-between gap-2">
                     <div class="min-w-0">
@@ -2082,7 +2513,8 @@ export function initPosOpsSuite(app, ctx) {
 
     // --- UPDATE BADGES ---
     function updateBadgesAndWidgets() {
-        const activeCfd = (app.state.cfdSessions || []).filter(s => s.status === 'active').length;
+        const activeCfdList = (app.state.cfdSessions || []).filter(s => s.status === 'active');
+        const activeCfd = activeCfdList.length;
         const cfdBadge = document.getElementById('btnCfdActiveBadge');
         if (cfdBadge) {
             cfdBadge.textContent = activeCfd > 0 ? `${activeCfd} AKTIF` : '';
@@ -2099,6 +2531,28 @@ export function initPosOpsSuite(app, ctx) {
         if (reqBadge) {
             reqBadge.textContent = reqCount > 0 ? String(reqCount) : '';
             reqBadge.classList.toggle('hidden', reqCount === 0);
+        }
+        // Gabungan lencana di tombol ringkas "Menu Stok" (Opsi 1)
+        const totalAlerts = activeCfd + activeDh + reqCount;
+        const menuTotalBadge = document.getElementById('btnStockMenuTotalBadge');
+        if (menuTotalBadge) {
+            menuTotalBadge.textContent = totalAlerts > 0 ? String(totalAlerts) : '';
+            menuTotalBadge.classList.toggle('hidden', totalAlerts === 0);
+        }
+        // Strip tipis pengingat jika CFD sedang berlangsung (langsung bisa klik input pulang!)
+        const strip = document.getElementById('stockOpsActiveStrip');
+        if (strip) {
+            if (activeCfd > 0) {
+                const cur = activeCfdList[0];
+                strip.classList.remove('hidden');
+                strip.innerHTML = `<button type="button" onclick="posOps.openCfdModal()" class="w-full px-3.5 py-2 bg-teal-50 hover:bg-teal-100 border-b border-teal-200 text-teal-900 text-xs font-extrabold flex items-center justify-between gap-2 transition">
+                    <span class="flex items-center gap-2 min-w-0 truncate"><span class="w-2 h-2 rounded-full bg-teal-600 flex-shrink-0"></span><span class="truncate">Event CFD sedang berlangsung: ${esc(cur.title || 'CFD')}</span></span>
+                    <span class="text-[11px] text-teal-700 whitespace-nowrap flex-shrink-0">Input Pulang →</span>
+                </button>`;
+            } else {
+                strip.classList.add('hidden');
+                strip.innerHTML = '';
+            }
         }
         renderPoStockAlertBanner();
     }
@@ -2188,11 +2642,16 @@ export function initPosOpsSuite(app, ctx) {
         renderShiftOpsEnhancements,
         toggleClosingCheck,
         validateClosingChecklist,
+        openStockActionsSheet,
+        closeStockActionsSheet,
+        bindFruitPicker,
         openDurianHoldsModal,
+        onDurianQuickPickChange,
         setDurianHoldFilter,
         saveDurianHold,
         markDurianHoldDone,
         toggleLowStockRequest,
+        quickAddRestockRequest,
         openRestockRequestBoard,
         copyRestockRequestsWa,
         clearAllRestockRequests,

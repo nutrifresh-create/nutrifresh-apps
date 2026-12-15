@@ -3999,26 +3999,19 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     </div>
 
                     <div class="bg-white rounded-2xl shadow-sm border border-gray-200/80 overflow-hidden">
-                        <div class="p-4 md:p-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-3 border-b bg-gray-50/70">
-                            <div>
-                                <h2 class="text-base md:text-xl font-extrabold text-gray-800">Manajemen Stok Buah, Jus, Parsel & Bahan</h2>
-                                <p class="text-xs text-gray-500 mt-0.5">Hanya item berstatus <strong>Aktif</strong> yang muncul di Kasir & dipantau alarm Stok Kritis.</p>
+                        <div class="p-3.5 md:p-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-3 border-b bg-gray-50/70">
+                            <div class="min-w-0">
+                                <h2 class="text-base md:text-xl font-extrabold text-gray-800">Stok Produk</h2>
+                                <p class="text-[11px] text-gray-500 mt-0.5">Item <strong>Aktif</strong> tampil di Kasir &amp; dipantau alarm stok.</p>
                             </div>
-                            <div class="flex flex-wrap items-center gap-1.5">
-                                <button type="button" id="btnAddProductMaster" onclick="app.openEditModal()" class="bg-nutri-green hover:bg-nutri-dark text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow-sm transition flex items-center"><i class="fa-solid fa-plus mr-1.5"></i> Tambah Produk</button>
-                                <button type="button" onclick="window.posOps?.openSmartPurchaseModal()" class="bg-amber-600 hover:bg-amber-700 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold shadow-sm transition flex items-center"><i class="fa-solid fa-truck-ramp-box mr-1.5"></i> Kulakan 3 Pola</button>
-                                <button type="button" onclick="window.posOps?.openCfdModal()" class="bg-teal-600 hover:bg-teal-700 text-white px-3 py-2 rounded-xl text-xs font-extrabold shadow-sm transition flex items-center gap-1.5"><i class="fa-solid fa-store"></i><span>Event CFD</span><span id="btnCfdActiveBadge" class="hidden bg-amber-300 text-slate-950 text-[9px] font-black px-1.5 py-0.5 rounded-full"></span></button>
-                                <button type="button" onclick="window.posOps?.openDurianHoldsModal()" class="bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300 px-3 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5"><i class="fa-solid fa-box-archive text-amber-600"></i><span>Durian Titip</span><span id="btnDurianHoldBadge" class="hidden bg-amber-600 text-white text-[9px] font-black px-1.5 py-0.5 rounded-full"></span></button>
-                                <button type="button" onclick="window.posOps?.openPriveTakeModal()" class="bg-purple-50 hover:bg-purple-100 text-purple-900 border border-purple-200 px-3 py-2 rounded-xl text-xs font-extrabold transition flex items-center"><i class="fa-solid fa-house-user text-purple-600 mr-1.5"></i> Ke Rumah / Prive</button>
-                                <button type="button" onclick="window.posOps?.openRestockRequestBoard()" class="bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 px-3 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5"><i class="fa-solid fa-clipboard-list text-rose-600"></i><span>Minta Kulak</span><span id="btnRestockReqBadge" class="hidden bg-rose-600 text-white text-[9px] font-black px-1.5 py-0.5 rounded-full"></span></button>
-                                <button type="button" onclick="window.posOps?.openQuickPricelistModal()" class="bg-white hover:bg-emerald-50 text-emerald-900 border border-emerald-300 px-3 py-2 rounded-xl text-xs font-bold transition flex items-center"><i class="fa-solid fa-tags text-emerald-600 mr-1.5"></i> Daftar Harga</button>
-                                <button type="button" onclick="app.toggleQuickPriceEditMode()" id="btnToggleQuickPrice" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-3 py-2 rounded-xl text-xs font-semibold transition flex items-center"><i class="fa-solid fa-bolt text-amber-500 mr-1.5"></i> <span id="lblQuickPriceBtn">Edit Harga</span></button>
-                                <button type="button" onclick="app.openJuiceModal()" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-3 py-2 rounded-xl text-xs font-semibold transition flex items-center"><i class="fa-solid fa-blender text-emerald-600 mr-1.5"></i> Buat Jus</button>
-                                <button type="button" onclick="app.openParcelModal()" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-3 py-2 rounded-xl text-xs font-semibold transition flex items-center"><i class="fa-solid fa-gift text-purple-600 mr-1.5"></i> Rakit Parsel</button>
-                                <button type="button" onclick="app.openBatchLabelModal()" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-3 py-2 rounded-xl text-xs font-semibold transition flex items-center"><i class="fa-solid fa-tags text-slate-500 mr-1.5"></i> Cetak Label</button>
-                                <button type="button" id="btnStockOpenSuppliers" onclick="app.switchAdminTab('pengaturan'); app.switchSettingsGroup('supplier','supplierlist',true);" class="hidden bg-white hover:bg-amber-50 text-nutri-brown border border-amber-200 px-3 py-2 rounded-xl text-xs font-bold transition flex items-center"><i class="fa-solid fa-truck-field text-amber-600 mr-1.5"></i> Supplier</button>
+                            <div class="flex items-center gap-2 w-full md:w-auto">
+                                <button type="button" onclick="window.posOps?.openSmartPurchaseModal()" class="flex-1 md:flex-none justify-center bg-amber-600 hover:bg-amber-700 text-white px-3.5 py-2.5 rounded-xl text-xs font-extrabold shadow-sm transition flex items-center gap-1.5 whitespace-nowrap"><i class="fa-solid fa-truck-ramp-box"></i><span>Kulakan</span></button>
+                                <button type="button" id="btnAddProductMaster" onclick="app.openEditModal()" class="flex-1 md:flex-none justify-center bg-nutri-green hover:bg-nutri-dark text-white px-3.5 py-2.5 rounded-xl text-xs font-extrabold shadow-sm transition flex items-center gap-1.5 whitespace-nowrap"><i class="fa-solid fa-plus"></i><span>Produk</span></button>
+                                <button type="button" id="btnQuickPricelistCashier" onclick="window.posOps?.openQuickPricelistModal()" class="hidden flex-1 md:flex-none justify-center bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2.5 rounded-xl text-xs font-extrabold shadow-sm transition flex items-center gap-1.5 whitespace-nowrap"><i class="fa-solid fa-tags"></i><span>Harga</span></button>
+                                <button type="button" id="btnOpenStockActionsSheet" onclick="window.posOps?.openStockActionsSheet()" class="relative bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 px-3.5 py-2.5 rounded-xl text-xs font-extrabold shadow-sm transition flex items-center justify-center gap-1.5 whitespace-nowrap"><i class="fa-solid fa-layer-group text-nutri-green"></i><span>Menu Stok</span><span id="btnStockMenuTotalBadge" class="hidden min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-black inline-flex items-center justify-center nf-num">0</span></button>
                             </div>
                         </div>
+                        <div id="stockOpsActiveStrip" class="hidden"></div>
 
                         <div id="quickPriceSaveBar" class="hidden bg-amber-50 border-b border-amber-300 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
                             <span class="font-extrabold text-amber-950"><i class="fa-solid fa-bolt text-amber-600 mr-1.5"></i> Mode Edit Harga Jual Cepat Aktif — Ubah harga langsung di tabel lalu klik Simpan Semua.</span>
@@ -5803,6 +5796,10 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                         <label class="font-extrabold text-gray-800">1. Pilih Menu Jus</label>
                         <button type="button" onclick="app.pickQuickJuiceCard('__NEW__')" class="text-[11px] font-extrabold text-nutri-dark hover:underline">+ Buat Menu Baru</button>
                     </div>
+                    <div class="relative">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-[11px]"></i>
+                        <input type="search" id="juiceQuickSearchInput" oninput="app.renderQuickJuiceCards()" class="w-full pl-8 pr-3 py-1.5 border rounded-xl text-xs bg-gray-50 outline-none" placeholder="Cari menu jus...">
+                    </div>
                     <div id="juiceQuickCardsGrid" class="grid grid-cols-2 gap-2 max-h-36 overflow-y-auto pr-0.5"></div>
                     <select id="juiceTargetSelect" onchange="app.handleJuiceTargetChange()" class="hidden"><option value="__NEW__">+ Buat Menu Jus Baru...</option></select>
                 </div>
@@ -5848,7 +5845,11 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                                 <button type="button" onclick="app.setJuiceFilterCat('Bahan')" id="jFilter-Bahan" class="px-2 py-0.5 bg-gray-100 text-gray-600">Bahan &amp; Cup</button>
                             </div>
                         </div>
-                        <input type="text" id="juiceCompSearchInput" oninput="app.populateJuiceComponentSelect()" class="w-full px-3 py-2 border rounded-xl text-xs bg-gray-50 outline-none" placeholder="Cari buah, gula, susu, atau cup...">
+                        <div class="relative">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-[11px]"></i>
+                            <input type="search" id="juiceCompSearchInput" oninput="app.populateJuiceComponentSelect()" class="w-full pl-8 pr-8 py-2 border rounded-xl text-xs bg-gray-50 outline-none" placeholder="Cari buah, gula, susu, atau cup...">
+                            <button type="button" onclick="const i=document.getElementById('juiceCompSearchInput'); if(i){i.value=''; app.populateJuiceComponentSelect(); i.focus();}" aria-label="Hapus pencarian" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs"><i class="fa-solid fa-circle-xmark"></i></button>
+                        </div>
                         <div class="flex flex-col sm:flex-row gap-2">
                             <select id="juiceComponentSelect" class="w-full sm:flex-1 min-w-0 px-3 py-2 border rounded-xl bg-white font-semibold outline-none"></select>
                             <div class="flex gap-2 flex-shrink-0">
@@ -5905,6 +5906,10 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                         <label class="font-extrabold text-gray-800">1. Pilih Paket Parsel</label>
                         <button type="button" onclick="app.pickQuickParcelCard('__NEW__')" class="text-[11px] font-extrabold text-nutri-dark hover:underline">+ Buat Parsel Baru</button>
                     </div>
+                    <div class="relative">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-[11px]"></i>
+                        <input type="search" id="parcelQuickSearchInput" oninput="app.renderQuickParcelCards()" class="w-full pl-8 pr-3 py-1.5 border rounded-xl text-xs bg-gray-50 outline-none" placeholder="Cari paket parsel...">
+                    </div>
                     <div id="parcelQuickCardsGrid" class="grid grid-cols-2 gap-2 max-h-36 overflow-y-auto pr-0.5"></div>
                     <select id="parcelTargetSelect" onchange="app.handleParcelTargetChange()" class="hidden"><option value="__NEW__">+ Buat Nama Parsel Baru...</option></select>
                 </div>
@@ -5948,7 +5953,11 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                                 <button type="button" onclick="app.setParcelFilterCat('Wadah')" id="pFilter-Wadah" class="px-2 py-0.5 bg-gray-100 text-gray-600">Wadah/Bahan</button>
                             </div>
                         </div>
-                        <input type="text" id="parcelCompSearchInput" oninput="app.populateParcelComponentSelect()" class="w-full px-3 py-2 border rounded-xl text-xs bg-gray-50 outline-none" placeholder="Ketik nama buah atau keranjang...">
+                        <div class="relative">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-[11px]"></i>
+                            <input type="search" id="parcelCompSearchInput" oninput="app.populateParcelComponentSelect()" class="w-full pl-8 pr-8 py-2 border rounded-xl text-xs bg-gray-50 outline-none" placeholder="Ketik nama buah atau keranjang...">
+                            <button type="button" onclick="const i=document.getElementById('parcelCompSearchInput'); if(i){i.value=''; app.populateParcelComponentSelect(); i.focus();}" aria-label="Hapus pencarian" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs"><i class="fa-solid fa-circle-xmark"></i></button>
+                        </div>
                         <div class="flex flex-col sm:flex-row gap-2">
                             <select id="parcelComponentSelect" class="w-full sm:flex-1 min-w-0 px-3 py-2 border rounded-xl bg-white font-semibold outline-none"></select>
                             <div class="flex gap-2 flex-shrink-0">
@@ -13256,6 +13265,12 @@ isKepalaTokoRole() {
                         sel.appendChild(opt);
                     });
                     if (selectedId) sel.value = selectedId;
+                    if (window.posOps && typeof window.posOps.bindFruitPicker === 'function') {
+                        window.posOps.bindFruitPicker('bannerActionProductSelect', {
+                            products: prods,
+                            placeholder: 'Cari buah / produk tujuan saat banner diklik...'
+                        });
+                    }
                 }
                 const srch = document.getElementById('bannerSourceProductSearch');
                 if (srch) srch.value = '';
@@ -14038,6 +14053,7 @@ isKepalaTokoRole() {
                 this.state.inventory.filter(p => p.category === '🍹 Aneka Jus Buah').forEach(p => { const opt = document.createElement('option'); opt.value = p.id; opt.textContent = `${p.name} (Stok: ${this.formatStockDisplay(p.stock, p.unit)})`; targetSel.appendChild(opt); });
                 if (preselectJuiceId) targetSel.value = preselectJuiceId;
                 document.getElementById('juiceQtyBuildInput').value = '1'; document.getElementById('juiceNewNameInput').value = ''; document.getElementById('juiceNewPriceInput').value = ''; document.getElementById('juiceCompSearchInput').value = '';
+                const jQuickSrch = document.getElementById('juiceQuickSearchInput'); if (jQuickSrch) jQuickSrch.value = '';
                 const jFeeInp = document.getElementById('juiceServiceFeeInput'); if (jFeeInp) jFeeInp.value = '';
                 const existingJuices = this.state.inventory.filter(p => p.category === '🍹 Aneka Jus Buah');
                 if (!preselectJuiceId && existingJuices.length > 0) targetSel.value = existingJuices[0].id;
@@ -14049,7 +14065,8 @@ isKepalaTokoRole() {
                 const grid = document.getElementById('juiceQuickCardsGrid');
                 const selVal = document.getElementById('juiceTargetSelect')?.value || '__NEW__';
                 if (!grid) return;
-                const list = this.state.inventory.filter(p => p.category === '🍹 Aneka Jus Buah');
+                const q = (document.getElementById('juiceQuickSearchInput')?.value || '').trim().toLowerCase();
+                const list = this.state.inventory.filter(p => p.category === '🍹 Aneka Jus Buah' && (!q || String(p.name || '').toLowerCase().includes(q)));
                 let html = list.map(p => {
                     const active = p.id === selVal;
                     const recCnt = Array.isArray(p.juiceRecipe) ? p.juiceRecipe.length : 0;
@@ -14278,6 +14295,7 @@ isKepalaTokoRole() {
                 document.getElementById('parcelQtyBuildInput').value = '1'; document.getElementById('parcelNewNameInput').value = ''; document.getElementById('parcelNewPriceInput').value = ''; document.getElementById('parcelCompSearchInput').value = '';
                 const feeInp = document.getElementById('parcelServiceFeeInput'); if (feeInp) feeInp.value = '';
                 const existingParcels = this.state.inventory.filter(p => p.category === 'Parsel & Gift');
+                const pQuickSrch = document.getElementById('parcelQuickSearchInput'); if (pQuickSrch) pQuickSrch.value = '';
                 if (!this._activePoBuildId && existingParcels.length > 0) targetSel.value = existingParcels[0].id;
                 this.renderQuickParcelCards();
                 this.handleParcelTargetChange(); this.populateParcelComponentSelect(); this.renderParcelComponentsList();
@@ -14287,7 +14305,8 @@ isKepalaTokoRole() {
                 const grid = document.getElementById('parcelQuickCardsGrid');
                 const selVal = document.getElementById('parcelTargetSelect')?.value || '__NEW__';
                 if (!grid) return;
-                const list = this.state.inventory.filter(p => p.category === 'Parsel & Gift');
+                const q = (document.getElementById('parcelQuickSearchInput')?.value || '').trim().toLowerCase();
+                const list = this.state.inventory.filter(p => p.category === 'Parsel & Gift' && (!q || String(p.name || '').toLowerCase().includes(q)));
                 let html = list.map(p => {
                     const active = p.id === selVal;
                     const recCnt = Array.isArray(p.parcelRecipe) ? p.parcelRecipe.length : 0;
@@ -16882,7 +16901,9 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                 const banner = document.getElementById('posBackupReminderBanner');
                 const txt = document.getElementById('posBackupReminderText');
                 if (!banner) return;
-                if (this.state.isOwnerUnlocked && st.isDue && !this.state.isOfflineMode) {
+                const curTab = this.state.currentAdminTab || 'kasir';
+                const showBannerHere = (curTab === 'kasir' || curTab === 'pengaturan');
+                if (this.state.isOwnerUnlocked && st.isDue && !this.state.isOfflineMode && showBannerHere) {
                     banner.classList.remove('hidden');
                     if (txt) {
                         txt.textContent = st.neverBackedUp
@@ -18203,6 +18224,7 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                     this.applyPosMood(tabMoodMap[t] || 'all');
                 }
                 this.syncMobPosFloatBar();
+                this.refreshPosBackupReminderUI();
                 if (t === 'absensi') { this.refreshAttendanceGps(); this.renderAttendanceUI(); }
                 else if (t === 'kasir') { this.setPosViewMode(this.state.posViewMode || 'grid'); this.setMobilePosSubTab(this.state.mobilePosSubTab || 'products'); this.updatePosCartUI(); this.updateDirectPrinterStatusUI(); this.recalculateShiftCash(); this.focusPosSearchInput(); }
                 else if (t === 'po_parsel') this.renderParcelOrderBoard();
@@ -18453,6 +18475,9 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                 // Sembunyikan kelompok pengaturan non-kasir sesuai jabatan (Kasir cuma lihat 3 baris Perangkat Kasir!)
                 document.getElementById('posSetGrpMgmt')?.classList.toggle('hidden', !canStoreMgmt);
                 document.getElementById('posSetGrpOwner')?.classList.toggle('hidden', !isStrictOwner);
+                document.getElementById('btnAddProductMaster')?.classList.toggle('hidden', !canStoreMgmt);
+                document.getElementById('btnQuickPricelistCashier')?.classList.toggle('hidden', canStoreMgmt);
+                document.getElementById('btnToggleQuickPrice')?.classList.toggle('hidden', !canStoreMgmt);
                 document.getElementById('btnStockOpenSuppliers')?.classList.toggle('hidden', !canStoreMgmt);
                 const curSub = this.state.currentSettingsSubTab || 'koneksi';
                 const ownerSubs = ['pinowner', 'perangkat', 'errorlog', 'daftarpegawai', 'gpsshift'];
@@ -19970,7 +19995,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v161.1';
+        window.__NF_APP_VERSION = 'v161.2';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;
