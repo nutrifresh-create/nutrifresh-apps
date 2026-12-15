@@ -2239,6 +2239,114 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
         #financeInputGrid {
             display: none !important;
         }
+
+        /* === v161.6 OFFICE MOBILE DOCK SYMMETRY (ALL ROLES), MOOD GLASS & SUB-TAB SCROLL CUE === */
+        @media (max-width: 767px) {
+            html body.nf-office-page #officeMobileDock > div,
+            html[data-theme="natural"] body.nf-office-page #officeMobileDock > div,
+            html[data-theme="dark"] body.nf-office-page #officeMobileDock > div {
+                display: flex !important;
+                align-items: center !important;
+                gap: 4px !important;
+                padding: 5px !important;
+                position: relative !important;
+                isolation: isolate !important;
+            }
+            html[data-theme="natural"] body.nf-office-page #officeMobileDock > div {
+                background: color-mix(in srgb, var(--nf-mood-mid, #F6FBF2) 82%, transparent) !important;
+                -webkit-backdrop-filter: blur(20px) saturate(150%) !important;
+                backdrop-filter: blur(20px) saturate(150%) !important;
+                border: 1.5px solid rgba(255, 255, 255, 0.90) !important;
+                box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 12px 28px -8px rgba(15, 23, 42, 0.20) !important;
+            }
+            html[data-theme="dark"] body.nf-office-page #officeMobileDock > div {
+                background: color-mix(in srgb, var(--nf-mood-dark-top, #122417) 84%, transparent) !important;
+                -webkit-backdrop-filter: blur(20px) saturate(135%) !important;
+                backdrop-filter: blur(20px) saturate(135%) !important;
+                border: 1.5px solid rgba(255, 255, 255, 0.16) !important;
+                box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 14px 30px -6px rgba(0, 0, 0, 0.64) !important;
+            }
+            html body.nf-office-page #officeMobileDock > div > .nf-dock-capsule,
+            html[data-theme="natural"] body.nf-office-page #officeMobileDock > div > .nf-dock-capsule {
+                background: color-mix(in srgb, var(--nf-mood-accent, #3F7A20) 19%, rgba(255, 255, 255, 0.94)) !important;
+                border: 1px solid color-mix(in srgb, var(--nf-mood-accent, #3F7A20) 30%, transparent) !important;
+                box-shadow: 0 3px 10px -3px color-mix(in srgb, var(--nf-mood-accent, #3F7A20) 32%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.86) !important;
+            }
+            html[data-theme="dark"] body.nf-office-page #officeMobileDock > div > .nf-dock-capsule {
+                background: color-mix(in srgb, var(--nf-mood-dark-accent, #84CC16) 24%, rgba(30, 41, 59, 0.88)) !important;
+                border: 1px solid color-mix(in srgb, var(--nf-mood-dark-accent, #84CC16) 42%, transparent) !important;
+                box-shadow: 0 4px 14px -4px rgba(0, 0, 0, 0.50), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+            }
+            html body.nf-office-page #officeMobileDock .office-dock-btn {
+                flex: 1 1 0% !important;
+                min-width: 0 !important;
+                min-height: 46px !important;
+                position: relative !important;
+                z-index: 1 !important;
+                border-radius: 9999px !important;
+                background: transparent !important;
+                transition: color 240ms cubic-bezier(0.22, 1, 0.36, 1), background-color 240ms ease, transform 240ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+            }
+            html body.nf-office-page #officeMobileDock .office-dock-btn.hidden {
+                display: none !important;
+            }
+            html[data-theme="natural"] body.nf-office-page #officeMobileDock .office-dock-btn:not(.is-active) {
+                color: #475569 !important;
+                font-weight: 600 !important;
+            }
+            html[data-theme="dark"] body.nf-office-page #officeMobileDock .office-dock-btn:not(.is-active) {
+                color: #cbd5e1 !important;
+                font-weight: 600 !important;
+            }
+            html[data-theme="natural"] body.nf-office-page #officeMobileDock .office-dock-btn.is-active,
+            html[data-theme="natural"] body.nf-office-page #officeMobileDock .office-dock-btn.is-active i,
+            html[data-theme="natural"] body.nf-office-page #officeMobileDock .office-dock-btn.is-active span:not([id*="Badge"]) {
+                color: var(--nf-mood-accent-strong, #2E5E15) !important;
+                font-weight: 800 !important;
+                text-shadow: none !important;
+            }
+            html[data-theme="dark"] body.nf-office-page #officeMobileDock .office-dock-btn.is-active,
+            html[data-theme="dark"] body.nf-office-page #officeMobileDock .office-dock-btn.is-active i,
+            html[data-theme="dark"] body.nf-office-page #officeMobileDock .office-dock-btn.is-active span:not([id*="Badge"]) {
+                color: var(--nf-mood-dark-accent, #84CC16) !important;
+                font-weight: 800 !important;
+                text-shadow: none !important;
+            }
+            html[data-theme="natural"] body.nf-office-page #officeMobileDock > div:not([data-nf-dock-capsule-ready="1"]) > .office-dock-btn.is-active {
+                background: color-mix(in srgb, var(--nf-mood-accent, #3F7A20) 19%, rgba(255, 255, 255, 0.92)) !important;
+            }
+            html[data-theme="dark"] body.nf-office-page #officeMobileDock > div:not([data-nf-dock-capsule-ready="1"]) > .office-dock-btn.is-active {
+                background: color-mix(in srgb, var(--nf-mood-dark-accent, #84CC16) 24%, rgba(30, 41, 59, 0.88)) !important;
+            }
+            html body.nf-office-page #officeMobileDock .office-dock-btn.is-active i {
+                transform: translate3d(0, -1px, 0) scale(1.06);
+            }
+            /* Sub-tab pill bar lebih proporsional di HP + isyarat geser kanan (fade) jika masih ada tab */
+            html body.nf-office-page .off-subtab-bar {
+                padding: 4px !important;
+                gap: 4px !important;
+                scroll-padding-inline: 10px;
+                -webkit-overflow-scrolling: touch;
+            }
+            html body.nf-office-page .off-subtab-btn {
+                padding: 6px 11px !important;
+                font-size: 11px !important;
+                min-height: 34px !important;
+                gap: 5px !important;
+            }
+            html body.nf-office-page .off-subtab-bar[data-scroll-more="right"] {
+                -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 26px), rgba(0,0,0,0.18) 100%);
+                mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 26px), rgba(0,0,0,0.18) 100%);
+            }
+            html body.nf-office-page .off-subtab-bar[data-scroll-more="left"] {
+                -webkit-mask-image: linear-gradient(to right, rgba(0,0,0,0.18) 0%, #000 26px, #000 100%);
+                mask-image: linear-gradient(to right, rgba(0,0,0,0.18) 0%, #000 26px, #000 100%);
+            }
+            html body.nf-office-page .off-subtab-bar[data-scroll-more="both"] {
+                -webkit-mask-image: linear-gradient(to right, rgba(0,0,0,0.18) 0%, #000 24px, #000 calc(100% - 24px), rgba(0,0,0,0.18) 100%);
+                mask-image: linear-gradient(to right, rgba(0,0,0,0.18) 0%, #000 24px, #000 calc(100% - 24px), rgba(0,0,0,0.18) 100%);
+            }
+        }
     </style>
 </head>
 <body class="nf-office-page text-slate-100 min-h-screen flex flex-col bg-[#0b1120]">
@@ -3670,7 +3778,7 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                                             <span class="off-menu-ico bg-emerald-50 text-emerald-700"><i class="fa-solid fa-cloud-arrow-down"></i></span>
                                             <div class="min-w-0">
                                                 <div class="font-bold text-gray-900 text-[13px] nf-upd-btn-label">Periksa Update Aplikasi</div>
-                                                <div class="text-[11px] text-gray-500 truncate mt-0.5">Cek versi terbaru NutriFresh Office (v161.5)</div>
+                                                <div class="text-[11px] text-gray-500 truncate mt-0.5">Cek versi terbaru NutriFresh Office (v161.6)</div>
                                             </div>
                                         </div>
                                         <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
@@ -3693,25 +3801,25 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
         </div>
     </div>
 
-    <!-- FLOATING BOTTOM DOCK KHUSUS HP (5 PILAR UTAMA SERAGAM DENGAN PC) -->
+    <!-- FLOATING BOTTOM DOCK KHUSUS HP (5 PILAR UTAMA SERAGAM DENGAN PC, OTOMATIS RATA SESUAI PERAN) -->
     <nav id="officeMobileDock" class="md:hidden fixed bottom-2.5 inset-x-2.5 z-40">
-        <div class="bg-[#111827]/95 backdrop-blur-md border border-slate-700/80 rounded-full p-1.5 shadow-2xl grid grid-cols-5 gap-1">
-            <button type="button" id="dockGrp-kas" onclick="officeApp.switchPillar('beranda')" class="office-dock-btn is-active relative py-1.5 rounded-full flex flex-col items-center justify-center text-[10px] font-extrabold text-white bg-nutri-green transition">
-                <i class="fa-solid fa-house text-sm mb-0.5"></i><span>Beranda</span>
+        <div class="bg-[#111827]/95 backdrop-blur-md border border-slate-700/80 rounded-full p-1.5 shadow-2xl flex items-center gap-1 relative">
+            <button type="button" id="dockGrp-kas" onclick="officeApp.switchPillar('beranda')" aria-current="page" class="office-dock-btn is-active flex-1 min-w-0 relative py-1.5 rounded-full flex flex-col items-center justify-center text-[10px] font-extrabold text-white bg-nutri-green transition">
+                <i class="fa-solid fa-house text-sm mb-0.5"></i><span class="truncate max-w-full">Beranda</span>
                 <span id="dockPendingFinanceBadge" class="hidden absolute top-0.5 right-2 bg-rose-500 text-white text-[8.5px] font-black min-w-[14px] h-[14px] px-1 rounded-full flex items-center justify-center">0</span>
             </button>
-            <button type="button" id="dockGrp-keuangan" onclick="officeApp.switchPillar('keuangan')" class="office-dock-btn py-1.5 rounded-full flex flex-col items-center justify-center text-[10px] font-bold text-slate-300 transition">
-                <i class="fa-solid fa-wallet text-sm mb-0.5"></i><span>Keuangan</span>
+            <button type="button" id="dockGrp-keuangan" onclick="officeApp.switchPillar('keuangan')" class="office-dock-btn flex-1 min-w-0 relative py-1.5 rounded-full flex flex-col items-center justify-center text-[10px] font-bold text-slate-300 transition">
+                <i class="fa-solid fa-wallet text-sm mb-0.5"></i><span class="truncate max-w-full">Keuangan</span>
             </button>
-            <button type="button" id="dockGrp-hr" onclick="officeApp.switchPillar('hr')" class="office-dock-btn relative py-1.5 rounded-full flex flex-col items-center justify-center text-[10px] font-bold text-slate-300 transition">
-                <i class="fa-solid fa-users text-sm mb-0.5"></i><span>Tim HR</span>
+            <button type="button" id="dockGrp-hr" onclick="officeApp.switchPillar('hr')" class="office-dock-btn flex-1 min-w-0 relative py-1.5 rounded-full flex flex-col items-center justify-center text-[10px] font-bold text-slate-300 transition">
+                <i class="fa-solid fa-users text-sm mb-0.5"></i><span class="truncate max-w-full">Tim HR</span>
                 <span id="dockPendingHrBadge" class="hidden absolute top-0.5 right-2 bg-amber-400 text-slate-950 text-[8.5px] font-black min-w-[14px] h-[14px] px-1 rounded-full flex items-center justify-center">0</span>
             </button>
-            <button type="button" id="dockGrp-payroll" onclick="officeApp.switchTab('payroll')" class="office-dock-btn relative py-1.5 rounded-full flex flex-col items-center justify-center text-[10px] font-bold text-slate-300 transition">
-                <i class="fa-solid fa-money-check-dollar text-sm mb-0.5"></i><span>Gaji</span>
+            <button type="button" id="dockGrp-payroll" onclick="officeApp.switchTab('payroll')" class="office-dock-btn flex-1 min-w-0 relative py-1.5 rounded-full flex flex-col items-center justify-center text-[10px] font-bold text-slate-300 transition">
+                <i class="fa-solid fa-money-check-dollar text-sm mb-0.5"></i><span class="truncate max-w-full">Gaji</span>
             </button>
-            <button type="button" id="dockGrp-atur" onclick="officeApp.switchTab('pengaturan')" class="office-dock-btn py-1.5 rounded-full flex flex-col items-center justify-center text-[10px] font-bold text-slate-300 transition">
-                <i class="fa-solid fa-sliders text-sm mb-0.5"></i><span>Atur</span>
+            <button type="button" id="dockGrp-atur" onclick="officeApp.switchTab('pengaturan')" class="office-dock-btn flex-1 min-w-0 relative py-1.5 rounded-full flex flex-col items-center justify-center text-[10px] font-bold text-slate-300 transition">
+                <i class="fa-solid fa-sliders text-sm mb-0.5"></i><span class="truncate max-w-full">Atur</span>
             </button>
         </div>
     </nav>
@@ -3916,8 +4024,13 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                         list.push({ id: r.branchId, name: r.branchId });
                     }
                 });
-                sel.innerHTML = '<option value="ALL">Semua Cabang (Gabungan)</option>' +
-                    list.map(b => `<option value="${this.escapeHtml(b.id)}">${this.escapeHtml(b.id)} — ${this.escapeHtml(b.name)}</option>`).join('');
+                sel.innerHTML = '<option value="ALL">Semua Cabang</option>' +
+                    list.map(b => {
+                        const nm = String(b.name || '').trim();
+                        const bid = String(b.id || '').trim();
+                        const lbl = (nm && nm.toLowerCase() !== bid.toLowerCase()) ? nm : bid;
+                        return `<option value="${this.escapeHtml(bid)}">${this.escapeHtml(lbl)}</option>`;
+                    }).join('');
                 sel.value = (prev === 'ALL' || knownIds.has(prev)) ? prev : 'ALL';
             },
 
@@ -4216,9 +4329,10 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                 if (t === 'payroll') return 'payroll';
                 return 'pengaturan';
             },
-            syncPillarHighlight() {
+            syncPillarHighlight(instantCapsule = false) {
                 const activePillar = this.getActivePillarKey();
                 const mapDock = { beranda: 'kas', keuangan: 'keuangan', hr: 'hr', payroll: 'payroll', pengaturan: 'atur' };
+                let activeDockEl = null;
                 ['beranda', 'keuangan', 'hr', 'payroll', 'pengaturan'].forEach(p => {
                     const sideBtn = document.getElementById(`sidePillar-${p}`);
                     if (sideBtn) {
@@ -4226,15 +4340,30 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                         sideBtn.className = (p === activePillar)
                             ? `office-side-btn is-active w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl text-xs font-extrabold text-white transition text-left${wasHidden ? ' hidden' : ''}`
                             : `office-side-btn w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl text-xs font-bold text-slate-300 hover:bg-slate-800 transition text-left${wasHidden ? ' hidden' : ''}`;
+                        if (p === activePillar) sideBtn.setAttribute('aria-current', 'page');
+                        else sideBtn.removeAttribute('aria-current');
                     }
                     const dk = document.getElementById(`dockGrp-${mapDock[p]}`);
                     if (dk) {
                         const wasHidden = dk.classList.contains('hidden');
-                        dk.className = (p === activePillar)
-                            ? `office-dock-btn is-active relative py-1.5 rounded-full flex flex-col items-center justify-center text-[10px] font-extrabold text-white bg-nutri-green transition${wasHidden ? ' hidden' : ''}`
-                            : `office-dock-btn relative py-1.5 rounded-full flex flex-col items-center justify-center text-[10px] font-bold text-slate-300 transition${wasHidden ? ' hidden' : ''}`;
+                        const isAct = (p === activePillar);
+                        dk.className = isAct
+                            ? `office-dock-btn is-active flex-1 min-w-0 relative py-1.5 rounded-full flex flex-col items-center justify-center text-[10px] font-extrabold text-white bg-nutri-green transition${wasHidden ? ' hidden' : ''}`
+                            : `office-dock-btn flex-1 min-w-0 relative py-1.5 rounded-full flex flex-col items-center justify-center text-[10px] font-bold text-slate-300 transition${wasHidden ? ' hidden' : ''}`;
+                        if (isAct) {
+                            dk.setAttribute('aria-current', 'page');
+                            if (!wasHidden) activeDockEl = dk;
+                        } else {
+                            dk.removeAttribute('aria-current');
+                        }
                     }
                 });
+                if (window.nfMotion && typeof window.nfMotion.syncDockPill === 'function') {
+                    const dockPill = document.querySelector('#officeMobileDock > div');
+                    if (dockPill) {
+                        requestAnimationFrame(() => window.nfMotion.syncDockPill(dockPill, activeDockEl, !!instantCapsule));
+                    }
+                }
             },
             openNewEmployeeModal() {
                 this.resetEmployeeForm();
@@ -4284,14 +4413,38 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                     return;
                 }
                 bar.classList.remove('hidden');
+                const syncSubBarFade = () => {
+                    const maxScroll = Math.max(0, bar.scrollWidth - bar.clientWidth);
+                    if (maxScroll <= 6) {
+                        bar.removeAttribute('data-scroll-more');
+                    } else if (bar.scrollLeft <= 6) {
+                        bar.setAttribute('data-scroll-more', 'right');
+                    } else if (bar.scrollLeft >= maxScroll - 6) {
+                        bar.setAttribute('data-scroll-more', 'left');
+                    } else {
+                        bar.setAttribute('data-scroll-more', 'both');
+                    }
+                };
+                if (!bar.dataset.nfScrollCueWired) {
+                    bar.dataset.nfScrollCueWired = '1';
+                    bar.addEventListener('scroll', syncSubBarFade, { passive: true });
+                    window.addEventListener('resize', syncSubBarFade, { passive: true });
+                }
                 const sig = groupKey + ':' + visibleItems.map(x => x.id).join(',');
                 if (bar.dataset.nfGroupKey === sig && bar.querySelectorAll('button.off-subtab-btn').length === visibleItems.length) {
+                    let actBtn = null;
                     bar.querySelectorAll('button.off-subtab-btn').forEach(btn => {
-                        btn.classList.toggle('is-active', btn.dataset.subId === effTab);
+                        const isAct = btn.dataset.subId === effTab;
+                        btn.classList.toggle('is-active', isAct);
+                        if (isAct) actBtn = btn;
                     });
+                    if (actBtn && typeof actBtn.scrollIntoView === 'function') {
+                        try { actBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } catch (_) {}
+                    }
                     if (window.nfMotion && typeof window.nfMotion.syncSegmentedPills === 'function') {
                         window.nfMotion.syncSegmentedPills(bar);
                     }
+                    requestAnimationFrame(syncSubBarFade);
                     return;
                 }
                 bar.dataset.nfGroupKey = sig;
@@ -4303,6 +4456,13 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                 if (window.nfMotion && typeof window.nfMotion.syncSegmentedPills === 'function') {
                     window.nfMotion.syncSegmentedPills(bar, true);
                 }
+                requestAnimationFrame(() => {
+                    const actBtn = bar.querySelector('button.off-subtab-btn.is-active');
+                    if (actBtn && typeof actBtn.scrollIntoView === 'function') {
+                        try { actBtn.scrollIntoView({ behavior: 'auto', inline: 'center', block: 'nearest' }); } catch (_) {}
+                    }
+                    syncSubBarFade();
+                });
             },
             parseEmployeeRolesArray(roleVal) {
                 if (Array.isArray(roleVal)) return roleVal.map(x => String(x || '').trim()).filter(Boolean);
@@ -4454,7 +4614,7 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                     const firstAvailable = ['ringkasan', 'kewajiban', 'aset', 'hrd', 'absensi_foto', 'jadwal_shift', 'cuti_pinjaman', 'pengumuman', 'payroll', 'karyawan', 'pengaturan'].find(k => this.isTabAllowedForRole(k));
                     if (firstAvailable) this.switchTab(firstAvailable, false);
                 }
-                this.syncPillarHighlight();
+                this.syncPillarHighlight(true);
             },
 
             // =================================================================
@@ -8485,7 +8645,7 @@ Catat juga sebagai Kas Masuk (Pelunasan Piutang Karyawan) di Buku Kas Perusahaan
     </div>
 
     <script>
-        window.__NF_APP_VERSION = 'v161.5';
+        window.__NF_APP_VERSION = 'v161.6';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
@@ -8785,6 +8945,10 @@ Catat juga sebagai Kas Masuk (Pelunasan Piutang Karyawan) di Buku Kas Perusahaan
                         return r;
                     };
                     officeApp.closeOfficeSettingsMobileDetail.__nfPanelWrapped = true;
+                }
+                if (typeof officeApp.syncPillarHighlight === 'function') {
+                    officeApp.syncPillarHighlight(true);
+                    setTimeout(() => officeApp.syncPillarHighlight(true), 180);
                 }
             });
             m.whenReady(() => window.__officeCloud, (cloud) => {

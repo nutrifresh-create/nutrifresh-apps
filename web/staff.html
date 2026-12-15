@@ -318,41 +318,72 @@
             padding: 0 !important;
         }
         html[data-theme="natural"] body #staffMainView > nav > #staffBottomDockGrid.nf-staff-dock {
-            background: color-mix(in srgb, var(--nf-mood-mid) 68%, transparent) !important;
-            -webkit-backdrop-filter: blur(24px) saturate(195%) !important;
-            backdrop-filter: blur(24px) saturate(195%) !important;
-            border: 1.5px solid rgba(255, 255, 255, 0.86) !important;
+            display: flex !important;
+            align-items: center !important;
+            position: relative !important;
+            isolation: isolate !important;
+            background: color-mix(in srgb, var(--nf-mood-mid) 82%, transparent) !important;
+            -webkit-backdrop-filter: blur(20px) saturate(150%) !important;
+            backdrop-filter: blur(20px) saturate(150%) !important;
+            border: 1.5px solid rgba(255, 255, 255, 0.90) !important;
             border-radius: 9999px !important;
             padding: 5px !important;
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 12px 28px -8px rgba(15, 23, 42, 0.22) !important;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 12px 28px -8px rgba(15, 23, 42, 0.20) !important;
             transition: background 0.35s ease;
         }
         html[data-theme="dark"] body #staffMainView > nav > #staffBottomDockGrid.nf-staff-dock {
-            background: color-mix(in srgb, var(--nf-mood-dark-top) 70%, transparent) !important;
-            -webkit-backdrop-filter: blur(24px) saturate(195%) !important;
-            backdrop-filter: blur(24px) saturate(195%) !important;
-            border: 1.5px solid rgba(255, 255, 255, 0.18) !important;
+            display: flex !important;
+            align-items: center !important;
+            position: relative !important;
+            isolation: isolate !important;
+            background: color-mix(in srgb, var(--nf-mood-dark-top) 84%, transparent) !important;
+            -webkit-backdrop-filter: blur(20px) saturate(135%) !important;
+            backdrop-filter: blur(20px) saturate(135%) !important;
+            border: 1.5px solid rgba(255, 255, 255, 0.16) !important;
             border-radius: 9999px !important;
             padding: 5px !important;
-            box-shadow: 0 12px 28px -6px rgba(0, 0, 0, 0.55) !important;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 14px 30px -6px rgba(0, 0, 0, 0.64) !important;
             transition: background 0.35s ease;
         }
+        html[data-theme="natural"] body #staffBottomDockGrid > .nf-dock-capsule {
+            background: color-mix(in srgb, var(--nf-mood-accent, #3F7A20) 19%, rgba(255, 255, 255, 0.94)) !important;
+            border: 1px solid color-mix(in srgb, var(--nf-mood-accent, #3F7A20) 30%, transparent) !important;
+            box-shadow: 0 3px 10px -3px color-mix(in srgb, var(--nf-mood-accent, #3F7A20) 32%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.86) !important;
+        }
+        html[data-theme="dark"] body #staffBottomDockGrid > .nf-dock-capsule {
+            background: color-mix(in srgb, var(--nf-mood-dark-accent, #84CC16) 24%, rgba(30, 41, 59, 0.88)) !important;
+            border: 1px solid color-mix(in srgb, var(--nf-mood-dark-accent, #84CC16) 42%, transparent) !important;
+            box-shadow: 0 4px 14px -4px rgba(0, 0, 0, 0.50), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+        }
         #staffMainView > nav .staff-tab-btn {
+            flex: 1 1 0% !important;
+            min-width: 0 !important;
+            position: relative !important;
+            z-index: 1 !important;
             border-radius: 9999px;
             padding-top: 6px;
             padding-bottom: 6px;
+            background: transparent !important;
             color: #475569;
-            transition: background-color 0.22s ease, color 0.22s ease;
+            transition: background-color 0.22s ease, color 0.22s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        #staffMainView > nav .staff-tab-btn.hidden {
+            display: none !important;
+        }
+        #staffMainView > nav #staffBottomDockGrid:not([data-nf-dock-capsule-ready="1"]) > .staff-tab-btn.is-active {
+            background: var(--nf-mood-tint) !important;
         }
         #staffMainView > nav .staff-tab-btn.is-active {
-            background: var(--nf-mood-tint) !important;
             color: var(--nf-mood-accent-strong) !important;
             font-weight: 800;
         }
-        html[data-theme="dark"] #staffMainView > nav .staff-tab-btn { color: #94a3b8; }
+        html[data-theme="dark"] #staffMainView > nav .staff-tab-btn { color: #cbd5e1; }
+        html[data-theme="dark"] #staffMainView > nav #staffBottomDockGrid:not([data-nf-dock-capsule-ready="1"]) > .staff-tab-btn.is-active {
+            background: color-mix(in srgb, var(--nf-mood-dark-accent, #84CC16) 24%, rgba(30, 41, 59, 0.88)) !important;
+        }
         html[data-theme="dark"] #staffMainView > nav .staff-tab-btn.is-active {
-            background: rgba(255, 255, 255, 0.12) !important;
             color: var(--nf-mood-dark-accent) !important;
+            font-weight: 800;
         }
 
         @media (min-width: 1024px) {
@@ -1252,7 +1283,7 @@
                         <p class="text-[11px] text-blue-800 leading-relaxed">Ketuk ikon <strong>Bagikan (Share)</strong> di bilah bawah Safari → pilih <strong>Tambah ke Layar Utama</strong> → <strong>Tambah</strong>. Ikon <strong>NF Staff</strong> akan muncul terpisah dari Katalog.</p>
                     </div>
 
-                    <div class="text-center text-[10.5px] text-gray-400 font-semibold pt-1">NutriFresh Staff • v161.5</div>
+                    <div class="text-center text-[10.5px] text-gray-400 font-semibold pt-1">NutriFresh Staff • v161.6</div>
                     <button type="button" onclick="staffApp.logout()" class="w-full bg-white hover:bg-red-50 text-red-600 border border-red-200 font-bold py-3 rounded-2xl text-xs flex items-center justify-center gap-2 transition">
                         <i class="fa-solid fa-right-from-bracket"></i> <span>Keluar dari Akun Staff</span>
                     </button>
@@ -1466,28 +1497,28 @@
             </div>
         </div>
 
-        <!-- FLOATING BOTTOM DOCK -->
+        <!-- FLOATING BOTTOM DOCK (OTOMATIS RATA 5 ATAU 6 TAB) -->
         <nav class="fixed bottom-3 inset-x-3 z-40">
-            <div id="staffBottomDockGrid" class="nf-staff-dock max-w-lg mx-auto rounded-full p-1.5 grid grid-cols-5 gap-0.5">
-                <button type="button" id="nav-absensi" onclick="staffApp.switchTab('absensi')" class="staff-tab-btn is-active rounded-full py-2 flex flex-col items-center justify-center text-[9.5px] font-bold text-gray-600 transition">
-                    <i class="fa-solid fa-clock text-sm mb-0.5"></i><span>Absensi</span>
+            <div id="staffBottomDockGrid" class="nf-staff-dock max-w-lg mx-auto rounded-full p-1.5 flex items-center gap-0.5 relative">
+                <button type="button" id="nav-absensi" onclick="staffApp.switchTab('absensi')" aria-current="page" class="staff-tab-btn is-active flex-1 min-w-0 rounded-full py-2 flex flex-col items-center justify-center text-[9.5px] font-bold text-gray-600 transition">
+                    <i class="fa-solid fa-clock text-sm mb-0.5"></i><span class="truncate max-w-full">Absensi</span>
                 </button>
-                <button type="button" id="nav-antaran" onclick="staffApp.switchTab('antaran')" class="staff-tab-btn relative rounded-full py-2 flex flex-col items-center justify-center text-[9.5px] font-bold text-gray-600 transition">
-                    <i class="fa-solid fa-motorcycle text-sm mb-0.5"></i><span>Antaran</span>
+                <button type="button" id="nav-antaran" onclick="staffApp.switchTab('antaran')" class="staff-tab-btn flex-1 min-w-0 relative rounded-full py-2 flex flex-col items-center justify-center text-[9.5px] font-bold text-gray-600 transition">
+                    <i class="fa-solid fa-motorcycle text-sm mb-0.5"></i><span class="truncate max-w-full">Antaran</span>
                     <span id="navAntaranBadge" class="hidden absolute top-1 right-2 bg-rose-600 text-white text-[8.5px] font-black min-w-[15px] h-3.5 px-1 rounded-full flex items-center justify-center">0</span>
                 </button>
-                <button type="button" id="nav-pengajuan" onclick="staffApp.switchTab('pengajuan')" class="staff-tab-btn rounded-full py-2 flex flex-col items-center justify-center text-[9.5px] font-bold text-gray-600 transition">
-                    <i class="fa-solid fa-file-signature text-sm mb-0.5"></i><span>Ajuan</span>
+                <button type="button" id="nav-pengajuan" onclick="staffApp.switchTab('pengajuan')" class="staff-tab-btn flex-1 min-w-0 rounded-full py-2 flex flex-col items-center justify-center text-[9.5px] font-bold text-gray-600 transition">
+                    <i class="fa-solid fa-file-signature text-sm mb-0.5"></i><span class="truncate max-w-full">Ajuan</span>
                 </button>
-                <button type="button" id="nav-gaji" onclick="staffApp.switchTab('gaji')" class="staff-tab-btn rounded-full py-2 flex flex-col items-center justify-center text-[9.5px] font-bold text-gray-600 transition">
-                    <i class="fa-solid fa-wallet text-sm mb-0.5"></i><span>Gaji</span>
+                <button type="button" id="nav-gaji" onclick="staffApp.switchTab('gaji')" class="staff-tab-btn flex-1 min-w-0 rounded-full py-2 flex flex-col items-center justify-center text-[9.5px] font-bold text-gray-600 transition">
+                    <i class="fa-solid fa-wallet text-sm mb-0.5"></i><span class="truncate max-w-full">Gaji</span>
                 </button>
-                <button type="button" id="nav-tim" onclick="staffApp.switchTab('tim')" class="hidden staff-tab-btn relative rounded-full py-2 flex flex-col items-center justify-center text-[9.5px] font-bold text-gray-600 transition">
-                    <i class="fa-solid fa-users-gear text-sm mb-0.5"></i><span>Tim</span>
+                <button type="button" id="nav-tim" onclick="staffApp.switchTab('tim')" class="hidden staff-tab-btn flex-1 min-w-0 relative rounded-full py-2 flex flex-col items-center justify-center text-[9.5px] font-bold text-gray-600 transition">
+                    <i class="fa-solid fa-users-gear text-sm mb-0.5"></i><span class="truncate max-w-full">Tim</span>
                     <span id="navTimBadge" class="hidden absolute top-1 right-1.5 bg-rose-600 text-white text-[8.5px] font-black min-w-[15px] h-3.5 px-1 rounded-full flex items-center justify-center">0</span>
                 </button>
-                <button type="button" id="nav-profil" onclick="staffApp.switchTab('profil')" class="staff-tab-btn rounded-full py-2 flex flex-col items-center justify-center text-[9.5px] font-bold text-gray-600 transition">
-                    <i class="fa-solid fa-user-gear text-sm mb-0.5"></i><span>Profil</span>
+                <button type="button" id="nav-profil" onclick="staffApp.switchTab('profil')" class="staff-tab-btn flex-1 min-w-0 rounded-full py-2 flex flex-col items-center justify-center text-[9.5px] font-bold text-gray-600 transition">
+                    <i class="fa-solid fa-user-gear text-sm mb-0.5"></i><span class="truncate max-w-full">Profil</span>
                 </button>
             </div>
         </nav>
@@ -1845,9 +1876,9 @@
                 const navTim = document.getElementById('nav-tim');
                 const dockGrid = document.getElementById('staffBottomDockGrid');
                 if (navTim) navTim.classList.toggle('hidden', !canLead);
-                if (dockGrid) {
-                    dockGrid.classList.toggle('grid-cols-6', canLead);
-                    dockGrid.classList.toggle('grid-cols-5', !canLead);
+                if (dockGrid && window.nfMotion && typeof window.nfMotion.syncDockPill === 'function') {
+                    const activeBtn = document.getElementById(`nav-${this.state.activeTab || 'absensi'}`);
+                    requestAnimationFrame(() => window.nfMotion.syncDockPill(dockGrid, activeBtn, true));
                 }
             },
 
@@ -2140,10 +2171,23 @@
                 document.documentElement.setAttribute('data-app-mood', tab || 'absensi');
                 this.closeCourierDetailPage();
                 this.openStaffProfileSub('');
+                let activeNavEl = null;
                 ['absensi', 'antaran', 'pengajuan', 'gaji', 'tim', 'profil'].forEach(t => {
                     document.getElementById(`pane-${t}`)?.classList.toggle('hidden', t !== tab);
-                    document.getElementById(`nav-${t}`)?.classList.toggle('is-active', t === tab);
+                    const navBtn = document.getElementById(`nav-${t}`);
+                    if (navBtn) {
+                        navBtn.classList.toggle('is-active', t === tab);
+                        if (t === tab) {
+                            navBtn.setAttribute('aria-current', 'page');
+                            activeNavEl = navBtn;
+                        } else {
+                            navBtn.removeAttribute('aria-current');
+                        }
+                    }
                 });
+                if (window.nfMotion && typeof window.nfMotion.syncDockPill === 'function') {
+                    requestAnimationFrame(() => window.nfMotion.syncDockPill('#staffBottomDockGrid', activeNavEl, false));
+                }
                 if (tab === 'tim') this.renderTimPane();
                 if (tab === 'absensi' && this.state.absensiSubTab === 'jadwal') this.renderScheduleList();
                 window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -4960,7 +5004,7 @@ Alamat ini akan otomatis tercoret di POS & HP Pelanggan.`)) return;
 
     <!-- SERVICE WORKER REGISTER + UPDATE BANNER (WEB/PWA ONLY) -->
     <script>
-        window.__NF_APP_VERSION = 'v161.5';
+        window.__NF_APP_VERSION = 'v161.6';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
@@ -5099,11 +5143,17 @@ Alamat ini akan otomatis tercoret di POS & HP Pelanggan.`)) return;
                     const origSt = staffApp.switchTab;
                     staffApp.switchTab = function (tab, ...rest) {
                         const r = origSt.call(this, tab, ...rest);
-                        m.animatePanel(`panel-${tab}`, false);
+                        m.animatePanel(`pane-${tab}`, false);
                         return r;
                     };
                     staffApp.switchTab.__nfPanelWrapped = true;
                 }
+                const syncStaffDockInit = () => {
+                    const activeBtn = document.getElementById(`nav-${staffApp.state.activeTab || 'absensi'}`);
+                    if (activeBtn) m.syncDockPill('#staffBottomDockGrid', activeBtn, true);
+                };
+                syncStaffDockInit();
+                setTimeout(syncStaffDockInit, 180);
             });
         })();
     </script>

@@ -1230,11 +1230,11 @@ html[data-theme="natural"] body.nf-office-page .office-side-btn:not(.is-active):
     color: #0f172a !important;
 }
 html[data-theme="natural"] body.nf-office-page #officeMobileDock > div {
-    background: color-mix(in srgb, var(--nf-mood-mid, #F6FBF2) 64%, transparent) !important;
-    -webkit-backdrop-filter: blur(24px) saturate(195%) !important;
-    backdrop-filter: blur(24px) saturate(195%) !important;
-    border: 1.5px solid rgba(255, 255, 255, 0.88) !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 12px 28px -8px rgba(15, 23, 42, 0.22) !important;
+    background: color-mix(in srgb, var(--nf-mood-mid, #F6FBF2) 82%, transparent) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(150%) !important;
+    backdrop-filter: blur(20px) saturate(150%) !important;
+    border: 1.5px solid rgba(255, 255, 255, 0.90) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 12px 28px -8px rgba(15, 23, 42, 0.20) !important;
 }
 html[data-theme="natural"] body.nf-office-page .office-dock-btn:not(.is-active) {
     color: #475569 !important;
@@ -1262,11 +1262,11 @@ html[data-theme="dark"] body.nf-office-page #officeSidebar {
     border: 1px solid #1f2937 !important;
 }
 html[data-theme="dark"] body.nf-office-page #officeMobileDock > div {
-    background: color-mix(in srgb, var(--nf-mood-dark-top, #122417) 66%, transparent) !important;
-    -webkit-backdrop-filter: blur(24px) saturate(195%) !important;
-    backdrop-filter: blur(24px) saturate(195%) !important;
-    border: 1.5px solid rgba(255, 255, 255, 0.18) !important;
-    box-shadow: 0 14px 30px -6px rgba(0, 0, 0, 0.58) !important;
+    background: color-mix(in srgb, var(--nf-mood-dark-top, #122417) 84%, transparent) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(135%) !important;
+    backdrop-filter: blur(20px) saturate(135%) !important;
+    border: 1.5px solid rgba(255, 255, 255, 0.16) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 14px 30px -6px rgba(0, 0, 0, 0.64) !important;
 }
 
 /* ============================================================================
