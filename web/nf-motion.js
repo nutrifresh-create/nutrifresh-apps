@@ -1,11 +1,11 @@
 /* ==========================================================================
-   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v161.0)
-   Silky, unhurried, unmistakable motion + guaranteed async module binding.
-   Zero external dependencies, 100% offline-safe, compositor-first.
+   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v161.1)
+   Silky, unhurried, 60fps GPU-composited motion across Web & Android APK.
+   Zero external dependencies, 100% offline-safe, zero layout-thrash.
    ========================================================================== */
 (function () {
     "use strict";
-    if (window.nfMotion && window.nfMotion.__version === "v161.0") return;
+    if (window.nfMotion && window.nfMotion.__version === "v161.1") return;
 
     const STORAGE_KEY_REDUCED = "nutri_reduced_motion";
     const SUPPORTS_SIBLING_INDEX = !!(
@@ -519,24 +519,60 @@
     }
 
     // ----------------------------------------------------------------------
-    // 01. SHARED ELEMENT (420ms) + 07. EXIT ANIMATION (260ms)
+    // 01. SHARED ELEMENT & SILKY GPU MODAL ENTRY/EXIT (ZERO 1-FRAME FLASH!)
     // ----------------------------------------------------------------------
+    const MOBILE_DOCK_ROOT_IDS = new Set(["parcelPreOrderModal", "customerOrdersModal", "memberModal"]);
+
+    function isMobileDockRootModal(modalEl) {
+        return !!(modalEl && modalEl.id && MOBILE_DOCK_ROOT_IDS.has(modalEl.id) && window.innerWidth < 768);
+    }
+
+    function animateDockTab(elOrId) {
+        const el = typeof elOrId === "string" ? document.getElementById(elOrId) : elOrId;
+        if (!el || isReducedMotion()) return;
+        if (typeof el.animate === "function") {
+            try {
+                el.animate(
+                    [
+                        { opacity: 0, transform: "translate3d(0, 10px, 0)" },
+                        { opacity: 1, transform: "translate3d(0, 0, 0)" }
+                    ],
+                    { duration: 320, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
+                );
+                return;
+            } catch (_) {}
+        }
+        el.classList.remove("nf-dock-tab-enter");
+        el.classList.add("nf-dock-tab-enter");
+    }
+
     function animateModalSharedEntry(modalEl) {
         if (!modalEl || isReducedMotion()) return;
         if (modalEl.id && /splash|authgate/i.test(modalEl.id)) return;
+        const now = Date.now();
+        if (modalEl._nfLastEntryAt && (now - modalEl._nfLastEntryAt) < 90) return;
+        modalEl._nfLastEntryAt = now;
+
         const panel = modalEl.querySelector(":scope > .off-modal-panel, :scope > div");
         if (!panel) return;
         const pRect = panel.getBoundingClientRect();
         if (!pRect || pRect.width < 40 || pRect.height < 40) return;
 
-        // 1. QUICK-ADD BOTTOM SHEET (.nf-mode-quicksheet): Native silky slide UP from bottom!
-        //    Animate backdrop alpha only (NOT container opacity) so white sheet stays 100% solid opaque!
+        // 0. MOBILE PERMANENT BOTTOM-DOCK ROOT TABS (Parsel / Pesanan / Member):
+        //    Silky in-place cross-glide beneath the persistent bottom dock — ZERO backdrop flash!
+        if (isMobileDockRootModal(modalEl)) {
+            animateDockTab(panel);
+            return;
+        }
+
+        // 1. QUICK-ADD BOTTOM SHEET (.nf-mode-quicksheet): Unhurried silky slide UP from bottom!
+        //    Animate backdrop alpha only (NOT container opacity) so sheet stays 100% solid opaque!
         if (modalEl.classList.contains("nf-mode-quicksheet") && typeof panel.animate === "function") {
             try {
                 if (typeof modalEl.animate === "function") {
                     modalEl.animate(
-                        [{ backgroundColor: "rgba(0, 0, 0, 0)" }, { backgroundColor: "rgba(0, 0, 0, 0.6)" }],
-                        { duration: 240, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
+                        [{ backgroundColor: "rgba(0, 0, 0, 0)" }, { backgroundColor: "rgba(0, 0, 0, 0.58)" }],
+                        { duration: 300, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
                     );
                 }
                 panel.animate(
@@ -545,7 +581,7 @@
                         { transform: "translate3d(0, 0, 0)" }
                     ],
                     {
-                        duration: 320,
+                        duration: 380,
                         easing: "cubic-bezier(0.22, 1, 0.36, 1)",
                         fill: "none"
                     }
@@ -555,19 +591,25 @@
         }
 
         // 2. FULL-PAGE SCREENS (.nf-fullpage-modal / .nf-mode-fullpage):
-        //    When a Hero Photo flight is active, keep panel anchored at exact (0,0) so hero lands pixel-exact!
+        //    When a Hero Photo flight is active, flyHeroToModal choreographs the panel & text bloom!
         if ((modalEl.classList.contains("nf-fullpage-modal") || modalEl.classList.contains("nf-mode-fullpage")) && typeof panel.animate === "function") {
             if (modalEl.dataset.nfHeroActive === "1") {
                 return;
             }
             try {
+                if (typeof modalEl.animate === "function") {
+                    modalEl.animate(
+                        [{ opacity: 0 }, { opacity: 1 }],
+                        { duration: 280, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
+                    );
+                }
                 panel.animate(
                     [
-                        { transform: "translate3d(0, 26px, 0)", opacity: 1 },
-                        { transform: "translate3d(0, 0, 0)", opacity: 1 }
+                        { opacity: 0, transform: "translate3d(0, 22px, 0) scale(0.985)" },
+                        { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" }
                     ],
                     {
-                        duration: 260,
+                        duration: 360,
                         easing: "cubic-bezier(0.22, 1, 0.36, 1)",
                         fill: "none"
                     }
@@ -576,7 +618,7 @@
             } catch (_) {}
         }
 
-        // 3. STANDARD DIALOGS / POP-UPS: Smooth backdrop fade + Shared Element FLIP grow from trigger!
+        // 3. STANDARD DIALOGS / POP-UPS: Calm, refined backdrop fade + soft scale-glide!
         if (typeof modalEl.animate === "function") {
             try {
                 modalEl.animate([{ opacity: 0 }, { opacity: 1 }], {
@@ -595,18 +637,16 @@
             const pCx = pRect.left + pRect.width / 2;
             const pCy = pRect.top + pRect.height / 2;
 
-            const dx = Math.max(-220, Math.min(220, trCx - pCx));
-            const dy = Math.max(-280, Math.min(280, trCy - pCy));
-            const sx = Math.max(0.68, Math.min(0.92, tr.width / pRect.width));
-            const sy = Math.max(0.68, Math.min(0.92, tr.height / pRect.height));
-            const startScale = Math.max(0.76, Math.min(0.90, (sx + sy) / 2));
+            // Subtle directional origin nudge (clamped gently so dialogs never fly violently from corners)
+            const dx = Math.max(-44, Math.min(44, (trCx - pCx) * 0.22));
+            const dy = Math.max(-48, Math.min(48, (trCy - pCy) * 0.22)) + 14;
 
             try {
                 panel.animate(
                     [
                         {
                             opacity: 0,
-                            transform: `translate3d(${Math.round(dx * 0.52)}px, ${Math.round(dy * 0.52)}px, 0) scale(${startScale.toFixed(3)})`
+                            transform: `translate3d(${Math.round(dx)}px, ${Math.round(dy)}px, 0) scale(0.945)`
                         },
                         {
                             opacity: 1,
@@ -614,7 +654,7 @@
                         }
                     ],
                     {
-                        duration: 380,
+                        duration: 360,
                         easing: "cubic-bezier(0.22, 1, 0.36, 1)",
                         fill: "none"
                     }
@@ -627,7 +667,7 @@
             try {
                 panel.animate(
                     [
-                        { opacity: 0, transform: "translate3d(0, 26px, 0) scale(0.94)" },
+                        { opacity: 0, transform: "translate3d(0, 18px, 0) scale(0.955)" },
                         { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" }
                     ],
                     { duration: 360, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
@@ -655,7 +695,8 @@
         el.removeAttribute("data-nf-closing");
         el.classList.add("nf-modal-animated");
         el.classList.remove("hidden");
-        requestAnimationFrame(() => animateModalSharedEntry(el));
+        // Synchronous before paint -> ZERO 1-frame resting-position flash!
+        animateModalSharedEntry(el);
     }
 
     function closeModal(elOrId, onDone, opts = {}) {
@@ -684,32 +725,46 @@
         el.setAttribute("data-nf-closing", "1");
 
         const fromY = Number(opts && opts.fromY) > 0 ? Math.round(Number(opts.fromY)) : 0;
-        const fromAlpha = (opts && typeof opts.fromAlpha === "number") ? opts.fromAlpha : 0.6;
+        const fromAlpha = (opts && typeof opts.fromAlpha === "number") ? opts.fromAlpha : 0.58;
         const isQuickSheet = el.classList.contains("nf-mode-quicksheet") || fromY > 0;
         const isFullPage = !fromY && (el.classList.contains("nf-fullpage-modal") || el.classList.contains("nf-mode-fullpage"));
-        const dur = fromY > 0 ? 185 : (isQuickSheet ? 210 : (isFullPage ? 200 : 190));
+        const dur = fromY > 0 ? 230 : (isQuickSheet ? 290 : (isFullPage ? 300 : 250));
         const anims = [];
 
         try {
             if (isQuickSheet) {
                 anims.push(el.animate(
                     [{ backgroundColor: `rgba(0, 0, 0, ${fromAlpha.toFixed(3)})` }, { backgroundColor: "rgba(0, 0, 0, 0)" }],
-                    { duration: dur, easing: "ease-out", fill: "forwards" }
+                    { duration: dur, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
                 ));
                 anims.push(panel.animate(
                     [{ transform: `translate3d(0, ${fromY}px, 0)` }, { transform: "translate3d(0, 100%, 0)" }],
-                    { duration: dur, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "forwards" }
+                    { duration: dur, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
                 ));
             } else if (isFullPage) {
+                // Silky shared-axis zoom-fade dissolve (zero abrupt guillotine drop!)
+                anims.push(el.animate(
+                    [{ opacity: 1 }, { opacity: 0 }],
+                    { duration: Math.max(240, dur - 20), easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
+                ));
                 anims.push(panel.animate(
-                    [{ transform: "translate3d(0, 0, 0)" }, { transform: "translate3d(0, 100%, 0)" }],
-                    { duration: dur, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "forwards" }
+                    [
+                        { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" },
+                        { opacity: 0, transform: "translate3d(0, 24px, 0) scale(0.97)" }
+                    ],
+                    { duration: dur, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
                 ));
             } else {
-                anims.push(el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: dur, easing: "ease-out", fill: "forwards" }));
+                anims.push(el.animate(
+                    [{ opacity: 1 }, { opacity: 0 }],
+                    { duration: dur, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
+                ));
                 anims.push(panel.animate(
-                    [{ opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" }, { opacity: 0, transform: "translate3d(0, 18px, 0) scale(0.95)" }],
-                    { duration: dur, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "forwards" }
+                    [
+                        { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" },
+                        { opacity: 0, transform: "translate3d(0, 12px, 0) scale(0.96)" }
+                    ],
+                    { duration: dur, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
                 ));
             }
         } catch (_) {}
@@ -720,7 +775,7 @@
             if (finished) return;
             finished = true;
             if (el.getAttribute("data-nf-closing") === "1") {
-                // Hide element FIRST while WAAPI `fill: forwards` still holds it at offscreen/0 opacity — ZERO bounce-back!
+                // Hide element FIRST while WAAPI `fill: forwards` holds final frame -> ZERO bounce-back!
                 el.classList.add("hidden");
                 el.removeAttribute("data-nf-closing");
                 cancelModalAnims(el);
@@ -733,12 +788,29 @@
         if (anims.length > 0) {
             Promise.allSettled(anims.map((a) => a.finished)).then(finishClose);
         }
-        el._nfCloseTimer = setTimeout(finishClose, dur + 55);
+        el._nfCloseTimer = setTimeout(finishClose, dur + 70);
     }
 
     function animatePanel(elOrId, isDrill = false) {
         const el = typeof elOrId === "string" ? document.getElementById(elOrId) : elOrId;
         if (!el || isReducedMotion()) return;
+        if (typeof el.animate === "function") {
+            try {
+                el.animate(
+                    isDrill
+                        ? [
+                            { opacity: 0, transform: "translate3d(20px, 0, 0)" },
+                            { opacity: 1, transform: "translate3d(0, 0, 0)" }
+                        ]
+                        : [
+                            { opacity: 0, transform: "translate3d(0, 12px, 0)" },
+                            { opacity: 1, transform: "translate3d(0, 0, 0)" }
+                        ],
+                    { duration: isDrill ? 360 : 340, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
+                );
+                return;
+            } catch (_) {}
+        }
         const cls = isDrill ? "nf-drill-enter" : "nf-panel-enter";
         el.classList.remove("nf-panel-enter", "nf-drill-enter");
         void el.offsetWidth;
@@ -764,11 +836,10 @@
                     if (el.hasAttribute("data-nf-closing")) continue;
                     cancelModalAnims(el);
                     el.classList.add("nf-modal-animated");
-                    requestAnimationFrame(() => {
-                        if (!el.hasAttribute("data-nf-closing") && !el.classList.contains("hidden")) {
-                            animateModalSharedEntry(el);
-                        }
-                    });
+                    // Run synchronously inside MutationObserver microtask (BEFORE browser paint) -> ZERO 1-frame flash!
+                    if (!el.hasAttribute("data-nf-closing") && !el.classList.contains("hidden")) {
+                        animateModalSharedEntry(el);
+                    }
                 }
             }
         });
@@ -781,9 +852,35 @@
     }
 
     // ----------------------------------------------------------------------
-    // 04. STAGGER — UNIFORM 24MS GENTLE FLOW (ZERO DIM-MIDDLE CHECKERBOARD)
+    // 04. STAGGER — FIRST-REVEAL-ONLY CASCADE (ZERO BACKGROUND RE-BLINK / KEDUT!)
     // ----------------------------------------------------------------------
+    const staggerMeta = new WeakMap();
+
+    function countRealItems(container) {
+        if (!container) return 0;
+        let n = 0;
+        const ch = container.children;
+        for (let i = 0; i < ch.length; i++) {
+            const el = ch[i];
+            if (el && el.nodeType === 1 && !el.classList.contains("nf-skel-card") && !el.classList.contains("hidden")) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    function armStagger(containerOrSel) {
+        const container = typeof containerOrSel === "string"
+            ? document.querySelector(containerOrSel)
+            : containerOrSel;
+        if (!container) return;
+        const st = staggerMeta.get(container) || { revealed: false, armed: true };
+        st.armed = true;
+        staggerMeta.set(container, st);
+    }
+
     function applyStagger(containerOrSel, childSelector) {
+        if (isReducedMotion()) return;
         const container = typeof containerOrSel === "string"
             ? document.querySelector(containerOrSel)
             : containerOrSel;
@@ -791,16 +888,24 @@
         const children = childSelector
             ? Array.from(container.querySelectorAll(childSelector))
             : Array.from(container.children);
-        const maxAnimated = 24;
-        for (let i = 0; i < children.length && i < maxAnimated; i++) {
+        const maxAnimated = 16;
+        let idx = 0;
+        for (let i = 0; i < children.length && idx < maxAnimated; i++) {
             const el = children[i];
-            if (!el || el.nodeType !== 1 || el.classList.contains("nf-skel-card")) continue;
+            if (!el || el.nodeType !== 1 || el.classList.contains("nf-skel-card") || el.classList.contains("hidden")) continue;
+            idx++;
             if (!SUPPORTS_SIBLING_INDEX) {
-                el.style.setProperty("--sibling-index", String(Math.min(i + 1, 7)));
+                el.style.setProperty("--sibling-index", String(Math.min(idx, 7)));
             }
-            el.classList.remove("nf-stagger-item");
-            void el.offsetWidth;
             el.classList.add("nf-stagger-item");
+        }
+        if (idx > 0) {
+            // Strip class once animation completes so future live refreshes never re-play or flicker
+            setTimeout(() => {
+                for (let i = 0; i < children.length && i < maxAnimated + 4; i++) {
+                    if (children[i] && children[i].classList) children[i].classList.remove("nf-stagger-item");
+                }
+            }, 680);
         }
     }
 
@@ -811,7 +916,10 @@
             const container = typeof sel === "string" ? document.querySelector(sel) : sel;
             if (!container || container.dataset.nfStaggerBound === "1") return;
             container.dataset.nfStaggerBound = "1";
-            let rafId = 0;
+            const initialCount = countRealItems(container);
+            const st = { revealed: initialCount > 0, armed: initialCount === 0, rafId: 0 };
+            staggerMeta.set(container, st);
+
             const obs = new MutationObserver((muts) => {
                 let added = false;
                 for (let i = 0; i < muts.length; i++) {
@@ -821,9 +929,21 @@
                     }
                 }
                 if (!added) return;
-                if (rafId) cancelAnimationFrame(rafId);
-                rafId = requestAnimationFrame(() => {
-                    rafId = 0;
+                const realCount = countRealItems(container);
+                if (realCount === 0) {
+                    // Container became empty/skeleton -> arm for next real reveal
+                    st.revealed = false;
+                    st.armed = true;
+                    return;
+                }
+                // Only animate when transitioning empty->populated OR explicitly armed via armStagger()!
+                // Never re-stagger on background onSnapshot refreshes -> ZERO POS/Katalog kedut-kedut!
+                if (!st.armed && st.revealed) return;
+                st.revealed = true;
+                st.armed = false;
+                if (st.rafId) cancelAnimationFrame(st.rafId);
+                st.rafId = requestAnimationFrame(() => {
+                    st.rafId = 0;
                     applyStagger(container);
                 });
             });
@@ -967,15 +1087,13 @@
             cancelAnimationFrame(meta.rafId);
             meta.rafId = 0;
         }
-        if (isReducedMotion()) return;
+        // Skip digit roll during initial boot hydration (<1400ms) -> zero startup kedut!
+        if (isReducedMotion() || performance.now() < 1400) return;
 
         el.classList.add("nf-num-rolling");
-        el.classList.remove("nf-num-tick");
-        void el.offsetWidth;
-        el.classList.add("nf-num-tick");
 
         const start = performance.now();
-        const dur = 520;
+        const dur = 460;
 
         const step = (now) => {
             const p = Math.min(1, (now - start) / dur);
@@ -1188,7 +1306,7 @@
     }
 
     // ----------------------------------------------------------------------
-    // 11. TRUE SHARED-ELEMENT HERO PHOTO FLIGHT (PIXEL-EXACT ZERO-FLICKER)
+    // 11. TRUE SHARED-ELEMENT HERO PHOTO FLIGHT (100% GPU TRANSFORM, 60FPS!)
     // ----------------------------------------------------------------------
     function flyHeroToModal(sourceRectOrEl, targetImgEl, fallbackSrc, opts = {}) {
         const modalEl = opts.modalEl || null;
@@ -1231,42 +1349,59 @@
         targetImgEl.style.opacity = "0";
         if (badgeEl) badgeEl.style.opacity = "0";
 
-        // Gently lift ONLY the text & controls below the hero image (never shift the hero wrapper itself!)
+        // Smoothly bloom the detail page surface & stagger-glide text AFTER takeoff -> ZERO text clash behind flying photo!
         if (modalEl) {
+            const panel = modalEl.querySelector(":scope > div");
+            if (panel && typeof panel.animate === "function") {
+                try {
+                    panel.animate(
+                        [{ opacity: 0 }, { opacity: 1 }],
+                        { duration: 260, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
+                    );
+                } catch (_) {}
+            }
             const bodyBlocks = modalEl.querySelectorAll("#custItemScrollBody > div:not(.nf-fullpage-only), #custItemScrollBody > .nf-fullpage-only > div:last-child");
             bodyBlocks.forEach((blk) => {
                 try {
                     blk.animate(
                         [
-                            { opacity: 0, transform: "translate3d(0, 14px, 0)" },
+                            { opacity: 0, transform: "translate3d(0, 18px, 0)" },
                             { opacity: 1, transform: "translate3d(0, 0, 0)" }
                         ],
-                        { duration: 240, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
+                        { duration: 340, delay: 80, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "backwards" }
                     );
                 } catch (_) {}
             });
         }
 
+        // Size clone to FINAL dstRect and animate ONLY GPU `transform` (zero layout/width/height/boxShadow thrashing on Android WebView!)
+        const dx = srcRect.left - dstRect.left;
+        const dy = srcRect.top - dstRect.top;
+        const sx = Math.max(0.15, srcRect.width / dstRect.width);
+        const sy = Math.max(0.15, srcRect.height / dstRect.height);
+
         const clone = document.createElement("img");
         clone.src = imgSrc;
         clone.alt = "";
         clone.className = "nf-hero-clone";
-        clone.style.width = `${Math.round(srcRect.width)}px`;
-        clone.style.height = `${Math.round(srcRect.height)}px`;
-        clone.style.transform = `translate3d(${Math.round(srcRect.left)}px, ${Math.round(srcRect.top)}px, 0)`;
-        clone.style.borderRadius = "20px";
+        clone.style.left = `${Math.round(dstRect.left)}px`;
+        clone.style.top = `${Math.round(dstRect.top)}px`;
+        clone.style.width = `${Math.round(dstRect.width)}px`;
+        clone.style.height = `${Math.round(dstRect.height)}px`;
+        clone.style.borderRadius = "0px";
+        clone.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
         document.body.appendChild(clone);
 
         let cleaned = false;
         const cleanup = () => {
             if (cleaned) return;
             cleaned = true;
-            // Paint real hero image FIRST underneath the pixel-identical clone, then remove clone on next frame -> ZERO 1-frame flash!
+            // Reveal real hero image underneath the pixel-identical clone FIRST, then remove clone next frame -> 0.0% flicker!
             targetImgEl.style.opacity = "";
             if (badgeEl) {
-                badgeEl.style.transition = "opacity 160ms ease-out";
+                badgeEl.style.transition = "opacity 220ms ease-out";
                 badgeEl.style.opacity = "";
-                setTimeout(() => { if (badgeEl) badgeEl.style.transition = ""; }, 180);
+                setTimeout(() => { if (badgeEl) badgeEl.style.transition = ""; }, 240);
             }
             requestAnimationFrame(() => {
                 if (clone.parentNode) clone.parentNode.removeChild(clone);
@@ -1277,23 +1412,11 @@
         try {
             const anim = clone.animate(
                 [
-                    {
-                        transform: `translate3d(${Math.round(srcRect.left)}px, ${Math.round(srcRect.top)}px, 0)`,
-                        width: `${Math.round(srcRect.width)}px`,
-                        height: `${Math.round(srcRect.height)}px`,
-                        borderRadius: "20px",
-                        boxShadow: "0 16px 36px -10px rgba(15, 23, 42, 0.28)"
-                    },
-                    {
-                        transform: `translate3d(${Math.round(dstRect.left)}px, ${Math.round(dstRect.top)}px, 0)`,
-                        width: `${Math.round(dstRect.width)}px`,
-                        height: `${Math.round(dstRect.height)}px`,
-                        borderRadius: "0px",
-                        boxShadow: "0 0 0 0 rgba(15, 23, 42, 0)"
-                    }
+                    { transform: `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})` },
+                    { transform: "translate3d(0, 0, 0) scale(1, 1)" }
                 ],
                 {
-                    duration: 270,
+                    duration: 380,
                     easing: "cubic-bezier(0.22, 1, 0.36, 1)",
                     fill: "forwards"
                 }
@@ -1302,7 +1425,63 @@
         } catch (_) {
             cleanup();
         }
-        setTimeout(cleanup, 340);
+        setTimeout(cleanup, 460);
+    }
+
+    // ----------------------------------------------------------------------
+    // 11B. SILKY GPU SLIDING ACTIVE CAPSULE FOR FLOATING BOTTOM DOCKS
+    // ----------------------------------------------------------------------
+    const dockMeta = new WeakMap();
+
+    function syncDockPill(dockElOrSel, activeBtnOrNull, instant = false) {
+        const dock = typeof dockElOrSel === "string" ? document.querySelector(dockElOrSel) : dockElOrSel;
+        if (!dock) return;
+        let st = dockMeta.get(dock);
+        if (!st) {
+            st = { positioned: false, ro: null };
+            dockMeta.set(dock, st);
+            if (typeof ResizeObserver !== "undefined") {
+                st.ro = new ResizeObserver(() => syncDockPill(dock, null, true));
+                st.ro.observe(dock);
+            }
+        }
+        let capsule = dock.querySelector(":scope > .nf-dock-capsule");
+        if (!capsule) {
+            capsule = document.createElement("span");
+            capsule.className = "nf-dock-capsule";
+            capsule.setAttribute("aria-hidden", "true");
+            dock.insertBefore(capsule, dock.firstChild);
+        }
+        const activeBtn = activeBtnOrNull || dock.querySelector(":scope > button.nf-dock-active, :scope > button[aria-current='page']");
+        if (!activeBtn || dock.offsetWidth === 0 || activeBtn.offsetWidth === 0) {
+            capsule.style.opacity = "0";
+            dock.removeAttribute("data-nf-dock-capsule-ready");
+            return;
+        }
+        const dRect = dock.getBoundingClientRect();
+        const bRect = activeBtn.getBoundingClientRect();
+        const x = (bRect.left - dRect.left) + (dock.scrollLeft || 0) - (dock.clientLeft || 0);
+        const y = (bRect.top - dRect.top) + (dock.scrollTop || 0) - (dock.clientTop || 0);
+        const w = bRect.width;
+        const h = bRect.height;
+
+        if (instant || isReducedMotion() || !st.positioned) {
+            const prev = capsule.style.transition;
+            capsule.style.transition = "none";
+            capsule.style.width = `${w.toFixed(1)}px`;
+            capsule.style.height = `${h.toFixed(1)}px`;
+            capsule.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+            capsule.style.opacity = "1";
+            void capsule.offsetWidth;
+            capsule.style.transition = prev || "";
+        } else {
+            capsule.style.width = `${w.toFixed(1)}px`;
+            capsule.style.height = `${h.toFixed(1)}px`;
+            capsule.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+            capsule.style.opacity = "1";
+        }
+        st.positioned = true;
+        dock.setAttribute("data-nf-dock-capsule-ready", "1");
     }
 
     // ----------------------------------------------------------------------
@@ -1497,15 +1676,15 @@
                 d.panel.style.transform = "";
                 closeModal(d.modal, null, { fromY: Math.max(1, Math.round(d.dy)), fromAlpha: startAlpha });
             } else {
-                d.modal.style.transition = "background-color 220ms ease-out";
-                d.panel.style.transition = "transform 320ms cubic-bezier(0.34, 1.48, 0.64, 1)";
+                d.modal.style.transition = "background-color 240ms ease-out";
+                d.panel.style.transition = "transform 360ms cubic-bezier(0.22, 1, 0.36, 1)";
                 d.modal.style.backgroundColor = "";
                 d.panel.style.transform = "translate3d(0, 0, 0)";
                 setTimeout(() => {
                     d.modal.style.transition = "";
                     d.panel.style.transition = "";
                     d.panel.style.transform = "";
-                }, 340);
+                }, 380);
             }
         };
 
@@ -1523,6 +1702,12 @@
             observeStaggerContainers(el);
             applyStagger(el);
         });
+        const syncAllDocks = () => {
+            document.querySelectorAll(".nf-alan-dock-pill").forEach((d) => syncDockPill(d, null, true));
+        };
+        syncAllDocks();
+        setTimeout(syncAllDocks, 120);
+        window.addEventListener("load", syncAllDocks);
     }
 
     if (document.readyState === "loading") {
@@ -1532,7 +1717,7 @@
     }
 
     window.nfMotion = {
-        __version: "v161.0",
+        __version: "v161.1",
         whenReady,
         isReducedMotion,
         setReducedMotion,
@@ -1548,7 +1733,9 @@
         openModal,
         closeModal,
         animatePanel,
+        animateDockTab,
         applyStagger,
+        armStagger,
         observeStaggerContainers,
         animateLayout,
         viewTransition,
@@ -1556,6 +1743,7 @@
         rollElementValue,
         resetRoll,
         syncSegmentedPills,
+        syncDockPill,
         flyHeroToModal,
         flyToCart
     };

@@ -69,9 +69,6 @@
         .hidden:not(.sm\:inline):not(.sm\:inline-block):not(.sm\:block):not(.sm\:flex):not(.sm\:inline-flex):not(.sm\:grid):not(.md\:inline):not(.md\:inline-block):not(.md\:block):not(.md\:flex):not(.md\:inline-flex):not(.md\:grid):not(.lg\:inline):not(.lg\:inline-block):not(.lg\:block):not(.lg\:flex):not(.lg\:inline-flex):not(.lg\:grid):not(.xl\:inline):not(.xl\:inline-block):not(.xl\:block):not(.xl\:flex):not(.xl\:inline-flex):not(.xl\:grid) { display: none !important; }
         .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
         img, svg, video { max-width: 100%; height: auto; }
-        @media (prefers-reduced-motion: reduce) {
-            *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
-        }
     </style>
     <style>
 html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
@@ -3299,16 +3296,36 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             }
         }
 
-        /* 4. Smooth Physics Spring Glide on existing POS Sliding Lens */
+        /* 4. Silky Critically-Damped Glide on POS Sliding Lens (zero bounce kedut!) */
         html body .nf-slide-lens {
             transition:
-                transform 360ms var(--nf-ease-spring, cubic-bezier(0.22, 1, 0.36, 1)),
-                width 320ms var(--nf-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
-                height 320ms var(--nf-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
-                opacity 180ms ease !important;
+                transform 380ms cubic-bezier(0.22, 1, 0.36, 1),
+                width 320ms cubic-bezier(0.22, 1, 0.36, 1),
+                height 320ms cubic-bezier(0.22, 1, 0.36, 1),
+                opacity 180ms ease-out !important;
         }
         html.nf-reduce-motion body .nf-slide-lens {
             transition: none !important;
+        }
+        /* Nonaktifkan animasi orb latar belakang agar POS di HP & APK tetap 60fps bebas kedut */
+        .nf-liquid-bg, .nf-liquid-orb, .nf-orb-1, .nf-orb-2, .nf-orb-3, .nf-orb-4 {
+            animation: none !important;
+        }
+        @media (max-width: 767px) {
+            html body #adminView > div:first-child nav button.admin-tab.bg-nutri-light,
+            html body #adminView > div:first-child nav button.admin-tab.text-nutri-green,
+            html body #adminView > div:first-child nav button.admin-tab.nf-slide-active {
+                background: color-mix(in srgb, var(--nf-mood-accent, #3F7A20) 18%, rgba(255, 255, 255, 0.92)) !important;
+                color: var(--nf-mood-accent-strong, #2E5E15) !important;
+                font-weight: 800 !important;
+            }
+            html[data-theme="dark"] body #adminView > div:first-child nav button.admin-tab.bg-nutri-light,
+            html[data-theme="dark"] body #adminView > div:first-child nav button.admin-tab.text-nutri-green,
+            html[data-theme="dark"] body #adminView > div:first-child nav button.admin-tab.nf-slide-active {
+                background: color-mix(in srgb, var(--nf-mood-dark-accent, #84CC16) 24%, rgba(30, 41, 59, 0.90)) !important;
+                color: var(--nf-mood-dark-accent, #84CC16) !important;
+                font-weight: 800 !important;
+            }
         }
 
         /* 5. POS Cart 2-row buyer inputs (independent of precompiled Tailwind col-span classes) */
@@ -12273,7 +12290,7 @@ isKepalaTokoRole() {
                 const grid = document.getElementById('posProductGrid'), list = document.getElementById('posProductList');
                 const clrBtn = document.getElementById('btnClearPosSearch');
                 if (clrBtn) clrBtn.classList.toggle('hidden', !searchKeyword);
-                if (!grid || !list) return; grid.innerHTML = ''; list.innerHTML = '';
+                if (!grid || !list) return;
 
                 const rankMap = this.getProductSalesRankingMap();
                 const getRankScore = (p) => rankMap[p.id] || rankMap[`NAME::${(p.name || '').trim().toLowerCase()}`] || { count: 0, revenue: 0 };
@@ -12309,6 +12326,18 @@ isKepalaTokoRole() {
                 if (topCountHint) {
                     topCountHint.textContent = activeBestCount > 0 ? `${activeBestCount} item terlaris di atas` : 'Urutan Alfabetis';
                 }
+
+                // Dedup render signature: cegah wipe & gambar ulang grid saat onSnapshot tidak mengubah item kasir -> ZERO kedut-kedut!
+                const renderSig = `${activeCat}|${searchKeyword}|${filtered.length}|` + filtered.map((p, idx) => {
+                    const eff = this.getEffectivePosAvailableQty(p);
+                    const best = (!searchKeyword && idx < 15 && getRankScore(p).count > 0) ? 1 : 0;
+                    return `${p.id}:${p.name}:${p.price}:${eff}:${p.img || ''}:${p.barcode || ''}:${best}`;
+                }).join(';');
+                if (grid.dataset.nfPosRenderSig === renderSig && grid.children.length === filtered.length) {
+                    return;
+                }
+                grid.dataset.nfPosRenderSig = renderSig;
+                grid.innerHTML = ''; list.innerHTML = '';
 
                 filtered.forEach((product, idx) => {
                     const effStock = this.getEffectivePosAvailableQty(product);
@@ -16873,10 +16902,6 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                 try {
                     const res = await downloadFullBackupJson();
                     this.refreshPosBackupReminderUI();
-                document.getElementById('btnToggleQuickPrice')?.classList.toggle('hidden', !canStoreMgmt);
-                document.getElementById('btnAddProductMaster')?.classList.toggle('hidden', !canStoreMgmt);
-                document.getElementById('manageActionMasterBtns')?.classList.toggle('hidden', !canStoreMgmt);
-                if (!canStoreMgmt && this.state.quickPriceEditMode) this.toggleQuickPriceEditMode(false);
                     this.showAlert(`Backup lengkap database berhasil diunduh!\n\nFile: ${res.filename}\nIsi: ${res.tableCount} tabel (${res.totalRows} baris data).\n\nSimpan file ini ke Google Drive atau harddisk cadangan Anda.`);
                 } catch (err) {
                     logClientErrorRpc({ page: 'pos.html', context: 'triggerFullBackupDownload', message: err?.message || String(err), stack: err?.stack || '' });
@@ -19945,7 +19970,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v161.0';
+        window.__NF_APP_VERSION = 'v161.1';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;
@@ -20554,7 +20579,7 @@ window.openOfficeWithDarkLoader = function(ev) {
             if (!m) return;
             m.whenReady(() => window.__nutriReadyApp && typeof window.__nutriReadyApp.reprintTransaction === 'function' ? window.__nutriReadyApp : null, (app) => {
                 m.observeStaggerContainers([
-                    '#posProductGrid', '#posCartItems', '#posSettingsNavCol',
+                    '#posProductGrid', '#posSettingsNavCol',
                     '#inventoryTableBody', '#transactionsTable', '#onlineOrdersListBody'
                 ]);
                 m.observeRollingNumbers([

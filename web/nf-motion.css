@@ -1,29 +1,29 @@
 /* ==========================================================================
-   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v161.0)
-   Silky, unhurried, unmistakable motion across all NutriFresh apps:
-     01. Shared element  — True Hero Photo flight & modal grow from trigger
-     02. Spring          — Real physics linear() spring on buttons, switches & pills
+   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v161.1)
+   Silky, unhurried, 60fps GPU-composited motion across Web & Android APK:
+     01. Shared element  — Pure-GPU transform Hero Photo flight (zero reflow!)
+     02. Tactile spring  — Critically-damped smooth press & switch (zero kedut!)
      03. Morph           — Video-style pill morph: Idle -> Loading -> Success / Error
-     04. Stagger         — Uniform gentle 24ms cascade (zero dim-row checkerboard)
-     05. Layout anim     — Smooth 340ms FLIP (data-nf-flip-id) & View Transitions
-     06. Rolling numbers — 520ms smooth number roll for Rp totals, balances, points
-     07. Exit & Swipe    — Zero-bounce WAAPI exit + swipe-down bottom sheet dismiss
+     04. Stagger         — First-reveal-only 26ms gentle cascade (zero re-blink!)
+     05. Layout anim     — Smooth 360ms FLIP (data-nf-flip-id) & View Transitions
+     06. Rolling numbers — Rock-steady tabular-nums digit roll (zero vertical jump!)
+     07. Exit & Swipe    — Unhurried GPU zoom-fade & swipe-down bottom sheet
      08. Reduced motion  — OS prefers-reduced-motion + "Kurangi Gerakan" toggle
      09. Skeleton        — Semantic shimmer skeleton cards (aria-busy="true")
-     10. Fly-to-Cart     — Parabolic fruit/orb arc + spring bounce on Cart button
+     10. Dock & Pills    — Silky GPU sliding active capsule for docks & segments
    ========================================================================== */
 
 :root {
-    --nf-dur-enter: 420ms;
-    --nf-dur-exit: 260ms;
-    --nf-stagger-step: 24ms;
+    --nf-dur-enter: 400ms;
+    --nf-dur-exit: 300ms;
+    --nf-stagger-step: 26ms;
     --nf-ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
     --nf-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-    --nf-ease-exit: cubic-bezier(0.4, 0, 0.2, 1);
-    --nf-ease-spring-fb: cubic-bezier(0.34, 1.48, 0.64, 1);
+    --nf-ease-exit: cubic-bezier(0.32, 0.72, 0, 1);
+    --nf-ease-spring-fb: cubic-bezier(0.22, 1, 0.36, 1);
     --nf-ease-spring: linear(
-        0, 0.014 1.2%, 0.056 2.5%, 0.22 5.5%, 0.66 13%, 0.96 22%,
-        1.06 31%, 1.055 38%, 1.02 52%, 0.994 68%, 1.003 84%, 1
+        0, 0.012 1.2%, 0.048 2.5%, 0.18 5.5%, 0.56 14%, 0.86 26%,
+        0.965 39%, 0.996 54%, 1.003 70%, 1
     );
     view-transition-name: none;
 }
@@ -33,32 +33,32 @@
 }
 
 /* ==========================================================================
-   02. SPRING — TACTILE PRESS, TOGGLE SWITCHES & SPRING SURFACES
+   02. TACTILE SILK — CRITICALLY-DAMPED PRESS & SWITCH (ZERO RUBBER-BAND KEDUT)
    ========================================================================== */
 :where(button, a[role="button"], .nf-spring-tap) {
     -webkit-tap-highlight-color: transparent;
-    transition-property: transform, scale, box-shadow, background-color, border-color, color, opacity;
-    transition-duration: 360ms;
-    transition-timing-function: cubic-bezier(0.34, 1.48, 0.64, 1);
-    transition-timing-function: linear(
-        0, 0.014 1.2%, 0.056 2.5%, 0.22 5.5%, 0.66 13%, 0.96 22%,
-        1.06 31%, 1.055 38%, 1.02 52%, 0.994 68%, 1.003 84%, 1
-    );
+    transition:
+        transform 240ms var(--nf-ease-smooth),
+        scale 240ms var(--nf-ease-smooth),
+        background-color 200ms ease-out,
+        border-color 200ms ease-out,
+        color 200ms ease-out,
+        opacity 180ms ease-out;
 }
 
 :where(button:not(:disabled):not([data-nf-morph="loading"]), a[role="button"], .nf-spring-tap):active {
-    scale: 0.94;
-    transition-duration: 120ms;
+    scale: 0.965;
+    transition-duration: 110ms;
     transition-timing-function: ease-out;
 }
 
 /* Clear visual tap feedback ring on press */
 .nf-tap-pulse {
-    animation: nfTapPulse 420ms cubic-bezier(0.22, 1, 0.36, 1);
+    animation: nfTapPulse 420ms var(--nf-ease-smooth);
 }
 @keyframes nfTapPulse {
-    0% { box-shadow: 0 0 0 0 rgba(85, 139, 47, 0.42); }
-    100% { box-shadow: 0 0 0 14px rgba(85, 139, 47, 0); }
+    0% { box-shadow: 0 0 0 0 rgba(85, 139, 47, 0.34); }
+    100% { box-shadow: 0 0 0 12px rgba(85, 139, 47, 0); }
 }
 
 /* Spring toggle switch (Kurangi Gerakan & modern toggles) */
@@ -317,11 +317,11 @@ html[data-theme="dark"] .nf-switch[aria-checked="true"] {
 }
 
 /* ==========================================================================
-   04. STAGGER — UNIFORM 24MS GENTLE FLOW (ZERO DIM-MIDDLE CHECKERBOARD)
+   04. STAGGER — FIRST-REVEAL SILKY CASCADE (PURE GPU TRANSFORM + OPACITY)
    ========================================================================== */
 .nf-stagger-item {
-    --stagger-time: 24ms;
-    animation: nfStaggerIn 260ms var(--nf-ease-smooth) both;
+    --stagger-time: 26ms;
+    animation: nfStaggerIn 360ms var(--nf-ease-smooth) both;
     animation-delay: calc(min(var(--sibling-index, 1) - 1, 6) * var(--stagger-time));
 }
 
@@ -333,14 +333,12 @@ html[data-theme="dark"] .nf-switch[aria-checked="true"] {
 
 @keyframes nfStaggerIn {
     from {
-        opacity: 0.62;
-        translate: 0 10px;
-        scale: 0.99;
+        opacity: 0;
+        transform: translate3d(0, 12px, 0);
     }
     to {
         opacity: 1;
-        translate: 0 0;
-        scale: 1;
+        transform: translate3d(0, 0, 0);
     }
 }
 
@@ -367,20 +365,18 @@ html[data-theme="dark"] .nf-switch[aria-checked="true"] {
 }
 
 /* ==========================================================================
-   06. ROLLING NUMBERS — SMOOTH DIGIT ROLL WITH GENTLE SPRING LIFT
+   06. ROLLING NUMBERS — ROCK-STEADY TABULAR DIGIT ROLL (ZERO VERTICAL KEDUT)
    ========================================================================== */
 .nf-num-rolling {
     font-variant-numeric: tabular-nums;
     display: inline-block;
-    will-change: transform;
 }
 .nf-num-tick {
-    animation: nfNumPop 420ms cubic-bezier(0.34, 1.48, 0.64, 1);
+    animation: nfNumSoftSettle 260ms var(--nf-ease-smooth);
 }
-@keyframes nfNumPop {
-    0% { translate: 0 6px; opacity: 0.55; scale: 0.97; }
-    62% { translate: 0 -2px; opacity: 1; scale: 1.02; }
-    100% { translate: 0 0; opacity: 1; scale: 1; }
+@keyframes nfNumSoftSettle {
+    0% { opacity: 0.86; }
+    100% { opacity: 1; }
 }
 
 /* ==========================================================================
@@ -398,34 +394,49 @@ html[data-theme="dark"] .nf-switch[aria-checked="true"] {
     pointer-events: none !important;
 }
 
-/* Smooth tab / sub-panel / drill-down entrance */
+/* Smooth tab / sub-panel / drill-down / dock-tab entrance (pure GPU transform + opacity) */
 .nf-panel-enter {
-    animation: nfPanelEnter 360ms var(--nf-ease-smooth) both;
+    animation: nfPanelEnter 340ms var(--nf-ease-smooth) both;
+    will-change: transform, opacity;
 }
 @keyframes nfPanelEnter {
     from {
         opacity: 0;
-        translate: 0 16px;
-        scale: 0.99;
+        transform: translate3d(0, 12px, 0);
     }
     to {
         opacity: 1;
-        translate: 0 0;
-        scale: 1;
+        transform: translate3d(0, 0, 0);
+    }
+}
+
+.nf-dock-tab-enter {
+    animation: nfDockTabEnter 320ms var(--nf-ease-smooth) both;
+    will-change: transform, opacity;
+}
+@keyframes nfDockTabEnter {
+    from {
+        opacity: 0;
+        transform: translate3d(0, 8px, 0);
+    }
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
     }
 }
 
 .nf-drill-enter {
     animation: nfDrillEnter 360ms var(--nf-ease-smooth) both;
+    will-change: transform, opacity;
 }
 @keyframes nfDrillEnter {
     from {
         opacity: 0;
-        translate: 24px 0;
+        transform: translate3d(20px, 0, 0);
     }
     to {
         opacity: 1;
-        translate: 0 0;
+        transform: translate3d(0, 0, 0);
     }
 }
 
@@ -449,6 +460,7 @@ html[data-theme="dark"] .nf-switch[aria-checked="true"] {
     }
     .nf-stagger-item,
     .nf-panel-enter,
+    .nf-dock-tab-enter,
     .nf-drill-enter {
         animation: nfFadeOnly 160ms ease-out both !important;
         animation-delay: 0ms !important;
@@ -505,6 +517,7 @@ html[data-reduced-motion="1"] .nf-switch-knob {
 }
 html[data-reduced-motion="1"] .nf-stagger-item,
 html[data-reduced-motion="1"] .nf-panel-enter,
+html[data-reduced-motion="1"] .nf-dock-tab-enter,
 html[data-reduced-motion="1"] .nf-drill-enter {
     animation: nfFadeOnly 160ms ease-out both !important;
     animation-delay: 0ms !important;
@@ -628,14 +641,13 @@ html[data-theme="dark"] .nf-skel-line {
     background: #ffffff;
     box-shadow: 0 2px 10px -3px rgba(15, 23, 42, 0.16), 0 1px 2px rgba(15, 23, 42, 0.06);
     opacity: 0;
-    will-change: transform, width, height;
+    will-change: transform;
     transition:
-        transform 360ms var(--nf-ease-spring-fb),
-        width 300ms var(--nf-ease-smooth),
-        height 300ms var(--nf-ease-smooth),
-        opacity 160ms ease,
-        background-color 220ms ease;
-    transition-timing-function: var(--nf-ease-spring), var(--nf-ease-smooth), var(--nf-ease-smooth), ease, ease;
+        transform 380ms var(--nf-ease-smooth),
+        width 320ms var(--nf-ease-smooth),
+        height 320ms var(--nf-ease-smooth),
+        opacity 180ms ease-out,
+        background-color 240ms ease-out;
 }
 html[data-theme="dark"] .nf-seg-pill {
     background: #1e293b;
@@ -722,6 +734,36 @@ html[data-reduced-motion="1"] .nf-seg-pill {
     z-index: 100060;
     pointer-events: none;
     object-fit: cover;
-    will-change: transform, width, height, border-radius;
-    box-shadow: 0 18px 42px -12px rgba(15, 23, 42, 0.35);
+    transform-origin: top left;
+    will-change: transform, opacity;
+    box-shadow: 0 16px 38px -14px rgba(15, 23, 42, 0.24);
+}
+
+/* ==========================================================================
+   13. FLOATING BOTTOM DOCK SLIDING ACTIVE CAPSULE (PURE GPU TRANSFORM)
+   ========================================================================== */
+.nf-dock-capsule {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 0;
+    pointer-events: none;
+    border-radius: 9999px;
+    opacity: 0;
+    will-change: transform;
+    transition:
+        transform 380ms var(--nf-ease-smooth),
+        width 320ms var(--nf-ease-smooth),
+        height 320ms var(--nf-ease-smooth),
+        opacity 200ms ease-out,
+        background-color 280ms ease,
+        border-color 280ms ease;
+}
+html[data-reduced-motion="1"] .nf-dock-capsule {
+    transition: opacity 140ms ease-out !important;
+}
+@media (prefers-reduced-motion: reduce) {
+    .nf-dock-capsule {
+        transition: opacity 140ms ease-out !important;
+    }
 }

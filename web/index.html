@@ -68,9 +68,6 @@
         .hidden:not(.sm\:inline):not(.sm\:inline-block):not(.sm\:block):not(.sm\:flex):not(.sm\:inline-flex):not(.sm\:grid):not(.md\:inline):not(.md\:inline-block):not(.md\:block):not(.md\:flex):not(.md\:inline-flex):not(.md\:grid):not(.lg\:inline):not(.lg\:inline-block):not(.lg\:block):not(.lg\:flex):not(.lg\:inline-flex):not(.lg\:grid):not(.xl\:inline):not(.xl\:inline-block):not(.xl\:block):not(.xl\:flex):not(.xl\:inline-flex):not(.xl\:grid) { display: none !important; }
         .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
         img, svg, video { max-width: 100%; height: auto; }
-        @media (prefers-reduced-motion: reduce) {
-            *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
-        }
     </style>
     <style>
 html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
@@ -5693,6 +5690,76 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             }
         }
     </style>
+    <style id="nfV1611DockAndSmooth">
+        /* === v161.1 KATALOG: PENANDA MENU AKTIF DOCK YANG JELAS & SLIDING CAPSULE HALUS (NATURAL & DARK) === */
+        @media (max-width: 767px) {
+            html body #customerView nav#customerBottomNav .nf-alan-dock-pill,
+            html[data-theme="natural"] body #customerView nav#customerBottomNav .nf-alan-dock-pill,
+            html[data-theme="dark"] body #customerView nav#customerBottomNav .nf-alan-dock-pill {
+                position: relative !important;
+                isolation: isolate !important;
+            }
+            html body #customerView nav#customerBottomNav .nf-alan-dock-pill > .nf-dock-capsule,
+            html[data-theme="natural"] body #customerView nav#customerBottomNav .nf-alan-dock-pill > .nf-dock-capsule {
+                background: color-mix(in srgb, var(--nf-mood-accent, #3F7A20) 19%, rgba(255, 255, 255, 0.94)) !important;
+                border: 1px solid color-mix(in srgb, var(--nf-mood-accent, #3F7A20) 30%, transparent) !important;
+                box-shadow: 0 3px 10px -3px color-mix(in srgb, var(--nf-mood-accent, #3F7A20) 34%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+            }
+            html[data-theme="dark"] body #customerView nav#customerBottomNav .nf-alan-dock-pill > .nf-dock-capsule {
+                background: color-mix(in srgb, var(--nf-mood-dark-accent, #84CC16) 24%, rgba(30, 41, 59, 0.90)) !important;
+                border: 1px solid color-mix(in srgb, var(--nf-mood-dark-accent, #84CC16) 40%, transparent) !important;
+                box-shadow: 0 4px 14px -4px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+            }
+            html body #customerView nav#customerBottomNav .nf-alan-dock-pill > button,
+            html[data-theme="natural"] body #customerView nav#customerBottomNav .nf-alan-dock-pill > button {
+                position: relative !important;
+                z-index: 1 !important;
+                height: 48px !important;
+                border-radius: 9999px !important;
+                background: transparent !important;
+                color: #64748b !important;
+                font-weight: 600 !important;
+                transition: color 240ms cubic-bezier(0.22, 1, 0.36, 1), background-color 240ms ease, transform 240ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+            }
+            html body #customerView nav#customerBottomNav .nf-alan-dock-pill > button i,
+            html body #customerView nav#customerBottomNav .nf-alan-dock-pill > button span:not(#mobActiveOrdersCount) {
+                color: inherit !important;
+                transition: color 240ms cubic-bezier(0.22, 1, 0.36, 1), transform 260ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+            }
+            html body #customerView nav#customerBottomNav .nf-alan-dock-pill > button.nf-dock-active,
+            html[data-theme="natural"] body #customerView nav#customerBottomNav .nf-alan-dock-pill > button.nf-dock-active,
+            html body #customerView nav#customerBottomNav .nf-alan-dock-pill > button[aria-current="page"],
+            html[data-theme="natural"] body #customerView nav#customerBottomNav .nf-alan-dock-pill > button[aria-current="page"] {
+                color: var(--nf-mood-accent-strong, #2E5E15) !important;
+                font-weight: 800 !important;
+            }
+            html body #customerView nav#customerBottomNav .nf-alan-dock-pill:not([data-nf-dock-capsule-ready="1"]) > button.nf-dock-active,
+            html[data-theme="natural"] body #customerView nav#customerBottomNav .nf-alan-dock-pill:not([data-nf-dock-capsule-ready="1"]) > button.nf-dock-active {
+                background: color-mix(in srgb, var(--nf-mood-accent, #3F7A20) 19%, rgba(255, 255, 255, 0.90)) !important;
+            }
+            html body #customerView nav#customerBottomNav .nf-alan-dock-pill > button.nf-dock-active i {
+                transform: translate3d(0, -1px, 0) scale(1.06);
+            }
+            html[data-theme="dark"] body #customerView nav#customerBottomNav .nf-alan-dock-pill > button {
+                color: #94a3b8 !important;
+                background: transparent !important;
+            }
+            html[data-theme="dark"] body #customerView nav#customerBottomNav .nf-alan-dock-pill > button.nf-dock-active,
+            html[data-theme="dark"] body #customerView nav#customerBottomNav .nf-alan-dock-pill > button[aria-current="page"],
+            html[data-theme="dark"] body #customerView nav#customerBottomNav .nf-alan-dock-pill > button.nf-dock-active i,
+            html[data-theme="dark"] body #customerView nav#customerBottomNav .nf-alan-dock-pill > button.nf-dock-active span:not(#mobActiveOrdersCount),
+            html[data-theme="dark"] body #customerView nav#customerBottomNav .nf-alan-dock-pill > button[aria-current="page"] i,
+            html[data-theme="dark"] body #customerView nav#customerBottomNav .nf-alan-dock-pill > button[aria-current="page"] span:not(#mobActiveOrdersCount) {
+                color: var(--nf-mood-dark-accent, #84CC16) !important;
+                font-weight: 800 !important;
+            }
+            html[data-theme="dark"] body #customerView nav#customerBottomNav .nf-alan-dock-pill:not([data-nf-dock-capsule-ready="1"]) > button.nf-dock-active {
+                background: color-mix(in srgb, var(--nf-mood-dark-accent, #84CC16) 24%, rgba(30, 41, 59, 0.88)) !important;
+            }
+        }
+        /* Nonaktifkan animasi orb latar berat agar WebView Android 60fps mulus */
+        .nf-liquid-bg, .nf-liquid-orb { animation: none !important; }
+    </style>
 </head>
 <body class="text-gray-800 h-screen flex flex-col overflow-hidden">
 
@@ -6244,7 +6311,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
 
             <nav id="customerBottomNav" class="md:hidden fixed bottom-0 inset-x-0 z-40 flex items-center">
                 <div class="nf-alan-dock-pill">
-                    <button type="button" id="mobNav-home" onclick="app.switchCustomerHomeTab()" class="nf-dock-active flex flex-col items-center font-bold text-[10px] transition"><i class="fa-solid fa-house text-[15px] mb-0.5"></i><span>Beranda</span></button>
+                    <button type="button" id="mobNav-home" aria-current="page" onclick="app.switchCustomerHomeTab()" class="nf-dock-active flex flex-col items-center font-bold text-[10px] transition"><i class="fa-solid fa-house text-[15px] mb-0.5"></i><span>Beranda</span></button>
                     <button type="button" id="mobNav-parcel" onclick="app.openParcelPreOrderModal()" class="flex flex-col items-center font-semibold text-[10px] transition"><i class="fa-solid fa-gift text-[15px] mb-0.5"></i><span>Parsel</span></button>
                     <button type="button" id="mobNav-orders" onclick="app.openCustomerOrdersModal()" class="flex flex-col items-center font-semibold text-[10px] relative transition"><i class="fa-solid fa-receipt text-[15px] mb-0.5"></i><span>Pesanan</span><span id="mobActiveOrdersCount" class="absolute top-0.5 right-2 bg-nutri-dark text-white text-[9px] font-bold min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center hidden shadow-sm nf-num">0</span></button>
                     <button type="button" id="mobNav-account" onclick="app.openMemberModal()" class="flex flex-col items-center font-semibold text-[10px] transition"><i class="fa-solid fa-crown text-[15px] mb-0.5"></i><span id="mobMemberLabel">Member</span></button>
@@ -6722,7 +6789,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     </div>
 
                     <div class="text-center pt-2 pb-4 text-[10.5px] font-semibold text-gray-400">
-                        NutriFresh Katalog • v161.0
+                        NutriFresh Katalog • v161.1
                     </div>
                 </div>
             </div>
@@ -8908,10 +8975,9 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     chip.classList.toggle('nf-chip-active', chip.id === `chipCat-${categoryName}`);
                 });
 
-                const navHome = document.getElementById('mobNav-home');
-                const navParcel = document.getElementById('mobNav-parcel');
-                if (navHome) navHome.classList.add('nf-dock-active');
-                if (navParcel) navParcel.classList.remove('nf-dock-active');
+                if (!document.body.classList.contains('nf-nonhome-tab')) {
+                    this.syncCustomerDockTab('home', true);
+                }
                 const activeChip = document.getElementById(`chipCat-${categoryName}`);
                 const chipTrack = activeChip ? activeChip.parentElement : null;
                 if (activeChip && chipTrack && chipTrack.scrollWidth > chipTrack.clientWidth) {
@@ -8919,6 +8985,9 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     chipTrack.scrollTo({ left: targetLeft, behavior: 'smooth' });
                 }
 
+                if (shouldScroll && window.nfMotion && typeof window.nfMotion.armStagger === 'function') {
+                    window.nfMotion.armStagger('#customerProductGrid');
+                }
                 this.renderCustomerProducts();
                 if (shouldScroll) {
                     if (categoryName === 'Semua') {
@@ -12243,22 +12312,39 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                     this.goToObralFromPromoPopup();
                 }
             },
-            syncCustomerDockTab(activeTab = 'home') {
+            syncCustomerDockTab(activeTab = 'home', instant = false) {
                 const map = { home: 'mobNav-home', parcel: 'mobNav-parcel', orders: 'mobNav-orders', account: 'mobNav-account' };
+                let activeEl = null;
                 Object.entries(map).forEach(([k, elId]) => {
-                    document.getElementById(elId)?.classList.toggle('nf-dock-active', k === activeTab);
+                    const btn = document.getElementById(elId);
+                    if (!btn) return;
+                    const isAct = k === activeTab;
+                    btn.classList.toggle('nf-dock-active', isAct);
+                    if (isAct) {
+                        btn.setAttribute('aria-current', 'page');
+                        activeEl = btn;
+                    } else {
+                        btn.removeAttribute('aria-current');
+                    }
                 });
                 document.body.classList.toggle('nf-nonhome-tab', activeTab !== 'home');
                 if (activeTab !== 'account') document.body.classList.remove('nf-mem-subpage');
                 if (activeTab === 'home' || activeTab === 'parcel') document.body.classList.remove('nf-subpage-open');
+                if (window.nfMotion && typeof window.nfMotion.syncDockPill === 'function') {
+                    window.nfMotion.syncDockPill('#customerBottomNav .nf-alan-dock-pill', activeEl, instant);
+                }
             },
             switchCustomerHomeTab() {
+                const wasNonHome = document.body.classList.contains('nf-nonhome-tab');
                 this.closeCustomerOrderDetailPage();
                 this.openMemberProfileSub('');
                 document.getElementById('parcelPreOrderModal')?.classList.add('hidden');
                 document.getElementById('customerOrdersModal')?.classList.add('hidden');
                 document.getElementById('memberModal')?.classList.add('hidden');
-                this.syncCustomerDockTab('home');
+                this.syncCustomerDockTab('home', false);
+                if (wasNonHome && window.innerWidth < 768 && window.nfMotion && typeof window.nfMotion.animateDockTab === 'function') {
+                    window.nfMotion.animateDockTab('mainContent');
+                }
                 this.resetCustomerFilters();
                 const mc = document.getElementById('mainContent');
                 if (mc) mc.scrollTop = 0;
@@ -13105,7 +13191,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v161.0';
+        window.__NF_APP_VERSION = 'v161.1';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
