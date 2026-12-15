@@ -1,11 +1,11 @@
 /* ==========================================================================
-   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v160.27)
+   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v160.28)
    Silky, unhurried, unmistakable motion + guaranteed async module binding.
    Zero external dependencies, 100% offline-safe, compositor-first.
    ========================================================================== */
 (function () {
     "use strict";
-    if (window.nfMotion && window.nfMotion.__version === "v160.27") return;
+    if (window.nfMotion && window.nfMotion.__version === "v160.28") return;
 
     const STORAGE_KEY_REDUCED = "nutri_reduced_motion";
     const SUPPORTS_SIBLING_INDEX = !!(
@@ -530,14 +530,14 @@
         if (!pRect || pRect.width < 40 || pRect.height < 40) return;
 
         // 1. QUICK-ADD BOTTOM SHEET (.nf-mode-quicksheet): Native silky slide UP from bottom!
+        //    Animate backdrop alpha only (NOT container opacity) so white sheet stays 100% solid opaque!
         if (modalEl.classList.contains("nf-mode-quicksheet") && typeof panel.animate === "function") {
             try {
                 if (typeof modalEl.animate === "function") {
-                    modalEl.animate([{ opacity: 0 }, { opacity: 1 }], {
-                        duration: 260,
-                        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-                        fill: "none"
-                    });
+                    modalEl.animate(
+                        [{ backgroundColor: "rgba(0, 0, 0, 0)" }, { backgroundColor: "rgba(0, 0, 0, 0.6)" }],
+                        { duration: 240, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
+                    );
                 }
                 panel.animate(
                     [
@@ -545,7 +545,7 @@
                         { transform: "translate3d(0, 0, 0)" }
                     ],
                     {
-                        duration: 360,
+                        duration: 320,
                         easing: "cubic-bezier(0.22, 1, 0.36, 1)",
                         fill: "none"
                     }
@@ -555,16 +555,19 @@
         }
 
         // 2. FULL-PAGE SCREENS (.nf-fullpage-modal / .nf-mode-fullpage):
-        //    Solid opaque smooth slide-up (zero transparent double-text ghosting!)
+        //    When a Hero Photo flight is active, keep panel anchored at exact (0,0) so hero lands pixel-exact!
         if ((modalEl.classList.contains("nf-fullpage-modal") || modalEl.classList.contains("nf-mode-fullpage")) && typeof panel.animate === "function") {
+            if (modalEl.dataset.nfHeroActive === "1") {
+                return;
+            }
             try {
                 panel.animate(
                     [
-                        { transform: "translate3d(0, 42px, 0) scale(0.985)", opacity: 0.92 },
-                        { transform: "translate3d(0, 0, 0) scale(1)", opacity: 1 }
+                        { transform: "translate3d(0, 26px, 0)", opacity: 1 },
+                        { transform: "translate3d(0, 0, 0)", opacity: 1 }
                     ],
                     {
-                        duration: 320,
+                        duration: 260,
                         easing: "cubic-bezier(0.22, 1, 0.36, 1)",
                         fill: "none"
                     }
@@ -663,6 +666,12 @@
             return;
         }
         cancelModalAnims(el);
+        delete el.dataset.nfHeroActive;
+        document.querySelectorAll(".nf-hero-clone").forEach((n) => n.remove());
+        const heroEl = el.querySelector("#custModalFullHeroImg");
+        if (heroEl) heroEl.style.opacity = "";
+        const badgeEl = el.querySelector("#custModalHeroLogoBadge");
+        if (badgeEl) badgeEl.style.opacity = "";
         const panel = el.querySelector(":scope > .off-modal-panel, :scope > div");
         if (isReducedMotion() || typeof el.animate !== "function" || !panel) {
             el.removeAttribute("data-nf-closing");
@@ -675,7 +684,7 @@
         el.setAttribute("data-nf-closing", "1");
 
         const fromY = Number(opts && opts.fromY) > 0 ? Math.round(Number(opts.fromY)) : 0;
-        const fromOp = (opts && typeof opts.fromOpacity === "number") ? opts.fromOpacity : 1;
+        const fromAlpha = (opts && typeof opts.fromAlpha === "number") ? opts.fromAlpha : 0.6;
         const isQuickSheet = el.classList.contains("nf-mode-quicksheet") || fromY > 0;
         const isFullPage = !fromY && (el.classList.contains("nf-fullpage-modal") || el.classList.contains("nf-mode-fullpage"));
         const dur = fromY > 0 ? 185 : (isQuickSheet ? 210 : (isFullPage ? 200 : 190));
@@ -683,7 +692,10 @@
 
         try {
             if (isQuickSheet) {
-                anims.push(el.animate([{ opacity: fromOp }, { opacity: 0 }], { duration: dur, easing: "ease-out", fill: "forwards" }));
+                anims.push(el.animate(
+                    [{ backgroundColor: `rgba(0, 0, 0, ${fromAlpha.toFixed(3)})` }, { backgroundColor: "rgba(0, 0, 0, 0)" }],
+                    { duration: dur, easing: "ease-out", fill: "forwards" }
+                ));
                 anims.push(panel.animate(
                     [{ transform: `translate3d(0, ${fromY}px, 0)` }, { transform: "translate3d(0, 100%, 0)" }],
                     { duration: dur, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "forwards" }
@@ -981,6 +993,16 @@
         meta.rafId = requestAnimationFrame(step);
     }
 
+    function resetRoll(elOrId) {
+        const el = typeof elOrId === "string" ? document.getElementById(elOrId) : elOrId;
+        if (!el) return;
+        const meta = rollMeta.get(el);
+        if (meta && meta.rafId) {
+            cancelAnimationFrame(meta.rafId);
+        }
+        rollMeta.delete(el);
+    }
+
     function observeRollingNumbers(idsOrSelectors) {
         if (typeof MutationObserver === "undefined") return;
         const arr = Array.isArray(idsOrSelectors) ? idsOrSelectors : [idsOrSelectors];
@@ -1166,68 +1188,121 @@
     }
 
     // ----------------------------------------------------------------------
-    // 11. TRUE SHARED-ELEMENT HERO PHOTO FLIGHT (KATALOG DETAIL PRODUK)
+    // 11. TRUE SHARED-ELEMENT HERO PHOTO FLIGHT (PIXEL-EXACT ZERO-FLICKER)
     // ----------------------------------------------------------------------
-    function flyHeroToModal(sourceRectOrEl, targetImgEl, fallbackSrc) {
-        if (isReducedMotion() || !targetImgEl || typeof Element.prototype.animate !== "function") return;
+    function flyHeroToModal(sourceRectOrEl, targetImgEl, fallbackSrc, opts = {}) {
+        const modalEl = opts.modalEl || null;
+        const badgeEl = opts.badgeEl || null;
+        const clearFlags = () => {
+            if (targetImgEl) targetImgEl.style.opacity = "";
+            if (badgeEl) {
+                badgeEl.style.opacity = "";
+                badgeEl.style.transition = "";
+            }
+            if (modalEl) delete modalEl.dataset.nfHeroActive;
+        };
+        if (isReducedMotion() || !targetImgEl || typeof Element.prototype.animate !== "function") {
+            clearFlags();
+            return;
+        }
         const srcRect = sourceRectOrEl && typeof sourceRectOrEl.getBoundingClientRect === "function"
             ? sourceRectOrEl.getBoundingClientRect()
             : sourceRectOrEl;
-        if (!srcRect || srcRect.width < 20 || srcRect.height < 20) return;
+        if (!srcRect || srcRect.width < 20 || srcRect.height < 20) {
+            clearFlags();
+            return;
+        }
 
-        requestAnimationFrame(() => {
-            const dstRect = targetImgEl.getBoundingClientRect();
-            if (!dstRect || dstRect.width < 40 || dstRect.height < 40) return;
-            const imgSrc = targetImgEl.currentSrc || targetImgEl.src || fallbackSrc;
-            if (!imgSrc) return;
+        // Remove any lingering hero clone from rapid consecutive taps
+        document.querySelectorAll(".nf-hero-clone").forEach((n) => n.remove());
 
-            const clone = document.createElement("img");
-            clone.src = imgSrc;
-            clone.alt = "";
-            clone.className = "nf-hero-clone";
-            clone.style.width = `${srcRect.width}px`;
-            clone.style.height = `${srcRect.height}px`;
-            clone.style.transform = `translate3d(${Math.round(srcRect.left)}px, ${Math.round(srcRect.top)}px, 0)`;
-            clone.style.borderRadius = "20px";
-            document.body.appendChild(clone);
+        // Measure resting target rect SYNCHRONOUSLY while panel is anchored at exact (0, 0)
+        const dstRect = targetImgEl.getBoundingClientRect();
+        if (!dstRect || dstRect.width < 40 || dstRect.height < 40) {
+            clearFlags();
+            return;
+        }
+        const imgSrc = targetImgEl.currentSrc || targetImgEl.src || fallbackSrc;
+        if (!imgSrc) {
+            clearFlags();
+            return;
+        }
 
-            targetImgEl.style.opacity = "0";
-            let cleaned = false;
-            const cleanup = () => {
-                if (cleaned) return;
-                cleaned = true;
-                targetImgEl.style.opacity = "";
-                if (clone.parentNode) clone.parentNode.removeChild(clone);
-            };
+        targetImgEl.style.opacity = "0";
+        if (badgeEl) badgeEl.style.opacity = "0";
 
-            try {
-                const anim = clone.animate(
-                    [
-                        {
-                            transform: `translate3d(${Math.round(srcRect.left)}px, ${Math.round(srcRect.top)}px, 0)`,
-                            width: `${Math.round(srcRect.width)}px`,
-                            height: `${Math.round(srcRect.height)}px`,
-                            borderRadius: "20px"
-                        },
-                        {
-                            transform: `translate3d(${Math.round(dstRect.left)}px, ${Math.round(dstRect.top)}px, 0)`,
-                            width: `${Math.round(dstRect.width)}px`,
-                            height: `${Math.round(dstRect.height)}px`,
-                            borderRadius: "0px"
-                        }
-                    ],
-                    {
-                        duration: 340,
-                        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-                        fill: "forwards"
-                    }
-                );
-                anim.finished.then(cleanup).catch(cleanup);
-            } catch (_) {
-                cleanup();
+        // Gently lift ONLY the text & controls below the hero image (never shift the hero wrapper itself!)
+        if (modalEl) {
+            const bodyBlocks = modalEl.querySelectorAll("#custItemScrollBody > div:not(.nf-fullpage-only), #custItemScrollBody > .nf-fullpage-only > div:last-child");
+            bodyBlocks.forEach((blk) => {
+                try {
+                    blk.animate(
+                        [
+                            { opacity: 0, transform: "translate3d(0, 14px, 0)" },
+                            { opacity: 1, transform: "translate3d(0, 0, 0)" }
+                        ],
+                        { duration: 240, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
+                    );
+                } catch (_) {}
+            });
+        }
+
+        const clone = document.createElement("img");
+        clone.src = imgSrc;
+        clone.alt = "";
+        clone.className = "nf-hero-clone";
+        clone.style.width = `${Math.round(srcRect.width)}px`;
+        clone.style.height = `${Math.round(srcRect.height)}px`;
+        clone.style.transform = `translate3d(${Math.round(srcRect.left)}px, ${Math.round(srcRect.top)}px, 0)`;
+        clone.style.borderRadius = "20px";
+        document.body.appendChild(clone);
+
+        let cleaned = false;
+        const cleanup = () => {
+            if (cleaned) return;
+            cleaned = true;
+            // Paint real hero image FIRST underneath the pixel-identical clone, then remove clone on next frame -> ZERO 1-frame flash!
+            targetImgEl.style.opacity = "";
+            if (badgeEl) {
+                badgeEl.style.transition = "opacity 160ms ease-out";
+                badgeEl.style.opacity = "";
+                setTimeout(() => { if (badgeEl) badgeEl.style.transition = ""; }, 180);
             }
-            setTimeout(cleanup, 420);
-        });
+            requestAnimationFrame(() => {
+                if (clone.parentNode) clone.parentNode.removeChild(clone);
+                if (modalEl) delete modalEl.dataset.nfHeroActive;
+            });
+        };
+
+        try {
+            const anim = clone.animate(
+                [
+                    {
+                        transform: `translate3d(${Math.round(srcRect.left)}px, ${Math.round(srcRect.top)}px, 0)`,
+                        width: `${Math.round(srcRect.width)}px`,
+                        height: `${Math.round(srcRect.height)}px`,
+                        borderRadius: "20px",
+                        boxShadow: "0 16px 36px -10px rgba(15, 23, 42, 0.28)"
+                    },
+                    {
+                        transform: `translate3d(${Math.round(dstRect.left)}px, ${Math.round(dstRect.top)}px, 0)`,
+                        width: `${Math.round(dstRect.width)}px`,
+                        height: `${Math.round(dstRect.height)}px`,
+                        borderRadius: "0px",
+                        boxShadow: "0 0 0 0 rgba(15, 23, 42, 0)"
+                    }
+                ],
+                {
+                    duration: 270,
+                    easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+                    fill: "forwards"
+                }
+            );
+            anim.finished.then(cleanup).catch(cleanup);
+        } catch (_) {
+            cleanup();
+        }
+        setTimeout(cleanup, 340);
     }
 
     // ----------------------------------------------------------------------
@@ -1398,8 +1473,10 @@
                 const effDy = rawDy >= 0 ? rawDy : rawDy * 0.16;
                 drag.dy = effDy;
                 drag.panel.style.transform = `translate3d(0, ${Math.round(effDy)}px, 0)`;
-                const fade = Math.max(0.35, 1 - Math.max(0, effDy) / 420);
-                drag.modal.style.opacity = String(fade.toFixed(3));
+                // Dim ONLY the backdrop background alpha (NEVER container opacity, keeping white sheet 100% solid!)
+                const alpha = Math.max(0.10, 0.60 * (1 - Math.max(0, effDy) / 420));
+                drag.alpha = alpha;
+                drag.modal.style.backgroundColor = `rgba(0, 0, 0, ${alpha.toFixed(3)})`;
             }
         }, { passive: true });
 
@@ -1414,15 +1491,15 @@
             const shouldDismiss = d.dy > 85 || vy > 0.55;
 
             if (shouldDismiss) {
-                const startOp = parseFloat(d.modal.style.opacity || "1") || 1;
+                const startAlpha = typeof d.alpha === "number" ? d.alpha : 0.4;
                 d.panel.style.transition = "";
-                d.modal.style.opacity = "";
+                d.modal.style.backgroundColor = "";
                 d.panel.style.transform = "";
-                closeModal(d.modal, null, { fromY: Math.max(1, Math.round(d.dy)), fromOpacity: startOp });
+                closeModal(d.modal, null, { fromY: Math.max(1, Math.round(d.dy)), fromAlpha: startAlpha });
             } else {
-                d.modal.style.transition = "opacity 220ms ease-out";
+                d.modal.style.transition = "background-color 220ms ease-out";
                 d.panel.style.transition = "transform 320ms cubic-bezier(0.34, 1.48, 0.64, 1)";
-                d.modal.style.opacity = "";
+                d.modal.style.backgroundColor = "";
                 d.panel.style.transform = "translate3d(0, 0, 0)";
                 setTimeout(() => {
                     d.modal.style.transition = "";
@@ -1455,7 +1532,7 @@
     }
 
     window.nfMotion = {
-        __version: "v160.27",
+        __version: "v160.28",
         whenReady,
         isReducedMotion,
         setReducedMotion,
@@ -1477,6 +1554,7 @@
         viewTransition,
         observeRollingNumbers,
         rollElementValue,
+        resetRoll,
         syncSegmentedPills,
         flyHeroToModal,
         flyToCart

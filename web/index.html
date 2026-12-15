@@ -3094,7 +3094,6 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             border: none !important;
             margin: 0 !important;
             background: #f4f6f5 !important;
-            animation: nfPageSlideIn 0.18s ease-out;
         }
         html[data-theme="dark"] body #customerCartModal.nf-fullpage-modal > div,
         html[data-theme="dark"] body #customerOrdersModal.nf-fullpage-modal > div,
@@ -5311,7 +5310,6 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             border: none !important;
             margin: 0 !important;
             background: #f4f6f5 !important;
-            animation: nfPageSlideIn 0.18s ease-out;
         }
         html[data-theme="dark"] body #catalogSettingsModal.nf-fullpage-modal > div {
             background: #0b1120 !important;
@@ -5613,7 +5611,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             html body #parcelPreOrderModal.nf-fullpage-modal > div,
             html body #customerOrdersModal.nf-fullpage-modal > div,
             html body #memberModal.nf-fullpage-modal > div {
-                animation: nfBackdropFadeIn 0.14s ease-out !important;
+                animation: none !important;
                 box-shadow: none !important;
             }
             /* Sembunyikan tombol kembali <- pada tab utama Parsel, Pesanan, dan Member root di HP */
@@ -6724,14 +6722,14 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     </div>
 
                     <div class="text-center pt-2 pb-4 text-[10.5px] font-semibold text-gray-400">
-                        NutriFresh Katalog • v160.27
+                        NutriFresh Katalog • v160.28
                     </div>
                 </div>
             </div>
         </div>
 
         <!-- HALAMAN PENUH DETAIL BUAH + QUICK-ADD SHEET (v154 — ALA MY SUPER INDO) -->
-        <div id="customerItemModal" data-nf-swipe-close="customerItemModal" class="nf-mode-fullpage fixed inset-0 bg-black/60 z-[65] hidden flex items-center justify-center fade-in" onclick="if(event.target===this && this.classList.contains('nf-mode-quicksheet')) app.closeCustomerItemModal();">
+        <div id="customerItemModal" data-nf-swipe-close="customerItemModal" class="nf-mode-fullpage fixed inset-0 bg-black/60 z-[65] hidden flex items-center justify-center" onclick="if(event.target===this && this.classList.contains('nf-mode-quicksheet')) app.closeCustomerItemModal();">
             <div class="bg-[#f4f6f5] shadow-2xl w-full max-w-md mx-auto overflow-hidden flex flex-col h-full">
                 <!-- Header Full-Page (Hijau Solid + Tombol Kembali Bertahap & Keranjang) -->
                 <div class="nf-fullpage-only nf-page-topbar px-3.5 py-3 flex items-center justify-between gap-2 flex-shrink-0">
@@ -9165,14 +9163,28 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                         relWrap.classList.add('hidden');
                     }
                 }
+                if (window.nfMotion && typeof window.nfMotion.resetRoll === 'function') {
+                    window.nfMotion.resetRoll('custModalEstimatedSubtotal');
+                }
                 this.updateCustomerModalSubtotal();
                 const srcHeroImg = (!isQuick && !fromRelated) ? document.querySelector(`img[data-nf-hero-img="1"][data-nf-prod-id="${CSS.escape(String(p.id))}"]`) : null;
                 const srcHeroRect = (srcHeroImg && typeof srcHeroImg.getBoundingClientRect === 'function') ? srcHeroImg.getBoundingClientRect() : null;
+                const canFlyHero = !!(srcHeroRect && srcHeroRect.width > 20 && srcHeroRect.bottom > 0 && srcHeroRect.top < window.innerHeight && heroImg && window.nfMotion && typeof window.nfMotion.flyHeroToModal === 'function' && !window.nfMotion.isReducedMotion());
+                const heroBadge = document.getElementById('custModalHeroLogoBadge');
+                if (canFlyHero) {
+                    if (modal) modal.dataset.nfHeroActive = '1';
+                    heroImg.style.opacity = '0';
+                    if (heroBadge) heroBadge.style.opacity = '0';
+                } else {
+                    if (modal) delete modal.dataset.nfHeroActive;
+                    if (heroImg) heroImg.style.opacity = '';
+                    if (heroBadge) heroBadge.style.opacity = '';
+                }
                 if (modal) modal.classList.remove('hidden');
                 const sc = document.getElementById('custItemScrollBody');
                 if (sc) sc.scrollTop = 0;
-                if (srcHeroRect && srcHeroRect.width > 20 && window.nfMotion && typeof window.nfMotion.flyHeroToModal === 'function') {
-                    window.nfMotion.flyHeroToModal(srcHeroRect, document.getElementById('custModalFullHeroImg'), p.img);
+                if (canFlyHero) {
+                    window.nfMotion.flyHeroToModal(srcHeroRect, heroImg, p.img, { modalEl: modal, badgeEl: heroBadge });
                 }
             },
             handleCustomerItemBack() {
@@ -13093,7 +13105,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.27';
+        window.__NF_APP_VERSION = 'v160.28';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 

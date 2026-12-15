@@ -1470,15 +1470,9 @@ html[data-theme="dark"] .nf-alan-3d-art-img {
     to { transform: rotate(360deg); }
 }
 
-/* Transisi halus: .fade-in HANYA animasi opacity (tanpa transform/fill-mode agar TIDAK membajak position:fixed dock!) */
-.fade-in:not(.hidden) {
+/* Transisi halus: modal & full-page kini dikendalikan 100% oleh nf-motion.js (anti bentrok double-animation / flicker!) */
+.fade-in:not(.hidden):not(.fixed) {
     animation: nfBackdropFadeIn 0.22s ease-out;
-}
-.fixed.inset-0:not(.hidden) {
-    animation: nfBackdropFadeIn 0.22s ease-out both;
-}
-.fixed.inset-0:not(.hidden) > div:first-child {
-    animation: nfModalPopIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 #nfAppUpdateModal,
 #nfPermChecklistModal,
