@@ -864,6 +864,14 @@
                                 <span class="nf-shift-title text-xs font-black text-gray-900 block">Shift 2 (Sore)</span>
                                 <span class="text-[11px] text-gray-500 font-semibold block mt-0.5" id="lblShift2Time">14:00 - 21:30</span>
                             </button>
+                            <button type="button" id="btnShiftMagangPagi" onclick="staffApp.selectShift('Magang Pagi', true)" class="nf-staff-shift-btn">
+                                <span class="nf-shift-title text-xs font-black text-teal-900 block">Magang Pagi</span>
+                                <span class="text-[11px] text-gray-500 font-semibold block mt-0.5">07:00 - 12:00</span>
+                            </button>
+                            <button type="button" id="btnShiftMagangSiang" onclick="staffApp.selectShift('Magang Siang', true)" class="nf-staff-shift-btn">
+                                <span class="nf-shift-title text-xs font-black text-teal-900 block">Magang Siang</span>
+                                <span class="text-[11px] text-gray-500 font-semibold block mt-0.5">13:00 - 18:00</span>
+                            </button>
                         </div>
                         <div id="attMismatchBanner" class="hidden bg-amber-50 border border-amber-300 text-amber-900 px-3 py-2 rounded-xl text-[11px] font-bold"></div>
                         <div id="attLateBanner" class="hidden bg-red-50 border border-red-200 text-red-700 px-3 py-2 rounded-xl text-[11px] font-bold"></div>
@@ -1247,7 +1255,7 @@
                         <p class="text-[11px] text-blue-800 leading-relaxed">Ketuk ikon <strong>Bagikan (Share)</strong> di bilah bawah Safari → pilih <strong>Tambah ke Layar Utama</strong> → <strong>Tambah</strong>. Ikon <strong>NF Staff</strong> akan muncul terpisah dari Katalog.</p>
                     </div>
 
-                    <div class="text-center text-[10.5px] text-gray-400 font-semibold pt-1">NutriFresh Staff • v160.28</div>
+                    <div class="text-center text-[10.5px] text-gray-400 font-semibold pt-1">NutriFresh Staff • v161.0</div>
                     <button type="button" onclick="staffApp.logout()" class="w-full bg-white hover:bg-red-50 text-red-600 border border-red-200 font-bold py-3 rounded-2xl text-xs flex items-center justify-center gap-2 transition">
                         <i class="fa-solid fa-right-from-bracket"></i> <span>Keluar dari Akun Staff</span>
                     </button>
@@ -2246,7 +2254,16 @@
                     this.selectShift('Shift 2', false);
                     return;
                 }
+                if (sch && (sch.shiftName === 'Magang Pagi' || sch.shiftName === 'Magang Siang')) {
+                    this.selectShift(sch.shiftName, false);
+                    return;
+                }
+                const isIntern = this.state.me?.employmentType === 'magang' || /magang|pkl/i.test(String(this.state.me?.role || ''));
                 const h = new Date().getHours();
+                if (isIntern) {
+                    this.selectShift(h >= 12 ? 'Magang Siang' : 'Magang Pagi', false);
+                    return;
+                }
                 this.selectShift(h >= 12 ? 'Shift 2' : 'Shift 1', false);
             },
             toggleShiftPickerDrawer(forceShow = null) {
@@ -2265,10 +2282,14 @@
             },
             syncSelectedShiftSummary() {
                 const s = this.state.settings || {};
-                const isS2 = this.state.selectedShift === 'Shift 2';
-                const tStr = isS2 ? `${s.shift2Start || '14:00'} - ${s.shift2End || '21:30'}` : `${s.shift1Start || '07:00'} - ${s.shift1End || '14:30'}`;
+                const cur = this.state.selectedShift || 'Shift 1';
+                let lbl = 'Shift 1 (Pagi)';
+                let tStr = `${s.shift1Start || '07:00'} - ${s.shift1End || '14:30'}`;
+                if (cur === 'Shift 2') { lbl = 'Shift 2 (Sore)'; tStr = `${s.shift2Start || '14:00'} - ${s.shift2End || '21:30'}`; }
+                else if (cur === 'Magang Pagi') { lbl = 'Magang Pagi'; tStr = '07:00 - 12:00'; }
+                else if (cur === 'Magang Siang') { lbl = 'Magang Siang'; tStr = '13:00 - 18:00'; }
                 const el = document.getElementById('attSelectedShiftSummary');
-                if (el) el.textContent = `${isS2 ? 'Shift 2 (Sore)' : 'Shift 1 (Pagi)'} • ${tStr}`;
+                if (el) el.textContent = `${lbl} • ${tStr}`;
             },
             selectShift(name, isManual = false) {
                 if (isManual) {
@@ -2278,15 +2299,20 @@
                 this.state.selectedShift = name;
                 const b1 = document.getElementById('btnShift1');
                 const b2 = document.getElementById('btnShift2');
+                const bm1 = document.getElementById('btnShiftMagangPagi');
+                const bm2 = document.getElementById('btnShiftMagangSiang');
                 if (b1) b1.classList.toggle('is-selected', name === 'Shift 1');
                 if (b2) b2.classList.toggle('is-selected', name === 'Shift 2');
+                if (bm1) bm1.classList.toggle('is-selected', name === 'Magang Pagi');
+                if (bm2) bm2.classList.toggle('is-selected', name === 'Magang Siang');
                 this.syncSelectedShiftSummary();
                 this.updateLateIndicator();
                 this.updateScheduleMismatchBanner();
             },
             calcLateMinutes() {
                 const s = this.state.settings;
-                const startStr = this.state.selectedShift === 'Shift 2' ? (s.shift2Start || '14:00') : (s.shift1Start || '07:00');
+                const cur = this.state.selectedShift || 'Shift 1';
+                const startStr = cur === 'Shift 2' ? (s.shift2Start || '14:00') : (cur === 'Magang Siang' ? '13:00' : (cur === 'Magang Pagi' ? '07:00' : (s.shift1Start || '07:00')));
                 const [hh, mm] = startStr.split(':').map(Number);
                 const now = new Date();
                 const startMin = (hh || 0) * 60 + (mm || 0);
@@ -4620,6 +4646,8 @@ Alamat ini akan otomatis tercoret di POS & HP Pelanggan.`)) return;
                 const styleOf = (sn) => {
                     if (sn === 'Shift 1') return { cls: 'st-s1', short: 'S1', sub: 'Pagi' };
                     if (sn === 'Shift 2') return { cls: 'st-s2', short: 'S2', sub: 'Sore' };
+                    if (sn === 'Magang Pagi') return { cls: 'st-s1', short: 'MP', sub: '07–12' };
+                    if (sn === 'Magang Siang') return { cls: 'st-s2', short: 'MS', sub: '13–18' };
                     if (sn === 'Full Day') return { cls: 'st-full', short: 'Full', sub: '' };
                     if (sn === 'Libur') return { cls: 'st-libur', short: 'Libur', sub: '' };
                     if (['Cuti', 'Izin', 'Sakit'].includes(sn)) return { cls: 'st-leave', short: sn, sub: '' };
@@ -4820,7 +4848,7 @@ Alamat ini akan otomatis tercoret di POS & HP Pelanggan.`)) return;
                 const dtLbl = document.getElementById('timPantauDateLabel');
                 if (dtLbl) dtLbl.textContent = today;
                 const emps = this.getManagedTeamEmployees();
-                const workShifts = ['Shift 1', 'Shift 2', 'Full Day'];
+                const workShifts = ['Shift 1', 'Shift 2', 'Magang Pagi', 'Magang Siang', 'Full Day'];
                 let cntIn = 0, cntMissing = 0, cntOff = 0;
 
                 const rows = emps.map(emp => {
@@ -4932,7 +4960,7 @@ Alamat ini akan otomatis tercoret di POS & HP Pelanggan.`)) return;
 
     <!-- SERVICE WORKER REGISTER + UPDATE BANNER (WEB/PWA ONLY) -->
     <script>
-        window.__NF_APP_VERSION = 'v160.28';
+        window.__NF_APP_VERSION = 'v161.0';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 

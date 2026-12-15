@@ -8,6 +8,7 @@ WEB_DIR = ROOT / "web"
 
 SHARED_ASSETS = [
     "supabase-adapter.js",
+    "pos-ops-suite.js",
     "native-bridge.js",
     "nutri-theme.css",
     "nf-motion.css",

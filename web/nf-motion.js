@@ -1,11 +1,11 @@
 /* ==========================================================================
-   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v160.28)
+   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v161.0)
    Silky, unhurried, unmistakable motion + guaranteed async module binding.
    Zero external dependencies, 100% offline-safe, compositor-first.
    ========================================================================== */
 (function () {
     "use strict";
-    if (window.nfMotion && window.nfMotion.__version === "v160.28") return;
+    if (window.nfMotion && window.nfMotion.__version === "v161.0") return;
 
     const STORAGE_KEY_REDUCED = "nutri_reduced_motion";
     const SUPPORTS_SIBLING_INDEX = !!(
@@ -1532,7 +1532,7 @@
     }
 
     window.nfMotion = {
-        __version: "v160.28",
+        __version: "v161.0",
         whenReady,
         isReducedMotion,
         setReducedMotion,

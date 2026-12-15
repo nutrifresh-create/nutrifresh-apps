@@ -1772,3 +1772,105 @@ html[data-theme="dark"] {
         max-height: 132px;
     }
 }
+
+/* ============================================================================
+   NUTRIFRESH v161.0 — OPERATIONAL SUITE MODALS & WIDGETS (NATURAL & DARK)
+   ============================================================================ */
+html[data-theme="dark"] #priveTakeModal > div,
+html[data-theme="dark"] #quickPricelistModal > div,
+html[data-theme="dark"] #settlePiutangModal > div,
+html[data-theme="dark"] #smartPurchaseModal > div,
+html[data-theme="dark"] #cfdEventModal > div,
+html[data-theme="dark"] #durianHoldsModal > div,
+html[data-theme="dark"] #restockRequestModal > div {
+    background: color-mix(in srgb, #0f172a 90%, var(--nf-mood-dark-top, #122417)) !important;
+    border-color: rgba(255, 255, 255, 0.14) !important;
+    color: #f8fafc !important;
+}
+html[data-theme="dark"] #nfOpsModalsRoot input,
+html[data-theme="dark"] #nfOpsModalsRoot select,
+html[data-theme="dark"] #nfOpsModalsRoot textarea {
+    background: #1e293b !important;
+    border-color: rgba(255, 255, 255, 0.16) !important;
+    color: #f8fafc !important;
+}
+html[data-theme="dark"] #nfOpsModalsRoot .bg-white,
+html[data-theme="dark"] #nfOpsModalsRoot .bg-gray-50,
+html[data-theme="dark"] #nfOpsModalsRoot .bg-slate-50 {
+    background: rgba(30, 41, 59, 0.78) !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
+    color: #f1f5f9 !important;
+}
+html[data-theme="dark"] #nfOpsModalsRoot thead.bg-gray-100 {
+    background: #1e293b !important;
+    color: #cbd5e1 !important;
+}
+html[data-theme="dark"] #nfOpsModalsRoot .text-gray-900,
+html[data-theme="dark"] #nfOpsModalsRoot .text-gray-800,
+html[data-theme="dark"] #nfOpsModalsRoot .text-gray-700,
+html[data-theme="dark"] #nfOpsModalsRoot .text-slate-800 {
+    color: #f1f5f9 !important;
+}
+html[data-theme="dark"] #nfOpsModalsRoot .text-gray-600,
+html[data-theme="dark"] #nfOpsModalsRoot .text-gray-500 {
+    color: #94a3b8 !important;
+}
+html[data-theme="dark"] #posDurianRecapContainer > div,
+html[data-theme="dark"] #shiftDurianRecapContainer > div,
+html[data-theme="dark"] #officeOpsHighlightsBox > div:first-child {
+    background: linear-gradient(135deg, rgba(120, 53, 15, 0.42) 0%, rgba(15, 23, 42, 0.92) 100%) !important;
+    border-color: rgba(251, 191, 36, 0.35) !important;
+    color: #fef3c7 !important;
+}
+html[data-theme="dark"] #posDurianRecapContainer .bg-white\/90,
+html[data-theme="dark"] #shiftDurianRecapContainer .bg-white\/90,
+html[data-theme="dark"] #officeOpsHighlightsBox .bg-white {
+    background: rgba(15, 23, 42, 0.78) !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
+    color: #f8fafc !important;
+}
+html[data-theme="dark"] #posDurianRecapContainer .text-amber-950,
+html[data-theme="dark"] #posDurianRecapContainer .text-amber-900,
+html[data-theme="dark"] #shiftDurianRecapContainer .text-amber-950,
+html[data-theme="dark"] #shiftDurianRecapContainer .text-amber-900,
+html[data-theme="dark"] #officeOpsHighlightsBox .text-amber-950,
+html[data-theme="dark"] #officeOpsHighlightsBox .text-amber-900 {
+    color: #fde68a !important;
+}
+html[data-theme="dark"] #posDurianRecapContainer .bg-amber-100\/90,
+html[data-theme="dark"] #shiftDurianRecapContainer .bg-amber-100\/90 {
+    background: rgba(180, 83, 9, 0.42) !important;
+    border: 1px solid rgba(251, 191, 36, 0.35) !important;
+    color: #fef3c7 !important;
+}
+html[data-theme="dark"] #posCfdRecapContainer > div {
+    background: linear-gradient(135deg, rgba(17, 94, 89, 0.42) 0%, rgba(15, 23, 42, 0.92) 100%) !important;
+    border-color: rgba(45, 212, 191, 0.35) !important;
+    color: #ccfbf1 !important;
+}
+html[data-theme="dark"] #posCfdRecapContainer .bg-white {
+    background: rgba(15, 23, 42, 0.78) !important;
+    border-color: rgba(45, 212, 191, 0.22) !important;
+}
+html[data-theme="dark"] #posCfdRecapContainer .text-teal-950,
+html[data-theme="dark"] #posCfdRecapContainer .text-teal-800 {
+    color: #99f6e4 !important;
+}
+html[data-theme="dark"] #shiftClosingChecklistBox > div {
+    background: rgba(30, 41, 59, 0.85) !important;
+    border-color: rgba(255, 255, 255, 0.14) !important;
+}
+html[data-theme="dark"] #shiftClosingChecklistBox label {
+    background: rgba(15, 23, 42, 0.82) !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
+    color: #e2e8f0 !important;
+}
+html[data-theme="dark"] #poTomorrowStockAlertBox > div {
+    background: rgba(120, 53, 15, 0.36) !important;
+    border-color: rgba(251, 191, 36, 0.36) !important;
+    color: #fef3c7 !important;
+}
+html[data-theme="dark"] #poTomorrowStockAlertBox .text-amber-950,
+html[data-theme="dark"] #poTomorrowStockAlertBox .text-amber-900 {
+    color: #fde68a !important;
+}

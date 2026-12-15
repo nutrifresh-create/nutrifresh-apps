@@ -779,6 +779,56 @@ const COLLECTION_MAP = {
             sent_at: toIsoOrNull(d.sentAt),
             created_at: toIsoOrNull(d.createdAt) || new Date().toISOString()
         })
+    },
+    cfd_sessions: {
+        table: "nf_cfd_sessions",
+        fields: {
+            branchId: "branch_id",
+            eventDate: "event_date",
+            title: "title",
+            status: "status",
+            cashTotal: "cash_total",
+            qrisTotal: "qris_total",
+            expenseTotal: "expense_total",
+            estHpp: "est_hpp",
+            netProfit: "net_profit"
+        },
+        extract: (d) => ({
+            event_date: d.eventDate || new Date().toISOString().slice(0, 10),
+            title: d.title || "Event CFD",
+            status: d.status || "active",
+            cash_total: toNum(d.cashTotal, 0),
+            qris_total: toNum(d.qrisTotal, 0),
+            expense_total: toNum(d.expenseTotal, 0),
+            est_hpp: toNum(d.estHpp, 0),
+            net_profit: toNum(d.netProfit, 0)
+        })
+    },
+    durian_holds: {
+        table: "nf_durian_holds",
+        fields: {
+            branchId: "branch_id",
+            holdType: "hold_type",
+            customerName: "customer_name",
+            customerPhone: "customer_phone",
+            itemLabel: "item_label",
+            weightGram: "weight_gram",
+            totalPrice: "total_price",
+            paymentStatus: "payment_status",
+            status: "status",
+            pickupEst: "pickup_est"
+        },
+        extract: (d) => ({
+            hold_type: d.holdType || "keep",
+            customer_name: d.customerName || "Pelanggan",
+            customer_phone: d.customerPhone || "",
+            item_label: d.itemLabel || "Durian",
+            weight_gram: Math.round(toNum(d.weightGram, 0)),
+            total_price: Math.round(toNum(d.totalPrice, 0)),
+            payment_status: d.paymentStatus || "Lunas",
+            status: d.status || "active",
+            pickup_est: d.pickupEst || ""
+        })
     }
 };
 
@@ -1634,6 +1684,95 @@ export async function bridgeSettleTempoSyncRpc({
     const { data, error } = await supabase.rpc("nf_bridge_settle_tempo_sync", {
         p_purchase_id: String(purchaseId),
         p_actor_name: String(actorName || "Owner"),
+        p_tenant_id: TENANT_ID,
+        p_branch_id: getActiveBranchId()
+    });
+    if (error) throw error;
+    return data || { ok: true };
+}
+
+export async function bridgePiutangToOfficeRpc({
+    txId,
+    customerName = "Pelanggan Umum",
+    customerPhone = "",
+    amount = 0,
+    dueDate = "",
+    note = "-",
+    staffName = "Kasir"
+}) {
+    if (!supabase) return { ok: false, skipped: true };
+    const { data, error } = await supabase.rpc("nf_bridge_piutang_to_office", {
+        p_tx_id: String(txId || ""),
+        p_customer_name: String(customerName || "Pelanggan Umum"),
+        p_customer_phone: String(customerPhone || ""),
+        p_amount: Math.round(Number(amount) || 0),
+        p_due_date: String(dueDate || ""),
+        p_note: String(note || "-"),
+        p_staff_name: String(staffName || "Kasir"),
+        p_tenant_id: TENANT_ID,
+        p_branch_id: getActiveBranchId()
+    });
+    if (error) throw error;
+    return data || { ok: true };
+}
+
+export async function bridgeSettlePiutangSyncRpc({
+    txId,
+    paidMethod = "Transfer",
+    actorName = "Kasir"
+}) {
+    if (!supabase) return { ok: false };
+    const { data, error } = await supabase.rpc("nf_bridge_settle_piutang_sync", {
+        p_tx_id: String(txId || ""),
+        p_paid_method: String(paidMethod || "Transfer"),
+        p_actor_name: String(actorName || "Kasir"),
+        p_tenant_id: TENANT_ID
+    });
+    if (error) throw error;
+    return data || { ok: true };
+}
+
+export async function bridgePriveToOfficeRpc({
+    refId,
+    priveKind = "Prive / Tarik Untung Owner",
+    amount = 0,
+    note = "-",
+    staffName = "Staf",
+    entryDate = null
+}) {
+    if (!supabase) return { ok: false, skipped: true };
+    const { data, error } = await supabase.rpc("nf_bridge_prive_to_office", {
+        p_ref_id: String(refId || ""),
+        p_prive_kind: String(priveKind || "Prive / Tarik Untung Owner"),
+        p_amount: Math.round(Number(amount) || 0),
+        p_note: String(note || "-"),
+        p_staff_name: String(staffName || "Staf"),
+        p_entry_date: entryDate ? String(entryDate) : null,
+        p_tenant_id: TENANT_ID,
+        p_branch_id: getActiveBranchId()
+    });
+    if (error) throw error;
+    return data || { ok: true };
+}
+
+export async function bridgeCfdToOfficeRpc({
+    cfdId,
+    cashAmount = 0,
+    qrisAmount = 0,
+    expenseAmount = 0,
+    note = "-",
+    staffName = "Staf",
+    entryDate = null
+}) {
+    if (!supabase) return { ok: false, skipped: true };
+    const { data, error } = await supabase.rpc("nf_bridge_cfd_to_office", {
+        p_cfd_id: String(cfdId || ""),
+        p_cash_amount: Math.round(Number(cashAmount) || 0),
+        p_qris_amount: Math.round(Number(qrisAmount) || 0),
+        p_expense_amount: Math.round(Number(expenseAmount) || 0),
+        p_note: String(note || "-"),
+        p_staff_name: String(staffName || "Staf"),
+        p_entry_date: entryDate ? String(entryDate) : null,
         p_tenant_id: TENANT_ID,
         p_branch_id: getActiveBranchId()
     });

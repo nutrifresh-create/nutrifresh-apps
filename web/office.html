@@ -2634,6 +2634,9 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                 </div>
             </div>
 
+            <!-- RINGKASAN OPERASIONAL KHUSUS: NUTRI DURIAN & DAFTAR MINTA KULAKAN STAF -->
+            <div id="officeOpsHighlightsBox" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+
             <!-- TOMBOL AKSI CEPAT BENDAHARA (FORM LIPAT AGAR LAYAR LEGA & TIDAK PENUH TABEL) -->
             </div>
             <div id="ringSubPane-cashbook" class="hidden space-y-4">
@@ -3060,6 +3063,8 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                             <select id="schedShiftSelect" class="w-full px-3 py-2.5 border rounded-xl font-bold outline-none">
                                 <option value="Shift 1">Shift 1 (Pagi)</option>
                                 <option value="Shift 2">Shift 2 (Sore)</option>
+                                <option value="Magang Pagi">Magang Pagi (07:00–12:00)</option>
+                                <option value="Magang Siang">Magang Siang (13:00–18:00)</option>
                                 <option value="Full Day">Full Day</option>
                                 <option value="Libur">Libur</option>
                                 <option value="Cuti">Cuti</option>
@@ -3342,6 +3347,13 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                                 </select>
                             </div>
                         </div>
+                    </div>
+                    <div>
+                        <label for="offEmpType" class="block font-bold text-gray-700 mb-1">Kategori Kepegawaian</label>
+                        <select id="offEmpType" class="w-full px-3 py-2.5 border rounded-xl bg-white font-bold outline-none">
+                            <option value="tetap">Karyawan Reguler (Masuk Penggajian Bulanan)</option>
+                            <option value="magang">Anak Magang / PKL (Ikut Absen &amp; Jadwal, Pisah dari Gaji Pokok)</option>
+                        </select>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <div>
@@ -3661,7 +3673,7 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                                             <span class="off-menu-ico bg-emerald-50 text-emerald-700"><i class="fa-solid fa-cloud-arrow-down"></i></span>
                                             <div class="min-w-0">
                                                 <div class="font-bold text-gray-900 text-[13px] nf-upd-btn-label">Periksa Update Aplikasi</div>
-                                                <div class="text-[11px] text-gray-500 truncate mt-0.5">Cek versi terbaru NutriFresh Office (v160.28)</div>
+                                                <div class="text-[11px] text-gray-500 truncate mt-0.5">Cek versi terbaru NutriFresh Office (v161.0)</div>
                                             </div>
                                         </div>
                                         <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
@@ -5048,6 +5060,7 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                 document.getElementById('offEmpPin').value = '';
                 document.getElementById('offEmpBranch').value = 'Cabang 1 - Cilacap Tengah';
                 document.getElementById('offEmpStatus').value = 'Aktif';
+                if (document.getElementById('offEmpType')) document.getElementById('offEmpType').value = 'tetap';
                 document.getElementById('offEmpAddress').value = '';
                 document.getElementById('offEmpEmergency').value = '';
                 document.getElementById('empFormHeading').textContent = 'Tambah / Edit Karyawan';
@@ -5066,6 +5079,7 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                 document.getElementById('offEmpBranch').value = emp.branch || 'Cabang 1 - Cilacap Tengah';
                 if (emp.joinDate) document.getElementById('offEmpJoinDate').value = emp.joinDate;
                 document.getElementById('offEmpStatus').value = emp.status || 'Aktif';
+                if (document.getElementById('offEmpType')) document.getElementById('offEmpType').value = emp.employmentType || (/magang|pkl/i.test(emp.role || '') ? 'magang' : 'tetap');
                 document.getElementById('offEmpAddress').value = emp.address && emp.address !== '-' ? emp.address : '';
                 document.getElementById('offEmpEmergency').value = emp.emergencyContact && emp.emergencyContact !== '-' ? emp.emergencyContact : '';
                 document.getElementById('empFormHeading').textContent = 'Edit Data Karyawan';
@@ -5103,6 +5117,7 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                 const branch = document.getElementById('offEmpBranch').value.trim() || 'Cabang 1 - Cilacap Tengah';
                 const joinDate = document.getElementById('offEmpJoinDate').value || new Date().toISOString().slice(0, 10);
                 const status = document.getElementById('offEmpStatus').value || 'Aktif';
+                const employmentType = document.getElementById('offEmpType')?.value || 'tetap';
                 const address = document.getElementById('offEmpAddress').value.trim() || '-';
                 const emergencyContact = document.getElementById('offEmpEmergency').value.trim() || '-';
 
@@ -5120,7 +5135,7 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                 const empObj = {
                     ...prevEmp,
                     id: empId, name, phone: phone || '-', email,
-                    role, roles, branch, joinDate, status, address, emergencyContact, updatedAt: new Date().toISOString()
+                    role, roles, employmentType, branch, joinDate, status, address, emergencyContact, updatedAt: new Date().toISOString()
                 };
 
                 const idx = this.state.empList.findIndex(e => e.id === empId);
@@ -6316,20 +6331,51 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                 );
                 let posOmset = 0, posOmsetTunai = 0, posOmsetQris = 0, posOmsetTransfer = 0;
                 let posHpp = 0, posPlatformFee = 0;
+                let durianOmset = 0, durianCash = 0, durianQris = 0, durianTxCount = 0;
+                const durRe = /(durian|duren|bawor|musang\s*king|duri\s*hitam|montong|manohara|ochee|black\s*thorn)/i;
                 posTxMonth.forEach(t => {
                     const tot = Number(t.total) || 0;
                     posOmset += tot;
                     posHpp += (Number(t.totalCost) || 0);
                     posPlatformFee += (Number(t.platformFee) || 0);
+                    let tCash = 0, tQris = 0, tTf = 0;
                     const pm = String(t.paymentMethod || '').toLowerCase();
-                    if (pm.includes('qris')) posOmsetQris += tot;
-                    else if (pm.includes('transfer') || pm.includes('debit') || pm.includes('edc')) posOmsetTransfer += tot;
-                    else posOmsetTunai += tot;
+                    if (pm === 'split' && t.splitPayments) {
+                        tCash = Math.max(0, Number(t.splitPayments.cash) || 0);
+                        tQris = Math.max(0, Number(t.splitPayments.qris) || 0);
+                        tTf = Math.max(0, Number(t.splitPayments.transfer) || 0);
+                    } else if (pm === 'piutang') {
+                        if (t.piutangStatus === 'lunas') {
+                            const pmPaid = String(t.piutangPaidMethod || 'transfer').toLowerCase();
+                            if (pmPaid.includes('tunai')) tCash = tot;
+                            else if (pmPaid.includes('qris')) tQris = tot;
+                            else tTf = tot;
+                        }
+                    } else if (pm.includes('qris')) tQris = tot;
+                    else if (pm.includes('transfer') || pm.includes('debit') || pm.includes('edc')) tTf = tot;
+                    else tCash = tot;
+                    posOmsetTunai += tCash; posOmsetQris += tQris; posOmsetTransfer += tTf;
+
+                    const items = Array.isArray(t.items) ? t.items : [];
+                    const durItems = items.filter(it => durRe.test(String(it?.name || '')) || durRe.test(String(it?.category || '')));
+                    if (durItems.length > 0) {
+                        const grossSum = items.reduce((s, it) => s + Math.max(0, Number(it?.subtotal) || 0), 0);
+                        const durSub = durItems.reduce((s, it) => s + Math.max(0, Number(it?.subtotal) || 0), 0);
+                        const ratio = grossSum > 0 ? Math.min(1, durSub / grossSum) : 1;
+                        const dNet = Math.round(tot * ratio);
+                        durianOmset += dNet;
+                        durianTxCount++;
+                        const paidSum = tCash + tQris + tTf;
+                        if (paidSum > 0) {
+                            durianCash += Math.round(dNet * (tCash / paidSum));
+                            durianQris += Math.round(dNet * (tQris / paidSum));
+                        }
+                    }
                 });
 
                 const isProdLog = (w) => {
                     const act = String(w?.actionType || '');
-                    return act.includes('Dapur Jus') || act.includes('Produksi Jus') || act.includes('Rakit Parsel') || act.includes('Promo');
+                    return act.includes('Dapur Jus') || act.includes('Produksi Jus') || act.includes('Rakit Parsel') || act.includes('Promo') || w?.logCategory === 'prive_owner';
                 };
                 const posWasteMonth = (this.state.posWasteLogs || []).filter(w =>
                     w && w.status !== 'voided' && !isProdLog(w) && matchBranch(w) && this.getWibYearMonth(w.date) === ym
@@ -6338,7 +6384,7 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                 const wasteRatioPct = posOmset > 0 ? (posWasteLoss / posOmset) * 100 : 0;
 
                 const posExpMonth = (this.state.posExpenses || []).filter(e =>
-                    e && e.status !== 'voided' && matchBranch(e) && this.getWibYearMonth(e.date) === ym
+                    e && e.status !== 'voided' && e.category !== 'prive' && e.category !== 'kulakan_cash' && matchBranch(e) && this.getWibYearMonth(e.date) === ym
                 );
                 const posDrawerExp = posExpMonth.reduce((s, e) => s + (Number(e.amount) || 0), 0);
                 const posOpsTotal = posPlatformFee + posDrawerExp;
@@ -6365,7 +6411,7 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
 
                 // 4. HUTANG & PIUTANG
                 const isDebtVoid = (d) => ['VOID', 'voided'].includes(String(d?.status || ''));
-                const unpaidRec = scopedDebts.filter(d => !isDebtVoid(d) && d.type === 'PIUTANG_TAGIHAN' && d.status !== 'Lunas').reduce((s, d) => s + (Number(d.amount) || 0), 0) + empReceivable;
+                const unpaidRec = scopedDebts.filter(d => !isDebtVoid(d) && (d.type === 'PIUTANG_TAGIHAN' || d.type === 'PIUTANG_PELANGGAN') && d.status !== 'Lunas').reduce((s, d) => s + (Number(d.amount) || 0), 0) + empReceivable;
                 const unpaidPay = scopedDebts.filter(d => !isDebtVoid(d) && d.type === 'HUTANG_SUPPLIER' && d.status !== 'Lunas').reduce((s, d) => s + (Number(d.amount) || 0), 0);
 
                 // 5. LABA RUGI & KEKAYAAN BERSIH
@@ -6380,6 +6426,7 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                     scopedCashbook, scopedDebts, mainCash, reserveCash, totalCash, empReceivable,
                     monthTransferIn, monthOfficeOpExp, monthCapex, monthModalIn, monthPriveOut, posMap,
                     posTxCount: posTxMonth.length, posOmset, posOmsetTunai, posOmsetQris, posOmsetTransfer,
+                    durianOmset, durianCash, durianQris, durianTxCount,
                     posHpp, posWasteLoss, wasteRatioPct, posPlatformFee, posDrawerExp, posOpsTotal,
                     stockCostVal, stockRevVal, monthDepTotal, totalBookVal, unpaidRec, unpaidPay,
                     grossProfitAfterWaste, totalAllExpenses, netProfit, netMarginPct, netWorth
@@ -6475,6 +6522,36 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                         ? ''
                         : `<div class="text-[10.5px] font-extrabold text-gray-500 uppercase pt-1">Rincian Beban Kantor (${ym}):</div>` +
                           posEntries.map(([k, v]) => `<div class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-gray-50 border border-gray-200/80"><span class="font-bold text-gray-700">${this.escapeHtml(k)}</span><span class="font-black text-red-600">${this.formatRp(v)}</span></div>`).join('');
+                }
+
+                // RINGKASAN OPERASIONAL KHUSUS: NUTRI DURIAN & MINTA KULAKAN STAF
+                const opsBox = document.getElementById('officeOpsHighlightsBox');
+                if (opsBox) {
+                    const reqItems = (this.state.posInventory || []).filter(p => p && p.lowStockRequested);
+                    opsBox.innerHTML = `
+                      <div class="bg-gradient-to-br from-amber-50 via-yellow-50/70 to-white rounded-3xl border border-amber-300 p-4 shadow-sm space-y-2.5 text-xs">
+                        <div class="flex items-center justify-between">
+                          <div>
+                            <h3 class="font-black text-amber-950 flex items-center gap-1.5"><i class="fa-solid fa-crown text-amber-600"></i> Rekap Nutri Durian (${ym})</h3>
+                            <p class="text-[10.5px] text-amber-800">${f.durianTxCount} transaksi durian terpisah dari buah reguler</p>
+                          </div>
+                          <span class="text-base font-black text-amber-900 nf-num">${this.formatRp(f.durianOmset)}</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 text-center">
+                          <div class="bg-white border border-amber-200 rounded-xl p-2"><span class="text-[10px] font-bold text-gray-500 block">Tunai Durian</span><span class="font-black text-emerald-700 nf-num">${this.formatRp(f.durianCash)}</span></div>
+                          <div class="bg-white border border-amber-200 rounded-xl p-2"><span class="text-[10px] font-bold text-gray-500 block">QRIS Durian</span><span class="font-black text-blue-700 nf-num">${this.formatRp(f.durianQris)}</span></div>
+                        </div>
+                      </div>
+                      <div class="bg-white rounded-3xl border border-rose-200 p-4 shadow-sm space-y-2 text-xs">
+                        <div class="flex items-center justify-between">
+                          <h3 class="font-black text-rose-900 flex items-center gap-1.5"><i class="fa-solid fa-clipboard-list text-rose-600"></i> Daftar Minta Kulakan Staf (${reqItems.length})</h3>
+                          ${reqItems.length > 0 ? `<button type="button" onclick="navigator.clipboard?.writeText(officeApp.state.posInventory.filter(p=>p&&p.lowStockRequested).map(p=>'• '+p.name+' ('+(p.lowStockNote||'menipis')+')').join('\\n')).then(()=>alert('List minta kulakan disalin!'))" class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-extrabold text-[10.5px]">Salin WA</button>` : ''}
+                        </div>
+                        ${reqItems.length === 0
+                            ? '<p class="text-[11px] text-gray-400">Semua stok aman — belum ada item yang ditandai menipis oleh staf di POS.</p>'
+                            : `<div class="flex flex-wrap gap-1.5">${reqItems.slice(0, 12).map(p => `<span class="px-2.5 py-1 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 font-bold text-[11px]">${this.escapeHtml(p.name)}${p.lowStockNote ? ` (${this.escapeHtml(p.lowStockNote)})` : ''}</span>`).join('')}</div>`}
+                      </div>
+                    `;
                 }
 
                 // BUKU KAS PERUSAHAAN (TRANSPARAN: BULAN INI vs SEMUA WAKTU + PENCARIAN)
@@ -6597,8 +6674,13 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                 return n.includes('perangkat kasir') || em.startsWith('kasir.');
             },
 
+            isInternEmployee(emp) {
+                if (!emp) return false;
+                return emp.employmentType === 'magang' || /magang|pkl/i.test(String(emp.role || ''));
+            },
+
             getRealPayrollEmployeeNames() {
-                const real = (this.state.empList || []).filter(e => !this.isDeviceAccount(e) && e.status !== 'Non-Aktif').map(e => e.name).filter(Boolean);
+                const real = (this.state.empList || []).filter(e => !this.isDeviceAccount(e) && !this.isInternEmployee(e) && e.status !== 'Non-Aktif').map(e => e.name).filter(Boolean);
                 return real.length > 0 ? real : ['Karyawan Shift 1', 'Karyawan Shift 2'];
             },
 
@@ -7283,7 +7365,7 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
             },
             calcMonthlyScheduleStats(emp, ym) {
                 const today = this.getTodayIsoLocal();
-                const workShifts = ['Shift 1', 'Shift 2', 'Full Day'];
+                const workShifts = ['Shift 1', 'Shift 2', 'Magang Pagi', 'Magang Siang', 'Full Day'];
                 const eid = String(emp?.id || '').trim();
                 const enm = String(emp?.name || '').trim().toLowerCase();
                 const empSchs = (this.state.schedules || []).filter(s => {
@@ -7314,7 +7396,7 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                 if (!box) return;
                 const today = this.getTodayIsoLocal();
                 const emps = this.getActiveScheduleEmployees();
-                const workShifts = ['Shift 1', 'Shift 2', 'Full Day'];
+                const workShifts = ['Shift 1', 'Shift 2', 'Magang Pagi', 'Magang Siang', 'Full Day'];
                 const unclockedToday = [];
                 const mangkirMonth = [];
 
@@ -7626,6 +7708,8 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                 const cellStyle = (sn) => {
                     if (sn === 'Shift 1') return { cls: 'st-s1', short: 'S1', sub: 'Pagi' };
                     if (sn === 'Shift 2') return { cls: 'st-s2', short: 'S2', sub: 'Sore' };
+                    if (sn === 'Magang Pagi') return { cls: 'st-s1', short: 'MP', sub: '07–12' };
+                    if (sn === 'Magang Siang') return { cls: 'st-s2', short: 'MS', sub: '13–18' };
                     if (sn === 'Full Day') return { cls: 'st-full', short: 'Full', sub: 'Penuh' };
                     if (sn === 'Libur') return { cls: 'st-libur', short: 'Libur', sub: '' };
                     if (['Cuti', 'Izin', 'Sakit'].includes(sn)) return { cls: 'st-leave', short: sn, sub: 'ACC' };
@@ -7637,8 +7721,8 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                     const tds = dates.map((dt, dIdx) => {
                         const cell = this.getEffectiveCellShift(emp, dt);
                         const sn = cell.shiftName;
-                        if (sn === 'Shift 1') { dayStats[dIdx].s1++; dayStats[dIdx].filled++; workCnt++; }
-                        else if (sn === 'Shift 2') { dayStats[dIdx].s2++; dayStats[dIdx].filled++; workCnt++; }
+                        if (sn === 'Shift 1' || sn === 'Magang Pagi') { dayStats[dIdx].s1++; dayStats[dIdx].filled++; workCnt++; }
+                        else if (sn === 'Shift 2' || sn === 'Magang Siang') { dayStats[dIdx].s2++; dayStats[dIdx].filled++; workCnt++; }
                         else if (sn === 'Full Day') { dayStats[dIdx].full++; dayStats[dIdx].filled++; workCnt++; }
                         else if (sn) { dayStats[dIdx].filled++; offCnt++; }
                         const st = cellStyle(sn);
@@ -7652,7 +7736,7 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                     }).join('');
                     return `<tr>
                         <td>
-                            <div class="font-extrabold text-gray-900 truncate">${this.escapeHtml(emp.name)}</div>
+                            <div class="font-extrabold text-gray-900 truncate">${this.escapeHtml(emp.name)}${this.isInternEmployee(emp) ? ' <span class="px-1.5 py-0.5 rounded bg-teal-100 text-teal-800 text-[9px] font-black">MAGANG</span>' : ''}</div>
                             <div class="text-[9.5px] text-gray-400 truncate">${this.escapeHtml(showBranchSub ? (emp.branch || 'Cabang 1') : (emp.role || 'Staf'))}</div>
                         </td>
                         ${tds}
@@ -8400,7 +8484,7 @@ Catat juga sebagai Kas Masuk (Pelunasan Piutang Karyawan) di Buku Kas Perusahaan
     </div>
 
     <script>
-        window.__NF_APP_VERSION = 'v160.28';
+        window.__NF_APP_VERSION = 'v161.0';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
