@@ -99,6 +99,7 @@
     // ----------------------------------------------------------------------
     // POINTER & LAST-CLICKED BUTTON TRACKER (FOR SHARED ELEMENT & MORPH)
     // ----------------------------------------------------------------------
+    let lastTriggerEl = null;
     let lastTriggerRect = null;
     let lastTriggerAt = 0;
     let lastClickedBtn = null;
@@ -107,13 +108,14 @@
     function captureTrigger(target) {
         if (!target || typeof target.closest !== "function") return;
         const trigger = target.closest(
-            "button, a, [role='button'], [onclick], .nf-card-trigger, .pos-set-nav-btn, .off-menu-row"
+            ".modern-prod-card, button, a, [role='button'], [onclick], .nf-card-trigger, .pos-set-nav-btn, .off-menu-row"
         );
         if (!trigger) return;
         const now = Date.now();
         try {
             const r = trigger.getBoundingClientRect();
             if (r && r.width > 4 && r.height > 4) {
+                lastTriggerEl = trigger;
                 lastTriggerRect = {
                     left: r.left,
                     top: r.top,
@@ -709,6 +711,32 @@
         }
     }
 
+    function resolveLiveOriginRect(modalEl) {
+        if (!modalEl) return null;
+        try {
+            const el = modalEl._nfOriginEl;
+            if (el && el.isConnected && typeof el.getBoundingClientRect === "function") {
+                const r = el.getBoundingClientRect();
+                if (r && r.width > 8 && r.height > 8 && r.bottom > -40 && r.top < window.innerHeight + 40) {
+                    return { left: r.left, top: r.top, width: r.width, height: r.height };
+                }
+            }
+        } catch (_) {}
+        return modalEl._nfOriginRect || null;
+    }
+
+    function computeButtonOriginSpec(tr, pRect) {
+        const trCx = tr.left + tr.width / 2;
+        const trCy = tr.top + tr.height / 2;
+        const pCx = pRect.left + pRect.width / 2;
+        const pCy = pRect.top + pRect.height / 2;
+        const ox = Math.max(0, Math.min(pRect.width, trCx - pRect.left));
+        const oy = Math.max(0, Math.min(pRect.height, trCy - pRect.top));
+        const dx = Math.max(-96, Math.min(96, (trCx - pCx) * 0.34));
+        const dy = Math.max(-96, Math.min(96, (trCy - pCy) * 0.34));
+        return { ox: Math.round(ox), oy: Math.round(oy), dx: Math.round(dx), dy: Math.round(dy) };
+    }
+
     function animateModalSharedEntry(modalEl) {
         if (!modalEl) return;
         if (modalEl.id && /splash|authgate/i.test(modalEl.id)) return;
@@ -733,10 +761,12 @@
         }
 
         const entryAnims = [];
+        const hasFreshTrigger = !!(lastTriggerRect && (Date.now() - lastTriggerAt <= 750));
 
         // 1. BOTTOM SHEETS (Quick-Add, Menu Stok, POS Payment/Item Input, Mobile Office sheets):
         //    Silky unhurried rise + GPU scrim blur/dim bloom 0 -> 1 while sheet stays 100% solid opaque!
         if (isBottomSheetModal(modalEl) && typeof panel.animate === "function") {
+            modalEl._nfOriginMode = "sheet";
             try {
                 if (scrim && typeof scrim.animate === "function") {
                     entryAnims.push(scrim.animate(
@@ -761,11 +791,19 @@
         }
 
         // 2. FULL-PAGE SCREENS (.nf-fullpage-modal / .nf-mode-fullpage / mobile full-page POS/Staff):
-        //    On mobile (< 768px): scrim is null & container is transparent -> ZERO black screen flash!
-        //    When a Hero Photo flight is active, flyHeroToModal choreographs panel, rounded photo & desktop scrim!
+        //    When a Card-to-Page morph is active (flyHeroToModal), it choreographs panel directly!
         if ((modalEl.classList.contains("nf-fullpage-modal") || modalEl.classList.contains("nf-mode-fullpage") || isMobileFullPageModal(modalEl)) && typeof panel.animate === "function") {
             if (modalEl.dataset.nfHeroActive === "1") {
                 return;
+            }
+            if (hasFreshTrigger) {
+                modalEl._nfOriginEl = lastTriggerEl;
+                modalEl._nfOriginRect = { ...lastTriggerRect };
+                modalEl._nfOriginMode = "button";
+            } else {
+                modalEl._nfOriginEl = null;
+                modalEl._nfOriginRect = null;
+                modalEl._nfOriginMode = "fullpage";
             }
             try {
                 if (scrim && typeof scrim.animate === "function") {
@@ -774,52 +812,57 @@
                         { duration: 340, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
                     ));
                 }
-                entryAnims.push(panel.animate(
-                    [
-                        { opacity: 0, transform: "translate3d(0, 18px, 0) scale(0.988)" },
-                        { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" }
-                    ],
-                    {
-                        duration: 360,
-                        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-                        fill: "none"
-                    }
-                ));
+                if (hasFreshTrigger) {
+                    const spec = computeButtonOriginSpec(lastTriggerRect, pRect);
+                    panel.style.transformOrigin = `${spec.ox}px ${spec.oy}px`;
+                    const anim = panel.animate(
+                        [
+                            { opacity: 0.72, transform: `translate3d(${Math.round(spec.dx * 0.45)}px, ${Math.round(spec.dy * 0.45)}px, 0) scale(0.86)`, borderRadius: "24px" },
+                            { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)", borderRadius: "0px" }
+                        ],
+                        { duration: 360, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
+                    );
+                    anim.finished.then(() => { panel.style.transformOrigin = ""; }).catch(() => { panel.style.transformOrigin = ""; });
+                    entryAnims.push(anim);
+                } else {
+                    entryAnims.push(panel.animate(
+                        [
+                            { opacity: 0, transform: "translate3d(0, 18px, 0) scale(0.988)" },
+                            { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" }
+                        ],
+                        { duration: 360, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
+                    ));
+                }
                 modalEl._nfEntryAnims = entryAnims;
                 return;
             } catch (_) {}
         }
 
-        // 3. STANDARD DIALOGS / POP-UPS (PC & HP):
-        //    Dedicated `.nf-modal-scrim` fades blur & dim smoothly 0 -> 1 independently from crisp card!
+        // 3. STANDARD DIALOGS / MENUS / POPOVERS (PC & HP):
+        //    "Menus start at their button" — anchored directly to the tapped button's corner/center!
         if (scrim && typeof scrim.animate === "function") {
             try {
                 entryAnims.push(scrim.animate([{ opacity: 0 }, { opacity: 1 }], {
-                    duration: 340,
+                    duration: 320,
                     easing: "cubic-bezier(0.22, 1, 0.36, 1)",
                     fill: "none"
                 }));
             } catch (_) {}
         }
 
-        const hasFreshTrigger = lastTriggerRect && (Date.now() - lastTriggerAt <= 700);
         if (hasFreshTrigger && typeof panel.animate === "function") {
-            const tr = lastTriggerRect;
-            const trCx = tr.left + tr.width / 2;
-            const trCy = tr.top + tr.height / 2;
-            const pCx = pRect.left + pRect.width / 2;
-            const pCy = pRect.top + pRect.height / 2;
-
-            // Subtle directional origin nudge (clamped gently so dialogs never fly violently from corners)
-            const dx = Math.max(-44, Math.min(44, (trCx - pCx) * 0.22));
-            const dy = Math.max(-48, Math.min(48, (trCy - pCy) * 0.22)) + 14;
+            modalEl._nfOriginEl = lastTriggerEl;
+            modalEl._nfOriginRect = { ...lastTriggerRect };
+            modalEl._nfOriginMode = "button";
+            const spec = computeButtonOriginSpec(lastTriggerRect, pRect);
+            panel.style.transformOrigin = `${spec.ox}px ${spec.oy}px`;
 
             try {
-                entryAnims.push(panel.animate(
+                const anim = panel.animate(
                     [
                         {
                             opacity: 0,
-                            transform: `translate3d(${Math.round(dx)}px, ${Math.round(dy)}px, 0) scale(0.95)`
+                            transform: `translate3d(${spec.dx}px, ${spec.dy}px, 0) scale(0.76)`
                         },
                         {
                             opacity: 1,
@@ -827,24 +870,31 @@
                         }
                     ],
                     {
-                        duration: 360,
+                        duration: 340,
                         easing: "cubic-bezier(0.22, 1, 0.36, 1)",
                         fill: "none"
                     }
-                ));
+                );
+                anim.finished.then(() => { panel.style.transformOrigin = ""; }).catch(() => { panel.style.transformOrigin = ""; });
+                entryAnims.push(anim);
                 modalEl._nfEntryAnims = entryAnims;
                 return;
-            } catch (_) {}
+            } catch (_) {
+                panel.style.transformOrigin = "";
+            }
         }
 
+        modalEl._nfOriginEl = null;
+        modalEl._nfOriginRect = null;
+        modalEl._nfOriginMode = "dialog";
         if (typeof panel.animate === "function") {
             try {
                 entryAnims.push(panel.animate(
                     [
-                        { opacity: 0, transform: "translate3d(0, 16px, 0) scale(0.955)" },
+                        { opacity: 0, transform: "translate3d(0, 16px, 0) scale(0.94)" },
                         { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" }
                     ],
-                    { duration: 360, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
+                    { duration: 340, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
                 ));
             } catch (_) {}
         }
@@ -941,21 +991,48 @@
                     { duration: dur, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
                 ));
             } else if (isFullPage) {
-                // On mobile: scrim is null & container is transparent -> clean dissolve directly to bright page!
-                // On desktop: scrim smoothly fades blur+dim 1 -> 0 alongside card zoom-fade!
+                // "Back goes back": shrink smoothly back into the exact tapped card or trigger button!
                 if (scrim && typeof scrim.animate === "function") {
                     anims.push(scrim.animate(
                         [{ opacity: liveScrimOpacity }, { opacity: 0 }],
                         { duration: scrimDur, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
                     ));
                 }
-                anims.push(panel.animate(
-                    [
-                        { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" },
-                        { opacity: 0, transform: "translate3d(0, 20px, 0) scale(0.975)" }
-                    ],
-                    { duration: dur, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
-                ));
+                const originRect = resolveLiveOriginRect(el);
+                const pRect = panel.getBoundingClientRect();
+                if (originRect && pRect && pRect.width > 40 && pRect.height > 40 && el._nfOriginMode === "card") {
+                    const dx = (originRect.left + originRect.width / 2) - (pRect.left + pRect.width / 2);
+                    const dy = (originRect.top + originRect.height / 2) - (pRect.top + pRect.height / 2);
+                    const sx = Math.max(0.28, Math.min(0.92, originRect.width / pRect.width));
+                    const sy = Math.max(0.20, Math.min(0.92, originRect.height / pRect.height));
+                    panel.style.transformOrigin = "center center";
+                    anims.push(panel.animate(
+                        [
+                            { opacity: 1, transform: "translate3d(0, 0, 0) scale(1, 1)", borderRadius: "0px" },
+                            { opacity: 0.94, transform: `translate3d(${(dx * 0.72).toFixed(1)}px, ${(dy * 0.72).toFixed(1)}px, 0) scale(${(1 - (1 - sx) * 0.72).toFixed(3)}, ${(1 - (1 - sy) * 0.72).toFixed(3)})`, borderRadius: "24px", offset: 0.68 },
+                            { opacity: 0, transform: `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`, borderRadius: "28px" }
+                        ],
+                        { duration: 310, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
+                    ));
+                } else if (originRect && pRect && pRect.width > 40 && pRect.height > 40 && el._nfOriginMode === "button") {
+                    const spec = computeButtonOriginSpec(originRect, pRect);
+                    panel.style.transformOrigin = `${spec.ox}px ${spec.oy}px`;
+                    anims.push(panel.animate(
+                        [
+                            { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)", borderRadius: "0px" },
+                            { opacity: 0, transform: `translate3d(${Math.round(spec.dx * 0.45)}px, ${Math.round(spec.dy * 0.45)}px, 0) scale(0.86)`, borderRadius: "24px" }
+                        ],
+                        { duration: dur, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
+                    ));
+                } else {
+                    anims.push(panel.animate(
+                        [
+                            { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" },
+                            { opacity: 0, transform: "translate3d(0, 20px, 0) scale(0.975)" }
+                        ],
+                        { duration: dur, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
+                    ));
+                }
             } else {
                 if (scrim && typeof scrim.animate === "function") {
                     anims.push(scrim.animate(
@@ -968,13 +1045,27 @@
                         { duration: scrimDur, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
                     ));
                 }
-                anims.push(panel.animate(
-                    [
-                        { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" },
-                        { opacity: 0, transform: "translate3d(0, 12px, 0) scale(0.96)" }
-                    ],
-                    { duration: dur, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
-                ));
+                const originRect = resolveLiveOriginRect(el);
+                const pRect = panel.getBoundingClientRect();
+                if (originRect && pRect && pRect.width > 40 && pRect.height > 40 && el._nfOriginMode === "button") {
+                    const spec = computeButtonOriginSpec(originRect, pRect);
+                    panel.style.transformOrigin = `${spec.ox}px ${spec.oy}px`;
+                    anims.push(panel.animate(
+                        [
+                            { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" },
+                            { opacity: 0, transform: `translate3d(${spec.dx}px, ${spec.dy}px, 0) scale(0.76)` }
+                        ],
+                        { duration: Math.min(dur, 250), easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
+                    ));
+                } else {
+                    anims.push(panel.animate(
+                        [
+                            { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" },
+                            { opacity: 0, transform: "translate3d(0, 12px, 0) scale(0.95)" }
+                        ],
+                        { duration: dur, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
+                    ));
+                }
             }
         } catch (_) {}
 
@@ -987,10 +1078,12 @@
                 // Hide element FIRST while WAAPI `fill: forwards` holds final frame (opacity 0 / offscreen) -> ZERO bounce-back & ZERO lingering blur!
                 el.classList.add("hidden");
                 el.removeAttribute("data-nf-closing");
+                if (panel) panel.style.transformOrigin = "";
                 if (scrim) { scrim.style.transition = ""; scrim.style.opacity = ""; }
                 cancelModalAnims(el);
                 if (typeof onDone === "function") onDone();
             } else {
+                if (panel) panel.style.transformOrigin = "";
                 cancelModalAnims(el);
             }
         };
@@ -1571,7 +1664,10 @@
     }
 
     // ----------------------------------------------------------------------
-    // 11. TRUE SHARED-ELEMENT HERO PHOTO FLIGHT (100% GPU TRANSFORM, 60FPS!)
+    // 11. TRUE CARD-BECOMES-THE-PAGE CONTAINER MORPH (v161.9 — ZERO GLITCH!)
+    //     Replaces detached floating clone with solid GPU panel FLIP morph:
+    //     1. Card grows directly into full detail page (no ghost overlap!)
+    //     2. Back shrinks smoothly back into the exact tapped card!
     // ----------------------------------------------------------------------
     function flyHeroToModal(sourceRectOrEl, targetImgEl, fallbackSrc, opts = {}) {
         const modalEl = opts.modalEl || null;
@@ -1584,138 +1680,106 @@
             }
             if (modalEl) delete modalEl.dataset.nfHeroActive;
         };
-        if (isReducedMotion() || !targetImgEl || typeof Element.prototype.animate !== "function") {
+        document.querySelectorAll(".nf-hero-clone").forEach((n) => n.remove());
+        // Always keep hero image & badge crisp — NEVER hide/swap with a detached clone!
+        if (targetImgEl) targetImgEl.style.opacity = "";
+        if (badgeEl) badgeEl.style.opacity = "";
+
+        if (isReducedMotion() || !modalEl || typeof Element.prototype.animate !== "function") {
             clearFlags();
             return;
         }
-        const srcRect = sourceRectOrEl && typeof sourceRectOrEl.getBoundingClientRect === "function"
-            ? sourceRectOrEl.getBoundingClientRect()
-            : sourceRectOrEl;
+        const sourceCardEl = (opts && opts.sourceCardEl) || (sourceRectOrEl && sourceRectOrEl.nodeType === 1 ? sourceRectOrEl : null);
+        const srcRect = (sourceCardEl && typeof sourceCardEl.getBoundingClientRect === "function")
+            ? sourceCardEl.getBoundingClientRect()
+            : (sourceRectOrEl && typeof sourceRectOrEl.getBoundingClientRect === "function" ? sourceRectOrEl.getBoundingClientRect() : sourceRectOrEl);
         if (!srcRect || srcRect.width < 20 || srcRect.height < 20) {
             clearFlags();
             return;
         }
 
-        // Remove any lingering hero clone from rapid consecutive taps
-        document.querySelectorAll(".nf-hero-clone").forEach((n) => n.remove());
+        // Save origin for "2. Back goes back" reverse morph on closeModal!
+        modalEl._nfOriginEl = sourceCardEl || null;
+        modalEl._nfOriginRect = { left: srcRect.left, top: srcRect.top, width: srcRect.width, height: srcRect.height };
+        modalEl._nfOriginMode = "card";
 
-        // Measure resting target rect SYNCHRONOUSLY while panel is anchored at exact (0, 0)
-        const dstRect = targetImgEl.getBoundingClientRect();
-        if (!dstRect || dstRect.width < 40 || dstRect.height < 40) {
+        cancelModalAnims(modalEl);
+        modalEl.classList.add("nf-modal-animated");
+        const scrim = syncModalScrim(modalEl);
+        const panel = getModalPanel(modalEl);
+        if (!panel) {
             clearFlags();
             return;
         }
-        const imgSrc = targetImgEl.currentSrc || targetImgEl.src || fallbackSrc;
-        if (!imgSrc) {
+        const pRect = panel.getBoundingClientRect();
+        if (!pRect || pRect.width < 40 || pRect.height < 40) {
             clearFlags();
             return;
         }
 
-        targetImgEl.style.opacity = "0";
-        if (badgeEl) badgeEl.style.opacity = "0";
+        const dx = (srcRect.left + srcRect.width / 2) - (pRect.left + pRect.width / 2);
+        const dy = (srcRect.top + srcRect.height / 2) - (pRect.top + pRect.height / 2);
+        const sx = Math.max(0.28, Math.min(0.95, srcRect.width / pRect.width));
+        const sy = Math.max(0.20, Math.min(0.95, srcRect.height / pRect.height));
+        const cardRadius = (opts && typeof opts.sourceRadius === "number" && opts.sourceRadius >= 0) ? opts.sourceRadius : 22;
 
-        // Smoothly bloom the detail page surface & stagger-glide text AFTER takeoff -> ZERO dark screen flash!
-        if (modalEl) {
-            cancelModalAnims(modalEl);
-            modalEl.classList.add("nf-modal-animated");
-            const scrim = syncModalScrim(modalEl);
-            const panel = getModalPanel(modalEl);
-            const heroEntryAnims = [];
-            if (scrim && typeof scrim.animate === "function") {
-                try {
-                    heroEntryAnims.push(scrim.animate(
-                        [{ opacity: 0 }, { opacity: 1 }],
-                        { duration: 340, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
-                    ));
-                } catch (_) {}
-            }
-            if (panel && typeof panel.animate === "function") {
-                try {
-                    heroEntryAnims.push(panel.animate(
-                        [{ opacity: 0 }, { opacity: 1 }],
-                        { duration: 280, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
-                    ));
-                } catch (_) {}
-            }
-            modalEl._nfEntryAnims = heroEntryAnims;
-            const bodyBlocks = modalEl.querySelectorAll("#custItemScrollBody > div:not(.nf-fullpage-only), #custItemScrollBody > .nf-fullpage-only > div:last-child");
-            bodyBlocks.forEach((blk) => {
-                try {
-                    blk.animate(
-                        [
-                            { opacity: 0, transform: "translate3d(0, 16px, 0)" },
-                            { opacity: 1, transform: "translate3d(0, 0, 0)" }
-                        ],
-                        { duration: 340, delay: 75, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "backwards" }
-                    );
-                } catch (_) {}
-            });
+        const heroEntryAnims = [];
+        if (scrim && typeof scrim.animate === "function") {
+            try {
+                heroEntryAnims.push(scrim.animate(
+                    [{ opacity: 0 }, { opacity: 1 }],
+                    { duration: 340, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
+                ));
+            } catch (_) {}
         }
 
-        // Size clone to FINAL dstRect and animate ONLY GPU `transform` + `clipPath` (rounded takeoff -> full-bleed landing!)
-        const dx = srcRect.left - dstRect.left;
-        const dy = srcRect.top - dstRect.top;
-        const sx = Math.max(0.15, srcRect.width / dstRect.width);
-        const sy = Math.max(0.15, srcRect.height / dstRect.height);
-        const cardRadius = (opts && typeof opts.sourceRadius === "number" && opts.sourceRadius >= 0) ? opts.sourceRadius : 20;
-        const rx = Math.round(cardRadius / Math.max(0.18, sx));
-        const ry = Math.round(cardRadius / Math.max(0.18, sy));
-        const startClip = cardRadius > 0 ? `inset(0px round ${rx}px / ${ry}px)` : "inset(0px round 0px / 0px)";
-        const endClip = "inset(0px round 0px / 0px)";
-
-        const clone = document.createElement("img");
-        clone.src = imgSrc;
-        clone.alt = "";
-        clone.className = "nf-hero-clone";
-        clone.style.left = `${Math.round(dstRect.left)}px`;
-        clone.style.top = `${Math.round(dstRect.top)}px`;
-        clone.style.width = `${Math.round(dstRect.width)}px`;
-        clone.style.height = `${Math.round(dstRect.height)}px`;
-        clone.style.borderRadius = "0px";
-        clone.style.clipPath = startClip;
-        clone.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
-        document.body.appendChild(clone);
-
-        let cleaned = false;
-        const cleanup = () => {
-            if (cleaned) return;
-            cleaned = true;
-            // Reveal real hero image underneath the pixel-identical clone FIRST, then remove clone next frame -> 0.0% flicker!
-            targetImgEl.style.opacity = "";
-            if (badgeEl) {
-                badgeEl.style.transition = "opacity 220ms ease-out";
-                badgeEl.style.opacity = "";
-                setTimeout(() => { if (badgeEl) badgeEl.style.transition = ""; }, 240);
-            }
-            requestAnimationFrame(() => {
-                if (clone.parentNode) clone.parentNode.removeChild(clone);
-                if (modalEl) delete modalEl.dataset.nfHeroActive;
-            });
-        };
-
+        panel.style.transformOrigin = "center center";
         try {
-            const anim = clone.animate(
+            const pAnim = panel.animate(
                 [
                     {
-                        transform: `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`,
-                        clipPath: startClip
+                        opacity: 0.92,
+                        transform: `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`,
+                        borderRadius: `${cardRadius}px`
                     },
                     {
+                        opacity: 1,
                         transform: "translate3d(0, 0, 0) scale(1, 1)",
-                        clipPath: endClip
+                        borderRadius: "0px"
                     }
                 ],
                 {
-                    duration: 400,
+                    duration: 380,
                     easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-                    fill: "forwards"
+                    fill: "none"
                 }
             );
-            anim.finished.then(cleanup).catch(cleanup);
+            const doneFn = () => {
+                panel.style.transformOrigin = "";
+                if (modalEl) delete modalEl.dataset.nfHeroActive;
+            };
+            pAnim.finished.then(doneFn).catch(doneFn);
+            heroEntryAnims.push(pAnim);
+            setTimeout(doneFn, 440);
         } catch (_) {
-            cleanup();
+            panel.style.transformOrigin = "";
+            clearFlags();
         }
-        setTimeout(cleanup, 480);
+        modalEl._nfEntryAnims = heroEntryAnims;
+
+        // Subtle content settle inside the morphing card (identical to "The card becomes the page")
+        const bodyBlocks = modalEl.querySelectorAll("#custItemScrollBody > div:not(.nf-fullpage-only), #custItemScrollBody > .nf-fullpage-only > div:last-child");
+        bodyBlocks.forEach((blk) => {
+            try {
+                blk.animate(
+                    [
+                        { opacity: 0, transform: "translate3d(0, 12px, 0)" },
+                        { opacity: 1, transform: "translate3d(0, 0, 0)" }
+                    ],
+                    { duration: 290, delay: 80, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "backwards" }
+                );
+            } catch (_) {}
+        });
     }
 
     // ----------------------------------------------------------------------
@@ -2026,7 +2090,7 @@
     }
 
     window.nfMotion = {
-        __version: "v161.7",
+        __version: "v161.9",
         whenReady,
         isReducedMotion,
         setReducedMotion,

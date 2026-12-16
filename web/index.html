@@ -5769,6 +5769,19 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
         }
         /* Nonaktifkan animasi orb latar berat agar WebView Android 60fps mulus */
         .nf-liquid-bg, .nf-liquid-orb { animation: none !important; }
+        /* v161.9: Permukaan solid 100% opaque pada modal detail produk HP agar morph "Card -> Page" bebas glitch tembus latar di APK Android */
+        @media (max-width: 767px) {
+            html[data-theme="natural"] body #customerItemModal.nf-mode-fullpage > div {
+                background: #ffffff !important;
+                -webkit-backdrop-filter: none !important;
+                backdrop-filter: none !important;
+            }
+            html[data-theme="dark"] body #customerItemModal.nf-mode-fullpage > div {
+                background: #0b1120 !important;
+                -webkit-backdrop-filter: none !important;
+                backdrop-filter: none !important;
+            }
+        }
     </style>
 </head>
 <body class="text-gray-800 h-screen flex flex-col overflow-hidden">
@@ -6799,7 +6812,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     </div>
 
                     <div class="text-center pt-2 pb-4 text-[10.5px] font-semibold text-gray-400">
-                        NutriFresh Katalog • v161.8
+                        NutriFresh Katalog • v161.9
                     </div>
                 </div>
             </div>
@@ -9254,25 +9267,23 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 }
                 this.updateCustomerModalSubtotal();
                 const srcHeroImg = (!isQuick && !fromRelated) ? document.querySelector(`img[data-nf-hero-img="1"][data-nf-prod-id="${CSS.escape(String(p.id))}"]`) : null;
-                const srcHeroRect = (srcHeroImg && typeof srcHeroImg.getBoundingClientRect === 'function') ? srcHeroImg.getBoundingClientRect() : null;
-                const canFlyHero = !!(srcHeroRect && srcHeroRect.width > 20 && srcHeroRect.bottom > 0 && srcHeroRect.top < window.innerHeight && heroImg && window.nfMotion && typeof window.nfMotion.flyHeroToModal === 'function' && !window.nfMotion.isReducedMotion());
+                const srcCardEl = srcHeroImg ? (srcHeroImg.closest('.modern-prod-card') || srcHeroImg) : null;
+                const srcCardRect = (srcCardEl && typeof srcCardEl.getBoundingClientRect === 'function') ? srcCardEl.getBoundingClientRect() : null;
+                const canMorphCard = !!(srcCardRect && srcCardRect.width > 20 && srcCardRect.bottom > 0 && srcCardRect.top < window.innerHeight && heroImg && window.nfMotion && typeof window.nfMotion.flyHeroToModal === 'function' && !window.nfMotion.isReducedMotion());
                 const heroBadge = document.getElementById('custModalHeroLogoBadge');
-                if (canFlyHero) {
+                if (heroImg) heroImg.style.opacity = '';
+                if (heroBadge) heroBadge.style.opacity = '';
+                if (canMorphCard) {
                     if (modal) modal.dataset.nfHeroActive = '1';
-                    heroImg.style.opacity = '0';
-                    if (heroBadge) heroBadge.style.opacity = '0';
                 } else {
                     if (modal) delete modal.dataset.nfHeroActive;
-                    if (heroImg) heroImg.style.opacity = '';
-                    if (heroBadge) heroBadge.style.opacity = '';
                 }
                 if (modal) modal.classList.remove('hidden');
                 const sc = document.getElementById('custItemScrollBody');
                 if (sc) sc.scrollTop = 0;
-                if (canFlyHero) {
-                    const srcBox = srcHeroImg && srcHeroImg.parentElement;
-                    const srcRad = srcBox ? (parseFloat(window.getComputedStyle(srcBox).borderRadius) || 20) : 20;
-                    window.nfMotion.flyHeroToModal(srcHeroRect, heroImg, p.img, { modalEl: modal, badgeEl: heroBadge, sourceRadius: srcRad });
+                if (canMorphCard) {
+                    const srcRad = srcCardEl ? (parseFloat(window.getComputedStyle(srcCardEl).borderRadius) || 22) : 22;
+                    window.nfMotion.flyHeroToModal(srcCardRect, heroImg, p.img, { modalEl: modal, badgeEl: heroBadge, sourceCardEl: srcCardEl, sourceRadius: srcRad });
                 }
             },
             handleCustomerItemBack() {
@@ -13243,7 +13254,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v161.8';
+        window.__NF_APP_VERSION = 'v161.9';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
