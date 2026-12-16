@@ -726,6 +726,31 @@
         html[data-theme="dark"] .stf-shift-cell-btn.st-full { background: rgba(168, 85, 247, 0.24); border-color: rgba(192, 132, 252, 0.45); color: #e9d5ff; }
         html[data-theme="dark"] .stf-shift-cell-btn.st-libur { background: rgba(100, 116, 139, 0.22); border-color: rgba(148, 163, 184, 0.35); color: #cbd5e1; }
         html[data-theme="dark"] .stf-shift-cell-btn.st-leave { background: rgba(245, 158, 11, 0.24); border-color: rgba(251, 191, 36, 0.48); color: #fde68a; }
+        /* v162.0: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (STAFF) */
+        html body.nf-staff-page #staffMainView > header *,
+        html body.nf-staff-page div[id$="Modal"],
+        html body.nf-staff-page div[id$="Modal"] *,
+        html body.nf-staff-page .backdrop-blur-sm,
+        html body.nf-staff-page .backdrop-blur-md {
+            -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
+        }
+        html body.nf-staff-page div[id$="Modal"].fade-in {
+            animation: none !important;
+        }
+        html[data-theme="natural"] body.nf-staff-page div[id$="Modal"]:not(#staffDzikirReaderModal) > div {
+            background-color: #ffffff !important;
+        }
+        html[data-theme="dark"] body.nf-staff-page div[id$="Modal"]:not(#staffDzikirReaderModal) > div {
+            background-color: #0f172a !important;
+        }
+        @media (max-width: 767px) {
+            html body.nf-staff-page #staffMainView > header,
+            html body.nf-staff-page #staffBottomDockGrid.nf-staff-dock {
+                -webkit-backdrop-filter: blur(10px) saturate(135%) !important;
+                backdrop-filter: blur(10px) saturate(135%) !important;
+            }
+        }
     </style>
 </head>
 <body class="nf-staff-page min-h-screen flex flex-col bg-[#f4f7f5] text-slate-900">
@@ -1294,7 +1319,7 @@
                         <p class="text-[11px] text-blue-800 leading-relaxed">Ketuk ikon <strong>Bagikan (Share)</strong> di bilah bawah Safari → pilih <strong>Tambah ke Layar Utama</strong> → <strong>Tambah</strong>. Ikon <strong>NF Staff</strong> akan muncul terpisah dari Katalog.</p>
                     </div>
 
-                    <div class="text-center text-[10.5px] text-gray-400 font-semibold pt-1">NutriFresh Staff • v161.9</div>
+                    <div class="text-center text-[10.5px] text-gray-400 font-semibold pt-1">NutriFresh Staff • v162.0</div>
                     <button type="button" onclick="staffApp.logout()" class="w-full bg-white hover:bg-red-50 text-red-600 border border-red-200 font-bold py-3 rounded-2xl text-xs flex items-center justify-center gap-2 transition">
                         <i class="fa-solid fa-right-from-bracket"></i> <span>Keluar dari Akun Staff</span>
                     </button>
@@ -5027,7 +5052,7 @@ Alamat ini akan otomatis tercoret di POS & HP Pelanggan.`)) return;
 
     <!-- SERVICE WORKER REGISTER + UPDATE BANNER (WEB/PWA ONLY) -->
     <script>
-        window.__NF_APP_VERSION = 'v161.9';
+        window.__NF_APP_VERSION = 'v162.0';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
@@ -5170,6 +5195,33 @@ Alamat ini akan otomatis tercoret di POS & HP Pelanggan.`)) return;
                         return r;
                     };
                     staffApp.switchTab.__nfPanelWrapped = true;
+                }
+                if (typeof staffApp.switchAbsensiSub === 'function' && !staffApp.switchAbsensiSub.__nfSubWrapped) {
+                    const origAbs = staffApp.switchAbsensiSub;
+                    staffApp.switchAbsensiSub = function (sub, ...rest) {
+                        const r = origAbs.call(this, sub, ...rest);
+                        m.animatePanel(`absSubPane-${sub === 'jadwal' ? 'jadwal' : 'absen'}`, false);
+                        return r;
+                    };
+                    staffApp.switchAbsensiSub.__nfSubWrapped = true;
+                }
+                if (typeof staffApp.switchTimSub === 'function' && !staffApp.switchTimSub.__nfSubWrapped) {
+                    const origTim = staffApp.switchTimSub;
+                    staffApp.switchTimSub = function (sub, ...rest) {
+                        const r = origTim.call(this, sub, ...rest);
+                        m.animatePanel(`timSubPane-${sub || 'jadwal'}`, false);
+                        return r;
+                    };
+                    staffApp.switchTimSub.__nfSubWrapped = true;
+                }
+                if (typeof staffApp.openStaffProfileSub === 'function' && !staffApp.openStaffProfileSub.__nfSubWrapped) {
+                    const origProf = staffApp.openStaffProfileSub;
+                    staffApp.openStaffProfileSub = function (subKey, ...rest) {
+                        const r = origProf.call(this, subKey, ...rest);
+                        m.animatePanel(subKey ? `staffProfilSub-${subKey}` : 'staffProfilMenuHome', !!subKey);
+                        return r;
+                    };
+                    staffApp.openStaffProfileSub.__nfSubWrapped = true;
                 }
                 const syncStaffDockInit = () => {
                     const activeBtn = document.getElementById(`nav-${staffApp.state.activeTab || 'absensi'}`);

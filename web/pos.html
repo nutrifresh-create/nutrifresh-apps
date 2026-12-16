@@ -3399,6 +3399,52 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 grid-column: 1 / -1 !important;
             }
         }
+        /* v162.0: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (POS)
+           - Hapus blur berlapis di semua kartu, chip, tombol header, dan 38 modal POS
+           - Sisakan blur ringan 10px hanya pada Top Header & Floating Dock HP (maks <= 2 blur) */
+        html[data-theme] body #adminTopHeader *,
+        html[data-theme] body #adminTopHeader > div > div:last-child a,
+        html[data-theme] body #adminTopHeader > div > div:last-child button,
+        html[data-theme] body #adminView > div:first-child,
+        html[data-theme] body #adminContentArea .bg-white,
+        html[data-theme] body .backdrop-blur-sm,
+        html[data-theme] body .backdrop-blur-md,
+        html[data-theme] body .backdrop-blur,
+        html[data-theme] body .nf-slide-lens,
+        html[data-theme] body div[id$="Modal"],
+        html[data-theme] body div[id$="Modal"] *,
+        html[data-theme] body div[id$="Overlay"],
+        html[data-theme] body div[id$="Overlay"] * {
+            -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
+        }
+        html body div[id$="Modal"].fade-in,
+        html body div[id$="Overlay"].fade-in {
+            animation: none !important;
+        }
+        html[data-theme="natural"] body div[id$="Modal"] > div {
+            background-color: #ffffff !important;
+        }
+        html[data-theme="dark"] body div[id$="Modal"] > div {
+            background-color: #0f172a !important;
+        }
+        html body #posProductGrid > button {
+            contain: layout style;
+            transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1) !important;
+        }
+        @media (max-width: 767px) {
+            html[data-theme] body #adminTopHeader,
+            html[data-theme] body #adminView > div:first-child nav {
+                -webkit-backdrop-filter: blur(10px) saturate(135%) !important;
+                backdrop-filter: blur(10px) saturate(135%) !important;
+            }
+        }
+        @media (min-width: 768px) {
+            html[data-theme] body #adminTopHeader {
+                -webkit-backdrop-filter: blur(14px) saturate(150%) !important;
+                backdrop-filter: blur(14px) saturate(150%) !important;
+            }
+        }
     </style>
 </head>
 <body class="text-gray-800 h-screen flex flex-col overflow-hidden">
@@ -20282,7 +20328,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v161.9';
+        window.__NF_APP_VERSION = 'v162.0';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;
@@ -20891,7 +20937,7 @@ window.openOfficeWithDarkLoader = function(ev) {
             if (!m) return;
             m.whenReady(() => window.__nutriReadyApp && typeof window.__nutriReadyApp.reprintTransaction === 'function' ? window.__nutriReadyApp : null, (app) => {
                 m.observeStaggerContainers([
-                    '#posProductGrid', '#posSettingsNavCol',
+                    '#posSettingsNavCol',
                     '#inventoryTableBody', '#transactionsTable', '#onlineOrdersListBody'
                 ]);
                 m.observeRollingNumbers([
@@ -21058,12 +21104,44 @@ window.openOfficeWithDarkLoader = function(ev) {
                         };
                     }
                 });
-                if (typeof app.filterPosCategory === 'function' && !app.filterPosCategory.__nfLayoutWrapped) {
-                    const origPosCat = app.filterPosCategory;
-                    app.filterPosCategory = function (...args) {
-                        return m.animateLayout('#posProductGrid', () => origPosCat.apply(this, args));
+                if (typeof app.setPosCategory === 'function' && !app.setPosCategory.__nfLayoutWrapped) {
+                    const origPosCat = app.setPosCategory;
+                    app.setPosCategory = function (...args) {
+                        const r = origPosCat.apply(this, args);
+                        m.animatePartialList(this.state.posViewMode === 'list' ? '#posProductList' : '#posProductGrid');
+                        return r;
                     };
-                    app.filterPosCategory.__nfLayoutWrapped = true;
+                    app.setPosCategory.__nfLayoutWrapped = true;
+                }
+                if (typeof app.setPosViewMode === 'function' && !app.setPosViewMode.__nfModeWrapped) {
+                    const origMode = app.setPosViewMode;
+                    app.setPosViewMode = function (mode, ...rest) {
+                        const r = origMode.call(this, mode, ...rest);
+                        m.animatePartialList(mode === 'list' ? '#posProductList' : '#posProductGrid');
+                        return r;
+                    };
+                    app.setPosViewMode.__nfModeWrapped = true;
+                }
+                if (typeof app.setMobilePosSubTab === 'function' && !app.setMobilePosSubTab.__nfSubWrapped) {
+                    const origMobSub = app.setMobilePosSubTab;
+                    app.setMobilePosSubTab = function (tab, ...rest) {
+                        const prev = this.state.mobilePosSubTab;
+                        const r = origMobSub.call(this, tab, ...rest);
+                        if (window.innerWidth < 1024 && prev && prev !== tab) {
+                            m.animatePanel(tab === 'cart' ? 'posRightCartPane' : 'posLeftProductsPane', tab === 'cart');
+                        }
+                        return r;
+                    };
+                    app.setMobilePosSubTab.__nfSubWrapped = true;
+                }
+                if (typeof app.closeMobileSettingsDetail === 'function' && !app.closeMobileSettingsDetail.__nfBackWrapped) {
+                    const origBack = app.closeMobileSettingsDetail;
+                    app.closeMobileSettingsDetail = function () {
+                        const r = origBack.call(this);
+                        m.animatePanel('posSettingsNavCol', false);
+                        return r;
+                    };
+                    app.closeMobileSettingsDetail.__nfBackWrapped = true;
                 }
                 if (typeof app.switchAdminTab === 'function' && !app.switchAdminTab.__nfPanelWrapped) {
                     const origTab = app.switchAdminTab;

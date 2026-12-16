@@ -52,13 +52,9 @@
     transition-timing-function: ease-out;
 }
 
-/* Clear visual tap feedback ring on press */
+/* Pure GPU active press only — removed box-shadow nfTapPulse which forced main-thread repaint on every tap */
 .nf-tap-pulse {
-    animation: nfTapPulse 420ms var(--nf-ease-smooth);
-}
-@keyframes nfTapPulse {
-    0% { box-shadow: 0 0 0 0 rgba(85, 139, 47, 0.34); }
-    100% { box-shadow: 0 0 0 12px rgba(85, 139, 47, 0); }
+    animation: none !important;
 }
 
 /* Spring toggle switch (Kurangi Gerakan & modern toggles) */
@@ -252,12 +248,10 @@ html[data-theme="dark"] .nf-switch[aria-checked="true"] {
     font-size: 12.5px;
     font-weight: 800;
     letter-spacing: -0.01em;
-    background: rgba(15, 23, 42, 0.93);
+    background: rgba(15, 23, 42, 0.94);
     color: #f8fafc;
     border: 1.5px solid rgba(255, 255, 255, 0.16);
-    box-shadow: 0 18px 42px -12px rgba(15, 23, 42, 0.52);
-    backdrop-filter: blur(20px) saturate(190%);
-    -webkit-backdrop-filter: blur(20px) saturate(190%);
+    box-shadow: 0 14px 30px -10px rgba(15, 23, 42, 0.48);
     opacity: 1;
     translate: 0 0;
     scale: 1;
@@ -408,15 +402,27 @@ html body .off-modal-backdrop.nf-scrim-managed:not(.hidden) {
     inset: 0 !important;
     z-index: 0 !important;
     pointer-events: none !important;
-    background: rgba(15, 23, 42, 0.38) !important;
-    -webkit-backdrop-filter: blur(7px) saturate(130%) !important;
-    backdrop-filter: blur(7px) saturate(130%) !important;
+    background: rgba(15, 23, 42, 0.42) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
     will-change: opacity;
 }
 html[data-theme="dark"] .nf-modal-scrim {
-    background: rgba(2, 6, 23, 0.56) !important;
-    -webkit-backdrop-filter: blur(8px) saturate(135%) !important;
-    backdrop-filter: blur(8px) saturate(135%) !important;
+    background: rgba(2, 6, 23, 0.62) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+@media (min-width: 768px) {
+    .nf-modal-scrim {
+        background: rgba(15, 23, 42, 0.38) !important;
+        -webkit-backdrop-filter: blur(5px) saturate(125%) !important;
+        backdrop-filter: blur(5px) saturate(125%) !important;
+    }
+    html[data-theme="dark"] .nf-modal-scrim {
+        background: rgba(2, 6, 23, 0.54) !important;
+        -webkit-backdrop-filter: blur(6px) saturate(125%) !important;
+        backdrop-filter: blur(6px) saturate(125%) !important;
+    }
 }
 @media (max-width: 767px) {
     html body .nf-fullpage-modal.nf-scrim-managed > .nf-modal-scrim,
@@ -424,6 +430,9 @@ html[data-theme="dark"] .nf-modal-scrim {
         display: none !important;
     }
 }
+html body div[id$="Modal"].fade-in,
+html body div[id$="Overlay"].fade-in,
+html body .off-modal-backdrop.fade-in,
 .nf-modal-animated.fade-in,
 .nf-modal-animated > div {
     animation: none !important;
@@ -869,20 +878,30 @@ html[data-theme="dark"] .nf-skel-pill {
 html[data-theme="dark"] .nf-prod-photo-box {
     background-color: #1e293b;
 }
+/* Pure GPU opacity + subtle settle reveal on mobile (zero per-image blur pass stutter while scrolling!) */
 img.nf-blurup-pending {
-    opacity: 0.32;
-    filter: blur(8px);
-    transform: scale(1.03);
-    will-change: opacity, filter, transform;
+    opacity: 0.28;
+    transform: scale(1.02);
+    will-change: opacity, transform;
 }
 img.nf-blurup-ready {
     opacity: 1;
-    filter: blur(0);
     transform: scale(1);
     transition:
-        opacity 320ms var(--nf-ease-smooth),
-        filter 360ms var(--nf-ease-smooth),
-        transform 360ms var(--nf-ease-smooth);
+        opacity 260ms var(--nf-ease-smooth),
+        transform 280ms var(--nf-ease-smooth);
+}
+@media (min-width: 768px) {
+    img.nf-blurup-pending {
+        filter: blur(4px);
+    }
+    img.nf-blurup-ready {
+        filter: blur(0);
+        transition:
+            opacity 280ms var(--nf-ease-smooth),
+            filter 300ms var(--nf-ease-smooth),
+            transform 280ms var(--nf-ease-smooth);
+    }
 }
 html[data-reduced-motion="1"] img.nf-blurup-pending,
 html[data-reduced-motion="1"] img.nf-blurup-ready {

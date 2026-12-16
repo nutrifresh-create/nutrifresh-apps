@@ -2347,6 +2347,59 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                 mask-image: linear-gradient(to right, rgba(0,0,0,0.18) 0%, #000 24px, #000 calc(100% - 24px), rgba(0,0,0,0.18) 100%);
             }
         }
+        /* v162.0: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (OFFICE)
+           - Turunkan blur aktif dari 6+ ke <= 2 (hanya Top Header + Bottom Dock di HP)
+           - Hapus blur dari semua kartu, tombol header, filter bar, dan modal/slip gaji */
+        html[data-theme] body.nf-office-page > header#officeTopHeader *,
+        html[data-theme] body.nf-office-page > header#officeTopHeader > div > div:last-child button,
+        html[data-theme] body.nf-office-page > header#officeTopHeader > div > div:last-child a,
+        html[data-theme] body.nf-office-page .office-panel .bg-white,
+        html[data-theme] body.nf-office-page .office-panel .bg-nutri-light\/80,
+        html[data-theme] body.nf-office-page .office-panel .bg-amber-50\/80,
+        html[data-theme] body.nf-office-page .office-panel .bg-purple-50\/70,
+        html[data-theme] body.nf-office-page #officeMainContainer > div:first-child,
+        html[data-theme] body.nf-office-page .backdrop-blur-sm,
+        html[data-theme] body.nf-office-page .backdrop-blur-md,
+        html[data-theme] body.nf-office-page .backdrop-blur,
+        html[data-theme] body.nf-office-page .off-modal-backdrop,
+        html[data-theme] body.nf-office-page .off-modal-panel,
+        html[data-theme] body.nf-office-page .off-modal-panel *,
+        html[data-theme] body.nf-office-page #payslipModal,
+        html[data-theme] body.nf-office-page #payslipModal > div,
+        html[data-theme] body.nf-office-page #officeAuthGateModal,
+        html[data-theme] body.nf-office-page #officeSplashLoader > div,
+        html[data-theme] body.nf-office-page div[id$="Modal"],
+        html[data-theme] body.nf-office-page div[id$="Modal"] * {
+            -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
+        }
+        html body.nf-office-page .off-modal-backdrop.fade-in,
+        html body.nf-office-page div[id$="Modal"].fade-in {
+            animation: none !important;
+        }
+        html[data-theme="natural"] body.nf-office-page .off-modal-panel,
+        html[data-theme="natural"] body.nf-office-page #payslipModal > div,
+        html[data-theme="natural"] body.nf-office-page div[id$="Modal"]:not(#officePhotoModal) > div {
+            background: #ffffff !important;
+        }
+        html[data-theme="dark"] body.nf-office-page .off-modal-panel,
+        html[data-theme="dark"] body.nf-office-page #payslipModal > div,
+        html[data-theme="dark"] body.nf-office-page div[id$="Modal"]:not(#officePhotoModal) > div {
+            background: #0f172a !important;
+        }
+        @media (max-width: 767px) {
+            html[data-theme] body.nf-office-page > header#officeTopHeader,
+            html[data-theme] body.nf-office-page #officeMobileDock > div {
+                -webkit-backdrop-filter: blur(10px) saturate(135%) !important;
+                backdrop-filter: blur(10px) saturate(135%) !important;
+            }
+        }
+        @media (min-width: 768px) {
+            html[data-theme] body.nf-office-page > header#officeTopHeader {
+                -webkit-backdrop-filter: blur(14px) saturate(150%) !important;
+                backdrop-filter: blur(14px) saturate(150%) !important;
+            }
+        }
     </style>
 </head>
 <body class="nf-office-page text-slate-100 min-h-screen flex flex-col bg-[#0b1120]">
@@ -3781,7 +3834,7 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                                             <span class="off-menu-ico bg-emerald-50 text-emerald-700"><i class="fa-solid fa-cloud-arrow-down"></i></span>
                                             <div class="min-w-0">
                                                 <div class="font-bold text-gray-900 text-[13px] nf-upd-btn-label">Periksa Update Aplikasi</div>
-                                                <div class="text-[11px] text-gray-500 truncate mt-0.5">Cek versi terbaru NutriFresh Office (v161.9)</div>
+                                                <div class="text-[11px] text-gray-500 truncate mt-0.5">Cek versi terbaru NutriFresh Office (v162.0)</div>
                                             </div>
                                         </div>
                                         <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
@@ -8661,7 +8714,7 @@ Catat juga sebagai Kas Masuk (Pelunasan Piutang Karyawan) di Buku Kas Perusahaan
     </div>
 
     <script>
-        window.__NF_APP_VERSION = 'v161.9';
+        window.__NF_APP_VERSION = 'v162.0';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
@@ -8961,6 +9014,15 @@ Catat juga sebagai Kas Masuk (Pelunasan Piutang Karyawan) di Buku Kas Perusahaan
                         return r;
                     };
                     officeApp.closeOfficeSettingsMobileDetail.__nfPanelWrapped = true;
+                }
+                if (typeof officeApp.switchHrSubTab === 'function' && !officeApp.switchHrSubTab.__nfSubWrapped) {
+                    const origHrSub = officeApp.switchHrSubTab;
+                    officeApp.switchHrSubTab = function (sub, ...rest) {
+                        const r = origHrSub.call(this, sub, ...rest);
+                        m.animatePanel(`hrSubPane-${sub}`, false);
+                        return r;
+                    };
+                    officeApp.switchHrSubTab.__nfSubWrapped = true;
                 }
                 if (typeof officeApp.syncPillarHighlight === 'function') {
                     officeApp.syncPillarHighlight(true);

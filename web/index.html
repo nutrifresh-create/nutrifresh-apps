@@ -5769,17 +5769,124 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
         }
         /* Nonaktifkan animasi orb latar berat agar WebView Android 60fps mulus */
         .nf-liquid-bg, .nf-liquid-orb { animation: none !important; }
-        /* v161.9: Permukaan solid 100% opaque pada modal detail produk HP agar morph "Card -> Page" bebas glitch tembus latar di APK Android */
+        /* v162.0: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (KATALOG)
+           - Hanya 2-3 chrome utama (Header, Dock, Side-Cart) pakai blur ringan 10px di HP
+           - Nol nested blur di tombol/chip/input/kartu/modal (dari 17 blur -> <=3 blur!)
+           - Permukaan modal 100% solid opaque (bebas teks tembus/bayangan saat buka/tutup Keranjang, Pengaturan, Detail Buah) */
+        html[data-theme="natural"] body #customerItemModal > div,
+        html[data-theme="natural"] body #customerCartModal > div,
+        html[data-theme="natural"] body #catalogSettingsModal > div,
+        html[data-theme="natural"] body #memberModal > div,
+        html[data-theme="natural"] body #customerOrdersModal > div,
+        html[data-theme="natural"] body #parcelPreOrderModal > div,
+        html[data-theme="natural"] body #webEntryChoiceModal > div,
+        html[data-theme="natural"] body #iosInstallGuideModal > div,
+        html[data-theme="natural"] body #customModal > div,
+        html[data-theme="natural"] body #publicReceiptModal > div,
+        html[data-theme="natural"] body #custFullChatModal > div,
+        html[data-theme="natural"] body #forgotPinModal > div,
+        html[data-theme="natural"] body #promoBroadcastPopupModal > div,
+        html[data-theme="natural"] body #custPhotoLightboxModal > div {
+            background: #ffffff !important;
+            -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
+        }
+        html[data-theme="natural"] body #memberModal .bg-slate-50\/70,
+        html[data-theme="natural"] body #customerCartModal #customerCartItems,
+        html[data-theme="natural"] body #customerItemModal > div > div.bg-gray-50 {
+            background: #f4f6f5 !important;
+            -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
+        }
+        html[data-theme="natural"] body #customerCartModal > div > div.bg-white,
+        html[data-theme="natural"] body #memberPortalContainer .bg-white,
+        html[data-theme="natural"] body #memberAuthContainer .bg-white,
+        html[data-theme="natural"] body #customerCartModal #customerCartItems > div {
+            background: #ffffff !important;
+            -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
+        }
+        html[data-theme="dark"] body #customerItemModal > div,
+        html[data-theme="dark"] body #customerCartModal > div,
+        html[data-theme="dark"] body #catalogSettingsModal > div,
+        html[data-theme="dark"] body #memberModal > div,
+        html[data-theme="dark"] body #customerOrdersModal > div,
+        html[data-theme="dark"] body #parcelPreOrderModal > div,
+        html[data-theme="dark"] body #webEntryChoiceModal > div,
+        html[data-theme="dark"] body #iosInstallGuideModal > div,
+        html[data-theme="dark"] body #customModal > div,
+        html[data-theme="dark"] body #publicReceiptModal > div,
+        html[data-theme="dark"] body #custFullChatModal > div,
+        html[data-theme="dark"] body #forgotPinModal > div,
+        html[data-theme="dark"] body #promoBroadcastPopupModal > div,
+        html[data-theme="dark"] body #custPhotoLightboxModal > div {
+            background: #0b1120 !important;
+            -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
+        }
+        html[data-theme="dark"] body #memberModal .bg-slate-50\/70,
+        html[data-theme="dark"] body #customerCartModal #customerCartItems,
+        html[data-theme="dark"] body #customerItemModal > div > div.bg-gray-50 {
+            background: #0f172a !important;
+            -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
+        }
+        html[data-theme="dark"] body #memberPortalContainer .bg-white,
+        html[data-theme="dark"] body #memberAuthContainer .bg-white,
+        html[data-theme="dark"] body #customerCartModal #customerCartItems > div {
+            background: #1e293b !important;
+            -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
+        }
+        /* Strip ALL nested backdrop-filters inside Header, Banner, Cards, Chips, Modals (zero double-blur!) */
+        html[data-theme] body #customerHeader *,
+        html[data-theme] body #customerHeader > div:first-child .nf-alan-ic-btn,
+        html[data-theme] body #customerHeader > div:first-child button,
+        html[data-theme] body #customerHeader #custSearchInput,
+        html[data-theme] body #customerHeader .nf-alan-ic-btn,
+        html[data-theme] body #customerHeader .cust-chip-pill,
+        html[data-theme] body #customerHeader .cust-cat-pill,
+        html[data-theme] body #customerHeader button,
+        html[data-theme] body #customerHeader input,
+        html[data-theme] body #customerHeader a,
+        html[data-theme] body .nf-ed-badge,
+        html[data-theme] body .backdrop-blur-sm,
+        html[data-theme] body .backdrop-blur-md,
+        html[data-theme] body .backdrop-blur,
+        html[data-theme] body #customerProductGrid *,
+        html[data-theme] body #stickyCategoryChipsBar,
+        html[data-theme] body #stickyCategoryChipsBar *,
+        html[data-theme] body .cust-cat-pill,
+        html[data-theme] body .cust-chip-pill,
+        html[data-theme] body .modern-prod-card,
+        html[data-theme] body .nf-slide-lens,
+        html[data-theme] body div[id$="Modal"],
+        html[data-theme] body div[id$="Modal"] *,
+        html[data-theme] body #customerView nav#customerBottomNav {
+            -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
+        }
+        html body div[id$="Modal"].fade-in,
+        html body div[id$="Overlay"].fade-in {
+            animation: none !important;
+        }
+        html body .modern-prod-card {
+            contain: layout style;
+            transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1) !important;
+        }
+        /* Restore lightweight Alan frosted chrome ONLY on Top Header, Bottom Dock Pill & Side Cart Pill */
         @media (max-width: 767px) {
-            html[data-theme="natural"] body #customerItemModal.nf-mode-fullpage > div {
-                background: #ffffff !important;
-                -webkit-backdrop-filter: none !important;
-                backdrop-filter: none !important;
+            html[data-theme] body #customerHeader,
+            html[data-theme] body #customerView nav#customerBottomNav .nf-alan-dock-pill,
+            html[data-theme] body #customerView nav#customerBottomNav #mobNav-cart.nf-alan-side-cart {
+                -webkit-backdrop-filter: blur(10px) saturate(135%) !important;
+                backdrop-filter: blur(10px) saturate(135%) !important;
             }
-            html[data-theme="dark"] body #customerItemModal.nf-mode-fullpage > div {
-                background: #0b1120 !important;
-                -webkit-backdrop-filter: none !important;
-                backdrop-filter: none !important;
+        }
+        @media (min-width: 768px) {
+            html[data-theme] body #customerHeader {
+                -webkit-backdrop-filter: blur(14px) saturate(150%) !important;
+                backdrop-filter: blur(14px) saturate(150%) !important;
             }
         }
     </style>
@@ -6812,7 +6919,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     </div>
 
                     <div class="text-center pt-2 pb-4 text-[10.5px] font-semibold text-gray-400">
-                        NutriFresh Katalog • v161.9
+                        NutriFresh Katalog • v162.0
                     </div>
                 </div>
             </div>
@@ -9599,11 +9706,11 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     const guestTeaser = (!this.state.customerMember && ptsEnabled && estPts > 0)
                         ? `<div id="cartGuestMemberTeaser" onclick="document.getElementById('customerCartModal').classList.add('hidden'); app.openMemberModal();" class="cursor-pointer bg-amber-50 border border-amber-300/90 rounded-2xl px-3 py-2.5 flex items-center justify-between gap-2 text-xs shadow-sm active:scale-[0.99] transition"><span class="flex items-center gap-2 min-w-0 font-bold text-amber-950"><i class="fa-solid fa-crown text-amber-500 flex-shrink-0"></i><span class="truncate">Masuk Member, raih <strong class="nf-num">+${estPts.toLocaleString('id-ID')} Poin</strong>!</span></span><span class="px-2.5 py-1 rounded-full bg-amber-500 text-white font-extrabold text-[10.5px] flex-shrink-0 whitespace-nowrap">Masuk ›</span></div>`
                         : '';
-                    c.innerHTML = guestTeaser + c.innerHTML + `<button type="button" onclick="document.getElementById('customerCartModal').classList.add('hidden')" class="w-full py-2.5 px-3 rounded-2xl border border-dashed border-green-300 bg-white/80 hover:bg-[#eef6e7] text-nutri-dark font-extrabold text-xs flex items-center justify-center gap-1.5 transition"><i class="fa-solid fa-plus text-[11px]"></i><span>Tambah Buah / Produk Lainnya</span></button>`;
+                    c.innerHTML = guestTeaser + c.innerHTML + `<button type="button" onclick="app.handleCartHeaderBack()" class="w-full py-2.5 px-3 rounded-2xl border border-dashed border-green-300 bg-white/80 hover:bg-[#eef6e7] text-nutri-dark font-extrabold text-xs flex items-center justify-center gap-1.5 transition"><i class="fa-solid fa-plus text-[11px]"></i><span>Tambah Buah / Produk Lainnya</span></button>`;
                 }
                 const footer1 = document.getElementById('cartStep1Footer');
                 if (this.state.customerCart.length === 0) {
-                    c.innerHTML = '<div class="py-14 px-4 text-center flex flex-col items-center justify-center space-y-3"><div class="w-16 h-16 rounded-2xl bg-[#eef6e7] text-nutri-dark flex items-center justify-center text-2xl"><i class="fa-solid fa-basket-shopping"></i></div><div class="space-y-1"><p class="text-sm font-bold text-gray-900">Keranjang belanja masih kosong</p><p class="text-xs text-gray-500 max-w-xs mx-auto leading-relaxed">Tambahkan buah segar, jus dingin, atau parsel pilihan Anda untuk mulai memesan.</p></div><button type="button" onclick="document.getElementById(\'customerCartModal\').classList.add(\'hidden\')" class="nf-card-add-btn mt-1 px-6 py-2.5 text-xs">Mulai Belanja</button></div>';
+                    c.innerHTML = '<div class="py-14 px-4 text-center flex flex-col items-center justify-center space-y-3"><div class="w-16 h-16 rounded-2xl bg-[#eef6e7] text-nutri-dark flex items-center justify-center text-2xl"><i class="fa-solid fa-basket-shopping"></i></div><div class="space-y-1"><p class="text-sm font-bold text-gray-900">Keranjang belanja masih kosong</p><p class="text-xs text-gray-500 max-w-xs mx-auto leading-relaxed">Tambahkan buah segar, jus dingin, atau parsel pilihan Anda untuk mulai memesan.</p></div><button type="button" onclick="app.handleCartHeaderBack()" class="nf-card-add-btn mt-1 px-6 py-2.5 text-xs">Mulai Belanja</button></div>';
                     if (footer1) footer1.classList.add('hidden');
                 } else {
                     if (footer1) footer1.classList.remove('hidden');
@@ -13190,7 +13297,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
             openStoreWhatsAppChat() {
                 window.open(`https://wa.me/${this.normalizeWaPhone(this.state.settings.waNumber || '6289508011241')}?text=${encodeURIComponent('Halo NutriFresh, saya mau tanya stok buah segar...')}`, '_blank', 'noopener,noreferrer');
             },
-            closeCustomModal() { document.getElementById('customModal').classList.add('hidden'); },
+            closeCustomModal() { if (window.nfMotion) window.nfMotion.closeModal('customModal'); else document.getElementById('customModal').classList.add('hidden'); },
             showAlert(msg) {
                 document.getElementById('customModalTitle').innerHTML = '<i class="fa-solid fa-circle-exclamation text-amber-500 mr-2"></i> Informasi';
                 document.getElementById('customModalMessage').textContent = msg;
@@ -13254,7 +13361,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v161.9';
+        window.__NF_APP_VERSION = 'v162.0';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
@@ -13811,7 +13918,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
             const m = window.nfMotion;
             if (!m) return;
             m.whenReady(() => window.__nutriReadyApp && typeof window.__nutriReadyApp.submitAppDirectOrder === 'function' ? window.__nutriReadyApp : null, (app) => {
-                m.observeStaggerContainers(['#customerProductGrid', '#customerOrdersList', '#memRewardsGrid', '#memVoucherList']);
+                m.observeStaggerContainers(['#customerOrdersList', '#memRewardsGrid', '#memVoucherList']);
                 m.observeRollingNumbers([
                     'customerCartTotal', 'floatCartTotalText', 'cartStep2TotalMirror',
                     'custModalEstimatedSubtotal', 'memPortalPointsValue', 'memPortalPointsWorth',
@@ -13840,9 +13947,32 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                 if (typeof app.filterCustomerCategory === 'function' && !app.filterCustomerCategory.__nfLayoutWrapped) {
                     const origCat = app.filterCustomerCategory;
                     app.filterCustomerCategory = function (...args) {
-                        return m.animateLayout('#customerProductGrid', () => origCat.apply(this, args));
+                        const res = origCat.apply(this, args);
+                        m.animatePartialList('#customerProductGrid');
+                        return res;
                     };
                     app.filterCustomerCategory.__nfLayoutWrapped = true;
+                }
+                if (typeof app.setCustomerCartStep === 'function' && !app.setCustomerCartStep.__nfStepWrapped) {
+                    const origStep = app.setCustomerCartStep;
+                    app.setCustomerCartStep = function (step, ...rest) {
+                        const prev = this.state.cartStep;
+                        const res = origStep.call(this, step, ...rest);
+                        if (prev && prev !== step) {
+                            m.animatePanel(step === 2 ? 'customerCartCheckoutPane' : 'customerCartStep1Wrap', step === 2);
+                        }
+                        return res;
+                    };
+                    app.setCustomerCartStep.__nfStepWrapped = true;
+                }
+                if (typeof app.openMemberProfileSub === 'function' && !app.openMemberProfileSub.__nfSubWrapped) {
+                    const origSub = app.openMemberProfileSub;
+                    app.openMemberProfileSub = function (subKey, ...rest) {
+                        const res = origSub.call(this, subKey, ...rest);
+                        m.animatePanel(subKey ? `memSubPane-${subKey}` : 'memProfileMenuHome', !!subKey);
+                        return res;
+                    };
+                    app.openMemberProfileSub.__nfSubWrapped = true;
                 }
                 if (typeof app.switchMemberPortalTab === 'function' && !app.switchMemberPortalTab.__nfPanelWrapped) {
                     const origMem = app.switchMemberPortalTab;
