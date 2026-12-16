@@ -1,11 +1,11 @@
 /* ==========================================================================
-   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v161.3)
-   Silky, unhurried, 60fps GPU-composited motion across Web & Android APK.
-   Zero external dependencies, 100% offline-safe, zero layout-thrash.
+   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v162.1)
+   Glide-style GPU clip-path Card<->Page & Button<->Menu morphing,
+   double-rAF paint-sync, zero squish, zero ghost overlap, 60-120fps WebView.
    ========================================================================== */
 (function () {
     "use strict";
-    if (window.nfMotion && window.nfMotion.__version === "v161.3") return;
+    if (window.nfMotion && window.nfMotion.__version === "v162.1") return;
 
     const STORAGE_KEY_REDUCED = "nutri_reduced_motion";
     const SUPPORTS_SIBLING_INDEX = !!(
@@ -108,19 +108,27 @@
     function captureTrigger(target) {
         if (!target || typeof target.closest !== "function") return;
         const trigger = target.closest(
-            ".modern-prod-card, button, a, [role='button'], [onclick], .nf-card-trigger, .pos-set-nav-btn, .off-menu-row"
+            ".modern-prod-card, #posProductGrid > div, #posProductList > div, button, a, [role='button'], [onclick], .nf-card-trigger, .pos-set-nav-btn, .off-menu-row"
         );
         if (!trigger) return;
         const now = Date.now();
         try {
             const r = trigger.getBoundingClientRect();
             if (r && r.width > 4 && r.height > 4) {
+                let rad = 20;
+                try {
+                    const br = parseFloat(window.getComputedStyle(trigger).borderRadius);
+                    if (Number.isFinite(br) && br >= 0) rad = Math.min(br, Math.min(r.width, r.height) / 2);
+                } catch (_) {}
                 lastTriggerEl = trigger;
                 lastTriggerRect = {
                     left: r.left,
                     top: r.top,
                     width: r.width,
-                    height: r.height
+                    height: r.height,
+                    right: r.right,
+                    bottom: r.bottom,
+                    radius: Math.round(rad)
                 };
                 lastTriggerAt = now;
             }
@@ -523,8 +531,6 @@
         "staffDzikirReaderModal"
     ]);
     const MOBILE_SHEET_IDS = new Set([
-        "paymentModal",
-        "posItemInputModal",
         "stockActionsSheetModal"
     ]);
     const SYSTEM_MODAL_IDS = new Set([
@@ -709,40 +715,102 @@
             const el = modalEl._nfOriginEl;
             if (el && el.isConnected && typeof el.getBoundingClientRect === "function") {
                 const r = el.getBoundingClientRect();
-                if (r && r.width > 8 && r.height > 8 && r.bottom > -40 && r.top < window.innerHeight + 40) {
-                    return { left: r.left, top: r.top, width: r.width, height: r.height };
+                if (r && r.width > 8 && r.height > 8 && r.bottom > -24 && r.top < window.innerHeight + 24) {
+                    let rad = (modalEl._nfOriginRect && modalEl._nfOriginRect.radius) || 20;
+                    try {
+                        const br = parseFloat(window.getComputedStyle(el).borderRadius);
+                        if (Number.isFinite(br) && br >= 0) rad = Math.min(br, Math.min(r.width, r.height) / 2);
+                    } catch (_) {}
+                    let photoRect = null;
+                    try {
+                        const img = el.querySelector("img[data-nf-hero-img='1'], .nf-prod-photo-box img, img");
+                        if (img) {
+                            const ir = img.getBoundingClientRect();
+                            if (ir && ir.width > 20 && ir.height > 20) {
+                                photoRect = { left: ir.left, top: ir.top, width: ir.width, height: ir.height, right: ir.right, bottom: ir.bottom };
+                            }
+                        }
+                    } catch (_) {}
+                    return { left: r.left, top: r.top, width: r.width, height: r.height, right: r.right, bottom: r.bottom, radius: Math.round(rad), photoRect };
                 }
             }
         } catch (_) {}
         return modalEl._nfOriginRect || null;
     }
 
-    function computeCardOriginSpec(srcRect, pRect) {
-        const srcCx = srcRect.left + srcRect.width / 2;
-        const srcCy = srcRect.top + srcRect.height / 2;
-        const pCx = pRect.left + pRect.width / 2;
-        const pCy = pRect.top + pRect.height / 2;
-        const ox = Math.max(0, Math.min(pRect.width, srcCx - pRect.left));
-        const oy = Math.max(0, Math.min(pRect.height, srcCy - pRect.top));
-        const dx = Math.max(-72, Math.min(72, (srcCx - pCx) * 0.28));
-        const dy = Math.max(-96, Math.min(96, (srcCy - pCy) * 0.28));
-        return { ox: Math.round(ox), oy: Math.round(oy), dx: Math.round(dx), dy: Math.round(dy) };
+    // Glide "1. The card becomes the page" & "2. Back goes back":
+    // Computes exact compositor GPU clip-path: inset(...) + STRICTLY UNIFORM scale (ZERO squish!)
+    // so the tapped fruit card photo sits pixel-for-pixel over its Beranda card at t=0 and unfolds cleanly to 100%!
+    function computeGlideCardClipSpec(srcRect, srcPhotoRect, pRect, heroRect, srcRadius) {
+        const sRect = {
+            left: srcRect.left,
+            top: srcRect.top,
+            width: srcRect.width,
+            height: srcRect.height,
+            right: typeof srcRect.right === "number" ? srcRect.right : (srcRect.left + srcRect.width),
+            bottom: typeof srcRect.bottom === "number" ? srcRect.bottom : (srcRect.top + srcRect.height)
+        };
+        const rad = Math.max(12, Math.min(Math.round(srcRadius || srcRect.radius || 22), Math.round(Math.min(sRect.width, sRect.height) / 2)));
+
+        // Mode A: Card WITH Hero Photo (Fruit Detail from Beranda or Related Products)
+        if (srcPhotoRect && heroRect && heroRect.width > 60 && heroRect.height > 60 && srcPhotoRect.width > 24 && srcPhotoRect.height > 24) {
+            const rawScale = Math.max(srcPhotoRect.width / heroRect.width, srcPhotoRect.height / heroRect.height);
+            const s = Math.max(0.32, Math.min(0.92, rawScale));
+            const hCx = (heroRect.left - pRect.left) + heroRect.width / 2;
+            const hCy = (heroRect.top - pRect.top) + heroRect.height / 2;
+            const sCx = srcPhotoRect.left + srcPhotoRect.width / 2;
+            const sCy = srcPhotoRect.top + srcPhotoRect.height / 2;
+            const tx = Math.round(sCx - pRect.left - hCx * s);
+            const ty = Math.round(sCy - pRect.top - hCy * s);
+
+            const cLeft = Math.max(0, Math.min(pRect.width - 32, Math.round((sRect.left - pRect.left - tx) / s)));
+            const cTop = Math.max(0, Math.min(pRect.height - 32, Math.round((sRect.top - pRect.top - ty) / s)));
+            const cRight = Math.max(0, Math.min(pRect.width - cLeft - 32, Math.round(pRect.width - (sRect.right - pRect.left - tx) / s)));
+            const cBottom = Math.max(0, Math.min(pRect.height - cTop - 32, Math.round(pRect.height - (sRect.bottom - pRect.top - ty) / s)));
+            const cRad = Math.max(12, Math.min(80, Math.round(rad / s)));
+
+            return {
+                transformOrigin: "0px 0px",
+                transformClosed: `translate3d(${tx}px, ${ty}px, 0) scale(${s.toFixed(4)})`,
+                transformOpen: "translate3d(0px, 0px, 0) scale(1)",
+                clipClosed: `inset(${cTop}px ${cRight}px ${cBottom}px ${cLeft}px round ${cRad}px)`,
+                clipOpen: "inset(0px 0px 0px 0px round 0px)"
+            };
+        }
+
+        // Mode B: Button or Card WITHOUT Hero Photo -> Full-Page Screen (Cart, Settings, Order Detail, Dzikir, POS Full-Page)
+        const cLeft = Math.max(0, Math.min(pRect.width - 28, Math.round(sRect.left - pRect.left)));
+        const cTop = Math.max(0, Math.min(pRect.height - 28, Math.round(sRect.top - pRect.top)));
+        const cRight = Math.max(0, Math.min(pRect.width - cLeft - 28, Math.round(pRect.right - sRect.right)));
+        const cBottom = Math.max(0, Math.min(pRect.height - cTop - 28, Math.round(pRect.bottom - sRect.bottom)));
+        const ox = Math.max(0, Math.min(pRect.width, Math.round((sRect.left + sRect.width / 2) - pRect.left)));
+        const oy = Math.max(0, Math.min(pRect.height, Math.round((sRect.top + sRect.height / 2) - pRect.top)));
+
+        return {
+            transformOrigin: `${ox}px ${oy}px`,
+            transformClosed: "translate3d(0px, 0px, 0) scale(0.92)",
+            transformOpen: "translate3d(0px, 0px, 0) scale(1)",
+            clipClosed: `inset(${cTop}px ${cRight}px ${cBottom}px ${cLeft}px round ${rad}px)`,
+            clipOpen: "inset(0px 0px 0px 0px round 0px)"
+        };
     }
 
+    // Glide "3. Menus start at their button":
+    // Pops centered dialogs / menus / popovers straight out of the exact button corner (scale 0.26 -> 1.0)!
     function computeButtonOriginSpec(tr, pRect) {
         const trCx = tr.left + tr.width / 2;
         const trCy = tr.top + tr.height / 2;
         const pCx = pRect.left + pRect.width / 2;
         const pCy = pRect.top + pRect.height / 2;
-        const ox = Math.max(0, Math.min(pRect.width, trCx - pRect.left));
-        const oy = Math.max(0, Math.min(pRect.height, trCy - pRect.top));
-        const dx = Math.max(-76, Math.min(76, (trCx - pCx) * 0.26));
-        const dy = Math.max(-76, Math.min(76, (trCy - pCy) * 0.26));
-        return { ox: Math.round(ox), oy: Math.round(oy), dx: Math.round(dx), dy: Math.round(dy) };
+        const ox = Math.max(0, Math.min(pRect.width, Math.round(trCx - pRect.left)));
+        const oy = Math.max(0, Math.min(pRect.height, Math.round(trCy - pRect.top)));
+        const dx = Math.max(-130, Math.min(130, Math.round((trCx - pCx) * 0.44)));
+        const dy = Math.max(-150, Math.min(150, Math.round((trCy - pCy) * 0.44)));
+        return { ox, oy, dx, dy };
     }
 
     // Double-rAF GPU paint-sync scheduler:
-    // 1) Synchronously applies exact start pose + will-change BEFORE paint (0 flash).
+    // 1) Synchronously applies exact start pose (transform + clipPath + opacity) + will-change BEFORE paint (0 flash).
     // 2) Waits for Chromium/WebView's initial Style + Layout + GPU texture upload pass to finish (2 rAFs).
     // 3) Launches 100% pure compositor WAAPI curves (optional separate opacity track = ZERO velocity kinks!).
     function cancelTargetScheduledAnim(targetEl) {
@@ -770,14 +838,17 @@
         cancelTargetScheduledAnim(targetEl);
         const gen = targetEl._nfAnimGen;
 
-        targetEl.style.willChange = "transform, opacity";
+        const hasClip = startStyle.clipPath !== undefined;
+        targetEl.style.willChange = hasClip ? "transform, clip-path, opacity" : "transform, opacity";
         if (startStyle.transformOrigin !== undefined) targetEl.style.transformOrigin = startStyle.transformOrigin;
         if (startStyle.transform !== undefined) targetEl.style.transform = startStyle.transform;
+        if (hasClip) targetEl.style.clipPath = startStyle.clipPath;
         if (startStyle.opacity !== undefined) targetEl.style.opacity = String(startStyle.opacity);
 
         const cleanupInline = () => {
             if (targetEl._nfAnimGen !== gen) return;
             targetEl.style.transform = "";
+            targetEl.style.clipPath = "";
             targetEl.style.opacity = "";
             targetEl.style.transformOrigin = "";
             targetEl.style.willChange = "";
@@ -809,6 +880,7 @@
                     anims.forEach((a) => ownerEl._nfEntryAnims.push(a));
                 }
                 targetEl.style.transform = "";
+                targetEl.style.clipPath = "";
                 targetEl.style.opacity = "";
                 Promise.allSettled(anims.map((a) => a.finished)).then(cleanupInline);
             } catch (_) {
@@ -874,8 +946,8 @@
             return;
         }
 
-        // 2. FULL-PAGE SCREENS (.nf-fullpage-modal / .nf-mode-fullpage / mobile full-page Cart, Settings, POS, Staff):
-        //    100% SOLID OPAQUE uniform scale from tapped button corner -> ZERO ghost text overlap, ZERO borderRadius repaint!
+        // 2. FULL-PAGE SCREENS (.nf-fullpage-modal / .nf-mode-fullpage / Cart / Settings / Dzikir / POS Full-Page):
+        //    Glide GPU clip-path: inset(...) blooming directly from tapped button/card -> 100% SOLID OPAQUE, ZERO ghosting!
         if ((modalEl.classList.contains("nf-fullpage-modal") || modalEl.classList.contains("nf-mode-fullpage") || isMobileFullPageModal(modalEl)) && typeof panel.animate === "function") {
             if (modalEl.dataset.nfHeroActive === "1") {
                 return;
@@ -883,7 +955,7 @@
             if (hasFreshTrigger) {
                 modalEl._nfOriginEl = lastTriggerEl;
                 modalEl._nfOriginRect = { ...lastTriggerRect };
-                modalEl._nfOriginMode = "button";
+                modalEl._nfOriginMode = "clip";
             } else {
                 modalEl._nfOriginEl = null;
                 modalEl._nfOriginRect = null;
@@ -891,44 +963,41 @@
             }
             if (scrim && typeof scrim.animate === "function") {
                 scheduleGpuAnim(modalEl, scrim, { opacity: 0 }, [{ opacity: 0 }, { opacity: 1 }], {
-                    duration: 300, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none"
+                    duration: 320, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none"
                 });
             }
             if (hasFreshTrigger) {
-                const spec = computeButtonOriginSpec(lastTriggerRect, pRect);
-                const startT = `translate3d(${spec.dx}px, ${spec.dy}px, 0) scale(0.88)`;
+                const spec = computeGlideCardClipSpec(lastTriggerRect, null, pRect, null, lastTriggerRect.radius);
                 scheduleGpuAnim(
                     modalEl,
                     panel,
-                    { transformOrigin: `${spec.ox}px ${spec.oy}px`, transform: startT, opacity: 0.92 },
+                    { transformOrigin: spec.transformOrigin, transform: spec.transformClosed, clipPath: spec.clipClosed, opacity: 1 },
                     [
-                        { transform: startT },
-                        { transform: "translate3d(0, 0, 0) scale(1)" }
+                        { clipPath: spec.clipClosed, transform: spec.transformClosed },
+                        { clipPath: spec.clipOpen, transform: spec.transformOpen }
                     ],
-                    { duration: 350, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" },
-                    null,
-                    [{ keyframes: [{ opacity: 0.92 }, { opacity: 1 }], timing: { duration: 110, easing: "ease-out", fill: "none" } }]
+                    { duration: 390, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
                 );
             } else {
                 scheduleGpuAnim(
                     modalEl,
                     panel,
-                    { transform: "translate3d(0, 20px, 0) scale(0.97)", opacity: 0.25 },
+                    { transform: "translate3d(0, 22px, 0) scale(0.96)", opacity: 0.2 },
                     [
-                        { opacity: 0.25, transform: "translate3d(0, 20px, 0) scale(0.97)" },
+                        { opacity: 0.2, transform: "translate3d(0, 22px, 0) scale(0.96)" },
                         { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" }
                     ],
-                    { duration: 340, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
+                    { duration: 350, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
                 );
             }
             return;
         }
 
         // 3. STANDARD DIALOGS / MENUS / POPOVERS (PC & HP):
-        //    "Menus start at their button" — uniform GPU scale from exact button corner!
+        //    Glide "3. Menus start at their button." — blooms directly from exact tapped button corner (scale 0.26 -> 1.0)!
         if (scrim && typeof scrim.animate === "function") {
             scheduleGpuAnim(modalEl, scrim, { opacity: 0 }, [{ opacity: 0 }, { opacity: 1 }], {
-                duration: 280, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none"
+                duration: 290, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none"
             });
         }
 
@@ -937,16 +1006,18 @@
             modalEl._nfOriginRect = { ...lastTriggerRect };
             modalEl._nfOriginMode = "button";
             const spec = computeButtonOriginSpec(lastTriggerRect, pRect);
-            const startT = `translate3d(${spec.dx}px, ${spec.dy}px, 0) scale(0.84)`;
+            const startT = `translate3d(${spec.dx}px, ${spec.dy}px, 0) scale(0.26)`;
             scheduleGpuAnim(
                 modalEl,
                 panel,
-                { transformOrigin: `${spec.ox}px ${spec.oy}px`, transform: startT, opacity: 0.15 },
+                { transformOrigin: `${spec.ox}px ${spec.oy}px`, transform: startT, opacity: 0.08 },
                 [
-                    { opacity: 0.15, transform: startT },
-                    { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" }
+                    { transform: startT },
+                    { transform: "translate3d(0, 0, 0) scale(1)" }
                 ],
-                { duration: 320, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
+                { duration: 360, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" },
+                null,
+                [{ keyframes: [{ opacity: 0.08 }, { opacity: 1 }], timing: { duration: 120, easing: "ease-out", fill: "none" } }]
             );
             return;
         }
@@ -958,9 +1029,9 @@
             scheduleGpuAnim(
                 modalEl,
                 panel,
-                { transform: "translate3d(0, 16px, 0) scale(0.94)", opacity: 0.15 },
+                { transform: "translate3d(0, 18px, 0) scale(0.92)", opacity: 0.12 },
                 [
-                    { opacity: 0.15, transform: "translate3d(0, 16px, 0) scale(0.94)" },
+                    { opacity: 0.12, transform: "translate3d(0, 18px, 0) scale(0.92)" },
                     { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" }
                 ],
                 { duration: 320, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
@@ -974,6 +1045,7 @@
         if (panel) {
             cancelTargetScheduledAnim(panel);
             panel.style.transform = "";
+            panel.style.clipPath = "";
             panel.style.opacity = "";
             panel.style.transformOrigin = "";
             panel.style.willChange = "";
@@ -1050,8 +1122,8 @@
         const fromY = Number(opts && opts.fromY) > 0 ? Math.round(Number(opts.fromY)) : 0;
         const isSheet = isBottomSheetModal(el) || fromY > 0;
         const isFullPage = !fromY && (el.classList.contains("nf-fullpage-modal") || el.classList.contains("nf-mode-fullpage") || isMobileFullPageModal(el));
-        const dur = fromY > 0 ? 250 : (isSheet ? 310 : (isFullPage ? 290 : 270));
-        const scrimDur = Math.max(200, dur - 15);
+        const dur = fromY > 0 ? 250 : (isSheet ? 310 : (isFullPage ? 340 : 280));
+        const scrimDur = Math.max(220, dur - 20);
         const anims = [];
 
         if (scrim) {
@@ -1072,7 +1144,7 @@
                     { duration: dur, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
                 ));
             } else if (isFullPage) {
-                // "Back goes back": 100% UNIFORM GPU shrink back toward tapped card or button (ZERO squishing, ZERO ghost overlap, ZERO borderRadius repaint!)
+                // Glide "2. Back goes back": folds cleanly via GPU clip-path + uniform scale right back into the exact card or button!
                 if (scrim && typeof scrim.animate === "function") {
                     anims.push(scrim.animate(
                         [{ opacity: liveScrimOpacity }, { opacity: 0 }],
@@ -1081,50 +1153,36 @@
                 }
                 const originRect = resolveLiveOriginRect(el);
                 const pRect = panel.getBoundingClientRect();
-                panel.style.willChange = "transform, opacity";
-                if (originRect && pRect && pRect.width > 40 && pRect.height > 40 && el._nfOriginMode === "card") {
-                    const spec = computeCardOriginSpec(originRect, pRect);
-                    panel.style.transformOrigin = `${spec.ox}px ${spec.oy}px`;
+                panel.style.willChange = "transform, clip-path, opacity";
+                if (originRect && pRect && pRect.width > 40 && pRect.height > 40 && (el._nfOriginMode === "card" || el._nfOriginMode === "clip")) {
+                    const heroElLive = el._nfOriginMode === "card" ? el.querySelector("#custModalFullHeroImg") : null;
+                    const heroRectLive = (heroElLive && heroElLive.offsetWidth > 40) ? heroElLive.getBoundingClientRect() : null;
+                    const photoRectLive = el._nfOriginMode === "card" ? (originRect.photoRect || el._nfOriginPhotoRect || null) : null;
+                    const spec = computeGlideCardClipSpec(originRect, photoRectLive, pRect, heroRectLive, originRect.radius);
+                    panel.style.transformOrigin = spec.transformOrigin;
                     anims.push(panel.animate(
                         [
-                            { transform: "translate3d(0, 0, 0) scale(1)" },
-                            { transform: `translate3d(${spec.dx}px, ${spec.dy}px, 0) scale(0.86)` }
+                            { clipPath: spec.clipOpen, transform: spec.transformOpen },
+                            { clipPath: spec.clipClosed, transform: spec.transformClosed }
                         ],
-                        { duration: 280, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
+                        { duration: 340, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
                     ));
+                    // Stay 100% solid opaque while folding into the exact card/button, then dissolve cleanly at the final 22%
                     anims.push(panel.animate(
                         [
                             { opacity: 1 },
-                            { opacity: 1, offset: 0.52 },
+                            { opacity: 1, offset: 0.78 },
                             { opacity: 0 }
                         ],
-                        { duration: 280, easing: "linear", fill: "forwards" }
-                    ));
-                } else if (originRect && pRect && pRect.width > 40 && pRect.height > 40 && el._nfOriginMode === "button") {
-                    const spec = computeButtonOriginSpec(originRect, pRect);
-                    panel.style.transformOrigin = `${spec.ox}px ${spec.oy}px`;
-                    anims.push(panel.animate(
-                        [
-                            { transform: "translate3d(0, 0, 0) scale(1)" },
-                            { transform: `translate3d(${spec.dx}px, ${spec.dy}px, 0) scale(0.88)` }
-                        ],
-                        { duration: 270, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
-                    ));
-                    anims.push(panel.animate(
-                        [
-                            { opacity: 1 },
-                            { opacity: 1, offset: 0.52 },
-                            { opacity: 0 }
-                        ],
-                        { duration: 270, easing: "linear", fill: "forwards" }
+                        { duration: 340, easing: "linear", fill: "forwards" }
                     ));
                 } else {
                     anims.push(panel.animate(
                         [
                             { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" },
-                            { opacity: 0, transform: "translate3d(0, 18px, 0) scale(0.96)" }
+                            { opacity: 0, transform: "translate3d(0, 22px, 0) scale(0.95)" }
                         ],
-                        { duration: 260, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
+                        { duration: 280, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
                     ));
                 }
             } else {
@@ -1147,18 +1205,26 @@
                     panel.style.transformOrigin = `${spec.ox}px ${spec.oy}px`;
                     anims.push(panel.animate(
                         [
-                            { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" },
-                            { opacity: 0, transform: `translate3d(${spec.dx}px, ${spec.dy}px, 0) scale(0.84)` }
+                            { transform: "translate3d(0, 0, 0) scale(1)" },
+                            { transform: `translate3d(${spec.dx}px, ${spec.dy}px, 0) scale(0.26)` }
                         ],
-                        { duration: 240, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
+                        { duration: 280, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
+                    ));
+                    anims.push(panel.animate(
+                        [
+                            { opacity: 1 },
+                            { opacity: 1, offset: 0.45 },
+                            { opacity: 0 }
+                        ],
+                        { duration: 280, easing: "linear", fill: "forwards" }
                     ));
                 } else {
                     anims.push(panel.animate(
                         [
                             { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" },
-                            { opacity: 0, transform: "translate3d(0, 12px, 0) scale(0.94)" }
+                            { opacity: 0, transform: "translate3d(0, 14px, 0) scale(0.92)" }
                         ],
-                        { duration: 240, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
+                        { duration: 260, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
                     ));
                 }
             }
@@ -1170,15 +1236,14 @@
             if (finished) return;
             finished = true;
             if (el.getAttribute("data-nf-closing") === "1") {
-                // Hide element FIRST while WAAPI `fill: forwards` holds final frame (opacity 0 / offscreen) -> ZERO bounce-back & ZERO lingering blur!
                 el.classList.add("hidden");
                 el.removeAttribute("data-nf-closing");
-                if (panel) { panel.style.transformOrigin = ""; panel.style.willChange = ""; }
+                if (panel) { panel.style.transformOrigin = ""; panel.style.clipPath = ""; panel.style.willChange = ""; }
                 if (scrim) { scrim.style.transition = ""; scrim.style.opacity = ""; }
                 cancelModalAnims(el);
                 if (typeof onDone === "function") onDone();
             } else {
-                if (panel) { panel.style.transformOrigin = ""; panel.style.willChange = ""; }
+                if (panel) { panel.style.transformOrigin = ""; panel.style.clipPath = ""; panel.style.willChange = ""; }
                 cancelModalAnims(el);
             }
         };
@@ -1187,6 +1252,111 @@
             Promise.allSettled(anims.map((a) => a.finished)).then(finishClose);
         }
         el._nfCloseTimer = setTimeout(finishClose, dur + 70);
+    }
+
+    // Non-modal full-screen subpage Glide Card<->Page clip-path helper
+    // (used by Customer Order Detail Page, Mobile Settings Detail, Member Sub-Panes)
+    function openSubpage(elOrId, triggerElOrRect) {
+        const el = typeof elOrId === "string" ? document.getElementById(elOrId) : elOrId;
+        if (!el) return;
+        cancelTargetScheduledAnim(el);
+        el.removeAttribute("data-nf-closing");
+        el.classList.remove("hidden");
+        if (isReducedMotion() || typeof el.animate !== "function") return;
+        const pRect = el.getBoundingClientRect();
+        if (!pRect || pRect.width < 40 || pRect.height < 40) return;
+
+        let trigEl = null;
+        let trigRect = null;
+        if (triggerElOrRect && triggerElOrRect.nodeType === 1) {
+            trigEl = triggerElOrRect;
+            const r = trigEl.getBoundingClientRect();
+            if (r && r.width > 8 && r.height > 8) {
+                const rad = parseFloat(window.getComputedStyle(trigEl).borderRadius) || 18;
+                trigRect = { left: r.left, top: r.top, width: r.width, height: r.height, right: r.right, bottom: r.bottom, radius: Math.round(rad) };
+            }
+        } else if (triggerElOrRect && typeof triggerElOrRect.width === "number") {
+            trigRect = triggerElOrRect;
+        } else if (lastTriggerRect && (Date.now() - lastTriggerAt <= 750)) {
+            trigEl = lastTriggerEl;
+            trigRect = { ...lastTriggerRect };
+        }
+
+        if (trigRect) {
+            el._nfOriginEl = trigEl;
+            el._nfOriginRect = trigRect;
+            const spec = computeGlideCardClipSpec(trigRect, null, pRect, null, trigRect.radius);
+            scheduleGpuAnim(
+                el,
+                el,
+                { transformOrigin: spec.transformOrigin, transform: spec.transformClosed, clipPath: spec.clipClosed, opacity: 1 },
+                [
+                    { clipPath: spec.clipClosed, transform: spec.transformClosed },
+                    { clipPath: spec.clipOpen, transform: spec.transformOpen }
+                ],
+                { duration: 380, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
+            );
+        } else {
+            animatePanel(el, true);
+        }
+    }
+
+    function closeSubpage(elOrId, onDone) {
+        const el = typeof elOrId === "string" ? document.getElementById(elOrId) : elOrId;
+        if (!el) { if (typeof onDone === "function") onDone(); return; }
+        if (el.classList.contains("hidden")) { if (typeof onDone === "function") onDone(); return; }
+        cancelTargetScheduledAnim(el);
+        if (isReducedMotion() || typeof el.animate !== "function") {
+            el.classList.add("hidden");
+            if (typeof onDone === "function") onDone();
+            return;
+        }
+        el.setAttribute("data-nf-closing", "1");
+        const pRect = el.getBoundingClientRect();
+        const originRect = resolveLiveOriginRect(el);
+        const anims = [];
+        const dur = 310;
+        el.style.willChange = "transform, clip-path, opacity";
+        try {
+            if (originRect && pRect && pRect.width > 40 && pRect.height > 40) {
+                const spec = computeGlideCardClipSpec(originRect, null, pRect, null, originRect.radius);
+                el.style.transformOrigin = spec.transformOrigin;
+                anims.push(el.animate(
+                    [
+                        { clipPath: spec.clipOpen, transform: spec.transformOpen },
+                        { clipPath: spec.clipClosed, transform: spec.transformClosed }
+                    ],
+                    { duration: dur, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
+                ));
+                anims.push(el.animate(
+                    [{ opacity: 1 }, { opacity: 1, offset: 0.78 }, { opacity: 0 }],
+                    { duration: dur, easing: "linear", fill: "forwards" }
+                ));
+            } else {
+                anims.push(el.animate(
+                    [{ opacity: 1, transform: "translate3d(0,0,0)" }, { opacity: 0, transform: "translate3d(24px,0,0)" }],
+                    { duration: 240, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
+                ));
+            }
+        } catch (_) {}
+        let done = false;
+        const finish = () => {
+            if (done) return;
+            done = true;
+            if (el.getAttribute("data-nf-closing") === "1") {
+                el.classList.add("hidden");
+                el.removeAttribute("data-nf-closing");
+            }
+            anims.forEach((a) => { try { a.cancel(); } catch (_) {} });
+            el.style.transformOrigin = "";
+            el.style.clipPath = "";
+            el.style.transform = "";
+            el.style.opacity = "";
+            el.style.willChange = "";
+            if (typeof onDone === "function") onDone();
+        };
+        if (anims.length > 0) Promise.allSettled(anims.map((a) => a.finished)).then(finish);
+        setTimeout(finish, dur + 70);
     }
 
     function animatePanel(elOrId, isDrill = false) {
@@ -1756,10 +1926,10 @@
     }
 
     // ----------------------------------------------------------------------
-    // 11. TRUE NATIVE UNIFORM GPU CARD MORPH (v162.0 — 60-120FPS, ZERO GLITCH!)
-    //     - Pure compositor-only UNIFORM scale + translate3d (ZERO squished fruit!)
-    //     - Paint-synced via scheduleGpuAnim (ZERO skipped frames on WebView!)
-    //     - Solid opaque surface (ZERO transparent ghost overlap!)
+    // 11. GLIDE STUDIO GPU CLIP-PATH CARD <-> PAGE MORPH (v162.1)
+    //     - Exact card boundary clip-path: inset(...) unfolds into full page
+    //     - Uniform hero photo scale matches card thumbnail pixel-for-pixel (ZERO squish!)
+    //     - Supports both Beranda fruit cards AND "Buah & Produk Serupa" related cards!
     // ----------------------------------------------------------------------
     function flyHeroToModal(sourceRectOrEl, targetImgEl, fallbackSrc, opts = {}) {
         const modalEl = opts.modalEl || null;
@@ -1781,17 +1951,38 @@
             return;
         }
         const sourceCardEl = (opts && opts.sourceCardEl) || (sourceRectOrEl && sourceRectOrEl.nodeType === 1 ? sourceRectOrEl : null);
-        const srcRect = (sourceCardEl && typeof sourceCardEl.getBoundingClientRect === "function")
-            ? sourceCardEl.getBoundingClientRect()
-            : (sourceRectOrEl && typeof sourceRectOrEl.getBoundingClientRect === "function" ? sourceRectOrEl.getBoundingClientRect() : sourceRectOrEl);
+        const srcRect = (sourceRectOrEl && typeof sourceRectOrEl.width === "number" && sourceRectOrEl.width > 20)
+            ? sourceRectOrEl
+            : (sourceCardEl && typeof sourceCardEl.getBoundingClientRect === "function" ? sourceCardEl.getBoundingClientRect() : null);
         if (!srcRect || srcRect.width < 20 || srcRect.height < 20) {
             clearFlags();
             return;
         }
 
-        // Save origin for "2. Back goes back" reverse uniform shrink!
-        modalEl._nfOriginEl = sourceCardEl || null;
-        modalEl._nfOriginRect = { left: srcRect.left, top: srcRect.top, width: srcRect.width, height: srcRect.height };
+        let srcPhotoRect = (opts && opts.sourcePhotoRect) || null;
+        if (!srcPhotoRect && sourceCardEl && typeof sourceCardEl.querySelector === "function") {
+            const img = sourceCardEl.querySelector("img[data-nf-hero-img='1'], .nf-prod-photo-box img, img");
+            if (img) {
+                const ir = img.getBoundingClientRect();
+                if (ir && ir.width > 20 && ir.height > 20) {
+                    srcPhotoRect = { left: ir.left, top: ir.top, width: ir.width, height: ir.height, right: ir.right, bottom: ir.bottom };
+                }
+            }
+        }
+        const srcRadius = Number(opts && opts.sourceRadius) > 0 ? Number(opts.sourceRadius) : (srcRect.radius || 22);
+
+        // Save origin for "2. Back goes back" reverse fold!
+        // When hopping via "Buah & Produk Serupa" (preserveBackOrigin=true), keep Beranda origin intact for clean return!
+        if (!opts || !opts.preserveBackOrigin) {
+            modalEl._nfOriginEl = sourceCardEl || null;
+            modalEl._nfOriginRect = {
+                left: srcRect.left, top: srcRect.top, width: srcRect.width, height: srcRect.height,
+                right: typeof srcRect.right === "number" ? srcRect.right : (srcRect.left + srcRect.width),
+                bottom: typeof srcRect.bottom === "number" ? srcRect.bottom : (srcRect.top + srcRect.height),
+                radius: srcRadius
+            };
+            modalEl._nfOriginPhotoRect = srcPhotoRect;
+        }
         modalEl._nfOriginMode = "card";
 
         cancelModalAnims(modalEl);
@@ -1807,27 +1998,25 @@
             clearFlags();
             return;
         }
-
-        const spec = computeCardOriginSpec(srcRect, pRect);
-        const startT = `translate3d(${spec.dx}px, ${spec.dy}px, 0) scale(0.86)`;
+        const heroRect = (targetImgEl && targetImgEl.offsetWidth > 40) ? targetImgEl.getBoundingClientRect() : null;
+        const spec = computeGlideCardClipSpec(srcRect, srcPhotoRect, pRect, heroRect, srcRadius);
 
         if (scrim && typeof scrim.animate === "function") {
             scheduleGpuAnim(modalEl, scrim, { opacity: 0 }, [{ opacity: 0 }, { opacity: 1 }], {
-                duration: 300, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none"
+                duration: 320, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none"
             });
         }
 
         scheduleGpuAnim(
             modalEl,
             panel,
-            { transformOrigin: `${spec.ox}px ${spec.oy}px`, transform: startT, opacity: 0.94 },
+            { transformOrigin: spec.transformOrigin, transform: spec.transformClosed, clipPath: spec.clipClosed, opacity: 1 },
             [
-                { transform: startT },
-                { transform: "translate3d(0, 0, 0) scale(1)" }
+                { clipPath: spec.clipClosed, transform: spec.transformClosed },
+                { clipPath: spec.clipOpen, transform: spec.transformOpen }
             ],
-            { duration: 360, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" },
-            () => { if (modalEl) delete modalEl.dataset.nfHeroActive; },
-            [{ keyframes: [{ opacity: 0.94 }, { opacity: 1 }], timing: { duration: 100, easing: "ease-out", fill: "none" } }]
+            { duration: 400, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" },
+            () => { if (modalEl) delete modalEl.dataset.nfHeroActive; }
         );
     }
 
@@ -2139,7 +2328,7 @@
     }
 
     window.nfMotion = {
-        __version: "v162.0",
+        __version: "v162.1",
         whenReady,
         isReducedMotion,
         setReducedMotion,
@@ -2154,6 +2343,8 @@
         hideStatusPill,
         openModal,
         closeModal,
+        openSubpage,
+        closeSubpage,
         animatePanel,
         animateDockTab,
         animatePartialList,

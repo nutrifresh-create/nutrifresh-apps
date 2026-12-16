@@ -3399,7 +3399,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 grid-column: 1 / -1 !important;
             }
         }
-        /* v162.0: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (POS)
+        /* v162.1: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (POS)
            - Hapus blur berlapis di semua kartu, chip, tombol header, dan 38 modal POS
            - Sisakan blur ringan 10px hanya pada Top Header & Floating Dock HP (maks <= 2 blur) */
         html[data-theme] body #adminTopHeader *,
@@ -10555,7 +10555,8 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 document.getElementById('posFullChatModal')?.classList.remove('hidden');
             },
             closePosFullChat() {
-                document.getElementById('posFullChatModal')?.classList.add('hidden');
+                if (window.nfMotion) window.nfMotion.closeModal('posFullChatModal');
+                else document.getElementById('posFullChatModal')?.classList.add('hidden');
             },
             async sendPosFullChat() {
                 const orderId = this.state.activePosFullChatOrderId;
@@ -10977,7 +10978,8 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 document.getElementById('posDispatchDeliveryModal')?.classList.remove('hidden');
             },
             closeDispatchDeliveryModal() {
-                document.getElementById('posDispatchDeliveryModal')?.classList.add('hidden');
+                if (window.nfMotion) window.nfMotion.closeModal('posDispatchDeliveryModal');
+                else document.getElementById('posDispatchDeliveryModal')?.classList.add('hidden');
             },
             setDispatchModalChannel(chan) {
                 const mode = chan === 'staff' ? 'staff' : 'ojol';
@@ -12609,7 +12611,7 @@ isKepalaTokoRole() {
                 document.getElementById('posItemInputModal').classList.remove('hidden');
                 setTimeout(() => { const ti = this.state.posModalInputMode === 'nominal' ? document.getElementById('posModalNominalInput') : document.getElementById('posModalQtyInput'); if (ti) { ti.focus(); ti.select(); } }, 80);
             },
-            closePosItemInputModal() { document.getElementById('posItemInputModal').classList.add('hidden'); document.getElementById('posSearch')?.focus(); },
+            closePosItemInputModal() { if (window.nfMotion) window.nfMotion.closeModal('posItemInputModal', () => document.getElementById('posSearch')?.focus()); else { document.getElementById('posItemInputModal').classList.add('hidden'); document.getElementById('posSearch')?.focus(); } },
             setPosModalInputMode(mode) {
                 this.state.posModalInputMode = mode;
                 document.getElementById('btnPosModalModeQty').className = mode === 'qty' ? 'py-1.5 rounded-lg text-xs font-extrabold bg-white text-nutri-dark shadow-sm transition' : 'py-1.5 rounded-lg text-xs font-bold text-gray-600 transition';
@@ -15288,7 +15290,7 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                 dr.classList.toggle('hidden', !show);
                 if (ch) ch.className = show ? 'fa-solid fa-chevron-up text-[10px] text-gray-500' : 'fa-solid fa-chevron-down text-[10px] text-gray-500';
             },
-            closeEditModal() { document.getElementById('productModal').classList.add('hidden'); },
+            closeEditModal() { if (window.nfMotion) window.nfMotion.closeModal('productModal'); else document.getElementById('productModal').classList.add('hidden'); },
             compressAndWatermarkProductImage(blob, maxW, q, applyLogo, cb) {
                 const r = new FileReader();
                 r.onload = (ev) => {
@@ -18281,7 +18283,7 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                 }
             },
 
-            closeCustomModal() { document.getElementById('customModal').classList.add('hidden'); document.getElementById('customModalInput').value = ''; this.customModalCallback = null; },
+            closeCustomModal() { if (window.nfMotion) window.nfMotion.closeModal('customModal'); else document.getElementById('customModal').classList.add('hidden'); document.getElementById('customModalInput').value = ''; this.customModalCallback = null; },
             showAlert(msg) { document.getElementById('customModalTitle').innerHTML = '<i class="fa-solid fa-circle-exclamation text-amber-500 mr-2"></i> Informasi'; document.getElementById('customModalMessage').textContent = msg; document.getElementById('customModalInput').classList.add('hidden'); document.getElementById('customModalButtons').innerHTML = `<button type="button" onclick="app.closeCustomModal()" class="bg-nutri-green text-white px-4 py-2 rounded-xl font-bold text-xs">Tutup</button>`; document.getElementById('customModal').classList.remove('hidden'); },
             showSavedImageModal(filename, savedUri = '', hasNotif = false) {
                 this._lastSavedImageUri = savedUri || '';
@@ -18751,7 +18753,7 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                 else document.getElementById('inputDiscValue').value = v || '';
                 document.getElementById('posDiscountModal').classList.remove('hidden');
             },
-            closePosDiscountModal() { document.getElementById('posDiscountModal').classList.add('hidden'); },
+            closePosDiscountModal() { if (window.nfMotion) window.nfMotion.closeModal('posDiscountModal'); else document.getElementById('posDiscountModal').classList.add('hidden'); },
             setPosDiscType(t) {
                 this.state.overallDiscTempType = t;
                 const bN = document.getElementById('btnDiscTypeNominal'), bP = document.getElementById('btnDiscTypePercent'), lbl = document.getElementById('lblDiscValue');
@@ -20328,7 +20330,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v162.0';
+        window.__NF_APP_VERSION = 'v162.1';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;

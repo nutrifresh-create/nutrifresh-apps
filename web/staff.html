@@ -726,7 +726,7 @@
         html[data-theme="dark"] .stf-shift-cell-btn.st-full { background: rgba(168, 85, 247, 0.24); border-color: rgba(192, 132, 252, 0.45); color: #e9d5ff; }
         html[data-theme="dark"] .stf-shift-cell-btn.st-libur { background: rgba(100, 116, 139, 0.22); border-color: rgba(148, 163, 184, 0.35); color: #cbd5e1; }
         html[data-theme="dark"] .stf-shift-cell-btn.st-leave { background: rgba(245, 158, 11, 0.24); border-color: rgba(251, 191, 36, 0.48); color: #fde68a; }
-        /* v162.0: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (STAFF) */
+        /* v162.1: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (STAFF) */
         html body.nf-staff-page #staffMainView > header *,
         html body.nf-staff-page div[id$="Modal"],
         html body.nf-staff-page div[id$="Modal"] *,
@@ -1319,7 +1319,7 @@
                         <p class="text-[11px] text-blue-800 leading-relaxed">Ketuk ikon <strong>Bagikan (Share)</strong> di bilah bawah Safari → pilih <strong>Tambah ke Layar Utama</strong> → <strong>Tambah</strong>. Ikon <strong>NF Staff</strong> akan muncul terpisah dari Katalog.</p>
                     </div>
 
-                    <div class="text-center text-[10.5px] text-gray-400 font-semibold pt-1">NutriFresh Staff • v162.0</div>
+                    <div class="text-center text-[10.5px] text-gray-400 font-semibold pt-1">NutriFresh Staff • v162.1</div>
                     <button type="button" onclick="staffApp.logout()" class="w-full bg-white hover:bg-red-50 text-red-600 border border-red-200 font-bold py-3 rounded-2xl text-xs flex items-center justify-center gap-2 transition">
                         <i class="fa-solid fa-right-from-bracket"></i> <span>Keluar dari Akun Staff</span>
                     </button>
@@ -3052,8 +3052,8 @@
                 if (bodyEl) bodyEl.scrollTop = 0;
             },
             closeDzikirReader() {
-                const modal = document.getElementById('staffDzikirReaderModal');
-                if (modal) modal.classList.add('hidden');
+                if (window.nfMotion) window.nfMotion.closeModal('staffDzikirReaderModal');
+                else document.getElementById('staffDzikirReaderModal')?.classList.add('hidden');
             },
             toggleDzikirPref(key) {
                 const pr = this.getDzikirReaderPrefs();
@@ -3534,11 +3534,19 @@
             openCourierDetailPage(orderId) {
                 this.state.activeDetailOrderId = orderId;
                 this.renderCourierDetailPage(orderId);
-                document.getElementById('staffDeliveryDetailPage')?.classList.remove('hidden');
+                if (window.nfMotion && typeof window.nfMotion.openSubpage === 'function') {
+                    window.nfMotion.openSubpage('staffDeliveryDetailPage');
+                } else {
+                    document.getElementById('staffDeliveryDetailPage')?.classList.remove('hidden');
+                }
             },
             closeCourierDetailPage() {
                 this.state.activeDetailOrderId = '';
-                document.getElementById('staffDeliveryDetailPage')?.classList.add('hidden');
+                if (window.nfMotion && typeof window.nfMotion.closeSubpage === 'function') {
+                    window.nfMotion.closeSubpage('staffDeliveryDetailPage');
+                } else {
+                    document.getElementById('staffDeliveryDetailPage')?.classList.add('hidden');
+                }
             },
             renderCourierDetailPage(orderId) {
                 const ord = (this.state.onlineOrders || []).find(o => o && o.id === orderId);
@@ -3936,7 +3944,8 @@
                 document.getElementById('staffFullChatModal')?.classList.remove('hidden');
             },
             closeCourierFullChat() {
-                document.getElementById('staffFullChatModal')?.classList.add('hidden');
+                if (window.nfMotion) window.nfMotion.closeModal('staffFullChatModal');
+                else document.getElementById('staffFullChatModal')?.classList.add('hidden');
             },
             async sendCourierFullChat() {
                 const oid = this.state.activeFullChatOrderId;
@@ -5052,7 +5061,7 @@ Alamat ini akan otomatis tercoret di POS & HP Pelanggan.`)) return;
 
     <!-- SERVICE WORKER REGISTER + UPDATE BANNER (WEB/PWA ONLY) -->
     <script>
-        window.__NF_APP_VERSION = 'v162.0';
+        window.__NF_APP_VERSION = 'v162.1';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 

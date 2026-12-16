@@ -5769,7 +5769,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
         }
         /* Nonaktifkan animasi orb latar berat agar WebView Android 60fps mulus */
         .nf-liquid-bg, .nf-liquid-orb { animation: none !important; }
-        /* v162.0: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (KATALOG)
+        /* v162.1: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (KATALOG)
            - Hanya 2-3 chrome utama (Header, Dock, Side-Cart) pakai blur ringan 10px di HP
            - Nol nested blur di tombol/chip/input/kartu/modal (dari 17 blur -> <=3 blur!)
            - Permukaan modal 100% solid opaque (bebas teks tembus/bayangan saat buka/tutup Keranjang, Pengaturan, Detail Buah) */
@@ -6919,7 +6919,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     </div>
 
                     <div class="text-center pt-2 pb-4 text-[10.5px] font-semibold text-gray-400">
-                        NutriFresh Katalog • v162.0
+                        NutriFresh Katalog • v162.1
                     </div>
                 </div>
             </div>
@@ -7569,7 +7569,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             <div id="custOrdersListContainer" class="p-4 overflow-y-auto flex-1 space-y-3.5 text-xs bg-slate-50/70"></div>
 
             <!-- HALAMAN PENUH 1 LAYAR: DETAIL RIWAYAT PESANAN (v154.1 — ALA KLIK INDOMARET) -->
-            <div id="customerOrderDetailPage" class="hidden absolute inset-0 z-30 bg-[#f4f6f5] flex flex-col fade-in">
+            <div id="customerOrderDetailPage" class="hidden absolute inset-0 z-30 bg-[#f4f6f5] flex flex-col">
                 <div class="nf-page-topbar px-3.5 py-3 flex items-center justify-between gap-2 flex-shrink-0">
                     <div class="flex items-center gap-2.5 min-w-0">
                         <button type="button" onclick="app.closeCustomerOrderDetailPage()" aria-label="Kembali ke Pesanan" class="nf-back-btn flex-shrink-0"><i class="fa-solid fa-arrow-left text-sm"></i></button>
@@ -9274,22 +9274,33 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 });
             },
 
-            openCustomerItemModal(id, mode = 'full', fromRelated = false) {
+            openCustomerItemModal(id, mode = 'full', fromRelated = false, relatedCardEl = null) {
                 const p = this.state.inventory.find(i => i.id === id); if (!p) return;
                 const modal = document.getElementById('customerItemModal');
                 const isPoParcel = this.isPreOrderParcelProduct(p);
                 const isQuick = !isPoParcel && (mode === 'quick');
-                if (!Array.isArray(this.state.productDetailStack)) this.state.productDetailStack = [];
-                if (fromRelated && this.state.activeDetailProductId && this.state.activeDetailProductId !== p.id) {
-                    this.state.productDetailStack.push(this.state.activeDetailProductId);
-                    if (this.state.productDetailStack.length > 15) this.state.productDetailStack.shift();
-                } else if (!fromRelated) {
-                    this.state.productDetailStack = [];
+                // Capture tapped "Buah & Produk Serupa" card geometry BEFORE swapping DOM content!
+                let relCardRect = null;
+                let relPhotoRect = null;
+                if (fromRelated && !isQuick && relatedCardEl && typeof relatedCardEl.getBoundingClientRect === 'function') {
+                    const rr = relatedCardEl.getBoundingClientRect();
+                    if (rr && rr.width > 20 && rr.height > 20 && rr.bottom > 0 && rr.top < window.innerHeight) {
+                        relCardRect = { left: rr.left, top: rr.top, width: rr.width, height: rr.height, right: rr.right, bottom: rr.bottom, radius: 16 };
+                        const rImg = relatedCardEl.querySelector('img');
+                        if (rImg) {
+                            const ir = rImg.getBoundingClientRect();
+                            if (ir && ir.width > 20 && ir.height > 20) {
+                                relPhotoRect = { left: ir.left, top: ir.top, width: ir.width, height: ir.height, right: ir.right, bottom: ir.bottom };
+                            }
+                        }
+                    }
                 }
+                // Selalu bersihkan stack agar tombol Kembali langsung kembali ke Beranda (tanpa harus tekan berkali-kali)
+                this.state.productDetailStack = [];
                 this.state.activeDetailProductId = p.id;
 
                 const closeAllBtn = document.getElementById('btnCloseCustItemAll');
-                if (closeAllBtn) closeAllBtn.classList.toggle('hidden', this.state.productDetailStack.length === 0);
+                if (closeAllBtn) closeAllBtn.classList.add('hidden');
 
                 if (modal) {
                     modal.classList.toggle('nf-mode-quicksheet', isQuick);
@@ -9355,7 +9366,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     if (related.length > 0) {
                         relWrap.classList.remove('hidden');
                         relGrid.innerHTML = related.map(rp => `
-                            <div onclick="app.openCustomerItemModal('${this.escapeJs(rp.id)}', 'full', true)" class="w-32 flex-shrink-0 bg-white rounded-2xl border border-gray-200 overflow-hidden cursor-pointer active:scale-95 transition">
+                            <div onclick="app.openCustomerItemModal('${this.escapeJs(rp.id)}', 'full', true, this)" class="w-32 flex-shrink-0 bg-white rounded-2xl border border-gray-200 overflow-hidden cursor-pointer active:scale-95 transition">
                                 <div class="aspect-[4/3] bg-gray-100 overflow-hidden">
                                     <img src="${this.escapeHtml(this.safeUrl(rp.img))}" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/200x150?text=Buah'">
                                 </div>
@@ -9376,11 +9387,12 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 const srcHeroImg = (!isQuick && !fromRelated) ? document.querySelector(`img[data-nf-hero-img="1"][data-nf-prod-id="${CSS.escape(String(p.id))}"]`) : null;
                 const srcCardEl = srcHeroImg ? (srcHeroImg.closest('.modern-prod-card') || srcHeroImg) : null;
                 const srcCardRect = (srcCardEl && typeof srcCardEl.getBoundingClientRect === 'function') ? srcCardEl.getBoundingClientRect() : null;
-                const canMorphCard = !!(srcCardRect && srcCardRect.width > 20 && srcCardRect.bottom > 0 && srcCardRect.top < window.innerHeight && heroImg && window.nfMotion && typeof window.nfMotion.flyHeroToModal === 'function' && !window.nfMotion.isReducedMotion());
+                const canMorphBeranda = !!(srcCardRect && srcCardRect.width > 20 && srcCardRect.bottom > 0 && srcCardRect.top < window.innerHeight && heroImg && window.nfMotion && typeof window.nfMotion.flyHeroToModal === 'function' && !window.nfMotion.isReducedMotion());
+                const canMorphRelated = !!(fromRelated && relCardRect && heroImg && window.nfMotion && typeof window.nfMotion.flyHeroToModal === 'function' && !window.nfMotion.isReducedMotion());
                 const heroBadge = document.getElementById('custModalHeroLogoBadge');
                 if (heroImg) heroImg.style.opacity = '';
                 if (heroBadge) heroBadge.style.opacity = '';
-                if (canMorphCard) {
+                if (canMorphBeranda || canMorphRelated) {
                     if (modal) modal.dataset.nfHeroActive = '1';
                 } else {
                     if (modal) delete modal.dataset.nfHeroActive;
@@ -9388,25 +9400,15 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 if (modal) modal.classList.remove('hidden');
                 const sc = document.getElementById('custItemScrollBody');
                 if (sc) sc.scrollTop = 0;
-                if (canMorphCard) {
+                if (canMorphBeranda) {
                     const srcRad = srcCardEl ? (parseFloat(window.getComputedStyle(srcCardEl).borderRadius) || 22) : 22;
                     window.nfMotion.flyHeroToModal(srcCardRect, heroImg, p.img, { modalEl: modal, badgeEl: heroBadge, sourceCardEl: srcCardEl, sourceRadius: srcRad });
+                } else if (canMorphRelated) {
+                    window.nfMotion.flyHeroToModal(relCardRect, heroImg, p.img, { modalEl: modal, badgeEl: heroBadge, sourceCardEl: relatedCardEl, sourcePhotoRect: relPhotoRect, sourceRadius: 16, preserveBackOrigin: true });
                 }
             },
             handleCustomerItemBack() {
-                if (Array.isArray(this.state.productDetailStack) && this.state.productDetailStack.length > 0) {
-                    const prevId = this.state.productDetailStack.pop();
-                    const prevProd = this.state.inventory.find(i => i.id === prevId);
-                    if (prevProd) {
-                        this.state.activeDetailProductId = '';
-                        const savedStack = [...this.state.productDetailStack];
-                        this.openCustomerItemModal(prevId, 'full', false);
-                        this.state.productDetailStack = savedStack;
-                        const closeAllBtn = document.getElementById('btnCloseCustItemAll');
-                        if (closeAllBtn) closeAllBtn.classList.toggle('hidden', this.state.productDetailStack.length === 0);
-                        return;
-                    }
-                }
+                // Langsung kembali ke Beranda dalam 1 ketukan meski pelanggan berpindah-pindah lewat "Buah & Produk Serupa"
                 this.closeCustomerItemModal();
             },
             applyBundlePromoQtyInModal() {
@@ -9415,7 +9417,27 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 document.getElementById('custModalQtyInput').value = Math.min(this.getOrderableMaxQty(p), Number(p.bundleQty));
                 this.updateCustomerModalSubtotal();
             },
-            closeCustomerItemModal() { this.state.productDetailStack = []; this.state.activeDetailProductId = ''; if (window.nfMotion) window.nfMotion.closeModal('customerItemModal'); else document.getElementById('customerItemModal')?.classList.add('hidden'); },
+            closeCustomerItemModal() {
+                const activeId = this.state.activeDetailProductId;
+                const modal = document.getElementById('customerItemModal');
+                if (modal && activeId && modal.classList.contains('nf-mode-fullpage')) {
+                    try {
+                        const liveImg = document.querySelector(`img[data-nf-hero-img="1"][data-nf-prod-id="${CSS.escape(String(activeId))}"]`);
+                        const liveCard = liveImg ? (liveImg.closest('.modern-prod-card') || liveImg) : null;
+                        if (liveCard && typeof liveCard.getBoundingClientRect === 'function') {
+                            const r = liveCard.getBoundingClientRect();
+                            if (r && r.width > 20 && r.bottom > 0 && r.top < window.innerHeight) {
+                                modal._nfOriginEl = liveCard;
+                                modal._nfOriginMode = 'card';
+                            }
+                        }
+                    } catch (_) {}
+                }
+                this.state.productDetailStack = [];
+                this.state.activeDetailProductId = '';
+                if (window.nfMotion) window.nfMotion.closeModal('customerItemModal');
+                else modal?.classList.add('hidden');
+            },
             setCustomerModalQty(v) { document.getElementById('custModalQtyInput').value = v; this.updateCustomerModalSubtotal(); },
             stepCustomerModalQty(d) {
                 const p = this.state.inventory.find(i => i.id === document.getElementById('custModalProductId').value); if (!p) return;
@@ -10344,13 +10366,24 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 this.state.activeOrderDetailId = orderId;
                 this.renderCustomerOrderDetailPage(ord);
                 document.body.classList.add('nf-subpage-open');
-                document.getElementById('customerOrderDetailPage')?.classList.remove('hidden');
+                if (window.nfMotion && typeof window.nfMotion.openSubpage === 'function') {
+                    window.nfMotion.openSubpage('customerOrderDetailPage');
+                } else {
+                    document.getElementById('customerOrderDetailPage')?.classList.remove('hidden');
+                }
             },
             closeCustomerOrderDetailPage() {
                 this.state.activeOrderDetailId = '';
-                document.getElementById('customerOrderDetailPage')?.classList.add('hidden');
-                if (!document.body.classList.contains('nf-mem-subpage')) {
-                    document.body.classList.remove('nf-subpage-open');
+                const finish = () => {
+                    if (!document.body.classList.contains('nf-mem-subpage')) {
+                        document.body.classList.remove('nf-subpage-open');
+                    }
+                };
+                if (window.nfMotion && typeof window.nfMotion.closeSubpage === 'function') {
+                    window.nfMotion.closeSubpage('customerOrderDetailPage', finish);
+                } else {
+                    document.getElementById('customerOrderDetailPage')?.classList.add('hidden');
+                    finish();
                 }
             },
             renderCustomerOrderDetailPage(ord) {
@@ -13361,7 +13394,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v162.0';
+        window.__NF_APP_VERSION = 'v162.1';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
