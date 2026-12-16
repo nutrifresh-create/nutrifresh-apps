@@ -1,11 +1,11 @@
 /* ==========================================================================
-   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v162.1)
-   Glide-style GPU clip-path Card<->Page & Button<->Menu morphing,
-   double-rAF paint-sync, zero squish, zero ghost overlap, 60-120fps WebView.
+   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v162.2)
+   Zero-flash fill:both WAAPI, Glide GPU clip-path Card<->Page for Hero Cards,
+   App-Launch Uniform Scale for Button->Page/Menu, instant offsetLeft Dock Pill.
    ========================================================================== */
 (function () {
     "use strict";
-    if (window.nfMotion && window.nfMotion.__version === "v162.1") return;
+    if (window.nfMotion && window.nfMotion.__version === "v162.2") return;
 
     const STORAGE_KEY_REDUCED = "nutri_reduced_motion";
     const SUPPORTS_SIBLING_INDEX = !!(
@@ -809,10 +809,12 @@
         return { ox, oy, dx, dy };
     }
 
-    // Double-rAF GPU paint-sync scheduler:
-    // 1) Synchronously applies exact start pose (transform + clipPath + opacity) + will-change BEFORE paint (0 flash).
-    // 2) Waits for Chromium/WebView's initial Style + Layout + GPU texture upload pass to finish (2 rAFs).
-    // 3) Launches 100% pure compositor WAAPI curves (optional separate opacity track = ZERO velocity kinks!).
+    // Zero-flash synchronous WAAPI GPU scheduler (v162.2):
+    // Launches compositor animations SYNCHRONOUSLY with `fill: "both"` so keyframe 0 holds
+    // immediately from microsecond 0 while Blink finishes Style/Layout/GPU texture upload
+    // (eliminating the first-fruit Beranda flash completely!). Blink automatically sets
+    // anim.startTime on the exact vsync when GPU textures are ready, then cleanupInline()
+    // cancels the finished animations and releases will-change cleanly.
     function cancelTargetScheduledAnim(targetEl) {
         if (!targetEl) return;
         targetEl._nfAnimGen = (targetEl._nfAnimGen || 0) + 1;
@@ -838,63 +840,69 @@
         cancelTargetScheduledAnim(targetEl);
         const gen = targetEl._nfAnimGen;
 
-        const hasClip = startStyle.clipPath !== undefined;
+        const hasClip = startStyle && startStyle.clipPath !== undefined;
         targetEl.style.willChange = hasClip ? "transform, clip-path, opacity" : "transform, opacity";
-        if (startStyle.transformOrigin !== undefined) targetEl.style.transformOrigin = startStyle.transformOrigin;
-        if (startStyle.transform !== undefined) targetEl.style.transform = startStyle.transform;
-        if (hasClip) targetEl.style.clipPath = startStyle.clipPath;
-        if (startStyle.opacity !== undefined) targetEl.style.opacity = String(startStyle.opacity);
+        if (startStyle && startStyle.transformOrigin !== undefined) {
+            targetEl.style.transformOrigin = startStyle.transformOrigin;
+        }
+        // Clear any leftover inline transform/clipPath/opacity so WAAPI fill:"both" has sole control (zero 1-frame handoff glitch!)
+        targetEl.style.transform = "";
+        targetEl.style.clipPath = "";
+        targetEl.style.opacity = "";
 
         const cleanupInline = () => {
             if (targetEl._nfAnimGen !== gen) return;
+            if (Array.isArray(targetEl._nfActiveAnims)) {
+                targetEl._nfActiveAnims.forEach((a) => { try { a.cancel(); } catch (_) {} });
+                targetEl._nfActiveAnims = null;
+            }
             targetEl.style.transform = "";
             targetEl.style.clipPath = "";
             targetEl.style.opacity = "";
             targetEl.style.transformOrigin = "";
             targetEl.style.willChange = "";
-            targetEl._nfActiveAnims = null;
             if (typeof onDone === "function") onDone();
         };
 
-        const runNow = () => {
-            targetEl._nfRafId2 = 0;
-            if (targetEl._nfAnimGen !== gen || !targetEl.isConnected || (ownerEl && (ownerEl.classList.contains("hidden") || ownerEl.getAttribute("data-nf-closing") === "1"))) {
-                cleanupInline();
-                return;
-            }
-            try {
-                const anims = [];
-                const mainAnim = targetEl.animate(keyframes, timing);
-                anims.push(mainAnim);
-                if (Array.isArray(extraTracks)) {
-                    for (let i = 0; i < extraTracks.length; i++) {
-                        const tr = extraTracks[i];
-                        if (tr && tr.keyframes && tr.timing) {
-                            anims.push(targetEl.animate(tr.keyframes, tr.timing));
-                        }
+        try {
+            const anims = [];
+            const mainTiming = Object.assign({}, timing, { fill: "both" });
+            const mainAnim = targetEl.animate(keyframes, mainTiming);
+            mainAnim.pause();
+            mainAnim.currentTime = 0;
+            anims.push(mainAnim);
+            if (Array.isArray(extraTracks)) {
+                for (let i = 0; i < extraTracks.length; i++) {
+                    const tr = extraTracks[i];
+                    if (tr && tr.keyframes && tr.timing) {
+                        const ea = targetEl.animate(tr.keyframes, Object.assign({}, tr.timing, { fill: "both" }));
+                        ea.pause();
+                        ea.currentTime = 0;
+                        anims.push(ea);
                     }
                 }
-                targetEl._nfActiveAnims = anims;
-                if (ownerEl) {
-                    if (!Array.isArray(ownerEl._nfEntryAnims)) ownerEl._nfEntryAnims = [];
-                    anims.forEach((a) => ownerEl._nfEntryAnims.push(a));
-                }
-                targetEl.style.transform = "";
-                targetEl.style.clipPath = "";
-                targetEl.style.opacity = "";
-                Promise.allSettled(anims.map((a) => a.finished)).then(cleanupInline);
-            } catch (_) {
-                cleanupInline();
             }
-        };
-
-        // Frame 1 lets the browser commit style/layout/paint of newly unhidden DOM;
-        // Frame 2 starts WAAPI cleanly on the already-uploaded GPU texture!
-        targetEl._nfRafId = requestAnimationFrame(() => {
-            targetEl._nfRafId = 0;
-            if (targetEl._nfAnimGen !== gen) return;
-            targetEl._nfRafId2 = requestAnimationFrame(runNow);
-        });
+            targetEl._nfActiveAnims = anims;
+            if (ownerEl) {
+                if (!Array.isArray(ownerEl._nfEntryAnims)) ownerEl._nfEntryAnims = [];
+                anims.forEach((a) => ownerEl._nfEntryAnims.push(a));
+            }
+            // Start playback on the next fresh vsync frame AFTER Style/Layout/GPU texture upload!
+            // Because WAAPI is already paused at t=0 with fill:"both", there is ZERO flash AND ZERO stolen duration!
+            targetEl._nfRafId = requestAnimationFrame(() => {
+                targetEl._nfRafId = 0;
+                if (targetEl._nfAnimGen !== gen || !targetEl.isConnected || (ownerEl && (ownerEl.classList.contains("hidden") || ownerEl.getAttribute("data-nf-closing") === "1"))) {
+                    cleanupInline();
+                    return;
+                }
+                for (let i = 0; i < anims.length; i++) {
+                    try { anims[i].play(); } catch (_) {}
+                }
+                Promise.allSettled(anims.map((a) => a.finished)).then(cleanupInline);
+            });
+        } catch (_) {
+            cleanupInline();
+        }
     }
 
     function animateModalSharedEntry(modalEl) {
@@ -947,7 +955,8 @@
         }
 
         // 2. FULL-PAGE SCREENS (.nf-fullpage-modal / .nf-mode-fullpage / Cart / Settings / Dzikir / POS Full-Page):
-        //    Glide GPU clip-path: inset(...) blooming directly from tapped button/card -> 100% SOLID OPAQUE, ZERO ghosting!
+        //    True App-Launch Uniform Scale directly out of the tapped button (scale 0.18 -> 1.0) so the ENTIRE
+        //    Cart/Settings/Dzikir page visibly expands out of the button — ZERO blank white circle curtain!
         if ((modalEl.classList.contains("nf-fullpage-modal") || modalEl.classList.contains("nf-mode-fullpage") || isMobileFullPageModal(modalEl)) && typeof panel.animate === "function") {
             if (modalEl.dataset.nfHeroActive === "1") {
                 return;
@@ -955,39 +964,42 @@
             if (hasFreshTrigger) {
                 modalEl._nfOriginEl = lastTriggerEl;
                 modalEl._nfOriginRect = { ...lastTriggerRect };
-                modalEl._nfOriginMode = "clip";
+                modalEl._nfOriginMode = "launch";
             } else {
                 modalEl._nfOriginEl = null;
                 modalEl._nfOriginRect = null;
                 modalEl._nfOriginMode = "fullpage";
             }
             if (scrim && typeof scrim.animate === "function") {
-                scheduleGpuAnim(modalEl, scrim, { opacity: 0 }, [{ opacity: 0 }, { opacity: 1 }], {
-                    duration: 320, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none"
+                scheduleGpuAnim(modalEl, scrim, {}, [{ opacity: 0 }, { opacity: 1 }], {
+                    duration: 320, easing: "cubic-bezier(0.22, 1, 0.36, 1)"
                 });
             }
             if (hasFreshTrigger) {
-                const spec = computeGlideCardClipSpec(lastTriggerRect, null, pRect, null, lastTriggerRect.radius);
+                const ox = Math.max(0, Math.min(pRect.width, Math.round((lastTriggerRect.left + lastTriggerRect.width / 2) - pRect.left)));
+                const oy = Math.max(0, Math.min(pRect.height, Math.round((lastTriggerRect.top + lastTriggerRect.height / 2) - pRect.top)));
                 scheduleGpuAnim(
                     modalEl,
                     panel,
-                    { transformOrigin: spec.transformOrigin, transform: spec.transformClosed, clipPath: spec.clipClosed, opacity: 1 },
+                    { transformOrigin: `${ox}px ${oy}px` },
                     [
-                        { clipPath: spec.clipClosed, transform: spec.transformClosed },
-                        { clipPath: spec.clipOpen, transform: spec.transformOpen }
+                        { transform: "translate3d(0px, 0px, 0) scale(0.18)" },
+                        { transform: "translate3d(0px, 0px, 0) scale(1)" }
                     ],
-                    { duration: 390, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
+                    { duration: 380, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+                    null,
+                    [{ keyframes: [{ opacity: 0 }, { opacity: 1 }], timing: { duration: 135, easing: "ease-out" } }]
                 );
             } else {
                 scheduleGpuAnim(
                     modalEl,
                     panel,
-                    { transform: "translate3d(0, 22px, 0) scale(0.96)", opacity: 0.2 },
+                    {},
                     [
                         { opacity: 0.2, transform: "translate3d(0, 22px, 0) scale(0.96)" },
                         { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" }
                     ],
-                    { duration: 350, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
+                    { duration: 350, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
                 );
             }
             return;
@@ -1153,11 +1165,11 @@
                 }
                 const originRect = resolveLiveOriginRect(el);
                 const pRect = panel.getBoundingClientRect();
-                panel.style.willChange = "transform, clip-path, opacity";
-                if (originRect && pRect && pRect.width > 40 && pRect.height > 40 && (el._nfOriginMode === "card" || el._nfOriginMode === "clip")) {
-                    const heroElLive = el._nfOriginMode === "card" ? el.querySelector("#custModalFullHeroImg") : null;
+                if (originRect && pRect && pRect.width > 40 && pRect.height > 40 && el._nfOriginMode === "card") {
+                    panel.style.willChange = "transform, clip-path, opacity";
+                    const heroElLive = el.querySelector("#custModalFullHeroImg");
                     const heroRectLive = (heroElLive && heroElLive.offsetWidth > 40) ? heroElLive.getBoundingClientRect() : null;
-                    const photoRectLive = el._nfOriginMode === "card" ? (originRect.photoRect || el._nfOriginPhotoRect || null) : null;
+                    const photoRectLive = originRect.photoRect || el._nfOriginPhotoRect || null;
                     const spec = computeGlideCardClipSpec(originRect, photoRectLive, pRect, heroRectLive, originRect.radius);
                     panel.style.transformOrigin = spec.transformOrigin;
                     anims.push(panel.animate(
@@ -1167,7 +1179,7 @@
                         ],
                         { duration: 340, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
                     ));
-                    // Stay 100% solid opaque while folding into the exact card/button, then dissolve cleanly at the final 22%
+                    // Stay 100% solid opaque while folding into the exact fruit card, then cross-dissolve smoothly at the final 22%
                     anims.push(panel.animate(
                         [
                             { opacity: 1 },
@@ -1175,6 +1187,26 @@
                             { opacity: 0 }
                         ],
                         { duration: 340, easing: "linear", fill: "forwards" }
+                    ));
+                } else if (originRect && pRect && pRect.width > 40 && pRect.height > 40 && (el._nfOriginMode === "launch" || el._nfOriginMode === "clip")) {
+                    panel.style.willChange = "transform, opacity";
+                    const ox = Math.max(0, Math.min(pRect.width, Math.round((originRect.left + originRect.width / 2) - pRect.left)));
+                    const oy = Math.max(0, Math.min(pRect.height, Math.round((originRect.top + originRect.height / 2) - pRect.top)));
+                    panel.style.transformOrigin = `${ox}px ${oy}px`;
+                    anims.push(panel.animate(
+                        [
+                            { transform: "translate3d(0px, 0px, 0) scale(1)" },
+                            { transform: "translate3d(0px, 0px, 0) scale(0.18)" }
+                        ],
+                        { duration: 310, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
+                    ));
+                    anims.push(panel.animate(
+                        [
+                            { opacity: 1 },
+                            { opacity: 1, offset: 0.52 },
+                            { opacity: 0 }
+                        ],
+                        { duration: 310, easing: "linear", fill: "forwards" }
                     ));
                 } else {
                     anims.push(panel.animate(
@@ -1249,9 +1281,14 @@
         };
 
         if (anims.length > 0) {
-            Promise.allSettled(anims.map((a) => a.finished)).then(finishClose);
+            anims.forEach((a) => { try { a.pause(); a.currentTime = 0; } catch (_) {} });
+            requestAnimationFrame(() => {
+                if (el.getAttribute("data-nf-closing") !== "1") return;
+                anims.forEach((a) => { try { a.play(); } catch (_) {} });
+                Promise.allSettled(anims.map((a) => a.finished)).then(finishClose);
+            });
         }
-        el._nfCloseTimer = setTimeout(finishClose, dur + 70);
+        el._nfCloseTimer = setTimeout(finishClose, dur + 110);
     }
 
     // Non-modal full-screen subpage Glide Card<->Page clip-path helper
@@ -1285,16 +1322,19 @@
         if (trigRect) {
             el._nfOriginEl = trigEl;
             el._nfOriginRect = trigRect;
-            const spec = computeGlideCardClipSpec(trigRect, null, pRect, null, trigRect.radius);
+            const ox = Math.max(0, Math.min(pRect.width, Math.round((trigRect.left + trigRect.width / 2) - pRect.left)));
+            const oy = Math.max(0, Math.min(pRect.height, Math.round((trigRect.top + trigRect.height / 2) - pRect.top)));
             scheduleGpuAnim(
                 el,
                 el,
-                { transformOrigin: spec.transformOrigin, transform: spec.transformClosed, clipPath: spec.clipClosed, opacity: 1 },
+                { transformOrigin: `${ox}px ${oy}px` },
                 [
-                    { clipPath: spec.clipClosed, transform: spec.transformClosed },
-                    { clipPath: spec.clipOpen, transform: spec.transformOpen }
+                    { transform: "translate3d(0px, 0px, 0) scale(0.22)" },
+                    { transform: "translate3d(0px, 0px, 0) scale(1)" }
                 ],
-                { duration: 380, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
+                { duration: 360, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+                null,
+                [{ keyframes: [{ opacity: 0 }, { opacity: 1 }], timing: { duration: 130, easing: "ease-out" } }]
             );
         } else {
             animatePanel(el, true);
@@ -1315,21 +1355,22 @@
         const pRect = el.getBoundingClientRect();
         const originRect = resolveLiveOriginRect(el);
         const anims = [];
-        const dur = 310;
-        el.style.willChange = "transform, clip-path, opacity";
+        const dur = 290;
+        el.style.willChange = "transform, opacity";
         try {
             if (originRect && pRect && pRect.width > 40 && pRect.height > 40) {
-                const spec = computeGlideCardClipSpec(originRect, null, pRect, null, originRect.radius);
-                el.style.transformOrigin = spec.transformOrigin;
+                const ox = Math.max(0, Math.min(pRect.width, Math.round((originRect.left + originRect.width / 2) - pRect.left)));
+                const oy = Math.max(0, Math.min(pRect.height, Math.round((originRect.top + originRect.height / 2) - pRect.top)));
+                el.style.transformOrigin = `${ox}px ${oy}px`;
                 anims.push(el.animate(
                     [
-                        { clipPath: spec.clipOpen, transform: spec.transformOpen },
-                        { clipPath: spec.clipClosed, transform: spec.transformClosed }
+                        { transform: "translate3d(0px, 0px, 0) scale(1)" },
+                        { transform: "translate3d(0px, 0px, 0) scale(0.22)" }
                     ],
                     { duration: dur, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
                 ));
                 anims.push(el.animate(
-                    [{ opacity: 1 }, { opacity: 1, offset: 0.78 }, { opacity: 0 }],
+                    [{ opacity: 1 }, { opacity: 1, offset: 0.50 }, { opacity: 0 }],
                     { duration: dur, easing: "linear", fill: "forwards" }
                 ));
             } else {
@@ -2050,12 +2091,22 @@
             dock.removeAttribute("data-nf-dock-capsule-ready");
             return;
         }
-        const dRect = dock.getBoundingClientRect();
-        const bRect = activeBtn.getBoundingClientRect();
-        const x = (bRect.left - dRect.left) + (dock.scrollLeft || 0) - (dock.clientLeft || 0);
-        const y = (bRect.top - dRect.top) + (dock.scrollTop || 0) - (dock.clientTop || 0);
-        const w = bRect.width;
-        const h = bRect.height;
+        // Use offsetLeft/offsetTop directly when offsetParent === dock so scrollable docks (POS!)
+        // NEVER jitter or drift while horizontal scrollIntoView runs!
+        let x, y, w, h;
+        if (activeBtn.offsetParent === dock) {
+            x = activeBtn.offsetLeft;
+            y = activeBtn.offsetTop;
+            w = activeBtn.offsetWidth;
+            h = activeBtn.offsetHeight;
+        } else {
+            const dRect = dock.getBoundingClientRect();
+            const bRect = activeBtn.getBoundingClientRect();
+            x = (bRect.left - dRect.left) + (dock.scrollLeft || 0) - (dock.clientLeft || 0);
+            y = (bRect.top - dRect.top) + (dock.scrollTop || 0) - (dock.clientTop || 0);
+            w = bRect.width;
+            h = bRect.height;
+        }
 
         if (instant || isReducedMotion() || !st.positioned) {
             const prev = capsule.style.transition;
@@ -2328,7 +2379,7 @@
     }
 
     window.nfMotion = {
-        __version: "v162.1",
+        __version: "v162.2",
         whenReady,
         isReducedMotion,
         setReducedMotion,

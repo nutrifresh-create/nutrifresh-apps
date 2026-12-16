@@ -3399,7 +3399,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 grid-column: 1 / -1 !important;
             }
         }
-        /* v162.1: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (POS)
+        /* v162.2: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (POS)
            - Hapus blur berlapis di semua kartu, chip, tombol header, dan 38 modal POS
            - Sisakan blur ringan 10px hanya pada Top Header & Floating Dock HP (maks <= 2 blur) */
         html[data-theme] body #adminTopHeader *,
@@ -3431,6 +3431,9 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
         html body #posProductGrid > button {
             contain: layout style;
             transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1) !important;
+        }
+        html body .admin-content {
+            contain: layout style;
         }
         @media (max-width: 767px) {
             html[data-theme] body #adminTopHeader,
@@ -12452,7 +12455,10 @@ isKepalaTokoRole() {
                 this.renderPosProducts(keyword);
             },
             applyPosMood(mood) {
-                document.documentElement.setAttribute('data-app-mood', mood || 'all');
+                const next = mood || 'all';
+                if (document.documentElement.getAttribute('data-app-mood') !== next) {
+                    document.documentElement.setAttribute('data-app-mood', next);
+                }
             },
             setPosCategory(cat) {
                 this.state.posActiveCategory = cat || 'Semua';
@@ -12521,6 +12527,8 @@ isKepalaTokoRole() {
                 grid.dataset.nfPosRenderSig = renderSig;
                 grid.innerHTML = ''; list.innerHTML = '';
 
+                const fragGrid = document.createDocumentFragment();
+                const fragList = document.createDocumentFragment();
                 filtered.forEach((product, idx) => {
                     const effStock = this.getEffectivePosAvailableQty(product);
                     const isMadeToOrder = this.isMadeToOrderJuice(product) && effStock <= 0;
@@ -12549,14 +12557,16 @@ isKepalaTokoRole() {
                             </div>
                         </div>
                     `;
-                    grid.appendChild(divGrid);
+                    fragGrid.appendChild(divGrid);
 
                     const divList = document.createElement('div');
                     divList.className = `py-2 px-2.5 flex items-center justify-between cursor-pointer transition hover:bg-nutri-light/60 ${noStock ? 'opacity-50' : ''}`;
                     divList.onclick = () => { if (!noStock) this.openPosItemInputModal(product.id); };
                     divList.innerHTML = `<div class="flex items-center space-x-2 min-w-0 pr-2"><span class="text-[10px] font-mono font-bold bg-gray-100 px-1.5 py-0.5 rounded text-gray-600">${this.escapeHtml(product.barcode || '-')}</span>${isTopBestSeller ? `<span class="text-[9px] font-black bg-amber-300 text-gray-900 px-1.5 py-0.5 rounded flex-shrink-0">#${idx + 1}</span>` : ''}<h4 class="text-xs font-bold text-gray-800 truncate">${this.escapeHtml(product.name)}</h4></div><div class="flex items-center space-x-2 flex-shrink-0"><span class="text-xs font-bold text-nutri-brown">${this.formatCurrency(product.price)}/${priceUnit}</span><span class="text-[10px] font-semibold ${isMadeToOrder ? 'text-emerald-700' : 'text-gray-500'}">${stockPillText}</span></div>`;
-                    list.appendChild(divList);
+                    fragList.appendChild(divList);
                 });
+                grid.appendChild(fragGrid);
+                list.appendChild(fragList);
             },
             openPosItemInputModal(productId, presetScaleQty = null, presetScaleNominal = null) {
                 const product = this.state.inventory.find(p => p.id === productId); if (!product) return;
@@ -14876,17 +14886,25 @@ isKepalaTokoRole() {
             filterCriticalStock() { this.switchAdminTab('stok'); const lowItems = this.state.inventory.filter(p => this.isProductCriticalStock(p)); this.showAlert(`Daftar Stok Kritis:\n\n` + lowItems.map((p, idx) => `${idx + 1}. ${p.name} - Sisa ${this.formatStockDisplay(p.stock, p.unit)}`).join('\n')); },
             filterInventory() { this.state.inventorySearchQuery = document.getElementById('invSearchInput').value.toLowerCase().trim(); this.state.inventoryFilterCategory = document.getElementById('invCategoryFilter').value; this.state.inventoryFilterStatus = document.getElementById('invStatusFilter').value; this.renderInventory(); },
             renderInventory() {
-                const tbody = document.getElementById('inventoryTable'); if (!tbody) return; tbody.innerHTML = '';
+                const tbody = document.getElementById('inventoryTable'); if (!tbody) return;
                 let filtered = this.state.inventory;
                 if (this.state.inventorySearchQuery) { const q = this.state.inventorySearchQuery; filtered = filtered.filter(p => p.name.toLowerCase().includes(q) || (p.barcode && p.barcode.includes(q))); }
                 if (this.state.inventoryFilterCategory && this.state.inventoryFilterCategory !== 'Semua') filtered = filtered.filter(p => p.category === this.state.inventoryFilterCategory);
                 if (this.state.inventoryFilterStatus === 'Aktif') filtered = filtered.filter(p => p.active !== false);
                 else if (this.state.inventoryFilterStatus === 'Non-Aktif') filtered = filtered.filter(p => p.active === false);
+                const invSig = `${this.state.isOwnerUnlocked ? 1 : 0}|${this.state.quickPriceEditMode ? 1 : 0}|` + filtered.map(p => `${p.id}:${p.name}:${p.price}:${p.cost || 0}:${p.stock}:${p.active !== false ? 1 : 0}:${p.lowStockRequested ? 1 : 0}:${p.priceNote || ''}`).join(';');
+                if (tbody.dataset.nfInvSig === invSig && tbody.children.length > 0) {
+                    window.posOps?.updateBadgesAndWidgets();
+                    return;
+                }
+                tbody.dataset.nfInvSig = invSig;
+                tbody.innerHTML = '';
                 if (filtered.length === 0) { tbody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-gray-400">Tidak ada produk atau bahan yang cocok.</td></tr>`; return; }
 
                 const priceHdr = document.getElementById('invPriceColHeader'); if (priceHdr) priceHdr.textContent = this.state.isOwnerUnlocked ? 'Harga Jual / Modal' : 'Harga Jual';
                 const isQuickPrice = this.state.quickPriceEditMode;
 
+                const frag = document.createDocumentFragment();
                 filtered.forEach(p => {
                     const unit = p.unit || 'Gram', isActive = p.active !== false, isSupply = p.category === '📦 Bahan & Perlengkapan', isJuice = p.category === '🍹 Aneka Jus Buah', isCritical = this.isProductCriticalStock(p);
                     const minVal = (p.minStock !== undefined && p.minStock !== null) ? Number(p.minStock) : this.getDefaultMinStock(unit), priceUnitLbl = this.formatCatalogPriceUnit(unit);
@@ -14901,8 +14919,9 @@ isKepalaTokoRole() {
                     const reqBadgeHtml = p.lowStockRequested ? `<span class="text-[9.5px] bg-rose-100 text-rose-700 border border-rose-200 px-1.5 py-0.5 rounded inline-block font-extrabold mt-0.5">📋 Minta Kulak${p.lowStockNote ? `: ${this.escapeHtml(p.lowStockNote)}` : ''}</span>` : '';
                     const noteBadgeHtml = p.priceNote ? `<span class="text-[10px] text-amber-800 block mt-0.5 font-semibold"><i class="fa-solid fa-note-sticky text-amber-500 mr-1"></i>${this.escapeHtml(p.priceNote)}</span>` : '';
                     tr.innerHTML = `<td class="p-3.5 flex items-center space-x-3"><div class="w-10 h-10 bg-gray-100 rounded-xl overflow-hidden flex-shrink-0 border"><img src="${this.escapeHtml(this.safeUrl(p.img))}" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover" onerror="this.style.display='none';"></div><div><span class="font-extrabold text-gray-800 text-xs md:text-sm block leading-snug">${this.escapeHtml(p.name)}</span><span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${isSupply ? 'bg-indigo-50 text-indigo-700' : 'bg-green-50 text-nutri-green'}">${this.escapeHtml(p.category || 'Buah Lokal')}</span>${noteBadgeHtml}${reqBadgeHtml}</div></td><td class="p-3.5"><button type="button" onclick="app.toggleProductActiveStatus('${this.escapeJs(p.id)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border whitespace-nowrap transition ${isActive ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200'}">${isActive ? 'Aktif' : 'Non-Aktif'}</button></td><td class="p-3.5">${priceCellHtml}${modalSubHtml}</td><td class="p-3.5 font-extrabold ${isCritical ? 'text-red-500' : 'text-gray-800'} text-xs">${(isJuice && (Number(p.stock) || 0) <= 0) ? '<span class="text-emerald-700">Buat Segar</span><span class="text-[10px] text-emerald-600 font-semibold block">Bisa diorder</span>' : ((p.category === 'Parsel & Gift' && (Number(p.stock) || 0) <= 0) ? '<span class="text-purple-700">Pre-Order</span><span class="text-[10px] text-purple-600 font-semibold block">Dirakit saat PO</span>' : `${this.formatStockDisplay(p.stock, unit)}<span class="text-[10px] text-gray-400 font-normal block">Min: ${this.formatStockDisplay(minVal, unit)}</span>${isCritical ? `<span class="text-[10px] bg-red-100 text-red-600 px-1.5 py-0.5 rounded inline-block font-bold mt-0.5">Menipis</span>` : ''}`)}</td><td class="p-3.5 font-mono text-xs font-bold text-gray-600">${this.escapeHtml(p.barcode || '-')}</td><td class="p-3.5 text-center space-x-1.5 whitespace-nowrap">${isJuice ? `<button type="button" onclick="app.openJuiceModal('${this.escapeJs(p.id)}')" class="bg-emerald-50 text-emerald-800 border border-emerald-300 px-3 py-1.5 rounded-xl text-xs font-extrabold"><i class="fa-solid fa-blender mr-1"></i> Buat</button>` : `<button type="button" onclick="app.openRestockModal('${this.escapeJs(p.id)}')" class="bg-amber-50 text-amber-900 border border-amber-300 px-3 py-1.5 rounded-xl text-xs font-extrabold"><i class="fa-solid fa-plus mr-1"></i> Kulak</button>`} <button type="button" onclick="app.openManageStockModal('${this.escapeJs(p.id)}')" class="bg-slate-800 text-white px-3 py-1.5 rounded-xl text-xs font-extrabold"><i class="fa-solid fa-ellipsis-vertical mr-1"></i> Kelola</button></td>`;
-                    tbody.appendChild(tr);
+                    frag.appendChild(tr);
                 });
+                tbody.appendChild(frag);
                 window.posOps?.updateBadgesAndWidgets();
             },
 
@@ -18381,26 +18400,39 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
             switchAdminTab(t) {
                 const allowed = this.getAllowedTabsForCurrentStaff();
                 if (!allowed.includes(t)) return this.showAlert(`Perangkat atau bagian "${this.state.staffAccount?.role || 'Anda'}" tidak memiliki akses ke menu ini.`);
+                const prevTab = this.state.currentAdminTab;
                 this.state.currentAdminTab = t;
-                document.querySelectorAll('.admin-content').forEach(el => el.classList.add('hidden'));
-                document.querySelectorAll('.admin-tab').forEach(el => {
-                    el.classList.remove('bg-nutri-light', 'text-nutri-green', 'md:border-l-4', 'md:border-nutri-green');
-                    el.removeAttribute('aria-current');
-                });
-                document.getElementById(`content-${t}`)?.classList.remove('hidden');
                 const activeTabBtn = document.getElementById(`tab-${t}`);
-                if (activeTabBtn) {
-                    activeTabBtn.classList.add('bg-nutri-light', 'text-nutri-green', 'md:border-l-4', 'md:border-nutri-green');
-                    activeTabBtn.setAttribute('aria-current', 'page');
-                }
+                // 1. READ & slide dock capsule FIRST before ANY DOM/attribute mutation -> ZERO forced layout flush!
                 if (window.innerWidth < 768 && activeTabBtn && window.nfMotion && typeof window.nfMotion.syncDockPill === 'function') {
                     const dockNav = document.querySelector('#adminView > div:first-child nav');
                     if (dockNav) {
-                        if (dockNav.scrollWidth > dockNav.clientWidth + 4 && typeof activeTabBtn.scrollIntoView === 'function') {
-                            try { activeTabBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } catch (_) {}
+                        window.nfMotion.syncDockPill(dockNav, activeTabBtn, false);
+                        if (dockNav.scrollWidth > dockNav.clientWidth + 4) {
+                            const targetScroll = Math.max(0, Math.round(activeTabBtn.offsetLeft - (dockNav.clientWidth - activeTabBtn.offsetWidth) / 2));
+                            try { dockNav.scrollTo({ left: targetScroll, behavior: 'smooth' }); } catch (_) { dockNav.scrollLeft = targetScroll; }
                         }
-                        requestAnimationFrame(() => window.nfMotion.syncDockPill(dockNav, activeTabBtn, false));
                     }
+                }
+                // 2. Pure DOM writes only (hide only previous panel, reveal target panel)
+                if (prevTab && prevTab !== t) {
+                    document.getElementById(`content-${prevTab}`)?.classList.add('hidden');
+                    const prevBtn = document.getElementById(`tab-${prevTab}`);
+                    if (prevBtn) {
+                        prevBtn.classList.remove('bg-nutri-light', 'text-nutri-green', 'md:border-l-4', 'md:border-nutri-green');
+                        prevBtn.removeAttribute('aria-current');
+                    }
+                } else {
+                    document.querySelectorAll('.admin-content').forEach(el => el.classList.add('hidden'));
+                    document.querySelectorAll('.admin-tab').forEach(el => {
+                        el.classList.remove('bg-nutri-light', 'text-nutri-green', 'md:border-l-4', 'md:border-nutri-green');
+                        el.removeAttribute('aria-current');
+                    });
+                }
+                document.getElementById(`content-${t}`)?.classList.remove('hidden');
+                if (activeTabBtn) {
+                    activeTabBtn.classList.add('bg-nutri-light', 'text-nutri-green', 'md:border-l-4', 'md:border-nutri-green');
+                    activeTabBtn.setAttribute('aria-current', 'page');
                 }
                 const tabMoodMap = {
                     absensi: 'lokal', kasir: 'all', po_parsel: 'parsel', stok: 'impor',
@@ -18413,28 +18445,60 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                     this.applyPosMood(tabMoodMap[t] || 'all');
                 }
                 this.syncMobPosFloatBar();
-                this.refreshPosBackupReminderUI();
-                if (t === 'absensi') { this.refreshAttendanceGps(); this.renderAttendanceUI(); }
-                else if (t === 'kasir') { this.setPosViewMode(this.state.posViewMode || 'grid'); this.setMobilePosSubTab(this.state.mobilePosSubTab || 'products'); this.updatePosCartUI(); this.updateDirectPrinterStatusUI(); this.recalculateShiftCash(); this.focusPosSearchInput(); }
-                else if (t === 'po_parsel') this.renderParcelOrderBoard();
-                else if (t === 'stok') this.renderInventory();
-                else if (t === 'laporan' || t === 'karyawan_absensi' || t === 'member_promo') {
-                    this.renderReports();
-                    if (t === 'laporan') this.loadReportRangeFromServer(this.state.reportPeriod || 'today');
-                }
-                else if (t === 'pengaturan') {
-                    const canMgmt = this.hasStoreManagementAccess();
-                    const isOwn = !!this.state.isOwnerUnlocked;
-                    let grp = this.state.currentSettingsGroup || 'printer';
-                    let sub = this.state.currentSettingsSubTab || 'koneksi';
-                    const ownerOnlySubs = ['pinowner', 'perangkat', 'errorlog', 'daftarpegawai', 'gpsshift'];
-                    const mgmtOnlySubs = ['profil', 'bayarkirim', 'banner', 'supplierlist'];
-                    if ((!isOwn && ownerOnlySubs.includes(sub)) || (!canMgmt && mgmtOnlySubs.includes(sub))) {
-                        grp = 'printer';
-                        sub = 'koneksi';
+
+                // 2. Defer heavy DOM table rebuilds cleanly past the tap + dock-glide frame (and cancel stale tabs on fast swiping!)
+                if (this._tabRenderRaf) { cancelAnimationFrame(this._tabRenderRaf); this._tabRenderRaf = 0; }
+                if (this._tabRenderTimer) { clearTimeout(this._tabRenderTimer); this._tabRenderTimer = 0; }
+                const runToken = (this._tabRenderToken = (this._tabRenderToken || 0) + 1);
+                const runHeavyTabWork = () => {
+                    if (this._tabRenderToken !== runToken || this.state.currentAdminTab !== t) return;
+                    this.refreshPosBackupReminderUI();
+                    if (t === 'absensi') { this.refreshAttendanceGps(); this.renderAttendanceUI(); }
+                    else if (t === 'kasir') {
+                        // Selalu sinkronkan grid dengan stok/harga terbaru (renderPosProducts otomatis dilewati bila datanya tidak berubah)
+                        this.setPosViewMode(this.state.posViewMode || 'grid');
+                        this.setMobilePosSubTab(this.state.mobilePosSubTab || 'products');
+                        this.updatePosCartUI();
+                        this.updateDirectPrinterStatusUI();
+                        this.recalculateShiftCash();
+                        this.focusPosSearchInput();
                     }
-                    this.switchSettingsGroup(grp, sub, false);
-                    this.loadSettingsForm();
+                    else if (t === 'po_parsel') this.renderParcelOrderBoard();
+                    else if (t === 'stok') this.renderInventory();
+                    else if (t === 'laporan' || t === 'karyawan_absensi' || t === 'member_promo') {
+                        this.renderReports();
+                        if (t === 'laporan') this.loadReportRangeFromServer(this.state.reportPeriod || 'today');
+                    }
+                    else if (t === 'pengaturan') {
+                        const canMgmt = this.hasStoreManagementAccess();
+                        const isOwn = !!this.state.isOwnerUnlocked;
+                        let grp = this.state.currentSettingsGroup || 'printer';
+                        let sub = this.state.currentSettingsSubTab || 'koneksi';
+                        const ownerOnlySubs = ['pinowner', 'perangkat', 'errorlog', 'daftarpegawai', 'gpsshift'];
+                        const mgmtOnlySubs = ['profil', 'bayarkirim', 'banner', 'supplierlist'];
+                        if ((!isOwn && ownerOnlySubs.includes(sub)) || (!canMgmt && mgmtOnlySubs.includes(sub))) {
+                            grp = 'printer';
+                            sub = 'koneksi';
+                        }
+                        this.switchSettingsGroup(grp, sub, false);
+                        this.loadSettingsForm();
+                    }
+                };
+                // First render (boot or unvisited tab) runs right after frame 1 (~16ms); already-rendered tabs refresh AFTER the 340ms dock + panel glide finishes at 120fps!
+                if (!prevTab) {
+                    runHeavyTabWork();
+                } else {
+                    const alreadyRendered = !!(this._renderedTabs && this._renderedTabs[t]);
+                    if (!this._renderedTabs) this._renderedTabs = {};
+                    this._renderedTabs[t] = true;
+                    const delayMs = alreadyRendered ? 350 : 18;
+                    this._tabRenderRaf = requestAnimationFrame(() => {
+                        this._tabRenderRaf = 0;
+                        this._tabRenderTimer = setTimeout(() => {
+                            this._tabRenderTimer = 0;
+                            runHeavyTabWork();
+                        }, delayMs);
+                    });
                 }
             },
             closeMobileSettingsDetail() {
@@ -20330,7 +20394,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v162.1';
+        window.__NF_APP_VERSION = 'v162.2';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;
@@ -20797,21 +20861,16 @@ window.openOfficeWithDarkLoader = function(ev) {
                 var parentModal = container.closest ? container.closest('[id$="Modal"], #memberAuthContainer, #memberPortalContainer') : null;
                 if (parentModal && typeof MutationObserver !== 'undefined') {
                     var modalMo = new MutationObserver(function() {
-                        setTimeout(function() { updateLens(true); }, 45);
-                        setTimeout(function() { updateLens(true); }, 200);
+                        if (!parentModal.classList.contains('hidden')) {
+                            setTimeout(function() { updateLens(true); }, 390);
+                        }
                     });
-                    modalMo.observe(parentModal, { attributes: true, attributeFilter: ['class', 'style'] });
+                    modalMo.observe(parentModal, { attributes: true, attributeFilter: ['class'] });
                     parentModal.addEventListener('click', function() {
                         if (cfg.watchInput) setTimeout(function() { updateLens(false); }, 40);
                     });
                 }
-                document.addEventListener('click', function() {
-                    if (container.offsetWidth > 0 && container.offsetHeight > 0 && (lens.style.opacity !== '1' || !lens.parentElement)) {
-                        if (!cfg.allowEmpty || findActive(getItems())) {
-                            setTimeout(function() { updateLens(true); }, 60);
-                        }
-                    }
-                }, true);
+                // v162.2: Removed redundant global document click reflow listener (ResizeObserver already syncs newly revealed tracks with ZERO click thrash!)
 
                 scheduleUpdate(true);
                 setTimeout(function() { updateLens(true); }, 200);

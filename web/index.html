@@ -5769,7 +5769,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
         }
         /* Nonaktifkan animasi orb latar berat agar WebView Android 60fps mulus */
         .nf-liquid-bg, .nf-liquid-orb { animation: none !important; }
-        /* v162.1: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (KATALOG)
+        /* v162.2: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (KATALOG)
            - Hanya 2-3 chrome utama (Header, Dock, Side-Cart) pakai blur ringan 10px di HP
            - Nol nested blur di tombol/chip/input/kartu/modal (dari 17 blur -> <=3 blur!)
            - Permukaan modal 100% solid opaque (bebas teks tembus/bayangan saat buka/tutup Keranjang, Pengaturan, Detail Buah) */
@@ -6919,7 +6919,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     </div>
 
                     <div class="text-center pt-2 pb-4 text-[10.5px] font-semibold text-gray-400">
-                        NutriFresh Katalog • v162.1
+                        NutriFresh Katalog • v162.2
                     </div>
                 </div>
             </div>
@@ -13394,7 +13394,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v162.1';
+        window.__NF_APP_VERSION = 'v162.2';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
@@ -13739,21 +13739,16 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                 var parentModal = container.closest ? container.closest('[id$="Modal"], #memberAuthContainer, #memberPortalContainer') : null;
                 if (parentModal && typeof MutationObserver !== 'undefined') {
                     var modalMo = new MutationObserver(function() {
-                        setTimeout(function() { updateLens(true); }, 45);
-                        setTimeout(function() { updateLens(true); }, 200);
+                        if (!parentModal.classList.contains('hidden')) {
+                            setTimeout(function() { updateLens(true); }, 410);
+                        }
                     });
-                    modalMo.observe(parentModal, { attributes: true, attributeFilter: ['class', 'style'] });
+                    modalMo.observe(parentModal, { attributes: true, attributeFilter: ['class'] });
                     parentModal.addEventListener('click', function() {
                         if (cfg.watchInput) setTimeout(function() { updateLens(false); }, 40);
                     });
                 }
-                document.addEventListener('click', function() {
-                    if (container.offsetWidth > 0 && container.offsetHeight > 0 && (lens.style.opacity !== '1' || !lens.parentElement)) {
-                        if (!cfg.allowEmpty || findActive(getItems())) {
-                            setTimeout(function() { updateLens(true); }, 60);
-                        }
-                    }
-                }, true);
+                // v162.2: Removed per-track global document click reflow thrasher (ResizeObserver already syncs revealed tracks cleanly!)
 
                 scheduleUpdate(true);
                 setTimeout(function() { updateLens(true); }, 200);
