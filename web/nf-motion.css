@@ -806,3 +806,95 @@ html[data-reduced-motion="1"] .nf-dock-capsule {
         transition: opacity 140ms ease-out !important;
     }
 }
+/* Dim active capsule cleanly while finger-scrubbing across any floating dock */
+.nf-dock-scrubbing > .nf-dock-capsule {
+    opacity: 0.20 !important;
+    transition: opacity 140ms ease !important;
+}
+
+/* ==========================================================================
+   14. PERCEIVED PERFORMANCE SUITE (v161.7)
+   - Layout-faithful shimmer skeletons, blur-up images, zero layout shift,
+     and partial-list cross-fade updates (Natural & Dark, 60fps GPU)
+   ========================================================================== */
+.nf-skel-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+}
+.nf-skel-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+    flex-shrink: 0;
+}
+.nf-skel-pill {
+    height: 22px;
+    width: 64px;
+    border-radius: 9999px;
+    flex-shrink: 0;
+}
+.nf-skel-avatar,
+.nf-skel-pill {
+    --nf-skel-base: #e5e9ef;
+    --nf-skel-hi: #f4f7fa;
+    background-color: var(--nf-skel-base);
+    position: relative;
+    overflow: hidden;
+}
+html[data-theme="dark"] .nf-skel-avatar,
+html[data-theme="dark"] .nf-skel-pill {
+    --nf-skel-base: #1e293b;
+    --nf-skel-hi: #2d3c52;
+}
+@media (prefers-reduced-motion: no-preference) {
+    html:not([data-reduced-motion="1"]) .nf-skel-avatar::after,
+    html:not([data-reduced-motion="1"]) .nf-skel-pill::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(105deg, transparent 22%, var(--nf-skel-hi) 50%, transparent 78%);
+        transform: translate3d(-100%, 0, 0);
+        animation: nfSkelSweep 1.35s linear infinite;
+        will-change: transform;
+    }
+}
+
+/* Hold image space (zero CLS) & smooth Blur-Up reveal for remote product/banner photos */
+.nf-prod-photo-box {
+    aspect-ratio: 1 / 1;
+    background-color: #eef2f6;
+}
+html[data-theme="dark"] .nf-prod-photo-box {
+    background-color: #1e293b;
+}
+img.nf-blurup-pending {
+    opacity: 0.32;
+    filter: blur(8px);
+    transform: scale(1.03);
+    will-change: opacity, filter, transform;
+}
+img.nf-blurup-ready {
+    opacity: 1;
+    filter: blur(0);
+    transform: scale(1);
+    transition:
+        opacity 320ms var(--nf-ease-smooth),
+        filter 360ms var(--nf-ease-smooth),
+        transform 360ms var(--nf-ease-smooth);
+}
+html[data-reduced-motion="1"] img.nf-blurup-pending,
+html[data-reduced-motion="1"] img.nf-blurup-ready {
+    filter: none !important;
+    transform: none !important;
+    transition: opacity 120ms ease !important;
+}
+@media (prefers-reduced-motion: reduce) {
+    img.nf-blurup-pending,
+    img.nf-blurup-ready {
+        filter: none !important;
+        transform: none !important;
+        transition: opacity 120ms ease !important;
+    }
+}

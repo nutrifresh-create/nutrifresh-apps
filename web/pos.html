@@ -3312,19 +3312,73 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             animation: none !important;
         }
         @media (max-width: 767px) {
+            /* v161.7: POS Mobile Dock Identik dengan Staff Dock (Kapsul Geser GPU Halus + Mood Kaca) */
+            html body #adminView > div:first-child nav,
+            html[data-theme="natural"] body #adminView > div:first-child nav,
+            html[data-theme="dark"] body #adminView > div:first-child nav {
+                position: fixed !important;
+                isolation: isolate !important;
+                left: 12px !important;
+                right: 12px !important;
+                bottom: calc(10px + var(--nf-sab, env(safe-area-inset-bottom, 0px))) !important;
+                padding: 5px !important;
+                gap: 2px !important;
+            }
+            html body #adminView > div:first-child nav > .nf-dock-capsule,
+            html[data-theme="natural"] body #adminView > div:first-child nav > .nf-dock-capsule {
+                background: color-mix(in srgb, var(--nf-mood-accent, #3F7A20) 19%, rgba(255, 255, 255, 0.94)) !important;
+                border: 1px solid color-mix(in srgb, var(--nf-mood-accent, #3F7A20) 30%, transparent) !important;
+                box-shadow: 0 3px 10px -3px color-mix(in srgb, var(--nf-mood-accent, #3F7A20) 32%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.86) !important;
+            }
+            html[data-theme="dark"] body #adminView > div:first-child nav > .nf-dock-capsule {
+                background: color-mix(in srgb, var(--nf-mood-dark-accent, #84CC16) 24%, rgba(30, 41, 59, 0.88)) !important;
+                border: 1px solid color-mix(in srgb, var(--nf-mood-dark-accent, #84CC16) 42%, transparent) !important;
+                box-shadow: 0 4px 14px -4px rgba(0, 0, 0, 0.50), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+            }
+            html body #adminView > div:first-child nav button.admin-tab {
+                position: relative !important;
+                z-index: 1 !important;
+                background: transparent !important;
+                transition: color 240ms cubic-bezier(0.22, 1, 0.36, 1), background-color 240ms ease, transform 240ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+            }
+            html body #adminView > div:first-child nav:not([data-nf-dock-capsule-ready="1"]) button.admin-tab.bg-nutri-light,
+            html body #adminView > div:first-child nav:not([data-nf-dock-capsule-ready="1"]) button.admin-tab.text-nutri-green,
+            html body #adminView > div:first-child nav:not([data-nf-dock-capsule-ready="1"]) button.admin-tab.nf-slide-active {
+                background: color-mix(in srgb, var(--nf-mood-accent, #3F7A20) 18%, rgba(255, 255, 255, 0.92)) !important;
+            }
             html body #adminView > div:first-child nav button.admin-tab.bg-nutri-light,
             html body #adminView > div:first-child nav button.admin-tab.text-nutri-green,
-            html body #adminView > div:first-child nav button.admin-tab.nf-slide-active {
-                background: color-mix(in srgb, var(--nf-mood-accent, #3F7A20) 18%, rgba(255, 255, 255, 0.92)) !important;
+            html body #adminView > div:first-child nav button.admin-tab.nf-slide-active,
+            html body #adminView > div:first-child nav button.admin-tab[aria-current="page"],
+            html body #adminView > div:first-child nav button.admin-tab[aria-current="page"] i,
+            html body #adminView > div:first-child nav button.admin-tab[aria-current="page"] span:not(#navPoBadgeCount) {
                 color: var(--nf-mood-accent-strong, #2E5E15) !important;
                 font-weight: 800 !important;
             }
+            html body #adminView > div:first-child nav button.admin-tab[aria-current="page"] i {
+                transform: translate3d(0, -1px, 0) scale(1.06);
+            }
+            html[data-theme="dark"] body #adminView > div:first-child nav:not([data-nf-dock-capsule-ready="1"]) button.admin-tab.bg-nutri-light,
+            html[data-theme="dark"] body #adminView > div:first-child nav:not([data-nf-dock-capsule-ready="1"]) button.admin-tab.text-nutri-green,
+            html[data-theme="dark"] body #adminView > div:first-child nav:not([data-nf-dock-capsule-ready="1"]) button.admin-tab.nf-slide-active {
+                background: color-mix(in srgb, var(--nf-mood-dark-accent, #84CC16) 24%, rgba(30, 41, 59, 0.90)) !important;
+            }
+            html[data-theme="dark"] body #adminView > div:first-child nav button.admin-tab:not([aria-current="page"]):not(.text-nutri-green) {
+                color: #cbd5e1 !important;
+            }
             html[data-theme="dark"] body #adminView > div:first-child nav button.admin-tab.bg-nutri-light,
             html[data-theme="dark"] body #adminView > div:first-child nav button.admin-tab.text-nutri-green,
-            html[data-theme="dark"] body #adminView > div:first-child nav button.admin-tab.nf-slide-active {
-                background: color-mix(in srgb, var(--nf-mood-dark-accent, #84CC16) 24%, rgba(30, 41, 59, 0.90)) !important;
+            html[data-theme="dark"] body #adminView > div:first-child nav button.admin-tab.nf-slide-active,
+            html[data-theme="dark"] body #adminView > div:first-child nav button.admin-tab[aria-current="page"],
+            html[data-theme="dark"] body #adminView > div:first-child nav button.admin-tab[aria-current="page"] i,
+            html[data-theme="dark"] body #adminView > div:first-child nav button.admin-tab[aria-current="page"] span:not(#navPoBadgeCount) {
                 color: var(--nf-mood-dark-accent, #84CC16) !important;
                 font-weight: 800 !important;
+            }
+        }
+        @media (min-width: 768px) {
+            html body #adminView > div:first-child nav > .nf-dock-capsule {
+                display: none !important;
             }
         }
 
@@ -11858,6 +11912,10 @@ isKepalaTokoRole() {
                 });
                 const cashBox = document.getElementById('sidebarCashDrawerBox');
                 if (cashBox) cashBox.classList.toggle('hidden', !allowed.includes('kasir'));
+                if (window.innerWidth < 768 && window.nfMotion && typeof window.nfMotion.syncDockPill === 'function') {
+                    const activeBtn = document.getElementById(`tab-${this.state.currentAdminTab || 'kasir'}`);
+                    requestAnimationFrame(() => window.nfMotion.syncDockPill('#adminView > div:first-child nav', activeBtn, true));
+                }
             },
 
             // ==========================================
@@ -18277,9 +18335,25 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                 if (!allowed.includes(t)) return this.showAlert(`Perangkat atau bagian "${this.state.staffAccount?.role || 'Anda'}" tidak memiliki akses ke menu ini.`);
                 this.state.currentAdminTab = t;
                 document.querySelectorAll('.admin-content').forEach(el => el.classList.add('hidden'));
-                document.querySelectorAll('.admin-tab').forEach(el => el.classList.remove('bg-nutri-light', 'text-nutri-green', 'md:border-l-4', 'md:border-nutri-green'));
+                document.querySelectorAll('.admin-tab').forEach(el => {
+                    el.classList.remove('bg-nutri-light', 'text-nutri-green', 'md:border-l-4', 'md:border-nutri-green');
+                    el.removeAttribute('aria-current');
+                });
                 document.getElementById(`content-${t}`)?.classList.remove('hidden');
-                document.getElementById(`tab-${t}`)?.classList.add('bg-nutri-light', 'text-nutri-green', 'md:border-l-4', 'md:border-nutri-green');
+                const activeTabBtn = document.getElementById(`tab-${t}`);
+                if (activeTabBtn) {
+                    activeTabBtn.classList.add('bg-nutri-light', 'text-nutri-green', 'md:border-l-4', 'md:border-nutri-green');
+                    activeTabBtn.setAttribute('aria-current', 'page');
+                }
+                if (window.innerWidth < 768 && activeTabBtn && window.nfMotion && typeof window.nfMotion.syncDockPill === 'function') {
+                    const dockNav = document.querySelector('#adminView > div:first-child nav');
+                    if (dockNav) {
+                        if (dockNav.scrollWidth > dockNav.clientWidth + 4 && typeof activeTabBtn.scrollIntoView === 'function') {
+                            try { activeTabBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } catch (_) {}
+                        }
+                        requestAnimationFrame(() => window.nfMotion.syncDockPill(dockNav, activeTabBtn, false));
+                    }
+                }
                 const tabMoodMap = {
                     absensi: 'lokal', kasir: 'all', po_parsel: 'parsel', stok: 'impor',
                     laporan: 'jus', karyawan_absensi: 'impor', member_promo: 'obral', pengaturan: 'all'
@@ -18441,6 +18515,10 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                 }
                 this._lastFetchedReportRange = rangeKey;
                 this.updateReportSyncStatusUI('loading');
+                if ((!this.state.transactions || this.state.transactions.length === 0) && window.nfMotion?.buildSkeletonRowsHtml) {
+                    const txList = document.getElementById('txHistoryList');
+                    if (txList) txList.innerHTML = window.nfMotion.buildSkeletonRowsHtml(4, 0);
+                }
                 try {
                     const [txs, purs, exps, wastes, shifts, atts, sups] = await Promise.all([
                         fetchCollectionRangeRpc('transactions', { dateField: 'date', startVal: startIso, endVal: endIso, maxRows: 3000 }),
@@ -20204,7 +20282,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v161.6';
+        window.__NF_APP_VERSION = 'v161.7';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;
@@ -21014,6 +21092,13 @@ window.openOfficeWithDarkLoader = function(ev) {
                     };
                     app.switchSettingsGroup.__nfPanelWrapped = true;
                 }
+                const syncPosDockInit = () => {
+                    if (window.innerWidth >= 768) return;
+                    const activeBtn = document.getElementById(`tab-${app.state.currentAdminTab || 'kasir'}`);
+                    if (activeBtn) m.syncDockPill('#adminView > div:first-child nav', activeBtn, true);
+                };
+                syncPosDockInit();
+                setTimeout(syncPosDockInit, 200);
             });
         })();
     </script>

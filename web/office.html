@@ -2875,7 +2875,10 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                                 <th class="p-3 font-bold text-center">Batalkan</th>
                             </tr>
                         </thead>
-                        <tbody id="cashbookTableBody" class="divide-y divide-gray-100"></tbody>
+                        <tbody id="cashbookTableBody" class="divide-y divide-gray-100">
+                            <tr><td colspan="6" class="p-0"><div class="nf-skel-row" aria-busy="true" aria-label="Memuat buku kas"><div class="nf-skel-avatar"></div><div class="flex-1 space-y-2"><div class="nf-skel-line w-3/5" style="height:11px;"></div><div class="nf-skel-line w-2/5" style="height:9px;"></div></div><div class="nf-skel-pill"></div></div></td></tr>
+                            <tr><td colspan="6" class="p-0"><div class="nf-skel-row" aria-hidden="true"><div class="nf-skel-avatar"></div><div class="flex-1 space-y-2"><div class="nf-skel-line w-1/2" style="height:11px;"></div><div class="nf-skel-line w-1/3" style="height:9px;"></div></div><div class="nf-skel-pill"></div></div></td></tr>
+                        </tbody>
                     </table>
                 </div>
             </div>
@@ -3778,7 +3781,7 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                                             <span class="off-menu-ico bg-emerald-50 text-emerald-700"><i class="fa-solid fa-cloud-arrow-down"></i></span>
                                             <div class="min-w-0">
                                                 <div class="font-bold text-gray-900 text-[13px] nf-upd-btn-label">Periksa Update Aplikasi</div>
-                                                <div class="text-[11px] text-gray-500 truncate mt-0.5">Cek versi terbaru NutriFresh Office (v161.6)</div>
+                                                <div class="text-[11px] text-gray-500 truncate mt-0.5">Cek versi terbaru NutriFresh Office (v161.7)</div>
                                             </div>
                                         </div>
                                         <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
@@ -4551,7 +4554,6 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                     this.switchOfficeSettingsPane(this.state.activeSettingsPane || 'aplikasi', false);
                 }
                 this.applyRoleView();
-                this.syncPillarHighlight();
                 this.renderMobileGroupSubBar(tab);
             },
 
@@ -4596,6 +4598,10 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                 toggleEl('sidePillar-payroll', canPayroll);
                 toggleEl('sidePillar-pengaturan', true);
 
+                const dockVisSig = [canBeranda, canFinanceAny, canHrAny, canPayroll, true].map(x => x ? '1' : '0').join('');
+                const dockVisChanged = this._lastDockVisSig !== dockVisSig;
+                this._lastDockVisSig = dockVisSig;
+
                 toggleEl('dockGrp-kas', canBeranda);
                 toggleEl('dockGrp-keuangan', canFinanceAny);
                 toggleEl('dockGrp-hr', canHrAny);
@@ -4614,7 +4620,8 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                     const firstAvailable = ['ringkasan', 'kewajiban', 'aset', 'hrd', 'absensi_foto', 'jadwal_shift', 'cuti_pinjaman', 'pengumuman', 'payroll', 'karyawan', 'pengaturan'].find(k => this.isTabAllowedForRole(k));
                     if (firstAvailable) this.switchTab(firstAvailable, false);
                 }
-                this.syncPillarHighlight(true);
+                // Hanya snap instan saat jumlah tab dock berubah (ganti peran / boot); pindah tab biasa meluncur halus ala Staff!
+                this.syncPillarHighlight(dockVisChanged);
             },
 
             // =================================================================
@@ -4890,7 +4897,7 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                 if (!this.isStrictVerifiedOwner()) return alert('Khusus Owner.');
                 const box = document.getElementById('offStorageStatsBox');
                 if (!box) return;
-                box.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-indigo-600 mr-1.5"></i> Memeriksa statistik database...';
+                box.innerHTML = `<div class="grid grid-cols-2 sm:grid-cols-3 gap-2" aria-busy="true">${Array.from({ length: 6 }).map(() => '<div class="nf-skel-card p-2 rounded-xl border"><div class="nf-skel-line w-2/3" style="height:9px;"></div><div class="nf-skel-line w-1/2 mt-2" style="height:14px;"></div></div>').join('')}</div>`;
                 try {
                     const st = await getStorageMaintenanceStatsRpc();
                     box.innerHTML = `
@@ -4929,7 +4936,9 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                 if (!this.isStrictVerifiedOwner()) return alert('Khusus Owner.');
                 const tb = document.getElementById('offErrorLogsBody');
                 if (!tb) return;
-                tb.innerHTML = '<tr><td colspan="3" class="p-4 text-center text-gray-400">Memuat log error...</td></tr>';
+                tb.innerHTML = window.nfMotion?.buildSkeletonRowsHtml
+                    ? window.nfMotion.buildSkeletonRowsHtml(4, 3)
+                    : '<tr><td colspan="3" class="p-4 text-center text-gray-400">Memuat log error...</td></tr>';
                 try {
                     const rows = await fetchErrorLogsRpc(50);
                     if (!rows || rows.length === 0) {
@@ -5867,6 +5876,9 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                         : 'px-3 py-1.5 rounded-full text-[11px] font-bold bg-gray-100 text-gray-700';
                 });
                 this.renderAll();
+                if (window.nfMotion && typeof window.nfMotion.animatePartialList === 'function') {
+                    window.nfMotion.animatePartialList('#hrTableBody');
+                }
             },
 
             async setHrStatus(id, status) {
@@ -5905,11 +5917,15 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                     }
                 }
 
+                // Optimistic UI: langsung tampilkan badge status baru tanpa menunggu roundtrip server
+                this.renderAll();
+
                 if (window.__officeCloud) {
                     const okHr = await window.__officeCloud.upsertRow('office_hr_requests', r);
                     if (!okHr) {
                         r.status = prevStatus;
                         r.disbursementStatus = prevDisb;
+                        this.renderAll();
                         return alert('Gagal menyimpan status pengajuan ke server. Pastikan akun Anda punya akses HR/Owner dan bukan menyetujui pengajuan sendiri.');
                     }
                 }
@@ -8645,7 +8661,7 @@ Catat juga sebagai Kas Masuk (Pelunasan Piutang Karyawan) di Buku Kas Perusahaan
     </div>
 
     <script>
-        window.__NF_APP_VERSION = 'v161.6';
+        window.__NF_APP_VERSION = 'v161.7';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 

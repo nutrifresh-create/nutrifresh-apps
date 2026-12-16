@@ -609,18 +609,104 @@
         if (!el || isReducedMotion()) return;
         if (typeof el.animate === "function") {
             try {
+                // v161.7: Start at 0.72 opacity (never 0) so returning to Home NEVER flashes blank white
                 el.animate(
                     [
-                        { opacity: 0, transform: "translate3d(0, 10px, 0)" },
+                        { opacity: 0.76, transform: "translate3d(0, 7px, 0)" },
                         { opacity: 1, transform: "translate3d(0, 0, 0)" }
                     ],
-                    { duration: 320, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
+                    { duration: 240, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
                 );
                 return;
             } catch (_) {}
         }
         el.classList.remove("nf-dock-tab-enter");
         el.classList.add("nf-dock-tab-enter");
+    }
+
+    // ----------------------------------------------------------------------
+    // 14. PERCEIVED PERFORMANCE HELPERS (v161.7): PARTIAL LIST, SKELETONS, BLUR-UP
+    // ----------------------------------------------------------------------
+    function animatePartialList(containerOrSel) {
+        const el = typeof containerOrSel === "string" ? document.querySelector(containerOrSel) : containerOrSel;
+        if (!el || isReducedMotion()) return;
+        if (typeof el.animate === "function") {
+            try {
+                el.animate(
+                    [
+                        { opacity: 0.55, transform: "translate3d(0, 5px, 0)" },
+                        { opacity: 1, transform: "translate3d(0, 0, 0)" }
+                    ],
+                    { duration: 210, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
+                );
+            } catch (_) {}
+        }
+    }
+
+    function buildSkeletonRowsHtml(count = 3, asTableCols = 0) {
+        const n = Math.max(1, Math.min(8, Number(count) || 3));
+        const rows = [];
+        for (let i = 0; i < n; i++) {
+            const w1 = i % 2 === 0 ? "62%" : "48%";
+            const w2 = i % 2 === 0 ? "38%" : "52%";
+            const inner = `<div class="nf-skel-row" aria-busy="true" aria-label="Memuat data"><div class="nf-skel-avatar"></div><div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:7px;"><div class="nf-skel-line" style="width:${w1};height:11px;"></div><div class="nf-skel-line" style="width:${w2};height:9px;"></div></div><div class="nf-skel-pill"></div></div>`;
+            if (asTableCols > 0) {
+                rows.push(`<tr><td colspan="${asTableCols}" style="padding:0;">${inner}</td></tr>`);
+            } else {
+                rows.push(inner);
+            }
+        }
+        return rows.join("");
+    }
+
+    function initBlurUpImages() {
+        if (typeof document === "undefined") return;
+        const shouldEnhance = (img) => {
+            if (!img || img.nodeName !== "IMG") return false;
+            if (img.dataset.nfBlurBound === "1") return false;
+            const src = String(img.getAttribute("src") || "");
+            if (!src || src.startsWith("data:") || /icon|logo|alan-fruits-3d/i.test(src)) return false;
+            if (img.classList.contains("nf-alan-3d-art-img") || img.classList.contains("nf-hero-clone")) return false;
+            if (img.closest("header, nav, .nf-fly-orb")) return false;
+            return true;
+        };
+        const bindImg = (img) => {
+            if (!shouldEnhance(img)) return;
+            img.dataset.nfBlurBound = "1";
+            // Already cached & decoded -> stay sharp immediately, ZERO flicker!
+            if (img.complete && img.naturalWidth > 0) return;
+            img.classList.add("nf-blurup-pending");
+            let done = false;
+            const reveal = () => {
+                if (done) return;
+                done = true;
+                img.classList.remove("nf-blurup-pending");
+                img.classList.add("nf-blurup-ready");
+                setTimeout(() => img.classList.remove("nf-blurup-ready"), 420);
+            };
+            img.addEventListener("load", reveal, { once: true });
+            img.addEventListener("error", reveal, { once: true });
+            // Safety cap so slow/offline images never stay blurred forever
+            setTimeout(reveal, 2600);
+        };
+        document.querySelectorAll("img").forEach(bindImg);
+        if (typeof MutationObserver !== "undefined" && document.body) {
+            const mo = new MutationObserver((muts) => {
+                for (let i = 0; i < muts.length; i++) {
+                    const added = muts[i].addedNodes;
+                    if (!added || !added.length) continue;
+                    for (let j = 0; j < added.length; j++) {
+                        const node = added[j];
+                        if (!node || node.nodeType !== 1) continue;
+                        if (node.nodeName === "IMG") bindImg(node);
+                        else if (node.querySelectorAll) {
+                            node.querySelectorAll("img").forEach(bindImg);
+                        }
+                    }
+                }
+            });
+            mo.observe(document.body, { childList: true, subtree: true });
+        }
     }
 
     function animateModalSharedEntry(modalEl) {
@@ -1921,11 +2007,16 @@
             applyStagger(el);
         });
         const syncAllDocks = () => {
-            document.querySelectorAll(".nf-alan-dock-pill").forEach((d) => syncDockPill(d, null, true));
+            document.querySelectorAll(".nf-alan-dock-pill, #staffBottomDockGrid, #officeMobileDock > div").forEach((d) => syncDockPill(d, null, true));
+            if (window.innerWidth < 768) {
+                const posDock = document.querySelector("#adminView > div:first-child nav");
+                if (posDock) syncDockPill(posDock, null, true);
+            }
         };
         syncAllDocks();
         setTimeout(syncAllDocks, 120);
         window.addEventListener("load", syncAllDocks);
+        initBlurUpImages();
     }
 
     if (document.readyState === "loading") {
@@ -1935,7 +2026,7 @@
     }
 
     window.nfMotion = {
-        __version: "v161.3",
+        __version: "v161.7",
         whenReady,
         isReducedMotion,
         setReducedMotion,
@@ -1952,6 +2043,8 @@
         closeModal,
         animatePanel,
         animateDockTab,
+        animatePartialList,
+        buildSkeletonRowsHtml,
         applyStagger,
         armStagger,
         observeStaggerContainers,

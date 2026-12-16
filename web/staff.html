@@ -995,7 +995,10 @@
                     <div class="px-4 py-3 border-b bg-gray-50 flex items-center justify-between">
                         <h3 class="text-xs font-black text-gray-800"><i class="fa-solid fa-clock-rotate-left text-teal-600 mr-1.5"></i> Riwayat Absensi Saya (15 Terakhir)</h3>
                     </div>
-                    <div id="myAttendanceList" class="divide-y divide-gray-100 text-xs"></div>
+                    <div id="myAttendanceList" class="divide-y divide-gray-100 text-xs">
+                        <div class="nf-skel-row" aria-busy="true" aria-label="Memuat riwayat absensi"><div class="nf-skel-avatar"></div><div class="flex-1 space-y-2"><div class="nf-skel-line w-3/5" style="height:11px;"></div><div class="nf-skel-line w-2/5" style="height:9px;"></div></div><div class="nf-skel-pill"></div></div>
+                        <div class="nf-skel-row" aria-hidden="true"><div class="nf-skel-avatar"></div><div class="flex-1 space-y-2"><div class="nf-skel-line w-1/2" style="height:11px;"></div><div class="nf-skel-line w-1/3" style="height:9px;"></div></div><div class="nf-skel-pill"></div></div>
+                    </div>
                 </div>
                 </div>
 
@@ -1067,7 +1070,13 @@
                     <button type="button" id="courFilt-cancelled" onclick="staffApp.setCourierFilter('cancelled')" class="px-3.5 py-1.5 rounded-full font-bold bg-white border border-red-200 text-red-700 whitespace-nowrap inline-flex items-center gap-1.5"><span>Batal / VOID</span><span id="courCancelledCountBadge" class="hidden px-1.5 py-0.5 rounded-full bg-red-600 text-white text-[9.5px] font-black leading-none">0</span></button>
                 </div>
 
-                <div id="courierOrdersList" class="space-y-3 text-xs"></div>
+                <div id="courierOrdersList" class="space-y-3 text-xs">
+                    <div class="nf-staff-card rounded-3xl p-4 space-y-2.5" aria-busy="true" aria-label="Memuat daftar antaran">
+                        <div class="nf-skel-line w-1/2" style="height:12px;"></div>
+                        <div class="nf-skel-line w-4/5" style="height:10px;"></div>
+                        <div class="nf-skel-line w-2/3" style="height:10px;"></div>
+                    </div>
+                </div>
 
                 <!-- HALAMAN PENUH DETAIL ANTARAN KURIR (v154 — ALA KLIK INDOMARET / ALFAGIFT) -->
                 <div id="staffDeliveryDetailPage" class="fixed inset-0 z-[75] hidden flex flex-col fade-in">
@@ -1190,7 +1199,9 @@
                         <h3 class="text-xs font-black text-gray-800">Riwayat Pengajuan Saya</h3>
                         <span id="myReqCountBadge" class="text-[10px] font-bold text-gray-500">0 pengajuan</span>
                     </div>
-                    <div id="myHrRequestsList" class="divide-y divide-gray-100 text-xs"></div>
+                    <div id="myHrRequestsList" class="divide-y divide-gray-100 text-xs">
+                        <div class="nf-skel-row" aria-busy="true" aria-label="Memuat riwayat pengajuan"><div class="nf-skel-avatar"></div><div class="flex-1 space-y-2"><div class="nf-skel-line w-3/5" style="height:11px;"></div><div class="nf-skel-line w-2/5" style="height:9px;"></div></div><div class="nf-skel-pill"></div></div>
+                    </div>
                 </div>
             </section>
 
@@ -1283,7 +1294,7 @@
                         <p class="text-[11px] text-blue-800 leading-relaxed">Ketuk ikon <strong>Bagikan (Share)</strong> di bilah bawah Safari → pilih <strong>Tambah ke Layar Utama</strong> → <strong>Tambah</strong>. Ikon <strong>NF Staff</strong> akan muncul terpisah dari Katalog.</p>
                     </div>
 
-                    <div class="text-center text-[10.5px] text-gray-400 font-semibold pt-1">NutriFresh Staff • v161.6</div>
+                    <div class="text-center text-[10.5px] text-gray-400 font-semibold pt-1">NutriFresh Staff • v161.7</div>
                     <button type="button" onclick="staffApp.logout()" class="w-full bg-white hover:bg-red-50 text-red-600 border border-red-200 font-bold py-3 rounded-2xl text-xs flex items-center justify-center gap-2 transition">
                         <i class="fa-solid fa-right-from-bracket"></i> <span>Keluar dari Akun Staff</span>
                     </button>
@@ -2950,6 +2961,7 @@
                     updatedAt: nowIso
                 };
 
+                const prevRec = existing ? { ...existing } : null;
                 const idx = this.state.dzikirLogs.findIndex(x => x.id === docId);
                 if (idx > -1) this.state.dzikirLogs[idx] = nextRec;
                 else this.state.dzikirLogs.unshift(nextRec);
@@ -2959,6 +2971,14 @@
                 try {
                     await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'hr_dzikir', docId), nextRec, { merge: true });
                 } catch (e) {
+                    const curIdx = this.state.dzikirLogs.findIndex(x => x.id === docId);
+                    if (prevRec) {
+                        if (curIdx > -1) this.state.dzikirLogs[curIdx] = prevRec;
+                    } else if (curIdx > -1) {
+                        this.state.dzikirLogs.splice(curIdx, 1);
+                    }
+                    this.renderDzikirCard();
+                    this.renderAttendance();
                     this.alert('Gagal menyimpan absen dzikir: ' + (e?.message || e));
                 }
             },
@@ -3207,6 +3227,9 @@
                     }
                 });
                 this.renderCourierOrders();
+                if (window.nfMotion && typeof window.nfMotion.animatePartialList === 'function') {
+                    window.nfMotion.animatePartialList('#courierOrdersList');
+                }
             },
             getCourierOrderVoidState(ord) {
                 if (!ord) return { isVoided: false, isCancelled: false, reason: '', voidedBy: '', wasDelivered: false };
@@ -5004,7 +5027,7 @@ Alamat ini akan otomatis tercoret di POS & HP Pelanggan.`)) return;
 
     <!-- SERVICE WORKER REGISTER + UPDATE BANNER (WEB/PWA ONLY) -->
     <script>
-        window.__NF_APP_VERSION = 'v161.6';
+        window.__NF_APP_VERSION = 'v161.7';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 

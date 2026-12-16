@@ -4632,21 +4632,23 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             border-bottom: none !important;
         }
 
-        /* 2. BOTTOM DOCK GLASS BLUR NYATA + FLOATING CART BAR GLASS + FIX LENCANA ANGKA KERANJANG */
+        /* 2. BOTTOM DOCK GLASS BLUR NYATA (SERAGAM STAFF DOCK) + FLOATING CART BAR GLASS + FIX LENCANA ANGKA KERANJANG */
         @media (max-width: 767px) {
             html[data-theme="natural"] .nf-alan-dock-pill {
-                background: color-mix(in srgb, var(--nf-mood-mid) 68%, transparent) !important;
-                -webkit-backdrop-filter: blur(24px) saturate(195%) !important;
-                backdrop-filter: blur(24px) saturate(195%) !important;
-                border: 1.5px solid rgba(255, 255, 255, 0.86) !important;
-                box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 12px 28px -8px rgba(15, 23, 42, 0.22) !important;
+                background: color-mix(in srgb, var(--nf-mood-mid) 82%, transparent) !important;
+                -webkit-backdrop-filter: blur(20px) saturate(150%) !important;
+                backdrop-filter: blur(20px) saturate(150%) !important;
+                border: 1.5px solid rgba(255, 255, 255, 0.90) !important;
+                box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 12px 28px -8px rgba(15, 23, 42, 0.20) !important;
+                transition: background 0.35s ease !important;
             }
             html[data-theme="dark"] .nf-alan-dock-pill {
-                background: color-mix(in srgb, var(--nf-mood-dark-top) 70%, transparent) !important;
-                -webkit-backdrop-filter: blur(24px) saturate(195%) !important;
-                backdrop-filter: blur(24px) saturate(195%) !important;
-                border: 1.5px solid rgba(255, 255, 255, 0.18) !important;
-                box-shadow: 0 14px 30px -6px rgba(0, 0, 0, 0.58) !important;
+                background: color-mix(in srgb, var(--nf-mood-dark-top) 84%, transparent) !important;
+                -webkit-backdrop-filter: blur(20px) saturate(135%) !important;
+                backdrop-filter: blur(20px) saturate(135%) !important;
+                border: 1.5px solid rgba(255, 255, 255, 0.16) !important;
+                box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 14px 30px -6px rgba(0, 0, 0, 0.64) !important;
+                transition: background 0.35s ease !important;
             }
         }
         /* Fix lencana kuning angka keranjang: menempel pas di tepi lingkaran (bukan top:-12px) & angka gelap tegas di Dark Mode! */
@@ -5689,9 +5691,9 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
         }
         @media (max-width: 767px) {
             html[data-theme="dark"] .nf-alan-dock-pill {
-                background: rgba(15, 23, 42, 0.88) !important;
-                border-color: rgba(255, 255, 255, 0.18) !important;
-                box-shadow: 0 12px 30px -6px rgba(0, 0, 0, 0.68) !important;
+                background: color-mix(in srgb, var(--nf-mood-dark-top, #122417) 84%, transparent) !important;
+                border-color: rgba(255, 255, 255, 0.16) !important;
+                box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 14px 30px -6px rgba(0, 0, 0, 0.64) !important;
             }
             html[data-theme="dark"] .nf-alan-dock-pill > button:not(.nf-dock-active):not(.text-nutri-green) {
                 color: #cbd5e1 !important;
@@ -6797,7 +6799,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     </div>
 
                     <div class="text-center pt-2 pb-4 text-[10.5px] font-semibold text-gray-400">
-                        NutriFresh Katalog • v161.6
+                        NutriFresh Katalog • v161.7
                     </div>
                 </div>
             </div>
@@ -7514,8 +7516,10 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 <button type="button" onclick="app.closePublicReceiptModal()" aria-label="Tutup" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center transition flex-shrink-0"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <div id="publicReceiptBody" class="p-4 sm:p-5 overflow-y-auto flex-1 text-xs space-y-3">
-                <div class="py-10 text-center text-gray-400">
-                    <i class="fa-solid fa-spinner fa-spin text-2xl text-nutri-green mb-2"></i><br>Mengambil data resi resmi...
+                <div class="space-y-3 py-2" aria-busy="true" aria-label="Memuat data resi resmi">
+                    <div class="nf-skel-card p-3 rounded-2xl border border-gray-100"><div class="nf-skel-line w-1/2" style="height:12px;"></div><div class="nf-skel-line w-3/4 mt-2" style="height:10px;"></div></div>
+                    <div class="nf-skel-row"><div class="nf-skel-avatar"></div><div class="flex-1 space-y-2"><div class="nf-skel-line w-3/5" style="height:11px;"></div><div class="nf-skel-line w-2/5" style="height:9px;"></div></div><div class="nf-skel-pill"></div></div>
+                    <div class="nf-skel-row"><div class="nf-skel-avatar"></div><div class="flex-1 space-y-2"><div class="nf-skel-line w-1/2" style="height:11px;"></div><div class="nf-skel-line w-1/3" style="height:9px;"></div></div><div class="nf-skel-pill"></div></div>
                 </div>
             </div>
             <div id="publicReceiptFooter" class="hidden px-4 py-3.5 border-t bg-white/80 flex flex-col gap-2 flex-shrink-0">
@@ -12345,8 +12349,15 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                 document.body.classList.toggle('nf-nonhome-tab', activeTab !== 'home');
                 if (activeTab !== 'account') document.body.classList.remove('nf-mem-subpage');
                 if (activeTab === 'home' || activeTab === 'parcel') document.body.classList.remove('nf-subpage-open');
+                // v161.7: Warna kaca dock ikut mood tiap menu seragam dengan Staff Dock!
+                if (activeTab === 'home') {
+                    this.applyCategoryMood(this.state.customerActiveCategory || 'Semua');
+                } else {
+                    const dockMoodMap = { parcel: 'parsel', orders: 'jus', account: 'impor' };
+                    document.documentElement.setAttribute('data-cat-mood', dockMoodMap[activeTab] || 'all');
+                }
                 if (window.nfMotion && typeof window.nfMotion.syncDockPill === 'function') {
-                    window.nfMotion.syncDockPill('#customerBottomNav .nf-alan-dock-pill', activeEl, instant);
+                    requestAnimationFrame(() => window.nfMotion.syncDockPill('#customerBottomNav .nf-alan-dock-pill', activeEl, instant));
                 }
             },
             switchCustomerHomeTab() {
@@ -12360,10 +12371,14 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                 if (wasNonHome && window.innerWidth < 768 && window.nfMotion && typeof window.nfMotion.animateDockTab === 'function') {
                     window.nfMotion.animateDockTab('mainContent');
                 }
-                this.resetCustomerFilters();
+                // Partial update: jangan reset & gambar ulang seluruh grid kalau filter sudah di Semua!
+                const needsFilterReset = (this.state.customerActiveCategory && this.state.customerActiveCategory !== 'Semua') || Boolean((this.state.customerSearchQuery || '').trim());
+                if (needsFilterReset) {
+                    this.resetCustomerFilters();
+                }
                 const mc = document.getElementById('mainContent');
-                if (mc) mc.scrollTop = 0;
-                window.scrollTo(0, 0);
+                if (mc && mc.scrollTop > 0) mc.scrollTop = 0;
+                if (window.scrollY > 0) window.scrollTo(0, 0);
                 document.body.classList.remove('nf-header-compact');
             },
             closeCustomerOrdersModal() {
@@ -13228,7 +13243,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v161.6';
+        window.__NF_APP_VERSION = 'v161.7';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
