@@ -6009,7 +6009,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 </div>
             </div>
 
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2.5 space-y-3 md:space-y-4">
+            <div id="customerCatalogFeed" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2.5 space-y-3 md:space-y-4">
                 <div id="catalogTickerBar" class="hidden bg-amber-50 border border-amber-200/90 text-amber-900 px-3.5 py-2 rounded-2xl text-xs font-bold flex items-center justify-between gap-2 shadow-sm">
                     <div class="flex items-center space-x-2 truncate">
                         <span class="bg-amber-500 text-white text-[10px] font-black px-2 py-0.5 rounded-md uppercase flex-shrink-0">Info</span>
@@ -6799,7 +6799,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     </div>
 
                     <div class="text-center pt-2 pb-4 text-[10.5px] font-semibold text-gray-400">
-                        NutriFresh Katalog • v161.7
+                        NutriFresh Katalog • v161.8
                     </div>
                 </div>
             </div>
@@ -12369,7 +12369,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                 document.getElementById('memberModal')?.classList.add('hidden');
                 this.syncCustomerDockTab('home', false);
                 if (wasNonHome && window.innerWidth < 768 && window.nfMotion && typeof window.nfMotion.animateDockTab === 'function') {
-                    window.nfMotion.animateDockTab('mainContent');
+                    window.nfMotion.animateDockTab('customerCatalogFeed');
                 }
                 // Partial update: jangan reset & gambar ulang seluruh grid kalau filter sudah di Semua!
                 const needsFilterReset = (this.state.customerActiveCategory && this.state.customerActiveCategory !== 'Semua') || Boolean((this.state.customerSearchQuery || '').trim());
@@ -13243,7 +13243,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v161.7';
+        window.__NF_APP_VERSION = 'v161.8';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
