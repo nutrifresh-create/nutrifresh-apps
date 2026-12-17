@@ -5769,7 +5769,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
         }
         /* Nonaktifkan animasi orb latar berat agar WebView Android 60fps mulus */
         .nf-liquid-bg, .nf-liquid-orb { animation: none !important; }
-        /* v162.7: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (KATALOG)
+        /* v163.0: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (KATALOG)
            - Hanya 2-3 chrome utama (Header, Dock, Side-Cart) pakai blur ringan 10px di HP
            - Nol nested blur di tombol/chip/input/kartu/modal (dari 17 blur -> <=3 blur!)
            - Permukaan modal 100% solid opaque (bebas teks tembus/bayangan saat buka/tutup Keranjang, Pengaturan, Detail Buah) */
@@ -6146,6 +6146,24 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     </div>
                     <button type="button" onclick="app.showLogin()" class="bg-nutri-green hover:bg-nutri-dark text-white font-extrabold px-3 py-1.5 rounded-xl text-[11px] flex-shrink-0 transition">
                         Masuk Portal
+                    </button>
+                </div>
+
+                <!-- BAR ALAMAT PENGIRIMAN & CABANG TERDEKAT ALA GRAB / ALFAGIFT (v163.0) -->
+                <div id="custHomeAddressBar" class="mb-2.5 flex items-center justify-between gap-2 bg-white/90 border border-green-200/80 rounded-2xl px-3 py-2 shadow-sm text-xs">
+                    <button type="button" onclick="app.openAddressBookModal()" class="flex items-center gap-2 min-w-0 flex-1 text-left">
+                        <span class="w-8 h-8 rounded-xl bg-[#eef6e7] text-nutri-dark flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-location-dot text-sm"></i></span>
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-gray-400">Kirim ke</span>
+                                <span id="homeAddrLabelBadge" class="text-[11px] font-extrabold text-nutri-dark truncate">Pilih Alamat Tujuan</span>
+                            </div>
+                            <div id="homeAddrSubText" class="text-[11px] text-gray-600 truncate">Atur alamat &amp; pin lokasi untuk hitung ongkir otomatis</div>
+                        </div>
+                        <i class="fa-solid fa-chevron-down text-gray-400 text-[10px] flex-shrink-0"></i>
+                    </button>
+                    <button type="button" id="btnHomeBranchPill" onclick="app.openBranchSwitchModal()" class="hidden px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 font-extrabold text-[10.5px] flex items-center gap-1 flex-shrink-0 whitespace-nowrap">
+                        <i class="fa-solid fa-store text-[10px]"></i><span id="homeActiveBranchName">Cabang 1</span>
                     </button>
                 </div>
 
@@ -6919,7 +6937,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     </div>
 
                     <div class="text-center pt-2 pb-4 text-[10.5px] font-semibold text-gray-400">
-                        NutriFresh Katalog • v162.7
+                        NutriFresh Katalog • v163.0
                     </div>
                 </div>
             </div>
@@ -7451,9 +7469,29 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                                     <input type="tel" id="custPhone" name="phone" inputmode="tel" autocomplete="tel" enterkeyhint="next" class="w-full px-3.5 py-2.5 border border-gray-300 focus:border-nutri-green rounded-xl text-[13px] bg-white outline-none font-mono font-semibold nf-num" placeholder="0812xxxxxxxx">
                                 </div>
                             </div>
-                            <div id="addressContainer">
-                                <label for="custAddress" class="block text-[11px] font-bold text-gray-700 mb-1">Alamat Lengkap &amp; Patokan *</label>
-                                <textarea id="custAddress" name="address" autocomplete="street-address" class="w-full px-3.5 py-2.5 border border-gray-300 focus:border-nutri-green rounded-xl text-xs bg-white outline-none resize-none leading-relaxed" rows="2" placeholder="Nama jalan, nomor rumah, RT/RW, warna pagar / patokan..."></textarea>
+                            <div id="addressContainer" class="space-y-2">
+                                <div class="flex items-center justify-between gap-2">
+                                    <label for="custAddress" class="block text-[11px] font-bold text-gray-700">Alamat Pengiriman &amp; Pin Lokasi *</label>
+                                    <button type="button" onclick="app.openAddressBookModal()" class="px-2.5 py-1 rounded-full bg-[#eef6e7] hover:bg-green-100 border border-green-300 text-nutri-dark font-extrabold text-[10.5px] inline-flex items-center gap-1">
+                                        <i class="fa-solid fa-book-bookmark text-[10px]"></i><span>Pilih / Tambah Alamat</span>
+                                    </button>
+                                </div>
+                                <div id="checkoutSelectedAddrCard" onclick="app.openAddressBookModal()" class="cursor-pointer bg-slate-50 hover:bg-[#f4f9f1] border border-green-200 rounded-xl p-2.5 flex items-start justify-between gap-2 transition">
+                                    <div class="min-w-0 flex-1">
+                                        <div class="flex items-center gap-1.5">
+                                            <span id="chkAddrBadge" class="px-2 py-0.5 rounded-full bg-nutri-green text-white font-extrabold text-[10px]">Belum dipilih</span>
+                                            <span id="chkAddrDistBadge" class="text-[10.5px] font-extrabold text-emerald-700 nf-num"></span>
+                                        </div>
+                                        <p id="chkAddrPreviewText" class="text-[11.5px] text-gray-700 font-semibold mt-1 leading-snug">Ketuk untuk memilih alamat tersimpan (Rumah / Kantor) atau tambah alamat baru dengan pin peta.</p>
+                                    </div>
+                                    <i class="fa-solid fa-chevron-right text-gray-400 text-xs mt-1 flex-shrink-0"></i>
+                                </div>
+                                <textarea id="custAddress" name="address" autocomplete="street-address" class="hidden" rows="2"></textarea>
+                                <div id="checkoutAutoShipSummaryBox" class="hidden bg-emerald-50/80 border border-emerald-200 rounded-xl px-3 py-2 text-[11px] flex items-center justify-between gap-2">
+                                    <span id="checkoutAutoShipDesc" class="font-bold text-emerald-900">Estimasi Ongkir Otomatis</span>
+                                    <span id="checkoutAutoShipFee" class="font-black text-nutri-dark nf-num">Rp 0</span>
+                                </div>
+                                <div id="checkoutOutOfRangeWarn" class="hidden bg-amber-50 border border-amber-300 rounded-xl px-3 py-2 text-[11px] text-amber-950 font-semibold"></div>
                             </div>
                         </div>
 
@@ -7805,6 +7843,122 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
         </div>
     </div>
 
+    <!-- MODAL BUKU ALAMAT MEMBER BER-PIN & PETA TUJUAN (v163.0 — ALA GRAB) -->
+    <div id="custAddressBookModal" class="fixed inset-0 bg-black/65 z-[97] hidden flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this)app.closeAddressBookModal()">
+        <div class="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl w-full max-w-lg mx-auto overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="nf-page-topbar px-4 py-3 flex items-center justify-between gap-2 flex-shrink-0">
+                <div class="min-w-0">
+                    <h3 id="addrBookModalTitle" class="text-sm font-extrabold truncate flex items-center gap-1.5"><i class="fa-solid fa-location-dot text-nutri-dark"></i><span>Alamat Pengiriman</span></h3>
+                    <p class="text-[11px] truncate">Pilih alamat tersimpan atau tambah alamat baru ber-pin</p>
+                </div>
+                <button type="button" onclick="app.closeAddressBookModal()" aria-label="Tutup" class="nf-back-btn flex-shrink-0"><i class="fa-solid fa-xmark text-base"></i></button>
+            </div>
+            <div class="flex-1 overflow-y-auto p-4 space-y-3 text-xs pb-[max(1rem,env(safe-area-inset-bottom))]">
+                <!-- VIEW A: DAFTAR ALAMAT TERSIMPAN -->
+                <div id="addrBookListView" class="space-y-2.5">
+                    <button type="button" onclick="app.openNewAddressForm()" class="w-full py-2.5 px-3.5 rounded-2xl bg-[#eef6e7] hover:bg-green-100 border border-green-300 text-nutri-dark font-extrabold text-xs flex items-center justify-center gap-1.5 transition">
+                        <i class="fa-solid fa-plus"></i><span>Tambah Alamat Baru + Pin Lokasi</span>
+                    </button>
+                    <div id="addrBookItemsContainer" class="space-y-2"></div>
+                </div>
+                <!-- VIEW B: FORM TAMBAH / EDIT ALAMAT + PETA PIN GESER -->
+                <div id="addrBookFormView" class="hidden space-y-3">
+                    <div class="flex items-center justify-between">
+                        <button type="button" onclick="app.showAddressBookList()" class="text-xs font-extrabold text-gray-600 hover:text-gray-900 inline-flex items-center gap-1"><i class="fa-solid fa-arrow-left"></i><span>Kembali ke Daftar</span></button>
+                        <span class="text-[10.5px] font-bold text-emerald-700">Geser peta agar pin tepat di tujuan</span>
+                    </div>
+                    <input type="hidden" id="addrFormEditId">
+                    <div class="flex gap-1.5">
+                        <input type="text" id="addrPinSearchInput" class="flex-1 px-3 py-2 border border-gray-300 rounded-xl text-xs bg-white outline-none" placeholder="Cari jalan, perumahan, atau nama tempat..." onkeydown="if(event.key==='Enter'){event.preventDefault();app.searchAddressPinLocation();}">
+                        <button type="button" onclick="app.searchAddressPinLocation()" class="px-3 py-2 rounded-xl bg-slate-800 text-white font-bold text-xs whitespace-nowrap"><i class="fa-solid fa-magnifying-glass"></i></button>
+                        <button type="button" onclick="app.centerAddressPinToMyGps()" title="Lokasi Saya Sekarang" class="px-3 py-2 rounded-xl bg-nutri-green text-white font-bold text-xs whitespace-nowrap"><i class="fa-solid fa-location-crosshairs"></i></button>
+                    </div>
+                    <div class="relative w-full h-52 rounded-2xl overflow-hidden border border-gray-200 bg-slate-100">
+                        <div id="addrPinLeafletMap" class="w-full h-full z-[1]"></div>
+                        <div class="pointer-events-none absolute inset-0 z-[400] flex items-center justify-center">
+                            <div class="-translate-y-4 text-red-600 drop-shadow-md text-3xl"><i class="fa-solid fa-location-pin"></i></div>
+                        </div>
+                        <div id="addrPinCoordBadge" class="pointer-events-none absolute bottom-2 left-2 right-2 z-[400] flex justify-center">
+                            <span class="px-2.5 py-1 rounded-full bg-white/95 text-slate-800 shadow text-[10px] font-bold border border-gray-200">Geser peta untuk menentukan titik tepat</span>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button type="button" onclick="app.setAddrLabelPreset('Rumah')" class="py-1.5 px-2 rounded-xl border border-gray-200 bg-gray-50 hover:bg-green-50 font-bold text-[11px]">🏠 Rumah</button>
+                        <button type="button" onclick="app.setAddrLabelPreset('Kantor')" class="py-1.5 px-2 rounded-xl border border-gray-200 bg-gray-50 hover:bg-green-50 font-bold text-[11px]">🏢 Kantor</button>
+                        <button type="button" onclick="app.setAddrLabelPreset('Orang Tua')" class="py-1.5 px-2 rounded-xl border border-gray-200 bg-gray-50 hover:bg-green-50 font-bold text-[11px]">🏡 Orang Tua</button>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-gray-700 mb-1">Label Alamat *</label>
+                        <input type="text" id="addrFormLabel" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs font-bold outline-none" placeholder="Misal: Rumah, Kantor, Kos...">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-gray-700 mb-1">Alamat Lengkap *</label>
+                        <textarea id="addrFormAddress" rows="2" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs outline-none resize-none" placeholder="Nama jalan, nomor rumah, RT/RW, kelurahan..."></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-gray-700 mb-1">Patokan Kurir <span class="font-normal text-gray-400">(Opsional)</span></label>
+                        <input type="text" id="addrFormNote" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs outline-none" placeholder="Misal: Pagar hitam sebelah masjid / titip satpam">
+                    </div>
+                    <button type="button" id="btnSaveAddrBookItem" onclick="app.saveAddressBookEntry()" class="w-full py-3 rounded-xl bg-nutri-green hover:bg-nutri-dark text-white font-extrabold text-xs shadow-sm transition">
+                        <i class="fa-solid fa-check mr-1.5"></i>Simpan &amp; Gunakan Alamat Ini
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL PILIH CABANG NUTRIFRESH (MUNCUL OTOMATIS SAAT >= 2 CABANG — ALA ALFAGIFT/KLIKINDOMARET) -->
+    <div id="custBranchPickerModal" class="fixed inset-0 bg-black/65 z-[97] hidden flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this)app.closeBranchSwitchModal()">
+        <div class="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden flex flex-col max-h-[82vh]">
+            <div class="nf-page-topbar px-4 py-3 flex items-center justify-between gap-2 flex-shrink-0">
+                <div class="min-w-0">
+                    <h3 class="text-sm font-extrabold truncate flex items-center gap-1.5"><i class="fa-solid fa-store text-nutri-dark"></i><span>Pilih Gerai / Cabang</span></h3>
+                    <p class="text-[11px] truncate">Stok buah &amp; tarif ongkir mengikuti cabang terpilih</p>
+                </div>
+                <button type="button" onclick="app.closeBranchSwitchModal()" aria-label="Tutup" class="nf-back-btn flex-shrink-0"><i class="fa-solid fa-xmark text-base"></i></button>
+            </div>
+            <div id="custBranchPickerList" class="flex-1 overflow-y-auto p-4 space-y-2.5 text-xs pb-[max(1rem,env(safe-area-inset-bottom))]"></div>
+        </div>
+    </div>
+
+    <!-- MODAL LIVE LOCATION KURIR NUTRIFRESH (WHATSAPP-STYLE SMOOTH TRACKER — v163.0) -->
+    <div id="custLiveMapModal" class="fixed inset-0 bg-black/65 z-[96] hidden flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this)app.closeCustomerLiveMap()">
+        <div class="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl w-full max-w-lg mx-auto overflow-hidden flex flex-col max-h-[88vh]">
+            <div class="nf-page-topbar px-4 py-3 flex items-center justify-between gap-2 flex-shrink-0">
+                <div class="min-w-0">
+                    <h3 id="liveMapTitle" class="text-sm font-extrabold truncate flex items-center gap-1.5"><i class="fa-solid fa-motorcycle text-nutri-dark"></i><span>Lacak Kurir Live</span></h3>
+                    <p id="liveMapSub" class="text-[11px] truncate">Memuat posisi GPS kurir...</p>
+                </div>
+                <button type="button" onclick="app.closeCustomerLiveMap()" aria-label="Tutup" class="nf-back-btn flex-shrink-0"><i class="fa-solid fa-xmark text-base"></i></button>
+            </div>
+            <div class="relative w-full h-[340px] sm:h-[380px] bg-slate-100 flex-shrink-0">
+                <div id="custLiveLeafletMap" class="w-full h-full z-[1]"></div>
+                <div id="liveMapFloatingStatus" class="absolute top-3 left-3 right-3 z-[400] pointer-events-none flex justify-center">
+                    <span id="liveMapStatusPill" class="px-3.5 py-1.5 rounded-full bg-white/95 text-slate-900 shadow-lg border border-green-200 text-[11.5px] font-extrabold inline-flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <span id="liveMapStatusText">Menghubungkan GPS kurir...</span>
+                    </span>
+                </div>
+            </div>
+            <div class="p-4 bg-white border-t border-gray-200 space-y-2.5 text-xs flex-shrink-0 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                <div class="flex items-center justify-between gap-2">
+                    <div>
+                        <span class="text-[10.5px] font-bold text-gray-500 block">Jarak &amp; Estimasi Tiba</span>
+                        <div id="liveMapDistanceEta" class="text-sm font-black text-nutri-dark nf-num">Menghitung...</div>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-[10.5px] font-bold text-gray-500 block">Pembaruan GPS</span>
+                        <div id="liveMapUpdatedText" class="text-[11px] font-bold text-gray-700">-</div>
+                    </div>
+                </div>
+                <div id="liveMapPinPromptBar" class="hidden bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+                    <span class="text-[11px] text-amber-900 font-semibold">Bagikan titik rumah agar jarak &amp; notif mendekat otomatis akurat.</span>
+                    <button type="button" onclick="app.shareLiveOrderCustomerPin()" class="px-3 py-1.5 rounded-full bg-amber-600 text-white font-extrabold text-[10.5px] whitespace-nowrap">Bagikan Titik</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- PENJAGA SINKRON SEBELUM MODUL ES DIMUAT -->
     <script>
         window.__nutriPendingCalls = [];
@@ -7832,7 +7986,8 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             memberGetPortalRpc, memberUpdateProfileRpc, memberRedeemRewardRpc,
             memberLookupRecoveryEmailRpc, memberSendResetPinOtpEmail, memberVerifyResetPinOtpOnly, memberApplyResetPinAfterOtp, memberVerifyOtpAndResetPinRpc,
             memberSendResetPinOtpByIdentifierRpc, memberVerifyResetPinChallengeRpc, callSendPushEdge, escapeJsAttr, sanitizeSafeUrl,
-            installGlobalErrorTracker, logClientErrorRpc, createIdempotencyKey, submitParcelOrderRpc, submitOnlineOrderRpc, getPublicReceiptRpc, customerGetOrdersRpc, customerUploadOrderProofRpc, customerApproveOrderRpc, customerSendOrderChatRpc, uploadDataUrlToStorage, registerPushDeviceRpc
+            installGlobalErrorTracker, logClientErrorRpc, createIdempotencyKey, submitParcelOrderRpc, submitOnlineOrderRpc, getPublicReceiptRpc, customerGetOrdersRpc, customerUploadOrderProofRpc, customerApproveOrderRpc, customerSendOrderChatRpc, uploadDataUrlToStorage, registerPushDeviceRpc,
+            subscribeBranchInventory, memberSaveAddressesRpc
         } from "./supabase-adapter.js";
 
         installGlobalErrorTracker("index.html");
@@ -8201,6 +8356,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     loader.style.display = 'none';
                     if (window.nfMotion && typeof window.nfMotion.prewarmModal === 'function') {
                         window.nfMotion.prewarmModal('customerItemModal');
+                        if (typeof this.syncAddressAndBranchUI === 'function') this.syncAddressAndBranchUI();
                         setTimeout(() => window.nfMotion.prewarmModal('customerCartModal'), 120);
                     }
                 }, 300);
@@ -8482,6 +8638,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                         this.state._settingsLoadedFromServer = true;
                         try { localStorage.setItem('nutrifresh_offline_set', JSON.stringify(this.state.settings)); } catch (e) { console.warn("[Katalog] Cache settings:", e?.message || e); }
                         this.applySettings();
+                        if (typeof this.syncAddressAndBranchUI === 'function') this.syncAddressAndBranchUI();
                         if (window.__nfPendingPromoPushRef) {
                             const ref = window.__nfPendingPromoPushRef;
                             window.__nfPendingPromoPushRef = '';
@@ -8491,13 +8648,23 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 }, (err) => console.warn("[Katalog] Settings listener:", err?.message || err));
 
                 onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'inventory'), (snapshot) => {
-                    this.state.inventory = snapshot.docs.map(d => this.normalizeInventoryItem({ id: d.id, ...d.data() }));
+                    this.state.masterInventory = snapshot.docs.map(d => this.normalizeInventoryItem({ id: d.id, ...d.data() }));
+                    this.rebuildCustomerBranchInventory();
                     try { localStorage.setItem('nutrifresh_offline_inv', JSON.stringify(this.state.inventory)); } catch (e) { console.warn("[Katalog] Cache inventory:", e?.message || e); }
                     this.syncCustomerCartWithInventory();
                     this.renderCustomerProducts();
                     this.renderActivePromoBanner(true);
                     this.hideAppSplashLoader();
                 }, (err) => console.warn("[Katalog] Inventory listener:", err?.message || err));
+                try {
+                    if (this._unsubCustBranchInv) this._unsubCustBranchInv();
+                    this._unsubCustBranchInv = subscribeBranchInventory((rows) => {
+                        this.state.branchInventoryRows = rows || [];
+                        this.rebuildCustomerBranchInventory();
+                        this.syncCustomerCartWithInventory();
+                        this.renderCustomerProducts();
+                    }, 'ALL');
+                } catch (_cbiErr) {}
             },
 
             async syncInventoryFromServer(showFeedback = false) {
@@ -9249,7 +9416,8 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                         regularGrid.innerHTML = `<div class="col-span-full bg-white border border-gray-200 rounded-3xl p-8 text-center shadow-sm max-w-md mx-auto my-2 space-y-3"><div class="w-14 h-14 mx-auto rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-2xl"><i class="fa-solid fa-wifi"></i></div><h4 class="font-extrabold text-gray-900 text-sm">Anda Sedang Offline</h4><p class="text-xs text-gray-500 leading-relaxed">Hubungkan internet sebentar untuk mengunduh daftar buah segar NutriFresh ke perangkat ini. Setelah tersimpan, katalog tetap bisa dibuka meski tanpa internet.</p><button type="button" onclick="app.retryCatalogOnlineSync()" class="bg-nutri-green hover:bg-nutri-dark text-white font-extrabold text-xs px-5 py-2.5 rounded-full shadow-sm transition inline-flex items-center gap-1.5"><i class="fa-solid fa-rotate"></i><span>Muat Ulang Katalog</span></button></div>`;
                         return;
                     }
-                    regularGrid.innerHTML = `<div class="col-span-full text-center py-12 text-gray-400"><i class="fa-solid fa-lemon text-3xl mb-2 text-gray-300"></i><br><span>Belum ada produk aktif yang tersedia untuk pilihan ini.</span><br><button type="button" onclick="app.resetCustomerFilters()" class="mt-3 bg-nutri-green hover:bg-nutri-dark text-white font-extrabold text-xs px-4 py-2 rounded-xl shadow-sm transition"><i class="fa-solid fa-rotate-left mr-1"></i> Tampilkan Semua Produk</button></div>`;
+                    const altBranchHtml = typeof this.buildOtherBranchesAvailabilityHtml === 'function' ? this.buildOtherBranchesAvailabilityHtml(this.state.customerSearchQuery, this.state.customerActiveCategory) : '';
+                    regularGrid.innerHTML = (altBranchHtml || `<div class="col-span-full text-center py-12 text-gray-400"><i class="fa-solid fa-lemon text-3xl mb-2 text-gray-300"></i><br><span>Belum ada produk aktif yang tersedia untuk pilihan ini.</span><br><button type="button" onclick="app.resetCustomerFilters()" class="mt-3 bg-nutri-green hover:bg-nutri-dark text-white font-extrabold text-xs px-4 py-2 rounded-xl shadow-sm transition"><i class="fa-solid fa-rotate-left mr-1"></i> Tampilkan Semua Produk</button></div>`);
                     return;
                 }
 
@@ -9691,6 +9859,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 const sel = document.getElementById('custDelivery');
                 if (sel) sel.value = val;
                 this.syncCheckoutChoiceCards();
+                if (typeof this.refreshCheckoutAddressAndShippingUI === 'function') this.refreshCheckoutAddressAndShippingUI();
                 this.persistCustomerCheckoutDraft();
             },
             setCheckoutPayment(val) {
@@ -9836,6 +10005,9 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 document.getElementById('customerCartTotal').textContent = totFormatted;
                 const mirrorTot = document.getElementById('cartStep2TotalMirror');
                 if (mirrorTot) mirrorTot.textContent = totFormatted;
+                if (typeof this.refreshCheckoutAddressAndShippingUI === 'function') {
+                    this.refreshCheckoutAddressAndShippingUI();
+                }
                 const cntMirror = document.getElementById('cartStep2SummaryCount');
                 if (cntMirror) cntMirror.textContent = `${this.state.customerCart.length} produk`;
                 this.syncCheckoutChoiceCards();
@@ -9953,6 +10125,777 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     };
                     window.NfAndroidNative.syncActiveOrderState(JSON.stringify(payload));
                 } catch (_) {}
+            },
+            getCustomerBranchesList() {
+                const s = this.state.settings || {};
+                const raw = Array.isArray(s.branches) && s.branches.length > 0
+                    ? s.branches
+                    : [{ id: 'cabang-1', name: 'Cabang 1 - Cilacap Tengah' }];
+                const list = raw.map((rawB, idx) => {
+                    const b = (rawB && typeof rawB === 'object') ? rawB : {};
+                    const id = String(b.id || (idx === 0 ? 'cabang-1' : `cabang-${idx + 1}`)).trim().toLowerCase();
+                    const isMain = id === 'cabang-1';
+                    return {
+                        id,
+                        name: String(b.name || (isMain ? 'Cabang 1 - Cilacap Tengah' : id)).trim(),
+                        address: String(b.address !== undefined ? b.address : (isMain ? (s.storeAddress || '') : '')).trim(),
+                        lat: Number.isFinite(Number(b.lat)) && Math.abs(Number(b.lat)) > 0.001 ? Number(b.lat) : (isMain ? (Number(s.storeLat) || -7.705366) : null),
+                        lng: Number.isFinite(Number(b.lng)) && Math.abs(Number(b.lng)) > 0.001 ? Number(b.lng) : (isMain ? (Number(s.storeLng) || 109.014959) : null),
+                        waNumber: String(b.waNumber || s.waNumber || '').trim(),
+                        deliveryChannel: b.deliveryChannel === 'staff' ? 'staff' : (b.deliveryChannel === 'ojol' ? 'ojol' : (s.defaultDeliveryChannel || 'ojol')),
+                        shippingBaseFee: Number.isFinite(Number(b.shippingBaseFee)) ? Math.max(0, Number(b.shippingBaseFee)) : 5000,
+                        shippingBaseKm: Number.isFinite(Number(b.shippingBaseKm)) ? Math.max(0, Number(b.shippingBaseKm)) : 2,
+                        shippingPerKmFee: Number.isFinite(Number(b.shippingPerKmFee)) ? Math.max(0, Number(b.shippingPerKmFee)) : 2500,
+                        maxDeliveryKm: Number.isFinite(Number(b.maxDeliveryKm)) ? Math.max(1, Number(b.maxDeliveryKm)) : 10,
+                        freeShippingMinOrder: Number.isFinite(Number(b.freeShippingMinOrder)) ? Math.max(0, Number(b.freeShippingMinOrder)) : (isMain ? (Number(s.freeShippingMinOrder) || 0) : 0),
+                        freeShippingMaxKm: Number.isFinite(Number(b.freeShippingMaxKm)) ? Math.max(0, Number(b.freeShippingMaxKm)) : 5,
+                        active: b.active !== false
+                    };
+                }).filter(b => b.active !== false);
+                return list.length > 0 ? list : [{
+                    id: 'cabang-1', name: 'Cabang 1 - Cilacap Tengah',
+                    lat: Number(s.storeLat) || -7.705366, lng: Number(s.storeLng) || 109.014959,
+                    deliveryChannel: s.defaultDeliveryChannel || 'ojol',
+                    shippingBaseFee: 5000, shippingBaseKm: 2, shippingPerKmFee: 2500,
+                    maxDeliveryKm: 10, freeShippingMinOrder: Number(s.freeShippingMinOrder) || 0, freeShippingMaxKm: 5, active: true
+                }];
+            },
+            getActiveCustomerBranch() {
+                const list = this.getCustomerBranchesList();
+                let savedId = this.state.customerActiveBranchId || '';
+                if (!savedId) {
+                    try { savedId = localStorage.getItem('nutri_cust_active_branch') || ''; } catch (_) {}
+                }
+                const found = list.find(b => b.id === savedId) || list[0];
+                this.state.customerActiveBranchId = found.id;
+                return found;
+            },
+            setActiveCustomerBranch(branchId, autoNotify = false) {
+                const list = this.getCustomerBranchesList();
+                const target = list.find(b => b.id === branchId);
+                if (!target) return;
+                const prevId = this.state.customerActiveBranchId || list[0].id;
+                const doSwitch = () => {
+                    this.state.customerActiveBranchId = target.id;
+                    try { localStorage.setItem('nutri_cust_active_branch', target.id); } catch (_) {}
+                    this.rebuildCustomerBranchInventory();
+                    this.syncCustomerCartWithInventory();
+                    this.renderCustomerProducts();
+                    this.syncAddressAndBranchUI();
+                    if (autoNotify) this.showCustomerToast(`Gerai aktif: ${target.name}`);
+                };
+                if (prevId !== target.id && (this.state.customerCart || []).length > 0 && !autoNotify) {
+                    this.showConfirm(
+                        `Pindah ke ${target.name}?\n\nKeranjang Anda dari cabang sebelumnya akan disesuaikan dengan ketersediaan stok di ${target.name}.`,
+                        () => {
+                            doSwitch();
+                            this.closeBranchSwitchModal();
+                        }
+                    );
+                } else {
+                    doSwitch();
+                    if (!autoNotify) this.closeBranchSwitchModal();
+                }
+            },
+            rebuildCustomerBranchInventory() {
+                const master = Array.isArray(this.state.masterInventory) && this.state.masterInventory.length > 0
+                    ? this.state.masterInventory
+                    : (this.state.inventory || []);
+                const rows = Array.isArray(this.state.branchInventoryRows) ? this.state.branchInventoryRows : [];
+                const activeBranch = this.getActiveCustomerBranch().id;
+                const byProd = new Map();
+                rows.forEach(r => {
+                    if (!r || !r.product_id) return;
+                    const pid = String(r.product_id);
+                    if (!byProd.has(pid)) byProd.set(pid, {});
+                    byProd.get(pid)[String(r.branch_id || 'cabang-1').toLowerCase()] = r;
+                });
+                const hasAnyBranchData = rows.length > 0;
+                this.state.inventory = master.map(p => {
+                    const bMap = byProd.get(String(p.id)) || {};
+                    const bi = bMap[activeBranch];
+                    if (bi) {
+                        return this.normalizeInventoryItem({
+                            ...p,
+                            stock: Number(bi.stock) || 0,
+                            price: Number(bi.price_override) > 0 ? Number(bi.price_override) : p.price,
+                            promoPrice: Number(bi.promo_price) > 0 ? Number(bi.promo_price) : p.promoPrice,
+                            active: bi.active !== false,
+                            branchId: activeBranch,
+                            _branchStockMap: bMap
+                        });
+                    }
+                    return this.normalizeInventoryItem({
+                        ...p,
+                        stock: (hasAnyBranchData && activeBranch !== 'cabang-1') ? 0 : p.stock,
+                        branchId: activeBranch,
+                        _branchStockMap: bMap
+                    });
+                });
+            },
+            buildOtherBranchesAvailabilityHtml(searchQ, activeCat) {
+                const branches = this.getCustomerBranchesList();
+                if (branches.length < 2) return '';
+                const curBr = this.getActiveCustomerBranch();
+                const master = this.state.masterInventory || [];
+                const rows = this.state.branchInventoryRows || [];
+                if (!master.length || !rows.length) return '';
+                const selAddr = this.getSelectedCustomerAddress();
+                const hits = [];
+                branches.filter(b => b.id !== curBr.id).forEach(b => {
+                    const bRows = new Map(rows.filter(r => String(r.branch_id || '').toLowerCase() === b.id && Number(r.stock) > 0 && r.active !== false).map(r => [String(r.product_id), r]));
+                    const matchedProds = master.filter(p => {
+                        if (!bRows.has(String(p.id))) return false;
+                        if (activeCat && activeCat !== 'Semua' && (p.category || 'Buah Lokal') !== activeCat) return false;
+                        if (searchQ && !(p.name || '').toLowerCase().includes(searchQ)) return false;
+                        return true;
+                    });
+                    if (matchedProds.length > 0) {
+                        const dist = (selAddr && Number.isFinite(Number(selAddr.lat)) && Number.isFinite(Number(b.lat)))
+                            ? this.estimateRoadDistanceKm(Number(b.lat), Number(b.lng), Number(selAddr.lat), Number(selAddr.lng))
+                            : null;
+                        hits.push({ branch: b, count: matchedProds.length, sample: matchedProds.slice(0, 3).map(x => x.name).join(', '), dist });
+                    }
+                });
+                if (!hits.length) return '';
+                return `<div class="col-span-full bg-emerald-50/90 border border-emerald-200 rounded-3xl p-4 space-y-2.5 text-left">
+                    <div class="font-extrabold text-emerald-950 text-xs flex items-center gap-1.5"><i class="fa-solid fa-store text-nutri-green"></i><span>Habis di ${this.escapeHtml(curBr.name)} — Tersedia di Cabang Lain:</span></div>
+                    ${hits.map(h => `
+                        <div class="bg-white border border-emerald-200 rounded-2xl p-3 flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="font-extrabold text-gray-900 text-xs">${this.escapeHtml(h.branch.name)}${h.dist !== null ? ` <span class="text-emerald-700">(${h.dist.toFixed(1)} km)</span>` : ''}</div>
+                                <div class="text-[11px] text-gray-500 truncate">${h.count} produk tersedia: ${this.escapeHtml(h.sample)}</div>
+                            </div>
+                            <button type="button" onclick="app.setActiveCustomerBranch('${this.escapeJs(h.branch.id)}')" class="px-3 py-1.5 rounded-xl bg-nutri-green hover:bg-nutri-dark text-white font-extrabold text-[11px] whitespace-nowrap">Pindah Cabang</button>
+                        </div>`).join('')}
+                </div>`;
+            },
+            estimateRoadDistanceKm(lat1, lng1, lat2, lng2) {
+                const R = 6371;
+                const toR = (d) => (d * Math.PI) / 180;
+                const dLa = toR(lat2 - lat1), dLo = toR(lng2 - lng1);
+                const a = Math.sin(dLa / 2) ** 2 + Math.cos(toR(lat1)) * Math.cos(toR(lat2)) * Math.sin(dLo / 2) ** 2;
+                const straightKm = 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+                return Math.max(0.1, Number((straightKm * 1.28).toFixed(2)));
+            },
+            calculateBranchShippingQuote(branch, addrObj, subtotalRp = 0) {
+                const b = branch || this.getActiveCustomerBranch();
+                if (!addrObj || !Number.isFinite(Number(addrObj.lat)) || !Number.isFinite(Number(addrObj.lng)) || !Number.isFinite(Number(b.lat)) || !Number.isFinite(Number(b.lng))) {
+                    return { fee: 0, distanceKm: null, isFree: false, outOfRange: false, channel: b.deliveryChannel };
+                }
+                const cacheKey = `${b.id}|${Number(addrObj.lat).toFixed(4)},${Number(addrObj.lng).toFixed(4)}`;
+                const cachedRoadKm = this._osrmRoadKmCache ? this._osrmRoadKmCache[cacheKey] : null;
+                const distKm = Number.isFinite(cachedRoadKm)
+                    ? cachedRoadKm
+                    : this.estimateRoadDistanceKm(Number(b.lat), Number(b.lng), Number(addrObj.lat), Number(addrObj.lng));
+                // Panggil OSRM gratis di latar belakang untuk jarak jalan raya riil tanpa menunda UI
+                if (!Number.isFinite(cachedRoadKm) && !(this._osrmPending && this._osrmPending[cacheKey])) {
+                    this._osrmPending = this._osrmPending || {};
+                    this._osrmPending[cacheKey] = true;
+                    fetch(`https://router.project-osrm.org/route/v1/driving/${Number(b.lng)},${Number(b.lat)};${Number(addrObj.lng)},${Number(addrObj.lat)}?overview=false`)
+                        .then(r => r.ok ? r.json() : null)
+                        .then(j => {
+                            const meters = j?.routes?.[0]?.distance;
+                            if (Number.isFinite(meters) && meters > 0) {
+                                this._osrmRoadKmCache = this._osrmRoadKmCache || {};
+                                this._osrmRoadKmCache[cacheKey] = Number((meters / 1000).toFixed(2));
+                                this.refreshCheckoutAddressAndShippingUI();
+                            }
+                        }).catch(() => {});
+                }
+                if (b.deliveryChannel === 'ojol') {
+                    return { fee: 0, distanceKm: distKm, isFree: false, outOfRange: false, channel: 'ojol' };
+                }
+                const outOfRange = distKm > (Number(b.maxDeliveryKm) || 10);
+                const freeMin = Number(b.freeShippingMinOrder) || 0;
+                const freeMaxKm = Number(b.freeShippingMaxKm) || 0;
+                if (freeMin > 0 && subtotalRp >= freeMin && (freeMaxKm <= 0 || distKm <= freeMaxKm) && !outOfRange) {
+                    return { fee: 0, distanceKm: distKm, isFree: true, outOfRange: false, channel: 'staff' };
+                }
+                const baseKm = Number(b.shippingBaseKm) || 2;
+                const baseFee = Number(b.shippingBaseFee) || 0;
+                const perKm = Number(b.shippingPerKmFee) || 0;
+                const extraKm = Math.max(0, Math.ceil(distKm - baseKm));
+                const rawFee = baseFee + (extraKm * perKm);
+                const roundedFee = Math.round(rawFee / 500) * 500;
+                return { fee: Math.max(0, roundedFee), distanceKm: distKm, isFree: roundedFee === 0, outOfRange, channel: 'staff' };
+            },
+            getSavedCustomerAddresses() {
+                let localList = [];
+                try {
+                    const parsed = JSON.parse(localStorage.getItem('nutri_saved_addresses_v1') || '[]');
+                    if (Array.isArray(parsed)) localList = parsed;
+                } catch (_) {}
+                const memList = Array.isArray(this.state.customerMember?.savedAddresses) ? this.state.customerMember.savedAddresses : [];
+                const map = new Map();
+                [...memList, ...localList].forEach(a => {
+                    if (!a || !a.address) return;
+                    const id = String(a.id || ('ADDR-' + a.label + '-' + a.address.slice(0, 12)));
+                    if (!map.has(id)) map.set(id, { ...a, id });
+                });
+                const merged = Array.from(map.values());
+                // Jika member lama punya address tunggal belum masuk buku alamat, jadikan entri awal
+                if (merged.length === 0 && this.state.customerMember?.address) {
+                    merged.push({
+                        id: 'ADDR-MEM-DEFAULT',
+                        label: 'Rumah',
+                        address: this.state.customerMember.address,
+                        note: this.state.customerMember.addressNote || '',
+                        lat: this.state.customerMember.defaultLat ?? null,
+                        lng: this.state.customerMember.defaultLng ?? null,
+                        isDefault: true
+                    });
+                }
+                return merged;
+            },
+            getSelectedCustomerAddress() {
+                const list = this.getSavedCustomerAddresses();
+                if (!list.length) return null;
+                let selId = this.state.selectedAddressId || '';
+                if (!selId) {
+                    try { selId = localStorage.getItem('nutri_selected_address_id') || ''; } catch (_) {}
+                }
+                const found = list.find(a => a.id === selId) || list.find(a => a.isDefault) || list[0];
+                this.state.selectedAddressId = found.id;
+                return found;
+            },
+            selectCustomerAddress(addrId, autoPickBranch = true) {
+                const list = this.getSavedCustomerAddresses();
+                const found = list.find(a => a.id === addrId);
+                if (!found) return;
+                this.state.selectedAddressId = found.id;
+                this.state.checkoutCustLat = Number.isFinite(Number(found.lat)) ? Number(found.lat) : null;
+                this.state.checkoutCustLng = Number.isFinite(Number(found.lng)) ? Number(found.lng) : null;
+                try { localStorage.setItem('nutri_selected_address_id', found.id); } catch (_) {}
+                const ta = document.getElementById('custAddress');
+                if (ta) ta.value = found.note ? `${found.address} (Patokan: ${found.note})` : found.address;
+                // Auto-pilih cabang terdekat bila terdapat >= 2 cabang & alamat memiliki pin koordinat!
+                if (autoPickBranch && Number.isFinite(Number(found.lat)) && Number.isFinite(Number(found.lng))) {
+                    const branches = this.getCustomerBranchesList();
+                    if (branches.length >= 2) {
+                        let best = null, bestD = Infinity;
+                        branches.forEach(b => {
+                            if (Number.isFinite(Number(b.lat)) && Number.isFinite(Number(b.lng))) {
+                                const d = this.estimateRoadDistanceKm(Number(b.lat), Number(b.lng), Number(found.lat), Number(found.lng));
+                                if (d < bestD) { bestD = d; best = b; }
+                            }
+                        });
+                        if (best && best.id !== this.getActiveCustomerBranch().id) {
+                            this.setActiveCustomerBranch(best.id, true);
+                        }
+                    }
+                }
+                this.syncAddressAndBranchUI();
+                this.refreshCheckoutAddressAndShippingUI();
+            },
+            syncAddressAndBranchUI() {
+                const branches = this.getCustomerBranchesList();
+                const activeBr = this.getActiveCustomerBranch();
+                const brBtn = document.getElementById('btnHomeBranchPill');
+                const brName = document.getElementById('homeActiveBranchName');
+                if (brBtn) brBtn.classList.toggle('hidden', branches.length < 2);
+                if (brName) brName.textContent = activeBr.name.replace(/^Cabang\s+\d+\s*-\s*/i, '') || activeBr.name;
+
+                const sel = this.getSelectedCustomerAddress();
+                const lblEl = document.getElementById('homeAddrLabelBadge');
+                const subEl = document.getElementById('homeAddrSubText');
+                if (sel) {
+                    const hasPin = Number.isFinite(Number(sel.lat)) && Number.isFinite(Number(sel.lng));
+                    if (lblEl) lblEl.textContent = sel.label || 'Rumah';
+                    if (subEl) subEl.textContent = `${sel.address}${hasPin ? '' : ' • Belum ada pin lokasi'}`;
+                    const ta = document.getElementById('custAddress');
+                    if (ta && !ta.value.trim()) ta.value = sel.note ? `${sel.address} (Patokan: ${sel.note})` : sel.address;
+                } else {
+                    if (lblEl) lblEl.textContent = 'Pilih Alamat Tujuan';
+                    if (subEl) subEl.textContent = 'Atur alamat & pin lokasi untuk hitung ongkir otomatis';
+                }
+                this.refreshCheckoutAddressAndShippingUI();
+            },
+            refreshCheckoutAddressAndShippingUI() {
+                const deliv = document.getElementById('custDelivery')?.value || 'Kirim ke Rumah';
+                const sel = this.getSelectedCustomerAddress();
+                const br = this.getActiveCustomerBranch();
+                const badgeEl = document.getElementById('chkAddrBadge');
+                const distEl = document.getElementById('chkAddrDistBadge');
+                const prevEl = document.getElementById('chkAddrPreviewText');
+                const shipBox = document.getElementById('checkoutAutoShipSummaryBox');
+                const shipDesc = document.getElementById('checkoutAutoShipDesc');
+                const shipFeeEl = document.getElementById('checkoutAutoShipFee');
+                const warnEl = document.getElementById('checkoutOutOfRangeWarn');
+                const mirrorTot = document.getElementById('cartStep2TotalMirror');
+
+                let cartSub = (this.state.customerCart || []).reduce((s, it) => s + this.calculateLineAmount(it, it.qty), 0);
+                const vch = this.state.selectedCartVoucher;
+                if (vch && vch.rewardType === 'voucher_rp' && cartSub >= (Number(vch.minSpend) || 0)) {
+                    cartSub = Math.max(0, cartSub - (Number(vch.discountRp) || 0));
+                }
+
+                if (sel) {
+                    const hasPin = Number.isFinite(Number(sel.lat)) && Number.isFinite(Number(sel.lng));
+                    if (badgeEl) {
+                        badgeEl.textContent = hasPin ? `${sel.label} ✓ Pin Aktif` : `${sel.label} • Perlu Pin`;
+                        badgeEl.className = hasPin
+                            ? 'px-2 py-0.5 rounded-full bg-nutri-green text-white font-extrabold text-[10px]'
+                            : 'px-2 py-0.5 rounded-full bg-amber-500 text-white font-extrabold text-[10px]';
+                    }
+                    if (prevEl) prevEl.textContent = sel.note ? `${sel.address} (Patokan: ${sel.note})` : sel.address;
+                    const ta = document.getElementById('custAddress');
+                    if (ta) ta.value = sel.note ? `${sel.address} (Patokan: ${sel.note})` : sel.address;
+                } else {
+                    if (badgeEl) {
+                        badgeEl.textContent = 'Wajib Pilih Alamat';
+                        badgeEl.className = 'px-2 py-0.5 rounded-full bg-amber-500 text-white font-extrabold text-[10px]';
+                    }
+                    if (prevEl) prevEl.textContent = 'Ketuk untuk memilih alamat tersimpan (Rumah / Kantor) atau tambah alamat baru dengan pin peta.';
+                }
+
+                if (deliv !== 'Kirim ke Rumah' || !sel || !Number.isFinite(Number(sel.lat))) {
+                    if (distEl) distEl.textContent = '';
+                    if (shipBox) shipBox.classList.add('hidden');
+                    if (warnEl) warnEl.classList.add('hidden');
+                    if (mirrorTot) mirrorTot.textContent = this.formatCurrency(cartSub);
+                    return;
+                }
+
+                const q = this.calculateBranchShippingQuote(br, sel, cartSub);
+                if (distEl) distEl.textContent = q.distanceKm !== null ? `±${q.distanceKm.toFixed(1)} km dari ${br.name}` : '';
+                if (shipBox) shipBox.classList.remove('hidden');
+                if (q.channel === 'ojol') {
+                    if (shipDesc) shipDesc.textContent = `Jarak ±${q.distanceKm.toFixed(1)} km (${br.name}) • Via Ojol`;
+                    if (shipFeeEl) shipFeeEl.textContent = 'Bayar ke Driver';
+                    if (warnEl) warnEl.classList.add('hidden');
+                    if (mirrorTot) mirrorTot.textContent = this.formatCurrency(cartSub);
+                } else if (q.outOfRange) {
+                    if (shipDesc) shipDesc.textContent = `Jarak ±${q.distanceKm.toFixed(1)} km (Maks ${br.maxDeliveryKm} km)`;
+                    if (shipFeeEl) shipFeeEl.textContent = 'Di luar jangkauan';
+                    if (warnEl) {
+                        warnEl.classList.remove('hidden');
+                        warnEl.textContent = `Jarak alamat (${q.distanceKm.toFixed(1)} km) melebihi batas antar kurir ${br.name} (${br.maxDeliveryKm} km). Pilih cabang terdekat atau Ambil di Toko.`;
+                    }
+                    if (mirrorTot) mirrorTot.textContent = this.formatCurrency(cartSub);
+                } else {
+                    if (warnEl) warnEl.classList.add('hidden');
+                    if (shipDesc) shipDesc.textContent = q.isFree ? `Gratis Ongkir • ±${q.distanceKm.toFixed(1)} km (${br.name})` : `Ongkir Kurir Toko (±${q.distanceKm.toFixed(1)} km)`;
+                    if (shipFeeEl) shipFeeEl.textContent = q.isFree ? 'GRATIS' : this.formatCurrency(q.fee);
+                    if (mirrorTot) mirrorTot.textContent = this.formatCurrency(cartSub + q.fee);
+                }
+            },
+            openAddressBookModal() {
+                this.showAddressBookList();
+                document.getElementById('custAddressBookModal')?.classList.remove('hidden');
+            },
+            closeAddressBookModal() {
+                if (window.nfMotion) window.nfMotion.closeModal('custAddressBookModal');
+                else document.getElementById('custAddressBookModal')?.classList.add('hidden');
+            },
+            showAddressBookList() {
+                document.getElementById('addrBookListView')?.classList.remove('hidden');
+                document.getElementById('addrBookFormView')?.classList.add('hidden');
+                const box = document.getElementById('addrBookItemsContainer');
+                if (!box) return;
+                const list = this.getSavedCustomerAddresses();
+                const sel = this.getSelectedCustomerAddress();
+                const br = this.getActiveCustomerBranch();
+                if (list.length === 0) {
+                    box.innerHTML = '<div class="text-center py-8 text-gray-400">Belum ada alamat tersimpan.<br>Tekan <strong>+ Tambah Alamat Baru</strong> di atas sekali saja, pesanan selanjutnya tinggal 1 ketuk!</div>';
+                    return;
+                }
+                box.innerHTML = list.map(a => {
+                    const isSel = sel && sel.id === a.id;
+                    const hasPin = Number.isFinite(Number(a.lat)) && Number.isFinite(Number(a.lng));
+                    const dKm = (hasPin && Number.isFinite(Number(br.lat))) ? this.estimateRoadDistanceKm(Number(br.lat), Number(br.lng), Number(a.lat), Number(a.lng)) : null;
+                    return `
+                    <div class="p-3 rounded-2xl border-2 ${isSel ? 'border-nutri-green bg-[#f4f9f1]' : 'border-gray-200 bg-white'} space-y-2 transition">
+                        <div class="flex items-start justify-between gap-2">
+                            <button type="button" onclick="app.pickSavedAddressAndClose('${this.escapeJs(a.id)}')" class="text-left min-w-0 flex-1">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span class="font-extrabold text-gray-900 text-xs">${this.escapeHtml(a.label || 'Rumah')}</span>
+                                    ${hasPin ? `<span class="px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[9.5px] font-extrabold">Pin Aktif${dKm !== null ? ' • ' + dKm.toFixed(1) + ' km' : ''}</span>` : '<span class="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[9.5px] font-extrabold">Belum ada Pin</span>'}
+                                </div>
+                                <p class="text-[11px] text-gray-600 mt-0.5 leading-snug">${this.escapeHtml(a.address)}</p>
+                                ${a.note ? `<p class="text-[10.5px] text-gray-400 mt-0.5">Patokan: ${this.escapeHtml(a.note)}</p>` : ''}
+                            </button>
+                            <div class="flex items-center gap-1 flex-shrink-0">
+                                <button type="button" onclick="app.openNewAddressForm('${this.escapeJs(a.id)}')" class="w-8 h-8 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center"><i class="fa-solid fa-pen text-[11px]"></i></button>
+                                <button type="button" onclick="app.deleteSavedAddress('${this.escapeJs(a.id)}')" class="w-8 h-8 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 flex items-center justify-center"><i class="fa-solid fa-trash text-[11px]"></i></button>
+                            </div>
+                        </div>
+                    </div>`;
+                }).join('');
+            },
+            pickSavedAddressAndClose(addrId) {
+                const list = this.getSavedCustomerAddresses();
+                const found = list.find(a => a.id === addrId);
+                if (!found) return;
+                if (!Number.isFinite(Number(found.lat)) || !Number.isFinite(Number(found.lng))) {
+                    this.openNewAddressForm(addrId);
+                    this.showCustomerToast('Silakan geser pin peta sekali saja untuk alamat ini.');
+                    return;
+                }
+                this.selectCustomerAddress(addrId, true);
+                this.closeAddressBookModal();
+            },
+            setAddrLabelPreset(lbl) {
+                const inp = document.getElementById('addrFormLabel');
+                if (inp) inp.value = lbl;
+            },
+            async openNewAddressForm(editId = '') {
+                document.getElementById('addrBookListView')?.classList.add('hidden');
+                document.getElementById('addrBookFormView')?.classList.remove('hidden');
+                const existing = editId ? this.getSavedCustomerAddresses().find(a => a.id === editId) : null;
+                document.getElementById('addrFormEditId').value = existing ? existing.id : '';
+                document.getElementById('addrFormLabel').value = existing ? (existing.label || 'Rumah') : 'Rumah';
+                document.getElementById('addrFormAddress').value = existing ? (existing.address || '') : '';
+                document.getElementById('addrFormNote').value = existing ? (existing.note || '') : '';
+                const br = this.getActiveCustomerBranch();
+                const startLat = (existing && Number.isFinite(Number(existing.lat))) ? Number(existing.lat) : (Number(br.lat) || -7.705366);
+                const startLng = (existing && Number.isFinite(Number(existing.lng))) ? Number(existing.lng) : (Number(br.lng) || 109.014959);
+                this._addrPinDraft = { lat: startLat, lng: startLng };
+                try {
+                    const L = await this.ensureLeafletLoaded();
+                    const mapDiv = document.getElementById('addrPinLeafletMap');
+                    if (!mapDiv) return;
+                    if (!this._addrPinMap) {
+                        this._addrPinMap = L.map(mapDiv, { zoomControl: true, attributionControl: false }).setView([startLat, startLng], 16);
+                        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(this._addrPinMap);
+                        this._addrPinMap.on('moveend', () => {
+                            const c = this._addrPinMap.getCenter();
+                            this._addrPinDraft = { lat: Number(c.lat.toFixed(6)), lng: Number(c.lng.toFixed(6)) };
+                            const bdg = document.querySelector('#addrPinCoordBadge span');
+                            if (bdg) bdg.textContent = `Pin: ${this._addrPinDraft.lat}, ${this._addrPinDraft.lng}`;
+                        });
+                    } else {
+                        this._addrPinMap.setView([startLat, startLng], 16);
+                    }
+                    setTimeout(() => { try { this._addrPinMap.invalidateSize(); } catch (_) {} }, 220);
+                } catch (_) {}
+            },
+            async searchAddressPinLocation() {
+                const q = (document.getElementById('addrPinSearchInput')?.value || '').trim();
+                if (!q) return;
+                try {
+                    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=id&q=${encodeURIComponent(q)}`);
+                    const arr = await res.json();
+                    if (!Array.isArray(arr) || !arr.length) return this.showCustomerToast('Lokasi tidak ditemukan — coba kata kunci nama jalan / kecamatan.');
+                    const lat = parseFloat(arr[0].lat), lng = parseFloat(arr[0].lon);
+                    if (Number.isFinite(lat) && Number.isFinite(lng) && this._addrPinMap) {
+                        this._addrPinMap.setView([lat, lng], 17);
+                        this._addrPinDraft = { lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) };
+                        const addrInp = document.getElementById('addrFormAddress');
+                        if (addrInp && !addrInp.value.trim() && arr[0].display_name) {
+                            addrInp.value = String(arr[0].display_name).slice(0, 180);
+                        }
+                    }
+                } catch (_) {
+                    this.showCustomerToast('Gagal mencari lokasi di peta.');
+                }
+            },
+            centerAddressPinToMyGps() {
+                if (!navigator.geolocation) return this.showAlert('GPS tidak tersedia di perangkat ini.');
+                navigator.geolocation.getCurrentPosition(
+                    (pos) => {
+                        const lat = Number(pos.coords.latitude.toFixed(6));
+                        const lng = Number(pos.coords.longitude.toFixed(6));
+                        this._addrPinDraft = { lat, lng };
+                        if (this._addrPinMap) this._addrPinMap.setView([lat, lng], 17);
+                        this.showCustomerToast('Pin dipindahkan ke lokasi Anda saat ini.');
+                    },
+                    (err) => this.showAlert('Gagal mengambil GPS: ' + (err?.message || 'Aktifkan izin lokasi.')),
+                    { enableHighAccuracy: true, timeout: 12000 }
+                );
+            },
+            async persistCustomerAddressesList(nextList) {
+                try { localStorage.setItem('nutri_saved_addresses_v1', JSON.stringify(nextList)); } catch (_) {}
+                if (this.state.customerMember && this.state.customerMember.phone) {
+                    this.state.customerMember.savedAddresses = nextList;
+                    try {
+                        await memberSaveAddressesRpc({
+                            phone: this.state.customerMember.phone,
+                            addresses: nextList,
+                            currentPin: this.state.memberSessionPin || ''
+                        });
+                    } catch (_) {}
+                }
+            },
+            async saveAddressBookEntry() {
+                const editId = (document.getElementById('addrFormEditId')?.value || '').trim();
+                const label = (document.getElementById('addrFormLabel')?.value || 'Rumah').trim();
+                const address = (document.getElementById('addrFormAddress')?.value || '').trim();
+                const note = (document.getElementById('addrFormNote')?.value || '').trim();
+                if (address.length < 5) return this.showAlert('Isi alamat lengkap terlebih dahulu.');
+                const pin = this._addrPinDraft || {};
+                if (!Number.isFinite(Number(pin.lat)) || !Number.isFinite(Number(pin.lng))) {
+                    return this.showAlert('Tentukan titik pin pada peta terlebih dahulu.');
+                }
+                const list = [...this.getSavedCustomerAddresses()];
+                const id = editId || ('ADDR-' + Date.now().toString(36).toUpperCase());
+                const entry = { id, label, address, note, lat: Number(pin.lat), lng: Number(pin.lng), isDefault: true };
+                const idxPos = list.findIndex(a => a.id === id);
+                list.forEach(a => { a.isDefault = false; });
+                if (idxPos >= 0) list[idxPos] = entry;
+                else list.unshift(entry);
+                await this.persistCustomerAddressesList(list.slice(0, 12));
+                this.selectCustomerAddress(id, true);
+                this.closeAddressBookModal();
+                this.showCustomerToast(`Alamat "${label}" tersimpan!`);
+            },
+            async deleteSavedAddress(addrId) {
+                const next = this.getSavedCustomerAddresses().filter(a => a.id !== addrId);
+                await this.persistCustomerAddressesList(next);
+                this.showAddressBookList();
+                this.syncAddressAndBranchUI();
+            },
+            openBranchSwitchModal() {
+                const list = this.getCustomerBranchesList();
+                const active = this.getActiveCustomerBranch();
+                const selAddr = this.getSelectedCustomerAddress();
+                const box = document.getElementById('custBranchPickerList');
+                if (box) {
+                    box.innerHTML = list.map(b => {
+                        const isCur = b.id === active.id;
+                        const dKm = (selAddr && Number.isFinite(Number(selAddr.lat)) && Number.isFinite(Number(b.lat)))
+                            ? this.estimateRoadDistanceKm(Number(b.lat), Number(b.lng), Number(selAddr.lat), Number(selAddr.lng))
+                            : null;
+                        const modeTxt = b.deliveryChannel === 'staff'
+                            ? `Kurir Toko (Mulai ${this.formatCurrency(b.shippingBaseFee)})`
+                            : 'Ojol / Maxim (Bayar ke Driver)';
+                        return `
+                        <button type="button" onclick="app.setActiveCustomerBranch('${this.escapeJs(b.id)}')" class="w-full text-left p-3.5 rounded-2xl border-2 ${isCur ? 'border-nutri-green bg-[#f4f9f1]' : 'border-gray-200 bg-white hover:bg-gray-50'} space-y-1 transition">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="font-extrabold text-gray-900 text-xs">${this.escapeHtml(b.name)}</span>
+                                ${isCur ? '<span class="px-2 py-0.5 rounded-full bg-nutri-green text-white text-[10px] font-extrabold">Aktif</span>' : (dKm !== null ? `<span class="text-[11px] font-extrabold text-emerald-700">±${dKm.toFixed(1)} km</span>` : '')}
+                            </div>
+                            ${b.address ? `<div class="text-[11px] text-gray-500">${this.escapeHtml(b.address)}</div>` : ''}
+                            <div class="text-[10.5px] font-bold text-gray-600">${modeTxt}${b.freeShippingMinOrder > 0 ? ' • Gratis Ongkir ≥ ' + this.formatCurrency(b.freeShippingMinOrder) : ''}</div>
+                        </button>`;
+                    }).join('');
+                }
+                document.getElementById('custBranchPickerModal')?.classList.remove('hidden');
+            },
+            closeBranchSwitchModal() {
+                if (window.nfMotion) window.nfMotion.closeModal('custBranchPickerModal');
+                else document.getElementById('custBranchPickerModal')?.classList.add('hidden');
+            },
+            captureCustomerCheckoutPin() {
+                if (!navigator.geolocation) return this.showAlert('GPS tidak tersedia di perangkat ini.');
+                const lbl = document.getElementById('lblCustCheckoutPinBtn');
+                if (lbl) lbl.textContent = 'Mendeteksi lokasi GPS...';
+                navigator.geolocation.getCurrentPosition(
+                    (pos) => {
+                        this.state.checkoutCustLat = pos.coords.latitude;
+                        this.state.checkoutCustLng = pos.coords.longitude;
+                        if (lbl) lbl.textContent = `Titik Rumah Terpasang ✓ (±${Math.round(pos.coords.accuracy || 15)} m)`;
+                        document.getElementById('btnClearCustCheckoutPin')?.classList.remove('hidden');
+                        this.showCustomerToast('Titik lokasi rumah siap — Anda akan mendapat notif saat kurir dekat!');
+                    },
+                    (err) => {
+                        if (lbl) lbl.textContent = 'Bagikan Titik Lokasi (Lacak Kurir & Notif Dekat)';
+                        this.showAlert('Gagal mengambil lokasi GPS: ' + (err?.message || 'Pastikan izin lokasi aktif.'));
+                    },
+                    { enableHighAccuracy: true, timeout: 12000, maximumAge: 15000 }
+                );
+            },
+            clearCustomerCheckoutPin() {
+                this.state.checkoutCustLat = null;
+                this.state.checkoutCustLng = null;
+                const lbl = document.getElementById('lblCustCheckoutPinBtn');
+                if (lbl) lbl.textContent = 'Bagikan Titik Lokasi (Lacak Kurir & Notif Dekat)';
+                document.getElementById('btnClearCustCheckoutPin')?.classList.add('hidden');
+            },
+            async shareOrderCustomerPinNow(orderId, token) {
+                if (!navigator.geolocation) return this.showAlert('GPS tidak tersedia di perangkat ini.');
+                this.showCustomerToast('Mengambil titik lokasi rumah Anda...');
+                navigator.geolocation.getCurrentPosition(
+                    async (pos) => {
+                        try {
+                            const res = await callSendPushEdge({
+                                action: 'customer_save_location',
+                                order_id: orderId,
+                                receipt_token: token,
+                                lat: pos.coords.latitude,
+                                lng: pos.coords.longitude
+                            });
+                            if (!res.ok || !res.data?.ok) throw new Error(res.data?.error || 'Gagal menyimpan titik lokasi.');
+                            this.showCustomerToast('Titik lokasi rumah tersimpan! Notif mendekat & sampai otomatis aktif.');
+                            await this.refreshCustomerOrders(true);
+                            if (this._liveMapOrderId === orderId) {
+                                const ord = (this.state.myOrdersList || []).find(o => o.id === orderId);
+                                if (ord) this.updateLiveMapFromOrder(ord);
+                            }
+                        } catch (err) {
+                            this.showAlert('Gagal menyimpan titik lokasi: ' + (err?.message || err));
+                        }
+                    },
+                    (err) => this.showAlert('Izin lokasi diperlukan: ' + (err?.message || 'Aktifkan GPS HP.')),
+                    { enableHighAccuracy: true, timeout: 12000 }
+                );
+            },
+            shareLiveOrderCustomerPin() {
+                const ord = (this.state.myOrdersList || []).find(o => o.id === this._liveMapOrderId);
+                if (!ord) return;
+                this.shareOrderCustomerPinNow(ord.id, ord.receiptToken || '');
+            },
+            async ensureLeafletLoaded() {
+                if (window.L && typeof window.L.map === 'function') return window.L;
+                if (!document.getElementById('nfLeafletCss')) {
+                    const lnk = document.createElement('link');
+                    lnk.id = 'nfLeafletCss';
+                    lnk.rel = 'stylesheet';
+                    lnk.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+                    document.head.appendChild(lnk);
+                }
+                await new Promise((resolve, reject) => {
+                    const existing = document.getElementById('nfLeafletJs');
+                    if (existing && window.L) return resolve();
+                    const sc = existing || document.createElement('script');
+                    sc.id = 'nfLeafletJs';
+                    sc.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+                    sc.onload = () => resolve();
+                    sc.onerror = () => reject(new Error('Gagal memuat peta. Periksa koneksi internet.'));
+                    if (!existing) document.head.appendChild(sc);
+                });
+                return window.L;
+            },
+            async openCustomerLiveMap(orderId) {
+                const ord = (this.state.myOrdersList || []).find(o => o && o.id === orderId);
+                if (!ord) return;
+                this._liveMapOrderId = orderId;
+                const modal = document.getElementById('custLiveMapModal');
+                if (modal) modal.classList.remove('hidden');
+                const sub = document.getElementById('liveMapSub');
+                if (sub) sub.textContent = `#${ord.orderCode || ord.id} • Kurir: ${ord.courierName || 'Kurir NutriFresh'}`;
+                try {
+                    const L = await this.ensureLeafletLoaded();
+                    const mapDiv = document.getElementById('custLiveLeafletMap');
+                    if (!mapDiv) return;
+                    if (!this._liveLeafletMap) {
+                        const defLat = Number(ord.courierLiveLat) || Number(ord.customerLat) || Number(this.state.settings?.storeLat) || -7.7279;
+                        const defLng = Number(ord.courierLiveLng) || Number(ord.customerLng) || Number(this.state.settings?.storeLng) || 109.0079;
+                        this._liveLeafletMap = L.map(mapDiv, { zoomControl: true, attributionControl: false }).setView([defLat, defLng], 16);
+                        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(this._liveLeafletMap);
+                    }
+                    setTimeout(() => { try { this._liveLeafletMap.invalidateSize(); } catch (_) {} }, 220);
+                    this._liveMapFittedOnce = false;
+                    this.updateLiveMapFromOrder(ord);
+                    if (this._liveMapPollTimer) clearInterval(this._liveMapPollTimer);
+                    this._liveMapPollTimer = setInterval(async () => {
+                        if (!this._liveMapOrderId || document.hidden) return;
+                        await this.refreshCustomerOrders(false, true);
+                        const latest = (this.state.myOrdersList || []).find(o => o && o.id === this._liveMapOrderId);
+                        if (latest) this.updateLiveMapFromOrder(latest);
+                    }, 2500);
+                } catch (err) {
+                    const stTxt = document.getElementById('liveMapStatusText');
+                    if (stTxt) stTxt.textContent = err?.message || 'Peta tidak dapat dimuat.';
+                }
+            },
+            glideCourierMarkerTo(targetLat, targetLng) {
+                const L = window.L;
+                if (!L || !this._liveLeafletMap) return;
+                if (!this._liveCourierMarker) {
+                    const icon = L.divIcon({
+                        className: '',
+                        iconSize: [40, 40],
+                        iconAnchor: [20, 20],
+                        html: '<div class="nf-courier-pulse-pin"><div class="nf-courier-pulse-core"><i class="fa-solid fa-motorcycle"></i></div></div>'
+                    });
+                    this._liveCourierMarker = L.marker([targetLat, targetLng], { icon }).addTo(this._liveLeafletMap);
+                    this._liveMarkerPos = { lat: targetLat, lng: targetLng };
+                    return;
+                }
+                const from = this._liveMarkerPos || { lat: targetLat, lng: targetLng };
+                if (Math.abs(from.lat - targetLat) < 0.000005 && Math.abs(from.lng - targetLng) < 0.000005) return;
+                if (this._liveMarkerRaf) cancelAnimationFrame(this._liveMarkerRaf);
+                const startT = performance.now();
+                const dur = 2100;
+                const step = (now) => {
+                    const p = Math.min(1, (now - startT) / dur);
+                    const ease = 1 - Math.pow(1 - p, 2);
+                    const curLat = from.lat + (targetLat - from.lat) * ease;
+                    const curLng = from.lng + (targetLng - from.lng) * ease;
+                    this._liveMarkerPos = { lat: curLat, lng: curLng };
+                    try { this._liveCourierMarker.setLatLng([curLat, curLng]); } catch (_) {}
+                    if (p < 1 && this._liveMapOrderId) {
+                        this._liveMarkerRaf = requestAnimationFrame(step);
+                    }
+                };
+                this._liveMarkerRaf = requestAnimationFrame(step);
+            },
+            updateLiveMapFromOrder(ord) {
+                if (!ord || !this._liveLeafletMap || !window.L) return;
+                const L = window.L;
+                const cLat = Number(ord.courierLiveLat);
+                const cLng = Number(ord.courierLiveLng);
+                const hLat = Number(ord.customerLat);
+                const hLng = Number(ord.customerLng);
+                const hasCourier = Number.isFinite(cLat) && Number.isFinite(cLng) && (Math.abs(cLat) > 0.001 || Math.abs(cLng) > 0.001);
+                const hasHome = Number.isFinite(hLat) && Number.isFinite(hLng) && (Math.abs(hLat) > 0.001 || Math.abs(hLng) > 0.001);
+
+                const stTxt = document.getElementById('liveMapStatusText');
+                const distEl = document.getElementById('liveMapDistanceEta');
+                const updEl = document.getElementById('liveMapUpdatedText');
+                const pinPrompt = document.getElementById('liveMapPinPromptBar');
+                if (pinPrompt) pinPrompt.classList.toggle('hidden', hasHome);
+
+                if (hasHome) {
+                    if (!this._liveHomeMarker) {
+                        const hIcon = L.divIcon({
+                            className: '',
+                            iconSize: [30, 30],
+                            iconAnchor: [15, 15],
+                            html: '<div class="nf-home-dest-pin"><i class="fa-solid fa-house"></i></div>'
+                        });
+                        this._liveHomeMarker = L.marker([hLat, hLng], { icon: hIcon }).addTo(this._liveLeafletMap);
+                    } else {
+                        this._liveHomeMarker.setLatLng([hLat, hLng]);
+                    }
+                }
+
+                if (hasCourier) {
+                    this.glideCourierMarkerTo(cLat, cLng);
+                    if (!this._liveMapFittedOnce) {
+                        this._liveMapFittedOnce = true;
+                        if (hasHome) {
+                            this._liveLeafletMap.fitBounds([[cLat, cLng], [hLat, hLng]], { padding: [46, 46], maxZoom: 17 });
+                        } else {
+                            this._liveLeafletMap.setView([cLat, cLng], 16);
+                        }
+                    } else {
+                        this._liveLeafletMap.panTo([cLat, cLng], { animate: true, duration: 0.9 });
+                    }
+                    const distM = Number.isFinite(Number(ord.courierLiveDistanceM)) ? Number(ord.courierLiveDistanceM) : null;
+                    if (ord.arrivedNotifiedAt || (distM !== null && distM <= 65)) {
+                        if (stTxt) stTxt.textContent = 'Kurir sudah sampai di lokasi Anda!';
+                    } else if (distM !== null && distM <= 300) {
+                        if (stTxt) stTxt.textContent = 'Kurir hampir sampai — yuk bersiap!';
+                    } else {
+                        if (stTxt) stTxt.textContent = `${ord.courierName || 'Kurir'} sedang menuju lokasi Anda`;
+                    }
+                    if (distEl) {
+                        if (distM !== null) {
+                            const dLabel = distM >= 1000 ? `${(distM / 1000).toFixed(1)} km` : `${Math.round(distM)} m`;
+                            const etaMin = Math.max(1, Math.round(distM / 280));
+                            distEl.textContent = distM <= 65 ? `Sudah Tiba (±${Math.max(10, Math.round(distM))} m)` : `± ${dLabel} • Sekitar ${etaMin} menit`;
+                        } else {
+                            distEl.textContent = 'Kurir sedang bergerak di peta';
+                        }
+                    }
+                    if (updEl && ord.courierLiveAt) {
+                        const secAgo = Math.max(1, Math.round((Date.now() - Date.parse(ord.courierLiveAt)) / 1000));
+                        updEl.textContent = secAgo < 60 ? `${secAgo} dtk lalu` : `${Math.round(secAgo / 60)} mnt lalu`;
+                    }
+                } else {
+                    if (stTxt) stTxt.textContent = ord.orderStatus === 'Diantar Kurir' ? 'Menunggu sinyal GPS kurir...' : `Status: ${ord.orderStatus}`;
+                    if (distEl) distEl.textContent = 'GPS kurir akan muncul otomatis';
+                    if (updEl) updEl.textContent = '-';
+                }
+            },
+            closeCustomerLiveMap() {
+                this._liveMapOrderId = '';
+                if (this._liveMapPollTimer) { clearInterval(this._liveMapPollTimer); this._liveMapPollTimer = 0; }
+                if (this._liveMarkerRaf) { cancelAnimationFrame(this._liveMarkerRaf); this._liveMarkerRaf = 0; }
+                if (window.nfMotion) window.nfMotion.closeModal('custLiveMapModal');
+                else document.getElementById('custLiveMapModal')?.classList.add('hidden');
             },
             dispatchOrderPushNow(payload) {
                 try {
@@ -10888,6 +11831,13 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                                     <span><i class="fa-solid fa-motorcycle text-indigo-600 mr-1.5"></i><strong>${ord.orderStatus === 'Diantar Ojol' ? 'Driver Ojol' : 'Kurir'}:</strong> ${this.escapeHtml(ord.courierName)}</span>
                                     ${(() => { const sp = this.safeUrl(ord.deliveryProofUrl); return sp ? `<a href="${this.escapeHtml(sp)}" target="_blank" rel="noopener noreferrer" class="font-extrabold text-indigo-700 underline">Bukti Antar</a>` : ''; })()}
                                 </div>
+                                ${ord.orderStatus === 'Diantar Kurir' ? `
+                                <div class="flex flex-wrap items-center gap-2 pt-0.5">
+                                    <button type="button" onclick="app.openCustomerLiveMap('${this.escapeJs(ord.id)}')" class="flex-1 py-2.5 px-3 rounded-xl bg-nutri-green hover:bg-nutri-dark text-white font-extrabold text-xs inline-flex items-center justify-center gap-1.5 shadow-sm transition">
+                                        <i class="fa-solid fa-map-location-dot"></i><span>Lacak Posisi Kurir Live${Number.isFinite(Number(ord.courierLiveDistanceM)) && ord.courierLiveDistanceM >= 0 ? ' (±' + (ord.courierLiveDistanceM >= 1000 ? (ord.courierLiveDistanceM/1000).toFixed(1) + ' km' : Math.round(ord.courierLiveDistanceM) + ' m') + ')' : ''}</span>
+                                    </button>
+                                    ${!(Number.isFinite(Number(ord.customerLat)) && Number.isFinite(Number(ord.customerLng))) ? `<button type="button" onclick="app.shareOrderCustomerPinNow('${this.escapeJs(ord.id)}','${this.escapeJs(ord.receiptToken || '')}')" class="py-2.5 px-3 rounded-xl bg-white hover:bg-indigo-100 border border-indigo-300 text-indigo-800 font-extrabold text-xs inline-flex items-center gap-1"><i class="fa-solid fa-location-crosshairs"></i><span>Titik Rumah</span></button>` : ''}
+                                </div>` : ''}
                                 ${ord.orderStatus === 'Diantar Ojol' ? `
                                 <div class="text-[10.5px] text-indigo-800">Belanjaan <strong>${this.escapeHtml(ord.paymentMethod || 'Transfer/QRIS')}</strong> • Ongkir ${this.escapeHtml(ord.ojolProvider || 'Maxim')} dibayar langsung ke driver saat paket sampai.</div>
                                 <div class="flex flex-wrap items-center gap-2 pt-0.5">
@@ -10992,7 +11942,15 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 try {
                     this.showCustomerToast('Mengirim persetujuan timbangan...');
                     await customerApproveOrderRpc({ orderId, token });
-                    // Notifikasi ke POS ditangani otomatis oleh DB trigger nf_enqueue_order_push_trg
+                    // Kirim notifikasi instan ACC Timbangan ke HP/Tablet POS!
+                    this.dispatchOrderPushNow({
+                        order_id: orderId,
+                        receipt_token: token,
+                        target_roles: ['pos'],
+                        event_type: 'customer_approved',
+                        dedupe_key: `approve:${orderId}:${Date.now()}`,
+                        body: `Pelanggan sudah menyetujui total timbangan #${orderId}. Siap diserahkan ke kurir!`
+                    });
                     this.showCustomerToast('Persetujuan terkirim! Pesanan segera diproses.');
                     await this.refreshCustomerOrders(true);
                 } catch (err) {
@@ -11055,7 +12013,15 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                                 if (uploaded && uploaded.startsWith('http')) finalUrl = uploaded;
                             } catch (_) {}
                             await customerUploadOrderProofRpc({ orderId, token, proofUrl: finalUrl });
-                            // Notifikasi ke POS ditangani otomatis oleh DB trigger nf_enqueue_order_push_trg
+                            // Kirim notifikasi instan Bukti Bayar Masuk ke HP/Tablet POS!
+                            this.dispatchOrderPushNow({
+                                order_id: orderId,
+                                receipt_token: token,
+                                target_roles: ['pos'],
+                                event_type: 'payment_proof',
+                                dedupe_key: `proof:${orderId}:${Date.now()}`,
+                                body: `Pelanggan sudah mengunggah bukti pembayaran untuk pesanan #${orderId}. Segera cek & proses!`
+                            });
                             this.showCustomerToast('Bukti transfer terkirim ke kasir!');
                             await this.refreshCustomerOrders(true);
                         } catch (err) {
@@ -11110,10 +12076,25 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                         this.state.pendingOnlineOrderKey = createIdempotencyKey('ORD');
                         this.state.pendingOnlineOrderSig = ordSig;
                     }
+                    const activeBr = this.getActiveCustomerBranch();
+                    const shipQuote = (delivery === 'Kirim ke Rumah') ? this.calculateBranchShippingQuote(activeBr, this.getSelectedCustomerAddress(), estimatedTotal) : { fee: 0, distanceKm: null, outOfRange: false, mode: 'pickup' };
+                    if (delivery === 'Kirim ke Rumah') {
+                        const selAddr = this.getSelectedCustomerAddress();
+                        if (!selAddr || !selAddr.address || !Number.isFinite(Number(selAddr.lat)) || !Number.isFinite(Number(selAddr.lng))) {
+                            this.showAlert('Silakan pilih alamat tujuan atau tambahkan alamat baru dengan pin lokasi terlebih dahulu sebelum memesan.');
+                            this.openAddressBookModal();
+                            return;
+                        }
+                        if (shipQuote.outOfRange && activeBr.deliveryChannel === 'staff') {
+                            return this.showAlert(`Alamat berada ${shipQuote.distanceKm.toFixed(1)} km dari ${activeBr.name} (maksimal kurir toko ${activeBr.maxDeliveryKm} km).
+Silakan pilih cabang lain yang lebih dekat atau pilih metode Ambil di Toko.`);
+                        }
+                    }
                     const res = await submitOnlineOrderRpc({
                         customerName: name, customerPhone: phone, items: cartSnapshot,
                         deliveryMode: delivery, address: fullAddr, paymentMethod: payment,
                         voucherCode: vch?.voucherCode || '', voucherTitle: vch?.title || '', estimatedTotal,
+                        branchId: activeBr.id,
                         idempotencyKey: this.state.pendingOnlineOrderKey
                     });
                     if (!res || !res.orderCode) throw new Error('Server belum mengembalikan kode pesanan.');
@@ -11129,6 +12110,32 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     // Notifikasi order baru ke POS otomatis dikirim oleh DB trigger nf_enqueue_order_push_trg
                     this.state.customerCart = [];
                     this.state.selectedCartVoucher = null;
+                    const selAddrForSave = this.getSelectedCustomerAddress();
+                    const saveLat = Number.isFinite(Number(selAddrForSave?.lat)) ? Number(selAddrForSave.lat) : this.state.checkoutCustLat;
+                    const saveLng = Number.isFinite(Number(selAddrForSave?.lng)) ? Number(selAddrForSave.lng) : this.state.checkoutCustLng;
+                    // Kirim notifikasi instan ke HP/Tablet POS cabang tujuan!
+                    this.dispatchOrderPushNow({
+                        order_id: res.orderCode,
+                        receipt_token: res.receiptToken || '',
+                        branch_id: activeBr.id,
+                        target_roles: ['pos'],
+                        event_type: 'new_order',
+                        dedupe_key: `new-ord:${res.orderCode}`,
+                        body: `${name} • ${payment} • Est. ${this.formatCurrency(estimatedTotal)}${shipQuote.fee > 0 ? ' + Ongkir ' + this.formatCurrency(shipQuote.fee) : ''}`
+                    });
+                    if (Number.isFinite(saveLat) && Number.isFinite(saveLng)) {
+                        callSendPushEdge({
+                            action: 'customer_save_location',
+                            order_id: res.orderCode,
+                            receipt_token: res.receiptToken || '',
+                            lat: saveLat,
+                            lng: saveLng,
+                            shipping_fee: (delivery === 'Kirim ke Rumah' && activeBr.deliveryChannel === 'staff') ? shipQuote.fee : 0,
+                            distance_km: shipQuote.distanceKm,
+                            address_label: selAddrForSave?.label || '',
+                            branch_name: activeBr.name || activeBr.id
+                        }).catch(() => {});
+                    }
                     this.state.pendingOnlineOrderKey = '';
                     this.state.pendingOnlineOrderSig = '';
                     this.persistCustomerCart();
@@ -13212,6 +14219,14 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                             orderCode = res.orderCode;
                             if (res.receiptToken) receiptToken = String(res.receiptToken).toUpperCase();
                             savedToCloud = true;
+                            this.dispatchOrderPushNow({
+                                order_id: res.orderCode,
+                                receipt_token: receiptToken,
+                                target_roles: ['pos'],
+                                event_type: 'new_parcel',
+                                dedupe_key: `new-po:${res.orderCode}`,
+                                body: `PO Parsel baru dari ${name} (${items.length} jenis). Buka menu PO Parsel di POS!`
+                            });
                             this.state.pendingParcelOrderKey = '';
                             this.state.pendingParcelOrderSig = '';
                         }
@@ -13461,7 +14476,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v162.7';
+        window.__NF_APP_VERSION = 'v163.0';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
@@ -13815,7 +14830,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                         if (cfg.watchInput) setTimeout(function() { updateLens(false); }, 40);
                     });
                 }
-                // v162.7: Removed per-track global document click reflow thrasher (ResizeObserver already syncs revealed tracks cleanly!)
+                // v163.0: Removed per-track global document click reflow thrasher (ResizeObserver already syncs revealed tracks cleanly!)
 
                 scheduleUpdate(true);
                 setTimeout(function() { updateLens(true); }, 200);

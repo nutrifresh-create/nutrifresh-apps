@@ -757,6 +757,32 @@ const COLLECTION_MAP = {
             used_days: Math.round(toNum(d.usedDays, 0))
         })
     },
+    stock_transfers: {
+        table: "nf_stock_transfers",
+        fields: {
+            transferCode: "transfer_code",
+            fromBranchId: "from_branch_id",
+            toBranchId: "to_branch_id",
+            status: "status",
+            totalCostValue: "total_cost_value",
+            createdAt: "created_at"
+        },
+        extract: (d) => ({
+            transfer_code: d.transferCode || d.id || "",
+            from_branch_id: d.fromBranchId || "cabang-1",
+            to_branch_id: d.toBranchId || "cabang-2",
+            status: d.status || "in_transit",
+            items: Array.isArray(d.items) ? d.items : [],
+            received_items: Array.isArray(d.receivedItems) ? d.receivedItems : [],
+            note: d.note || "",
+            created_by: d.createdBy || "Kasir",
+            sent_by: d.sentBy || "",
+            received_by: d.receivedBy || "",
+            total_cost_value: toNum(d.totalCostValue, 0),
+            shrinkage_count: toNum(d.shrinkageCount, 0),
+            created_at: toIsoOrNull(d.createdAt)
+        })
+    },
     wa_broadcast_queue: {
         table: "nf_wa_broadcast_queue",
         fields: {
@@ -3055,16 +3081,24 @@ export async function customerGetOrdersRpc(refs = [], phone = "", memberAuth = "
     return data || { ok: true, orders: [], paymentInfo: {} };
 }
 
-export async function registerPushDeviceRpc({ token, appRole = "customer", userEmail = "", customerPhone = "", platform = "android" }) {
+export async function registerPushDeviceRpc({ token, appRole = "customer", userEmail = "", customerPhone = "", platform = "android", branchId = "" }) {
     if (!supabase || !token || String(token).length < 16) return { ok: false };
-    const { data, error } = await supabase.rpc("nf_register_push_device", {
+    const cleanRole = String(appRole || "customer").trim().toLowerCase();
+    const effBranch = String(branchId || (cleanRole === "customer" ? "" : getActiveBranchId()) || "cabang-1").trim().toLowerCase();
+    const baseParams = {
         p_token: String(token).trim(),
-        p_app_role: String(appRole || "customer").trim().toLowerCase(),
+        p_app_role: cleanRole,
         p_user_email: String(userEmail || "").trim().toLowerCase(),
         p_customer_phone: String(customerPhone || "").replace(/\D/g, ""),
         p_platform: String(platform || "android").trim().toLowerCase(),
         p_tenant_id: TENANT_ID
-    });
+    };
+    let { data, error } = await supabase.rpc("nf_register_push_device", { ...baseParams, p_branch_id: effBranch });
+    if (error && /function|signature|parameter|p_branch_id/i.test(String(error.message || ""))) {
+        const retry = await supabase.rpc("nf_register_push_device", baseParams);
+        data = retry.data;
+        error = retry.error;
+    }
     if (error) throw error;
     return data;
 }
@@ -3596,3 +3630,181 @@ if (typeof window !== "undefined") {
         setTimeout(() => { window.nfSetButtonLoading(btn, false); }, Math.max(400, Math.min(ms, 8000)));
     }, true);
 })();
+
+
+// =========================================================================
+// NUTRIFRESH v163.0 — MULTI-CABANG, BUKU ALAMAT MEMBER & TRANSFER STOK
+// =========================================================================
+
+export async function fetchBranchInventoryRows(branchId = "") {
+    if (!supabase) return [];
+    let q = supabase
+        .from("nf_branch_inventory")
+        .select("tenant_id, branch_id, product_id, stock, min_stock, cost, price_override, promo_price, active, data, updated_at")
+        .eq("tenant_id", TENANT_ID);
+    if (branchId && branchId !== "ALL") {
+        q = q.eq("branch_id", String(branchId).trim().toLowerCase());
+    }
+    const { data, error } = await q.limit(5000);
+    if (error) {
+        console.warn("[NutriFresh] fetchBranchInventoryRows fallback:", error.message || error);
+        return [];
+    }
+    return Array.isArray(data) ? data : [];
+}
+
+export function subscribeBranchInventory(onRows, branchId = "") {
+    if (!supabase || typeof onRows !== "function") return () => {};
+    let active = true;
+    const mapByKey = new Map();
+    const normBranch = (branchId && branchId !== "ALL") ? String(branchId).trim().toLowerCase() : "";
+
+    const emit = () => {
+        if (!active) return;
+        onRows(Array.from(mapByKey.values()));
+    };
+
+    fetchBranchInventoryRows(normBranch).then((rows) => {
+        if (!active) return;
+        mapByKey.clear();
+        rows.forEach((r) => {
+            if (!r || !r.product_id) return;
+            mapByKey.set(`${r.branch_id}::${r.product_id}`, r);
+        });
+        emit();
+    }).catch(() => {});
+
+    const chName = `nf-branch-inv-${normBranch || "all"}-${Math.random().toString(36).slice(2, 7)}`;
+    const channel = supabase
+        .channel(chName)
+        .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "nf_branch_inventory", filter: `tenant_id=eq.${TENANT_ID}` },
+            (payload) => {
+                if (!active) return;
+                const row = payload.eventType === "DELETE" ? payload.old : payload.new;
+                if (!row || !row.product_id) return;
+                if (normBranch && String(row.branch_id || "").toLowerCase() !== normBranch) return;
+                const key = `${row.branch_id}::${row.product_id}`;
+                if (payload.eventType === "DELETE") mapByKey.delete(key);
+                else mapByKey.set(key, row);
+                emit();
+            }
+        )
+        .subscribe();
+
+    return () => {
+        active = false;
+        supabase.removeChannel(channel).catch(() => {});
+    };
+}
+
+export async function upsertBranchInventoryRow({
+    branchId = getActiveBranchId(),
+    productId,
+    stock = 0,
+    minStock = 0,
+    cost = 0,
+    priceOverride = null,
+    promoPrice = null,
+    active = true
+}) {
+    if (!supabase || !productId) return null;
+    const bId = String(branchId || "cabang-1").trim().toLowerCase();
+    const nowIso = new Date().toISOString();
+    const row = {
+        tenant_id: TENANT_ID,
+        branch_id: bId,
+        product_id: String(productId),
+        stock: Math.max(0, Number(stock) || 0),
+        min_stock: Math.max(0, Number(minStock) || 0),
+        cost: Math.max(0, Number(cost) || 0),
+        price_override: (priceOverride !== null && Number(priceOverride) > 0) ? Number(priceOverride) : null,
+        promo_price: (promoPrice !== null && Number(promoPrice) > 0) ? Number(promoPrice) : null,
+        active: active !== false,
+        data: {
+            id: `${bId}__${productId}`,
+            branchId: bId,
+            productId: String(productId),
+            stock: Math.max(0, Number(stock) || 0),
+            minStock: Math.max(0, Number(minStock) || 0),
+            cost: Math.max(0, Number(cost) || 0),
+            active: active !== false,
+            updatedAt: nowIso
+        },
+        updated_at: nowIso
+    };
+    const { data, error } = await supabase
+        .from("nf_branch_inventory")
+        .upsert(row, { onConflict: "tenant_id,branch_id,product_id" })
+        .select()
+        .maybeSingle();
+    if (error) {
+        console.warn("[NutriFresh] upsertBranchInventoryRow:", error.message || error);
+        return null;
+    }
+    return data;
+}
+
+export async function memberSaveAddressesRpc({ phone, addresses = [], currentPin = "" }) {
+    if (!supabase) throw new Error("Koneksi Supabase belum aktif.");
+    const { data, error } = await supabase.rpc("nf_member_save_addresses", {
+        p_phone: String(phone || "").trim(),
+        p_addresses: Array.isArray(addresses) ? addresses : [],
+        p_current_pin: String(currentPin || "").trim(),
+        p_tenant_id: TENANT_ID
+    });
+    if (error) throw error;
+    return data;
+}
+
+export async function createStockTransferRpc({ fromBranchId, toBranchId, mode = "send", items = [], note = "", actor = "Kasir" }) {
+    if (!supabase) throw new Error("Koneksi Supabase belum aktif.");
+    const { data, error } = await supabase.rpc("nf_create_stock_transfer", {
+        p_from_branch_id: String(fromBranchId || getActiveBranchId()).trim().toLowerCase(),
+        p_to_branch_id: String(toBranchId || "").trim().toLowerCase(),
+        p_mode: String(mode || "send").trim().toLowerCase(),
+        p_items: Array.isArray(items) ? items : [],
+        p_note: String(note || "").trim(),
+        p_actor: String(actor || "Kasir").trim(),
+        p_tenant_id: TENANT_ID
+    });
+    if (error) throw error;
+    return data;
+}
+
+export async function dispatchRequestedTransferRpc({ transferId, actor = "Kasir" }) {
+    if (!supabase) throw new Error("Koneksi Supabase belum aktif.");
+    const { data, error } = await supabase.rpc("nf_dispatch_requested_transfer", {
+        p_transfer_id: String(transferId || "").trim(),
+        p_actor: String(actor || "Kasir").trim(),
+        p_tenant_id: TENANT_ID
+    });
+    if (error) throw error;
+    return data;
+}
+
+export async function receiveStockTransferRpc({ transferId, receivedItems = [], note = "", actor = "Kasir" }) {
+    if (!supabase) throw new Error("Koneksi Supabase belum aktif.");
+    const { data, error } = await supabase.rpc("nf_receive_stock_transfer", {
+        p_transfer_id: String(transferId || "").trim(),
+        p_received_items: Array.isArray(receivedItems) ? receivedItems : [],
+        p_note: String(note || "").trim(),
+        p_actor: String(actor || "Kasir").trim(),
+        p_tenant_id: TENANT_ID
+    });
+    if (error) throw error;
+    return data;
+}
+
+export async function cancelStockTransferRpc({ transferId, reason = "Dibatalkan", actor = "Kasir" }) {
+    if (!supabase) throw new Error("Koneksi Supabase belum aktif.");
+    const { data, error } = await supabase.rpc("nf_cancel_stock_transfer", {
+        p_transfer_id: String(transferId || "").trim(),
+        p_reason: String(reason || "Dibatalkan").trim(),
+        p_actor: String(actor || "Kasir").trim(),
+        p_tenant_id: TENANT_ID
+    });
+    if (error) throw error;
+    return data;
+}

@@ -726,7 +726,7 @@
         html[data-theme="dark"] .stf-shift-cell-btn.st-full { background: rgba(168, 85, 247, 0.24); border-color: rgba(192, 132, 252, 0.45); color: #e9d5ff; }
         html[data-theme="dark"] .stf-shift-cell-btn.st-libur { background: rgba(100, 116, 139, 0.22); border-color: rgba(148, 163, 184, 0.35); color: #cbd5e1; }
         html[data-theme="dark"] .stf-shift-cell-btn.st-leave { background: rgba(245, 158, 11, 0.24); border-color: rgba(251, 191, 36, 0.48); color: #fde68a; }
-        /* v162.7: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (STAFF) */
+        /* v163.0: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (STAFF) */
         html body.nf-staff-page #staffMainView > header *,
         html body.nf-staff-page div[id$="Modal"],
         html body.nf-staff-page div[id$="Modal"] *,
@@ -1319,7 +1319,7 @@
                         <p class="text-[11px] text-blue-800 leading-relaxed">Ketuk ikon <strong>Bagikan (Share)</strong> di bilah bawah Safari → pilih <strong>Tambah ke Layar Utama</strong> → <strong>Tambah</strong>. Ikon <strong>NF Staff</strong> akan muncul terpisah dari Katalog.</p>
                     </div>
 
-                    <div class="text-center text-[10.5px] text-gray-400 font-semibold pt-1">NutriFresh Staff • v162.7</div>
+                    <div class="text-center text-[10.5px] text-gray-400 font-semibold pt-1">NutriFresh Staff • v163.0</div>
                     <button type="button" onclick="staffApp.logout()" class="w-full bg-white hover:bg-red-50 text-red-600 border border-red-200 font-bold py-3 rounded-2xl text-xs flex items-center justify-center gap-2 transition">
                         <i class="fa-solid fa-right-from-bracket"></i> <span>Keluar dari Akun Staff</span>
                     </button>
@@ -3415,6 +3415,7 @@
             },
             renderCourierOrders() {
                 this.renderStandbyToggleUI();
+                this.syncActiveCourierLiveTracker();
                 const all = (this.state.onlineOrders || []).filter(o => o && o.deliveryMode !== 'Ambil di Toko');
                 const activePool = all.filter(o => !this.getCourierOrderVoidState(o).isCancelled);
                 const cancelledList = all.filter(o => this.getCourierOrderVoidState(o).isCancelled);
@@ -3593,7 +3594,10 @@
                 const isCod = String(ord.paymentMethod || '').toLowerCase().includes('cash') || String(ord.paymentMethod || '').toLowerCase().includes('tunai') || String(ord.paymentMethod || '').toLowerCase().includes('cod');
                 const grand = (Number(ord.finalTotal) || Number(ord.estimatedTotal) || 0) + (Number(ord.shippingFee) || 0);
                 const items = Array.isArray(ord.weighedItems) && ord.weighedItems.length > 0 ? ord.weighedItems : (Array.isArray(ord.items) ? ord.items : []);
-                const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ord.address || '')}`;
+                const hasCustPin = Number.isFinite(Number(ord.customerLat)) && Number.isFinite(Number(ord.customerLng)) && (Math.abs(Number(ord.customerLat)) > 0.001 || Math.abs(Number(ord.customerLng)) > 0.001);
+                const mapsUrl = hasCustPin
+                    ? `https://www.google.com/maps/dir/?api=1&destination=${Number(ord.customerLat)},${Number(ord.customerLng)}&travelmode=driving`
+                    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ord.address || '')}`;
                 const waUrl = `https://wa.me/${this.normalizeWa(ord.customerPhone)}?text=${encodeURIComponent('Halo Kak ' + (ord.customerName || '') + ', saya kurir NutriFresh sedang mengantar pesanan #' + (ord.orderCode || ord.id) + '.')}`;
                 const telUrl = `tel:${String(ord.customerPhone || '').replace(/[^0-9+]/g, '')}`;
                 const isReady = !isCancelled && ['Siap Diambil Kurir', 'Siap Kirim'].includes(ord.orderStatus);
@@ -3757,6 +3761,10 @@
                                         </button>
                                         ${pickedProof ? `<img src="${this.esc(this.safeUrl(pickedProof))}" alt="" class="w-10 h-10 rounded-lg object-cover border">` : ''}
                                     </div>
+                                    <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px]">
+                                        <span class="font-extrabold text-emerald-800 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span><span id="staffLiveGpsStatusText">${this.state.liveTrackOrderId === ord.id ? (this.state.liveTrackNative ? 'Live Lokasi Aktif (Latar Belakang)' : 'Live Lokasi Aktif') : 'Live Lokasi Siap'}</span></span>
+                                        <button type="button" onclick="staffApp.notifyCourierArrived('${this.escJs(ord.id)}')" class="px-2.5 py-1 rounded-full bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-[10.5px] whitespace-nowrap shadow-sm"><i class="fa-solid fa-location-dot mr-1"></i>Sudah Sampai</button>
+                                    </div>
                                     <button type="button" onclick="staffApp.courierMarkDelivered('${this.escJs(ord.id)}', ${unpaidCod ? 'true' : 'false'})" class="w-full bg-nutri-dark hover:bg-nutri-green text-white font-extrabold py-3.5 rounded-xl shadow-md transition text-xs sm:text-sm flex items-center justify-center gap-2">
                                         <i class="fa-solid fa-circle-check"></i><span>${unpaidCod ? 'Sudah Diterima &amp; Uang COD Diterima' : 'Sudah Diterima Pembeli'}</span>
                                     </button>
@@ -3837,23 +3845,164 @@
                     callSendPushEdge({ action: 'dispatch_order_push', ...payload }).catch(() => {});
                 } catch (_) {}
             },
+            async startCourierLiveTracker(orderId, orderCode) {
+                if (!orderId) return;
+                if (this.state.liveTrackOrderId === orderId && (this.state.liveTrackNative || this._liveWatchId != null)) {
+                    return;
+                }
+                this.stopCourierLiveTracker();
+                this.state.liveTrackOrderId = orderId;
+                this.state.liveTrackNative = false;
+                this._lastLiveSentAt = 0;
+                this._lastLiveLat = NaN;
+                this._lastLiveLng = NaN;
+
+                // 1. Jalur Utama Android Staff APK: Foreground Location Service (tetap aktif walau HP masuk saku / layar mati!)
+                try {
+                    if (window.NfAndroidNative && typeof window.NfAndroidNative.startCourierLiveTracking === 'function') {
+                        const sessRes = (supabase && supabase.auth) ? await supabase.auth.getSession() : null;
+                        const jwt = sessRes?.data?.session?.access_token || '';
+                        const sbUrl = (SUPABASE_CONFIG && SUPABASE_CONFIG.url) ? SUPABASE_CONFIG.url : 'https://dsidhlpgdanmgndrbksx.supabase.co';
+                        const sbAnon = (SUPABASE_CONFIG && SUPABASE_CONFIG.anonKey) ? SUPABASE_CONFIG.anonKey : '';
+                        const res = String(window.NfAndroidNative.startCourierLiveTracking(orderId, orderCode || orderId, jwt, sbUrl, sbAnon) || '');
+                        if (res === 'OK') {
+                            this.state.liveTrackNative = true;
+                            const lbl = document.getElementById('staffLiveGpsStatusText');
+                            if (lbl) lbl.textContent = 'Live Lokasi Aktif (Latar Belakang)';
+                        }
+                    }
+                } catch (_) {}
+
+                // 2. Jalur Web / PWA & Pendamping Foreground: watchPosition pintar berbasis gerak (>= 5m, min 2.5 dtk) + WakeLock
+                if (!this.state.liveTrackNative && navigator.geolocation) {
+                    try {
+                        if (navigator.wakeLock && typeof navigator.wakeLock.request === 'function') {
+                            this._liveWakeLock = await navigator.wakeLock.request('screen').catch(() => null);
+                        }
+                    } catch (_) {}
+                    const haversineM = (la1, lo1, la2, lo2) => {
+                        const R = 6371000;
+                        const toR = (d) => (d * Math.PI) / 180;
+                        const dLa = toR(la2 - la1), dLo = toR(lo2 - lo1);
+                        const a = Math.sin(dLa / 2) ** 2 + Math.cos(toR(la1)) * Math.cos(toR(la2)) * Math.sin(dLo / 2) ** 2;
+                        return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+                    };
+                    this._liveWatchId = navigator.geolocation.watchPosition(
+                        (pos) => {
+                            if (this.state.liveTrackOrderId !== orderId) return;
+                            const lat = pos.coords.latitude;
+                            const lng = pos.coords.longitude;
+                            const now = Date.now();
+                            const dt = now - (this._lastLiveSentAt || 0);
+                            if (dt < 2400) return;
+                            const moved = (Number.isFinite(this._lastLiveLat) && Number.isFinite(this._lastLiveLng))
+                                ? haversineM(this._lastLiveLat, this._lastLiveLng, lat, lng)
+                                : 9999;
+                            if (moved < 5 && dt < 25000) return;
+                            this._lastLiveSentAt = now;
+                            this._lastLiveLat = lat;
+                            this._lastLiveLng = lng;
+                            callSendPushEdge({
+                                action: 'courier_live_location',
+                                order_id: orderId,
+                                courier_name: this.state.profile?.name || 'Kurir NutriFresh',
+                                lat,
+                                lng,
+                                accuracy: pos.coords.accuracy,
+                                speed: pos.coords.speed,
+                                heading: pos.coords.heading
+                            }).then((r) => {
+                                if (r && r.data && r.data.stopped) this.stopCourierLiveTracker();
+                            }).catch(() => {});
+                        },
+                        () => {},
+                        { enableHighAccuracy: true, maximumAge: 2000, timeout: 15000 }
+                    );
+                }
+            },
+            stopCourierLiveTracker() {
+                this.state.liveTrackOrderId = '';
+                this.state.liveTrackNative = false;
+                if (this._liveWatchId != null && navigator.geolocation) {
+                    try { navigator.geolocation.clearWatch(this._liveWatchId); } catch (_) {}
+                    this._liveWatchId = null;
+                }
+                if (this._liveWakeLock) {
+                    try { this._liveWakeLock.release(); } catch (_) {}
+                    this._liveWakeLock = null;
+                }
+                try {
+                    if (window.NfAndroidNative && typeof window.NfAndroidNative.stopCourierLiveTracking === 'function') {
+                        window.NfAndroidNative.stopCourierLiveTracking();
+                    }
+                } catch (_) {}
+            },
+            syncActiveCourierLiveTracker() {
+                const myName = String(this.state.profile?.name || '').trim().toLowerCase();
+                const myEmail = String(this.state.profile?.email || this.state.user?.email || '').trim().toLowerCase();
+                const activeOwn = (this.state.onlineOrders || []).find(o => {
+                    if (!o || o.orderStatus !== 'Diantar Kurir') return false;
+                    const cn = String(o.courierName || '').trim().toLowerCase();
+                    const ce = String(o.courierEmail || '').trim().toLowerCase();
+                    return (myEmail && ce && ce === myEmail) || (myName && cn && cn === myName);
+                });
+                if (activeOwn) {
+                    this.startCourierLiveTracker(activeOwn.id, activeOwn.orderCode || activeOwn.id);
+                } else if (this.state.liveTrackOrderId) {
+                    this.stopCourierLiveTracker();
+                }
+            },
+            async notifyCourierArrived(orderId) {
+                const ord = (this.state.onlineOrders || []).find(o => o.id === orderId);
+                if (!ord) return;
+                const cname = this.state.profile?.name || 'Kurir NutriFresh';
+                try {
+                    const res = await callSendPushEdge({
+                        action: 'courier_arrived_ping',
+                        order_id: orderId,
+                        courier_name: cname
+                    });
+                    if (!res.ok || !res.data?.ok) throw new Error(res.data?.error || 'Gagal mengirim notifikasi sampai.');
+                    if (window.nfMotion && typeof window.nfMotion.showStatusPill === 'function') {
+                        window.nfMotion.showStatusPill('Pembeli sudah dikabari: Kurir Sampai!', 'success', 2400);
+                    } else {
+                        this.alert('Notifikasi "Kurir Sudah Sampai di Lokasi" terkirim ke HP pembeli!');
+                    }
+                } catch (err) {
+                    this.alert('Gagal mengirim notifikasi sampai: ' + (err?.message || err));
+                }
+            },
             async courierStartDelivery(orderId) {
                 const cname = this.state.profile?.name || 'Kurir NutriFresh';
                 try {
                     await courierUpdateDeliveryRpc({ orderId, newStatus: 'Diantar Kurir', courierName: cname });
                     const ord = (this.state.onlineOrders || []).find(o => o.id === orderId);
-                    // Notifikasi Pelanggan sudah otomatis dari DB trigger; kirim push instan tambahan khusus POS
+                    // Aktifkan Live Lokasi Kurir (Background Foreground Service di APK Staff / watchPosition di Web)
+                    this.startCourierLiveTracker(orderId, ord?.orderCode || orderId);
+                    // Kirim push instan ke Pelanggan DAN POS (tidak hanya bergantung pada DB trigger!)
+                    this.dispatchOrderPushNow({
+                        order_id: orderId,
+                        order_status: 'Diantar Kurir',
+                        courier_name: cname,
+                        target_roles: ['customer'],
+                        target_phone: ord?.customerPhone || '',
+                        event_type: 'order_status',
+                        dedupe_key: `cust-onway:${orderId}:${Date.now()}`,
+                        title: `🛵 Pesanan Sedang Diantar! #${ord?.orderCode || orderId}`,
+                        body: `Kurir ${cname} sedang menuju alamat Anda. Buka aplikasi untuk lacak posisi kurir secara live.`
+                    });
                     this.dispatchOrderPushNow({
                         order_id: orderId,
                         order_status: 'Diantar Kurir',
                         courier_name: cname,
                         target_roles: ['pos'],
                         event_type: 'order_status',
+                        dedupe_key: `pos-onway:${orderId}:${Date.now()}`,
                         title: `🛵 Kurir Berangkat Antar #${ord?.orderCode || orderId}`,
                         body: `${cname} sedang mengantar pesanan ${ord?.customerName || 'Pelanggan'}.`
                     });
                     await this.loadAllData();
-                    this.alert('Status diperbarui: Diantar Kurir! Pelanggan & POS otomatis mendapat kabar.');
+                    this.alert('Status diperbarui: Diantar Kurir!\nLive Lokasi GPS aktif otomatis — akan berhenti sendiri saat antaran selesai.');
                 } catch (err) {
                     this.alert('Gagal memperbarui status antaran: ' + (err?.message || err));
                 }
@@ -3869,9 +4018,11 @@
                     }
                     const nextSt = isCod ? 'Terkirim • Tunggu Setor COD' : 'Terkirim • Lunas';
                     await courierUpdateDeliveryRpc({ orderId, newStatus: nextSt, courierName: cname, proofUrl });
+                    // Matikan Live GPS latar belakang segera setelah antaran selesai (hemat baterai & jaga privasi!)
+                    this.stopCourierLiveTracker();
                     const ord = (this.state.onlineOrders || []).find(o => o.id === orderId);
                     const grandDeliv = (Number(ord?.finalTotal) || Number(ord?.estimatedTotal) || 0) + (Number(ord?.shippingFee) || 0);
-                    // Notifikasi POS otomatis dari DB trigger; kirim push selesai antar ke Pelanggan
+                    // Kirim push instan ke Pelanggan DAN POS secara eksplisit!
                     this.dispatchOrderPushNow({
                         order_id: orderId,
                         order_status: nextSt,
@@ -3881,8 +4032,19 @@
                         target_roles: ['customer'],
                         target_phone: ord?.customerPhone || '',
                         event_type: 'order_status',
+                        dedupe_key: `cust-deliv:${orderId}:${Date.now()}`,
                         title: `📦 Pesanan Telah Diterima! #${ord?.orderCode || orderId}`,
                         body: `Diantar oleh ${cname}. Terima kasih sudah berbelanja di NutriFresh!`
+                    });
+                    this.dispatchOrderPushNow({
+                        order_id: orderId,
+                        order_status: nextSt,
+                        courier_name: cname,
+                        target_roles: ['pos'],
+                        event_type: 'order_status',
+                        dedupe_key: `pos-deliv:${orderId}:${Date.now()}`,
+                        title: `📦 Kurir Selesai Antar! #${ord?.orderCode || orderId}`,
+                        body: `${cname} sudah menyerahkan pesanan ke ${ord?.customerName || 'Pelanggan'}${isCod ? ' (Tunggu setor COD ' + this.rp(grandDeliv) + ')' : ''}. Siap selesaikan nota!`
                     });
                     delete this.state.courierProofDataByOrder[orderId];
                     await this.loadAllData();
@@ -5094,7 +5256,7 @@ Alamat ini akan otomatis tercoret di POS & HP Pelanggan.`)) return;
 
     <!-- SERVICE WORKER REGISTER + UPDATE BANNER (WEB/PWA ONLY) -->
     <script>
-        window.__NF_APP_VERSION = 'v162.7';
+        window.__NF_APP_VERSION = 'v163.0';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 

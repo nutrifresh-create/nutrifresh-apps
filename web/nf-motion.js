@@ -1,11 +1,11 @@
 /* ==========================================================================
-   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v162.7)
+   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v163.0)
    Zero-flash fill:both WAAPI, Glide GPU clip-path Card<->Page for Hero Cards,
    App-Launch Uniform Scale for Button->Page/Menu, instant offsetLeft Dock Pill.
    ========================================================================== */
 (function () {
     "use strict";
-    if (window.nfMotion && window.nfMotion.__version === "v162.7") return;
+    if (window.nfMotion && window.nfMotion.__version === "v163.0") return;
 
     const STORAGE_KEY_REDUCED = "nutri_reduced_motion";
     const SUPPORTS_SIBLING_INDEX = !!(
@@ -206,6 +206,7 @@
         if (!trigger || isReducedMotion() || typeof document === "undefined" || !document.body) return;
         if (trigger.disabled) return;
         if (trigger.matches && trigger.matches("input, textarea, select, [data-no-tap-ring]")) return;
+        if (trigger.closest && trigger.closest(".nf-slide-track, [data-nf-seg]")) return;
         const now = Date.now();
         if (trigger === lastRingEl && (now - lastRingAt) < 160) return;
         lastRingEl = trigger;
@@ -1428,7 +1429,7 @@
         });
     }
 
-    // Zero-flash synchronous WAAPI GPU scheduler (v162.7):
+    // Zero-flash synchronous WAAPI GPU scheduler (v163.0):
     // Launches compositor animations SYNCHRONOUSLY with `fill: "both"` so keyframe 0 holds
     // immediately from microsecond 0 while Blink finishes Style/Layout/GPU texture upload
     // (eliminating the first-fruit Beranda flash completely!). Blink automatically sets
@@ -1732,12 +1733,6 @@
             modalEl._nfOriginMode = "button";
             const panelRad = Math.round(parseFloat(window.getComputedStyle(panel).borderRadius) || 24);
             const cSpec = computeCenteredContainerMorphSpec(lastTriggerRect, pRect, panelRad);
-            const veil = mountCenteredMorphVeil(panel, lastTriggerRect, cSpec);
-            if (veil) {
-                scheduleGpuAnim(modalEl, veil, {}, [{ opacity: 1 }, { opacity: 0 }], {
-                    duration: 170, easing: "cubic-bezier(0.22, 1, 0.36, 1)"
-                }, () => veil.remove());
-            }
             scheduleGpuAnim(
                 modalEl,
                 panel,
@@ -1746,11 +1741,12 @@
                     { clipPath: cSpec.clipClosed, transform: cSpec.transformClosed },
                     { clipPath: cSpec.clipOpen, transform: cSpec.transformOpen }
                 ],
-                { duration: 380, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
-                () => clearMorphVeil(panel)
+                { duration: 360, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+                null,
+                [{ keyframes: [{ opacity: 0 }, { opacity: 1 }], timing: { duration: 115, easing: "ease-out" } }]
             );
             const innerKids = Array.from(panel.children).filter((el) => !el.classList.contains("nf-morph-veil"));
-            animateStagedInnerReveal(modalEl, innerKids, 55);
+            animateStagedInnerReveal(modalEl, innerKids, 35);
             return;
         }
 
@@ -2037,32 +2033,20 @@
                     const panelRad = Math.round(parseFloat(window.getComputedStyle(panel).borderRadius) || 24);
                     const cSpec = computeCenteredContainerMorphSpec(originRect, pRect, panelRad);
                     panel.style.transformOrigin = "50% 50%";
-                    const veil = mountCenteredMorphVeil(panel, originRect, cSpec);
-                    if (veil) {
-                        anims.push(veil.animate(
-                            [
-                                { opacity: 0 },
-                                { opacity: 0, offset: 0.28 },
-                                { opacity: 0.96, offset: 0.85 },
-                                { opacity: 0.96 }
-                            ],
-                            { duration: 300, easing: "ease-in-out", fill: "forwards" }
-                        ));
-                    }
                     anims.push(panel.animate(
                         [
                             { clipPath: cSpec.clipOpen, transform: cSpec.transformOpen },
                             { clipPath: cSpec.clipClosed, transform: cSpec.transformClosed }
                         ],
-                        { duration: 300, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
+                        { duration: 280, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
                     ));
                     anims.push(panel.animate(
                         [
                             { opacity: 1 },
-                            { opacity: 1, offset: 0.84 },
+                            { opacity: 1, offset: 0.55 },
                             { opacity: 0 }
                         ],
-                        { duration: 300, easing: "linear", fill: "forwards" }
+                        { duration: 260, easing: "ease-out", fill: "forwards" }
                     ));
                 } else {
                     anims.push(panel.animate(
@@ -3274,7 +3258,7 @@
     }
 
     window.nfMotion = {
-        __version: "v162.7",
+        __version: "v163.0",
         whenReady,
         isReducedMotion,
         setReducedMotion,

@@ -2347,7 +2347,7 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                 mask-image: linear-gradient(to right, rgba(0,0,0,0.18) 0%, #000 24px, #000 calc(100% - 24px), rgba(0,0,0,0.18) 100%);
             }
         }
-        /* v162.7: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (OFFICE)
+        /* v163.0: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (OFFICE)
            - Turunkan blur aktif dari 6+ ke <= 2 (hanya Top Header + Bottom Dock di HP)
            - Hapus blur dari semua kartu, tombol header, filter bar, dan modal/slip gaji */
         html[data-theme] body.nf-office-page > header#officeTopHeader *,
@@ -2616,6 +2616,15 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                 <button type="button" id="ringSubBtn-cashbook" onclick="officeApp.switchRingkasanSub('cashbook')" class="off-subtab-btn">Buku Kas</button>
             </div>
             <div id="ringSubPane-overview" class="space-y-4">
+                    <!-- RINGKASAN PERBANDINGAN CABANG & TRANSFER STOK (v163.0) -->
+                    <div id="officeMultiBranchSummaryCard" class="hidden bg-white rounded-3xl border border-indigo-200/80 p-4 shadow-sm space-y-2.5 text-xs">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h4 class="font-extrabold text-slate-900 flex items-center gap-1.5"><i class="fa-solid fa-store text-indigo-600"></i><span>Perbandingan Stok &amp; Mutasi Antar Cabang</span></h4>
+                            <span id="officeTransferLivePill" class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-extrabold text-[10.5px]">0 Transfer Aktif</span>
+                        </div>
+                        <div id="officeBranchComparisonGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+                    </div>
+
             <!-- 3 KARTU RINGKASAN EKSEKUTIF OWNER & BENDAHARA -->
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
                 <div class="bg-gradient-to-br from-nutri-dark to-emerald-800 text-white rounded-3xl p-4 shadow-sm flex flex-col justify-between">
@@ -3834,7 +3843,7 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                                             <span class="off-menu-ico bg-emerald-50 text-emerald-700"><i class="fa-solid fa-cloud-arrow-down"></i></span>
                                             <div class="min-w-0">
                                                 <div class="font-bold text-gray-900 text-[13px] nf-upd-btn-label">Periksa Update Aplikasi</div>
-                                                <div class="text-[11px] text-gray-500 truncate mt-0.5">Cek versi terbaru NutriFresh Office (v162.7)</div>
+                                                <div class="text-[11px] text-gray-500 truncate mt-0.5">Cek versi terbaru NutriFresh Office (v163.0)</div>
                                             </div>
                                         </div>
                                         <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
@@ -3893,7 +3902,8 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
             getBackupReminderState, downloadFullBackupJson, downloadBlobSmart,
             getOfficeCashSummaryRpc, fetchCollectionRangeRpc, getActiveBranchId,
             registerPushDeviceRpc, callSendPushEdge, escapeJsAttr, sanitizeSafeUrl,
-            setOwnerSecurityRpc, getStorageMaintenanceStatsRpc, cleanupOldPaymentProofsRpc, cleanupExpiredOrderMediaRpc, fetchErrorLogsRpc
+            setOwnerSecurityRpc, getStorageMaintenanceStatsRpc, cleanupOldPaymentProofsRpc, cleanupExpiredOrderMediaRpc, fetchErrorLogsRpc,
+            subscribeBranchInventory
         } from "./supabase-adapter.js";
 
         installGlobalErrorTracker("office.html");
@@ -6659,7 +6669,42 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                 };
             },
 
+            renderMultiBranchSummary() {
+                const card = document.getElementById('officeMultiBranchSummaryCard');
+                const grid = document.getElementById('officeBranchComparisonGrid');
+                const pill = document.getElementById('officeTransferLivePill');
+                if (!card || !grid) return;
+                const branches = Array.isArray(this.state.branchesList) && this.state.branchesList.length > 0
+                    ? this.state.branchesList
+                    : [{ id: 'cabang-1', name: 'Cabang 1 - Cilacap Tengah' }];
+                const rows = this.state.branchInventoryRows || [];
+                const trfs = this.state.stockTransfers || [];
+                if (branches.length < 2 && trfs.length === 0) {
+                    card.classList.add('hidden');
+                    return;
+                }
+                card.classList.remove('hidden');
+                const activeTrf = trfs.filter(t => t.status === 'in_transit' || t.status === 'requested').length;
+                if (pill) pill.textContent = `${activeTrf} Transfer Aktif • ${trfs.length} Total Mutasi`;
+                const ym = document.getElementById('activeMonthInput')?.value || '';
+                grid.innerHTML = branches.map(b => {
+                    const bRows = rows.filter(r => String(r.branch_id || '').toLowerCase() === b.id);
+                    const skuAvail = bRows.filter(r => Number(r.stock) > 0).length;
+                    const fBr = typeof this.computeMonthlyFinancials === 'function' ? this.computeMonthlyFinancials(ym, b.id) : null;
+                    const omzetBr = fBr ? (Number(fBr.posRevenue) || 0) : 0;
+                    return `
+                    <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
+                        <div class="font-extrabold text-slate-900 truncate">${this.esc ? this.esc(b.name) : b.name}</div>
+                        <div class="text-[10.5px] text-slate-500 font-mono">${b.id}</div>
+                        <div class="flex items-center justify-between pt-1 text-[11px]">
+                            <span class="text-slate-600">SKU Tersedia: <strong class="text-emerald-700">${skuAvail}</strong></span>
+                            <span class="text-slate-600">Omzet Bln: <strong class="text-slate-900">${this.rp ? this.rp(omzetBr) : ('Rp ' + Math.round(omzetBr).toLocaleString('id-ID'))}</strong></span>
+                        </div>
+                    </div>`;
+                }).join('');
+            },
             renderAll() {
+                this.renderMultiBranchSummary();
                 const ym = document.getElementById('activeMonthInput').value;
                 const bFilter = this.state.branchFilter || 'ALL';
                 const f = this.computeMonthlyFinancials(ym, bFilter);
@@ -8286,6 +8331,17 @@ Catat juga sebagai Kas Masuk (Pelunasan Piutang Karyawan) di Buku Kas Perusahaan
                     trackSnap(this.configRef, (snap) => {
                         if (snap.exists()) officeApp.applyCloudConfig(snap.data());
                     }, (err) => { console.warn('[Office] Listener error:', err?.message || err); logClientErrorRpc({ page: 'office.html', context: 'onSnapshot', message: err?.message || String(err) }); });
+                    try {
+                        const uBi = subscribeBranchInventory((rows) => {
+                            officeApp.state.branchInventoryRows = rows || [];
+                            officeApp.renderMultiBranchSummary();
+                        }, 'ALL');
+                        if (typeof uBi === 'function') this._unsubs.push(uBi);
+                    } catch (_) {}
+                    trackSnap(query(collection(this.db, "artifacts", appId, "public", "data", "stock_transfers"), orderBy("createdAt", "desc"), limit(60)), (snap) => {
+                        officeApp.state.stockTransfers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                        officeApp.renderMultiBranchSummary();
+                    }, () => {});
                     trackSnap(query(collection(this.db, "artifacts", appId, "public", "data", "office_cashbook"), orderBy("date", "desc"), limit(500)), (snap) => {
                         officeApp.applyCloudCashbook(snap.docs.map(d => ({ id: d.id, ...d.data() })));
                     }, (err) => { console.warn('[Office] Listener error:', err?.message || err); logClientErrorRpc({ page: 'office.html', context: 'onSnapshot', message: err?.message || String(err) }); });
@@ -8714,7 +8770,7 @@ Catat juga sebagai Kas Masuk (Pelunasan Piutang Karyawan) di Buku Kas Perusahaan
     </div>
 
     <script>
-        window.__NF_APP_VERSION = 'v162.7';
+        window.__NF_APP_VERSION = 'v163.0';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 

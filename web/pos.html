@@ -3399,7 +3399,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 grid-column: 1 / -1 !important;
             }
         }
-        /* v162.7: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (POS)
+        /* v163.0: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (POS)
            - Hapus blur berlapis di semua kartu, chip, tombol header, dan 38 modal POS
            - Sisakan blur ringan 10px hanya pada Top Header & Floating Dock HP (maks <= 2 blur) */
         html[data-theme] body #adminTopHeader *,
@@ -4111,6 +4111,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                                 <button type="button" onclick="window.posOps?.openSmartPurchaseModal()" class="flex-1 md:flex-none justify-center bg-amber-600 hover:bg-amber-700 text-white px-3.5 py-2.5 rounded-xl text-xs font-extrabold shadow-sm transition flex items-center gap-1.5 whitespace-nowrap"><i class="fa-solid fa-truck-ramp-box"></i><span>Kulakan</span></button>
                                 <button type="button" id="btnAddProductMaster" onclick="app.openEditModal()" class="flex-1 md:flex-none justify-center bg-nutri-green hover:bg-nutri-dark text-white px-3.5 py-2.5 rounded-xl text-xs font-extrabold shadow-sm transition flex items-center gap-1.5 whitespace-nowrap"><i class="fa-solid fa-plus"></i><span>Produk</span></button>
                                 <button type="button" id="btnQuickPricelistCashier" onclick="window.posOps?.openQuickPricelistModal()" class="hidden flex-1 md:flex-none justify-center bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2.5 rounded-xl text-xs font-extrabold shadow-sm transition flex items-center gap-1.5 whitespace-nowrap"><i class="fa-solid fa-tags"></i><span>Harga</span></button>
+                                <button type="button" id="btnOpenStockTransferModal" onclick="app.openStockTransferModal()" class="relative bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2.5 rounded-xl text-xs font-extrabold shadow-sm transition flex items-center justify-center gap-1.5 whitespace-nowrap"><i class="fa-solid fa-right-left"></i><span>Transfer Cabang</span><span id="btnStockTransferBadge" class="hidden min-w-[18px] h-[18px] px-1 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black inline-flex items-center justify-center nf-num">0</span></button>
                                 <button type="button" id="btnOpenStockActionsSheet" onclick="window.posOps?.openStockActionsSheet()" class="relative bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 px-3.5 py-2.5 rounded-xl text-xs font-extrabold shadow-sm transition flex items-center justify-center gap-1.5 whitespace-nowrap"><i class="fa-solid fa-layer-group text-nutri-green"></i><span>Menu Stok</span><span id="btnStockMenuTotalBadge" class="hidden min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-black inline-flex items-center justify-center nf-num">0</span></button>
                             </div>
                         </div>
@@ -5455,6 +5456,74 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                                             <input type="text" id="newBranchCodeInput" placeholder="Kode cabang (misal: cabang-2)" class="px-3 py-2 border rounded-xl bg-white font-mono text-xs w-full sm:w-52 outline-none">
                                             <input type="text" id="newBranchNameInput" placeholder="Nama cabang (misal: Cabang 2 - Kroya)" class="px-2.5 py-1.5 border rounded-xl bg-white text-xs flex-1 min-w-[180px] outline-none">
                                             <button type="button" onclick="app.addNewStoreBranch()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-3.5 py-1.5 rounded-xl text-xs transition whitespace-nowrap">+ Tambah Cabang</button>
+                                        </div>
+                                        <!-- PENGATURAN PROFIL, KOORDINAT & TARIF ONGKIR PER CABANG (v163.0) -->
+                                        <div id="branchProfileEditorCard" class="mt-2 pt-3 border-t border-emerald-200 space-y-2.5 text-xs">
+                                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                                <span class="font-extrabold text-emerald-950 flex items-center gap-1.5"><i class="fa-solid fa-sliders text-emerald-700"></i><span>Pengaturan Pengiriman &amp; Tarif Ongkir Cabang:</span></span>
+                                                <select id="editBranchProfileSelect" onchange="app.loadBranchProfileToEditor(this.value)" class="px-2.5 py-1 border border-emerald-300 rounded-lg bg-white font-extrabold text-[11px] text-emerald-900 outline-none"></select>
+                                            </div>
+                                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                                <div>
+                                                    <label class="block text-[10.5px] font-bold text-gray-600 mb-0.5">Nama Tampil Cabang</label>
+                                                    <input type="text" id="brEdName" class="w-full px-2.5 py-1.5 border rounded-xl bg-white text-xs font-bold outline-none" placeholder="Cabang 1 - Cilacap Tengah">
+                                                </div>
+                                                <div>
+                                                    <label class="block text-[10.5px] font-bold text-gray-600 mb-0.5">Mode Armada Cabang Ini</label>
+                                                    <select id="brEdDeliveryChannel" class="w-full px-2.5 py-1.5 border rounded-xl bg-white text-xs font-extrabold outline-none">
+                                                        <option value="staff">Staff Kurir Internal (Ongkir Otomatis per Km)</option>
+                                                        <option value="ojol">Maxim / Gojek / Grab (Ongkir Bayar ke Driver)</option>
+                                                    </select>
+                                                </div>
+                                                <div class="sm:col-span-2">
+                                                    <label class="block text-[10.5px] font-bold text-gray-600 mb-0.5">Alamat Gerai Cabang</label>
+                                                    <input type="text" id="brEdAddress" class="w-full px-2.5 py-1.5 border rounded-xl bg-white text-xs outline-none" placeholder="Jl. ...">
+                                                </div>
+                                                <div>
+                                                    <label class="block text-[10.5px] font-bold text-gray-600 mb-0.5">Latitude &amp; Longitude Gerai</label>
+                                                    <div class="flex gap-1.5">
+                                                        <input type="text" id="brEdLat" class="w-1/2 px-2 py-1.5 border rounded-xl bg-white text-[11px] font-mono outline-none" placeholder="-7.705366">
+                                                        <input type="text" id="brEdLng" class="w-1/2 px-2 py-1.5 border rounded-xl bg-white text-[11px] font-mono outline-none" placeholder="109.014959">
+                                                    </div>
+                                                </div>
+                                                <div class="flex items-end gap-1.5">
+                                                    <button type="button" onclick="app.captureBranchGpsNow()" class="flex-1 py-1.5 px-2.5 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-300 text-emerald-900 font-bold text-[11px]"><i class="fa-solid fa-location-crosshairs mr-1"></i>Ambil GPS Sekarang</button>
+                                                    <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white border border-gray-200 text-[11px] font-bold cursor-pointer"><input type="checkbox" id="brEdActive" checked class="rounded text-nutri-green"><span>Aktif</span></label>
+                                                </div>
+                                            </div>
+                                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1">
+                                                <div>
+                                                    <label class="block text-[10px] font-bold text-gray-600 mb-0.5">Tarif Dasar (Rp)</label>
+                                                    <input type="number" min="0" step="500" id="brEdBaseFee" class="w-full px-2.5 py-1.5 border rounded-xl bg-white text-xs font-extrabold outline-none nf-num" placeholder="5000">
+                                                </div>
+                                                <div>
+                                                    <label class="block text-[10px] font-bold text-gray-600 mb-0.5">Jarak Dasar (Km)</label>
+                                                    <input type="number" min="0" step="0.5" id="brEdBaseKm" class="w-full px-2.5 py-1.5 border rounded-xl bg-white text-xs font-extrabold outline-none nf-num" placeholder="2">
+                                                </div>
+                                                <div>
+                                                    <label class="block text-[10px] font-bold text-gray-600 mb-0.5">Tarif / Km Lanjut (Rp)</label>
+                                                    <input type="number" min="0" step="500" id="brEdPerKmFee" class="w-full px-2.5 py-1.5 border rounded-xl bg-white text-xs font-extrabold outline-none nf-num" placeholder="2500">
+                                                </div>
+                                                <div>
+                                                    <label class="block text-[10px] font-bold text-gray-600 mb-0.5">Batas Jarak Maks (Km)</label>
+                                                    <input type="number" min="1" step="1" id="brEdMaxKm" class="w-full px-2.5 py-1.5 border rounded-xl bg-white text-xs font-extrabold outline-none nf-num" placeholder="10">
+                                                </div>
+                                                <div>
+                                                    <label class="block text-[10px] font-bold text-gray-600 mb-0.5">Min. Gratis Ongkir (Rp)</label>
+                                                    <input type="number" min="0" step="5000" id="brEdFreeMin" class="w-full px-2.5 py-1.5 border rounded-xl bg-white text-xs font-extrabold outline-none nf-num" placeholder="0">
+                                                </div>
+                                                <div>
+                                                    <label class="block text-[10px] font-bold text-gray-600 mb-0.5">Maks Radius Gratis (Km)</label>
+                                                    <input type="number" min="0" step="0.5" id="brEdFreeMaxKm" class="w-full px-2.5 py-1.5 border rounded-xl bg-white text-xs font-extrabold outline-none nf-num" placeholder="5">
+                                                </div>
+                                                <div>
+                                                    <label class="block text-[10px] font-bold text-gray-600 mb-0.5">No. WA Cabang (Opsional)</label>
+                                                    <input type="text" id="brEdWa" class="w-full px-2.5 py-1.5 border rounded-xl bg-white text-xs outline-none" placeholder="Kosong = WA Utama">
+                                                </div>
+                                                <div class="sm:col-span-2 flex items-end justify-end">
+                                                    <button type="button" onclick="app.saveEditedBranchProfile()" class="w-full sm:w-auto px-4 py-2 rounded-xl bg-nutri-green hover:bg-nutri-dark text-white font-extrabold text-xs shadow-sm transition"><i class="fa-solid fa-floppy-disk mr-1.5"></i>Simpan Pengaturan Cabang Ini</button>
+                                                </div>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
@@ -7084,7 +7153,68 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
         </div>
     </div>
 
-    <div id="printArea" class="bg-white text-black"></div>
+        <!-- MODAL TRANSFER STOK ANTAR CABANG (v163.0 — IN-TRANSIT, REQUEST, 1-KLIK OWNER & TIMBANG ULANG) -->
+    <div id="stockTransferModal" class="fixed inset-0 bg-black/60 z-[88] hidden flex items-center justify-center fade-in backdrop-blur-sm p-3 sm:p-4">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-2xl mx-auto overflow-hidden border border-indigo-200 max-h-[90vh] flex flex-col">
+            <div class="p-4 border-b bg-gradient-to-r from-indigo-700 to-slate-900 text-white flex justify-between items-center gap-2 flex-shrink-0">
+                <div class="min-w-0">
+                    <h3 class="text-sm sm:text-base font-extrabold flex items-center gap-2"><i class="fa-solid fa-right-left"></i><span>Transfer Stok Antar Cabang</span></h3>
+                    <p id="trfModalBranchSub" class="text-[11px] text-indigo-100 truncate mt-0.5">Cabang Aktif: cabang-1 • Tanpa double omzet, catat susut otomatis</p>
+                </div>
+                <button type="button" onclick="app.closeStockTransferModal()" aria-label="Tutup" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="px-4 pt-3 pb-2 border-b bg-slate-50 flex items-center gap-1.5 text-xs flex-shrink-0">
+                <button type="button" id="trfTabBtn-inbox" onclick="app.switchStockTransferTab('inbox')" class="flex-1 py-2 px-3 rounded-xl font-extrabold bg-white text-indigo-700 border border-indigo-200 shadow-sm">Masuk &amp; Aktif <span id="trfTabInboxCount" class="ml-1 px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px]">0</span></button>
+                <button type="button" id="trfTabBtn-create" onclick="app.switchStockTransferTab('create')" class="flex-1 py-2 px-3 rounded-xl font-bold text-gray-600 hover:bg-white">Buat Transfer / Request</button>
+                <button type="button" id="trfTabBtn-history" onclick="app.switchStockTransferTab('history')" class="flex-1 py-2 px-3 rounded-xl font-bold text-gray-600 hover:bg-white">Riwayat</button>
+            </div>
+            <div class="flex-1 overflow-y-auto p-4 space-y-3 text-xs">
+                <!-- PANE 1: MASUK & DALAM PERJALANAN -->
+                <div id="trfPane-inbox" class="space-y-2.5"></div>
+                <!-- PANE 2: BUAT TRANSFER BARU -->
+                <div id="trfPane-create" class="hidden space-y-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <div>
+                            <label class="block font-bold text-gray-700 mb-1">Jenis Aksi</label>
+                            <select id="trfModeSelect" onchange="app.syncTransferBranchDropdowns()" class="w-full px-3 py-2 border rounded-xl bg-white font-extrabold text-xs outline-none">
+                                <option value="send">Kirim ke Cabang Lain (2-Tahap)</option>
+                                <option value="request">Minta Stok dari Cabang Lain</option>
+                                <option value="instant">Transfer Langsung (1-Klik Owner)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-bold text-gray-700 mb-1">Cabang Asal (Pengirim)</label>
+                            <select id="trfFromBranchSelect" onchange="app.renderTransferProductPicker()" class="w-full px-3 py-2 border rounded-xl bg-white font-bold text-xs outline-none"></select>
+                        </div>
+                        <div>
+                            <label class="block font-bold text-gray-700 mb-1">Cabang Tujuan (Penerima)</label>
+                            <select id="trfToBranchSelect" class="w-full px-3 py-2 border rounded-xl bg-white font-bold text-xs outline-none"></select>
+                        </div>
+                    </div>
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <select id="trfAddProdSelect" class="flex-1 min-w-[160px] px-3 py-2 border rounded-xl bg-white font-bold text-xs outline-none"></select>
+                            <input type="number" min="1" step="1" id="trfAddQtyInput" class="w-28 px-3 py-2 border rounded-xl bg-white font-extrabold text-xs outline-none nf-num" placeholder="Qty / Gram">
+                            <button type="button" onclick="app.addStockTransferDraftItem()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs whitespace-nowrap">+ Tambah</button>
+                        </div>
+                        <p class="text-[10.5px] text-gray-500">Satuan <strong>Gram</strong> diisi dalam gram (misal <code>5000</code> = 5 Kg). Stok cabang asal tervalidasi otomatis.</p>
+                        <div id="trfDraftItemsList" class="space-y-1.5 pt-1"></div>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-gray-700 mb-1">Catatan Surat Jalan (Opsional)</label>
+                        <input type="text" id="trfNoteInput" class="w-full px-3 py-2 border rounded-xl bg-white text-xs outline-none" placeholder="Misal: Dibawa kurir Budi, 2 keranjang alpukat...">
+                    </div>
+                    <button type="button" id="btnSubmitStockTransfer" onclick="app.submitStockTransferNow()" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs sm:text-sm shadow-sm transition">
+                        <i class="fa-solid fa-paper-plane mr-1.5"></i>Proses Transfer Stok Sekarang
+                    </button>
+                </div>
+                <!-- PANE 3: RIWAYAT -->
+                <div id="trfPane-history" class="hidden space-y-2"></div>
+            </div>
+        </div>
+    </div>
+
+<div id="printArea" class="bg-white text-black"></div>
     <div id="customModal" class="fixed inset-0 bg-black/60 z-[200] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm mx-auto overflow-hidden p-6 border border-gray-100"><h3 class="text-base font-extrabold text-gray-800 mb-2 flex items-center" id="customModalTitle">Informasi</h3><p id="customModalMessage" class="text-xs text-gray-600 mb-4 whitespace-pre-line leading-relaxed"></p><input type="text" id="customModalInput" class="w-full px-3.5 py-2 border rounded-xl outline-none mb-4 hidden text-sm"><div class="flex justify-end space-x-2" id="customModalButtons"></div></div></div>
 
     <!-- PENJAGA SINKRON SEBELUM MODUL ES DIMUAT -->
@@ -7123,7 +7253,10 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             staffResetMemberPinRpc, posGetMemberDetailsRpc,
             posSettleMemberTxRpc, posVoidMemberTxRpc, posCommitTransactionRpc,
             staffSendOrderChatRpc, registerPushDeviceRpc, cleanupExpiredOrderMediaRpc,
-            callSendPushEdge, escapeJsAttr, sanitizeSafeUrl
+            callSendPushEdge, escapeJsAttr, sanitizeSafeUrl,
+            subscribeBranchInventory, upsertBranchInventoryRow,
+            createStockTransferRpc, dispatchRequestedTransferRpc,
+            receiveStockTransferRpc, cancelStockTransferRpc
         } from "./supabase-adapter.js";
         import {
             initPosOpsSuite,
@@ -8927,6 +9060,19 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 const ord = await this.syncPoToOnlineOrderMirror(po, nextStatus);
                 const grandNow = Math.max(0, (Number(po.totalAmount) || 0) - (po.paymentStatus === 'Lunas' ? (Number(po.totalAmount) || 0) : (Number(po.dpAmount) || 0)));
                 if (hasDelivery) {
+                    const assignedEmail = String(opts?.assignedEmail || po.assignedCourierEmail || '').trim();
+                    const routingMode = String(opts?.routingMode || po.staffRoutingMode || 'auto').trim();
+                    this.dispatchOrderPushNow({
+                        ...this.buildOrderPushMeta(ord, nextStatus),
+                        order_id: po.id,
+                        target_roles: ['staff'],
+                        assigned_email: assignedEmail,
+                        staff_routing_mode: routingMode,
+                        event_type: 'delivery',
+                        dedupe_key: `staff-po-ready:${po.id}:${Date.now()}`,
+                        title: `🎁 Parsel Siap Diambil Kurir! #${po.orderCode || po.id}`,
+                        body: `PO a.n ${po.customerName || 'Pelanggan'} (${this.formatCurrency(grandNow)}). Buka tab Antaran untuk mulai mengantar.`
+                    });
                 }
                 // Hari-H pengiriman: Live Order AKTIF otomatis di HP pelanggan!
                 this.dispatchOrderPushNow({
@@ -11136,14 +11282,29 @@ Setelah dikonfirmasi, tombol "Selesaikan & Terbitkan Resi" akan langsung terbuka
                 if (uoqPo) { uoqPo.orderStatus = newStatus; await this.persistParcelOrderRecord(uoqPo).catch(() => {}); }
                 const grandNow = (Number(ord.finalTotal) || Number(ord.estimatedTotal) || 0) + (Number(ord.shippingFee) || 0);
                 if (newStatus === 'Siap Diambil Kurir') {
+                    const assignedEmail = String(opts?.assignedEmail || ord.assignedCourierEmail || '').trim();
+                    const routingMode = String(opts?.routingMode || ord.staffRoutingMode || 'auto').trim();
                     this.dispatchOrderPushNow({
                         ...this.buildOrderPushMeta(ord, 'Siap Diambil Kurir'),
                         order_id: ord.id,
                         target_roles: ['customer'],
                         target_phone: ord.customerPhone || '',
                         event_type: 'order_status',
+                        dedupe_key: `cust-ready:${ord.id}:${Date.now()}`,
                         title: `📦 Pesanan Siap Diantar Kurir • #${ord.orderCode || ord.id}`,
                         body: `Pesanan Anda sudah dikemas rapi (${this.formatCurrency(grandNow)}) dan menunggu kurir berangkat.`
+                    });
+                    // Kirim notifikasi instan ke HP Staff yang Siaga Antar / bertugas / ditugaskan!
+                    this.dispatchOrderPushNow({
+                        ...this.buildOrderPushMeta(ord, 'Siap Diambil Kurir'),
+                        order_id: ord.id,
+                        target_roles: ['staff'],
+                        assigned_email: assignedEmail,
+                        staff_routing_mode: routingMode,
+                        event_type: 'delivery',
+                        dedupe_key: `staff-ready:${ord.id}:${Date.now()}`,
+                        title: `🛵 Paket Siap Diambil Kurir! #${ord.orderCode || ord.id}`,
+                        body: `${ord.customerName || 'Pelanggan'} • ${ord.paymentMethod || 'QRIS'} ${this.formatCurrency(grandNow)} • ${(ord.address || 'Cek alamat di Staff').slice(0, 70)}`
                     });
                 } else {
                     const stTitle = newStatus === 'Siap Diambil'
@@ -11208,18 +11369,21 @@ Setelah dikonfirmasi, tombol "Selesaikan & Terbitkan Resi" akan langsung terbuka
                 await this.persistOnlineOrderRecord(ord);
                 const grandFinal = totalBuah + shippingFee;
                 const isCodOrd = /cash|tunai|cod/i.test(String(ord.paymentMethod || ''));
-                if (isCodOrd) {
-                    this.dispatchOrderPushNow({
-                        ...this.buildOrderPushMeta(ord, 'Menunggu Persetujuan'),
-                        order_id: ord.id,
-                        target_roles: ['customer'],
-                        target_phone: ord.customerPhone || '',
-                        event_type: 'order_status',
-                        dedupe_key: `weigh:${ord.id}:${grandFinal}`,
-                        title: `⚖️ Buah Selesai Ditimbang! #${ord.orderCode || ord.id}`,
-                        body: `Total final ${this.formatCurrency(grandFinal)}${shippingFee === 0 ? ' (Gratis Ongkir)' : ''}.${cleanNote ? ' ' + cleanNote : ''} Ketuk untuk menyetujui pengiriman (COD).`
-                    });
-                }
+                const payLabel = String(ord.paymentMethod || 'QRIS');
+                this.dispatchOrderPushNow({
+                    ...this.buildOrderPushMeta(ord, isCodOrd ? 'Menunggu Persetujuan' : 'Menunggu Pembayaran'),
+                    order_id: ord.id,
+                    target_roles: ['customer'],
+                    target_phone: ord.customerPhone || '',
+                    event_type: 'order_status',
+                    dedupe_key: `weigh:${ord.id}:${grandFinal}`,
+                    title: isCodOrd
+                        ? `⚖️ Buah Selesai Ditimbang! #${ord.orderCode || ord.id}`
+                        : `💳 Rincian & ${payLabel} Siap Dibayar! #${ord.orderCode || ord.id}`,
+                    body: isCodOrd
+                        ? `Total final ${this.formatCurrency(grandFinal)}${shippingFee === 0 ? ' (Gratis Ongkir)' : ''}.${cleanNote ? ' ' + cleanNote : ''} Ketuk untuk menyetujui pengiriman (COD).`
+                        : `Total final ${this.formatCurrency(grandFinal)}${shippingFee === 0 ? ' (Gratis Ongkir)' : ''}.${cleanNote ? ' ' + cleanNote : ''} Buka aplikasi untuk melihat rincian & scan QRIS / Transfer.`
+                });
                 this.showAlert(`Total Final (${this.formatCurrency(totalBuah + shippingFee)}) berhasil dikirim ke HP pelanggan!\n\nJika dalam 5-10 menit pelanggan belum upload bukti bayar, klik tombol hijau "WA" untuk mengingatkan cepat.`);
             },
 
@@ -12033,10 +12197,31 @@ isKepalaTokoRole() {
                 }, (err) => { console.warn('[POS] Listener error:', err?.message || err); logClientErrorRpc({ page: 'pos.html', context: 'onSnapshot', message: err?.message || String(err) }); });
 
                 onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'inventory'), (snapshot) => {
-                    this.state.inventory = snapshot.docs.map(d => this.normalizeInventoryItem({ id: d.id, ...d.data() }));
+                    this.state.masterInventory = snapshot.docs.map(d => this.normalizeInventoryItem({ id: d.id, ...d.data() }));
+                    this.rebuildActiveBranchInventory();
                     try { localStorage.setItem('nutrifresh_offline_inv', JSON.stringify(this.state.inventory)); } catch (e) { console.warn("[POS] Non-fatal error:", e?.message || e); }
                     this.refreshAllInventoryViews();
                 }, (err) => { console.warn('[POS] Listener error:', err?.message || err); logClientErrorRpc({ page: 'pos.html', context: 'onSnapshot', message: err?.message || String(err) }); });
+                try {
+                    if (this._unsubBranchInv) this._unsubBranchInv();
+                    this._unsubBranchInv = subscribeBranchInventory((rows) => {
+                        this.state.branchInventoryRows = rows || [];
+                        this.rebuildActiveBranchInventory();
+                        this.refreshAllInventoryViews();
+                        if (!document.getElementById('stockTransferModal')?.classList.contains('hidden')) {
+                            this.renderTransferProductPicker();
+                        }
+                    }, 'ALL');
+                } catch (_biErr) {}
+                try {
+                    onSnapshot(query(collection(db, 'artifacts', appId, 'public', 'data', 'stock_transfers'), orderBy('createdAt', 'desc'), limit(80)), (trfSnap) => {
+                        this.state.stockTransfers = trfSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+                        this.updateStockTransferBadge();
+                        if (!document.getElementById('stockTransferModal')?.classList.contains('hidden')) {
+                            this.renderStockTransferModalContent();
+                        }
+                    }, () => {});
+                } catch (_trfErr) {}
             },
 
             setupPrivateListeners() {
@@ -14787,7 +14972,18 @@ isKepalaTokoRole() {
                 const payload = this.normalizeInventoryItem({ ...productData, id: docId, updatedAt: new Date().toISOString() });
                 if (this.state.isOfflineMode) { const idx = this.state.inventory.findIndex(i => i.id === docId); if (idx > -1) this.state.inventory[idx] = payload; else this.state.inventory.push(payload); this.saveOfflineState(); this.refreshAllInventoryViews(); return; }
                 if (!user) return;
-                try { await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'inventory', docId), payload, { merge: true }); } catch (error) { this.showAlert("Gagal menyimpan ke server: " + error.message); }
+                try {
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'inventory', docId), payload, { merge: true });
+                    await upsertBranchInventoryRow({
+                        branchId: getActiveBranchId(),
+                        productId: docId,
+                        stock: payload.stock,
+                        minStock: payload.minStock,
+                        cost: payload.cost,
+                        promoPrice: payload.promoPrice || null,
+                        active: payload.active !== false
+                    }).catch(() => {});
+                } catch (error) { this.showAlert("Gagal menyimpan ke server: " + error.message); }
             },
             async adjustStockAtomic(productId, deltaQty, newUnitCost = null, forceActivate = false, reason = 'Penyesuaian Stok', refId = null) {
                 const delta = Math.round(Number(deltaQty) || 0);
@@ -18816,6 +19012,7 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                 if ((this.state.overallDiscTempType || 'nominal') === 'nominal') this.setCurrencyInputVal('inputDiscValue', v || '');
                 else document.getElementById('inputDiscValue').value = v || '';
                 document.getElementById('posDiscountModal').classList.remove('hidden');
+                requestAnimationFrame(() => { window.dispatchEvent(new Event('resize')); });
             },
             closePosDiscountModal() { if (window.nfMotion) window.nfMotion.closeModal('posDiscountModal'); else document.getElementById('posDiscountModal').classList.add('hidden'); },
             setPosDiscType(t) {
@@ -20132,14 +20329,76 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                 this.renderBranchSelectorUI();
                 this.updateOwnerUIState();
             },
+            normalizeBranchConfig(raw, idx = 0) {
+                const s = this.state.settings || {};
+                const b = (raw && typeof raw === 'object') ? raw : {};
+                const id = String(b.id || (idx === 0 ? 'cabang-1' : `cabang-${idx + 1}`)).trim().toLowerCase();
+                const isMain = id === 'cabang-1';
+                return {
+                    id,
+                    name: String(b.name || (isMain ? 'Cabang 1 - Cilacap Tengah' : id)).trim(),
+                    address: String(b.address !== undefined ? b.address : (isMain ? (s.storeAddress || '') : '')).trim(),
+                    lat: Number.isFinite(Number(b.lat)) && Math.abs(Number(b.lat)) > 0.001 ? Number(b.lat) : (isMain ? (Number(s.storeLat) || -7.705366) : null),
+                    lng: Number.isFinite(Number(b.lng)) && Math.abs(Number(b.lng)) > 0.001 ? Number(b.lng) : (isMain ? (Number(s.storeLng) || 109.014959) : null),
+                    waNumber: String(b.waNumber || '').trim(),
+                    deliveryChannel: b.deliveryChannel === 'staff' ? 'staff' : (b.deliveryChannel === 'ojol' ? 'ojol' : (s.defaultDeliveryChannel || 'ojol')),
+                    shippingBaseFee: Number.isFinite(Number(b.shippingBaseFee)) ? Math.max(0, Number(b.shippingBaseFee)) : 5000,
+                    shippingBaseKm: Number.isFinite(Number(b.shippingBaseKm)) ? Math.max(0, Number(b.shippingBaseKm)) : 2,
+                    shippingPerKmFee: Number.isFinite(Number(b.shippingPerKmFee)) ? Math.max(0, Number(b.shippingPerKmFee)) : 2500,
+                    maxDeliveryKm: Number.isFinite(Number(b.maxDeliveryKm)) ? Math.max(1, Number(b.maxDeliveryKm)) : 10,
+                    freeShippingMinOrder: Number.isFinite(Number(b.freeShippingMinOrder)) ? Math.max(0, Number(b.freeShippingMinOrder)) : (isMain ? (Number(s.freeShippingMinOrder) || 0) : 0),
+                    freeShippingMaxKm: Number.isFinite(Number(b.freeShippingMaxKm)) ? Math.max(0, Number(b.freeShippingMaxKm)) : 5,
+                    active: b.active !== false
+                };
+            },
             getConfiguredBranches() {
                 const raw = Array.isArray(this.state.settings.branches) && this.state.settings.branches.length > 0
                     ? this.state.settings.branches
                     : [{ id: 'cabang-1', name: 'Cabang 1 - Cilacap Tengah' }];
-                if (!raw.some(b => b.id === 'cabang-1')) {
-                    raw.unshift({ id: 'cabang-1', name: 'Cabang 1 - Cilacap Tengah' });
+                const list = raw.map((b, i) => this.normalizeBranchConfig(b, i));
+                if (!list.some(b => b.id === 'cabang-1')) {
+                    list.unshift(this.normalizeBranchConfig({ id: 'cabang-1', name: 'Cabang 1 - Cilacap Tengah' }, 0));
                 }
-                return raw;
+                return list;
+            },
+            rebuildActiveBranchInventory() {
+                const master = Array.isArray(this.state.masterInventory) && this.state.masterInventory.length > 0
+                    ? this.state.masterInventory
+                    : (this.state.inventory || []);
+                const rows = Array.isArray(this.state.branchInventoryRows) ? this.state.branchInventoryRows : [];
+                const activeBranch = getActiveBranchId();
+                const byProdAll = new Map();
+                rows.forEach(r => {
+                    if (!r || !r.product_id) return;
+                    const pid = String(r.product_id);
+                    if (!byProdAll.has(pid)) byProdAll.set(pid, {});
+                    byProdAll.get(pid)[String(r.branch_id || 'cabang-1').toLowerCase()] = r;
+                });
+                this.state.inventory = master.map(p => {
+                    const bMap = byProdAll.get(String(p.id)) || {};
+                    const bi = bMap[activeBranch];
+                    if (bi) {
+                        return this.normalizeInventoryItem({
+                            ...p,
+                            stock: Number(bi.stock) || 0,
+                            minStock: bi.min_stock !== null && bi.min_stock !== undefined ? Number(bi.min_stock) : p.minStock,
+                            cost: Number(bi.cost) > 0 ? Number(bi.cost) : p.cost,
+                            price: Number(bi.price_override) > 0 ? Number(bi.price_override) : p.price,
+                            promoPrice: Number(bi.promo_price) > 0 ? Number(bi.promo_price) : p.promoPrice,
+                            active: bi.active !== false,
+                            branchId: activeBranch,
+                            _branchStockMap: bMap
+                        });
+                    }
+                    // Jika belum ada baris di cabang selain cabang-1 dan tabel branch_inventory sudah punya data, stok cabang baru = 0
+                    const hasAnyBranchData = rows.length > 0;
+                    return this.normalizeInventoryItem({
+                        ...p,
+                        stock: (hasAnyBranchData && activeBranch !== 'cabang-1') ? 0 : p.stock,
+                        branchId: activeBranch,
+                        _branchStockMap: bMap
+                    });
+                });
             },
             renderBranchSelectorUI() {
                 const activeId = getActiveBranchId();
@@ -20155,13 +20414,350 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                     }
                     sel.value = activeId;
                 }
+                const edSel = document.getElementById('editBranchProfileSelect');
+                if (edSel) {
+                    const prevVal = edSel.value || activeId;
+                    edSel.innerHTML = branches.map(b => `<option value="${this.escapeHtml(b.id)}">${this.escapeHtml(b.id)} — ${this.escapeHtml(b.name)}</option>`).join('');
+                    edSel.value = branches.some(b => b.id === prevVal) ? prevVal : activeId;
+                    this.loadBranchProfileToEditor(edSel.value);
+                }
+            },
+            loadBranchProfileToEditor(branchId) {
+                const branches = this.getConfiguredBranches();
+                const b = branches.find(x => x.id === branchId) || branches[0];
+                if (!b) return;
+                const setV = (id, v) => { const el = document.getElementById(id); if (el) el.value = (v === null || v === undefined) ? '' : v; };
+                setV('brEdName', b.name);
+                setV('brEdDeliveryChannel', b.deliveryChannel);
+                setV('brEdAddress', b.address);
+                setV('brEdLat', b.lat ?? '');
+                setV('brEdLng', b.lng ?? '');
+                setV('brEdBaseFee', b.shippingBaseFee);
+                setV('brEdBaseKm', b.shippingBaseKm);
+                setV('brEdPerKmFee', b.shippingPerKmFee);
+                setV('brEdMaxKm', b.maxDeliveryKm);
+                setV('brEdFreeMin', b.freeShippingMinOrder);
+                setV('brEdFreeMaxKm', b.freeShippingMaxKm);
+                setV('brEdWa', b.waNumber);
+                const actEl = document.getElementById('brEdActive');
+                if (actEl) actEl.checked = b.active !== false;
+            },
+            captureBranchGpsNow() {
+                if (!navigator.geolocation) return this.showAlert('GPS tidak tersedia di perangkat ini.');
+                navigator.geolocation.getCurrentPosition(
+                    (p) => {
+                        const la = document.getElementById('brEdLat'), lo = document.getElementById('brEdLng');
+                        if (la) la.value = p.coords.latitude.toFixed(6);
+                        if (lo) lo.value = p.coords.longitude.toFixed(6);
+                        this.showCustomerToast(`GPS gerai tertangkap (±${Math.round(p.coords.accuracy || 15)} m). Klik Simpan Pengaturan Cabang.`);
+                    },
+                    (err) => this.showAlert('Gagal mengambil GPS: ' + (err?.message || 'Izinkan lokasi di perangkat.')),
+                    { enableHighAccuracy: true, timeout: 12000 }
+                );
+            },
+            async saveEditedBranchProfile() {
+                if (!this.state.isOwnerUnlocked) return this.showAlert('Pengaturan profil & tarif cabang khusus Owner.');
+                const bid = document.getElementById('editBranchProfileSelect')?.value || getActiveBranchId();
+                const list = this.getConfiguredBranches();
+                const idx = list.findIndex(b => b.id === bid);
+                if (idx < 0) return;
+                const getV = (id) => (document.getElementById(id)?.value || '').trim();
+                const latNum = parseFloat(getV('brEdLat'));
+                const lngNum = parseFloat(getV('brEdLng'));
+                list[idx] = this.normalizeBranchConfig({
+                    ...list[idx],
+                    name: getV('brEdName') || list[idx].name,
+                    deliveryChannel: getV('brEdDeliveryChannel') === 'staff' ? 'staff' : 'ojol',
+                    address: getV('brEdAddress'),
+                    lat: Number.isFinite(latNum) ? latNum : list[idx].lat,
+                    lng: Number.isFinite(lngNum) ? lngNum : list[idx].lng,
+                    shippingBaseFee: Math.max(0, Number(getV('brEdBaseFee')) || 0),
+                    shippingBaseKm: Math.max(0, Number(getV('brEdBaseKm')) || 0),
+                    shippingPerKmFee: Math.max(0, Number(getV('brEdPerKmFee')) || 0),
+                    maxDeliveryKm: Math.max(1, Number(getV('brEdMaxKm')) || 10),
+                    freeShippingMinOrder: Math.max(0, Number(getV('brEdFreeMin')) || 0),
+                    freeShippingMaxKm: Math.max(0, Number(getV('brEdFreeMaxKm')) || 0),
+                    waNumber: getV('brEdWa'),
+                    active: document.getElementById('brEdActive')?.checked !== false
+                }, idx);
+                this.state.settings.branches = list;
+                if (bid === 'cabang-1') {
+                    if (Number.isFinite(latNum)) this.state.settings.storeLat = latNum;
+                    if (Number.isFinite(lngNum)) this.state.settings.storeLng = lngNum;
+                    this.state.settings.defaultDeliveryChannel = list[idx].deliveryChannel;
+                    this.state.settings.freeShippingMinOrder = list[idx].freeShippingMinOrder;
+                }
+                await this.persistSettings();
+                this.renderBranchSelectorUI();
+                this.showAlert(`Pengaturan & tarif ongkir cabang "${list[idx].name}" berhasil disimpan!`);
             },
             switchActivePosBranch(branchId) {
                 if (!this.state.isOwnerUnlocked) return this.showAlert('Penggantian cabang aktif perangkat hanya diizinkan untuk Owner.');
                 const nextId = setActiveBranchId(branchId);
+                this.rebuildActiveBranchInventory();
+                this.refreshAllInventoryViews();
                 this.renderBranchSelectorUI();
+                this.updateStockTransferBadge();
+                if (window.__nfSyncFcmToken) window.__nfSyncFcmToken({});
                 this.showAlert(`Cabang aktif perangkat ini diubah ke "${nextId}".
-Seluruh transaksi, shift, kulakan, dan absensi baru dari perangkat ini akan ditandai cabang "${nextId}".`);
+Stok, kasir, shift, kulakan, transfer, dan notifikasi perangkat kini mengikuti cabang "${nextId}".`);
+            },
+            updateStockTransferBadge() {
+                const curBr = getActiveBranchId();
+                const list = this.state.stockTransfers || [];
+                const actionable = list.filter(t =>
+                    (t.status === 'in_transit' && t.toBranchId === curBr) ||
+                    (t.status === 'requested' && t.fromBranchId === curBr)
+                ).length;
+                ['btnStockTransferBadge', 'trfTabInboxCount'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (!el) return;
+                    el.textContent = String(actionable);
+                    if (id === 'btnStockTransferBadge') el.classList.toggle('hidden', actionable === 0);
+                });
+            },
+            openStockTransferModal(tab = 'inbox') {
+                const branches = this.getConfiguredBranches();
+                if (branches.length < 2) {
+                    return this.showAlert('Baru ada 1 cabang terdaftar.\nTambahkan Cabang 2 terlebih dahulu di Pengaturan → Multi-Cabang agar bisa melakukan Transfer Stok antar cabang.');
+                }
+                this.state.transferDraftItems = this.state.transferDraftItems || [];
+                const curBr = getActiveBranchId();
+                const sub = document.getElementById('trfModalBranchSub');
+                if (sub) sub.textContent = `Cabang Aktif: ${curBr} • Stok otomatis sinkron tanpa double omzet`;
+                this.syncTransferBranchDropdowns();
+                this.switchStockTransferTab(tab);
+                document.getElementById('stockTransferModal')?.classList.remove('hidden');
+            },
+            closeStockTransferModal() {
+                if (window.nfMotion) window.nfMotion.closeModal('stockTransferModal');
+                else document.getElementById('stockTransferModal')?.classList.add('hidden');
+            },
+            switchStockTransferTab(tab) {
+                this._activeTrfTab = tab || 'inbox';
+                ['inbox', 'create', 'history'].forEach(t => {
+                    document.getElementById(`trfPane-${t}`)?.classList.toggle('hidden', t !== this._activeTrfTab);
+                    const b = document.getElementById(`trfTabBtn-${t}`);
+                    if (b) {
+                        b.className = t === this._activeTrfTab
+                            ? 'flex-1 py-2 px-3 rounded-xl font-extrabold bg-white text-indigo-700 border border-indigo-200 shadow-sm'
+                            : 'flex-1 py-2 px-3 rounded-xl font-bold text-gray-600 hover:bg-white';
+                    }
+                });
+                this.renderStockTransferModalContent();
+            },
+            syncTransferBranchDropdowns() {
+                const branches = this.getConfiguredBranches();
+                const curBr = getActiveBranchId();
+                const mode = document.getElementById('trfModeSelect')?.value || 'send';
+                const fSel = document.getElementById('trfFromBranchSelect');
+                const tSel = document.getElementById('trfToBranchSelect');
+                if (!fSel || !tSel) return;
+                const optsHtml = branches.map(b => `<option value="${this.escapeHtml(b.id)}">${this.escapeHtml(b.id)} — ${this.escapeHtml(b.name)}</option>`).join('');
+                fSel.innerHTML = optsHtml;
+                tSel.innerHTML = optsHtml;
+                const other = (branches.find(b => b.id !== curBr) || branches[0]).id;
+                if (mode === 'request') {
+                    fSel.value = other;
+                    tSel.value = curBr;
+                } else {
+                    fSel.value = curBr;
+                    tSel.value = other;
+                }
+                this.renderTransferProductPicker();
+            },
+            renderTransferProductPicker() {
+                const sel = document.getElementById('trfAddProdSelect');
+                if (!sel) return;
+                const fromBr = document.getElementById('trfFromBranchSelect')?.value || getActiveBranchId();
+                const master = this.state.masterInventory || this.state.inventory || [];
+                const rows = this.state.branchInventoryRows || [];
+                const stockByProd = new Map();
+                rows.forEach(r => {
+                    if (String(r.branch_id || '').toLowerCase() === fromBr) stockByProd.set(String(r.product_id), Number(r.stock) || 0);
+                });
+                sel.innerHTML = master.map(p => {
+                    const st = stockByProd.has(String(p.id)) ? stockByProd.get(String(p.id)) : (fromBr === 'cabang-1' ? (Number(p.stock) || 0) : 0);
+                    return `<option value="${this.escapeHtml(p.id)}">${this.escapeHtml(p.name)} (Stok ${fromBr}: ${this.formatStockDisplay(st, p.unit)})</option>`;
+                }).join('');
+                this.renderTransferDraftList();
+            },
+            addStockTransferDraftItem() {
+                const pid = document.getElementById('trfAddProdSelect')?.value || '';
+                const qty = Math.round(Number(document.getElementById('trfAddQtyInput')?.value) || 0);
+                if (!pid || qty <= 0) return this.showAlert('Pilih produk dan isi jumlah > 0.');
+                const p = (this.state.masterInventory || this.state.inventory || []).find(x => x.id === pid);
+                if (!p) return;
+                const list = this.state.transferDraftItems || [];
+                const ex = list.find(x => x.productId === pid);
+                if (ex) ex.qty += qty;
+                else list.push({ productId: pid, name: p.name, unit: p.unit || 'Gram', qty });
+                this.state.transferDraftItems = list;
+                const qInp = document.getElementById('trfAddQtyInput');
+                if (qInp) qInp.value = '';
+                this.renderTransferDraftList();
+            },
+            removeStockTransferDraftItem(pid) {
+                this.state.transferDraftItems = (this.state.transferDraftItems || []).filter(x => x.productId !== pid);
+                this.renderTransferDraftList();
+            },
+            renderTransferDraftList() {
+                const box = document.getElementById('trfDraftItemsList');
+                if (!box) return;
+                const list = this.state.transferDraftItems || [];
+                if (list.length === 0) {
+                    box.innerHTML = '<div class="text-center py-3 text-gray-400 text-[11px]">Belum ada buah/produk ditambahkan ke daftar transfer.</div>';
+                    return;
+                }
+                box.innerHTML = list.map(it => `
+                    <div class="flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2">
+                        <div class="min-w-0">
+                            <div class="font-extrabold text-gray-900 truncate">${this.escapeHtml(it.name)}</div>
+                            <div class="text-[11px] text-indigo-700 font-bold nf-num">${this.formatStockDisplay(it.qty, it.unit)}</div>
+                        </div>
+                        <button type="button" onclick="app.removeStockTransferDraftItem('${this.escapeJs(it.productId)}')" class="text-red-500 hover:text-red-700 px-2 py-1 font-bold"><i class="fa-solid fa-trash"></i></button>
+                    </div>`).join('');
+            },
+            async submitStockTransferNow() {
+                const mode = document.getElementById('trfModeSelect')?.value || 'send';
+                if (mode === 'instant' && !this.state.isOwnerUnlocked) {
+                    return this.showAlert('Mode Transfer Langsung (1-Klik) khusus Owner. Gunakan mode Kirim 2-Tahap atau Minta Stok.');
+                }
+                const fromBranchId = document.getElementById('trfFromBranchSelect')?.value || '';
+                const toBranchId = document.getElementById('trfToBranchSelect')?.value || '';
+                const note = (document.getElementById('trfNoteInput')?.value || '').trim();
+                const items = this.state.transferDraftItems || [];
+                if (!fromBranchId || !toBranchId || fromBranchId === toBranchId) return this.showAlert('Cabang asal dan tujuan harus berbeda.');
+                if (items.length === 0) return this.showAlert('Tambahkan minimal 1 produk terlebih dahulu.');
+                const btn = document.getElementById('btnSubmitStockTransfer');
+                if (btn) btn.disabled = true;
+                try {
+                    const res = await createStockTransferRpc({
+                        fromBranchId, toBranchId, mode, items, note,
+                        actor: this.state.currentCashier || 'Owner'
+                    });
+                    if (!res || !res.ok) throw new Error(res?.error || 'Gagal membuat transfer stok.');
+                    const notifyBranch = mode === 'request' ? fromBranchId : toBranchId;
+                    callSendPushEdge({
+                        action: 'stock_transfer_push',
+                        target_branch_id: notifyBranch,
+                        transfer_id: res.id,
+                        title: mode === 'request' ? `📥 Permintaan Stok dari ${toBranchId}` : `🚚 Kiriman Stok Masuk (${res.transferCode})`,
+                        body: `${items.length} item dari ${fromBranchId} → ${toBranchId}${note ? ' • ' + note : ''}`
+                    }).catch(() => {});
+                    this.state.transferDraftItems = [];
+                    if (document.getElementById('trfNoteInput')) document.getElementById('trfNoteInput').value = '';
+                    this.renderTransferDraftList();
+                    this.switchStockTransferTab(mode === 'instant' ? 'history' : 'inbox');
+                    this.showAlert(`Transfer ${res.transferCode} berhasil dibuat (${res.status === 'received' ? 'Langsung Selesai' : (res.status === 'requested' ? 'Permintaan Terkirim' : 'Dalam Perjalanan')})!`);
+                } catch (err) {
+                    this.showAlert('Gagal memproses transfer stok: ' + (err?.message || err));
+                } finally {
+                    if (btn) btn.disabled = false;
+                }
+            },
+            renderStockTransferModalContent() {
+                const curBr = getActiveBranchId();
+                const all = this.state.stockTransfers || [];
+                const activeList = all.filter(t => t.status === 'in_transit' || t.status === 'requested');
+                const histList = all.filter(t => t.status === 'received' || t.status === 'cancelled');
+
+                const inboxEl = document.getElementById('trfPane-inbox');
+                if (inboxEl) {
+                    if (activeList.length === 0) {
+                        inboxEl.innerHTML = '<div class="text-center py-8 text-gray-400"><i class="fa-solid fa-boxes-packing text-2xl mb-2 text-gray-300"></i><br>Tidak ada kiriman atau permintaan stok aktif antar cabang.</div>';
+                    } else {
+                        inboxEl.innerHTML = activeList.map(t => {
+                            const items = Array.isArray(t.items) ? t.items : [];
+                            const canReceive = t.status === 'in_transit' && (t.toBranchId === curBr || this.state.isOwnerUnlocked);
+                            const canApproveReq = t.status === 'requested' && (t.fromBranchId === curBr || this.state.isOwnerUnlocked);
+                            const badge = t.status === 'in_transit'
+                                ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-extrabold text-[10px]">Dalam Perjalanan</span>'
+                                : '<span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-900 font-extrabold text-[10px]">Permintaan Stok</span>';
+                            return `
+                            <div class="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-2 shadow-sm">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div class="font-extrabold text-gray-900">${this.escapeHtml(t.transferCode || t.id)} • <span class="text-indigo-700">${this.escapeHtml(t.fromBranchId)} → ${this.escapeHtml(t.toBranchId)}</span></div>
+                                    ${badge}
+                                </div>
+                                <div class="space-y-1 bg-slate-50 rounded-xl p-2">
+                                    ${items.map(it => `
+                                        <div class="flex items-center justify-between gap-2 text-[11px]">
+                                            <span class="font-bold text-gray-800">${this.escapeHtml(it.name)}</span>
+                                            ${canReceive
+                                                ? `<div class="flex items-center gap-1"><span class="text-gray-400">Kirim ${this.formatStockDisplay(it.sentQty || it.qty, it.unit)} → Terima:</span><input type="number" min="0" step="1" data-trf-recv="${this.escapeHtml(t.id)}" data-prod-id="${this.escapeHtml(it.productId)}" value="${Number(it.sentQty || it.qty) || 0}" class="w-20 px-2 py-0.5 border border-indigo-300 rounded-lg bg-white font-extrabold text-right nf-num"></div>`
+                                                : `<span class="font-extrabold text-indigo-800 nf-num">${this.formatStockDisplay(it.sentQty || it.qty, it.unit)}</span>`}
+                                        </div>`).join('')}
+                                </div>
+                                ${t.note ? `<div class="text-[11px] text-gray-500 italic">Catatan: ${this.escapeHtml(t.note)}</div>` : ''}
+                                <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+                                    ${canApproveReq ? `<button type="button" onclick="app.approveAndDispatchTransfer('${this.escapeJs(t.id)}')" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-[11px]">Setujui &amp; Kirim Barang</button>` : ''}
+                                    ${canReceive ? `<button type="button" onclick="app.confirmReceiveStockTransfer('${this.escapeJs(t.id)}')" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[11px]"><i class="fa-solid fa-check mr-1"></i>Terima &amp; Timbang Ulang</button>` : ''}
+                                    <button type="button" onclick="app.cancelStockTransferNow('${this.escapeJs(t.id)}')" class="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 font-bold text-[11px]">Batalkan</button>
+                                </div>
+                            </div>`;
+                        }).join('');
+                    }
+                }
+
+                const histEl = document.getElementById('trfPane-history');
+                if (histEl) {
+                    if (histList.length === 0) {
+                        histEl.innerHTML = '<div class="text-center py-8 text-gray-400">Belum ada riwayat transfer selesai.</div>';
+                    } else {
+                        histEl.innerHTML = histList.slice(0, 30).map(t => {
+                            const items = Array.isArray(t.receivedItems) && t.receivedItems.length ? t.receivedItems : (Array.isArray(t.items) ? t.items : []);
+                            const isOk = t.status === 'received';
+                            return `
+                            <div class="bg-white border border-gray-200 rounded-xl p-3 space-y-1">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="font-extrabold text-gray-900">${this.escapeHtml(t.transferCode || t.id)} • ${this.escapeHtml(t.fromBranchId)} → ${this.escapeHtml(t.toBranchId)}</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${isOk ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-600'}">${isOk ? 'Diterima' : 'Dibatalkan'}</span>
+                                </div>
+                                <div class="text-[11px] text-gray-600">${items.map(it => `${this.escapeHtml(it.name)} (${this.formatStockDisplay(it.receivedQty ?? it.qty, it.unit)}${Number(it.shrinkageQty) > 0 ? ', susut ' + this.formatStockDisplay(it.shrinkageQty, it.unit) : ''})`).join(' • ')}</div>
+                            </div>`;
+                        }).join('');
+                    }
+                }
+            },
+            async approveAndDispatchTransfer(transferId) {
+                try {
+                    const res = await dispatchRequestedTransferRpc({ transferId, actor: this.state.currentCashier || 'Kasir' });
+                    if (!res || !res.ok) throw new Error('Gagal mengirim permintaan transfer.');
+                    this.showAlert('Permintaan disetujui! Stok cabang asal dipotong dan berstatus Dalam Perjalanan.');
+                } catch (err) {
+                    this.showAlert('Gagal menyetujui transfer: ' + (err?.message || err));
+                }
+            },
+            async confirmReceiveStockTransfer(transferId) {
+                const inputs = Array.from(document.querySelectorAll(`input[data-trf-recv="${CSS.escape(transferId)}"]`));
+                const receivedItems = inputs.map(inp => ({
+                    productId: inp.getAttribute('data-prod-id'),
+                    receivedQty: Math.max(0, Number(inp.value) || 0)
+                }));
+                try {
+                    const res = await receiveStockTransferRpc({
+                        transferId,
+                        receivedItems,
+                        actor: this.state.currentCashier || 'Kasir'
+                    });
+                    if (!res || !res.ok) throw new Error('Gagal menerima transfer.');
+                    const sh = Number(res.shrinkageCount) || 0;
+                    this.showAlert(`Transfer diterima! Stok cabang tujuan otomatis bertambah.${sh > 0 ? `
+(${sh} item mengalami susut perjalanan & otomatis dicatat di Log Susut/Waste.)` : ''}`);
+                } catch (err) {
+                    this.showAlert('Gagal menerima transfer: ' + (err?.message || err));
+                }
+            },
+            async cancelStockTransferNow(transferId) {
+                this.showConfirm('Batalkan transfer stok ini? Jika barang sudah berstatus Dalam Perjalanan, stok cabang asal akan dikembalikan otomatis.', async () => {
+                    try {
+                        await cancelStockTransferRpc({ transferId, actor: this.state.currentCashier || 'Kasir' });
+                        this.showAlert('Transfer stok dibatalkan & stok kembali rapi.');
+                    } catch (err) {
+                        this.showAlert('Gagal membatalkan transfer: ' + (err?.message || err));
+                    }
+                });
             },
             async addNewStoreBranch() {
                 if (!this.state.isOwnerUnlocked) return this.showAlert('Hanya Owner yang dapat menambahkan cabang baru.');
@@ -20394,7 +20990,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v162.7';
+        window.__NF_APP_VERSION = 'v163.0';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;
@@ -20643,14 +21239,14 @@ window.openOfficeWithDarkLoader = function(ev) {
                 container: '#promoObralModal .grid.grid-cols-2.bg-gray-100',
                 itemSelector: 'button',
                 radius: '9999px',
-                preferClicked: true,
+                preferClicked: false,
                 isActive: function(el) { return el.classList.contains('bg-white'); }
             },
             {
                 container: '#posDiscountModal .grid.grid-cols-2',
                 itemSelector: 'button',
                 radius: '9999px',
-                preferClicked: true,
+                preferClicked: false,
                 isActive: function(el) { return el.classList.contains('bg-nutri-light') || el.classList.contains('border-nutri-green'); }
             },
             {
@@ -20748,6 +21344,7 @@ window.openOfficeWithDarkLoader = function(ev) {
                         if (!items.length || container.offsetWidth === 0 || container.offsetHeight === 0) {
                             if (lens.style.opacity !== '0') lens.style.opacity = '0';
                             lastGeomKey = '';
+                            lastActive = null;
                             return;
                         }
                         var active = findActive(items);
@@ -20870,7 +21467,7 @@ window.openOfficeWithDarkLoader = function(ev) {
                         if (cfg.watchInput) setTimeout(function() { updateLens(false); }, 40);
                     });
                 }
-                // v162.7: Removed redundant global document click reflow listener (ResizeObserver already syncs newly revealed tracks with ZERO click thrash!)
+                // v163.0: Removed redundant global document click reflow listener (ResizeObserver already syncs newly revealed tracks with ZERO click thrash!)
 
                 scheduleUpdate(true);
                 setTimeout(function() { updateLens(true); }, 200);

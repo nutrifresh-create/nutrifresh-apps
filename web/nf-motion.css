@@ -1,5 +1,5 @@
 /* ==========================================================================
-   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v162.7)
+   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v163.0)
    Silky, unhurried, 60fps GPU-composited motion across Web & Android APK:
      01. Shared element  — Pure-GPU transform + clip-path Hero Photo flight (zero flash!)
      02. Tactile spring  — Critically-damped smooth press & switch (zero kedut!)
@@ -919,7 +919,7 @@ html[data-reduced-motion="1"] img.nf-blurup-ready {
 }
 
 /* ==========================================================================
-   15. GLIDE STUDIO SPATIAL ENGINE (v162.7)
+   15. GLIDE STUDIO SPATIAL ENGINE (v163.0)
    - Tactile Button Press Halo Ring (.nf-btn-pulse-ring) — pure GPU transform+opacity
    - True Container Transform Surface Veil (.nf-morph-veil) — button morphs into full screen
    - Anchored Popout Menus ([data-nf-popout="anchor"]) — "Menus start at their button"
@@ -992,7 +992,7 @@ html[data-theme="dark"] .nf-btn-pulse-ring.is-card {
     line-height: 1;
 }
 
-/* Anchored Popout Modal ("3. Menus start at their button.") — Katalog & POS Popouts (v162.7) */
+/* Anchored Popout Modal ("3. Menus start at their button.") — Katalog & POS Popouts (v163.0) */
 /* CRITICAL GUARD: .hidden MUST ALWAYS stay display:none! */
 html body div[data-nf-popout="anchor"].hidden,
 html body #catalogSettingsModal.hidden,
@@ -1177,4 +1177,56 @@ html[data-reduced-motion="1"] .nf-morph-veil {
     .nf-morph-veil {
         display: none !important;
     }
+}
+
+/* ==========================================================================
+   16. LIVE COURIER LOCATION TRACKER STYLES (v163.0)
+   ========================================================================== */
+.nf-courier-pulse-pin {
+    position: relative;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.nf-courier-pulse-pin::before {
+    content: "";
+    position: absolute;
+    inset: -6px;
+    border-radius: 9999px;
+    background: rgba(63, 122, 32, 0.28);
+    animation: nfCourierPing 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+.nf-courier-pulse-core {
+    position: relative;
+    z-index: 2;
+    width: 34px;
+    height: 34px;
+    border-radius: 9999px;
+    background: #3f7a20;
+    color: #ffffff;
+    border: 2.5px solid #ffffff;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+}
+.nf-home-dest-pin {
+    width: 30px;
+    height: 30px;
+    border-radius: 9999px;
+    background: #dc2626;
+    color: #ffffff;
+    border: 2.5px solid #ffffff;
+    box-shadow: 0 4px 12px rgba(220, 38, 38, 0.42);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+}
+@keyframes nfCourierPing {
+    0% { transform: scale(0.75); opacity: 0.85; }
+    80%, 100% { transform: scale(1.65); opacity: 0; }
 }
