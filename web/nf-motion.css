@@ -1,5 +1,5 @@
 /* ==========================================================================
-   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v162.6)
+   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v162.7)
    Silky, unhurried, 60fps GPU-composited motion across Web & Android APK:
      01. Shared element  — Pure-GPU transform + clip-path Hero Photo flight (zero flash!)
      02. Tactile spring  — Critically-damped smooth press & switch (zero kedut!)
@@ -919,7 +919,7 @@ html[data-reduced-motion="1"] img.nf-blurup-ready {
 }
 
 /* ==========================================================================
-   15. GLIDE STUDIO SPATIAL ENGINE (v162.6)
+   15. GLIDE STUDIO SPATIAL ENGINE (v162.7)
    - Tactile Button Press Halo Ring (.nf-btn-pulse-ring) — pure GPU transform+opacity
    - True Container Transform Surface Veil (.nf-morph-veil) — button morphs into full screen
    - Anchored Popout Menus ([data-nf-popout="anchor"]) — "Menus start at their button"
@@ -948,20 +948,20 @@ html[data-reduced-motion="1"] img.nf-blurup-ready {
     transform-origin: center center;
 }
 .nf-btn-pulse-ring.is-accent {
-    border: 2.5px solid rgba(79, 138, 43, 0.75);
-    background: radial-gradient(circle, rgba(255, 255, 255, 0.36) 0%, rgba(132, 204, 22, 0.14) 70%, transparent 100%);
+    border: 2px solid rgba(79, 138, 43, 0.48);
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.18) 0%, rgba(132, 204, 22, 0.08) 70%, transparent 100%);
 }
 html[data-theme="dark"] .nf-btn-pulse-ring.is-accent {
-    border-color: rgba(132, 204, 22, 0.85);
-    background: radial-gradient(circle, rgba(255, 255, 255, 0.22) 0%, rgba(132, 204, 22, 0.16) 70%, transparent 100%);
+    border-color: rgba(132, 204, 22, 0.56);
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.12) 0%, rgba(132, 204, 22, 0.10) 70%, transparent 100%);
 }
 .nf-btn-pulse-ring.is-neutral {
-    border: 2px solid rgba(15, 23, 42, 0.28);
-    background: rgba(15, 23, 42, 0.08);
+    border: 1.5px solid rgba(15, 23, 42, 0.18);
+    background: rgba(255, 255, 255, 0.12);
 }
 html[data-theme="dark"] .nf-btn-pulse-ring.is-neutral {
-    border-color: rgba(248, 250, 252, 0.42);
-    background: rgba(248, 250, 252, 0.12);
+    border-color: rgba(248, 250, 252, 0.26);
+    background: rgba(248, 250, 252, 0.08);
 }
 .nf-btn-pulse-ring.is-card {
     border: 2px solid rgba(79, 138, 43, 0.65);
@@ -992,7 +992,7 @@ html[data-theme="dark"] .nf-btn-pulse-ring.is-card {
     line-height: 1;
 }
 
-/* Anchored Popout Modal ("3. Menus start at their button.") — Katalog & POS Popouts (v162.6) */
+/* Anchored Popout Modal ("3. Menus start at their button.") — Katalog & POS Popouts (v162.7) */
 /* CRITICAL GUARD: .hidden MUST ALWAYS stay display:none! */
 html body div[data-nf-popout="anchor"].hidden,
 html body #catalogSettingsModal.hidden,
@@ -1092,7 +1092,8 @@ html body #customerCartModal[data-nf-popout="anchor"] #customerCartCheckoutPane 
     flex: 1 1 auto !important;
 }
 
-/* Morphed Trigger -> X Floating Anchor Button (Real button elevates & morphs smoothly!) */
+/* Morphed Trigger -> X Floating Anchor Button (Silky WAAPI color/border/shadow transition — ZERO snap!) */
+html body div[id$="Modal"] > button.nf-popout-anchor-x,
 .nf-popout-anchor-x {
     position: fixed !important;
     z-index: 5 !important;
@@ -1102,26 +1103,19 @@ html body #customerCartModal[data-nf-popout="anchor"] #customerCartCheckoutPane 
     padding: 0 !important;
     margin: 0 !important;
     cursor: pointer !important;
-    border: 1.5px solid rgba(15, 23, 42, 0.08) !important;
-    box-shadow: 0 14px 32px -6px rgba(15, 23, 42, 0.32), 0 4px 10px -2px rgba(15, 23, 42, 0.14) !important;
+    border-style: solid;
+    border-width: 1.5px;
+    border-color: rgba(15, 23, 42, 0.08);
+    box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.22), 0 3px 8px -2px rgba(15, 23, 42, 0.10);
     -webkit-tap-highlight-color: transparent !important;
     overflow: hidden !important;
-    will-change: transform, box-shadow;
+    will-change: transform, background-color, border-color, box-shadow;
 }
+html body div[id$="Modal"] > button.nf-popout-anchor-x.is-floating-accent,
 .nf-popout-anchor-x.is-floating-accent {
-    background: var(--nf-mood-accent, #3f7a20) !important;
-    color: #ffffff !important;
-    border: 1.5px solid rgba(255, 255, 255, 0.48) !important;
-    box-shadow: 0 16px 34px -6px rgba(20, 83, 45, 0.45), 0 4px 12px rgba(15, 23, 42, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
-}
-html[data-theme="dark"] .nf-popout-anchor-x {
-    border-color: rgba(255, 255, 255, 0.20) !important;
-    box-shadow: 0 14px 34px -6px rgba(0, 0, 0, 0.65) !important;
-}
-html[data-theme="dark"] .nf-popout-anchor-x.is-floating-accent {
-    background: var(--nf-mood-accent, #4f8a2b) !important;
-    color: #ffffff !important;
-    border-color: rgba(255, 255, 255, 0.42) !important;
+    color: #ffffff;
+    -webkit-backdrop-filter: blur(10px) saturate(135%);
+    backdrop-filter: blur(10px) saturate(135%);
 }
 .nf-popout-anchor-x:active {
     transform: translate3d(0, -1px, 0) scale(0.92);

@@ -805,9 +805,9 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
         html body #customerCategoriesSection > div:first-child button {
             border-radius: 9999px !important;
         }
-        html body #customerItemModal button[aria-label="Tutup"],
-        html body #iosInstallGuideModal button[onclick*="hidden"],
-        html body #customerCartModal button[aria-label="Tutup"] {
+        html body #customerItemModal button[aria-label="Tutup"]:not(.nf-popout-anchor-x),
+        html body #iosInstallGuideModal button[onclick*="hidden"]:not(.nf-popout-anchor-x),
+        html body #customerCartModal button[aria-label="Tutup"]:not(.nf-popout-anchor-x) {
             width: 34px;
             height: 34px;
             display: inline-flex;
@@ -5769,7 +5769,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
         }
         /* Nonaktifkan animasi orb latar berat agar WebView Android 60fps mulus */
         .nf-liquid-bg, .nf-liquid-orb { animation: none !important; }
-        /* v162.6: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (KATALOG)
+        /* v162.7: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (KATALOG)
            - Hanya 2-3 chrome utama (Header, Dock, Side-Cart) pakai blur ringan 10px di HP
            - Nol nested blur di tombol/chip/input/kartu/modal (dari 17 blur -> <=3 blur!)
            - Permukaan modal 100% solid opaque (bebas teks tembus/bayangan saat buka/tutup Keranjang, Pengaturan, Detail Buah) */
@@ -5861,7 +5861,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
         html[data-theme] body .modern-prod-card,
         html[data-theme] body .nf-slide-lens,
         html[data-theme] body div[id$="Modal"],
-        html[data-theme] body div[id$="Modal"] *,
+        html[data-theme] body div[id$="Modal"] *:not(.nf-popout-anchor-x),
         html[data-theme] body #customerView nav#customerBottomNav {
             -webkit-backdrop-filter: none !important;
             backdrop-filter: none !important;
@@ -6919,7 +6919,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     </div>
 
                     <div class="text-center pt-2 pb-4 text-[10.5px] font-semibold text-gray-400">
-                        NutriFresh Katalog • v162.6
+                        NutriFresh Katalog • v162.7
                     </div>
                 </div>
             </div>
@@ -13461,7 +13461,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v162.6';
+        window.__NF_APP_VERSION = 'v162.7';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
@@ -13815,7 +13815,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                         if (cfg.watchInput) setTimeout(function() { updateLens(false); }, 40);
                     });
                 }
-                // v162.6: Removed per-track global document click reflow thrasher (ResizeObserver already syncs revealed tracks cleanly!)
+                // v162.7: Removed per-track global document click reflow thrasher (ResizeObserver already syncs revealed tracks cleanly!)
 
                 scheduleUpdate(true);
                 setTimeout(function() { updateLens(true); }, 200);

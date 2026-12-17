@@ -1,11 +1,11 @@
 /* ==========================================================================
-   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v162.6)
+   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v162.7)
    Zero-flash fill:both WAAPI, Glide GPU clip-path Card<->Page for Hero Cards,
    App-Launch Uniform Scale for Button->Page/Menu, instant offsetLeft Dock Pill.
    ========================================================================== */
 (function () {
     "use strict";
-    if (window.nfMotion && window.nfMotion.__version === "v162.6") return;
+    if (window.nfMotion && window.nfMotion.__version === "v162.7") return;
 
     const STORAGE_KEY_REDUCED = "nutri_reduced_motion";
     const SUPPORTS_SIBLING_INDEX = !!(
@@ -105,10 +105,44 @@
     let lastClickedBtn = null;
     let lastClickedBtnAt = 0;
 
+    function parseCssColorToRgba(str) {
+        if (!str || typeof str !== "string") return null;
+        const s = str.trim();
+        let m = s.match(/^rgba?\(\s*([\d.]+)\s*[,\s]\s*([\d.]+)\s*[,\s]\s*([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/i);
+        if (m) {
+            let a = 1;
+            if (m[4] !== undefined) a = m[4].endsWith("%") ? (parseFloat(m[4]) / 100) : parseFloat(m[4]);
+            return { r: Math.round(Number(m[1])), g: Math.round(Number(m[2])), b: Math.round(Number(m[3])), a: Number.isFinite(a) ? Math.max(0, Math.min(1, a)) : 1 };
+        }
+        m = s.match(/^color\(\s*srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+%?))?\s*\)$/i);
+        if (m) {
+            let a = 1;
+            if (m[4] !== undefined) a = m[4].endsWith("%") ? (parseFloat(m[4]) / 100) : parseFloat(m[4]);
+            return { r: Math.round(Number(m[1]) * 255), g: Math.round(Number(m[2]) * 255), b: Math.round(Number(m[3]) * 255), a: Number.isFinite(a) ? Math.max(0, Math.min(1, a)) : 1 };
+        }
+        m = s.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+        if (m) {
+            let h = m[1];
+            if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+            return { r: parseInt(h.slice(0, 2), 16), g: parseInt(h.slice(2, 4), 16), b: parseInt(h.slice(4, 6), 16), a: 1 };
+        }
+        return null;
+    }
+
+    function rgbaToStr(c, overrideAlpha) {
+        if (!c) return "";
+        const a = overrideAlpha !== undefined ? Math.max(0, Math.min(1, overrideAlpha)) : c.a;
+        return `rgba(${c.r}, ${c.g}, ${c.b}, ${Number(a.toFixed(3))})`;
+    }
+
     function sampleTriggerVisual(el, rect) {
         let rad = 20;
         let bg = "";
         let fg = "";
+        let borderColor = "rgba(0, 0, 0, 0)";
+        let borderWidth = "1.5px";
+        let shadow = "0 0 0 rgba(15, 23, 42, 0)";
+        let moodAccent = "";
         let iconHtml = "";
         let iconSize = 18;
         const isDark = document.documentElement.getAttribute("data-theme") === "dark";
@@ -127,9 +161,20 @@
             }
             const rawBg = cs.backgroundColor || "";
             if (rawBg && rawBg !== "transparent" && rawBg !== "rgba(0, 0, 0, 0)") {
-                bg = rawBg;
+                const parsedBg = parseCssColorToRgba(rawBg);
+                bg = parsedBg ? rgbaToStr(parsedBg) : rawBg;
             }
             fg = cs.color || (isDark ? "#f8fafc" : "#181d27");
+            const bw = parseFloat(cs.borderTopWidth);
+            if (Number.isFinite(bw) && bw > 0) {
+                borderWidth = `${Math.min(2.5, bw)}px`;
+                const parsedBc = parseCssColorToRgba(cs.borderTopColor || "");
+                if (parsedBc) borderColor = rgbaToStr(parsedBc);
+            }
+            if (cs.boxShadow && cs.boxShadow !== "none") {
+                shadow = cs.boxShadow;
+            }
+            moodAccent = (cs.getPropertyValue("--nf-mood-accent") || window.getComputedStyle(document.documentElement).getPropertyValue("--nf-mood-accent") || "").trim();
         } catch (_) {}
         try {
             const ico = el.querySelector("i");
@@ -142,13 +187,16 @@
             }
         } catch (_) {}
         if (isFloatingAccent) {
-            bg = "#3f7a20";
+            if (!bg) {
+                const ma = parseCssColorToRgba(moodAccent) || { r: 63, g: 122, b: 32, a: 1 };
+                bg = rgbaToStr(ma, 0.78);
+            }
             fg = "#ffffff";
             if (iconSize < 20) iconSize = 22;
         } else if (!bg) {
-            bg = isDark ? "#1e293b" : "#ffffff";
+            bg = isDark ? "rgba(30, 41, 59, 0.82)" : "rgba(255, 255, 255, 0.88)";
         }
-        return { radius: Math.round(rad), bg, fg, iconHtml, iconSize, isFloatingAccent };
+        return { radius: Math.round(rad), bg, fg, borderColor, borderWidth, shadow, moodAccent, iconHtml, iconSize, isFloatingAccent };
     }
 
     let lastRingEl = null;
@@ -226,6 +274,10 @@
                     radius: vis.radius,
                     bg: vis.bg,
                     fg: vis.fg,
+                    borderColor: vis.borderColor,
+                    borderWidth: vis.borderWidth,
+                    shadow: vis.shadow,
+                    moodAccent: vis.moodAccent,
                     iconHtml: vis.iconHtml,
                     iconSize: vis.iconSize,
                     isFloatingAccent: vis.isFloatingAccent
@@ -865,8 +917,11 @@
                     return {
                         left: r.left, top: r.top, width: r.width, height: r.height, right: r.right, bottom: r.bottom,
                         radius: Math.round(rad), photoRect,
-                        bg: prev.bg || vis.bg, fg: prev.fg || vis.fg, iconHtml: prev.iconHtml || vis.iconHtml,
-                        iconSize: prev.iconSize || vis.iconSize, isFloatingAccent: !!(prev.isFloatingAccent || vis.isFloatingAccent)
+                        bg: prev.bg || vis.bg, fg: prev.fg || vis.fg,
+                        borderColor: prev.borderColor || vis.borderColor, borderWidth: prev.borderWidth || vis.borderWidth,
+                        shadow: prev.shadow || vis.shadow, moodAccent: prev.moodAccent || vis.moodAccent,
+                        iconHtml: prev.iconHtml || vis.iconHtml, iconSize: prev.iconSize || vis.iconSize,
+                        isFloatingAccent: !!(prev.isFloatingAccent || vis.isFloatingAccent)
                     };
                 }
             }
@@ -1042,6 +1097,35 @@
         }
     }
 
+    function computeAnchorColorSpec(tr) {
+        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        const parsedRestBg = parseCssColorToRgba(tr.bg || "");
+        const restBorder = tr.borderColor || (tr.isFloatingAccent ? "rgba(255, 255, 255, 0.56)" : (isDark ? "rgba(255, 255, 255, 0.14)" : "rgba(15, 23, 42, 0.04)"));
+        const restShadow = (tr.shadow && tr.shadow !== "none") ? tr.shadow : "0 2px 8px -3px rgba(15, 23, 42, 0.12)";
+
+        if (tr.isFloatingAccent) {
+            const baseRgb = parsedRestBg || parseCssColorToRgba(tr.moodAccent || "") || { r: 63, g: 122, b: 32, a: 0.78 };
+            const restBg = rgbaToStr(baseRgb, parsedRestBg ? parsedRestBg.a : 0.78);
+            // Smooth, gentle elevation from resting translucent mood accent (78%) -> richer frosted mood accent (94%)!
+            const openBg = rgbaToStr(baseRgb, isDark ? 0.94 : 0.92);
+            const openBorder = isDark ? "rgba(255, 255, 255, 0.44)" : "rgba(255, 255, 255, 0.62)";
+            const openShadow = "inset 0 2px 4px rgba(255, 255, 255, 0.42), inset 0 -2px 6px rgba(15, 23, 42, 0.16), 0 14px 32px -6px rgba(15, 23, 42, 0.36)";
+            return { restBg, openBg, restBorder, openBorder, restShadow, openShadow };
+        }
+
+        // Neutral header / detail button (e.g., Settings Gear or Detail Cart):
+        // Smoothly glide from resting soft tint -> crisp elevated surface (zero abrupt flash or dark-scrim muddiness!)
+        const restBg = parsedRestBg
+            ? rgbaToStr(parsedRestBg)
+            : (isDark ? "rgba(30, 41, 59, 0.78)" : "rgba(255, 255, 255, 0.88)");
+        const openBg = isDark ? "rgba(30, 41, 59, 0.98)" : "rgba(255, 255, 255, 0.98)";
+        const openBorder = isDark ? "rgba(255, 255, 255, 0.22)" : "rgba(15, 23, 42, 0.10)";
+        const openShadow = isDark
+            ? "0 12px 28px -6px rgba(0, 0, 0, 0.58)"
+            : "0 10px 24px -6px rgba(15, 23, 42, 0.22), 0 2px 6px -2px rgba(15, 23, 42, 0.08)";
+        return { restBg, openBg, restBorder, openBorder, restShadow, openShadow };
+    }
+
     function mountPopoutAnchorX(modalEl, tr, triggerEl) {
         if (!modalEl || !tr) return null;
         clearPopoutAnchorX(modalEl, false);
@@ -1053,15 +1137,19 @@
         const h = Math.max(36, Math.round(tr.height || 42));
         const rad = Math.max(12, Math.min(Math.round(tr.radius || 999), Math.round(Math.min(w, h) / 2)));
         const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        const cSpec = computeAnchorColorSpec(tr);
+        btn._nfColorSpec = cSpec;
+
         btn.style.left = `${Math.round(tr.left)}px`;
         btn.style.top = `${Math.round(tr.top)}px`;
         btn.style.width = `${w}px`;
         btn.style.height = `${h}px`;
         btn.style.borderRadius = `${rad}px`;
-        if (!tr.isFloatingAccent) {
-            btn.style.background = tr.bg || (isDark ? "rgba(30, 41, 59, 0.96)" : "rgba(255, 255, 255, 0.96)");
-            btn.style.color = tr.fg || (isDark ? "#f8fafc" : "#181d27");
-        }
+        btn.style.borderWidth = tr.borderWidth || "1.5px";
+        btn.style.backgroundColor = cSpec.restBg;
+        btn.style.borderColor = cSpec.restBorder;
+        btn.style.boxShadow = cSpec.restShadow;
+        btn.style.color = tr.isFloatingAccent ? "#ffffff" : (tr.fg || (isDark ? "#f8fafc" : "#181d27"));
 
         const icoSize = Math.max(15, Math.min(26, Math.round(tr.iconSize || 18)));
         const fromSpan = document.createElement("span");
@@ -1090,16 +1178,29 @@
         modalEl.appendChild(btn);
         modalEl.classList.add("nf-has-anchor-x");
 
-        // Floating tactile lift + smooth icon spin: Bag/Gear -> X!
+        // Silky color + shadow + lift + icon spin: Resting Button -> Elevated Floating X!
         if (!isReducedMotion() && typeof btn.animate === "function") {
             try {
-                const liftAnim = btn.animate(
+                const surfaceAnim = btn.animate(
                     [
-                        { transform: "translate3d(0, 0, 0) scale(0.93)" },
-                        { transform: "translate3d(0, -3px, 0) scale(1.06)", offset: 0.55 },
-                        { transform: "translate3d(0, -2px, 0) scale(1)" }
+                        {
+                            transform: "translate3d(0, 0, 0) scale(0.95)",
+                            backgroundColor: cSpec.restBg,
+                            borderColor: cSpec.restBorder,
+                            boxShadow: cSpec.restShadow
+                        },
+                        {
+                            transform: "translate3d(0, -2.5px, 0) scale(1.04)",
+                            offset: 0.55
+                        },
+                        {
+                            transform: "translate3d(0, -1.5px, 0) scale(1)",
+                            backgroundColor: cSpec.openBg,
+                            borderColor: cSpec.openBorder,
+                            boxShadow: cSpec.openShadow
+                        }
                     ],
-                    { duration: 320, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" }
+                    { duration: 340, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" }
                 );
                 const a1 = fromSpan.animate(
                     [
@@ -1113,13 +1214,20 @@
                         { opacity: 0, transform: "rotate(-90deg) scale(0.45)" },
                         { opacity: 1, transform: "rotate(0deg) scale(1)" }
                     ],
-                    { duration: 280, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" }
+                    { duration: 290, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" }
                 );
                 if (Array.isArray(modalEl._nfEntryAnims)) {
-                    modalEl._nfEntryAnims.push(liftAnim, a1, a2);
+                    modalEl._nfEntryAnims.push(surfaceAnim, a1, a2);
                 }
-            } catch (_) {}
+            } catch (_) {
+                btn.style.backgroundColor = cSpec.openBg;
+                btn.style.borderColor = cSpec.openBorder;
+                btn.style.boxShadow = cSpec.openShadow;
+            }
         } else {
+            btn.style.backgroundColor = cSpec.openBg;
+            btn.style.borderColor = cSpec.openBorder;
+            btn.style.boxShadow = cSpec.openShadow;
             fromSpan.style.opacity = "0";
             xSpan.style.opacity = "1";
         }
@@ -1132,17 +1240,35 @@
         if (!btn) return [];
         const fromSpan = btn.querySelector(".nf-anchor-ico-from");
         const xSpan = btn.querySelector(".nf-anchor-ico-x");
+        const cSpec = btn._nfColorSpec || null;
         const out = [];
         try {
             if (typeof btn.animate === "function") {
-                out.push(btn.animate(
-                    [
-                        { transform: "translate3d(0, -2px, 0) scale(1)" },
-                        { transform: "translate3d(0, 0, 0) scale(0.93)", offset: 0.45 },
+                const kf = cSpec
+                    ? [
+                        {
+                            transform: "translate3d(0, -1.5px, 0) scale(1)",
+                            backgroundColor: cSpec.openBg,
+                            borderColor: cSpec.openBorder,
+                            boxShadow: cSpec.openShadow
+                        },
+                        {
+                            transform: "translate3d(0, 0, 0) scale(0.95)",
+                            offset: 0.48
+                        },
+                        {
+                            transform: "translate3d(0, 0, 0) scale(1)",
+                            backgroundColor: cSpec.restBg,
+                            borderColor: cSpec.restBorder,
+                            boxShadow: cSpec.restShadow
+                        }
+                    ]
+                    : [
+                        { transform: "translate3d(0, -1.5px, 0) scale(1)" },
+                        { transform: "translate3d(0, 0, 0) scale(0.95)", offset: 0.48 },
                         { transform: "translate3d(0, 0, 0) scale(1)" }
-                    ],
-                    { duration: dur, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" }
-                ));
+                    ];
+                out.push(btn.animate(kf, { duration: dur, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" }));
             }
             if (xSpan && typeof xSpan.animate === "function") {
                 out.push(xSpan.animate(
@@ -1302,7 +1428,7 @@
         });
     }
 
-    // Zero-flash synchronous WAAPI GPU scheduler (v162.6):
+    // Zero-flash synchronous WAAPI GPU scheduler (v162.7):
     // Launches compositor animations SYNCHRONOUSLY with `fill: "both"` so keyframe 0 holds
     // immediately from microsecond 0 while Blink finishes Style/Layout/GPU texture upload
     // (eliminating the first-fruit Beranda flash completely!). Blink automatically sets
@@ -3148,7 +3274,7 @@
     }
 
     window.nfMotion = {
-        __version: "v162.6",
+        __version: "v162.7",
         whenReady,
         isReducedMotion,
         setReducedMotion,
