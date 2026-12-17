@@ -25,6 +25,7 @@ import android.util.Base64;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
+import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import androidx.core.app.ActivityCompat;
@@ -36,6 +37,9 @@ import org.json.JSONObject;
 
 public class MainActivity extends BridgeActivity {
     private static final int REQ_NOTIF_PERM = 6381;
+    private static final int REQ_LOC_PERM = 9205;
+    private GeolocationPermissions.Callback pendingGeoCallback = null;
+    private String pendingGeoOrigin = null;
     private static final String CH_ID = "nutrifresh_alerts";
     private String pendingOAuthUrl = null;
     private int notifCounter = 100;
@@ -113,12 +117,24 @@ public class MainActivity extends BridgeActivity {
         wv.getSettings().setMediaPlaybackRequiresUserGesture(false);
         wv.addJavascriptInterface(new NfAndroidNativeBridge(), "NfAndroidNative");
 
+        wv.getSettings().setGeolocationEnabled(true);
         wv.setWebChromeClient(new BridgeWebChromeClient(this.bridge) {
             @Override
             public void onProgressChanged(WebView view, int newProgress) {
                 super.onProgressChanged(view, newProgress);
                 if (newProgress == 100 && pendingOAuthUrl != null) {
                     deliverPendingOAuth();
+                }
+            }
+
+            @Override
+            public void onGeolocationPermissionsShowPrompt(final String origin, final GeolocationPermissions.Callback callback) {
+                if (hasLocationPermissionInternal()) {
+                    callback.invoke(origin, true, false);
+                } else {
+                    pendingGeoOrigin = origin;
+                    pendingGeoCallback = callback;
+                    ensureLocationPermissions();
                 }
             }
         });
@@ -129,7 +145,44 @@ public class MainActivity extends BridgeActivity {
         return ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
     }
 
+    private boolean hasLocationPermissionInternal() {
+        return ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+            || ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void ensureLocationPermissions() {
+        if (!hasLocationPermissionInternal()) {
+            ActivityCompat.requestPermissions(
+                this,
+                new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION},
+                REQ_LOC_PERM
+            );
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_LOC_PERM && pendingGeoCallback != null) {
+            final GeolocationPermissions.Callback cb = pendingGeoCallback;
+            final String orig = pendingGeoOrigin != null ? pendingGeoOrigin : "";
+            pendingGeoCallback = null;
+            pendingGeoOrigin = null;
+            boolean ok = hasLocationPermissionInternal();
+            runOnUiThread(() -> cb.invoke(orig, ok, false));
+        }
+    }
+
     public class NfAndroidNativeBridge {
+        @JavascriptInterface
+        public boolean hasLocationPermission() {
+            return hasLocationPermissionInternal();
+        }
+
+        @JavascriptInterface
+        public void requestLocationPermission() {
+            runOnUiThread(() -> ensureLocationPermissions());
+        }
         @JavascriptInterface
         public boolean hasNotificationPermission() {
             return hasNotifPermissionInternal();
@@ -245,6 +298,8 @@ def configure():
         '<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />',
         '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
         '<uses-permission android:name="android.permission.VIBRATE" />',
+        '<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />',
+        '<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />',
     ]
     missing = [p for p in perms if p.split('"')[1] not in txt]
     if missing:
