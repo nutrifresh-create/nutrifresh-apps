@@ -470,6 +470,51 @@ public class MainActivity extends BridgeActivity {
         }
 
         @JavascriptInterface
+        public String startCourierLiveTracking(String orderId, String orderCode, String jwtToken, String supabaseUrl, String anonKey) {
+            try {
+                if (!hasLocationPermissionInternal()) {
+                    runOnUiThread(() -> ensureLocationPermissions());
+                    return "ERR:PERMISSION_NEEDED";
+                }
+                Intent svc = new Intent(MainActivity.this, NfCourierLocationService.class);
+                svc.setAction(NfCourierLocationService.ACTION_START);
+                svc.putExtra("order_id", orderId != null ? orderId : "");
+                svc.putExtra("order_code", orderCode != null ? orderCode : "");
+                svc.putExtra("jwt_token", jwtToken != null ? jwtToken : "");
+                svc.putExtra("supabase_url", supabaseUrl != null ? supabaseUrl : "");
+                svc.putExtra("anon_key", anonKey != null ? anonKey : "");
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    MainActivity.this.startForegroundService(svc);
+                } else {
+                    MainActivity.this.startService(svc);
+                }
+                return "OK";
+            } catch (Exception e) {
+                return "ERR:" + e.getMessage();
+            }
+        }
+
+        @JavascriptInterface
+        public String stopCourierLiveTracking() {
+            try {
+                Intent svc = new Intent(MainActivity.this, NfCourierLocationService.class);
+                svc.setAction(NfCourierLocationService.ACTION_STOP);
+                MainActivity.this.startService(svc);
+                return "OK";
+            } catch (Exception e) {
+                try {
+                    MainActivity.this.stopService(new Intent(MainActivity.this, NfCourierLocationService.class));
+                } catch (Exception ignored) {}
+                return "OK";
+            }
+        }
+
+        @JavascriptInterface
+        public boolean isCourierLiveTrackingActive() {
+            return NfCourierLocationService.isRunning();
+        }
+
+        @JavascriptInterface
         public void openExternalAuth(String url) {
             openExternalUrl(url);
         }
@@ -492,6 +537,291 @@ public class MainActivity extends BridgeActivity {
 }
 """
 
+
+COURIER_LOCATION_SERVICE_JAVA = """package id.my.nutrifresh.staff;
+
+import android.Manifest;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ServiceInfo;
+import android.location.Location;
+import android.location.LocationListener;
+import android.location.LocationManager;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.IBinder;
+import android.os.Looper;
+import android.os.PowerManager;
+import androidx.core.app.NotificationCompat;
+import androidx.core.content.ContextCompat;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import org.json.JSONObject;
+
+public class NfCourierLocationService extends Service {
+    public static final String ACTION_START = "id.my.nutrifresh.staff.LIVE_LOC_START";
+    public static final String ACTION_STOP = "id.my.nutrifresh.staff.LIVE_LOC_STOP";
+    private static final String CH_ID = "nutrifresh_courier_live_v1";
+    private static final int NOTIF_ID = 94102;
+
+    private static volatile boolean running = false;
+    private LocationManager locManager;
+    private LocationListener locListener;
+    private PowerManager.WakeLock wakeLock;
+    private final ExecutorService netExec = Executors.newSingleThreadExecutor();
+
+    private String activeOrderId = "";
+    private String activeOrderCode = "";
+    private String jwtToken = "";
+    private String supabaseUrl = "https://dsidhlpgdanmgndrbksx.supabase.co";
+    private String anonKey = "";
+
+    private long lastSentAtMs = 0L;
+    private double lastSentLat = Double.NaN;
+    private double lastSentLng = Double.NaN;
+
+    public static boolean isRunning() {
+        return running;
+    }
+
+    @Override
+    public IBinder onBind(Intent intent) {
+        return null;
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent == null || ACTION_STOP.equals(intent.getAction())) {
+            stopTrackingAndSelf();
+            return START_NOT_STICKY;
+        }
+        String oid = intent.getStringExtra("order_id");
+        if (oid == null || oid.trim().isEmpty()) {
+            stopTrackingAndSelf();
+            return START_NOT_STICKY;
+        }
+        activeOrderId = oid.trim();
+        String oc = intent.getStringExtra("order_code");
+        activeOrderCode = (oc != null && !oc.trim().isEmpty()) ? oc.trim() : activeOrderId;
+        String tok = intent.getStringExtra("jwt_token");
+        if (tok != null && !tok.trim().isEmpty()) jwtToken = tok.trim();
+        String url = intent.getStringExtra("supabase_url");
+        if (url != null && url.startsWith("http")) supabaseUrl = url.replaceAll("/+$", "");
+        String ak = intent.getStringExtra("anon_key");
+        if (ak != null && !ak.trim().isEmpty()) anonKey = ak.trim();
+
+        startForegroundSafely();
+        startGpsStreaming();
+        running = true;
+        return START_STICKY;
+    }
+
+    private void ensureChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel ch = new NotificationChannel(
+                CH_ID,
+                "Pelacakan Pengantaran Aktif",
+                NotificationManager.IMPORTANCE_LOW
+            );
+            ch.setDescription("Menjaga lokasi GPS kurir aktif saat mengantar pesanan ke pelanggan.");
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) nm.createNotificationChannel(ch);
+        }
+    }
+
+    private void startForegroundSafely() {
+        ensureChannel();
+        Intent openApp = new Intent(this, MainActivity.class);
+        openApp.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent pi = PendingIntent.getActivity(
+            this,
+            NOTIF_ID,
+            openApp,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+        Notification notif = new NotificationCompat.Builder(this, CH_ID)
+            .setSmallIcon(android.R.drawable.ic_menu_mylocation)
+            .setContentTitle("NutriFresh Kurir • Live Lokasi Aktif")
+            .setContentText("Mengantar #" + activeOrderCode + " • GPS otomatis mati setelah selesai antar")
+            .setOngoing(true)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setContentIntent(pi)
+            .build();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            startForeground(NOTIF_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION);
+        } else {
+            startForeground(NOTIF_ID, notif);
+        }
+        try {
+            PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+            if (pm != null && (wakeLock == null || !wakeLock.isHeld())) {
+                wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "NutriFresh:CourierLiveGps");
+                wakeLock.acquire(3 * 60 * 60 * 1000L);
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private void startGpsStreaming() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED
+            && ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            return;
+        }
+        stopGpsListenerOnly();
+        locManager = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+        if (locManager == null) return;
+
+        locListener = new LocationListener() {
+            @Override
+            public void onLocationChanged(Location loc) {
+                handleNewLocation(loc);
+            }
+            @Override
+            public void onStatusChanged(String provider, int status, Bundle extras) {}
+            @Override
+            public void onProviderEnabled(String provider) {}
+            @Override
+            public void onProviderDisabled(String provider) {}
+        };
+
+        try {
+            // WhatsApp-style continuous tracking: update on >= 5 meter movement (min 2.5s), quiet when stopped!
+            if (locManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+                locManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 2500L, 5.0f, locListener, Looper.getMainLooper());
+            }
+            if (locManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
+                locManager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 6000L, 12.0f, locListener, Looper.getMainLooper());
+            }
+            Location last = locManager.getLastKnownLocation(LocationManager.GPS_PROVIDER);
+            if (last == null) last = locManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);
+            if (last != null) handleNewLocation(last);
+        } catch (Exception ignored) {}
+    }
+
+    private void handleNewLocation(Location loc) {
+        if (loc == null || activeOrderId.isEmpty()) return;
+        final double lat = loc.getLatitude();
+        final double lng = loc.getLongitude();
+        final long now = System.currentTimeMillis();
+
+        // Filter pintar: kirim jika pindah >= 5 meter (min jeda 2.5 dtk) ATAU heartbeat tiap 25 dtk
+        float movedM = 9999f;
+        if (!Double.isNaN(lastSentLat) && !Double.isNaN(lastSentLng)) {
+            float[] res = new float[1];
+            Location.distanceBetween(lastSentLat, lastSentLng, lat, lng, res);
+            movedM = res[0];
+        }
+        long dt = now - lastSentAtMs;
+        if (dt < 2400L) return;
+        if (movedM < 5.0f && dt < 25000L) return;
+
+        lastSentAtMs = now;
+        lastSentLat = lat;
+        lastSentLng = lng;
+
+        final String oid = activeOrderId;
+        final String tok = jwtToken;
+        final String baseUrl = supabaseUrl;
+        final String ak = anonKey;
+        final float acc = loc.hasAccuracy() ? loc.getAccuracy() : -1f;
+        final float spd = loc.hasSpeed() ? loc.getSpeed() : -1f;
+        final float brg = loc.hasBearing() ? loc.getBearing() : -1f;
+
+        netExec.execute(() -> {
+            HttpURLConnection conn = null;
+            try {
+                URL url = new URL(baseUrl + "/functions/v1/send-push");
+                conn = (HttpURLConnection) url.openConnection();
+                conn.setRequestMethod("POST");
+                conn.setConnectTimeout(9000);
+                conn.setReadTimeout(9000);
+                conn.setDoOutput(true);
+                conn.setRequestProperty("Content-Type", "application/json");
+                if (ak != null && !ak.isEmpty()) conn.setRequestProperty("apikey", ak);
+                if (tok != null && !tok.isEmpty()) conn.setRequestProperty("Authorization", "Bearer " + tok);
+
+                JSONObject body = new JSONObject();
+                body.put("action", "courier_live_location");
+                body.put("tenant_id", "nutrifresh");
+                body.put("order_id", oid);
+                body.put("lat", lat);
+                body.put("lng", lng);
+                if (acc >= 0f) body.put("accuracy", Math.round(acc));
+                if (spd >= 0f) body.put("speed", spd);
+                if (brg >= 0f) body.put("heading", Math.round(brg));
+
+                byte[] bytes = body.toString().getBytes(StandardCharsets.UTF_8);
+                try (OutputStream os = conn.getOutputStream()) {
+                    os.write(bytes);
+                }
+                int code = conn.getResponseCode();
+                if (code == 200) {
+                    // Jika server memberi tahu order sudah selesai, matikan service otomatis!
+                    java.io.InputStream is = conn.getInputStream();
+                    if (is != null) {
+                        byte[] buf = new byte[512];
+                        int n = is.read(buf);
+                        if (n > 0) {
+                            String resp = new String(buf, 0, n, StandardCharsets.UTF_8);
+                            if (resp.contains("\\"stopped\\":true")) {
+                                stopTrackingAndSelf();
+                            }
+                        }
+                    }
+                }
+            } catch (Exception ignored) {
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+        });
+    }
+
+    private void stopGpsListenerOnly() {
+        try {
+            if (locManager != null && locListener != null) {
+                locManager.removeUpdates(locListener);
+            }
+        } catch (Exception ignored) {}
+        locListener = null;
+    }
+
+    private void stopTrackingAndSelf() {
+        running = false;
+        stopGpsListenerOnly();
+        try {
+            if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
+        } catch (Exception ignored) {}
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                stopForeground(STOP_FOREGROUND_REMOVE);
+            } else {
+                stopForeground(true);
+            }
+        } catch (Exception ignored) {}
+        stopSelf();
+    }
+
+    @Override
+    public void onDestroy() {
+        running = false;
+        stopGpsListenerOnly();
+        try {
+            if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
+        } catch (Exception ignored) {}
+        super.onDestroy();
+    }
+}
+"""
+
 def configure():
     manifest = ANDROID_DIR / "app" / "src" / "main" / "AndroidManifest.xml"
     if not manifest.exists():
@@ -509,6 +839,8 @@ def configure():
         '<uses-permission android:name="android.permission.VIBRATE" />',
         '<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />',
         '<uses-permission android:name="android.permission.WAKE_LOCK" />',
+        '<uses-permission android:name="android.permission.FOREGROUND_SERVICE" />',
+        '<uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />',
     ]
     missing = [p for p in perms if p.split('"')[1] not in txt]
     if missing:
@@ -538,6 +870,10 @@ def configure():
                 <action android:name="id.my.nutrifresh.staff.ACTION_REMINDER" />
             </intent-filter>
         </receiver>
+        <service
+            android:name=".NfCourierLocationService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
     </application>"""
         txt = txt.replace("</application>", recv_xml, 1)
 
@@ -559,6 +895,7 @@ def configure():
     pkg_dir = ANDROID_DIR / "app" / "src" / "main" / "java" / "id" / "my" / "nutrifresh" / "staff"
     pkg_dir.mkdir(parents=True, exist_ok=True)
     (pkg_dir / "NfReminderReceiver.java").write_text(REMINDER_RECEIVER_JAVA.lstrip("\n"), encoding="utf-8")
+    (pkg_dir / "NfCourierLocationService.java").write_text(COURIER_LOCATION_SERVICE_JAVA.lstrip("\n"), encoding="utf-8")
     (pkg_dir / "MainActivity.java").write_text(MAIN_ACTIVITY_JAVA.lstrip("\n"), encoding="utf-8")
     print(f"[android-staff] MainActivity.java + NfReminderReceiver.java injected OK at {pkg_dir}")
 
