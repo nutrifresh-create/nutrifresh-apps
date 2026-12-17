@@ -726,7 +726,7 @@
         html[data-theme="dark"] .stf-shift-cell-btn.st-full { background: rgba(168, 85, 247, 0.24); border-color: rgba(192, 132, 252, 0.45); color: #e9d5ff; }
         html[data-theme="dark"] .stf-shift-cell-btn.st-libur { background: rgba(100, 116, 139, 0.22); border-color: rgba(148, 163, 184, 0.35); color: #cbd5e1; }
         html[data-theme="dark"] .stf-shift-cell-btn.st-leave { background: rgba(245, 158, 11, 0.24); border-color: rgba(251, 191, 36, 0.48); color: #fde68a; }
-        /* v162.3: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (STAFF) */
+        /* v162.4: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (STAFF) */
         html body.nf-staff-page #staffMainView > header *,
         html body.nf-staff-page div[id$="Modal"],
         html body.nf-staff-page div[id$="Modal"] *,
@@ -987,7 +987,7 @@
 
                     <div class="grid grid-cols-2 gap-2.5">
                         <div class="flex flex-col gap-1.5">
-                            <button type="button" id="btnDzikirPagi" onclick="staffApp.toggleDzikirToday('pagi')" class="p-3 rounded-2xl border-2 border-amber-200 bg-amber-50/70 hover:bg-amber-100/70 text-left transition flex flex-col justify-between gap-1 flex-1">
+                            <button type="button" id="btnDzikirPagi" data-no-morph="1" onclick="staffApp.toggleDzikirToday('pagi')" class="p-3 rounded-2xl border-2 border-amber-200 bg-amber-50/70 hover:bg-amber-100/70 text-left transition flex flex-col justify-between gap-1 flex-1">
                                 <div class="flex items-center justify-between w-full">
                                     <span class="text-xs font-black text-amber-950 flex items-center gap-1.5"><i class="fa-solid fa-sun text-amber-500"></i> <span>Dzikir Pagi</span></span>
                                     <span id="dzikirPagiIcon" class="w-5 h-5 rounded-full bg-white border border-amber-300 flex items-center justify-center text-[10px] text-amber-600"><i class="fa-regular fa-circle"></i></span>
@@ -1000,7 +1000,7 @@
                             </button>
                         </div>
                         <div class="flex flex-col gap-1.5">
-                            <button type="button" id="btnDzikirPetang" onclick="staffApp.toggleDzikirToday('petang')" class="p-3 rounded-2xl border-2 border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100/70 text-left transition flex flex-col justify-between gap-1 flex-1">
+                            <button type="button" id="btnDzikirPetang" data-no-morph="1" onclick="staffApp.toggleDzikirToday('petang')" class="p-3 rounded-2xl border-2 border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100/70 text-left transition flex flex-col justify-between gap-1 flex-1">
                                 <div class="flex items-center justify-between w-full">
                                     <span class="text-xs font-black text-indigo-950 flex items-center gap-1.5"><i class="fa-solid fa-moon text-indigo-500"></i> <span>Dzikir Petang</span></span>
                                     <span id="dzikirPetangIcon" class="w-5 h-5 rounded-full bg-white border border-indigo-300 flex items-center justify-center text-[10px] text-indigo-600"><i class="fa-regular fa-circle"></i></span>
@@ -1067,7 +1067,7 @@
                             <p id="staffStandbySubText" class="text-[10.5px] text-gray-500 truncate mt-0.5">Aktifkan jika siap menerima notifikasi antaran cadangan</p>
                         </div>
                     </div>
-                    <button type="button" id="btnToggleCourierStandby" onclick="staffApp.toggleCourierStandby()" class="px-3.5 py-2 rounded-full text-[11px] font-extrabold bg-slate-200 text-slate-700 transition flex-shrink-0">
+                    <button type="button" id="btnToggleCourierStandby" data-no-morph="1" onclick="staffApp.toggleCourierStandby()" class="px-3.5 py-2 rounded-full text-[11px] font-extrabold bg-slate-200 text-slate-700 transition flex-shrink-0">
                         Nonaktif
                     </button>
                 </div>
@@ -1319,7 +1319,7 @@
                         <p class="text-[11px] text-blue-800 leading-relaxed">Ketuk ikon <strong>Bagikan (Share)</strong> di bilah bawah Safari → pilih <strong>Tambah ke Layar Utama</strong> → <strong>Tambah</strong>. Ikon <strong>NF Staff</strong> akan muncul terpisah dari Katalog.</p>
                     </div>
 
-                    <div class="text-center text-[10.5px] text-gray-400 font-semibold pt-1">NutriFresh Staff • v162.3</div>
+                    <div class="text-center text-[10.5px] text-gray-400 font-semibold pt-1">NutriFresh Staff • v162.4</div>
                     <button type="button" onclick="staffApp.logout()" class="w-full bg-white hover:bg-red-50 text-red-600 border border-red-200 font-bold py-3 rounded-2xl text-xs flex items-center justify-center gap-2 transition">
                         <i class="fa-solid fa-right-from-bracket"></i> <span>Keluar dari Akun Staff</span>
                     </button>
@@ -2970,19 +2970,22 @@
             async toggleDzikirToday(kind) {
                 const p = this.state.profile;
                 if (!p) return;
+                if (this._dzikirBusyKind === kind) return;
+                this._dzikirBusyKind = kind;
                 const today = this.todayStr();
                 const safeEmp = String(p.id || p.name || 'STAFF').replace(/[^a-zA-Z0-9]/g, '');
                 const existing = this.getMyDzikirForDate(today);
                 const docId = existing ? existing.id : `DZK-${today}-${safeEmp}`;
                 const nowIso = new Date().toISOString();
+                const willBeDone = kind === 'pagi' ? !(existing && existing.pagiAt) : !(existing && existing.petangAt);
                 const nextRec = {
                     ...(existing || {}),
                     id: docId,
                     dateStr: today,
                     employeeId: p.id,
                     employeeName: p.name,
-                    pagiAt: kind === 'pagi' ? (existing?.pagiAt ? null : nowIso) : (existing?.pagiAt || null),
-                    petangAt: kind === 'petang' ? (existing?.petangAt ? null : nowIso) : (existing?.petangAt || null),
+                    pagiAt: kind === 'pagi' ? (willBeDone ? nowIso : null) : (existing?.pagiAt || null),
+                    petangAt: kind === 'petang' ? (willBeDone ? nowIso : null) : (existing?.petangAt || null),
                     updatedAt: nowIso
                 };
 
@@ -2990,11 +2993,33 @@
                 const idx = this.state.dzikirLogs.findIndex(x => x.id === docId);
                 if (idx > -1) this.state.dzikirLogs[idx] = nextRec;
                 else this.state.dzikirLogs.unshift(nextRec);
+
+                // Langsung tampilkan jam & centang hijau seketika (tanpa menimpa isi kartu!)
                 this.renderDzikirCard();
                 this.renderAttendance();
+                const cardBtn = document.getElementById(kind === 'pagi' ? 'btnDzikirPagi' : 'btnDzikirPetang');
+                if (cardBtn && typeof cardBtn.animate === 'function' && !(window.nfMotion && window.nfMotion.isReducedMotion())) {
+                    try {
+                        cardBtn.animate(
+                            [{ transform: 'scale(0.95)' }, { transform: 'scale(1.02)' }, { transform: 'scale(1)' }],
+                            { duration: 280, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+                        );
+                    } catch (_) {}
+                }
+                const labelKind = kind === 'pagi' ? 'Dzikir Pagi' : 'Dzikir Petang';
+                const jamStr = new Date(nowIso).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
 
                 try {
                     await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'hr_dzikir', docId), nextRec, { merge: true });
+                    this.renderDzikirCard();
+                    if (window.nfMotion && typeof window.nfMotion.showStatusPill === 'function') {
+                        window.nfMotion.showStatusPill(
+                            willBeDone ? `${labelKind} tercatat (${jamStr} WIB)` : `${labelKind} dibatalkan`,
+                            'success',
+                            1800
+                        );
+                    }
+                    try { if (navigator.vibrate) navigator.vibrate(14); } catch (_) {}
                 } catch (e) {
                     const curIdx = this.state.dzikirLogs.findIndex(x => x.id === docId);
                     if (prevRec) {
@@ -3004,7 +3029,12 @@
                     }
                     this.renderDzikirCard();
                     this.renderAttendance();
+                    if (window.nfMotion && typeof window.nfMotion.showStatusPill === 'function') {
+                        window.nfMotion.showStatusPill('Gagal menyimpan absen dzikir', 'error', 2600);
+                    }
                     this.alert('Gagal menyimpan absen dzikir: ' + (e?.message || e));
+                } finally {
+                    this._dzikirBusyKind = '';
                 }
             },
 
@@ -3367,6 +3397,9 @@
                 try {
                     const res = await callSendPushEdge({ action: 'toggle_courier_standby', standby: nextVal });
                     if (!res.ok || !res.data?.ok) throw new Error(res.data?.error || 'Gagal menyimpan ke server.');
+                    if (window.nfMotion && typeof window.nfMotion.showStatusPill === 'function') {
+                        window.nfMotion.showStatusPill(nextVal ? 'Mode Siaga Antar Aktif' : 'Mode Siaga Antar Nonaktif', 'success', 1800);
+                    }
                 } catch (err) {
                     emp.courierStandby = !nextVal;
                     this.renderStandbyToggleUI();
@@ -5061,7 +5094,7 @@ Alamat ini akan otomatis tercoret di POS & HP Pelanggan.`)) return;
 
     <!-- SERVICE WORKER REGISTER + UPDATE BANNER (WEB/PWA ONLY) -->
     <script>
-        window.__NF_APP_VERSION = 'v162.3';
+        window.__NF_APP_VERSION = 'v162.4';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
@@ -5182,9 +5215,7 @@ Alamat ini akan otomatis tercoret di POS & HP Pelanggan.`)) return;
                     executeClockOutNow: { loadingText: 'Mencatat Pulang...', successText: 'Absen Pulang OK!', errorText: 'Gagal absen, coba lagi', pill: true, alwaysShowResultPill: true, timeoutMs: 20000 },
                     submitHrRequest: { loadingText: 'Mengirim pengajuan...', successText: 'Terkirim!', errorText: 'Gagal kirim, coba lagi', pill: true, alwaysShowResultPill: true },
                     saveReminderPrefs: { loadingText: 'Menyimpan...', successText: 'Pengingat disimpan', errorText: 'Gagal simpan' },
-                    toggleDzikirToday: { loadingText: 'Menyimpan...', successText: 'Tercatat', errorText: 'Gagal catat' },
                     completeDzikirFromReader: { loadingText: 'Mencatat...', successText: 'Selesai!', errorText: 'Gagal catat', pill: true },
-                    toggleCourierStandby: { loadingText: 'Memperbarui...', successText: 'Status diperbarui', errorText: 'Gagal ubah' },
                     courierTakeoverDelivery: { loadingText: 'Mengambil order...', successText: 'Order diambil!', errorText: 'Gagal ambil', pill: true, alwaysShowResultPill: true },
                     courierStartDelivery: { loadingText: 'Memulai antar...', successText: 'Sedang diantar!', errorText: 'Gagal mulai', pill: true, alwaysShowResultPill: true },
                     courierMarkDelivered: { loadingText: 'Menyelesaikan...', successText: 'Order Selesai!', errorText: 'Gagal selesai', pill: true, alwaysShowResultPill: true },

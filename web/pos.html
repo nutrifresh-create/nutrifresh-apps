@@ -3399,7 +3399,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 grid-column: 1 / -1 !important;
             }
         }
-        /* v162.3: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (POS)
+        /* v162.4: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (POS)
            - Hapus blur berlapis di semua kartu, chip, tombol header, dan 38 modal POS
            - Sisakan blur ringan 10px hanya pada Top Header & Floating Dock HP (maks <= 2 blur) */
         html[data-theme] body #adminTopHeader *,
@@ -6179,7 +6179,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
     <div id="employeeModal" class="fixed inset-0 bg-black/60 z-[85] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden border border-gray-100 max-h-[92vh] flex flex-col"><div class="p-4 border-b bg-gray-50 flex justify-between items-center flex-shrink-0"><h3 class="text-sm font-extrabold text-gray-800" id="empModalTitle">Tambah Pegawai Baru</h3><button type="button" onclick="document.getElementById('employeeModal').classList.add('hidden')" class="text-gray-400 hover:text-red-500 p-1"><i class="fa-solid fa-xmark text-lg"></i></button></div><div class="p-5 space-y-3 text-xs overflow-y-auto"><input type="hidden" id="empEditId"><div><label class="block font-bold text-gray-700 mb-1">Nama Lengkap Pegawai *</label><input type="text" id="empNameInput" class="w-full px-3.5 py-2 border rounded-xl text-sm outline-none" placeholder="Nama sesuai KTP"></div><div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><div><label class="block font-bold text-gray-700 mb-1">Alamat Gmail Aktif (Login HP) *</label><input type="email" id="empEmailInput" class="w-full px-3 py-2 border rounded-xl text-xs font-mono outline-none" placeholder="nama@gmail.com"></div><div><label class="block font-bold text-amber-900 mb-1">PIN Pribadi Laptop Toko (4-6 Digit) *</label><input type="text" inputmode="numeric" maxlength="6" id="empPinInput" class="w-full px-3 py-2 border border-amber-300 bg-amber-50/40 rounded-xl text-xs font-mono font-bold outline-none" placeholder="Misal: 1234"></div></div><div class="grid grid-cols-2 gap-3"><div><label class="block font-bold text-gray-700 mb-1">Nomor WhatsApp Aktif *</label><input type="tel" id="empPhoneInput" class="w-full px-3 py-2 border rounded-xl text-xs font-mono outline-none" placeholder="08123456789"></div><div><label class="block font-bold text-gray-700 mb-1">Tanggal Mulai Kerja</label><input type="date" id="empJoinDateInput" class="w-full px-3 py-1.5 border rounded-xl text-xs bg-white outline-none"></div></div><div><label class="block font-bold text-gray-700 mb-1">Alamat Domisili Saat Ini</label><input type="text" id="empAddressInput" class="w-full px-3.5 py-2 border rounded-xl text-xs outline-none" placeholder="Alamat tempat tinggal sekarang..."></div><div><label class="block font-bold text-gray-700 mb-1">Nama & No. HP Kontak Darurat (Keluarga)</label><input type="text" id="empEmergencyContactInput" class="w-full px-3.5 py-2 border rounded-xl text-xs outline-none" placeholder="Misal: Ibu Siti (Orang Tua) - 0813xxxx"></div><div class="grid grid-cols-2 gap-3"><div><div class="flex items-center justify-between mb-1"><label class="font-bold text-gray-700">Bagian / Posisi Kerja *</label><a href="office.html" onclick="window.openOfficeWithDarkLoader(event)" class="text-[11px] font-extrabold text-blue-600 hover:underline">Atur di Office →</a></div><input type="hidden" id="empRoleInput" value="Kasir & Operasional"><div id="empRolesCheckBox" class="grid grid-cols-1 gap-1.5 max-h-40 overflow-y-auto pr-0.5"></div></div><div><label class="block font-bold text-gray-700 mb-1">Status Kerja *</label><select id="empStatusInput" class="w-full px-3 py-2 border rounded-xl text-xs bg-white font-bold outline-none"><option value="Aktif">Aktif</option><option value="Non-Aktif">Non-Aktif</option></select></div></div><div class="pt-2"><button type="button" onclick="app.saveEmployeeAccount()" class="w-full bg-nutri-green hover:bg-nutri-dark text-white font-extrabold py-3 rounded-xl shadow text-xs">Simpan Data Lengkap Pegawai</button></div></div></div></div>
     
     <div id="restockModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden border border-gray-100"><div class="p-4 border-b bg-gray-50 flex justify-between items-center"><h3 class="text-base font-bold text-gray-800">Catat Kulakan & Pasokan Masuk</h3><button type="button" onclick="document.getElementById('restockModal').classList.add('hidden')" class="text-gray-400 hover:text-red-500 p-1"><i class="fa-solid fa-xmark text-xl"></i></button></div><div class="p-5 space-y-3.5 text-xs max-h-[85vh] overflow-y-auto"><input type="hidden" id="restockFruitId"><div class="bg-amber-50/70 p-3 rounded-xl border border-amber-200"><h4 class="font-extrabold text-sm text-gray-800" id="restockFruitNameDisplay">-</h4><div class="flex justify-between items-center mt-1 text-gray-600 font-semibold"><span>Stok Sekarang:</span><span class="font-bold text-gray-800" id="restockCurrentStockDisplay">0</span></div></div><div><label class="block font-bold text-gray-700 mb-1">Pilih Supplier / Agen *</label><select id="restockSupplierSelect" class="w-full px-3 py-2 border rounded-xl text-xs bg-white font-bold outline-none"><option value="Pasar Induk / Tunai Umum">Pasar Induk / Tunai Umum</option></select></div><div class="grid grid-cols-2 gap-3"><div><div class="flex items-center justify-between mb-1"><label class="font-bold text-gray-700">Jumlah Masuk *</label><select id="restockInputUnitMode" onchange="app.calculateRestockTotal()" class="text-[11px] font-extrabold bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded border border-amber-300 outline-none"><option value="Kg">Kg</option><option value="gr">gr</option></select></div><input type="number" step="any" id="restockQtyInput" oninput="app.calculateRestockTotal()" class="w-full px-3 py-2 border-2 rounded-xl font-bold text-sm outline-none"></div><div><label class="block font-bold text-gray-700 mb-1" id="restockUnitCostLabel">Harga Modal / Kg (Rp)</label><input type="number" id="restockUnitCostInput" oninput="app.calculateRestockTotal()" class="w-full px-3 py-2 border-2 rounded-xl font-bold text-sm outline-none"></div></div><div class="grid grid-cols-2 gap-3"><div><label class="block font-bold text-gray-700 mb-1">Status Pembayaran *</label><select id="restockPaymentStatus" onchange="document.getElementById('restockDueDateContainer').style.display = this.value === 'Tempo' ? 'block' : 'none'" class="w-full px-3 py-2 border rounded-xl text-xs bg-white font-bold outline-none"><option value="Lunas">Lunas</option><option value="Tempo">Tempo</option></select></div><div id="restockDueDateContainer" style="display:none;"><label class="block font-bold text-red-700 mb-1">Tanggal Jatuh Tempo *</label><input type="date" id="restockDueDateInput" class="w-full px-3 py-1.5 border border-red-300 rounded-xl text-xs font-bold bg-red-50/40 outline-none"></div></div><div class="p-3 rounded-xl border bg-gray-50 space-y-1"><div class="flex justify-between items-center"><span class="text-gray-600 font-bold">Total Nilai Belanja:</span><span class="text-sm font-black text-nutri-brown" id="restockTotalCostDisplay">Rp 0</span></div><div id="restockAvgCostRow" class="flex justify-between items-center"><span class="text-gray-600 font-bold">Modal Rata-Rata Baru:</span><span class="text-xs font-extrabold text-blue-700" id="restockAvgCostDisplay">Rp 0</span></div><div class="flex justify-between items-center"><span class="text-gray-600 font-bold">Stok Akhir Toko:</span><span class="text-sm font-extrabold text-nutri-green" id="restockFinalStockDisplay">0</span></div></div><button type="button" onclick="app.processRestockFruit()" class="w-full bg-nutri-brown text-white font-extrabold py-3 rounded-xl shadow text-xs">Simpan Kulakan & Aktifkan Produk</button></div></div></div>
-    <div id="manageStockActionModal" class="fixed inset-0 bg-black/60 z-[72] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4">
+    <div id="manageStockActionModal" data-nf-popout="anchor" class="fixed inset-0 bg-black/60 z-[72] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4">
         <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden border border-gray-100">
             <div class="p-4 border-b bg-gray-50 flex justify-between items-center">
                 <div>
@@ -6505,7 +6505,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
     </div>
     <div id="viewProofModal" class="fixed inset-0 bg-black/75 z-[95] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden"><div class="p-4 border-b flex justify-between items-center"><h3 class="text-sm font-extrabold text-gray-800">Bukti Pembayaran Non-Tunai</h3><button type="button" onclick="document.getElementById('viewProofModal').classList.add('hidden')" class="text-gray-400 hover:text-red-500"><i class="fa-solid fa-xmark text-lg"></i></button></div><div class="p-4 bg-gray-100 text-center"><img id="viewProofFullImg" src="" alt="Bukti" class="max-h-[70vh] mx-auto rounded-xl shadow"></div></div></div>
 
-    <div id="heldBillsModal" class="fixed inset-0 bg-black/60 z-[86] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4">
+    <div id="heldBillsModal" data-nf-popout="anchor" class="fixed inset-0 bg-black/60 z-[86] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4">
         <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden border border-gray-200 max-h-[85vh] flex flex-col">
             <div class="p-4 border-b bg-amber-50 flex justify-between items-center">
                 <h3 class="text-sm font-extrabold text-amber-950 flex items-center"><i class="fa-solid fa-clock-rotate-left text-amber-600 mr-2"></i> Antrean Nota yang Ditahan</h3>
@@ -6515,7 +6515,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
         </div>
     </div>
 
-    <div id="directPrinterModal" class="fixed inset-0 bg-black/60 z-[88] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4">
+    <div id="directPrinterModal" data-nf-popout="anchor" class="fixed inset-0 bg-black/60 z-[88] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4">
         <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden border border-gray-200">
             <div class="p-4 border-b bg-slate-900 text-white flex justify-between items-center">
                 <h3 class="text-sm font-extrabold flex items-center"><i class="fa-solid fa-print text-nutri-green mr-2"></i> Koneksi Langsung Printer (Tanpa Pop-Up)</h3>
@@ -20394,7 +20394,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v162.3';
+        window.__NF_APP_VERSION = 'v162.4';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;
@@ -20870,7 +20870,7 @@ window.openOfficeWithDarkLoader = function(ev) {
                         if (cfg.watchInput) setTimeout(function() { updateLens(false); }, 40);
                     });
                 }
-                // v162.3: Removed redundant global document click reflow listener (ResizeObserver already syncs newly revealed tracks with ZERO click thrash!)
+                // v162.4: Removed redundant global document click reflow listener (ResizeObserver already syncs newly revealed tracks with ZERO click thrash!)
 
                 scheduleUpdate(true);
                 setTimeout(function() { updateLens(true); }, 200);
@@ -21041,7 +21041,8 @@ window.openOfficeWithDarkLoader = function(ev) {
                         successText: 'Resi siap',
                         errorText: 'Gagal muat resi',
                         pill: true,
-                        pillDelayMs: 280
+                        pillDelayMs: 320,
+                        shouldMorph: () => false
                     },
                     printShiftReportReceipt: {
                         loadingText: 'Mencetak shift...',

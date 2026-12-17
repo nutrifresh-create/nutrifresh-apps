@@ -1,5 +1,5 @@
 /* ==========================================================================
-   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v162.3)
+   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v162.4)
    Silky, unhurried, 60fps GPU-composited motion across Web & Android APK:
      01. Shared element  — Pure-GPU transform + clip-path Hero Photo flight (zero flash!)
      02. Tactile spring  — Critically-damped smooth press & switch (zero kedut!)
@@ -919,7 +919,7 @@ html[data-reduced-motion="1"] img.nf-blurup-ready {
 }
 
 /* ==========================================================================
-   15. GLIDE STUDIO SPATIAL ENGINE (v162.3)
+   15. GLIDE STUDIO SPATIAL ENGINE (v162.4)
    - Tactile Button Press Halo Ring (.nf-btn-pulse-ring) — pure GPU transform+opacity
    - True Container Transform Surface Veil (.nf-morph-veil) — button morphs into full screen
    - Anchored Popout Menus ([data-nf-popout="anchor"]) — "Menus start at their button"
@@ -992,9 +992,17 @@ html[data-theme="dark"] .nf-btn-pulse-ring.is-card {
     line-height: 1;
 }
 
-/* Anchored Popout Modal ("3. Menus start at their button.") — Pengaturan Aplikasi Katalog */
-html body div[data-nf-popout="anchor"].nf-scrim-managed,
-html body #catalogSettingsModal[data-nf-popout="anchor"] {
+/* Anchored Popout Modal ("3. Menus start at their button.") — Katalog & POS Compact Popouts */
+/* CRITICAL GUARD: .hidden MUST ALWAYS stay display:none! */
+html body div[data-nf-popout="anchor"].hidden,
+html body #catalogSettingsModal.hidden,
+html body #directPrinterModal.hidden,
+html body #heldBillsModal.hidden,
+html body #manageStockActionModal.hidden {
+    display: none !important;
+}
+html body div[data-nf-popout="anchor"]:not(.hidden),
+html body #catalogSettingsModal[data-nf-popout="anchor"]:not(.hidden) {
     padding: 0 !important;
     display: block !important;
     background: transparent !important;
@@ -1002,17 +1010,17 @@ html body #catalogSettingsModal[data-nf-popout="anchor"] {
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
 }
-html body div[data-nf-popout="anchor"] > .nf-modal-scrim,
-html body #catalogSettingsModal[data-nf-popout="anchor"] > .nf-modal-scrim {
+html body div[data-nf-popout="anchor"]:not(.hidden) > .nf-modal-scrim,
+html body #catalogSettingsModal[data-nf-popout="anchor"]:not(.hidden) > .nf-modal-scrim {
     display: block !important;
     background: rgba(15, 23, 42, 0.26) !important;
 }
-html[data-theme="dark"] body div[data-nf-popout="anchor"] > .nf-modal-scrim,
-html[data-theme="dark"] body #catalogSettingsModal[data-nf-popout="anchor"] > .nf-modal-scrim {
+html[data-theme="dark"] body div[data-nf-popout="anchor"]:not(.hidden) > .nf-modal-scrim,
+html[data-theme="dark"] body #catalogSettingsModal[data-nf-popout="anchor"]:not(.hidden) > .nf-modal-scrim {
     background: rgba(2, 6, 23, 0.48) !important;
 }
-html body #catalogSettingsModal[data-nf-popout="anchor"] > div:not(.nf-modal-scrim),
-html body div[data-nf-popout="anchor"] > div:not(.nf-modal-scrim) {
+html body #catalogSettingsModal[data-nf-popout="anchor"]:not(.hidden) > div:not(.nf-modal-scrim),
+html body div[data-nf-popout="anchor"]:not(.hidden) > div:not(.nf-modal-scrim) {
     position: fixed !important;
     top: calc(10px + var(--nf-sat, env(safe-area-inset-top, 0px)));
     right: 12px;
@@ -1030,8 +1038,8 @@ html body div[data-nf-popout="anchor"] > div:not(.nf-modal-scrim) {
     background: #f4f6f5 !important;
     z-index: 2 !important;
 }
-html[data-theme="dark"] body #catalogSettingsModal[data-nf-popout="anchor"] > div:not(.nf-modal-scrim),
-html[data-theme="dark"] body div[data-nf-popout="anchor"] > div:not(.nf-modal-scrim) {
+html[data-theme="dark"] body #catalogSettingsModal[data-nf-popout="anchor"]:not(.hidden) > div:not(.nf-modal-scrim),
+html[data-theme="dark"] body div[data-nf-popout="anchor"]:not(.hidden) > div:not(.nf-modal-scrim) {
     background: #0f172a !important;
     border-color: rgba(255, 255, 255, 0.12) !important;
     box-shadow: 0 26px 64px -10px rgba(0, 0, 0, 0.72) !important;
