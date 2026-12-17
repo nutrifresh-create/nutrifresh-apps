@@ -1,5 +1,5 @@
 /* ==========================================================================
-   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v162.5)
+   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v162.6)
    Silky, unhurried, 60fps GPU-composited motion across Web & Android APK:
      01. Shared element  — Pure-GPU transform + clip-path Hero Photo flight (zero flash!)
      02. Tactile spring  — Critically-damped smooth press & switch (zero kedut!)
@@ -919,7 +919,7 @@ html[data-reduced-motion="1"] img.nf-blurup-ready {
 }
 
 /* ==========================================================================
-   15. GLIDE STUDIO SPATIAL ENGINE (v162.5)
+   15. GLIDE STUDIO SPATIAL ENGINE (v162.6)
    - Tactile Button Press Halo Ring (.nf-btn-pulse-ring) — pure GPU transform+opacity
    - True Container Transform Surface Veil (.nf-morph-veil) — button morphs into full screen
    - Anchored Popout Menus ([data-nf-popout="anchor"]) — "Menus start at their button"
@@ -992,7 +992,7 @@ html[data-theme="dark"] .nf-btn-pulse-ring.is-card {
     line-height: 1;
 }
 
-/* Anchored Popout Modal ("3. Menus start at their button.") — Katalog & POS Popouts (v162.5) */
+/* Anchored Popout Modal ("3. Menus start at their button.") — Katalog & POS Popouts (v162.6) */
 /* CRITICAL GUARD: .hidden MUST ALWAYS stay display:none! */
 html body div[data-nf-popout="anchor"].hidden,
 html body #catalogSettingsModal.hidden,
@@ -1092,10 +1092,10 @@ html body #customerCartModal[data-nf-popout="anchor"] #customerCartCheckoutPane 
     flex: 1 1 auto !important;
 }
 
-/* Morphed Trigger -> X Floating Anchor Button (Settings Gear <-> X, Cart Bag <-> X) */
+/* Morphed Trigger -> X Floating Anchor Button (Real button elevates & morphs smoothly!) */
 .nf-popout-anchor-x {
     position: fixed !important;
-    z-index: 4 !important;
+    z-index: 5 !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -1103,16 +1103,28 @@ html body #customerCartModal[data-nf-popout="anchor"] #customerCartCheckoutPane 
     margin: 0 !important;
     cursor: pointer !important;
     border: 1.5px solid rgba(15, 23, 42, 0.08) !important;
-    box-shadow: 0 10px 26px -6px rgba(15, 23, 42, 0.30), 0 2px 6px rgba(15, 23, 42, 0.12) !important;
+    box-shadow: 0 14px 32px -6px rgba(15, 23, 42, 0.32), 0 4px 10px -2px rgba(15, 23, 42, 0.14) !important;
     -webkit-tap-highlight-color: transparent !important;
     overflow: hidden !important;
+    will-change: transform, box-shadow;
+}
+.nf-popout-anchor-x.is-floating-accent {
+    background: var(--nf-mood-accent, #3f7a20) !important;
+    color: #ffffff !important;
+    border: 1.5px solid rgba(255, 255, 255, 0.48) !important;
+    box-shadow: 0 16px 34px -6px rgba(20, 83, 45, 0.45), 0 4px 12px rgba(15, 23, 42, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
 }
 html[data-theme="dark"] .nf-popout-anchor-x {
-    border-color: rgba(255, 255, 255, 0.18) !important;
-    box-shadow: 0 12px 28px -6px rgba(0, 0, 0, 0.60) !important;
+    border-color: rgba(255, 255, 255, 0.20) !important;
+    box-shadow: 0 14px 34px -6px rgba(0, 0, 0, 0.65) !important;
+}
+html[data-theme="dark"] .nf-popout-anchor-x.is-floating-accent {
+    background: var(--nf-mood-accent, #4f8a2b) !important;
+    color: #ffffff !important;
+    border-color: rgba(255, 255, 255, 0.42) !important;
 }
 .nf-popout-anchor-x:active {
-    transform: scale(0.92);
+    transform: translate3d(0, -1px, 0) scale(0.92);
 }
 .nf-anchor-ico-from,
 .nf-anchor-ico-x {
@@ -1123,10 +1135,27 @@ html[data-theme="dark"] .nf-popout-anchor-x {
     justify-content: center;
     pointer-events: none;
     line-height: 1;
+    color: inherit !important;
     will-change: transform, opacity;
 }
-.nf-anchor-ico-x {
-    font-size: 17px;
+.nf-anchor-ico-from i,
+.nf-anchor-ico-x i {
+    color: inherit !important;
+    margin: 0 !important;
+}
+
+/* Previous-fruit frozen snapshot underlay during Related Product transitions (never flashes Beranda!) */
+.nf-related-prev-underlay {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 0 !important;
+    pointer-events: none !important;
+    overflow: hidden !important;
+    border-radius: 0 !important;
+}
+html body #customerItemModal.nf-mode-fullpage > div:not(.nf-modal-scrim):not(.nf-related-prev-underlay) {
+    position: relative !important;
+    z-index: 2 !important;
 }
 
 /* Guarantee 100% solid opaque surfaces inside Fruit Detail & Cart during GPU clip-path transitions */

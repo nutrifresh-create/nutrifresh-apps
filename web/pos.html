@@ -3399,7 +3399,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 grid-column: 1 / -1 !important;
             }
         }
-        /* v162.5: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (POS)
+        /* v162.6: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (POS)
            - Hapus blur berlapis di semua kartu, chip, tombol header, dan 38 modal POS
            - Sisakan blur ringan 10px hanya pada Top Header & Floating Dock HP (maks <= 2 blur) */
         html[data-theme] body #adminTopHeader *,
@@ -20394,7 +20394,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v162.5';
+        window.__NF_APP_VERSION = 'v162.6';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;
@@ -20870,7 +20870,7 @@ window.openOfficeWithDarkLoader = function(ev) {
                         if (cfg.watchInput) setTimeout(function() { updateLens(false); }, 40);
                     });
                 }
-                // v162.5: Removed redundant global document click reflow listener (ResizeObserver already syncs newly revealed tracks with ZERO click thrash!)
+                // v162.6: Removed redundant global document click reflow listener (ResizeObserver already syncs newly revealed tracks with ZERO click thrash!)
 
                 scheduleUpdate(true);
                 setTimeout(function() { updateLens(true); }, 200);

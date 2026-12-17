@@ -5769,7 +5769,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
         }
         /* Nonaktifkan animasi orb latar berat agar WebView Android 60fps mulus */
         .nf-liquid-bg, .nf-liquid-orb { animation: none !important; }
-        /* v162.5: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (KATALOG)
+        /* v162.6: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (KATALOG)
            - Hanya 2-3 chrome utama (Header, Dock, Side-Cart) pakai blur ringan 10px di HP
            - Nol nested blur di tombol/chip/input/kartu/modal (dari 17 blur -> <=3 blur!)
            - Permukaan modal 100% solid opaque (bebas teks tembus/bayangan saat buka/tutup Keranjang, Pengaturan, Detail Buah) */
@@ -6919,7 +6919,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     </div>
 
                     <div class="text-center pt-2 pb-4 text-[10.5px] font-semibold text-gray-400">
-                        NutriFresh Katalog • v162.5
+                        NutriFresh Katalog • v162.6
                     </div>
                 </div>
             </div>
@@ -9292,6 +9292,11 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 // Capture tapped "Buah & Produk Serupa" card geometry BEFORE swapping DOM content!
                 let relCardRect = null;
                 let relPhotoRect = null;
+                // Bersihkan underlay buah sebelumnya sebelum mengganti isi
+                if (modal) {
+                    modal._nfKeepRelatedUnderlay = false;
+                    modal.querySelectorAll(':scope > .nf-related-prev-underlay').forEach(n => n.remove());
+                }
                 if (fromRelated && !isQuick && relatedCardEl && typeof relatedCardEl.getBoundingClientRect === 'function') {
                     const rr = relatedCardEl.getBoundingClientRect();
                     if (rr && rr.width > 20 && rr.height > 20 && rr.bottom > 0 && rr.top < window.innerHeight) {
@@ -9302,6 +9307,33 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                             if (ir && ir.width > 20 && ir.height > 20) {
                                 relPhotoRect = { left: ir.left, top: ir.top, width: ir.width, height: ir.height, right: ir.right, bottom: ir.bottom };
                             }
+                        }
+                        // Bekukan tampilan buah terakhir sebagai latar underlay (dengan posisi scroll persis!)
+                        // agar latar belakang TETAP buah sebelumnya, bukan Beranda, sampai buah baru selesai terbuka!
+                        if (modal && !modal.classList.contains('hidden')) {
+                            try {
+                                const livePanel = modal.querySelector(':scope > div:not(.nf-modal-scrim):not(.nf-related-prev-underlay)');
+                                const liveScroll = document.getElementById('custItemScrollBody');
+                                const prevScrollTop = liveScroll ? liveScroll.scrollTop : 0;
+                                if (livePanel) {
+                                    if (liveScroll) liveScroll.setAttribute('data-nf-snap-scroll', '1');
+                                    const snap = livePanel.cloneNode(true);
+                                    if (liveScroll) liveScroll.removeAttribute('data-nf-snap-scroll');
+                                    snap.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+                                    snap.classList.add('nf-related-prev-underlay');
+                                    snap.style.transform = '';
+                                    snap.style.clipPath = '';
+                                    snap.style.opacity = '1';
+                                    snap.style.willChange = 'auto';
+                                    modal.insertBefore(snap, livePanel);
+                                    const snapScroll = snap.querySelector('[data-nf-snap-scroll="1"]');
+                                    if (snapScroll) {
+                                        snapScroll.removeAttribute('data-nf-snap-scroll');
+                                        snapScroll.scrollTop = prevScrollTop;
+                                    }
+                                    modal._nfKeepRelatedUnderlay = true;
+                                }
+                            } catch (_) {}
                         }
                     }
                 }
@@ -9443,6 +9475,10 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             closeCustomerItemModal() {
                 const activeId = this.state.activeDetailProductId;
                 const modal = document.getElementById('customerItemModal');
+                if (modal) {
+                    modal._nfKeepRelatedUnderlay = false;
+                    modal.querySelectorAll(':scope > .nf-related-prev-underlay').forEach(n => n.remove());
+                }
                 if (modal && activeId && modal.classList.contains('nf-mode-fullpage')) {
                     try {
                         const liveImg = document.querySelector(`img[data-nf-hero-img="1"][data-nf-prod-id="${CSS.escape(String(activeId))}"]`);
@@ -13425,7 +13461,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v162.5';
+        window.__NF_APP_VERSION = 'v162.6';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
@@ -13779,7 +13815,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                         if (cfg.watchInput) setTimeout(function() { updateLens(false); }, 40);
                     });
                 }
-                // v162.5: Removed per-track global document click reflow thrasher (ResizeObserver already syncs revealed tracks cleanly!)
+                // v162.6: Removed per-track global document click reflow thrasher (ResizeObserver already syncs revealed tracks cleanly!)
 
                 scheduleUpdate(true);
                 setTimeout(function() { updateLens(true); }, 200);
