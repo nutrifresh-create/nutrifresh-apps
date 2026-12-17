@@ -1,5 +1,5 @@
 /* ==========================================================================
-   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v163.1)
+   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v163.2)
    Silky, unhurried, 60fps GPU-composited motion across Web & Android APK:
      01. Shared element  — Pure-GPU transform + clip-path Hero Photo flight (zero flash!)
      02. Tactile spring  — Critically-damped smooth press & switch (zero kedut!)
@@ -919,7 +919,7 @@ html[data-reduced-motion="1"] img.nf-blurup-ready {
 }
 
 /* ==========================================================================
-   15. GLIDE STUDIO SPATIAL ENGINE (v163.1)
+   15. GLIDE STUDIO SPATIAL ENGINE (v163.2)
    - Tactile Button Press Halo Ring (.nf-btn-pulse-ring) — pure GPU transform+opacity
    - True Container Transform Surface Veil (.nf-morph-veil) — button morphs into full screen
    - Anchored Popout Menus ([data-nf-popout="anchor"]) — "Menus start at their button"
@@ -992,7 +992,7 @@ html[data-theme="dark"] .nf-btn-pulse-ring.is-card {
     line-height: 1;
 }
 
-/* Anchored Popout Modal ("3. Menus start at their button.") — Katalog & POS Popouts (v163.1) */
+/* Anchored Popout Modal ("3. Menus start at their button.") — Katalog & POS Popouts (v163.2) */
 /* CRITICAL GUARD: .hidden MUST ALWAYS stay display:none! */
 html body div[data-nf-popout="anchor"].hidden,
 html body #catalogSettingsModal.hidden,
@@ -1180,7 +1180,7 @@ html[data-reduced-motion="1"] .nf-morph-veil {
 }
 
 /* ==========================================================================
-   16. LIVE COURIER LOCATION TRACKER STYLES (v163.1)
+   16. LIVE COURIER LOCATION TRACKER STYLES (v163.2)
    ========================================================================== */
 .nf-courier-pulse-pin {
     position: relative;
@@ -1232,7 +1232,7 @@ html[data-reduced-motion="1"] .nf-morph-veil {
 }
 
 /* ==========================================================================
-   17. MODAL SCROLL LOCK & MAP/POPOUT POLISH (v163.1)
+   17. MODAL SCROLL LOCK & MAP/POPOUT POLISH (v163.2)
    ========================================================================== */
 html.nf-modal-scroll-lock,
 html.nf-modal-scroll-lock body,
@@ -1282,4 +1282,191 @@ html body .off-modal-backdrop .overflow-y-auto {
     max-height: 150px;
     overflow-y: auto;
     overscroll-behavior: contain;
+}
+
+/* ==========================================================================
+   18. COMPACT BOTTOM-SHEET HEADER + ALFAGIFT TOP GERAI BAR + CLEAN MAP UI (v163.2)
+   ========================================================================== */
+
+/* Compact Bottom Sheet Header (replaces .nf-page-topbar on non-fullscreen sheets so NO 42px status-bar gap!) */
+.nf-sheet-topbar {
+    padding: 8px 16px 12px !important;
+    background: linear-gradient(180deg, #f6fbf2 0%, #ffffff 100%) !important;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.08) !important;
+    flex-shrink: 0;
+}
+html[data-theme="dark"] .nf-sheet-topbar {
+    background: linear-gradient(180deg, #162235 0%, #0f172a 100%) !important;
+    border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+}
+.nf-sheet-topbar-handle {
+    width: 38px;
+    height: 4px;
+    border-radius: 9999px;
+    background: rgba(148, 163, 184, 0.50);
+    margin: 0 auto 10px;
+}
+html[data-theme="dark"] .nf-sheet-topbar-handle {
+    background: rgba(148, 163, 184, 0.32);
+}
+.nf-sheet-topbar h3 {
+    color: #0f172a !important;
+}
+.nf-sheet-topbar p {
+    color: #64748b !important;
+}
+.nf-sheet-topbar .nf-sheet-title-ico {
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
+    background: #eef6e7;
+    color: #2e5e15 !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 13px;
+}
+html[data-theme="dark"] .nf-sheet-topbar h3 {
+    color: #f8fafc !important;
+}
+html[data-theme="dark"] .nf-sheet-topbar p {
+    color: #94a3b8 !important;
+}
+html[data-theme="dark"] .nf-sheet-topbar .nf-sheet-title-ico {
+    background: rgba(132, 204, 22, 0.18);
+    color: #a3e635 !important;
+}
+.nf-sheet-close-btn {
+    width: 34px !important;
+    height: 34px !important;
+    border-radius: 9999px !important;
+    background: #f1f5f9 !important;
+    color: #334155 !important;
+    border: 1px solid rgba(15, 23, 42, 0.08) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0;
+}
+html[data-theme="dark"] .nf-sheet-close-btn {
+    background: rgba(30, 41, 59, 0.90) !important;
+    color: #e2e8f0 !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+/* Alfagift-Style Top Store Bar inside #customerHeader:
+   Uses CSS flexbox `order` so Search Bar stays div:first-child in DOM while Gerai Bar visually sits AT THE VERY TOP
+   and collapses smoothly on scroll without touching Category Chips below! */
+html body #customerHeader {
+    display: flex !important;
+    flex-direction: column !important;
+}
+html body #customerHeader > .nf-trust-strip {
+    order: 1 !important;
+    width: 100% !important;
+    display: grid !important;
+    grid-template-rows: 1fr !important;
+    opacity: 1 !important;
+    transform: translate3d(0, 0, 0) !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    transition:
+        grid-template-rows 300ms cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 220ms ease,
+        transform 280ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+html body #customerHeader > .nf-trust-strip > .nf-trust-strip-inner {
+    overflow: hidden !important;
+    min-height: 0 !important;
+}
+html body #customerHeader > .nf-trust-strip > .nf-trust-strip-inner > div {
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 4px 14px 2px !important;
+    gap: 10px !important;
+}
+html body.nf-header-compact #customerHeader > .nf-trust-strip {
+    grid-template-rows: 0fr !important;
+    opacity: 0 !important;
+    transform: translate3d(0, -6px, 0) !important;
+    pointer-events: none !important;
+}
+html body #customerHeader > div:first-child {
+    order: 2 !important;
+    padding-top: 6px !important;
+    padding-bottom: 6px !important;
+}
+html body #customerHeader > #stickyCategoryChipsBar {
+    order: 3 !important;
+    padding-top: 2px !important;
+    padding-bottom: 9px !important;
+}
+
+/* Harmonize Member Greeting Pill & Kirim Ke Address Card spacing in #customerView */
+html body #memberGreetingBanner {
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+    padding-top: 8px !important;
+    margin-bottom: 0 !important;
+}
+html body #memberGreetingBanner > div {
+    border-radius: 16px !important;
+    padding: 9px 14px !important;
+}
+html body #customerCatalogFeed {
+    padding-top: 10px !important;
+}
+html body #custHomeAddressBar {
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+    padding: 10px 12px !important;
+    border-radius: 16px !important;
+    background: #ffffff !important;
+    border: 1px solid rgba(15, 23, 42, 0.08) !important;
+    box-shadow: 0 2px 10px -4px rgba(15, 23, 42, 0.08) !important;
+}
+html[data-theme="dark"] body #custHomeAddressBar {
+    background: #111c2e !important;
+    border-color: rgba(255, 255, 255, 0.09) !important;
+}
+html[data-theme="dark"] body #custHomeAddressBar #homeAddrLabelBadge {
+    color: #a3e635 !important;
+}
+html[data-theme="dark"] body #custHomeAddressBar #homeAddrSubText {
+    color: #cbd5e1 !important;
+}
+
+/* Map Layer Switcher Pill (Bersih ala Grab/Gojek | Detail | Satelit) */
+.nf-map-style-switch {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 460;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid rgba(15, 23, 42, 0.12);
+    box-shadow: 0 4px 14px -4px rgba(15, 23, 42, 0.25);
+}
+.nf-map-style-switch button {
+    padding: 4px 9px !important;
+    border-radius: 9999px !important;
+    font-size: 10px !important;
+    font-weight: 800 !important;
+    color: #475569 !important;
+    background: transparent !important;
+    border: none !important;
+    line-height: 1.1 !important;
+}
+.nf-map-style-switch button.is-active {
+    background: #3f7a20 !important;
+    color: #ffffff !important;
 }

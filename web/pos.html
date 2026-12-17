@@ -3399,7 +3399,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 grid-column: 1 / -1 !important;
             }
         }
-        /* v163.1: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (POS)
+        /* v163.2: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (POS)
            - Hapus blur berlapis di semua kartu, chip, tombol header, dan 38 modal POS
            - Sisakan blur ringan 10px hanya pada Top Header & Floating Dock HP (maks <= 2 blur) */
         html[data-theme] body #adminTopHeader *,
@@ -5027,7 +5027,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                                     <span id="saveProfileNotif" class="text-green-600 text-xs font-bold ml-3 hidden"><i class="fa-solid fa-check"></i> Tersimpan!</span>
                                 </div>
 
-                                <!-- PENGATURAN LOKASI GPS, PETA PIN, ARMADA & TARIF ONGKIR CABANG (v163.1) -->
+                                <!-- PENGATURAN LOKASI GPS, PETA PIN, ARMADA & TARIF ONGKIR CABANG (v163.2) -->
                                 <div id="branchProfileEditorCard" class="mt-4 pt-4 border-t border-gray-200 space-y-3 text-xs">
                                     <div class="flex flex-wrap items-center justify-between gap-2 bg-emerald-50/80 border border-emerald-200 rounded-2xl p-3">
                                         <div>
@@ -7172,7 +7172,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
         </div>
     </div>
 
-        <!-- MODAL TRANSFER STOK ANTAR CABANG (v163.1 — IN-TRANSIT, REQUEST, 1-KLIK OWNER & TIMBANG ULANG) -->
+        <!-- MODAL TRANSFER STOK ANTAR CABANG (v163.2 — IN-TRANSIT, REQUEST, 1-KLIK OWNER & TIMBANG ULANG) -->
     <div id="stockTransferModal" class="fixed inset-0 bg-black/60 z-[88] hidden flex items-center justify-center fade-in backdrop-blur-sm p-3 sm:p-4">
         <div class="bg-white rounded-3xl shadow-2xl w-full max-w-2xl mx-auto overflow-hidden border border-indigo-200 max-h-[90vh] flex flex-col">
             <div class="p-4 border-b bg-gradient-to-r from-indigo-700 to-slate-900 text-white flex justify-between items-center gap-2 flex-shrink-0">
@@ -20496,7 +20496,7 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                     if (!mapDiv) return;
                     if (!this._posBranchMap) {
                         this._posBranchMap = L.map(mapDiv, { zoomControl: true, attributionControl: false }).setView([lat, lng], 16);
-                        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(this._posBranchMap);
+                        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { subdomains: 'abcd', maxZoom: 20 }).addTo(this._posBranchMap);
                         this._posBranchMap.on('moveend', () => {
                             const c = this._posBranchMap.getCenter();
                             const la = document.getElementById('brEdLat'), lo = document.getElementById('brEdLng');
@@ -21084,7 +21084,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v163.1';
+        window.__NF_APP_VERSION = 'v163.2';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;
@@ -21555,7 +21555,7 @@ window.openOfficeWithDarkLoader = function(ev) {
                         if (cfg.watchInput) setTimeout(function() { updateLens(false); }, 40);
                     });
                 }
-                // v163.1: Removed redundant global document click reflow listener (ResizeObserver already syncs newly revealed tracks with ZERO click thrash!)
+                // v163.2: Removed redundant global document click reflow listener (ResizeObserver already syncs newly revealed tracks with ZERO click thrash!)
 
                 scheduleUpdate(true);
                 setTimeout(function() { updateLens(true); }, 200);
