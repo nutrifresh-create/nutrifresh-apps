@@ -5769,7 +5769,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
         }
         /* Nonaktifkan animasi orb latar berat agar WebView Android 60fps mulus */
         .nf-liquid-bg, .nf-liquid-orb { animation: none !important; }
-        /* v162.2: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (KATALOG)
+        /* v162.3: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (KATALOG)
            - Hanya 2-3 chrome utama (Header, Dock, Side-Cart) pakai blur ringan 10px di HP
            - Nol nested blur di tombol/chip/input/kartu/modal (dari 17 blur -> <=3 blur!)
            - Permukaan modal 100% solid opaque (bebas teks tembus/bayangan saat buka/tutup Keranjang, Pengaturan, Detail Buah) */
@@ -6800,7 +6800,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
         </div>
 
         <!-- HALAMAN PENUH PENGATURAN APLIKASI KATALOG (v160.8 — TERPISAH DARI MEMBER) -->
-        <div id="catalogSettingsModal" onclick="if(event.target===this)app.closeCatalogSettingsModal()" class="nf-fullpage-modal fixed inset-0 bg-black/65 z-[71] hidden flex items-end sm:items-center justify-center fade-in">
+        <div id="catalogSettingsModal" data-nf-popout="anchor" onclick="if(event.target===this)app.closeCatalogSettingsModal()" class="nf-fullpage-modal fixed inset-0 bg-black/65 z-[71] hidden flex items-end sm:items-center justify-center fade-in">
             <div class="bg-[#f4f6f5] shadow-2xl w-full max-w-lg mx-auto overflow-hidden flex flex-col h-full">
                 <div class="nf-page-topbar px-3.5 py-3 flex justify-between items-center gap-2.5 flex-shrink-0">
                     <div class="flex items-center space-x-2.5 min-w-0">
@@ -6919,7 +6919,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     </div>
 
                     <div class="text-center pt-2 pb-4 text-[10.5px] font-semibold text-gray-400">
-                        NutriFresh Katalog • v162.2
+                        NutriFresh Katalog • v162.3
                     </div>
                 </div>
             </div>
@@ -8193,7 +8193,13 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 if (!loader || loader.dataset.hidden === '1') return;
                 loader.dataset.hidden = '1';
                 loader.classList.add('splash-hide');
-                setTimeout(() => { loader.style.display = 'none'; }, 300);
+                setTimeout(() => {
+                    loader.style.display = 'none';
+                    if (window.nfMotion && typeof window.nfMotion.prewarmModal === 'function') {
+                        window.nfMotion.prewarmModal('customerItemModal');
+                        setTimeout(() => window.nfMotion.prewarmModal('customerCartModal'), 120);
+                    }
+                }, 300);
             },
 
             // ==========================================
@@ -9321,7 +9327,13 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 document.getElementById('custModalItemImg').src = p.img || '';
 
                 const heroImg = document.getElementById('custModalFullHeroImg');
-                if (heroImg) heroImg.src = p.img || '';
+                if (heroImg) {
+                    heroImg.dataset.nfBlurBound = '1';
+                    heroImg.classList.remove('nf-blurup-pending', 'nf-blurup-ready');
+                    heroImg.decoding = 'sync';
+                    const nextSrc = p.img || '';
+                    if (heroImg.getAttribute('src') !== nextSrc) heroImg.src = nextSrc;
+                }
                 const fName = document.getElementById('custModalFullName');
                 if (fName) fName.textContent = p.name;
                 const fPrice = document.getElementById('custModalFullPrice');
@@ -9356,26 +9368,33 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     else bundleBox.classList.add('hidden');
                 }
 
-                // Render Produk Serupa pada mode Full-Page
+                // Render Produk Serupa pada mode Full-Page (tunda 160ms agar animasi hero buah 100% 60fps tanpa jank!)
                 const relWrap = document.getElementById('custModalRelatedWrap');
                 const relGrid = document.getElementById('custModalRelatedGrid');
+                if (this._relatedRenderTimer) { clearTimeout(this._relatedRenderTimer); this._relatedRenderTimer = 0; }
                 if (relWrap && relGrid && !isQuick) {
                     const related = (this.state.inventory || [])
                         .filter(x => x && x.id !== p.id && x.active !== false && (this.getEffectiveAvailableQty(x) > 0 || this.isPreOrderParcelProduct(x) || this.isMadeToOrderJuice(x)) && x.category !== '📦 Bahan & Perlengkapan' && x.category === p.category)
                         .slice(0, 6);
                     if (related.length > 0) {
-                        relWrap.classList.remove('hidden');
-                        relGrid.innerHTML = related.map(rp => `
-                            <div onclick="app.openCustomerItemModal('${this.escapeJs(rp.id)}', 'full', true, this)" class="w-32 flex-shrink-0 bg-white rounded-2xl border border-gray-200 overflow-hidden cursor-pointer active:scale-95 transition">
-                                <div class="aspect-[4/3] bg-gray-100 overflow-hidden">
-                                    <img src="${this.escapeHtml(this.safeUrl(rp.img))}" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/200x150?text=Buah'">
+                        const targetProdId = p.id;
+                        const renderRelatedNow = () => {
+                            if (this.state.activeDetailProductId !== targetProdId) return;
+                            relWrap.classList.remove('hidden');
+                            relGrid.innerHTML = related.map(rp => `
+                                <div onclick="app.openCustomerItemModal('${this.escapeJs(rp.id)}', 'full', true, this)" class="w-32 flex-shrink-0 bg-white rounded-2xl border border-gray-200 overflow-hidden cursor-pointer active:scale-95 transition">
+                                    <div class="aspect-[4/3] bg-gray-100 overflow-hidden">
+                                        <img src="${this.escapeHtml(this.safeUrl(rp.img))}" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/200x150?text=Buah'">
+                                    </div>
+                                    <div class="p-2">
+                                        <div class="font-bold text-[11px] text-gray-900 line-clamp-2 leading-tight">${this.escapeHtml(rp.name)}</div>
+                                        <div class="font-extrabold text-[11.5px] text-nutri-dark mt-1 nf-num">${this.formatCurrency(rp.price)}<span class="text-[9.5px] font-medium text-gray-400">/${this.formatCatalogPriceUnit(rp.unit)}</span></div>
+                                    </div>
                                 </div>
-                                <div class="p-2">
-                                    <div class="font-bold text-[11px] text-gray-900 line-clamp-2 leading-tight">${this.escapeHtml(rp.name)}</div>
-                                    <div class="font-extrabold text-[11.5px] text-nutri-dark mt-1 nf-num">${this.formatCurrency(rp.price)}<span class="text-[9.5px] font-medium text-gray-400">/${this.formatCatalogPriceUnit(rp.unit)}</span></div>
-                                </div>
-                            </div>
-                        `).join('');
+                            `).join('');
+                        };
+                        relGrid.innerHTML = '';
+                        this._relatedRenderTimer = setTimeout(renderRelatedNow, 160);
                     } else {
                         relWrap.classList.add('hidden');
                     }
@@ -13394,7 +13413,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v162.2';
+        window.__NF_APP_VERSION = 'v162.3';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
@@ -13748,7 +13767,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                         if (cfg.watchInput) setTimeout(function() { updateLens(false); }, 40);
                     });
                 }
-                // v162.2: Removed per-track global document click reflow thrasher (ResizeObserver already syncs revealed tracks cleanly!)
+                // v162.3: Removed per-track global document click reflow thrasher (ResizeObserver already syncs revealed tracks cleanly!)
 
                 scheduleUpdate(true);
                 setTimeout(function() { updateLens(true); }, 200);

@@ -1,11 +1,11 @@
 /* ==========================================================================
-   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v162.2)
+   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v162.3)
    Zero-flash fill:both WAAPI, Glide GPU clip-path Card<->Page for Hero Cards,
    App-Launch Uniform Scale for Button->Page/Menu, instant offsetLeft Dock Pill.
    ========================================================================== */
 (function () {
     "use strict";
-    if (window.nfMotion && window.nfMotion.__version === "v162.2") return;
+    if (window.nfMotion && window.nfMotion.__version === "v162.3") return;
 
     const STORAGE_KEY_REDUCED = "nutri_reduced_motion";
     const SUPPORTS_SIBLING_INDEX = !!(
@@ -105,7 +105,94 @@
     let lastClickedBtn = null;
     let lastClickedBtnAt = 0;
 
-    function captureTrigger(target) {
+    function sampleTriggerVisual(el, rect) {
+        let rad = 20;
+        let bg = "";
+        let fg = "";
+        let iconHtml = "";
+        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        try {
+            const cs = window.getComputedStyle(el);
+            const br = parseFloat(cs.borderRadius);
+            if (Number.isFinite(br) && br >= 0) {
+                rad = Math.min(br, Math.min(rect.width, rect.height) / 2);
+            }
+            const rawBg = cs.backgroundColor || "";
+            if (rawBg && rawBg !== "transparent" && rawBg !== "rgba(0, 0, 0, 0)") {
+                bg = rawBg;
+            }
+            fg = cs.color || (isDark ? "#f8fafc" : "#181d27");
+        } catch (_) {}
+        if (!bg) {
+            if (el.id === "mobNav-cart" || el.classList.contains("nf-alan-side-cart")) {
+                bg = "#4f8a2b";
+                fg = "#ffffff";
+            } else {
+                bg = isDark ? "#1e293b" : "#ffffff";
+            }
+        }
+        try {
+            const ico = el.querySelector("i");
+            if (ico && rect.width <= 180 && rect.height <= 90) {
+                iconHtml = ico.outerHTML;
+            }
+        } catch (_) {}
+        return { radius: Math.round(rad), bg, fg, iconHtml };
+    }
+
+    let lastRingEl = null;
+    let lastRingAt = 0;
+
+    function spawnTapRing(trigger) {
+        if (!trigger || isReducedMotion() || typeof document === "undefined" || !document.body) return;
+        if (trigger.disabled) return;
+        if (trigger.matches && trigger.matches("input, textarea, select, [data-no-tap-ring]")) return;
+        const now = Date.now();
+        if (trigger === lastRingEl && (now - lastRingAt) < 160) return;
+        lastRingEl = trigger;
+        lastRingAt = now;
+        try {
+            const r = trigger.getBoundingClientRect();
+            if (!r || r.width < 16 || r.height < 16 || r.width > window.innerWidth * 0.95) return;
+            const cs = window.getComputedStyle(trigger);
+            const rawBr = parseFloat(cs.borderRadius);
+            const br = Number.isFinite(rawBr) && rawBr >= 0 ? Math.min(rawBr, Math.min(r.width, r.height) / 2) : 16;
+            const isCard = trigger.classList.contains("modern-prod-card") || !!trigger.closest("#posProductGrid, #posProductList");
+            const isAccent = !isCard && (
+                trigger.id === "mobNav-cart" ||
+                trigger.classList.contains("nf-alan-side-cart") ||
+                trigger.classList.contains("bg-nutri-green") ||
+                trigger.classList.contains("bg-emerald-600") ||
+                trigger.classList.contains("bg-blue-600") ||
+                /rgb\(\s*(?:4|5|6|7|8|21|22|34|37|63|79)\s*,/.test(cs.backgroundColor || "")
+            );
+            const ring = document.createElement("span");
+            ring.className = "nf-btn-pulse-ring " + (isCard ? "is-card" : (isAccent ? "is-accent" : "is-neutral"));
+            ring.setAttribute("aria-hidden", "true");
+            ring.style.width = `${Math.round(r.width)}px`;
+            ring.style.height = `${Math.round(r.height)}px`;
+            ring.style.borderRadius = `${Math.round(br)}px`;
+            const tx = Math.round(r.left);
+            const ty = Math.round(r.top);
+            ring.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(0.95)`;
+            document.body.appendChild(ring);
+            if (typeof ring.animate === "function") {
+                const endScale = isCard ? 1.035 : (r.width <= 76 ? 1.32 : 1.12);
+                const anim = ring.animate(
+                    [
+                        { transform: `translate3d(${tx}px, ${ty}px, 0) scale(0.94)`, opacity: isCard ? 0.85 : 0.78 },
+                        { transform: `translate3d(${tx}px, ${ty}px, 0) scale(${endScale})`, opacity: 0 }
+                    ],
+                    { duration: isCard ? 260 : 320, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" }
+                );
+                anim.finished.then(() => ring.remove()).catch(() => ring.remove());
+            } else {
+                setTimeout(() => ring.remove(), 320);
+            }
+        } catch (_) {}
+    }
+
+    function captureTrigger(target, fromPointerDown = false) {
         if (!target || typeof target.closest !== "function") return;
         const trigger = target.closest(
             ".modern-prod-card, #posProductGrid > div, #posProductList > div, button, a, [role='button'], [onclick], .nf-card-trigger, .pos-set-nav-btn, .off-menu-row"
@@ -115,11 +202,7 @@
         try {
             const r = trigger.getBoundingClientRect();
             if (r && r.width > 4 && r.height > 4) {
-                let rad = 20;
-                try {
-                    const br = parseFloat(window.getComputedStyle(trigger).borderRadius);
-                    if (Number.isFinite(br) && br >= 0) rad = Math.min(br, Math.min(r.width, r.height) / 2);
-                } catch (_) {}
+                const vis = sampleTriggerVisual(trigger, r);
                 lastTriggerEl = trigger;
                 lastTriggerRect = {
                     left: r.left,
@@ -128,9 +211,15 @@
                     height: r.height,
                     right: r.right,
                     bottom: r.bottom,
-                    radius: Math.round(rad)
+                    radius: vis.radius,
+                    bg: vis.bg,
+                    fg: vis.fg,
+                    iconHtml: vis.iconHtml
                 };
                 lastTriggerAt = now;
+                if (fromPointerDown) {
+                    spawnTapRing(trigger);
+                }
             }
         } catch (_) {}
 
@@ -143,9 +232,9 @@
         }
     }
 
-    document.addEventListener("pointerdown", (e) => captureTrigger(e.target), { capture: true, passive: true });
+    document.addEventListener("pointerdown", (e) => captureTrigger(e.target, true), { capture: true, passive: true });
     document.addEventListener("click", (e) => {
-        captureTrigger(e.target);
+        captureTrigger(e.target, false);
     }, { capture: true, passive: true });
 
     const NAV_DOCK_EXCLUDE_SEL = [
@@ -559,8 +648,13 @@
         return !!(modalEl && modalEl.id && MOBILE_DOCK_ROOT_IDS.has(modalEl.id) && window.innerWidth < 768);
     }
 
+    function isAnchoredPopoutModal(modalEl) {
+        return !!(modalEl && modalEl.getAttribute && modalEl.getAttribute("data-nf-popout") === "anchor");
+    }
+
     function isMobileFullPageModal(modalEl) {
         if (!modalEl || window.innerWidth >= 768) return false;
+        if (isAnchoredPopoutModal(modalEl)) return false;
         return !!(
             modalEl.classList.contains("nf-fullpage-modal") ||
             modalEl.classList.contains("nf-mode-fullpage") ||
@@ -569,7 +663,7 @@
     }
 
     function isBottomSheetModal(modalEl) {
-        if (!modalEl) return false;
+        if (!modalEl || isAnchoredPopoutModal(modalEl)) return false;
         if (window.innerWidth < 640) {
             if (modalEl.classList.contains("nf-mode-quicksheet")) return true;
             if (modalEl.id && MOBILE_SHEET_IDS.has(modalEl.id)) return true;
@@ -588,7 +682,7 @@
             return null;
         }
         modalEl.classList.add("nf-scrim-managed");
-        if (isMobileFullPageModal(modalEl)) {
+        if (isMobileFullPageModal(modalEl) && !isAnchoredPopoutModal(modalEl)) {
             if (scrim) scrim.remove();
             return null;
         }
@@ -731,7 +825,13 @@
                             }
                         }
                     } catch (_) {}
-                    return { left: r.left, top: r.top, width: r.width, height: r.height, right: r.right, bottom: r.bottom, radius: Math.round(rad), photoRect };
+                    const vis = sampleTriggerVisual(el, r);
+                    const prev = modalEl._nfOriginRect || {};
+                    return {
+                        left: r.left, top: r.top, width: r.width, height: r.height, right: r.right, bottom: r.bottom,
+                        radius: Math.round(rad), photoRect,
+                        bg: prev.bg || vis.bg, fg: prev.fg || vis.fg, iconHtml: prev.iconHtml || vis.iconHtml
+                    };
                 }
             }
         } catch (_) {}
@@ -796,7 +896,7 @@
     }
 
     // Glide "3. Menus start at their button":
-    // Pops centered dialogs / menus / popovers straight out of the exact button corner (scale 0.26 -> 1.0)!
+    // Pops centered dialogs / menus / popovers straight out of the exact button corner!
     function computeButtonOriginSpec(tr, pRect) {
         const trCx = tr.left + tr.width / 2;
         const trCy = tr.top + tr.height / 2;
@@ -804,12 +904,102 @@
         const pCy = pRect.top + pRect.height / 2;
         const ox = Math.max(0, Math.min(pRect.width, Math.round(trCx - pRect.left)));
         const oy = Math.max(0, Math.min(pRect.height, Math.round(trCy - pRect.top)));
-        const dx = Math.max(-130, Math.min(130, Math.round((trCx - pCx) * 0.44)));
-        const dy = Math.max(-150, Math.min(150, Math.round((trCy - pCy) * 0.44)));
+        const dx = Math.max(-160, Math.min(160, Math.round((trCx - pCx) * 0.52)));
+        const dy = Math.max(-180, Math.min(180, Math.round((trCy - pCy) * 0.52)));
         return { ox, oy, dx, dy };
     }
 
-    // Zero-flash synchronous WAAPI GPU scheduler (v162.2):
+    function computeContainerClipSpec(tr, pRect, openRadius = 0) {
+        const cLeft = Math.max(0, Math.min(pRect.width - 20, Math.round(tr.left - pRect.left)));
+        const cTop = Math.max(0, Math.min(pRect.height - 20, Math.round(tr.top - pRect.top)));
+        const trRight = typeof tr.right === "number" ? tr.right : (tr.left + tr.width);
+        const trBottom = typeof tr.bottom === "number" ? tr.bottom : (tr.top + tr.height);
+        const cRight = Math.max(0, Math.min(pRect.width - cLeft - 20, Math.round(pRect.right - trRight)));
+        const cBottom = Math.max(0, Math.min(pRect.height - cTop - 20, Math.round(pRect.bottom - trBottom)));
+        const closedW = Math.max(20, pRect.width - cLeft - cRight);
+        const closedH = Math.max(20, pRect.height - cTop - cBottom);
+        const closedRad = Math.max(10, Math.min(Math.round(tr.radius || 24), Math.round(Math.min(closedW, closedH) / 2)));
+        const ox = Math.max(0, Math.min(pRect.width, Math.round(cLeft + closedW / 2)));
+        const oy = Math.max(0, Math.min(pRect.height, Math.round(cTop + closedH / 2)));
+        return {
+            cLeft, cTop, cRight, cBottom, closedW, closedH, closedRad, ox, oy,
+            clipClosed: `inset(${cTop}px ${cRight}px ${cBottom}px ${cLeft}px round ${closedRad}px)`,
+            clipOpen: `inset(0px 0px 0px 0px round ${Math.max(0, Math.round(openRadius))}px)`
+        };
+    }
+
+    function positionAnchoredPopout(panel, tr) {
+        if (!panel || !tr) return;
+        const vw = window.innerWidth || 390;
+        const vh = window.innerHeight || 800;
+        const margin = 10;
+        const pw = Math.min(vw - margin * 2, 356);
+        const trCx = tr.left + tr.width / 2;
+        let left;
+        if (trCx >= vw * 0.5) {
+            left = Math.round((typeof tr.right === "number" ? tr.right : (tr.left + tr.width)) - pw + 4);
+        } else {
+            left = Math.round(tr.left - 4);
+        }
+        left = Math.max(margin, Math.min(vw - pw - margin, left));
+        panel.style.left = `${left}px`;
+        panel.style.right = "auto";
+        const maxTop = Math.max(margin, Math.round(vh * 0.24));
+        const top = Math.max(margin, Math.min(maxTop, Math.round(tr.top - 6)));
+        panel.style.top = `${top}px`;
+        panel.style.bottom = "auto";
+    }
+
+    function clearMorphVeil(panel) {
+        if (!panel || !panel.querySelectorAll) return;
+        panel.querySelectorAll(":scope > .nf-morph-veil").forEach((v) => v.remove());
+    }
+
+    function mountMorphVeil(panel, originRect, pRect) {
+        if (!panel || !originRect || !pRect) return null;
+        clearMorphVeil(panel);
+        const veil = document.createElement("span");
+        veil.className = "nf-morph-veil";
+        veil.setAttribute("aria-hidden", "true");
+        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        const bg = originRect.bg || (isDark ? "#1e293b" : "#ffffff");
+        veil.style.background = bg;
+        if (originRect.iconHtml) {
+            const icoWrap = document.createElement("span");
+            icoWrap.className = "nf-morph-veil-ico";
+            icoWrap.style.left = `${Math.round(originRect.left - pRect.left)}px`;
+            icoWrap.style.top = `${Math.round(originRect.top - pRect.top)}px`;
+            icoWrap.style.width = `${Math.round(originRect.width)}px`;
+            icoWrap.style.height = `${Math.round(originRect.height)}px`;
+            icoWrap.style.color = originRect.fg || (isDark ? "#f8fafc" : "#181d27");
+            icoWrap.innerHTML = originRect.iconHtml;
+            veil.appendChild(icoWrap);
+        }
+        panel.appendChild(veil);
+        return veil;
+    }
+
+    function animateStagedInnerReveal(ownerEl, targets, baseDelayMs = 60) {
+        if (!Array.isArray(targets) || targets.length === 0) return;
+        targets.forEach((el, idx) => {
+            if (!el || typeof el.animate !== "function") return;
+            const cs = window.getComputedStyle(el);
+            if (cs.display === "none") return;
+            const d = Math.min(180, baseDelayMs + idx * 24);
+            try {
+                const a = el.animate(
+                    [
+                        { opacity: 0, transform: "translate3d(0, 10px, 0)" },
+                        { opacity: 1, transform: "translate3d(0, 0, 0)" }
+                    ],
+                    { duration: 240, delay: d, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "backwards" }
+                );
+                if (ownerEl && Array.isArray(ownerEl._nfEntryAnims)) ownerEl._nfEntryAnims.push(a);
+            } catch (_) {}
+        });
+    }
+
+    // Zero-flash synchronous WAAPI GPU scheduler (v162.3):
     // Launches compositor animations SYNCHRONOUSLY with `fill: "both"` so keyframe 0 holds
     // immediately from microsecond 0 while Blink finishes Style/Layout/GPU texture upload
     // (eliminating the first-fruit Beranda flash completely!). Blink automatically sets
@@ -887,18 +1077,32 @@
                 if (!Array.isArray(ownerEl._nfEntryAnims)) ownerEl._nfEntryAnims = [];
                 anims.forEach((a) => ownerEl._nfEntryAnims.push(a));
             }
-            // Start playback on the next fresh vsync frame AFTER Style/Layout/GPU texture upload!
-            // Because WAAPI is already paused at t=0 with fill:"both", there is ZERO flash AND ZERO stolen duration!
+            const startPlayback = () => {
+                if (targetEl._nfAnimGen !== gen || !targetEl.isConnected || (ownerEl && (ownerEl.classList.contains("hidden") || ownerEl.getAttribute("data-nf-closing") === "1"))) {
+                    cleanupInline();
+                    return;
+                }
+                targetEl._nfGpuWarmed = true;
+                for (let i = 0; i < anims.length; i++) {
+                    try { anims[i].play(); } catch (_) {}
+                }
+                Promise.allSettled(anims.map((a) => a.finished)).then(cleanupInline);
+            };
+            const isColdFirstOpen = !targetEl._nfGpuWarmed;
             targetEl._nfRafId = requestAnimationFrame(() => {
                 targetEl._nfRafId = 0;
                 if (targetEl._nfAnimGen !== gen || !targetEl.isConnected || (ownerEl && (ownerEl.classList.contains("hidden") || ownerEl.getAttribute("data-nf-closing") === "1"))) {
                     cleanupInline();
                     return;
                 }
-                for (let i = 0; i < anims.length; i++) {
-                    try { anims[i].play(); } catch (_) {}
+                if (isColdFirstOpen) {
+                    targetEl._nfRafId2 = requestAnimationFrame(() => {
+                        targetEl._nfRafId2 = 0;
+                        startPlayback();
+                    });
+                } else {
+                    startPlayback();
                 }
-                Promise.allSettled(anims.map((a) => a.finished)).then(cleanupInline);
             });
         } catch (_) {
             cleanupInline();
@@ -954,9 +1158,60 @@
             return;
         }
 
-        // 2. FULL-PAGE SCREENS (.nf-fullpage-modal / .nf-mode-fullpage / Cart / Settings / Dzikir / POS Full-Page):
-        //    True App-Launch Uniform Scale directly out of the tapped button (scale 0.18 -> 1.0) so the ENTIRE
-        //    Cart/Settings/Dzikir page visibly expands out of the button — ZERO blank white circle curtain!
+        // 1B. ANCHORED POPOUT MENUS ([data-nf-popout="anchor"] — Pengaturan Aplikasi & Menu Popout):
+        if (isAnchoredPopoutModal(modalEl) && typeof panel.animate === "function") {
+            if (scrim && typeof scrim.animate === "function") {
+                scheduleGpuAnim(modalEl, scrim, {}, [{ opacity: 0 }, { opacity: 1 }], {
+                    duration: 260, easing: "cubic-bezier(0.22, 1, 0.36, 1)"
+                });
+            }
+            if (hasFreshTrigger) {
+                modalEl._nfOriginEl = lastTriggerEl;
+                modalEl._nfOriginRect = { ...lastTriggerRect };
+                modalEl._nfOriginMode = "popout";
+                positionAnchoredPopout(panel, lastTriggerRect);
+                const livePRect = panel.getBoundingClientRect();
+                const panelRad = Math.round(parseFloat(window.getComputedStyle(panel).borderRadius) || 24);
+                const cSpec = computeContainerClipSpec(lastTriggerRect, livePRect, panelRad);
+                const veil = mountMorphVeil(panel, lastTriggerRect, livePRect);
+                if (veil) {
+                    scheduleGpuAnim(modalEl, veil, {}, [{ opacity: 1 }, { opacity: 0 }], {
+                        duration: 150, easing: "cubic-bezier(0.22, 1, 0.36, 1)"
+                    }, () => veil.remove());
+                }
+                scheduleGpuAnim(
+                    modalEl,
+                    panel,
+                    { transformOrigin: `${cSpec.ox}px ${cSpec.oy}px`, clipPath: cSpec.clipClosed },
+                    [
+                        { clipPath: cSpec.clipClosed, transform: "translate3d(0px, 0px, 0) scale(0.92)" },
+                        { clipPath: cSpec.clipOpen, transform: "translate3d(0px, 0px, 0) scale(1)" }
+                    ],
+                    { duration: 360, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+                    () => clearMorphVeil(panel)
+                );
+                const innerKids = Array.from(panel.children).filter((el) => !el.classList.contains("nf-morph-veil"));
+                animateStagedInnerReveal(modalEl, innerKids, 45);
+            } else {
+                modalEl._nfOriginEl = null;
+                modalEl._nfOriginRect = null;
+                modalEl._nfOriginMode = "dialog";
+                scheduleGpuAnim(
+                    modalEl,
+                    panel,
+                    { transformOrigin: "top right" },
+                    [
+                        { opacity: 0, transform: "translate3d(0, -10px, 0) scale(0.86)" },
+                        { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" }
+                    ],
+                    { duration: 310, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+                );
+            }
+            return;
+        }
+
+        // 2. FULL-PAGE SCREENS (.nf-fullpage-modal / .nf-mode-fullpage / Cart / Dzikir / POS Full-Page):
+        //    TRUE Container Transform directly out of the tapped button's exact circle/pill shape & color!
         if ((modalEl.classList.contains("nf-fullpage-modal") || modalEl.classList.contains("nf-mode-fullpage") || isMobileFullPageModal(modalEl)) && typeof panel.animate === "function") {
             if (modalEl.dataset.nfHeroActive === "1") {
                 return;
@@ -964,7 +1219,7 @@
             if (hasFreshTrigger) {
                 modalEl._nfOriginEl = lastTriggerEl;
                 modalEl._nfOriginRect = { ...lastTriggerRect };
-                modalEl._nfOriginMode = "launch";
+                modalEl._nfOriginMode = "container";
             } else {
                 modalEl._nfOriginEl = null;
                 modalEl._nfOriginRect = null;
@@ -976,20 +1231,27 @@
                 });
             }
             if (hasFreshTrigger) {
-                const ox = Math.max(0, Math.min(pRect.width, Math.round((lastTriggerRect.left + lastTriggerRect.width / 2) - pRect.left)));
-                const oy = Math.max(0, Math.min(pRect.height, Math.round((lastTriggerRect.top + lastTriggerRect.height / 2) - pRect.top)));
+                const openRad = Math.round(parseFloat(window.getComputedStyle(panel).borderRadius) || 0);
+                const cSpec = computeContainerClipSpec(lastTriggerRect, pRect, openRad);
+                const veil = mountMorphVeil(panel, lastTriggerRect, pRect);
+                if (veil) {
+                    scheduleGpuAnim(modalEl, veil, {}, [{ opacity: 1 }, { opacity: 0 }], {
+                        duration: 185, easing: "cubic-bezier(0.22, 1, 0.36, 1)"
+                    }, () => veil.remove());
+                }
                 scheduleGpuAnim(
                     modalEl,
                     panel,
-                    { transformOrigin: `${ox}px ${oy}px` },
+                    { transformOrigin: `${cSpec.ox}px ${cSpec.oy}px`, clipPath: cSpec.clipClosed },
                     [
-                        { transform: "translate3d(0px, 0px, 0) scale(0.18)" },
-                        { transform: "translate3d(0px, 0px, 0) scale(1)" }
+                        { clipPath: cSpec.clipClosed, transform: "translate3d(0px, 0px, 0) scale(1)" },
+                        { clipPath: cSpec.clipOpen, transform: "translate3d(0px, 0px, 0) scale(1)" }
                     ],
-                    { duration: 380, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
-                    null,
-                    [{ keyframes: [{ opacity: 0 }, { opacity: 1 }], timing: { duration: 135, easing: "ease-out" } }]
+                    { duration: 400, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+                    () => clearMorphVeil(panel)
                 );
+                const innerKids = Array.from(panel.children).filter((el) => !el.classList.contains("nf-morph-veil"));
+                animateStagedInnerReveal(modalEl, innerKids, 55);
             } else {
                 scheduleGpuAnim(
                     modalEl,
@@ -1005,11 +1267,10 @@
             return;
         }
 
-        // 3. STANDARD DIALOGS / MENUS / POPOVERS (PC & HP):
-        //    Glide "3. Menus start at their button." — blooms directly from exact tapped button corner (scale 0.26 -> 1.0)!
+        // 3. STANDARD DIALOGS / MENUS / POPOVERS (Katalog, POS, Staff, Office):
         if (scrim && typeof scrim.animate === "function") {
-            scheduleGpuAnim(modalEl, scrim, { opacity: 0 }, [{ opacity: 0 }, { opacity: 1 }], {
-                duration: 290, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none"
+            scheduleGpuAnim(modalEl, scrim, {}, [{ opacity: 0 }, { opacity: 1 }], {
+                duration: 280, easing: "cubic-bezier(0.22, 1, 0.36, 1)"
             });
         }
 
@@ -1018,18 +1279,24 @@
             modalEl._nfOriginRect = { ...lastTriggerRect };
             modalEl._nfOriginMode = "button";
             const spec = computeButtonOriginSpec(lastTriggerRect, pRect);
-            const startT = `translate3d(${spec.dx}px, ${spec.dy}px, 0) scale(0.26)`;
+            const startT = `translate3d(${spec.dx}px, ${spec.dy}px, 0) scale(0.42)`;
+            const veil = mountMorphVeil(panel, lastTriggerRect, pRect);
+            if (veil) {
+                scheduleGpuAnim(modalEl, veil, {}, [{ opacity: 0.72 }, { opacity: 0 }], {
+                    duration: 140, easing: "ease-out"
+                }, () => veil.remove());
+            }
             scheduleGpuAnim(
                 modalEl,
                 panel,
-                { transformOrigin: `${spec.ox}px ${spec.oy}px`, transform: startT, opacity: 0.08 },
+                { transformOrigin: `${spec.ox}px ${spec.oy}px` },
                 [
                     { transform: startT },
                     { transform: "translate3d(0, 0, 0) scale(1)" }
                 ],
-                { duration: 360, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" },
-                null,
-                [{ keyframes: [{ opacity: 0.08 }, { opacity: 1 }], timing: { duration: 120, easing: "ease-out", fill: "none" } }]
+                { duration: 350, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+                () => clearMorphVeil(panel),
+                [{ keyframes: [{ opacity: 0 }, { opacity: 1 }], timing: { duration: 115, easing: "ease-out" } }]
             );
             return;
         }
@@ -1056,6 +1323,7 @@
         const panel = getModalPanel(el);
         if (panel) {
             cancelTargetScheduledAnim(panel);
+            clearMorphVeil(panel);
             panel.style.transform = "";
             panel.style.clipPath = "";
             panel.style.opacity = "";
@@ -1188,25 +1456,36 @@
                         ],
                         { duration: 340, easing: "linear", fill: "forwards" }
                     ));
-                } else if (originRect && pRect && pRect.width > 40 && pRect.height > 40 && (el._nfOriginMode === "launch" || el._nfOriginMode === "clip")) {
-                    panel.style.willChange = "transform, opacity";
-                    const ox = Math.max(0, Math.min(pRect.width, Math.round((originRect.left + originRect.width / 2) - pRect.left)));
-                    const oy = Math.max(0, Math.min(pRect.height, Math.round((originRect.top + originRect.height / 2) - pRect.top)));
-                    panel.style.transformOrigin = `${ox}px ${oy}px`;
+                } else if (originRect && pRect && pRect.width > 40 && pRect.height > 40 && (el._nfOriginMode === "container" || el._nfOriginMode === "launch" || el._nfOriginMode === "clip")) {
+                    panel.style.willChange = "clip-path, opacity";
+                    const openRad = Math.round(parseFloat(window.getComputedStyle(panel).borderRadius) || 0);
+                    const cSpec = computeContainerClipSpec(originRect, pRect, openRad);
+                    const veil = mountMorphVeil(panel, originRect, pRect);
+                    if (veil) {
+                        anims.push(veil.animate(
+                            [
+                                { opacity: 0 },
+                                { opacity: 0, offset: 0.35 },
+                                { opacity: 0.96, offset: 0.88 },
+                                { opacity: 0.96 }
+                            ],
+                            { duration: 330, easing: "ease-in-out", fill: "forwards" }
+                        ));
+                    }
                     anims.push(panel.animate(
                         [
-                            { transform: "translate3d(0px, 0px, 0) scale(1)" },
-                            { transform: "translate3d(0px, 0px, 0) scale(0.18)" }
+                            { clipPath: cSpec.clipOpen },
+                            { clipPath: cSpec.clipClosed }
                         ],
-                        { duration: 310, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
+                        { duration: 330, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
                     ));
                     anims.push(panel.animate(
                         [
                             { opacity: 1 },
-                            { opacity: 1, offset: 0.52 },
+                            { opacity: 1, offset: 0.86 },
                             { opacity: 0 }
                         ],
-                        { duration: 310, easing: "linear", fill: "forwards" }
+                        { duration: 330, easing: "linear", fill: "forwards" }
                     ));
                 } else {
                     anims.push(panel.animate(
@@ -1232,15 +1511,47 @@
                 const originRect = resolveLiveOriginRect(el);
                 const pRect = panel.getBoundingClientRect();
                 panel.style.willChange = "transform, opacity";
-                if (originRect && pRect && pRect.width > 40 && pRect.height > 40 && el._nfOriginMode === "button") {
+                if (originRect && pRect && pRect.width > 40 && pRect.height > 40 && el._nfOriginMode === "popout") {
+                    panel.style.willChange = "transform, clip-path, opacity";
+                    const panelRad = Math.round(parseFloat(window.getComputedStyle(panel).borderRadius) || 24);
+                    const cSpec = computeContainerClipSpec(originRect, pRect, panelRad);
+                    panel.style.transformOrigin = `${cSpec.ox}px ${cSpec.oy}px`;
+                    const veil = mountMorphVeil(panel, originRect, pRect);
+                    if (veil) {
+                        anims.push(veil.animate(
+                            [
+                                { opacity: 0 },
+                                { opacity: 0, offset: 0.40 },
+                                { opacity: 0.94, offset: 0.88 },
+                                { opacity: 0.94 }
+                            ],
+                            { duration: 290, easing: "ease-in-out", fill: "forwards" }
+                        ));
+                    }
+                    anims.push(panel.animate(
+                        [
+                            { clipPath: cSpec.clipOpen, transform: "translate3d(0px, 0px, 0) scale(1)" },
+                            { clipPath: cSpec.clipClosed, transform: "translate3d(0px, 0px, 0) scale(0.92)" }
+                        ],
+                        { duration: 290, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
+                    ));
+                    anims.push(panel.animate(
+                        [
+                            { opacity: 1 },
+                            { opacity: 1, offset: 0.84 },
+                            { opacity: 0 }
+                        ],
+                        { duration: 290, easing: "linear", fill: "forwards" }
+                    ));
+                } else if (originRect && pRect && pRect.width > 40 && pRect.height > 40 && el._nfOriginMode === "button") {
                     const spec = computeButtonOriginSpec(originRect, pRect);
                     panel.style.transformOrigin = `${spec.ox}px ${spec.oy}px`;
                     anims.push(panel.animate(
                         [
                             { transform: "translate3d(0, 0, 0) scale(1)" },
-                            { transform: `translate3d(${spec.dx}px, ${spec.dy}px, 0) scale(0.26)` }
+                            { transform: `translate3d(${spec.dx}px, ${spec.dy}px, 0) scale(0.42)` }
                         ],
-                        { duration: 280, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
+                        { duration: 270, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
                     ));
                     anims.push(panel.animate(
                         [
@@ -1248,7 +1559,7 @@
                             { opacity: 1, offset: 0.45 },
                             { opacity: 0 }
                         ],
-                        { duration: 280, easing: "linear", fill: "forwards" }
+                        { duration: 270, easing: "linear", fill: "forwards" }
                     ));
                 } else {
                     anims.push(panel.animate(
@@ -1322,19 +1633,23 @@
         if (trigRect) {
             el._nfOriginEl = trigEl;
             el._nfOriginRect = trigRect;
-            const ox = Math.max(0, Math.min(pRect.width, Math.round((trigRect.left + trigRect.width / 2) - pRect.left)));
-            const oy = Math.max(0, Math.min(pRect.height, Math.round((trigRect.top + trigRect.height / 2) - pRect.top)));
+            const cSpec = computeContainerClipSpec(trigRect, pRect, 0);
+            const veil = mountMorphVeil(el, trigRect, pRect);
+            if (veil) {
+                scheduleGpuAnim(el, veil, {}, [{ opacity: 0.92 }, { opacity: 0 }], {
+                    duration: 165, easing: "ease-out"
+                }, () => veil.remove());
+            }
             scheduleGpuAnim(
                 el,
                 el,
-                { transformOrigin: `${ox}px ${oy}px` },
+                { transformOrigin: `${cSpec.ox}px ${cSpec.oy}px`, clipPath: cSpec.clipClosed },
                 [
-                    { transform: "translate3d(0px, 0px, 0) scale(0.22)" },
-                    { transform: "translate3d(0px, 0px, 0) scale(1)" }
+                    { clipPath: cSpec.clipClosed, transform: "translate3d(0px, 0px, 0) scale(1)" },
+                    { clipPath: cSpec.clipOpen, transform: "translate3d(0px, 0px, 0) scale(1)" }
                 ],
-                { duration: 360, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
-                null,
-                [{ keyframes: [{ opacity: 0 }, { opacity: 1 }], timing: { duration: 130, easing: "ease-out" } }]
+                { duration: 370, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+                () => clearMorphVeil(el)
             );
         } else {
             animatePanel(el, true);
@@ -1448,7 +1763,7 @@
                 }
             }
             openedSet.forEach((el) => {
-                if (el.hasAttribute("data-nf-closing") || el.classList.contains("hidden")) return;
+                if (el.hasAttribute("data-nf-closing") || el.getAttribute("data-nf-prewarm") === "1" || el.classList.contains("hidden")) return;
                 // If flyHeroToModal already choreographed entry synchronously right after un-hiding, keep its animations intact!
                 if (el.dataset.nfHeroActive === "1") {
                     el.classList.add("nf-modal-animated");
@@ -2059,6 +2374,47 @@
             { duration: 400, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" },
             () => { if (modalEl) delete modalEl.dataset.nfHeroActive; }
         );
+
+        const stagedEls = [
+            panel.querySelector(".nf-page-topbar"),
+            panel.querySelector("#custModalQtyBox"),
+            panel.querySelector("#custModalWeightPreferenceContainer"),
+            panel.querySelector("#custModalNoteBox"),
+            panel.querySelector("#custModalPoInfoBox"),
+            panel.querySelector(":scope > div:last-child")
+        ].filter(Boolean);
+        animateStagedInnerReveal(modalEl, stagedEls, 65);
+    }
+
+    function prewarmModal(elOrId) {
+        const el = typeof elOrId === "string" ? document.getElementById(elOrId) : elOrId;
+        if (!el || el._nfPrewarmed || !el.classList.contains("hidden")) return;
+        el._nfPrewarmed = true;
+        try {
+            el.setAttribute("data-nf-prewarm", "1");
+            const prevVis = el.style.visibility;
+            const prevPe = el.style.pointerEvents;
+            const prevOp = el.style.opacity;
+            el.style.visibility = "hidden";
+            el.style.pointerEvents = "none";
+            el.style.opacity = "0";
+            el.classList.remove("hidden");
+            const panel = getModalPanel(el);
+            if (panel) {
+                void panel.offsetHeight;
+                panel._nfGpuWarmed = true;
+            }
+            requestAnimationFrame(() => {
+                el.classList.add("hidden");
+                el.style.visibility = prevVis;
+                el.style.pointerEvents = prevPe;
+                el.style.opacity = prevOp;
+                el.removeAttribute("data-nf-prewarm");
+            });
+        } catch (_) {
+            el.classList.add("hidden");
+            el.removeAttribute("data-nf-prewarm");
+        }
     }
 
     // ----------------------------------------------------------------------
@@ -2379,7 +2735,7 @@
     }
 
     window.nfMotion = {
-        __version: "v162.2",
+        __version: "v162.3",
         whenReady,
         isReducedMotion,
         setReducedMotion,
@@ -2410,6 +2766,8 @@
         resetRoll,
         syncSegmentedPills,
         syncDockPill,
+        spawnTapRing,
+        prewarmModal,
         flyHeroToModal,
         flyToCart
     };

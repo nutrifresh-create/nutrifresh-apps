@@ -1,5 +1,5 @@
 /* ==========================================================================
-   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v161.3)
+   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v162.3)
    Silky, unhurried, 60fps GPU-composited motion across Web & Android APK:
      01. Shared element  — Pure-GPU transform + clip-path Hero Photo flight (zero flash!)
      02. Tactile spring  — Critically-damped smooth press & switch (zero kedut!)
@@ -915,5 +915,161 @@ html[data-reduced-motion="1"] img.nf-blurup-ready {
         filter: none !important;
         transform: none !important;
         transition: opacity 120ms ease !important;
+    }
+}
+
+/* ==========================================================================
+   15. GLIDE STUDIO SPATIAL ENGINE (v162.3)
+   - Tactile Button Press Halo Ring (.nf-btn-pulse-ring) — pure GPU transform+opacity
+   - True Container Transform Surface Veil (.nf-morph-veil) — button morphs into full screen
+   - Anchored Popout Menus ([data-nf-popout="anchor"]) — "Menus start at their button"
+   - Zero-Glitch Solid Opaque Fruit Detail & Cart Surface Guard
+   ========================================================================== */
+
+:where(button:not(:disabled):not([data-nf-morph="loading"]), a[role="button"], .nf-spring-tap):active {
+    scale: 0.945;
+    transition-duration: 95ms;
+    transition-timing-function: ease-out;
+}
+:where(.modern-prod-card):active {
+    transform: scale(0.975) !important;
+    transition-duration: 100ms !important;
+}
+
+/* Pure GPU Luminous Ring Pulse anchored directly over the tapped button/card */
+.nf-btn-pulse-ring {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 100090;
+    pointer-events: none;
+    box-sizing: border-box;
+    will-change: transform, opacity;
+    transform-origin: center center;
+}
+.nf-btn-pulse-ring.is-accent {
+    border: 2.5px solid rgba(79, 138, 43, 0.75);
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.36) 0%, rgba(132, 204, 22, 0.14) 70%, transparent 100%);
+}
+html[data-theme="dark"] .nf-btn-pulse-ring.is-accent {
+    border-color: rgba(132, 204, 22, 0.85);
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.22) 0%, rgba(132, 204, 22, 0.16) 70%, transparent 100%);
+}
+.nf-btn-pulse-ring.is-neutral {
+    border: 2px solid rgba(15, 23, 42, 0.28);
+    background: rgba(15, 23, 42, 0.08);
+}
+html[data-theme="dark"] .nf-btn-pulse-ring.is-neutral {
+    border-color: rgba(248, 250, 252, 0.42);
+    background: rgba(248, 250, 252, 0.12);
+}
+.nf-btn-pulse-ring.is-card {
+    border: 2px solid rgba(79, 138, 43, 0.65);
+    background: rgba(132, 204, 22, 0.05);
+}
+html[data-theme="dark"] .nf-btn-pulse-ring.is-card {
+    border-color: rgba(132, 204, 22, 0.72);
+    background: rgba(132, 204, 22, 0.08);
+}
+
+/* Container Transform Surface Veil — seamless button color & icon handoff into full screen / popout */
+.nf-morph-veil {
+    position: absolute !important;
+    inset: 0 !important;
+    z-index: 60 !important;
+    pointer-events: none !important;
+    will-change: opacity;
+    border-radius: inherit;
+    overflow: hidden;
+}
+.nf-morph-veil-ico {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    font-size: 20px;
+    line-height: 1;
+}
+
+/* Anchored Popout Modal ("3. Menus start at their button.") — Pengaturan Aplikasi Katalog */
+html body div[data-nf-popout="anchor"].nf-scrim-managed,
+html body #catalogSettingsModal[data-nf-popout="anchor"] {
+    padding: 0 !important;
+    display: block !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+html body div[data-nf-popout="anchor"] > .nf-modal-scrim,
+html body #catalogSettingsModal[data-nf-popout="anchor"] > .nf-modal-scrim {
+    display: block !important;
+    background: rgba(15, 23, 42, 0.26) !important;
+}
+html[data-theme="dark"] body div[data-nf-popout="anchor"] > .nf-modal-scrim,
+html[data-theme="dark"] body #catalogSettingsModal[data-nf-popout="anchor"] > .nf-modal-scrim {
+    background: rgba(2, 6, 23, 0.48) !important;
+}
+html body #catalogSettingsModal[data-nf-popout="anchor"] > div:not(.nf-modal-scrim),
+html body div[data-nf-popout="anchor"] > div:not(.nf-modal-scrim) {
+    position: fixed !important;
+    top: calc(10px + var(--nf-sat, env(safe-area-inset-top, 0px)));
+    right: 12px;
+    left: auto;
+    bottom: auto;
+    width: min(calc(100vw - 24px), 356px) !important;
+    max-width: min(calc(100vw - 24px), 356px) !important;
+    height: auto !important;
+    max-height: min(82vh, 620px) !important;
+    margin: 0 !important;
+    border-radius: 26px !important;
+    border: 1px solid rgba(15, 23, 42, 0.10) !important;
+    box-shadow: 0 24px 58px -12px rgba(15, 23, 42, 0.34), 0 8px 20px -8px rgba(15, 23, 42, 0.18) !important;
+    overflow: hidden !important;
+    background: #f4f6f5 !important;
+    z-index: 2 !important;
+}
+html[data-theme="dark"] body #catalogSettingsModal[data-nf-popout="anchor"] > div:not(.nf-modal-scrim),
+html[data-theme="dark"] body div[data-nf-popout="anchor"] > div:not(.nf-modal-scrim) {
+    background: #0f172a !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
+    box-shadow: 0 26px 64px -10px rgba(0, 0, 0, 0.72) !important;
+}
+html body #catalogSettingsModal[data-nf-popout="anchor"] .nf-page-topbar {
+    padding-top: 12px !important;
+    padding-bottom: 12px !important;
+}
+html body #catalogSettingsModal[data-nf-popout="anchor"] .nf-page-topbar button[aria-label="Kembali"] {
+    display: none !important;
+}
+html body #catalogSettingsModal[data-nf-popout="anchor"] .nf-page-topbar button[aria-label="Tutup"] {
+    display: inline-flex !important;
+}
+
+/* Guarantee 100% solid opaque surfaces inside Fruit Detail & Cart during GPU clip-path transitions */
+html[data-theme="natural"] body #customerItemModal.nf-mode-fullpage > div,
+html[data-theme="natural"] body #customerItemModal #custItemScrollBody {
+    background-color: #f4f6f5 !important;
+}
+html[data-theme="dark"] body #customerItemModal.nf-mode-fullpage > div,
+html[data-theme="dark"] body #customerItemModal #custItemScrollBody {
+    background-color: #0b1120 !important;
+}
+html[data-theme="natural"] body #customerCartModal > div {
+    background-color: #f4f6f5 !important;
+}
+html[data-theme="dark"] body #customerCartModal > div {
+    background-color: #0b1120 !important;
+}
+
+html[data-reduced-motion="1"] .nf-btn-pulse-ring,
+html[data-reduced-motion="1"] .nf-morph-veil {
+    display: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+    .nf-btn-pulse-ring,
+    .nf-morph-veil {
+        display: none !important;
     }
 }
