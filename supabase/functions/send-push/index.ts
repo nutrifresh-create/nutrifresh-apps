@@ -469,12 +469,13 @@ async function sendToRoleTargets(opts: {
   targetRole: string;
   targetPhone: string;
   targetEmail: string;
+  targetBranchId?: string;
   allowedEmails?: string[] | null;
   title: string;
   body: string;
   fcmData: Record<string, string>;
 }) {
-  const { sb, fcmSaRaw, tgToken, tgChatId, tenantId, targetRole, targetPhone, targetEmail, allowedEmails, title, body, fcmData } = opts;
+  const { sb, fcmSaRaw, tgToken, tgChatId, tenantId, targetRole, targetPhone, targetEmail, targetBranchId, allowedEmails, title, body, fcmData } = opts;
   const out: Record<string, unknown> = { targetRole, tokensFound: 0, fcmSent: 0, telegramSent: false };
 
   if (tgToken && tgChatId && ["pos", "staff", "office"].includes(targetRole) && fcmData.silent_live_only !== "1") {
@@ -493,15 +494,31 @@ async function sendToRoleTargets(opts: {
   if (!fcmSaRaw || !sb) return out;
   if (targetRole === "customer" && !targetPhone) return out;
 
-  let q = sb.from("nf_push_devices").select("token, user_email").eq("tenant_id", tenantId);
+  let q = sb.from("nf_push_devices").select("token, user_email, branch_id").eq("tenant_id", tenantId);
   if (targetRole) q = q.eq("app_role", targetRole);
   if (targetRole === "customer" && targetPhone) q = q.eq("customer_phone", targetPhone);
   if (targetEmail && targetRole !== "customer") q = q.eq("user_email", targetEmail);
 
-  const { data: devs, error: devErr } = await q.limit(150);
+  let { data: devs, error: devErr } = await q.limit(150);
+  if (devErr && /branch_id/i.test(String(devErr.message || ""))) {
+    let qFb = sb.from("nf_push_devices").select("token, user_email").eq("tenant_id", tenantId);
+    if (targetRole) qFb = qFb.eq("app_role", targetRole);
+    if (targetRole === "customer" && targetPhone) qFb = qFb.eq("customer_phone", targetPhone);
+    if (targetEmail && targetRole !== "customer") qFb = qFb.eq("user_email", targetEmail);
+    const retry = await qFb.limit(150);
+    devs = retry.data;
+    devErr = retry.error;
+  }
   if (devErr) out.deviceQueryError = devErr.message;
 
   let filteredDevs = devs || [];
+  const cleanBranch = String(targetBranchId || "").trim().toLowerCase();
+  if (cleanBranch && (targetRole === "pos" || targetRole === "staff") && !targetEmail) {
+    const branchMatched = filteredDevs.filter((d: any) => String(d.branch_id || "").trim().toLowerCase() === cleanBranch);
+    if (branchMatched.length > 0) {
+      filteredDevs = branchMatched;
+    }
+  }
   if (targetRole === "staff" && !targetEmail && Array.isArray(allowedEmails) && allowedEmails.length > 0) {
     const allowSet = new Set(allowedEmails.map((e) => e.toLowerCase()));
     filteredDevs = filteredDevs.filter((d: any) => allowSet.has(String(d.user_email || "").trim().toLowerCase()));
@@ -1549,6 +1566,195 @@ Deno.serve(async (req: Request) => {
       }), { headers: CORS_HEADERS });
     }
 
+    // 2E. SIMPAN TITIK LOKASI RUMAH PELANGGAN (DIVERIFIKASI RECEIPT TOKEN)
+    if (payload?.action === "customer_save_location") {
+      if (!sb) return new Response(JSON.stringify({ ok: false, error: "Supabase env missing" }), { status: 500, headers: CORS_HEADERS });
+      const orderId = String(payload.order_id || "").replace(/^#/, "").trim();
+      const reqTok = String(payload.receipt_token || "").trim().toUpperCase();
+      const lat = Number(payload.lat);
+      const lng = Number(payload.lng);
+      if (!orderId || !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+        return new Response(JSON.stringify({ ok: false, error: "Koordinat lokasi tidak valid." }), { status: 400, headers: CORS_HEADERS });
+      }
+      const ordRec = await fetchOrderJson(sb, orderId, tenantId);
+      const oData = ordRec?.data || {};
+      const expectedTok = String(oData.receiptToken || oData.receipt_token || "").trim().toUpperCase();
+      if (!ordRec || !timingSafeEqualStr(reqTok, expectedTok)) {
+        return new Response(JSON.stringify({ ok: false, error: "Unauthorized: token pesanan tidak cocok." }), { status: 401, headers: CORS_HEADERS });
+      }
+      const nowIso = new Date().toISOString();
+      const shipFee = Number(payload.shipping_fee);
+      const distKm = Number(payload.distance_km);
+      const addrLabel = String(payload.address_label || "").trim().slice(0, 40);
+      const branchName = String(payload.branch_name || "").trim().slice(0, 80);
+      const merged: Record<string, any> = {
+        ...oData,
+        customerLat: lat,
+        customerLng: lng,
+        customerLocAt: nowIso,
+      };
+      if (Number.isFinite(shipFee) && shipFee >= 0) merged.shippingFee = Math.round(shipFee);
+      if (Number.isFinite(distKm) && distKm >= 0) merged.distanceKm = Number(distKm.toFixed(2));
+      if (addrLabel) merged.addressLabel = addrLabel;
+      if (branchName) merged.branchName = branchName;
+      const updPayload: Record<string, any> = { data: merged, updated_at: nowIso };
+      if (Number.isFinite(shipFee) && shipFee >= 0) updPayload.shipping_fee = Math.round(shipFee);
+      await sb.from("nf_online_orders").update(updPayload).eq("tenant_id", tenantId).eq("id", ordRec.id);
+      return new Response(JSON.stringify({ ok: true, lat, lng, shippingFee: merged.shippingFee ?? null, distanceKm: merged.distanceKm ?? null }), { headers: CORS_HEADERS });
+    }
+
+    // 2F. LIVE LOCATION KURIR STAFF (REAL-TIME SEPERTI WA + AUTO NOTIF MENDEKAT <=300m & SAMPAI <=60m)
+    if (payload?.action === "courier_live_location" || payload?.action === "courier_arrived_ping") {
+      if (!sb) return new Response(JSON.stringify({ ok: false, error: "Supabase env missing" }), { status: 500, headers: CORS_HEADERS });
+      const isSrv = isServiceRoleRequest(req, serviceKey);
+      const staffAuth = isSrv ? { ok: true, isOwner: true, email: "", name: "Kurir NutriFresh" } : await verifyAuthenticatedStaff(sb, req, tenantId);
+      if (!staffAuth.ok) {
+        return new Response(JSON.stringify({ ok: false, error: "Unauthorized: khusus akun Staff terdaftar." }), { status: 401, headers: CORS_HEADERS });
+      }
+      const orderId = String(payload.order_id || "").replace(/^#/, "").trim();
+      if (!orderId) {
+        return new Response(JSON.stringify({ ok: false, error: "order_id wajib diisi." }), { status: 400, headers: CORS_HEADERS });
+      }
+      const ordRec = await fetchOrderJson(sb, orderId, tenantId);
+      if (!ordRec) {
+        return new Response(JSON.stringify({ ok: false, error: "Pesanan tidak ditemukan." }), { status: 404, headers: CORS_HEADERS });
+      }
+      const oData = ordRec.data || {};
+      const stNow = String(oData.orderStatus || "").trim();
+      if (stNow !== "Diantar Kurir") {
+        return new Response(JSON.stringify({ ok: true, stopped: true, reason: "Order bukan lagi Diantar Kurir" }), { headers: CORS_HEADERS });
+      }
+
+      const nowIso = new Date().toISOString();
+      const courierName = String(payload.courier_name || oData.courierName || staffAuth.name || "Kurir NutriFresh").slice(0, 60);
+      const targetPhone = normPhone(oData.customerPhone || "");
+      const ordCode = String(oData.orderCode || ordRec.id);
+
+      // Mode manual 1-ketuk dari Staff: "Sudah Sampai Lokasi"
+      if (payload.action === "courier_arrived_ping") {
+        const merged = {
+          ...oData,
+          courierArrivedManualAt: nowIso,
+          arrivedNotifiedAt: nowIso,
+          approachingNotifiedAt: oData.approachingNotifiedAt || nowIso,
+        };
+        await sb.from("nf_online_orders").update({ data: merged, updated_at: nowIso }).eq("tenant_id", tenantId).eq("id", ordRec.id);
+        const title = `📍 Kurir Sudah Sampai di Lokasi! #${ordCode}`;
+        const body = `${courierName} sudah tiba di depan alamat Anda. Silakan temui kurir untuk menerima pesanan.`;
+        const fcmData: Record<string, string> = {
+          title, body, target_role: "customer", event_type: "order_status",
+          ref_id: ordRec.id, order_status: "Diantar Kurir", courier_name: courierName,
+          dedupe_key: `arrived-manual:${ordRec.id}:${Math.floor(Date.now() / 60000)}`,
+          reply_apikey: anonKey,
+        };
+        await populateOrderEnrichment(fcmData, ordRec.id, merged, "customer", false, body, serviceKey);
+        const pushRes = await sendToRoleTargets({
+          sb, fcmSaRaw, tgToken, tgChatId, tenantId,
+          targetRole: "customer", targetPhone, targetEmail: "",
+          title, body, fcmData,
+        });
+        return new Response(JSON.stringify({ ok: true, arrivedPingSent: true, pushRes }), { headers: CORS_HEADERS });
+      }
+
+      const lat = Number(payload.lat);
+      const lng = Number(payload.lng);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+        return new Response(JSON.stringify({ ok: false, error: "Koordinat GPS kurir tidak valid." }), { status: 400, headers: CORS_HEADERS });
+      }
+      const accuracy = Number.isFinite(Number(payload.accuracy)) ? Math.round(Number(payload.accuracy)) : null;
+      const speed = Number.isFinite(Number(payload.speed)) ? Math.max(0, Number(payload.speed)) : null;
+      const heading = Number.isFinite(Number(payload.heading)) ? Math.round(Number(payload.heading)) : null;
+
+      let distM: number | null = null;
+      const cLat = Number(oData.customerLat);
+      const cLng = Number(oData.customerLng);
+      if (Number.isFinite(cLat) && Number.isFinite(cLng) && (Math.abs(cLat) > 0.001 || Math.abs(cLng) > 0.001)) {
+        const toRad = (d: number) => (d * Math.PI) / 180;
+        const R = 6371000;
+        const dLat = toRad(cLat - lat);
+        const dLng = toRad(cLng - lng);
+        const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat)) * Math.cos(toRad(cLat)) * Math.sin(dLng / 2) ** 2;
+        distM = Math.round(2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+      }
+
+      const merged: Record<string, any> = {
+        ...oData,
+        courierLiveLat: lat,
+        courierLiveLng: lng,
+        courierLiveAccuracy: accuracy,
+        courierLiveSpeed: speed,
+        courierLiveHeading: heading,
+        courierLiveAt: nowIso,
+        courierLiveDistanceM: distM,
+      };
+
+      let notifSentType = "";
+      if (distM !== null && targetPhone) {
+        if (distM <= 65 && !oData.arrivedNotifiedAt) {
+          merged.arrivedNotifiedAt = nowIso;
+          if (!merged.approachingNotifiedAt) merged.approachingNotifiedAt = nowIso;
+          notifSentType = "arrived";
+          const title = `📍 Kurir Sudah Sampai di Lokasi! #${ordCode}`;
+          const body = `${courierName} sudah tiba di depan alamat Anda (±${Math.max(10, distM)} m). Yuk bersiap menerima pesanan!`;
+          const fcmData: Record<string, string> = {
+            title, body, target_role: "customer", event_type: "order_status",
+            ref_id: ordRec.id, order_status: "Diantar Kurir", courier_name: courierName,
+            dedupe_key: `geo-arrived:${ordRec.id}`, reply_apikey: anonKey,
+          };
+          await populateOrderEnrichment(fcmData, ordRec.id, merged, "customer", false, body, serviceKey);
+          await sendToRoleTargets({
+            sb, fcmSaRaw, tgToken, tgChatId, tenantId,
+            targetRole: "customer", targetPhone, targetEmail: "",
+            title, body, fcmData,
+          }).catch(() => {});
+        } else if (distM <= 300 && !oData.approachingNotifiedAt) {
+          merged.approachingNotifiedAt = nowIso;
+          notifSentType = "approaching";
+          const etaMin = Math.max(1, Math.round(distM / 250));
+          const title = `🛵 Kurir Sudah Dekat! (±${distM} m) • #${ordCode}`;
+          const body = `${courierName} diperkirakan tiba dalam ±${etaMin} menit lagi. Yuk bersiap menerima pesanan!`;
+          const fcmData: Record<string, string> = {
+            title, body, target_role: "customer", event_type: "order_status",
+            ref_id: ordRec.id, order_status: "Diantar Kurir", courier_name: courierName,
+            dedupe_key: `geo-near:${ordRec.id}`, reply_apikey: anonKey,
+          };
+          await populateOrderEnrichment(fcmData, ordRec.id, merged, "customer", false, body, serviceKey);
+          await sendToRoleTargets({
+            sb, fcmSaRaw, tgToken, tgChatId, tenantId,
+            targetRole: "customer", targetPhone, targetEmail: "",
+            title, body, fcmData,
+          }).catch(() => {});
+        }
+      }
+
+      await sb.from("nf_online_orders").update({ data: merged, updated_at: nowIso }).eq("tenant_id", tenantId).eq("id", ordRec.id);
+      return new Response(JSON.stringify({ ok: true, distM, notifSentType }), { headers: CORS_HEADERS });
+    }
+
+    // 2G. NOTIFIKASI TRANSFER STOK ANTAR CABANG KE POS CABANG TUJUAN
+    if (payload?.action === "stock_transfer_push") {
+      if (!sb) return new Response(JSON.stringify({ ok: false, error: "Supabase env missing" }), { status: 500, headers: CORS_HEADERS });
+      const staffAuth = isServiceRoleRequest(req, serviceKey) ? { ok: true } : await verifyAuthenticatedStaff(sb, req, tenantId);
+      if (!staffAuth.ok) {
+        return new Response(JSON.stringify({ ok: false, error: "Unauthorized" }), { status: 401, headers: CORS_HEADERS });
+      }
+      const toBranch = String(payload.target_branch_id || "").trim().toLowerCase();
+      const title = String(payload.title || "📦 Transfer Stok Antar Cabang").slice(0, 140);
+      const body = String(payload.body || "Ada kiriman/permintaan stok antar cabang baru.").slice(0, 400);
+      const refId = String(payload.transfer_id || "").trim();
+      const fcmData: Record<string, string> = {
+        title, body, target_role: "pos", event_type: "stock_transfer",
+        ref_id: refId, branch_id: toBranch,
+        dedupe_key: `trf:${refId || Date.now()}`, reply_apikey: anonKey,
+      };
+      const pushRes = await sendToRoleTargets({
+        sb, fcmSaRaw, tgToken, tgChatId, tenantId,
+        targetRole: "pos", targetPhone: "", targetEmail: "", targetBranchId: toBranch,
+        title, body, fcmData,
+      });
+      return new Response(JSON.stringify({ ok: true, pushRes }), { headers: CORS_HEADERS });
+    }
+
     if (payload?.action === "dispatch_order_push") {
       if (!sb) return new Response(JSON.stringify({ ok: false, error: "Supabase env missing" }), { status: 500, headers: CORS_HEADERS });
       const orderId = String(payload.order_id || "").replace(/^#/, "").trim();
@@ -1579,13 +1785,25 @@ Deno.serve(async (req: Request) => {
       const targetEmail = staffAuth.ok ? String(payload.target_email || "").trim().toLowerCase() : "";
       const assignedEmail = staffAuth.ok ? String(payload.assigned_email || "").trim().toLowerCase() : "";
       const staffRoutingMode = staffAuth.ok ? String(payload.staff_routing_mode || "auto").trim().toLowerCase() : "auto";
-      const rawEventType = String(payload.event_type || "order_status");
-      const eventType = staffAuth.ok ? rawEventType : (rawEventType === "chat" ? "chat" : "order_status");
+      const rawEventType = String(payload.event_type || "order_status").trim().toLowerCase();
+      const eventType = staffAuth.ok
+        ? rawEventType
+        : (["chat", "new_order", "new_parcel", "payment_proof", "customer_approved"].includes(rawEventType) ? rawEventType : "order_status");
+      const custNameSafe = String(oData.customerName || "Pelanggan").slice(0, 40);
+      const ordCodeSafe = String(oData.orderCode || orderId);
       const title = staffAuth.ok
         ? String(payload.title || "NutriFresh").slice(0, 140)
         : (eventType === "chat"
-          ? `💬 Pesan dari ${String(oData.customerName || "Pelanggan").slice(0, 40)} (#${oData.orderCode || orderId})`
-          : `📦 Update Pesanan #${oData.orderCode || orderId}`).slice(0, 140);
+          ? `💬 Pesan dari ${custNameSafe} (#${ordCodeSafe})`
+          : (eventType === "new_order"
+            ? `🔔 Order Baru Masuk! #${ordCodeSafe}`
+            : (eventType === "new_parcel"
+              ? `🎁 PO Parsel Baru! #${ordCodeSafe}`
+              : (eventType === "payment_proof"
+                ? `💳 Bukti Bayar Masuk! #${ordCodeSafe}`
+                : (eventType === "customer_approved"
+                  ? `✅ Pelanggan ACC Timbangan! #${ordCodeSafe}`
+                  : `📦 Update Pesanan #${ordCodeSafe}`))))).slice(0, 140);
       const body = String(payload.body || "").slice(0, 500);
       const statusNow = String(oData.orderStatus || payload.order_status || "");
       const dedupeKey = String(payload.dedupe_key || `${eventType}:${orderId}:${statusNow}:${Math.floor(Date.now() / 15000)}`);
@@ -1630,9 +1848,12 @@ Deno.serve(async (req: Request) => {
           await populateOrderEnrichment(fcmData, ordRec.id, oData, tRole, isChat, body, serviceKey);
         }
 
+        const orderBranchId = String(payload.branch_id || oData.branchId || oData.branch_id || "").trim().toLowerCase();
         perRoleResults[tRole] = await sendToRoleTargets({
           sb, fcmSaRaw, tgToken, tgChatId, tenantId,
-          targetRole: tRole, targetPhone, targetEmail, allowedEmails: allowedStaff,
+          targetRole: tRole, targetPhone, targetEmail,
+          targetBranchId: (tRole === "pos" || tRole === "staff") ? orderBranchId : "",
+          allowedEmails: allowedStaff,
           title, body, fcmData,
         });
       }
