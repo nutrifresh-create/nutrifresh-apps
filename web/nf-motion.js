@@ -1,11 +1,11 @@
 /* ==========================================================================
-   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v163.2)
+   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v163.3)
    Zero-flash fill:both WAAPI, Glide GPU clip-path Card<->Page for Hero Cards,
    App-Launch Uniform Scale for Button->Page/Menu, instant offsetLeft Dock Pill.
    ========================================================================== */
 (function () {
     "use strict";
-    if (window.nfMotion && window.nfMotion.__version === "v163.2") return;
+    if (window.nfMotion && window.nfMotion.__version === "v163.3") return;
 
     const STORAGE_KEY_REDUCED = "nutri_reduced_motion";
     const SUPPORTS_SIBLING_INDEX = !!(
@@ -1459,7 +1459,7 @@
         });
     }
 
-    // Zero-flash synchronous WAAPI GPU scheduler (v163.2):
+    // Zero-flash synchronous WAAPI GPU scheduler (v163.3):
     // Launches compositor animations SYNCHRONOUSLY with `fill: "both"` so keyframe 0 holds
     // immediately from microsecond 0 while Blink finishes Style/Layout/GPU texture upload
     // (eliminating the first-fruit Beranda flash completely!). Blink automatically sets
@@ -3291,7 +3291,7 @@
     }
 
     window.nfMotion = {
-        __version: "v163.2",
+        __version: "v163.3",
         whenReady,
         isReducedMotion,
         setReducedMotion,

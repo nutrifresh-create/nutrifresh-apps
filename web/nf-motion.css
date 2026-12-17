@@ -1,5 +1,5 @@
 /* ==========================================================================
-   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v163.2)
+   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v163.3)
    Silky, unhurried, 60fps GPU-composited motion across Web & Android APK:
      01. Shared element  — Pure-GPU transform + clip-path Hero Photo flight (zero flash!)
      02. Tactile spring  — Critically-damped smooth press & switch (zero kedut!)
@@ -919,7 +919,7 @@ html[data-reduced-motion="1"] img.nf-blurup-ready {
 }
 
 /* ==========================================================================
-   15. GLIDE STUDIO SPATIAL ENGINE (v163.2)
+   15. GLIDE STUDIO SPATIAL ENGINE (v163.3)
    - Tactile Button Press Halo Ring (.nf-btn-pulse-ring) — pure GPU transform+opacity
    - True Container Transform Surface Veil (.nf-morph-veil) — button morphs into full screen
    - Anchored Popout Menus ([data-nf-popout="anchor"]) — "Menus start at their button"
@@ -992,7 +992,7 @@ html[data-theme="dark"] .nf-btn-pulse-ring.is-card {
     line-height: 1;
 }
 
-/* Anchored Popout Modal ("3. Menus start at their button.") — Katalog & POS Popouts (v163.2) */
+/* Anchored Popout Modal ("3. Menus start at their button.") — Katalog & POS Popouts (v163.3) */
 /* CRITICAL GUARD: .hidden MUST ALWAYS stay display:none! */
 html body div[data-nf-popout="anchor"].hidden,
 html body #catalogSettingsModal.hidden,
@@ -1180,7 +1180,7 @@ html[data-reduced-motion="1"] .nf-morph-veil {
 }
 
 /* ==========================================================================
-   16. LIVE COURIER LOCATION TRACKER STYLES (v163.2)
+   16. LIVE COURIER LOCATION TRACKER STYLES (v163.3)
    ========================================================================== */
 .nf-courier-pulse-pin {
     position: relative;
@@ -1232,7 +1232,7 @@ html[data-reduced-motion="1"] .nf-morph-veil {
 }
 
 /* ==========================================================================
-   17. MODAL SCROLL LOCK & MAP/POPOUT POLISH (v163.2)
+   17. MODAL SCROLL LOCK & MAP/POPOUT POLISH (v163.3)
    ========================================================================== */
 html.nf-modal-scroll-lock,
 html.nf-modal-scroll-lock body,
@@ -1285,7 +1285,7 @@ html body .off-modal-backdrop .overflow-y-auto {
 }
 
 /* ==========================================================================
-   18. COMPACT BOTTOM-SHEET HEADER + ALFAGIFT TOP GERAI BAR + CLEAN MAP UI (v163.2)
+   18. COMPACT BOTTOM-SHEET HEADER + ALFAGIFT TOP GERAI BAR + CLEAN MAP UI (v163.3)
    ========================================================================== */
 
 /* Compact Bottom Sheet Header (replaces .nf-page-topbar on non-fullscreen sheets so NO 42px status-bar gap!) */
@@ -1355,9 +1355,8 @@ html[data-theme="dark"] .nf-sheet-close-btn {
     border-color: rgba(255, 255, 255, 0.12) !important;
 }
 
-/* Alfagift-Style Top Store Bar inside #customerHeader:
-   Uses CSS flexbox `order` so Search Bar stays div:first-child in DOM while Gerai Bar visually sits AT THE VERY TOP
-   and collapses smoothly on scroll without touching Category Chips below! */
+/* Alfagift-Style Top Store Bar inside #customerHeader (v163.3 — 1:1 Scroll-Linked Slide-Up!)
+   Driven continuously by --nf-trust-p (0 -> 1) on scroll so it glides smoothly UP with your finger and disappears cleanly! */
 html body #customerHeader {
     display: flex !important;
     flex-direction: column !important;
@@ -1365,80 +1364,118 @@ html body #customerHeader {
 html body #customerHeader > .nf-trust-strip {
     order: 1 !important;
     width: 100% !important;
-    display: grid !important;
-    grid-template-rows: 1fr !important;
-    opacity: 1 !important;
-    transform: translate3d(0, 0, 0) !important;
+    display: block !important;
+    height: calc(var(--nf-trust-h, 28px) * (1 - var(--nf-trust-p, 0))) !important;
+    overflow: hidden !important;
     margin: 0 !important;
     padding: 0 !important;
     background: transparent !important;
     border: none !important;
-    transition:
-        grid-template-rows 300ms cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 220ms ease,
-        transform 280ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+    opacity: calc(1 - var(--nf-trust-p, 0) * 1.15) !important;
+    transform: none !important;
+    transition: none !important;
+    will-change: height, opacity;
 }
 html body #customerHeader > .nf-trust-strip > .nf-trust-strip-inner {
     overflow: hidden !important;
     min-height: 0 !important;
+    transform: translate3d(0, calc(var(--nf-trust-p, 0) * -100%), 0) !important;
+    will-change: transform;
 }
 html body #customerHeader > .nf-trust-strip > .nf-trust-strip-inner > div {
     background: transparent !important;
     border: none !important;
     border-radius: 0 !important;
     box-shadow: none !important;
-    padding: 4px 14px 2px !important;
+    padding: 3px 14px 3px !important;
     gap: 10px !important;
 }
 html body.nf-header-compact #customerHeader > .nf-trust-strip {
-    grid-template-rows: 0fr !important;
-    opacity: 0 !important;
-    transform: translate3d(0, -6px, 0) !important;
     pointer-events: none !important;
 }
 html body #customerHeader > div:first-child {
     order: 2 !important;
-    padding-top: 6px !important;
-    padding-bottom: 6px !important;
+    padding-top: 5px !important;
+    padding-bottom: 5px !important;
 }
 html body #customerHeader > #stickyCategoryChipsBar {
     order: 3 !important;
     padding-top: 2px !important;
-    padding-bottom: 9px !important;
+    padding-bottom: 8px !important;
 }
 
-/* Harmonize Member Greeting Pill & Kirim Ke Address Card spacing in #customerView */
-html body #memberGreetingBanner {
-    padding-left: 16px !important;
-    padding-right: 16px !important;
-    padding-top: 8px !important;
-    margin-bottom: 0 !important;
-}
-html body #memberGreetingBanner > div {
-    border-radius: 16px !important;
-    padding: 9px 14px !important;
+/* Tighten top padding of #customerView so no huge empty gap under Category Chips */
+html[data-theme="natural"] body #customerView,
+html[data-theme="dark"] body #customerView {
+    padding-top: var(--nf-hdr-h, calc(136px + var(--nf-sat, env(safe-area-inset-top, 0px)))) !important;
 }
 html body #customerCatalogFeed {
-    padding-top: 10px !important;
+    padding-top: 6px !important;
 }
-html body #custHomeAddressBar {
-    margin-top: 0 !important;
-    margin-bottom: 0 !important;
-    padding: 10px 12px !important;
-    border-radius: 16px !important;
+
+/* Unified 2-Tier Card: Akun Member (Top) + Kirim Ke Alamat (Bottom) with balanced spacing before Promo Banner! */
+html body #custUnifiedAccountAddressCard {
     background: #ffffff !important;
     border: 1px solid rgba(15, 23, 42, 0.08) !important;
-    box-shadow: 0 2px 10px -4px rgba(15, 23, 42, 0.08) !important;
+    border-radius: 20px !important;
+    box-shadow: 0 3px 14px -6px rgba(15, 23, 42, 0.10) !important;
+    overflow: hidden !important;
+    margin-top: 0 !important;
+    margin-bottom: 14px !important;
 }
-html[data-theme="dark"] body #custHomeAddressBar {
+html[data-theme="dark"] body #custUnifiedAccountAddressCard {
     background: #111c2e !important;
-    border-color: rgba(255, 255, 255, 0.09) !important;
+    border-color: rgba(255, 255, 255, 0.10) !important;
+    box-shadow: 0 4px 16px -6px rgba(0, 0, 0, 0.45) !important;
 }
-html[data-theme="dark"] body #custHomeAddressBar #homeAddrLabelBadge {
+html body #customerView.nf-search-active #custUnifiedAccountAddressCard {
+    display: none !important;
+}
+
+/* Top slot inside Unified Card (#memberGreetingBanner / #guestMemberInviteBanner) */
+html body #custUnifiedAccountAddressCard #memberGreetingBanner,
+html body #custUnifiedAccountAddressCard #guestMemberInviteBanner {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+}
+html body #custUnifiedAccountAddressCard #memberGreetingBanner > div,
+html body #custUnifiedAccountAddressCard #guestMemberInviteBanner > div {
+    background: linear-gradient(90deg, rgba(255, 251, 235, 0.85) 0%, rgba(255, 247, 237, 0.55) 100%) !important;
+    border: none !important;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.06) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 9px 13px !important;
+}
+html[data-theme="dark"] body #custUnifiedAccountAddressCard #memberGreetingBanner > div,
+html[data-theme="dark"] body #custUnifiedAccountAddressCard #guestMemberInviteBanner > div {
+    background: rgba(245, 158, 11, 0.10) !important;
+    border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+/* Bottom slot inside Unified Card (#custHomeAddressBar) */
+html body #custUnifiedAccountAddressCard #custHomeAddressBar {
+    margin: 0 !important;
+    padding: 10px 13px !important;
+    border-radius: 0 !important;
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+html[data-theme="dark"] body #custUnifiedAccountAddressCard #homeAddrLabelBadge {
     color: #a3e635 !important;
 }
-html[data-theme="dark"] body #custHomeAddressBar #homeAddrSubText {
+html[data-theme="dark"] body #custUnifiedAccountAddressCard #homeAddrSubText {
     color: #cbd5e1 !important;
+}
+
+/* Soft Grab/Gojek-like Pastel Theme for OSM fallback map (mutes rainbow colors while keeping every shop & road clear!) */
+.nf-map-soft-pastel .leaflet-tile-pane {
+    filter: saturate(0.56) contrast(0.95) brightness(1.04);
+}
+.nf-map-esri-clean .leaflet-tile-pane {
+    filter: saturate(0.85) contrast(1.02);
 }
 
 /* Map Layer Switcher Pill (Bersih ala Grab/Gojek | Detail | Satelit) */
