@@ -1,11 +1,11 @@
 /* ==========================================================================
-   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v163.0)
+   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v163.1)
    Zero-flash fill:both WAAPI, Glide GPU clip-path Card<->Page for Hero Cards,
    App-Launch Uniform Scale for Button->Page/Menu, instant offsetLeft Dock Pill.
    ========================================================================== */
 (function () {
     "use strict";
-    if (window.nfMotion && window.nfMotion.__version === "v163.0") return;
+    if (window.nfMotion && window.nfMotion.__version === "v163.1") return;
 
     const STORAGE_KEY_REDUCED = "nutri_reduced_motion";
     const SUPPORTS_SIBLING_INDEX = !!(
@@ -740,6 +740,36 @@
         return !!(isAnchoredPopoutModal(modalEl) && modalEl.getAttribute("data-nf-morph-trigger") === "1");
     }
 
+    function syncBackgroundScrollLock() {
+        if (typeof document === "undefined" || !document.documentElement) return;
+        try {
+            const openModals = Array.from(document.querySelectorAll(
+                'div[id$="Modal"]:not(.hidden), div[id$="Overlay"]:not(.hidden), .off-modal-backdrop:not(.hidden), div[data-nf-modal]:not(.hidden)'
+            )).filter((el) => {
+                if (!el || el.getAttribute("data-nf-prewarm") === "1" || el.getAttribute("data-nf-closing") === "1") return false;
+                if (el.id && /splash/i.test(el.id)) return false;
+                if (isMobileDockRootModal(el)) return false;
+                const cs = window.getComputedStyle(el);
+                return cs.display !== "none" && cs.visibility !== "hidden";
+            });
+            document.documentElement.classList.toggle("nf-modal-scroll-lock", openModals.length > 0);
+        } catch (_) {}
+    }
+
+    // Prevent touch-drag scroll leak through modal backdrop/scrim onto the page behind!
+    document.addEventListener("touchmove", (e) => {
+        if (!document.documentElement.classList.contains("nf-modal-scroll-lock")) return;
+        const t = e.target;
+        if (!t || t.nodeType !== 1) return;
+        // Allow scrolling inside explicit scrollable containers inside an open modal or Leaflet map canvas
+        if (t.closest(".leaflet-container")) return;
+        const scroller = t.closest(".overflow-y-auto, .overflow-auto, .nf-addr-search-results, textarea, select");
+        if (scroller && scroller.closest('div[id$="Modal"]:not(.hidden), .off-modal-backdrop:not(.hidden), div[data-nf-modal]:not(.hidden)')) {
+            return;
+        }
+        e.preventDefault();
+    }, { passive: false });
+
     function isMobileFullPageModal(modalEl) {
         if (!modalEl || window.innerWidth >= 768) return false;
         if (isAnchoredPopoutModal(modalEl)) return false;
@@ -1429,7 +1459,7 @@
         });
     }
 
-    // Zero-flash synchronous WAAPI GPU scheduler (v163.0):
+    // Zero-flash synchronous WAAPI GPU scheduler (v163.1):
     // Launches compositor animations SYNCHRONOUSLY with `fill: "both"` so keyframe 0 holds
     // immediately from microsecond 0 while Blink finishes Style/Layout/GPU texture upload
     // (eliminating the first-fruit Beranda flash completely!). Blink automatically sets
@@ -1810,6 +1840,7 @@
         el.classList.remove("hidden");
         // Synchronous before paint -> ZERO 1-frame resting-position flash!
         animateModalSharedEntry(el);
+        syncBackgroundScrollLock();
     }
 
     function closeModal(elOrId, onDone, opts = {}) {
@@ -2074,6 +2105,7 @@
                 }
                 if (scrim) { scrim.style.transition = ""; scrim.style.opacity = ""; }
                 cancelModalAnims(el);
+                syncBackgroundScrollLock();
                 if (typeof onDone === "function") onDone();
             } else {
                 if (panel) {
@@ -2273,6 +2305,7 @@
                 // Run synchronously inside MutationObserver microtask (BEFORE browser paint) -> ZERO 1-frame flash!
                 animateModalSharedEntry(el);
             });
+            syncBackgroundScrollLock();
         });
         obs.observe(document.body, {
             subtree: true,
@@ -3258,7 +3291,7 @@
     }
 
     window.nfMotion = {
-        __version: "v163.0",
+        __version: "v163.1",
         whenReady,
         isReducedMotion,
         setReducedMotion,

@@ -1455,10 +1455,10 @@
     // =========================================================================
     const PERM_ROLE_PRESETS = {
         customer: {
-            title: "Aktifkan Notifikasi Pesanan",
-            subtitle: "Agar HP langsung berbunyi saat buah selesai ditimbang, ada chat kasir/kurir, dan saat kurir berangkat.",
+            title: "Aktifkan Notifikasi & Lokasi",
+            subtitle: "Agar HP langsung berbunyi saat buah ditimbang/kurir dekat, dan GPS akurat saat menandai alamat pengiriman.",
             accent: "#558b2f",
-            items: ["notif", "battery"],
+            items: ["notif", "battery", "location"],
             dismissDays: 7
         },
         staff: {
@@ -1470,9 +1470,9 @@
         },
         pos: {
             title: "Kelengkapan Izin NutriFresh POS",
-            subtitle: "Aktifkan agar bel order online berbunyi instan tanpa delay dan kamera scanner barcode lancar.",
+            subtitle: "Aktifkan agar bel order online instan tanpa delay, kamera scanner lancar, dan GPS toko akurat.",
             accent: "#558b2f",
-            items: ["notif", "battery", "camera"],
+            items: ["notif", "battery", "camera", "location"],
             dismissDays: 1
         },
         office: {

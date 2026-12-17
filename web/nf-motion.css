@@ -1,5 +1,5 @@
 /* ==========================================================================
-   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v163.0)
+   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v163.1)
    Silky, unhurried, 60fps GPU-composited motion across Web & Android APK:
      01. Shared element  — Pure-GPU transform + clip-path Hero Photo flight (zero flash!)
      02. Tactile spring  — Critically-damped smooth press & switch (zero kedut!)
@@ -919,7 +919,7 @@ html[data-reduced-motion="1"] img.nf-blurup-ready {
 }
 
 /* ==========================================================================
-   15. GLIDE STUDIO SPATIAL ENGINE (v163.0)
+   15. GLIDE STUDIO SPATIAL ENGINE (v163.1)
    - Tactile Button Press Halo Ring (.nf-btn-pulse-ring) — pure GPU transform+opacity
    - True Container Transform Surface Veil (.nf-morph-veil) — button morphs into full screen
    - Anchored Popout Menus ([data-nf-popout="anchor"]) — "Menus start at their button"
@@ -992,7 +992,7 @@ html[data-theme="dark"] .nf-btn-pulse-ring.is-card {
     line-height: 1;
 }
 
-/* Anchored Popout Modal ("3. Menus start at their button.") — Katalog & POS Popouts (v163.0) */
+/* Anchored Popout Modal ("3. Menus start at their button.") — Katalog & POS Popouts (v163.1) */
 /* CRITICAL GUARD: .hidden MUST ALWAYS stay display:none! */
 html body div[data-nf-popout="anchor"].hidden,
 html body #catalogSettingsModal.hidden,
@@ -1180,7 +1180,7 @@ html[data-reduced-motion="1"] .nf-morph-veil {
 }
 
 /* ==========================================================================
-   16. LIVE COURIER LOCATION TRACKER STYLES (v163.0)
+   16. LIVE COURIER LOCATION TRACKER STYLES (v163.1)
    ========================================================================== */
 .nf-courier-pulse-pin {
     position: relative;
@@ -1229,4 +1229,57 @@ html[data-reduced-motion="1"] .nf-morph-veil {
 @keyframes nfCourierPing {
     0% { transform: scale(0.75); opacity: 0.85; }
     80%, 100% { transform: scale(1.65); opacity: 0; }
+}
+
+/* ==========================================================================
+   17. MODAL SCROLL LOCK & MAP/POPOUT POLISH (v163.1)
+   ========================================================================== */
+html.nf-modal-scroll-lock,
+html.nf-modal-scroll-lock body,
+html.nf-modal-scroll-lock #mainContent,
+html.nf-modal-scroll-lock #adminView,
+html.nf-modal-scroll-lock #officeMainScroll {
+    overflow: hidden !important;
+    overscroll-behavior: none !important;
+}
+html.nf-modal-scroll-lock .nf-modal-scrim {
+    touch-action: none !important;
+}
+html body div[id$="Modal"] .overflow-y-auto,
+html body .off-modal-backdrop .overflow-y-auto {
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* Explicit Leaflet map container sizing (immune to purged Tailwind classes) */
+#addrPinMapBox,
+#posBranchPinMapBox {
+    position: relative;
+    width: 100%;
+    height: 220px !important;
+    min-height: 220px !important;
+    border-radius: 16px;
+    overflow: hidden;
+    background: #e2e8f0;
+}
+#addrPinLeafletMap,
+#posBranchPinLeafletMap {
+    width: 100% !important;
+    height: 100% !important;
+}
+#custLiveMapBox {
+    position: relative;
+    width: 100%;
+    height: 340px !important;
+    min-height: 320px !important;
+    background: #e2e8f0;
+}
+#custLiveLeafletMap {
+    width: 100% !important;
+    height: 100% !important;
+}
+.nf-addr-search-results {
+    max-height: 150px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
 }

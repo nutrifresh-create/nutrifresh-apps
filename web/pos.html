@@ -3399,7 +3399,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 grid-column: 1 / -1 !important;
             }
         }
-        /* v163.0: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (POS)
+        /* v163.1: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (POS)
            - Hapus blur berlapis di semua kartu, chip, tombol header, dan 38 modal POS
            - Sisakan blur ringan 10px hanya pada Top Header & Floating Dock HP (maks <= 2 blur) */
         html[data-theme] body #adminTopHeader *,
@@ -4107,7 +4107,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                                 <h2 class="text-base md:text-xl font-extrabold text-gray-800">Stok Produk</h2>
                                 <p class="text-[11px] text-gray-500 mt-0.5">Item <strong>Aktif</strong> tampil di Kasir &amp; dipantau alarm stok.</p>
                             </div>
-                            <div class="flex items-center gap-2 w-full md:w-auto">
+                            <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full md:w-auto">
                                 <button type="button" onclick="window.posOps?.openSmartPurchaseModal()" class="flex-1 md:flex-none justify-center bg-amber-600 hover:bg-amber-700 text-white px-3.5 py-2.5 rounded-xl text-xs font-extrabold shadow-sm transition flex items-center gap-1.5 whitespace-nowrap"><i class="fa-solid fa-truck-ramp-box"></i><span>Kulakan</span></button>
                                 <button type="button" id="btnAddProductMaster" onclick="app.openEditModal()" class="flex-1 md:flex-none justify-center bg-nutri-green hover:bg-nutri-dark text-white px-3.5 py-2.5 rounded-xl text-xs font-extrabold shadow-sm transition flex items-center gap-1.5 whitespace-nowrap"><i class="fa-solid fa-plus"></i><span>Produk</span></button>
                                 <button type="button" id="btnQuickPricelistCashier" onclick="window.posOps?.openQuickPricelistModal()" class="hidden flex-1 md:flex-none justify-center bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2.5 rounded-xl text-xs font-extrabold shadow-sm transition flex items-center gap-1.5 whitespace-nowrap"><i class="fa-solid fa-tags"></i><span>Harga</span></button>
@@ -4954,7 +4954,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                                 <div id="posSetGrpMgmt" class="hidden space-y-0.5">
                                     <div class="pos-set-grp-lbl">Operasional Toko</div>
                                     <button type="button" onclick="app.switchSettingsGroup('toko','profil',true)" id="setNavBtn-profil" class="pos-set-nav-btn">
-                                        <span class="flex items-center gap-2.5 min-w-0"><span class="pos-set-nav-ico"><i class="fa-solid fa-store"></i></span><span class="truncate">Profil &amp; Jam Buka Toko</span></span>
+                                        <span class="flex items-center gap-2.5 min-w-0"><span class="pos-set-nav-ico"><i class="fa-solid fa-store"></i></span><span class="truncate">Pengaturan Toko, Lokasi &amp; Ongkir</span></span>
                                         <i class="fa-solid fa-chevron-right text-[10px] text-gray-400 md:hidden"></i>
                                     </button>
                                     <button type="button" onclick="app.switchSettingsGroup('toko','bayarkirim',true)" id="setNavBtn-bayarkirim" class="pos-set-nav-btn">
@@ -4975,7 +4975,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                                 <div id="posSetGrpOwner" class="hidden space-y-0.5">
                                     <div class="pos-set-grp-lbl">Perangkat Toko &amp; Sistem</div>
                                     <button type="button" onclick="app.switchSettingsGroup('keamanan','perangkat',true)" id="setNavBtn-perangkat" class="pos-set-nav-btn">
-                                        <span class="flex items-center gap-2.5 min-w-0"><span class="pos-set-nav-ico"><i class="fa-solid fa-desktop"></i></span><span class="truncate">Perangkat Toko, Cabang &amp; Backup</span></span>
+                                        <span class="flex items-center gap-2.5 min-w-0"><span class="pos-set-nav-ico"><i class="fa-solid fa-desktop"></i></span><span class="truncate">Perangkat Toko &amp; Backup</span></span>
                                         <i class="fa-solid fa-chevron-right text-[10px] text-gray-400 md:hidden"></i>
                                     </button>
                                     <button type="button" onclick="app.switchSettingsGroup('keamanan','pinowner',true)" id="setNavBtn-pinowner" class="pos-set-nav-btn">
@@ -5003,9 +5003,9 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
 
                     <div id="setGroupContent-toko" class="space-y-4">
                         <!-- SUB-PANE: PROFIL & ALAMAT TOKO -->
-                        <div id="setSubPane-profil" class="bg-white rounded-2xl shadow-sm border border-gray-200/80 overflow-hidden">
+                        <div id="setSubPane-profil" style="margin-bottom:76px;" class="bg-white rounded-2xl shadow-sm border border-gray-200/80 overflow-hidden">
                             <div class="p-4 border-b bg-gray-50/70">
-                                <h3 class="text-xs font-extrabold text-gray-800 uppercase tracking-wider flex items-center"><i class="fa-solid fa-store text-nutri-green mr-2"></i> Profil, Alamat, WA &amp; Jam Buka Toko</h3>
+                                <h3 class="text-xs font-extrabold text-gray-800 uppercase tracking-wider flex items-center"><i class="fa-solid fa-store text-nutri-green mr-2"></i> Pengaturan Toko, Lokasi &amp; Ongkir Cabang</h3>
                             </div>
                             <div class="p-4 space-y-3.5 text-xs">
                                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -5023,8 +5023,99 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                                     <div><label class="block font-bold text-gray-600 mb-1">Jam Buka Operasional</label><input type="text" id="setHours" class="w-full px-3.5 py-2.5 border rounded-xl text-xs outline-none"></div>
                                 </div>
                                 <div class="pt-2 flex items-center">
-                                    <button type="button" onclick="app.saveProfileSettings(false)" class="bg-nutri-green hover:bg-nutri-dark text-white px-5 py-2.5 rounded-xl text-xs font-extrabold shadow transition flex items-center"><i class="fa-solid fa-floppy-disk mr-1.5"></i> Simpan Profil Toko</button>
+                                    <button type="button" onclick="app.saveProfileSettings(false)" class="bg-nutri-green hover:bg-nutri-dark text-white px-5 py-2.5 rounded-xl text-xs font-extrabold shadow transition flex items-center"><i class="fa-solid fa-floppy-disk mr-1.5"></i> Simpan Profil Utama</button>
                                     <span id="saveProfileNotif" class="text-green-600 text-xs font-bold ml-3 hidden"><i class="fa-solid fa-check"></i> Tersimpan!</span>
+                                </div>
+
+                                <!-- PENGATURAN LOKASI GPS, PETA PIN, ARMADA & TARIF ONGKIR CABANG (v163.1) -->
+                                <div id="branchProfileEditorCard" class="mt-4 pt-4 border-t border-gray-200 space-y-3 text-xs">
+                                    <div class="flex flex-wrap items-center justify-between gap-2 bg-emerald-50/80 border border-emerald-200 rounded-2xl p-3">
+                                        <div>
+                                            <h4 class="font-extrabold text-emerald-950 flex items-center gap-1.5"><i class="fa-solid fa-map-location-dot text-nutri-green"></i><span>Lokasi Gerai, Armada &amp; Tarif Ongkir Cabang</span></h4>
+                                            <p class="text-[11px] text-emerald-900 mt-0.5">Setiap cabang dapat memiliki titik GPS, mode armada, dan tarif ongkir berbeda.</p>
+                                        </div>
+                                        <select id="editBranchProfileSelect" onchange="app.loadBranchProfileToEditor(this.value)" class="px-3 py-1.5 border border-emerald-300 rounded-xl bg-white font-extrabold text-xs text-emerald-900 outline-none"></select>
+                                    </div>
+
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                        <div>
+                                            <label class="block text-[11px] font-bold text-gray-600 mb-1">Nama Tampil Cabang</label>
+                                            <input type="text" id="brEdName" class="w-full px-3 py-2 border rounded-xl bg-white text-xs font-bold outline-none" placeholder="Cabang 1 - Cilacap Tengah">
+                                        </div>
+                                        <div>
+                                            <label class="block text-[11px] font-bold text-gray-600 mb-1">Mode Armada Pengiriman</label>
+                                            <select id="brEdDeliveryChannel" class="w-full px-3 py-2 border rounded-xl bg-white text-xs font-extrabold outline-none">
+                                                <option value="staff">Staff Kurir Internal (Ongkir Otomatis per Km)</option>
+                                                <option value="ojol">Maxim / Gojek / Grab (Ongkir Bayar ke Driver)</option>
+                                            </select>
+                                        </div>
+                                        <div class="sm:col-span-2">
+                                            <label class="block text-[11px] font-bold text-gray-600 mb-1">Alamat Gerai Cabang</label>
+                                            <input type="text" id="brEdAddress" class="w-full px-3 py-2 border rounded-xl bg-white text-xs outline-none" placeholder="Jl. ...">
+                                        </div>
+                                    </div>
+
+                                    <!-- Peta Pin Gerai Interaktif (Bisa geser peta atau pakai GPS!) -->
+                                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
+                                        <div class="flex flex-wrap items-center justify-between gap-2">
+                                            <span class="font-extrabold text-gray-800 text-[11px]"><i class="fa-solid fa-location-crosshairs text-nutri-green mr-1"></i>Titik Koordinat Gerai (Untuk Hitung Jarak &amp; Ongkir)</span>
+                                            <div class="flex items-center gap-1.5">
+                                                <button type="button" onclick="app.openPosBranchPinMap()" class="px-2.5 py-1 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-300 text-emerald-900 font-bold text-[10.5px]"><i class="fa-solid fa-map mr-1"></i>Buka Peta Pin</button>
+                                                <button type="button" onclick="app.captureBranchGpsNow()" class="px-2.5 py-1 rounded-xl bg-nutri-green hover:bg-nutri-dark text-white font-bold text-[10.5px]"><i class="fa-solid fa-location-crosshairs mr-1"></i>Ambil GPS</button>
+                                            </div>
+                                        </div>
+                                        <div id="posBranchPinMapWrap" class="hidden space-y-2">
+                                            <div class="flex gap-1.5">
+                                                <input type="text" id="posBranchMapSearchInput" class="flex-1 px-3 py-1.5 border rounded-xl bg-white text-xs outline-none" placeholder="Cari jalan / lokasi toko di peta..." onkeydown="if(event.key==='Enter'){event.preventDefault();app.searchPosBranchMap();}">
+                                                <button type="button" onclick="app.searchPosBranchMap()" class="px-3 py-1.5 rounded-xl bg-slate-800 text-white font-bold text-xs"><i class="fa-solid fa-magnifying-glass"></i></button>
+                                            </div>
+                                            <div id="posBranchPinMapBox" style="position:relative;width:100%;height:220px;border-radius:16px;overflow:hidden;border:1px solid #cbd5e1;background:#e2e8f0;">
+                                                <div id="posBranchPinLeafletMap" style="width:100%;height:100%;z-index:1;"></div>
+                                                <div style="pointer-events:none;position:absolute;inset:0;z-index:450;display:flex;align-items:center;justify-content:center;">
+                                                    <div style="transform:translateY(-14px);color:#dc2626;font-size:32px;filter:drop-shadow(0 3px 6px rgba(0,0,0,0.35));"><i class="fa-solid fa-location-dot"></i></div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 items-center">
+                                            <input type="text" id="brEdLat" class="px-2.5 py-2 border rounded-xl bg-white text-[11px] font-mono outline-none" placeholder="Latitude (-7.705366)">
+                                            <input type="text" id="brEdLng" class="px-2.5 py-2 border rounded-xl bg-white text-[11px] font-mono outline-none" placeholder="Longitude (109.014959)">
+                                            <label class="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-gray-200 text-xs font-bold cursor-pointer"><input type="checkbox" id="brEdActive" checked class="rounded text-nutri-green"><span>Cabang Aktif</span></label>
+                                        </div>
+                                    </div>
+
+                                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                                        <div>
+                                            <label class="block text-[10.5px] font-bold text-gray-600 mb-0.5">Tarif Dasar (Rp)</label>
+                                            <input type="number" min="0" step="500" id="brEdBaseFee" class="w-full px-3 py-2 border rounded-xl bg-white text-xs font-extrabold outline-none nf-num" placeholder="5000">
+                                        </div>
+                                        <div>
+                                            <label class="block text-[10.5px] font-bold text-gray-600 mb-0.5">Jarak Dasar (Km)</label>
+                                            <input type="number" min="0" step="0.5" id="brEdBaseKm" class="w-full px-3 py-2 border rounded-xl bg-white text-xs font-extrabold outline-none nf-num" placeholder="2">
+                                        </div>
+                                        <div>
+                                            <label class="block text-[10.5px] font-bold text-gray-600 mb-0.5">Tarif / Km Lanjut (Rp)</label>
+                                            <input type="number" min="0" step="500" id="brEdPerKmFee" class="w-full px-3 py-2 border rounded-xl bg-white text-xs font-extrabold outline-none nf-num" placeholder="2500">
+                                        </div>
+                                        <div>
+                                            <label class="block text-[10.5px] font-bold text-gray-600 mb-0.5">Batas Jarak Maks (Km)</label>
+                                            <input type="number" min="1" step="1" id="brEdMaxKm" class="w-full px-3 py-2 border rounded-xl bg-white text-xs font-extrabold outline-none nf-num" placeholder="10">
+                                        </div>
+                                        <div>
+                                            <label class="block text-[10.5px] font-bold text-gray-600 mb-0.5">Min. Gratis Ongkir (Rp)</label>
+                                            <input type="number" min="0" step="5000" id="brEdFreeMin" class="w-full px-3 py-2 border rounded-xl bg-white text-xs font-extrabold outline-none nf-num" placeholder="0">
+                                        </div>
+                                        <div>
+                                            <label class="block text-[10.5px] font-bold text-gray-600 mb-0.5">Maks Radius Gratis (Km)</label>
+                                            <input type="number" min="0" step="0.5" id="brEdFreeMaxKm" class="w-full px-3 py-2 border rounded-xl bg-white text-xs font-extrabold outline-none nf-num" placeholder="5">
+                                        </div>
+                                        <div class="col-span-2 sm:col-span-1">
+                                            <label class="block text-[10.5px] font-bold text-gray-600 mb-0.5">No. WA Cabang (Opsional)</label>
+                                            <input type="text" id="brEdWa" class="w-full px-3 py-2 border rounded-xl bg-white text-xs outline-none" placeholder="Kosong = WA Utama">
+                                        </div>
+                                        <div class="col-span-2 flex items-end justify-end">
+                                            <button type="button" onclick="app.saveEditedBranchProfile()" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-nutri-green hover:bg-nutri-dark text-white font-extrabold text-xs shadow transition"><i class="fa-solid fa-floppy-disk mr-1.5"></i>Simpan Pengaturan Cabang Ini</button>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -5426,7 +5517,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                                 </div>
                             </div>
 
-                            <div id="setSubPane-perangkat" class="hidden bg-white rounded-2xl shadow-sm border border-gray-200/80 p-5 space-y-4 text-xs">
+                            <div id="setSubPane-perangkat" style="margin-bottom:76px;" class="hidden bg-white rounded-2xl shadow-sm border border-gray-200/80 p-5 space-y-4 text-xs">
                                 <div class="space-y-2 border-b pb-4">
                                     <h3 class="text-sm font-extrabold text-gray-800 flex items-center"><i class="fa-solid fa-desktop text-nutri-green mr-2"></i> Mode Perangkat Toko (Laptop / Tablet Kasir Bersama)</h3>
                                     <p class="text-gray-600 leading-relaxed">Aktifkan opsi ini <strong>hanya pada komputer/tablet meja kasir toko</strong> agar karyawan dapat berganti shift cukup dengan <strong>PIN Pribadi</strong> tanpa perlu meloginkan Gmail pribadi mereka di browser toko.</p>
@@ -5446,85 +5537,13 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                                 </div>
                                 <div class="space-y-2.5 border-b pb-4">
                                     <h3 class="text-sm font-extrabold text-gray-800 flex items-center"><i class="fa-solid fa-code-branch text-emerald-600 mr-2"></i> Multi-Cabang & Cabang Aktif Perangkat Ini</h3>
-                                    <p class="text-gray-600 leading-relaxed">Atur cabang aktif untuk perangkat kasir ini (bawaan: <strong>cabang-1</strong>). Saat kelak NutriFresh membuka cabang baru, cukup tambahkan cabang di sini lalu pilih di komputer cabang tersebut.</p>
+                                    <p class="text-gray-600 leading-relaxed">Pilih cabang aktif untuk perangkat kasir ini (bawaan: <strong>cabang-1</strong>). Penambahan cabang baru dilakukan di <strong>NutriFresh Office</strong>.</p>
                                     <div class="bg-emerald-50/70 border border-emerald-200 p-3 rounded-xl space-y-2.5">
                                         <div class="flex flex-wrap items-center gap-2">
                                             <label class="font-bold text-emerald-950">Cabang Aktif Perangkat Ini:</label>
                                             <select id="posActiveBranchSelect" onchange="app.switchActivePosBranch(this.value)" class="px-3 py-1.5 border border-emerald-300 rounded-xl bg-white font-extrabold text-xs text-emerald-900 outline-none"></select>
                                         </div>
-                                        <div class="flex flex-wrap items-center gap-2 pt-1 border-t border-emerald-200/70">
-                                            <input type="text" id="newBranchCodeInput" placeholder="Kode cabang (misal: cabang-2)" class="px-3 py-2 border rounded-xl bg-white font-mono text-xs w-full sm:w-52 outline-none">
-                                            <input type="text" id="newBranchNameInput" placeholder="Nama cabang (misal: Cabang 2 - Kroya)" class="px-2.5 py-1.5 border rounded-xl bg-white text-xs flex-1 min-w-[180px] outline-none">
-                                            <button type="button" onclick="app.addNewStoreBranch()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-3.5 py-1.5 rounded-xl text-xs transition whitespace-nowrap">+ Tambah Cabang</button>
-                                        </div>
-                                        <!-- PENGATURAN PROFIL, KOORDINAT & TARIF ONGKIR PER CABANG (v163.0) -->
-                                        <div id="branchProfileEditorCard" class="mt-2 pt-3 border-t border-emerald-200 space-y-2.5 text-xs">
-                                            <div class="flex flex-wrap items-center justify-between gap-2">
-                                                <span class="font-extrabold text-emerald-950 flex items-center gap-1.5"><i class="fa-solid fa-sliders text-emerald-700"></i><span>Pengaturan Pengiriman &amp; Tarif Ongkir Cabang:</span></span>
-                                                <select id="editBranchProfileSelect" onchange="app.loadBranchProfileToEditor(this.value)" class="px-2.5 py-1 border border-emerald-300 rounded-lg bg-white font-extrabold text-[11px] text-emerald-900 outline-none"></select>
-                                            </div>
-                                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                                <div>
-                                                    <label class="block text-[10.5px] font-bold text-gray-600 mb-0.5">Nama Tampil Cabang</label>
-                                                    <input type="text" id="brEdName" class="w-full px-2.5 py-1.5 border rounded-xl bg-white text-xs font-bold outline-none" placeholder="Cabang 1 - Cilacap Tengah">
-                                                </div>
-                                                <div>
-                                                    <label class="block text-[10.5px] font-bold text-gray-600 mb-0.5">Mode Armada Cabang Ini</label>
-                                                    <select id="brEdDeliveryChannel" class="w-full px-2.5 py-1.5 border rounded-xl bg-white text-xs font-extrabold outline-none">
-                                                        <option value="staff">Staff Kurir Internal (Ongkir Otomatis per Km)</option>
-                                                        <option value="ojol">Maxim / Gojek / Grab (Ongkir Bayar ke Driver)</option>
-                                                    </select>
-                                                </div>
-                                                <div class="sm:col-span-2">
-                                                    <label class="block text-[10.5px] font-bold text-gray-600 mb-0.5">Alamat Gerai Cabang</label>
-                                                    <input type="text" id="brEdAddress" class="w-full px-2.5 py-1.5 border rounded-xl bg-white text-xs outline-none" placeholder="Jl. ...">
-                                                </div>
-                                                <div>
-                                                    <label class="block text-[10.5px] font-bold text-gray-600 mb-0.5">Latitude &amp; Longitude Gerai</label>
-                                                    <div class="flex gap-1.5">
-                                                        <input type="text" id="brEdLat" class="w-1/2 px-2 py-1.5 border rounded-xl bg-white text-[11px] font-mono outline-none" placeholder="-7.705366">
-                                                        <input type="text" id="brEdLng" class="w-1/2 px-2 py-1.5 border rounded-xl bg-white text-[11px] font-mono outline-none" placeholder="109.014959">
-                                                    </div>
-                                                </div>
-                                                <div class="flex items-end gap-1.5">
-                                                    <button type="button" onclick="app.captureBranchGpsNow()" class="flex-1 py-1.5 px-2.5 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-300 text-emerald-900 font-bold text-[11px]"><i class="fa-solid fa-location-crosshairs mr-1"></i>Ambil GPS Sekarang</button>
-                                                    <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white border border-gray-200 text-[11px] font-bold cursor-pointer"><input type="checkbox" id="brEdActive" checked class="rounded text-nutri-green"><span>Aktif</span></label>
-                                                </div>
-                                            </div>
-                                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1">
-                                                <div>
-                                                    <label class="block text-[10px] font-bold text-gray-600 mb-0.5">Tarif Dasar (Rp)</label>
-                                                    <input type="number" min="0" step="500" id="brEdBaseFee" class="w-full px-2.5 py-1.5 border rounded-xl bg-white text-xs font-extrabold outline-none nf-num" placeholder="5000">
-                                                </div>
-                                                <div>
-                                                    <label class="block text-[10px] font-bold text-gray-600 mb-0.5">Jarak Dasar (Km)</label>
-                                                    <input type="number" min="0" step="0.5" id="brEdBaseKm" class="w-full px-2.5 py-1.5 border rounded-xl bg-white text-xs font-extrabold outline-none nf-num" placeholder="2">
-                                                </div>
-                                                <div>
-                                                    <label class="block text-[10px] font-bold text-gray-600 mb-0.5">Tarif / Km Lanjut (Rp)</label>
-                                                    <input type="number" min="0" step="500" id="brEdPerKmFee" class="w-full px-2.5 py-1.5 border rounded-xl bg-white text-xs font-extrabold outline-none nf-num" placeholder="2500">
-                                                </div>
-                                                <div>
-                                                    <label class="block text-[10px] font-bold text-gray-600 mb-0.5">Batas Jarak Maks (Km)</label>
-                                                    <input type="number" min="1" step="1" id="brEdMaxKm" class="w-full px-2.5 py-1.5 border rounded-xl bg-white text-xs font-extrabold outline-none nf-num" placeholder="10">
-                                                </div>
-                                                <div>
-                                                    <label class="block text-[10px] font-bold text-gray-600 mb-0.5">Min. Gratis Ongkir (Rp)</label>
-                                                    <input type="number" min="0" step="5000" id="brEdFreeMin" class="w-full px-2.5 py-1.5 border rounded-xl bg-white text-xs font-extrabold outline-none nf-num" placeholder="0">
-                                                </div>
-                                                <div>
-                                                    <label class="block text-[10px] font-bold text-gray-600 mb-0.5">Maks Radius Gratis (Km)</label>
-                                                    <input type="number" min="0" step="0.5" id="brEdFreeMaxKm" class="w-full px-2.5 py-1.5 border rounded-xl bg-white text-xs font-extrabold outline-none nf-num" placeholder="5">
-                                                </div>
-                                                <div>
-                                                    <label class="block text-[10px] font-bold text-gray-600 mb-0.5">No. WA Cabang (Opsional)</label>
-                                                    <input type="text" id="brEdWa" class="w-full px-2.5 py-1.5 border rounded-xl bg-white text-xs outline-none" placeholder="Kosong = WA Utama">
-                                                </div>
-                                                <div class="sm:col-span-2 flex items-end justify-end">
-                                                    <button type="button" onclick="app.saveEditedBranchProfile()" class="w-full sm:w-auto px-4 py-2 rounded-xl bg-nutri-green hover:bg-nutri-dark text-white font-extrabold text-xs shadow-sm transition"><i class="fa-solid fa-floppy-disk mr-1.5"></i>Simpan Pengaturan Cabang Ini</button>
-                                                </div>
-                                            </div>
-                                        </div>
+                                        <p class="text-[11px] text-emerald-900/90 pt-1 border-t border-emerald-200/70"><i class="fa-solid fa-circle-info mr-1 text-emerald-700"></i>Penambahan cabang baru dikelola terpusat melalui <strong>NutriFresh Office → Pengaturan → Toko &amp; Cabang</strong>. Untuk mengatur alamat, titik GPS &amp; tarif ongkir cabang, buka menu <strong>Pengaturan Toko, Lokasi &amp; Ongkir</strong>.</p>
                                     </div>
                                 </div>
                                 <div class="space-y-2.5 border-b pb-4">
@@ -6553,7 +6572,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
     <div id="shiftModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden border border-gray-100"><div class="p-4 border-b bg-gray-50 flex justify-between items-center"><h3 class="text-base font-bold text-gray-800" id="shiftModalTitle">Buka & Tutup Kasir (Sinkron Cloud)</h3><button type="button" onclick="document.getElementById('shiftModal').classList.add('hidden')" class="text-gray-400 hover:text-red-500 p-1"><i class="fa-solid fa-xmark text-xl"></i></button></div><div class="p-5 space-y-3.5 text-xs max-h-[85vh] overflow-y-auto"><div id="shiftOpenFormBox" class="space-y-3 bg-nutri-light/70 border border-green-200 p-4 rounded-2xl"><div class="flex items-center space-x-2 text-nutri-dark font-extrabold text-sm"><i class="fa-solid fa-lock-open"></i> <span>Mulai Shift Baru — Buka Kasir</span></div><p class="text-[11px] text-gray-600 leading-relaxed">Hitung uang receh/modal kembalian yang ada di dalam laci saat ini, lalu masukkan angkanya di bawah ini. Status Buka Kasir langsung tersinkronisasi di PC & HP.</p><div><label class="block font-bold text-gray-700 mb-1">Modal Kas Awal di Laci (Rp) *</label><div class="relative"><span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-bold">Rp</span><input type="text" inputmode="numeric" autocomplete="off" id="shiftInitialCashInput" oninput="app.formatCurrencyInputEl(this, { allowZero: true })" class="w-full pl-9 pr-3 py-2.5 border-2 border-nutri-green rounded-xl font-black text-base bg-white outline-none nf-num" placeholder="200.000"></div></div><button type="button" data-nf-spin="Membuka Kasir..." onclick="app.openNewCashierShift()" class="w-full bg-nutri-green hover:bg-nutri-dark text-white font-extrabold py-3 rounded-xl shadow text-xs flex items-center justify-center"><i class="fa-solid fa-check-circle mr-1.5"></i> Buka Kasir & Simpan Modal Awal</button></div><div id="shiftCloseFormBox" class="hidden space-y-3"><div class="bg-gray-50 p-3.5 rounded-2xl border border-gray-200/80 space-y-1.5"><div class="flex justify-between items-center"><span class="text-[11px] font-extrabold text-gray-400 uppercase">Ringkasan Kas Laci Shift Aktif</span><span class="text-[10px] font-bold text-nutri-dark" id="shiftOpenedMetaInfo">-</span></div><div class="flex justify-between text-gray-600"><span>Modal Kas Awal:</span><span class="font-bold text-gray-800" id="shiftModalInitialDisplay">Rp 0</span></div><div class="flex justify-between text-gray-600"><span>Penjualan Tunai Shift Ini:</span><span class="font-bold text-green-700" id="shiftCashSalesDisplay">+ Rp 0</span></div><div class="flex justify-between items-center text-red-600"><span>Pengeluaran Kas Laci: <button type="button" onclick="document.getElementById('shiftModal').classList.add('hidden'); app.openExpenseModal();" class="ml-1 text-[10px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300 px-1.5 py-0.5 rounded-md">+ Catat</button></span><span class="font-bold" id="shiftExpensesDisplay">- Rp 0</span></div><div class="flex justify-between text-blue-700 pt-2 border-t font-black text-sm"><span>Target Fisik Laci Seharusnya:</span><span id="shiftExpectedCashDisplay">Rp 0</span></div></div><div id="shiftDurianRecapContainer"></div><div id="shiftClosingChecklistBox"></div><div class="bg-amber-50/60 border border-amber-200 rounded-2xl p-3.5 space-y-3"><h4 class="font-extrabold text-amber-900">Hitung Uang Fisik Riil di Laci</h4><div><label class="block font-bold text-gray-700 mb-1">Uang Fisik Riil di Laci (Rp) *</label><input type="text" inputmode="numeric" autocomplete="off" id="shiftActualCashInput" oninput="app.formatCurrencyInputEl(this, { allowZero: true }); app.calculateShiftDiscrepancy()" class="w-full px-3.5 py-2.5 border-2 border-amber-300 rounded-xl font-black text-base bg-white outline-none nf-num" placeholder="0"></div><div class="p-2.5 rounded-xl bg-white border border-gray-200 flex justify-between items-center"><span class="font-bold text-gray-600">Status Selisih Laci:</span><span class="font-extrabold text-gray-400" id="shiftDiscrepancyDisplay">Belum Diisi</span></div><div class="bg-emerald-50/90 border border-emerald-200 rounded-xl p-2.5 space-y-1.5"><label class="block font-extrabold text-emerald-900 text-[11px]"><i class="fa-solid fa-building-columns mr-1 text-emerald-600"></i> Nominal Disetor ke Kas Perusahaan / Office (Rp)</label><input type="text" inputmode="numeric" autocomplete="off" id="shiftDepositToOfficeInput" oninput="this.dataset.touched='1'; app.formatCurrencyInputEl(this, { allowZero: true })" class="w-full px-3 py-2 border border-emerald-300 rounded-xl font-black text-sm text-emerald-900 bg-white outline-none nf-num" placeholder="0 (isi 0 jika belum disetor)"><span class="text-[10px] text-emerald-700 block">Otomatis tercatat di <strong>NutriFresh Office → Buku Kas Perusahaan</strong> saat shift ditutup.</span></div><div><label class="block font-bold text-gray-700 mb-1">Catatan Shift / Keterangan Setoran</label><input type="text" id="shiftCloseNoteInput" class="w-full px-3 py-2 border rounded-xl text-xs bg-white outline-none" placeholder="Misal: Setor Rp 391rb ke Owner, tinggal Rp 200rb modal"></div><button type="button" data-nf-spin="Menutup Shift..." onclick="app.closeCurrentShift()" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-extrabold py-3 rounded-xl shadow flex items-center justify-center"><i class="fa-solid fa-print mr-1.5"></i> Konfirmasi Tutup Kasir & Cetak Bukti Shift</button></div></div></div></div></div>
     <div id="expenseModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm mx-auto overflow-hidden border border-gray-100"><div class="p-4 border-b bg-gray-50 flex justify-between items-center"><h3 class="text-base font-bold text-gray-800">Catat Kas Keluar Toko</h3><button type="button" onclick="document.getElementById('expenseModal').classList.add('hidden')" class="text-gray-400 hover:text-red-500 p-1"><i class="fa-solid fa-xmark text-xl"></i></button></div><div class="p-5 space-y-3 text-xs"><div><label for="expenseCategorySelect" class="block font-bold text-gray-700 mb-1">Kategori Kas Keluar *</label><select id="expenseCategorySelect" onchange="document.getElementById('expensePriveHint')?.classList.toggle('hidden', this.value !== 'prive')" class="w-full px-3 py-2.5 border border-gray-300 rounded-xl font-bold bg-white outline-none"><option value="operasional">Operasional Toko (Es, Plastik, Listrik)</option><option value="ongkir_maxim">Ongkir Maxim / GoSend / Paxel</option><option value="belanja_darurat">Belanja Darurat (ABC / Sari Buah)</option><option value="prive">Prive / Keperluan Rumah Owner (Galon, dll)</option></select><p id="expensePriveHint" class="hidden mt-1.5 p-2 rounded-xl bg-purple-50 border border-purple-200 text-[10.5px] font-bold text-purple-800">Tetap mengurangi uang fisik laci kasir, TIDAK memotong Laba Bersih Toko, &amp; otomatis tercatat di Prive Office.</p></div><div><label for="expenseDescInput" class="block font-bold text-gray-700 mb-1">Keperluan Pengeluaran *</label><input type="text" id="expenseDescInput" placeholder="Misal: Ongkir Maxim Ibu Ani / Galon rumah" class="w-full px-3.5 py-2 border rounded-xl outline-none text-sm"></div><div><label for="expenseAmountInput" class="block font-bold text-gray-700 mb-1">Nominal Dikeluarkan (Rp) *</label><input type="text" inputmode="numeric" autocomplete="off" id="expenseAmountInput" oninput="app.formatCurrencyInputEl(this)" class="w-full px-3.5 py-2 border rounded-xl font-bold text-sm outline-none nf-num" placeholder="0"></div><button type="button" data-nf-spin="Menyimpan..." onclick="app.saveExpense()" class="w-full bg-amber-600 text-white font-bold py-3 rounded-xl shadow">Simpan Pengeluaran Kas</button></div></div></div>
     <div id="ownerPinModal" class="fixed inset-0 bg-black/60 z-[90] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-xs mx-auto overflow-hidden border border-gray-100 text-center p-6"><div class="w-14 h-14 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto mb-3 text-2xl"><i class="fa-solid fa-user-shield"></i></div><h3 class="text-base font-extrabold text-gray-800">Akses Pemilik (Owner)</h3><p class="text-xs text-gray-500 mt-1 mb-4">Masukkan PIN Owner untuk membuka laporan & pengaturan.</p><input type="password" id="inputOwnerPin" maxlength="8" onkeydown="if(event.key==='Enter'){ event.preventDefault(); app.verifyOwnerPin(); }" class="w-full text-center text-2xl font-mono tracking-widest px-3 py-2.5 border-2 rounded-xl border-amber-300 outline-none mb-4" placeholder="••••••"><div class="flex space-x-2"><button type="button" onclick="document.getElementById('ownerPinModal').classList.add('hidden')" class="w-1/2 py-2.5 text-xs font-bold text-gray-600 bg-gray-100 rounded-xl">Batal</button><button type="button" data-nf-spin="Cek..." onclick="app.verifyOwnerPin()" class="w-1/2 py-2.5 text-xs font-bold text-white bg-amber-600 rounded-xl shadow">Buka Akses</button></div></div></div>
-    <div id="posDiscountModal" class="fixed inset-0 bg-black/60 z-[70] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm mx-auto overflow-hidden"><div class="p-4 border-b bg-gray-50 flex justify-between items-center"><h3 class="text-sm font-bold text-gray-800">Voucher & Diskon Nota</h3><button type="button" onclick="app.closePosDiscountModal()" class="text-gray-400 hover:text-red-500"><i class="fa-solid fa-xmark text-lg"></i></button></div><div class="p-5 space-y-3.5 text-xs"><div class="grid grid-cols-2 gap-2"><button type="button" id="btnDiscTypeNominal" onclick="app.setPosDiscType('nominal')" class="py-2 text-xs font-bold rounded-xl border bg-nutri-light text-nutri-green border-nutri-green">Nominal (Rp)</button><button type="button" id="btnDiscTypePercent" onclick="app.setPosDiscType('percent')" class="py-2 text-xs font-bold rounded-xl border bg-gray-50 text-gray-600">Persentase (%)</button></div><div><label class="block font-bold text-gray-600 mb-1" id="lblDiscValue">Jumlah Potongan (Rp)</label><input type="text" inputmode="numeric" autocomplete="off" id="inputDiscValue" oninput="app.onOverallDiscValInput(this)" class="w-full px-3 py-2 border-2 rounded-xl text-base font-bold outline-none nf-num" placeholder="0"></div><div class="flex flex-wrap gap-1.5"><button type="button" onclick="app.quickApplyDisc('nominal', 10000)" class="px-2.5 py-1 text-xs bg-gray-100 rounded-lg font-bold">Rp 10.000</button><button type="button" onclick="app.quickApplyDisc('nominal', 20000)" class="px-2.5 py-1 text-xs bg-gray-100 rounded-lg font-bold">Rp 20.000</button><button type="button" onclick="app.quickApplyDisc('percent', 5)" class="px-2.5 py-1 text-xs bg-gray-100 rounded-lg font-bold">5%</button><button type="button" onclick="app.quickApplyDisc('percent', 10)" class="px-2.5 py-1 text-xs bg-gray-100 rounded-lg font-bold">10%</button></div><div class="pt-3 border-t flex space-x-2"><button type="button" onclick="app.resetPosDiscount()" class="w-1/3 bg-gray-100 text-gray-700 py-2.5 rounded-xl font-bold">Hapus</button><button type="button" onclick="app.savePosDiscount()" class="w-2/3 bg-nutri-green text-white py-2.5 rounded-xl font-bold shadow">Terapkan</button></div></div></div></div>
+    <div id="posDiscountModal" class="fixed inset-0 bg-black/60 z-[70] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm mx-auto overflow-hidden"><div class="p-4 border-b bg-gray-50 flex justify-between items-center"><h3 class="text-sm font-bold text-gray-800">Voucher & Diskon Nota</h3><button type="button" onclick="app.closePosDiscountModal()" class="text-gray-400 hover:text-red-500"><i class="fa-solid fa-xmark text-lg"></i></button></div><div class="p-5 space-y-3.5 text-xs"><div id="posDiscTypeSegTrack" data-nf-seg="1" class="grid grid-cols-2 gap-1 p-1 rounded-full bg-gray-100 border border-gray-200"><button type="button" id="btnDiscTypeNominal" onclick="app.setPosDiscType('nominal')" class="py-2 text-xs font-extrabold rounded-full bg-white text-nutri-dark transition">Nominal (Rp)</button><button type="button" id="btnDiscTypePercent" onclick="app.setPosDiscType('percent')" class="py-2 text-xs font-bold rounded-full text-gray-600 transition">Persentase (%)</button></div><div><label class="block font-bold text-gray-600 mb-1" id="lblDiscValue">Jumlah Potongan (Rp)</label><input type="text" inputmode="numeric" autocomplete="off" id="inputDiscValue" oninput="app.onOverallDiscValInput(this)" class="w-full px-3 py-2 border-2 rounded-xl text-base font-bold outline-none nf-num" placeholder="0"></div><div class="flex flex-wrap gap-1.5"><button type="button" onclick="app.quickApplyDisc('nominal', 10000)" class="px-2.5 py-1 text-xs bg-gray-100 rounded-lg font-bold">Rp 10.000</button><button type="button" onclick="app.quickApplyDisc('nominal', 20000)" class="px-2.5 py-1 text-xs bg-gray-100 rounded-lg font-bold">Rp 20.000</button><button type="button" onclick="app.quickApplyDisc('percent', 5)" class="px-2.5 py-1 text-xs bg-gray-100 rounded-lg font-bold">5%</button><button type="button" onclick="app.quickApplyDisc('percent', 10)" class="px-2.5 py-1 text-xs bg-gray-100 rounded-lg font-bold">10%</button></div><div class="pt-3 border-t flex space-x-2"><button type="button" onclick="app.resetPosDiscount()" class="w-1/3 bg-gray-100 text-gray-700 py-2.5 rounded-xl font-bold">Hapus</button><button type="button" onclick="app.savePosDiscount()" class="w-2/3 bg-nutri-green text-white py-2.5 rounded-xl font-bold shadow">Terapkan</button></div></div></div></div>
     <div id="posQrisFullscreenModal" onclick="if(event.target===this)this.classList.add('hidden')" class="fixed inset-0 bg-black/80 z-[98] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4">
         <div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden border border-gray-200">
             <div class="p-3.5 border-b bg-emerald-800 text-white flex justify-between items-center">
@@ -7153,7 +7172,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
         </div>
     </div>
 
-        <!-- MODAL TRANSFER STOK ANTAR CABANG (v163.0 — IN-TRANSIT, REQUEST, 1-KLIK OWNER & TIMBANG ULANG) -->
+        <!-- MODAL TRANSFER STOK ANTAR CABANG (v163.1 — IN-TRANSIT, REQUEST, 1-KLIK OWNER & TIMBANG ULANG) -->
     <div id="stockTransferModal" class="fixed inset-0 bg-black/60 z-[88] hidden flex items-center justify-center fade-in backdrop-blur-sm p-3 sm:p-4">
         <div class="bg-white rounded-3xl shadow-2xl w-full max-w-2xl mx-auto overflow-hidden border border-indigo-200 max-h-[90vh] flex flex-col">
             <div class="p-4 border-b bg-gradient-to-r from-indigo-700 to-slate-900 text-white flex justify-between items-center gap-2 flex-shrink-0">
@@ -19012,14 +19031,17 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                 if ((this.state.overallDiscTempType || 'nominal') === 'nominal') this.setCurrencyInputVal('inputDiscValue', v || '');
                 else document.getElementById('inputDiscValue').value = v || '';
                 document.getElementById('posDiscountModal').classList.remove('hidden');
-                requestAnimationFrame(() => { window.dispatchEvent(new Event('resize')); });
+                requestAnimationFrame(() => { if (window.nfMotion && window.nfMotion.syncSegmentedPills) window.nfMotion.syncSegmentedPills('#posDiscTypeSegTrack', true); });
             },
             closePosDiscountModal() { if (window.nfMotion) window.nfMotion.closeModal('posDiscountModal'); else document.getElementById('posDiscountModal').classList.add('hidden'); },
             setPosDiscType(t) {
                 this.state.overallDiscTempType = t;
                 const bN = document.getElementById('btnDiscTypeNominal'), bP = document.getElementById('btnDiscTypePercent'), lbl = document.getElementById('lblDiscValue');
-                if (bN) bN.className = t === 'nominal' ? 'py-2 text-xs font-bold rounded-xl border bg-nutri-light text-nutri-green border-nutri-green' : 'py-2 text-xs font-bold rounded-xl border bg-gray-50 text-gray-600';
-                if (bP) bP.className = t === 'percent' ? 'py-2 text-xs font-bold rounded-xl border bg-nutri-light text-nutri-green border-nutri-green' : 'py-2 text-xs font-bold rounded-xl border bg-gray-50 text-gray-600';
+                if (bN) bN.className = t === 'nominal' ? 'py-2 text-xs font-extrabold rounded-full bg-white text-nutri-dark is-active transition' : 'py-2 text-xs font-bold rounded-full text-gray-600 transition';
+                if (bP) bP.className = t === 'percent' ? 'py-2 text-xs font-extrabold rounded-full bg-white text-nutri-dark is-active transition' : 'py-2 text-xs font-bold rounded-full text-gray-600 transition';
+                if (window.nfMotion && typeof window.nfMotion.syncSegmentedPills === 'function') {
+                    window.nfMotion.syncSegmentedPills('#posDiscTypeSegTrack');
+                }
                 if (lbl) lbl.textContent = t === 'percent' ? 'Persentase Potongan (%)' : 'Jumlah Potongan (Rp)';
                 const el = document.getElementById('inputDiscValue');
                 if (el && el.value) {
@@ -20442,6 +20464,72 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                 const actEl = document.getElementById('brEdActive');
                 if (actEl) actEl.checked = b.active !== false;
             },
+            async ensurePosLeafletLoaded() {
+                if (window.L && typeof window.L.map === 'function') return window.L;
+                if (!document.getElementById('nfPosLeafletCss')) {
+                    const lnk = document.createElement('link');
+                    lnk.id = 'nfPosLeafletCss';
+                    lnk.rel = 'stylesheet';
+                    lnk.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+                    document.head.appendChild(lnk);
+                }
+                await new Promise((resolve, reject) => {
+                    const ex = document.getElementById('nfPosLeafletJs');
+                    if (ex && window.L) return resolve();
+                    const sc = ex || document.createElement('script');
+                    sc.id = 'nfPosLeafletJs';
+                    sc.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+                    sc.onload = () => resolve();
+                    sc.onerror = () => reject(new Error('Gagal memuat peta.'));
+                    if (!ex) document.head.appendChild(sc);
+                });
+                return window.L;
+            },
+            async openPosBranchPinMap() {
+                const wrap = document.getElementById('posBranchPinMapWrap');
+                if (wrap) wrap.classList.remove('hidden');
+                const lat = parseFloat(document.getElementById('brEdLat')?.value || '') || Number(this.state.settings?.storeLat) || -7.705366;
+                const lng = parseFloat(document.getElementById('brEdLng')?.value || '') || Number(this.state.settings?.storeLng) || 109.014959;
+                try {
+                    const L = await this.ensurePosLeafletLoaded();
+                    const mapDiv = document.getElementById('posBranchPinLeafletMap');
+                    if (!mapDiv) return;
+                    if (!this._posBranchMap) {
+                        this._posBranchMap = L.map(mapDiv, { zoomControl: true, attributionControl: false }).setView([lat, lng], 16);
+                        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(this._posBranchMap);
+                        this._posBranchMap.on('moveend', () => {
+                            const c = this._posBranchMap.getCenter();
+                            const la = document.getElementById('brEdLat'), lo = document.getElementById('brEdLng');
+                            if (la) la.value = c.lat.toFixed(6);
+                            if (lo) lo.value = c.lng.toFixed(6);
+                        });
+                    } else {
+                        this._posBranchMap.setView([lat, lng], 16);
+                    }
+                    [120, 350].forEach(ms => setTimeout(() => { try { this._posBranchMap.invalidateSize(); } catch (_) {} }, ms));
+                } catch (err) {
+                    this.showAlert('Gagal memuat peta gerai: ' + (err?.message || err));
+                }
+            },
+            async searchPosBranchMap() {
+                const q = (document.getElementById('posBranchMapSearchInput')?.value || '').trim();
+                if (!q) return;
+                try {
+                    const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=1&lat=-7.705366&lon=109.014959`);
+                    const j = r.ok ? await r.json() : null;
+                    const c = j?.features?.[0]?.geometry?.coordinates;
+                    if (c && c.length >= 2) {
+                        const la = Number(c[1]).toFixed(6), lo = Number(c[0]).toFixed(6);
+                        if (document.getElementById('brEdLat')) document.getElementById('brEdLat').value = la;
+                        if (document.getElementById('brEdLng')) document.getElementById('brEdLng').value = lo;
+                        if (this._posBranchMap) this._posBranchMap.setView([Number(la), Number(lo)], 17);
+                    } else {
+                        this.showCustomerToast('Lokasi tidak ditemukan di peta.');
+                    }
+                } catch (_) {
+                    this.showCustomerToast('Gagal mencari lokasi di peta.');
+                }
+            },
             captureBranchGpsNow() {
                 if (!navigator.geolocation) return this.showAlert('GPS tidak tersedia di perangkat ini.');
                 navigator.geolocation.getCurrentPosition(
@@ -20451,7 +20539,13 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                         if (lo) lo.value = p.coords.longitude.toFixed(6);
                         this.showCustomerToast(`GPS gerai tertangkap (±${Math.round(p.coords.accuracy || 15)} m). Klik Simpan Pengaturan Cabang.`);
                     },
-                    (err) => this.showAlert('Gagal mengambil GPS: ' + (err?.message || 'Izinkan lokasi di perangkat.')),
+                    (err) => {
+                        if (window.NfAndroidNative && typeof window.NfAndroidNative.requestLocationPermission === 'function') {
+                            window.NfAndroidNative.requestLocationPermission();
+                        }
+                        this.openPosBranchPinMap();
+                        this.showAlert('GPS belum diizinkan di perangkat (' + (err?.message || 'Denied') + ').\nPeta Pin Gerai sudah dibuka — Anda bisa langsung geser peta atau cari alamat untuk menentukan titik gerai!');
+                    },
                     { enableHighAccuracy: true, timeout: 12000 }
                 );
             },
@@ -20990,7 +21084,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v163.0';
+        window.__NF_APP_VERSION = 'v163.1';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;
@@ -21242,13 +21336,7 @@ window.openOfficeWithDarkLoader = function(ev) {
                 preferClicked: false,
                 isActive: function(el) { return el.classList.contains('bg-white'); }
             },
-            {
-                container: '#posDiscountModal .grid.grid-cols-2',
-                itemSelector: 'button',
-                radius: '9999px',
-                preferClicked: false,
-                isActive: function(el) { return el.classList.contains('bg-nutri-light') || el.classList.contains('border-nutri-green'); }
-            },
+
             {
                 container: '#juiceBuilderModal .flex.gap-1',
                 itemSelector: 'button',
@@ -21467,7 +21555,7 @@ window.openOfficeWithDarkLoader = function(ev) {
                         if (cfg.watchInput) setTimeout(function() { updateLens(false); }, 40);
                     });
                 }
-                // v163.0: Removed redundant global document click reflow listener (ResizeObserver already syncs newly revealed tracks with ZERO click thrash!)
+                // v163.1: Removed redundant global document click reflow listener (ResizeObserver already syncs newly revealed tracks with ZERO click thrash!)
 
                 scheduleUpdate(true);
                 setTimeout(function() { updateLens(true); }, 200);

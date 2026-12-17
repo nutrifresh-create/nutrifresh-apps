@@ -3770,6 +3770,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
         .nf-trust-strip {
             display: grid !important;
             grid-template-rows: 1fr;
+            transition: grid-template-rows 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease, transform 260ms cubic-bezier(0.22, 1, 0.36, 1), padding 260ms ease !important;
             opacity: 1;
             transform: translate3d(0, 0, 0);
             will-change: grid-template-rows, opacity, transform;
@@ -5769,7 +5770,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
         }
         /* Nonaktifkan animasi orb latar berat agar WebView Android 60fps mulus */
         .nf-liquid-bg, .nf-liquid-orb { animation: none !important; }
-        /* v163.0: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (KATALOG)
+        /* v163.1: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (KATALOG)
            - Hanya 2-3 chrome utama (Header, Dock, Side-Cart) pakai blur ringan 10px di HP
            - Nol nested blur di tombol/chip/input/kartu/modal (dari 17 blur -> <=3 blur!)
            - Permukaan modal 100% solid opaque (bebas teks tembus/bayangan saat buka/tutup Keranjang, Pengaturan, Detail Buah) */
@@ -6022,7 +6023,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             <div class="nf-trust-strip-inner"><div class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-2 flex items-center justify-between gap-3 text-[11px] font-semibold overflow-x-auto no-scrollbar whitespace-nowrap">
                 <button type="button" onclick="app.openStoreGoogleMaps()" class="inline-flex items-center gap-1.5 flex-shrink-0 hover:underline">
                     <i class="fa-solid fa-location-dot text-[11px]"></i>
-                    <span id="headerDeliveryInfo">Cilacap Tengah</span>
+                    <span id="headerDeliveryInfo">Gerai Cilacap Tengah</span>
                 </button>
                 <span class="inline-flex items-center gap-1.5 flex-shrink-0">
                     <i class="fa-solid fa-truck-fast text-[11px]"></i>
@@ -6149,18 +6150,19 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     </button>
                 </div>
 
-                <!-- BAR ALAMAT PENGIRIMAN & CABANG TERDEKAT ALA GRAB / ALFAGIFT (v163.0) -->
-                <div id="custHomeAddressBar" class="mb-2.5 flex items-center justify-between gap-2 bg-white/90 border border-green-200/80 rounded-2xl px-3 py-2 shadow-sm text-xs">
-                    <button type="button" onclick="app.openAddressBookModal()" class="flex items-center gap-2 min-w-0 flex-1 text-left">
-                        <span class="w-8 h-8 rounded-xl bg-[#eef6e7] text-nutri-dark flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-location-dot text-sm"></i></span>
-                        <div class="min-w-0 flex-1">
-                            <div class="flex items-center gap-1.5">
-                                <span class="text-[10px] font-bold uppercase tracking-wider text-gray-400">Kirim ke</span>
-                                <span id="homeAddrLabelBadge" class="text-[11px] font-extrabold text-nutri-dark truncate">Pilih Alamat Tujuan</span>
+                <!-- BAR ALAMAT PENGIRIMAN & CABANG TERDEKAT ALA GRAB / ALFAGIFT (v163.1) -->
+                <div id="custHomeAddressBar" class="mt-1 mb-3 flex items-center justify-between gap-2.5 bg-white border border-gray-200/90 rounded-2xl px-3.5 py-2.5 shadow-sm text-xs transition-all duration-200">
+                    <button type="button" onclick="app.openAddressBookModal()" class="flex items-center gap-2.5 min-w-0 flex-1 text-left">
+                        <span class="w-9 h-9 rounded-xl bg-[#eef6e7] border border-green-200/80 text-nutri-dark flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-location-dot text-sm"></i></span>
+                        <div class="min-w-0 flex-1 space-y-0.5">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-gray-400 flex-shrink-0">Kirim ke</span>
+                                <span id="homeAddrLabelBadge" class="text-[11.5px] font-extrabold text-nutri-dark truncate">Pilih Alamat Tujuan</span>
+                                <span id="homeAddrPinChip" class="hidden px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[9px] font-extrabold flex-shrink-0">Pin ✓</span>
                             </div>
-                            <div id="homeAddrSubText" class="text-[11px] text-gray-600 truncate">Atur alamat &amp; pin lokasi untuk hitung ongkir otomatis</div>
+                            <div id="homeAddrSubText" class="text-[11px] text-gray-600 truncate leading-tight">Atur alamat &amp; pin lokasi untuk hitung ongkir otomatis</div>
                         </div>
-                        <i class="fa-solid fa-chevron-down text-gray-400 text-[10px] flex-shrink-0"></i>
+                        <i class="fa-solid fa-chevron-right text-gray-400 text-[10px] flex-shrink-0"></i>
                     </button>
                     <button type="button" id="btnHomeBranchPill" onclick="app.openBranchSwitchModal()" class="hidden px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 font-extrabold text-[10.5px] flex items-center gap-1 flex-shrink-0 whitespace-nowrap">
                         <i class="fa-solid fa-store text-[10px]"></i><span id="homeActiveBranchName">Cabang 1</span>
@@ -6736,6 +6738,16 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                                 <div class="space-y-1.5">
                                     <span class="px-1 text-[10.5px] font-extrabold uppercase tracking-wider text-gray-500 block">Akun &amp; Keamanan</span>
                                     <div class="nf-menu-group">
+                                        <button type="button" onclick="app.openAddressBookModal()" class="nf-menu-row">
+                                            <div class="flex items-center gap-3 min-w-0">
+                                                <span class="nf-menu-ico bg-green-50 text-nutri-dark"><i class="fa-solid fa-map-location-dot"></i></span>
+                                                <div class="min-w-0">
+                                                    <div class="font-bold text-gray-900 text-[13px] leading-tight">Buku Alamat &amp; Pin Lokasi</div>
+                                                    <div id="memSettingsAddrSub" class="text-[11px] text-gray-500 truncate mt-0.5">Simpan alamat Rumah, Kantor &amp; titik peta pengiriman</div>
+                                                </div>
+                                            </div>
+                                            <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
+                                        </button>
                                         <button type="button" onclick="app.openMemberProfileSub('editprofile')" class="nf-menu-row">
                                             <div class="flex items-center gap-3 min-w-0">
                                                 <span class="nf-menu-ico bg-emerald-50 text-nutri-dark"><i class="fa-solid fa-user-pen"></i></span>
@@ -6937,7 +6949,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     </div>
 
                     <div class="text-center pt-2 pb-4 text-[10.5px] font-semibold text-gray-400">
-                        NutriFresh Katalog • v163.0
+                        NutriFresh Katalog • v163.1
                     </div>
                 </div>
             </div>
@@ -7843,9 +7855,9 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
         </div>
     </div>
 
-    <!-- MODAL BUKU ALAMAT MEMBER BER-PIN & PETA TUJUAN (v163.0 — ALA GRAB) -->
-    <div id="custAddressBookModal" class="fixed inset-0 bg-black/65 z-[97] hidden flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this)app.closeAddressBookModal()">
-        <div class="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl w-full max-w-lg mx-auto overflow-hidden flex flex-col max-h-[90vh]">
+    <!-- MODAL BUKU ALAMAT MEMBER BER-PIN & PETA TUJUAN (v163.1 — ALA GRAB) -->
+    <div id="custAddressBookModal" style="z-index:97;" class="fixed inset-0 bg-black/65 hidden flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this)app.closeAddressBookModal()">
+        <div style="max-height:90vh;" class="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl w-full max-w-lg mx-auto overflow-hidden flex flex-col">
             <div class="nf-page-topbar px-4 py-3 flex items-center justify-between gap-2 flex-shrink-0">
                 <div class="min-w-0">
                     <h3 id="addrBookModalTitle" class="text-sm font-extrabold truncate flex items-center gap-1.5"><i class="fa-solid fa-location-dot text-nutri-dark"></i><span>Alamat Pengiriman</span></h3>
@@ -7868,17 +7880,20 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                         <span class="text-[10.5px] font-bold text-emerald-700">Geser peta agar pin tepat di tujuan</span>
                     </div>
                     <input type="hidden" id="addrFormEditId">
-                    <div class="flex gap-1.5">
-                        <input type="text" id="addrPinSearchInput" class="flex-1 px-3 py-2 border border-gray-300 rounded-xl text-xs bg-white outline-none" placeholder="Cari jalan, perumahan, atau nama tempat..." onkeydown="if(event.key==='Enter'){event.preventDefault();app.searchAddressPinLocation();}">
-                        <button type="button" onclick="app.searchAddressPinLocation()" class="px-3 py-2 rounded-xl bg-slate-800 text-white font-bold text-xs whitespace-nowrap"><i class="fa-solid fa-magnifying-glass"></i></button>
-                        <button type="button" onclick="app.centerAddressPinToMyGps()" title="Lokasi Saya Sekarang" class="px-3 py-2 rounded-xl bg-nutri-green text-white font-bold text-xs whitespace-nowrap"><i class="fa-solid fa-location-crosshairs"></i></button>
-                    </div>
-                    <div class="relative w-full h-52 rounded-2xl overflow-hidden border border-gray-200 bg-slate-100">
-                        <div id="addrPinLeafletMap" class="w-full h-full z-[1]"></div>
-                        <div class="pointer-events-none absolute inset-0 z-[400] flex items-center justify-center">
-                            <div class="-translate-y-4 text-red-600 drop-shadow-md text-3xl"><i class="fa-solid fa-location-pin"></i></div>
+                    <div class="space-y-1.5">
+                        <div class="flex gap-1.5">
+                            <input type="text" id="addrPinSearchInput" class="flex-1 px-3 py-2 border border-gray-300 rounded-xl text-xs bg-white outline-none" placeholder="Cari jalan, perumahan, atau nama tempat..." onkeydown="if(event.key==='Enter'){event.preventDefault();app.searchAddressPinLocation();}">
+                            <button type="button" onclick="app.searchAddressPinLocation()" class="px-3 py-2 rounded-xl bg-slate-800 text-white font-bold text-xs whitespace-nowrap"><i class="fa-solid fa-magnifying-glass"></i></button>
+                            <button type="button" onclick="app.centerAddressPinToMyGps()" title="Lokasi Saya Sekarang" class="px-3 py-2 rounded-xl bg-nutri-green text-white font-bold text-xs whitespace-nowrap"><i class="fa-solid fa-location-crosshairs"></i></button>
                         </div>
-                        <div id="addrPinCoordBadge" class="pointer-events-none absolute bottom-2 left-2 right-2 z-[400] flex justify-center">
+                        <div id="addrPinSearchResults" class="hidden nf-addr-search-results bg-white border border-gray-200 rounded-xl divide-y divide-gray-100 shadow-md"></div>
+                    </div>
+                    <div id="addrPinMapBox" style="position:relative;width:100%;height:220px;border-radius:16px;overflow:hidden;border:1px solid #e2e8f0;background:#e2e8f0;">
+                        <div id="addrPinLeafletMap" style="width:100%;height:100%;z-index:1;"></div>
+                        <div style="pointer-events:none;position:absolute;inset:0;z-index:450;display:flex;align-items:center;justify-content:center;">
+                            <div style="transform:translateY(-14px);color:#dc2626;font-size:32px;filter:drop-shadow(0 3px 6px rgba(0,0,0,0.35));"><i class="fa-solid fa-location-dot"></i></div>
+                        </div>
+                        <div id="addrPinCoordBadge" style="pointer-events:none;position:absolute;bottom:8px;left:8px;right:8px;z-index:450;display:flex;justify-content:center;">
                             <span class="px-2.5 py-1 rounded-full bg-white/95 text-slate-800 shadow text-[10px] font-bold border border-gray-200">Geser peta untuk menentukan titik tepat</span>
                         </div>
                     </div>
@@ -7908,7 +7923,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
     </div>
 
     <!-- MODAL PILIH CABANG NUTRIFRESH (MUNCUL OTOMATIS SAAT >= 2 CABANG — ALA ALFAGIFT/KLIKINDOMARET) -->
-    <div id="custBranchPickerModal" class="fixed inset-0 bg-black/65 z-[97] hidden flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this)app.closeBranchSwitchModal()">
+    <div id="custBranchPickerModal" style="z-index:97;" class="fixed inset-0 bg-black/65 hidden flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this)app.closeBranchSwitchModal()">
         <div class="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden flex flex-col max-h-[82vh]">
             <div class="nf-page-topbar px-4 py-3 flex items-center justify-between gap-2 flex-shrink-0">
                 <div class="min-w-0">
@@ -7921,8 +7936,8 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
         </div>
     </div>
 
-    <!-- MODAL LIVE LOCATION KURIR NUTRIFRESH (WHATSAPP-STYLE SMOOTH TRACKER — v163.0) -->
-    <div id="custLiveMapModal" class="fixed inset-0 bg-black/65 z-[96] hidden flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this)app.closeCustomerLiveMap()">
+    <!-- MODAL LIVE LOCATION KURIR NUTRIFRESH (WHATSAPP-STYLE SMOOTH TRACKER — v163.1) -->
+    <div id="custLiveMapModal" style="z-index:96;" class="fixed inset-0 bg-black/65 hidden flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this)app.closeCustomerLiveMap()">
         <div class="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl w-full max-w-lg mx-auto overflow-hidden flex flex-col max-h-[88vh]">
             <div class="nf-page-topbar px-4 py-3 flex items-center justify-between gap-2 flex-shrink-0">
                 <div class="min-w-0">
@@ -7931,9 +7946,9 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 </div>
                 <button type="button" onclick="app.closeCustomerLiveMap()" aria-label="Tutup" class="nf-back-btn flex-shrink-0"><i class="fa-solid fa-xmark text-base"></i></button>
             </div>
-            <div class="relative w-full h-[340px] sm:h-[380px] bg-slate-100 flex-shrink-0">
-                <div id="custLiveLeafletMap" class="w-full h-full z-[1]"></div>
-                <div id="liveMapFloatingStatus" class="absolute top-3 left-3 right-3 z-[400] pointer-events-none flex justify-center">
+            <div id="custLiveMapBox" style="position:relative;width:100%;height:340px;background:#e2e8f0;flex-shrink:0;">
+                <div id="custLiveLeafletMap" style="width:100%;height:100%;z-index:1;"></div>
+                <div id="liveMapFloatingStatus" style="position:absolute;top:12px;left:12px;right:12px;z-index:450;pointer-events:none;display:flex;justify-content:center;">
                     <span id="liveMapStatusPill" class="px-3.5 py-1.5 rounded-full bg-white/95 text-slate-900 shadow-lg border border-green-200 text-[11.5px] font-extrabold inline-flex items-center gap-2">
                         <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
                         <span id="liveMapStatusText">Menghubungkan GPS kurir...</span>
@@ -9921,6 +9936,10 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     document.getElementById('customerCartModal')?.classList.add('hidden');
                 }
             },
+            goHomeFromEmptyCart() {
+                this.closeCustomerCartModal();
+                this.switchCustomerHomeTab();
+            },
             handleCartHeaderBack() {
                 if (this.state.cartStep === 2) {
                     this.setCustomerCartStep(1);
@@ -9968,7 +9987,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 }
                 const footer1 = document.getElementById('cartStep1Footer');
                 if (this.state.customerCart.length === 0) {
-                    c.innerHTML = '<div class="py-14 px-4 text-center flex flex-col items-center justify-center space-y-3"><div class="w-16 h-16 rounded-2xl bg-[#eef6e7] text-nutri-dark flex items-center justify-center text-2xl"><i class="fa-solid fa-basket-shopping"></i></div><div class="space-y-1"><p class="text-sm font-bold text-gray-900">Keranjang belanja masih kosong</p><p class="text-xs text-gray-500 max-w-xs mx-auto leading-relaxed">Tambahkan buah segar, jus dingin, atau parsel pilihan Anda untuk mulai memesan.</p></div><button type="button" onclick="app.closeCustomerCartModal()" class="nf-card-add-btn mt-1 px-6 py-2.5 text-xs">Mulai Belanja</button></div>';
+                    c.innerHTML = '<div class="py-14 px-4 text-center flex flex-col items-center justify-center space-y-3"><div class="w-16 h-16 rounded-2xl bg-[#eef6e7] text-nutri-dark flex items-center justify-center text-2xl"><i class="fa-solid fa-basket-shopping"></i></div><div class="space-y-1"><p class="text-sm font-bold text-gray-900">Keranjang belanja masih kosong</p><p class="text-xs text-gray-500 max-w-xs mx-auto leading-relaxed">Tambahkan buah segar, jus dingin, atau parsel pilihan Anda untuk mulai memesan.</p></div><button type="button" onclick="app.goHomeFromEmptyCart()" class="nf-card-add-btn mt-1 px-6 py-2.5 text-xs">Mulai Belanja</button></div>';
                     if (footer1) footer1.classList.add('hidden');
                 } else {
                     if (footer1) footer1.classList.remove('hidden');
@@ -10270,6 +10289,11 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                         </div>`).join('')}
                 </div>`;
             },
+            hasValidCoords(lat, lng) {
+                if (lat === null || lat === undefined || lat === '' || lng === null || lng === undefined || lng === '') return false;
+                const la = Number(lat), lo = Number(lng);
+                return Number.isFinite(la) && Number.isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180 && (Math.abs(la) > 0.001 || Math.abs(lo) > 0.001);
+            },
             estimateRoadDistanceKm(lat1, lng1, lat2, lng2) {
                 const R = 6371;
                 const toR = (d) => (d * Math.PI) / 180;
@@ -10280,7 +10304,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             },
             calculateBranchShippingQuote(branch, addrObj, subtotalRp = 0) {
                 const b = branch || this.getActiveCustomerBranch();
-                if (!addrObj || !Number.isFinite(Number(addrObj.lat)) || !Number.isFinite(Number(addrObj.lng)) || !Number.isFinite(Number(b.lat)) || !Number.isFinite(Number(b.lng))) {
+                if (!addrObj || !this.hasValidCoords(addrObj.lat, addrObj.lng) || !this.hasValidCoords(b.lat, b.lng)) {
                     return { fee: 0, distanceKm: null, isFree: false, outOfRange: false, channel: b.deliveryChannel };
                 }
                 const cacheKey = `${b.id}|${Number(addrObj.lat).toFixed(4)},${Number(addrObj.lng).toFixed(4)}`;
@@ -10399,14 +10423,24 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 const sel = this.getSelectedCustomerAddress();
                 const lblEl = document.getElementById('homeAddrLabelBadge');
                 const subEl = document.getElementById('homeAddrSubText');
+                const hdrLocEl = document.getElementById('headerDeliveryInfo');
+                if (hdrLocEl && activeBr?.name) {
+                    hdrLocEl.textContent = `Gerai ${activeBr.name.replace(/^Cabang\s+\d+\s*-\s*/i, '')}`;
+                }
+                const pinChip = document.getElementById('homeAddrPinChip');
+                const memSub = document.getElementById('memSettingsAddrSub');
+                const savedCount = this.getSavedCustomerAddresses().length;
+                if (memSub) memSub.textContent = savedCount > 0 ? `${savedCount} alamat tersimpan • Aktif: ${sel?.label || 'Rumah'}` : 'Simpan alamat Rumah, Kantor & titik peta pengiriman';
                 if (sel) {
-                    const hasPin = Number.isFinite(Number(sel.lat)) && Number.isFinite(Number(sel.lng));
+                    const hasPin = this.hasValidCoords(sel.lat, sel.lng);
                     if (lblEl) lblEl.textContent = sel.label || 'Rumah';
-                    if (subEl) subEl.textContent = `${sel.address}${hasPin ? '' : ' • Belum ada pin lokasi'}`;
+                    if (pinChip) pinChip.classList.toggle('hidden', !hasPin);
+                    if (subEl) subEl.textContent = hasPin ? sel.address : `${sel.address} • Ketuk untuk pasang pin peta`;
                     const ta = document.getElementById('custAddress');
                     if (ta && !ta.value.trim()) ta.value = sel.note ? `${sel.address} (Patokan: ${sel.note})` : sel.address;
                 } else {
                     if (lblEl) lblEl.textContent = 'Pilih Alamat Tujuan';
+                    if (pinChip) pinChip.classList.add('hidden');
                     if (subEl) subEl.textContent = 'Atur alamat & pin lokasi untuk hitung ongkir otomatis';
                 }
                 this.refreshCheckoutAddressAndShippingUI();
@@ -10431,7 +10465,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 }
 
                 if (sel) {
-                    const hasPin = Number.isFinite(Number(sel.lat)) && Number.isFinite(Number(sel.lng));
+                    const hasPin = this.hasValidCoords(sel.lat, sel.lng);
                     if (badgeEl) {
                         badgeEl.textContent = hasPin ? `${sel.label} ✓ Pin Aktif` : `${sel.label} • Perlu Pin`;
                         badgeEl.className = hasPin
@@ -10449,7 +10483,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     if (prevEl) prevEl.textContent = 'Ketuk untuk memilih alamat tersimpan (Rumah / Kantor) atau tambah alamat baru dengan pin peta.';
                 }
 
-                if (deliv !== 'Kirim ke Rumah' || !sel || !Number.isFinite(Number(sel.lat))) {
+                if (deliv !== 'Kirim ke Rumah' || !sel || !this.hasValidCoords(sel.lat, sel.lng)) {
                     if (distEl) distEl.textContent = '';
                     if (shipBox) shipBox.classList.add('hidden');
                     if (warnEl) warnEl.classList.add('hidden');
@@ -10502,8 +10536,8 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 }
                 box.innerHTML = list.map(a => {
                     const isSel = sel && sel.id === a.id;
-                    const hasPin = Number.isFinite(Number(a.lat)) && Number.isFinite(Number(a.lng));
-                    const dKm = (hasPin && Number.isFinite(Number(br.lat))) ? this.estimateRoadDistanceKm(Number(br.lat), Number(br.lng), Number(a.lat), Number(a.lng)) : null;
+                    const hasPin = this.hasValidCoords(a.lat, a.lng);
+                    const dKm = (hasPin && this.hasValidCoords(br.lat, br.lng)) ? this.estimateRoadDistanceKm(Number(br.lat), Number(br.lng), Number(a.lat), Number(a.lng)) : null;
                     return `
                     <div class="p-3 rounded-2xl border-2 ${isSel ? 'border-nutri-green bg-[#f4f9f1]' : 'border-gray-200 bg-white'} space-y-2 transition">
                         <div class="flex items-start justify-between gap-2">
@@ -10527,7 +10561,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 const list = this.getSavedCustomerAddresses();
                 const found = list.find(a => a.id === addrId);
                 if (!found) return;
-                if (!Number.isFinite(Number(found.lat)) || !Number.isFinite(Number(found.lng))) {
+                if (!this.hasValidCoords(found.lat, found.lng)) {
                     this.openNewAddressForm(addrId);
                     this.showCustomerToast('Silakan geser pin peta sekali saja untuk alamat ini.');
                     return;
@@ -10548,8 +10582,8 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 document.getElementById('addrFormAddress').value = existing ? (existing.address || '') : '';
                 document.getElementById('addrFormNote').value = existing ? (existing.note || '') : '';
                 const br = this.getActiveCustomerBranch();
-                const startLat = (existing && Number.isFinite(Number(existing.lat))) ? Number(existing.lat) : (Number(br.lat) || -7.705366);
-                const startLng = (existing && Number.isFinite(Number(existing.lng))) ? Number(existing.lng) : (Number(br.lng) || 109.014959);
+                const startLat = (existing && this.hasValidCoords(existing.lat, existing.lng)) ? Number(existing.lat) : (this.hasValidCoords(br.lat, br.lng) ? Number(br.lat) : -7.705366);
+                const startLng = (existing && this.hasValidCoords(existing.lat, existing.lng)) ? Number(existing.lng) : (this.hasValidCoords(br.lat, br.lng) ? Number(br.lng) : 109.014959);
                 this._addrPinDraft = { lat: startLat, lng: startLng };
                 try {
                     const L = await this.ensureLeafletLoaded();
@@ -10567,27 +10601,75 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     } else {
                         this._addrPinMap.setView([startLat, startLng], 16);
                     }
-                    setTimeout(() => { try { this._addrPinMap.invalidateSize(); } catch (_) {} }, 220);
-                } catch (_) {}
+                    [120, 360, 650].forEach(ms => setTimeout(() => { try { this._addrPinMap.invalidateSize(); } catch (_) {} }, ms));
+                } catch (mapErr) {
+                    const bdg = document.querySelector('#addrPinCoordBadge span');
+                    if (bdg) bdg.textContent = 'Peta butuh koneksi internet — coba muat ulang';
+                }
+            },
+            pickAddressSearchResult(lat, lng, labelText) {
+                const resBox = document.getElementById('addrPinSearchResults');
+                if (resBox) resBox.classList.add('hidden');
+                if (this.hasValidCoords(lat, lng)) {
+                    this._addrPinDraft = { lat: Number(Number(lat).toFixed(6)), lng: Number(Number(lng).toFixed(6)) };
+                    if (this._addrPinMap) this._addrPinMap.setView([this._addrPinDraft.lat, this._addrPinDraft.lng], 17);
+                    const bdg = document.querySelector('#addrPinCoordBadge span');
+                    if (bdg) bdg.textContent = `Pin: ${this._addrPinDraft.lat}, ${this._addrPinDraft.lng}`;
+                    const addrInp = document.getElementById('addrFormAddress');
+                    if (addrInp && !addrInp.value.trim() && labelText) addrInp.value = String(labelText).slice(0, 200);
+                }
             },
             async searchAddressPinLocation() {
                 const q = (document.getElementById('addrPinSearchInput')?.value || '').trim();
+                const resBox = document.getElementById('addrPinSearchResults');
                 if (!q) return;
+                if (resBox) {
+                    resBox.classList.remove('hidden');
+                    resBox.innerHTML = '<div class="px-3 py-2 text-[11px] text-gray-500"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Mencari lokasi...</div>';
+                }
+                const br = this.getActiveCustomerBranch();
+                const biasLat = this.hasValidCoords(br.lat, br.lng) ? Number(br.lat) : -7.705366;
+                const biasLng = this.hasValidCoords(br.lat, br.lng) ? Number(br.lng) : 109.014959;
+                let hits = [];
+                // 1. Utama: Photon (Komoot/OSM) — sangat cepat, toleran typo, cocok jalan di Indonesia
                 try {
-                    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=id&q=${encodeURIComponent(q)}`);
-                    const arr = await res.json();
-                    if (!Array.isArray(arr) || !arr.length) return this.showCustomerToast('Lokasi tidak ditemukan — coba kata kunci nama jalan / kecamatan.');
-                    const lat = parseFloat(arr[0].lat), lng = parseFloat(arr[0].lon);
-                    if (Number.isFinite(lat) && Number.isFinite(lng) && this._addrPinMap) {
-                        this._addrPinMap.setView([lat, lng], 17);
-                        this._addrPinDraft = { lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) };
-                        const addrInp = document.getElementById('addrFormAddress');
-                        if (addrInp && !addrInp.value.trim() && arr[0].display_name) {
-                            addrInp.value = String(arr[0].display_name).slice(0, 180);
-                        }
+                    const r1 = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=5&lat=${biasLat}&lon=${biasLng}`);
+                    if (r1.ok) {
+                        const j1 = await r1.json();
+                        hits = (j1?.features || []).map(f => {
+                            const p = f.properties || {};
+                            const parts = [p.name, p.street, p.district || p.suburb, p.city || p.county, p.state].filter(Boolean);
+                            return {
+                                name: Array.from(new Set(parts)).join(', ') || q,
+                                lat: f.geometry?.coordinates?.[1],
+                                lng: f.geometry?.coordinates?.[0]
+                            };
+                        }).filter(x => this.hasValidCoords(x.lat, x.lng));
                     }
-                } catch (_) {
-                    this.showCustomerToast('Gagal mencari lokasi di peta.');
+                } catch (_) {}
+                // 2. Cadangan: Nominatim OSM
+                if (!hits.length) {
+                    try {
+                        const r2 = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=4&countrycodes=id&q=${encodeURIComponent(q)}`);
+                        if (r2.ok) {
+                            const arr = await r2.json();
+                            hits = (arr || []).map(a => ({ name: a.display_name, lat: parseFloat(a.lat), lng: parseFloat(a.lon) })).filter(x => this.hasValidCoords(x.lat, x.lng));
+                        }
+                    } catch (_) {}
+                }
+                if (!hits.length) {
+                    if (resBox) resBox.classList.add('hidden');
+                    return this.showCustomerToast('Lokasi tidak ditemukan — coba ketik nama jalan/kelurahan/kecamatan.');
+                }
+                // Langsung geser peta ke hasil teratas + tampilkan daftar pilihan bila > 1
+                this.pickAddressSearchResult(hits[0].lat, hits[0].lng, hits[0].name);
+                if (hits.length > 1 && resBox) {
+                    resBox.classList.remove('hidden');
+                    resBox.innerHTML = hits.slice(0, 4).map(h => `
+                        <button type="button" onclick="app.pickAddressSearchResult(${Number(h.lat)}, ${Number(h.lng)}, '${this.escapeJs(h.name)}')" class="w-full text-left px-3 py-2 hover:bg-emerald-50 text-[11px] font-semibold text-gray-800 flex items-start gap-2">
+                            <i class="fa-solid fa-location-dot text-nutri-green mt-0.5 flex-shrink-0"></i>
+                            <span class="line-clamp-2 leading-snug">${this.escapeHtml(h.name)}</span>
+                        </button>`).join('');
                 }
             },
             centerAddressPinToMyGps() {
@@ -12080,7 +12162,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     const shipQuote = (delivery === 'Kirim ke Rumah') ? this.calculateBranchShippingQuote(activeBr, this.getSelectedCustomerAddress(), estimatedTotal) : { fee: 0, distanceKm: null, outOfRange: false, mode: 'pickup' };
                     if (delivery === 'Kirim ke Rumah') {
                         const selAddr = this.getSelectedCustomerAddress();
-                        if (!selAddr || !selAddr.address || !Number.isFinite(Number(selAddr.lat)) || !Number.isFinite(Number(selAddr.lng))) {
+                        if (!selAddr || !selAddr.address || !this.hasValidCoords(selAddr.lat, selAddr.lng)) {
                             this.showAlert('Silakan pilih alamat tujuan atau tambahkan alamat baru dengan pin lokasi terlebih dahulu sebelum memesan.');
                             this.openAddressBookModal();
                             return;
@@ -13194,6 +13276,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                     }
                 });
                 if (tab === 'card') this.renderMemberQrCode();
+                requestAnimationFrame(() => { window.dispatchEvent(new Event('resize')); });
             },
             async renderMemberQrCode() {
                 const box = document.getElementById('memPortalQrBox');
@@ -14476,7 +14559,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v163.0';
+        window.__NF_APP_VERSION = 'v163.1';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
@@ -14830,7 +14913,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                         if (cfg.watchInput) setTimeout(function() { updateLens(false); }, 40);
                     });
                 }
-                // v163.0: Removed per-track global document click reflow thrasher (ResizeObserver already syncs revealed tracks cleanly!)
+                // v163.1: Removed per-track global document click reflow thrasher (ResizeObserver already syncs revealed tracks cleanly!)
 
                 scheduleUpdate(true);
                 setTimeout(function() { updateLens(true); }, 200);
