@@ -25,6 +25,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Base64;
+import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.WebView;
@@ -44,6 +45,9 @@ public class MainActivity extends BridgeActivity {
     private static final UUID SPP_UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB");
     private static final int REQ_BT_PERMS = 4382;
     private static final int REQ_CAM_PERM = 4383;
+    private static final int REQ_LOC_PERM = 9305;
+    private GeolocationPermissions.Callback pendingGeoCallback = null;
+    private String pendingGeoOrigin = null;
     private static final int REQ_NOTIF_PERM = 4384;
     private static final String CH_ID = "nutrifresh_pos_alerts";
     private int notifCounter = 200;
@@ -141,7 +145,19 @@ public class MainActivity extends BridgeActivity {
         wv.getSettings().setMediaPlaybackRequiresUserGesture(false);
         wv.addJavascriptInterface(new NfAndroidNativeBridge(), "NfAndroidNative");
 
+        wv.getSettings().setGeolocationEnabled(true);
         wv.setWebChromeClient(new BridgeWebChromeClient(this.bridge) {
+            @Override
+            public void onGeolocationPermissionsShowPrompt(final String origin, final GeolocationPermissions.Callback callback) {
+                if (hasLocationPermissionInternal()) {
+                    callback.invoke(origin, true, false);
+                } else {
+                    pendingGeoOrigin = origin;
+                    pendingGeoCallback = callback;
+                    ensureLocationPermissions();
+                }
+            }
+
             @Override
             public void onPermissionRequest(final PermissionRequest request) {
                 runOnUiThread(() -> {
@@ -182,6 +198,29 @@ public class MainActivity extends BridgeActivity {
                 runOnUiThread(req::deny);
             }
         }
+        if (requestCode == REQ_LOC_PERM && pendingGeoCallback != null) {
+            final GeolocationPermissions.Callback cb = pendingGeoCallback;
+            final String orig = pendingGeoOrigin != null ? pendingGeoOrigin : "";
+            pendingGeoCallback = null;
+            pendingGeoOrigin = null;
+            boolean ok = hasLocationPermissionInternal();
+            runOnUiThread(() -> cb.invoke(orig, ok, false));
+        }
+    }
+
+    private boolean hasLocationPermissionInternal() {
+        return ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+            || ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void ensureLocationPermissions() {
+        if (!hasLocationPermissionInternal()) {
+            ActivityCompat.requestPermissions(
+                this,
+                new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION},
+                REQ_LOC_PERM
+            );
+        }
     }
 
     private void ensureBluetoothPermissions() {
@@ -200,6 +239,15 @@ public class MainActivity extends BridgeActivity {
     }
 
     public class NfAndroidNativeBridge {
+        @JavascriptInterface
+        public boolean hasLocationPermission() {
+            return hasLocationPermissionInternal();
+        }
+
+        @JavascriptInterface
+        public void requestLocationPermission() {
+            runOnUiThread(() -> ensureLocationPermissions());
+        }
         @JavascriptInterface
         public boolean hasNotificationPermission() {
             return hasNotifPermissionInternal();
@@ -356,6 +404,8 @@ def configure():
         '<uses-permission android:name="android.permission.INTERNET" />',
         '<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />',
         '<uses-permission android:name="android.permission.CAMERA" />','<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />','<uses-permission android:name="android.permission.VIBRATE" />',
+        '<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />',
+        '<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />',
         '<uses-permission android:name="android.permission.BLUETOOTH" />',
         '<uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />',
         '<uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />',
