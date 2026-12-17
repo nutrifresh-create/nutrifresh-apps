@@ -1,5 +1,5 @@
 /* ==========================================================================
-   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v162.4)
+   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v162.5)
    Silky, unhurried, 60fps GPU-composited motion across Web & Android APK:
      01. Shared element  — Pure-GPU transform + clip-path Hero Photo flight (zero flash!)
      02. Tactile spring  — Critically-damped smooth press & switch (zero kedut!)
@@ -919,7 +919,7 @@ html[data-reduced-motion="1"] img.nf-blurup-ready {
 }
 
 /* ==========================================================================
-   15. GLIDE STUDIO SPATIAL ENGINE (v162.4)
+   15. GLIDE STUDIO SPATIAL ENGINE (v162.5)
    - Tactile Button Press Halo Ring (.nf-btn-pulse-ring) — pure GPU transform+opacity
    - True Container Transform Surface Veil (.nf-morph-veil) — button morphs into full screen
    - Anchored Popout Menus ([data-nf-popout="anchor"]) — "Menus start at their button"
@@ -992,17 +992,19 @@ html[data-theme="dark"] .nf-btn-pulse-ring.is-card {
     line-height: 1;
 }
 
-/* Anchored Popout Modal ("3. Menus start at their button.") — Katalog & POS Compact Popouts */
+/* Anchored Popout Modal ("3. Menus start at their button.") — Katalog & POS Popouts (v162.5) */
 /* CRITICAL GUARD: .hidden MUST ALWAYS stay display:none! */
 html body div[data-nf-popout="anchor"].hidden,
 html body #catalogSettingsModal.hidden,
+html body #customerCartModal.hidden,
 html body #directPrinterModal.hidden,
 html body #heldBillsModal.hidden,
 html body #manageStockActionModal.hidden {
     display: none !important;
 }
 html body div[data-nf-popout="anchor"]:not(.hidden),
-html body #catalogSettingsModal[data-nf-popout="anchor"]:not(.hidden) {
+html body #catalogSettingsModal[data-nf-popout="anchor"]:not(.hidden),
+html body #customerCartModal[data-nf-popout="anchor"]:not(.hidden) {
     padding: 0 !important;
     display: block !important;
     background: transparent !important;
@@ -1011,15 +1013,18 @@ html body #catalogSettingsModal[data-nf-popout="anchor"]:not(.hidden) {
     backdrop-filter: none !important;
 }
 html body div[data-nf-popout="anchor"]:not(.hidden) > .nf-modal-scrim,
-html body #catalogSettingsModal[data-nf-popout="anchor"]:not(.hidden) > .nf-modal-scrim {
+html body #catalogSettingsModal[data-nf-popout="anchor"]:not(.hidden) > .nf-modal-scrim,
+html body #customerCartModal[data-nf-popout="anchor"]:not(.hidden) > .nf-modal-scrim {
     display: block !important;
-    background: rgba(15, 23, 42, 0.26) !important;
+    background: rgba(15, 23, 42, 0.28) !important;
 }
 html[data-theme="dark"] body div[data-nf-popout="anchor"]:not(.hidden) > .nf-modal-scrim,
-html[data-theme="dark"] body #catalogSettingsModal[data-nf-popout="anchor"]:not(.hidden) > .nf-modal-scrim {
-    background: rgba(2, 6, 23, 0.48) !important;
+html[data-theme="dark"] body #catalogSettingsModal[data-nf-popout="anchor"]:not(.hidden) > .nf-modal-scrim,
+html[data-theme="dark"] body #customerCartModal[data-nf-popout="anchor"]:not(.hidden) > .nf-modal-scrim {
+    background: rgba(2, 6, 23, 0.50) !important;
 }
 html body #catalogSettingsModal[data-nf-popout="anchor"]:not(.hidden) > div:not(.nf-modal-scrim),
+html body #customerCartModal[data-nf-popout="anchor"]:not(.hidden) > div:not(.nf-modal-scrim),
 html body div[data-nf-popout="anchor"]:not(.hidden) > div:not(.nf-modal-scrim) {
     position: fixed !important;
     top: calc(10px + var(--nf-sat, env(safe-area-inset-top, 0px)));
@@ -1029,7 +1034,7 @@ html body div[data-nf-popout="anchor"]:not(.hidden) > div:not(.nf-modal-scrim) {
     width: min(calc(100vw - 24px), 356px) !important;
     max-width: min(calc(100vw - 24px), 356px) !important;
     height: auto !important;
-    max-height: min(82vh, 620px) !important;
+    max-height: min(80vh, 600px) !important;
     margin: 0 !important;
     border-radius: 26px !important;
     border: 1px solid rgba(15, 23, 42, 0.10) !important;
@@ -1037,22 +1042,91 @@ html body div[data-nf-popout="anchor"]:not(.hidden) > div:not(.nf-modal-scrim) {
     overflow: hidden !important;
     background: #f4f6f5 !important;
     z-index: 2 !important;
+    display: flex !important;
+    flex-direction: column !important;
+}
+html body div[data-nf-popout="anchor"][data-nf-popout-size="wide"]:not(.hidden) > div:not(.nf-modal-scrim),
+html body #customerCartModal[data-nf-popout="anchor"]:not(.hidden) > div:not(.nf-modal-scrim) {
+    width: min(calc(100vw - 20px), 396px) !important;
+    max-width: min(calc(100vw - 20px), 396px) !important;
+    max-height: min(78vh, 620px) !important;
+}
+@media (min-width: 768px) {
+    html body div[data-nf-popout="anchor"][data-nf-popout-size="wide"]:not(.hidden) > div:not(.nf-modal-scrim),
+    html body #customerCartModal[data-nf-popout="anchor"]:not(.hidden) > div:not(.nf-modal-scrim) {
+        width: min(calc(100vw - 32px), 420px) !important;
+        max-width: min(calc(100vw - 32px), 420px) !important;
+        max-height: min(82vh, 660px) !important;
+    }
 }
 html[data-theme="dark"] body #catalogSettingsModal[data-nf-popout="anchor"]:not(.hidden) > div:not(.nf-modal-scrim),
+html[data-theme="dark"] body #customerCartModal[data-nf-popout="anchor"]:not(.hidden) > div:not(.nf-modal-scrim),
 html[data-theme="dark"] body div[data-nf-popout="anchor"]:not(.hidden) > div:not(.nf-modal-scrim) {
     background: #0f172a !important;
     border-color: rgba(255, 255, 255, 0.12) !important;
     box-shadow: 0 26px 64px -10px rgba(0, 0, 0, 0.72) !important;
 }
-html body #catalogSettingsModal[data-nf-popout="anchor"] .nf-page-topbar {
+html body #catalogSettingsModal[data-nf-popout="anchor"] .nf-page-topbar,
+html body #customerCartModal[data-nf-popout="anchor"] .nf-page-topbar {
     padding-top: 12px !important;
     padding-bottom: 12px !important;
 }
 html body #catalogSettingsModal[data-nf-popout="anchor"] .nf-page-topbar button[aria-label="Kembali"] {
     display: none !important;
 }
-html body #catalogSettingsModal[data-nf-popout="anchor"] .nf-page-topbar button[aria-label="Tutup"] {
+html body #catalogSettingsModal[data-nf-popout="anchor"]:not(.nf-has-anchor-x) .nf-page-topbar button[aria-label="Tutup"],
+html body #customerCartModal[data-nf-popout="anchor"]:not(.nf-has-anchor-x) .nf-page-topbar button[aria-label="Tutup"] {
     display: inline-flex !important;
+}
+html body #catalogSettingsModal[data-nf-popout="anchor"].nf-has-anchor-x .nf-page-topbar button[aria-label="Tutup"],
+html body #customerCartModal[data-nf-popout="anchor"].nf-has-anchor-x .nf-page-topbar button[aria-label="Tutup"] {
+    display: none !important;
+}
+html body #customerCartModal[data-nf-popout="anchor"] #cartStep1Footer,
+html body #customerCartModal[data-nf-popout="anchor"] #customerCartCheckoutPane > div:last-child {
+    padding-bottom: 12px !important;
+}
+html body #customerCartModal[data-nf-popout="anchor"] #customerCartStep1Wrap,
+html body #customerCartModal[data-nf-popout="anchor"] #customerCartCheckoutPane {
+    min-height: 0 !important;
+    flex: 1 1 auto !important;
+}
+
+/* Morphed Trigger -> X Floating Anchor Button (Settings Gear <-> X, Cart Bag <-> X) */
+.nf-popout-anchor-x {
+    position: fixed !important;
+    z-index: 4 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    cursor: pointer !important;
+    border: 1.5px solid rgba(15, 23, 42, 0.08) !important;
+    box-shadow: 0 10px 26px -6px rgba(15, 23, 42, 0.30), 0 2px 6px rgba(15, 23, 42, 0.12) !important;
+    -webkit-tap-highlight-color: transparent !important;
+    overflow: hidden !important;
+}
+html[data-theme="dark"] .nf-popout-anchor-x {
+    border-color: rgba(255, 255, 255, 0.18) !important;
+    box-shadow: 0 12px 28px -6px rgba(0, 0, 0, 0.60) !important;
+}
+.nf-popout-anchor-x:active {
+    transform: scale(0.92);
+}
+.nf-anchor-ico-from,
+.nf-anchor-ico-x {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    line-height: 1;
+    will-change: transform, opacity;
+}
+.nf-anchor-ico-x {
+    font-size: 17px;
 }
 
 /* Guarantee 100% solid opaque surfaces inside Fruit Detail & Cart during GPU clip-path transitions */

@@ -1,11 +1,11 @@
 /* ==========================================================================
-   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v162.4)
+   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v162.5)
    Zero-flash fill:both WAAPI, Glide GPU clip-path Card<->Page for Hero Cards,
    App-Launch Uniform Scale for Button->Page/Menu, instant offsetLeft Dock Pill.
    ========================================================================== */
 (function () {
     "use strict";
-    if (window.nfMotion && window.nfMotion.__version === "v162.4") return;
+    if (window.nfMotion && window.nfMotion.__version === "v162.5") return;
 
     const STORAGE_KEY_REDUCED = "nutri_reduced_motion";
     const SUPPORTS_SIBLING_INDEX = !!(
@@ -198,6 +198,7 @@
             ".modern-prod-card, #posProductGrid > div, #posProductList > div, button, a, [role='button'], [onclick], .nf-card-trigger, .pos-set-nav-btn, .off-menu-row"
         );
         if (!trigger) return;
+        if (trigger.classList && trigger.classList.contains("nf-popout-anchor-x")) return;
         const now = Date.now();
         try {
             const r = trigger.getBoundingClientRect();
@@ -651,8 +652,21 @@
         return !!(modalEl && modalEl.id && MOBILE_DOCK_ROOT_IDS.has(modalEl.id) && window.innerWidth < 768);
     }
 
+    const STATIC_BACKDROP_MODAL_IDS = new Set([
+        "officeAuthGateModal",
+        "ownerPinModal",
+        "customModal",
+        "staffAlertModal",
+        "webEntryChoiceModal",
+        "shiftModal"
+    ]);
+
     function isAnchoredPopoutModal(modalEl) {
         return !!(modalEl && modalEl.getAttribute && modalEl.getAttribute("data-nf-popout") === "anchor");
+    }
+
+    function isMorphTriggerPopout(modalEl) {
+        return !!(isAnchoredPopoutModal(modalEl) && modalEl.getAttribute("data-nf-morph-trigger") === "1");
     }
 
     function isMobileFullPageModal(modalEl) {
@@ -989,34 +1003,194 @@
         return veil;
     }
 
-    function positionAnchoredPopout(panel, tr) {
-        if (!panel || !tr) return;
+    function clearPopoutAnchorX(modalEl) {
+        if (!modalEl) return;
+        modalEl.classList.remove("nf-has-anchor-x");
+        if (modalEl.querySelectorAll) {
+            modalEl.querySelectorAll(":scope > .nf-popout-anchor-x").forEach((b) => b.remove());
+        }
+    }
+
+    function mountPopoutAnchorX(modalEl, tr) {
+        if (!modalEl || !tr) return null;
+        clearPopoutAnchorX(modalEl);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "nf-popout-anchor-x";
+        btn.setAttribute("aria-label", "Tutup");
+        const w = Math.max(36, Math.round(tr.width || 42));
+        const h = Math.max(36, Math.round(tr.height || 42));
+        const rad = Math.max(12, Math.min(Math.round(tr.radius || 999), Math.round(Math.min(w, h) / 2)));
+        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        btn.style.left = `${Math.round(tr.left)}px`;
+        btn.style.top = `${Math.round(tr.top)}px`;
+        btn.style.width = `${w}px`;
+        btn.style.height = `${h}px`;
+        btn.style.borderRadius = `${rad}px`;
+        btn.style.background = tr.bg || (isDark ? "#1e293b" : "#ffffff");
+        btn.style.color = tr.fg || (isDark ? "#f8fafc" : "#181d27");
+
+        const fromSpan = document.createElement("span");
+        fromSpan.className = "nf-anchor-ico-from";
+        fromSpan.innerHTML = tr.iconHtml || '<i class="fa-solid fa-ellipsis"></i>';
+        const xSpan = document.createElement("span");
+        xSpan.className = "nf-anchor-ico-x";
+        xSpan.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+        btn.appendChild(fromSpan);
+        btn.appendChild(xSpan);
+
+        btn.addEventListener("click", (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            closeModal(modalEl);
+        });
+
+        modalEl.appendChild(btn);
+        modalEl.classList.add("nf-has-anchor-x");
+
+        // Spin morph: original icon (Gear / Cart) -> X smoothly in place!
+        if (!isReducedMotion() && typeof fromSpan.animate === "function") {
+            try {
+                const a1 = fromSpan.animate(
+                    [
+                        { opacity: 1, transform: "rotate(0deg) scale(1)" },
+                        { opacity: 0, transform: "rotate(90deg) scale(0.45)" }
+                    ],
+                    { duration: 240, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" }
+                );
+                const a2 = xSpan.animate(
+                    [
+                        { opacity: 0, transform: "rotate(-90deg) scale(0.45)" },
+                        { opacity: 1, transform: "rotate(0deg) scale(1)" }
+                    ],
+                    { duration: 280, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" }
+                );
+                if (Array.isArray(modalEl._nfEntryAnims)) {
+                    modalEl._nfEntryAnims.push(a1, a2);
+                }
+            } catch (_) {}
+        } else {
+            fromSpan.style.opacity = "0";
+            xSpan.style.opacity = "1";
+        }
+        return btn;
+    }
+
+    function reversePopoutAnchorX(modalEl, dur = 280) {
+        if (!modalEl) return [];
+        const btn = modalEl.querySelector(":scope > .nf-popout-anchor-x");
+        if (!btn) return [];
+        const fromSpan = btn.querySelector(".nf-anchor-ico-from");
+        const xSpan = btn.querySelector(".nf-anchor-ico-x");
+        const out = [];
+        try {
+            if (xSpan && typeof xSpan.animate === "function") {
+                out.push(xSpan.animate(
+                    [
+                        { opacity: 1, transform: "rotate(0deg) scale(1)" },
+                        { opacity: 0, transform: "rotate(-90deg) scale(0.45)" }
+                    ],
+                    { duration: Math.round(dur * 0.85), easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
+                ));
+            }
+            if (fromSpan && typeof fromSpan.animate === "function") {
+                out.push(fromSpan.animate(
+                    [
+                        { opacity: 0, transform: "rotate(90deg) scale(0.45)" },
+                        { opacity: 1, transform: "rotate(0deg) scale(1)" }
+                    ],
+                    { duration: dur, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
+                ));
+            }
+        } catch (_) {}
+        return out;
+    }
+
+    function positionAnchoredPopout(panel, tr, modalEl) {
+        if (!panel || !tr) return { placement: "below", alignRight: true };
         const vw = window.innerWidth || 390;
         const vh = window.innerHeight || 800;
-        const margin = 10;
-        const pw = Math.min(vw - margin * 2, 356);
+        const isWide = !!(modalEl && modalEl.getAttribute("data-nf-popout-size") === "wide");
+        const hasMorphBtn = isMorphTriggerPopout(modalEl);
+        const margin = isWide ? 10 : 12;
+        const maxW = isWide ? (vw >= 768 ? 420 : 396) : 356;
+        const pw = Math.min(vw - margin * 2, maxW);
         const trCx = tr.left + tr.width / 2;
         const trCy = tr.top + tr.height / 2;
-        let left;
-        if (trCx >= vw * 0.52) {
-            left = Math.round((typeof tr.right === "number" ? tr.right : (tr.left + tr.width)) - pw + 4);
-        } else {
-            left = Math.round(tr.left - 4);
-        }
+        const trRight = typeof tr.right === "number" ? tr.right : (tr.left + tr.width);
+        const trBottom = typeof tr.bottom === "number" ? tr.bottom : (tr.top + tr.height);
+        const alignRight = trCx >= vw * 0.48;
+
+        let left = alignRight ? Math.round(trRight - pw) : Math.round(tr.left);
         left = Math.max(margin, Math.min(vw - pw - margin, left));
         panel.style.left = `${left}px`;
         panel.style.right = "auto";
 
-        // Measure actual natural height to anchor cleanly above or below trigger without clipping
-        const estH = Math.min(Math.round(vh * 0.80), Math.max(220, panel.offsetHeight || 360));
+        if (hasMorphBtn) {
+            // Place cleanly adjacent to the morphed X button (NEVER covering it!)
+            if (trCy >= vh * 0.52) {
+                const bottomPx = Math.max(margin, Math.round(vh - tr.top + 10));
+                const availH = Math.max(240, Math.min(Math.round(tr.top - 22), isWide ? 600 : 540));
+                panel.style.top = "auto";
+                panel.style.bottom = `${bottomPx}px`;
+                panel.style.maxHeight = `${availH}px`;
+                return { placement: "above", alignRight };
+            } else {
+                const topPx = Math.max(margin, Math.round(trBottom + 8));
+                const availH = Math.max(240, Math.min(Math.round(vh - topPx - 14), isWide ? 620 : 560));
+                panel.style.top = `${topPx}px`;
+                panel.style.bottom = "auto";
+                panel.style.maxHeight = `${availH}px`;
+                return { placement: "below", alignRight };
+            }
+        }
+
+        // Non-morphed anchored popout (POS compact menus): cover trigger cleanly
+        const estH = Math.min(Math.round(vh * 0.78), Math.max(220, panel.offsetHeight || 360));
         if (trCy > vh * 0.56) {
-            const topUp = Math.max(margin, Math.min(vh - estH - margin, Math.round((tr.bottom || (tr.top + tr.height)) - estH + 4)));
+            const topUp = Math.max(margin, Math.min(vh - estH - margin, Math.round(trBottom - estH + 4)));
             panel.style.top = `${topUp}px`;
+            panel.style.bottom = "auto";
+            return { placement: "above", alignRight };
         } else {
             const topDown = Math.max(margin, Math.min(vh - estH - margin, Math.round(tr.top - 6)));
             panel.style.top = `${topDown}px`;
+            panel.style.bottom = "auto";
+            return { placement: "below", alignRight };
         }
-        panel.style.bottom = "auto";
+    }
+
+    // Computes seamless corner-anchored clip-path + shift right toward the morphed X button
+    function computePopoutCornerSpec(tr, pRect, panelRad, layoutInfo) {
+        const pW = Math.max(80, pRect.width);
+        const pH = Math.max(80, pRect.height);
+        const trW = Math.max(32, Math.min(pW - 16, Math.round(tr.width || 44)));
+        const trH = Math.max(32, Math.min(pH - 16, Math.round(tr.height || 44)));
+        const trCx = tr.left + (tr.width || 44) / 2;
+        const trCy = tr.top + (tr.height || 44) / 2;
+
+        // Horizontal clip region aligned directly to the button's horizontal center inside the panel
+        const localCx = Math.max(trW / 2, Math.min(pW - trW / 2, Math.round(trCx - pRect.left)));
+        const cLeft = Math.max(0, Math.round(localCx - trW / 2));
+        const cRight = Math.max(0, Math.round(pW - (localCx + trW / 2)));
+
+        const isAbove = layoutInfo && layoutInfo.placement === "above";
+        const cTop = isAbove ? Math.max(0, Math.round(pH - trH)) : 0;
+        const cBottom = isAbove ? 0 : Math.max(0, Math.round(pH - trH));
+
+        const closedRad = Math.max(12, Math.min(Math.round(tr.radius || 22), Math.round(Math.min(trW, trH) / 2)));
+        const ox = Math.round(localCx);
+        const oy = isAbove ? Math.round(pH) : 0;
+        const dy = isAbove ? Math.round(Math.min(64, Math.max(12, trCy - pRect.bottom))) : Math.round(Math.max(-64, Math.min(-12, trCy - pRect.top)));
+
+        return {
+            ox, oy, dy,
+            transformOrigin: `${ox}px ${oy}px`,
+            transformClosed: `translate3d(0px, ${dy}px, 0) scale(0.92)`,
+            transformOpen: "translate3d(0px, 0px, 0) scale(1)",
+            clipClosed: `inset(${cTop}px ${cRight}px ${cBottom}px ${cLeft}px round ${closedRad}px)`,
+            clipOpen: `inset(0px 0px 0px 0px round ${Math.max(0, Math.round(panelRad))}px)`
+        };
     }
 
     function clearMorphVeil(panel) {
@@ -1068,7 +1242,7 @@
         });
     }
 
-    // Zero-flash synchronous WAAPI GPU scheduler (v162.4):
+    // Zero-flash synchronous WAAPI GPU scheduler (v162.5):
     // Launches compositor animations SYNCHRONOUSLY with `fill: "both"` so keyframe 0 holds
     // immediately from microsecond 0 while Blink finishes Style/Layout/GPU texture upload
     // (eliminating the first-fruit Beranda flash completely!). Blink automatically sets
@@ -1227,7 +1401,7 @@
             return;
         }
 
-        // 1B. ANCHORED POPOUT MENUS ([data-nf-popout="anchor"] — Pengaturan Aplikasi & Menu Popout):
+        // 1B. ANCHORED POPOUT MENUS ([data-nf-popout="anchor"] — Pengaturan, Keranjang, & Menu Popout):
         if (isAnchoredPopoutModal(modalEl) && typeof panel.animate === "function") {
             if (scrim && typeof scrim.animate === "function") {
                 scheduleGpuAnim(modalEl, scrim, {}, [{ opacity: 0 }, { opacity: 1 }], {
@@ -1238,30 +1412,57 @@
                 modalEl._nfOriginEl = lastTriggerEl;
                 modalEl._nfOriginRect = { ...lastTriggerRect };
                 modalEl._nfOriginMode = "popout";
-                positionAnchoredPopout(panel, lastTriggerRect);
+                const layoutInfo = positionAnchoredPopout(panel, lastTriggerRect, modalEl);
+                modalEl._nfPopoutLayout = layoutInfo;
                 const livePRect = panel.getBoundingClientRect();
-                const panelRad = Math.round(parseFloat(window.getComputedStyle(panel).borderRadius) || 24);
-                const cSpec = computeContainerClipSpec(lastTriggerRect, livePRect, panelRad);
-                const veil = mountMorphVeil(panel, lastTriggerRect, livePRect);
-                if (veil) {
-                    scheduleGpuAnim(modalEl, veil, {}, [{ opacity: 1 }, { opacity: 0 }], {
-                        duration: 150, easing: "cubic-bezier(0.22, 1, 0.36, 1)"
-                    }, () => veil.remove());
+                const panelRad = Math.round(parseFloat(window.getComputedStyle(panel).borderRadius) || 26);
+                const useMorphBtn = isMorphTriggerPopout(modalEl);
+
+                if (useMorphBtn) {
+                    mountPopoutAnchorX(modalEl, lastTriggerRect);
+                    const pSpec = computePopoutCornerSpec(lastTriggerRect, livePRect, panelRad, layoutInfo);
+                    const veil = mountMorphVeil(panel, { ...lastTriggerRect, iconHtml: "" }, livePRect);
+                    if (veil) {
+                        scheduleGpuAnim(modalEl, veil, {}, [{ opacity: 0.90 }, { opacity: 0 }], {
+                            duration: 155, easing: "cubic-bezier(0.22, 1, 0.36, 1)"
+                        }, () => veil.remove());
+                    }
+                    scheduleGpuAnim(
+                        modalEl,
+                        panel,
+                        { transformOrigin: pSpec.transformOrigin, clipPath: pSpec.clipClosed },
+                        [
+                            { clipPath: pSpec.clipClosed, transform: pSpec.transformClosed },
+                            { clipPath: pSpec.clipOpen, transform: pSpec.transformOpen }
+                        ],
+                        { duration: 360, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+                        () => clearMorphVeil(panel)
+                    );
+                } else {
+                    clearPopoutAnchorX(modalEl);
+                    const cSpec = computeContainerClipSpec(lastTriggerRect, livePRect, panelRad);
+                    const veil = mountMorphVeil(panel, lastTriggerRect, livePRect);
+                    if (veil) {
+                        scheduleGpuAnim(modalEl, veil, {}, [{ opacity: 1 }, { opacity: 0 }], {
+                            duration: 150, easing: "cubic-bezier(0.22, 1, 0.36, 1)"
+                        }, () => veil.remove());
+                    }
+                    scheduleGpuAnim(
+                        modalEl,
+                        panel,
+                        { transformOrigin: `${cSpec.ox}px ${cSpec.oy}px`, clipPath: cSpec.clipClosed },
+                        [
+                            { clipPath: cSpec.clipClosed, transform: "translate3d(0px, 0px, 0) scale(0.92)" },
+                            { clipPath: cSpec.clipOpen, transform: "translate3d(0px, 0px, 0) scale(1)" }
+                        ],
+                        { duration: 360, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+                        () => clearMorphVeil(panel)
+                    );
                 }
-                scheduleGpuAnim(
-                    modalEl,
-                    panel,
-                    { transformOrigin: `${cSpec.ox}px ${cSpec.oy}px`, clipPath: cSpec.clipClosed },
-                    [
-                        { clipPath: cSpec.clipClosed, transform: "translate3d(0px, 0px, 0) scale(0.92)" },
-                        { clipPath: cSpec.clipOpen, transform: "translate3d(0px, 0px, 0) scale(1)" }
-                    ],
-                    { duration: 360, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
-                    () => clearMorphVeil(panel)
-                );
                 const innerKids = Array.from(panel.children).filter((el) => !el.classList.contains("nf-morph-veil"));
-                animateStagedInnerReveal(modalEl, innerKids, 45);
+                animateStagedInnerReveal(modalEl, innerKids, 40);
             } else {
+                clearPopoutAnchorX(modalEl);
                 modalEl._nfOriginEl = null;
                 modalEl._nfOriginRect = null;
                 modalEl._nfOriginMode = "dialog";
@@ -1401,6 +1602,7 @@
             panel.style.transformOrigin = "";
             panel.style.willChange = "";
         }
+        clearPopoutAnchorX(el);
         const scrim = el.querySelector && el.querySelector(":scope > .nf-modal-scrim");
         if (scrim) {
             cancelTargetScheduledAnim(scrim);
@@ -1450,7 +1652,13 @@
             } catch (_) {}
         }
 
+        const preservedAnchorX = el.querySelector ? el.querySelector(":scope > .nf-popout-anchor-x") : null;
+        if (preservedAnchorX) preservedAnchorX.remove();
         cancelModalAnims(el);
+        if (preservedAnchorX && isMorphTriggerPopout(el)) {
+            el.appendChild(preservedAnchorX);
+            el.classList.add("nf-has-anchor-x");
+        }
         delete el.dataset.nfHeroActive;
         document.querySelectorAll(".nf-hero-clone").forEach((n) => n.remove());
         const heroEl = el.querySelector("#custModalFullHeroImg");
@@ -1472,7 +1680,7 @@
 
         const fromY = Number(opts && opts.fromY) > 0 ? Math.round(Number(opts.fromY)) : 0;
         const isSheet = isBottomSheetModal(el) || fromY > 0;
-        const isFullPage = !fromY && (el.classList.contains("nf-fullpage-modal") || el.classList.contains("nf-mode-fullpage") || isMobileFullPageModal(el));
+        const isFullPage = !fromY && !isAnchoredPopoutModal(el) && (el.classList.contains("nf-fullpage-modal") || el.classList.contains("nf-mode-fullpage") || isMobileFullPageModal(el));
         const dur = fromY > 0 ? 250 : (isSheet ? 310 : (isFullPage ? 340 : 280));
         const scrimDur = Math.max(220, dur - 20);
         const anims = [];
@@ -1584,36 +1792,71 @@
                 panel.style.willChange = "transform, opacity";
                 if (originRect && pRect && pRect.width > 40 && pRect.height > 40 && el._nfOriginMode === "popout") {
                     panel.style.willChange = "transform, clip-path, opacity";
-                    const panelRad = Math.round(parseFloat(window.getComputedStyle(panel).borderRadius) || 24);
-                    const cSpec = computeContainerClipSpec(originRect, pRect, panelRad);
-                    panel.style.transformOrigin = `${cSpec.ox}px ${cSpec.oy}px`;
-                    const veil = mountMorphVeil(panel, originRect, pRect);
-                    if (veil) {
-                        anims.push(veil.animate(
+                    const panelRad = Math.round(parseFloat(window.getComputedStyle(panel).borderRadius) || 26);
+                    const useMorphBtn = isMorphTriggerPopout(el);
+                    if (useMorphBtn) {
+                        const revBtns = reversePopoutAnchorX(el, 290);
+                        revBtns.forEach((a) => anims.push(a));
+                        const pSpec = computePopoutCornerSpec(originRect, pRect, panelRad, el._nfPopoutLayout);
+                        panel.style.transformOrigin = pSpec.transformOrigin;
+                        const veil = mountMorphVeil(panel, { ...originRect, iconHtml: "" }, pRect);
+                        if (veil) {
+                            anims.push(veil.animate(
+                                [
+                                    { opacity: 0 },
+                                    { opacity: 0, offset: 0.35 },
+                                    { opacity: 0.92, offset: 0.86 },
+                                    { opacity: 0.92 }
+                                ],
+                                { duration: 290, easing: "ease-in-out", fill: "forwards" }
+                            ));
+                        }
+                        anims.push(panel.animate(
                             [
-                                { opacity: 0 },
-                                { opacity: 0, offset: 0.40 },
-                                { opacity: 0.94, offset: 0.88 },
-                                { opacity: 0.94 }
+                                { clipPath: pSpec.clipOpen, transform: pSpec.transformOpen },
+                                { clipPath: pSpec.clipClosed, transform: pSpec.transformClosed }
                             ],
-                            { duration: 290, easing: "ease-in-out", fill: "forwards" }
+                            { duration: 290, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
+                        ));
+                        anims.push(panel.animate(
+                            [
+                                { opacity: 1 },
+                                { opacity: 1, offset: 0.84 },
+                                { opacity: 0 }
+                            ],
+                            { duration: 290, easing: "linear", fill: "forwards" }
+                        ));
+                    } else {
+                        const cSpec = computeContainerClipSpec(originRect, pRect, panelRad);
+                        panel.style.transformOrigin = `${cSpec.ox}px ${cSpec.oy}px`;
+                        const veil = mountMorphVeil(panel, originRect, pRect);
+                        if (veil) {
+                            anims.push(veil.animate(
+                                [
+                                    { opacity: 0 },
+                                    { opacity: 0, offset: 0.40 },
+                                    { opacity: 0.94, offset: 0.88 },
+                                    { opacity: 0.94 }
+                                ],
+                                { duration: 290, easing: "ease-in-out", fill: "forwards" }
+                            ));
+                        }
+                        anims.push(panel.animate(
+                            [
+                                { clipPath: cSpec.clipOpen, transform: "translate3d(0px, 0px, 0) scale(1)" },
+                                { clipPath: cSpec.clipClosed, transform: "translate3d(0px, 0px, 0) scale(0.92)" }
+                            ],
+                            { duration: 290, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
+                        ));
+                        anims.push(panel.animate(
+                            [
+                                { opacity: 1 },
+                                { opacity: 1, offset: 0.84 },
+                                { opacity: 0 }
+                            ],
+                            { duration: 290, easing: "linear", fill: "forwards" }
                         ));
                     }
-                    anims.push(panel.animate(
-                        [
-                            { clipPath: cSpec.clipOpen, transform: "translate3d(0px, 0px, 0) scale(1)" },
-                            { clipPath: cSpec.clipClosed, transform: "translate3d(0px, 0px, 0) scale(0.92)" }
-                        ],
-                        { duration: 290, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
-                    ));
-                    anims.push(panel.animate(
-                        [
-                            { opacity: 1 },
-                            { opacity: 1, offset: 0.84 },
-                            { opacity: 0 }
-                        ],
-                        { duration: 290, easing: "linear", fill: "forwards" }
-                    ));
                 } else if (originRect && pRect && pRect.width > 40 && pRect.height > 40 && el._nfOriginMode === "button") {
                     panel.style.willChange = "transform, clip-path, opacity";
                     const panelRad = Math.round(parseFloat(window.getComputedStyle(panel).borderRadius) || 24);
@@ -1668,7 +1911,7 @@
                 el.removeAttribute("data-nf-closing");
                 if (panel) {
                     panel.style.transformOrigin = ""; panel.style.clipPath = ""; panel.style.willChange = "";
-                    if (isAnchoredPopoutModal(el)) { panel.style.left = ""; panel.style.top = ""; panel.style.right = ""; panel.style.bottom = ""; }
+                    if (isAnchoredPopoutModal(el)) { panel.style.left = ""; panel.style.top = ""; panel.style.right = ""; panel.style.bottom = ""; panel.style.maxHeight = ""; }
                 }
                 if (scrim) { scrim.style.transition = ""; scrim.style.opacity = ""; }
                 cancelModalAnims(el);
@@ -1676,7 +1919,7 @@
             } else {
                 if (panel) {
                     panel.style.transformOrigin = ""; panel.style.clipPath = ""; panel.style.willChange = "";
-                    if (isAnchoredPopoutModal(el)) { panel.style.left = ""; panel.style.top = ""; panel.style.right = ""; panel.style.bottom = ""; }
+                    if (isAnchoredPopoutModal(el)) { panel.style.left = ""; panel.style.top = ""; panel.style.right = ""; panel.style.bottom = ""; panel.style.maxHeight = ""; }
                 }
                 cancelModalAnims(el);
             }
@@ -1888,13 +2131,33 @@
             const rawTarget = e.target;
             if (!rawTarget || rawTarget.nodeType !== 1) return;
 
-            // 1. Direct backdrop click: onclick="if(event.target===this)this.classList.add('hidden')"
-            if (isModalContainer(rawTarget) && !rawTarget.classList.contains("hidden")) {
-                const oc = rawTarget.getAttribute("onclick");
+            // 1. Universal Backdrop Tap-to-Dismiss (applies to ALL popouts & modals in POS, Katalog, Staff, Office!)
+            const backdropModal = (rawTarget.classList && rawTarget.classList.contains("nf-modal-scrim"))
+                ? rawTarget.parentElement
+                : rawTarget;
+            if (backdropModal && isModalContainer(backdropModal) && !backdropModal.classList.contains("hidden") && backdropModal.getAttribute("data-nf-closing") !== "1") {
+                const oc = backdropModal.getAttribute("onclick");
                 if (oc && RE_BACKDROP_HIDE.test(oc)) {
                     e.preventDefault();
                     e.stopImmediatePropagation();
-                    closeModal(rawTarget);
+                    closeModal(backdropModal);
+                    return;
+                }
+                // If modal has NO custom backdrop onclick, allow smooth tap-outside close (excluding security/confirm locks & mobile root tabs)
+                const isLockedModal = !!(
+                    (backdropModal.id && STATIC_BACKDROP_MODAL_IDS.has(backdropModal.id)) ||
+                    backdropModal.getAttribute("data-nf-static-backdrop") === "1" ||
+                    (backdropModal.id === "nfAppUpdateModal" && backdropModal.dataset.locked === "1") ||
+                    isMobileDockRootModal(backdropModal) ||
+                    (backdropModal.id === "customerItemModal" && backdropModal.classList.contains("nf-mode-fullpage"))
+                );
+                if (!oc && !isLockedModal) {
+                    e.preventDefault();
+                    e.stopImmediatePropagation();
+                    if (backdropModal.id === "parcelBuilderModal" && window.app) {
+                        window.app._activePoBuildId = null;
+                    }
+                    closeModal(backdropModal);
                     return;
                 }
             }
@@ -2826,7 +3089,7 @@
     }
 
     window.nfMotion = {
-        __version: "v162.4",
+        __version: "v162.5",
         whenReady,
         isReducedMotion,
         setReducedMotion,

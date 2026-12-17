@@ -5769,7 +5769,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
         }
         /* Nonaktifkan animasi orb latar berat agar WebView Android 60fps mulus */
         .nf-liquid-bg, .nf-liquid-orb { animation: none !important; }
-        /* v162.4: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (KATALOG)
+        /* v162.5: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (KATALOG)
            - Hanya 2-3 chrome utama (Header, Dock, Side-Cart) pakai blur ringan 10px di HP
            - Nol nested blur di tombol/chip/input/kartu/modal (dari 17 blur -> <=3 blur!)
            - Permukaan modal 100% solid opaque (bebas teks tembus/bayangan saat buka/tutup Keranjang, Pengaturan, Detail Buah) */
@@ -6800,7 +6800,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
         </div>
 
         <!-- HALAMAN PENUH PENGATURAN APLIKASI KATALOG (v160.8 — TERPISAH DARI MEMBER) -->
-        <div id="catalogSettingsModal" data-nf-popout="anchor" onclick="if(event.target===this)app.closeCatalogSettingsModal()" class="nf-fullpage-modal fixed inset-0 bg-black/65 z-[71] hidden flex items-end sm:items-center justify-center fade-in">
+        <div id="catalogSettingsModal" data-nf-popout="anchor" data-nf-morph-trigger="1" onclick="if(event.target===this)app.closeCatalogSettingsModal()" class="fixed inset-0 bg-black/65 z-[71] hidden fade-in">
             <div class="bg-[#f4f6f5] shadow-2xl w-full max-w-lg mx-auto overflow-hidden flex flex-col h-full">
                 <div class="nf-page-topbar px-3.5 py-3 flex justify-between items-center gap-2.5 flex-shrink-0">
                     <div class="flex items-center space-x-2.5 min-w-0">
@@ -6919,7 +6919,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     </div>
 
                     <div class="text-center pt-2 pb-4 text-[10.5px] font-semibold text-gray-400">
-                        NutriFresh Katalog • v162.4
+                        NutriFresh Katalog • v162.5
                     </div>
                 </div>
             </div>
@@ -6935,8 +6935,9 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                         <h3 class="text-sm sm:text-base font-extrabold truncate">Detail Produk</h3>
                     </div>
                     <div class="flex items-center gap-1.5 flex-shrink-0">
-                        <button type="button" onclick="app.closeCustomerItemModal(); app.showCustomerCartModal();" aria-label="Buka Keranjang" class="nf-back-btn relative">
+                        <button type="button" id="btnItemModalCart" onclick="app.showCustomerCartModal()" aria-label="Buka Keranjang" class="nf-back-btn relative">
                             <i class="fa-solid fa-basket-shopping text-sm"></i>
+                            <span id="itemModalCartCount" class="hidden absolute -top-1 -right-1 bg-amber-400 text-slate-950 text-[9px] font-black min-w-[17px] h-[17px] px-1 rounded-full flex items-center justify-center shadow border border-white nf-num">0</span>
                         </button>
                         <button type="button" id="btnCloseCustItemAll" onclick="app.closeCustomerItemModal()" aria-label="Tutup Halaman" title="Tutup Detail Produk" class="nf-back-btn hidden">
                             <i class="fa-solid fa-xmark text-base"></i>
@@ -7354,18 +7355,21 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
         </div>
 
         <!-- HALAMAN PENUH KERANJANG & CHECKOUT 2 LANGKAH (v154 — ALA MY SUPER INDO) -->
-        <div id="customerCartModal" class="nf-fullpage-modal fixed inset-0 bg-black/60 z-[60] hidden flex items-end sm:items-stretch sm:justify-end fade-in">
-            <div class="bg-[#f4f6f5] shadow-2xl w-full max-w-lg mx-auto sm:mx-0 overflow-hidden flex flex-col h-full">
-                <!-- Header Hijau Solid -->
+        <div id="customerCartModal" data-nf-popout="anchor" data-nf-morph-trigger="1" data-nf-popout-size="wide" class="fixed inset-0 bg-black/60 z-[76] hidden fade-in">
+            <div class="bg-[#f4f6f5] shadow-2xl w-full overflow-hidden flex flex-col">
+                <!-- Header Popout Keranjang -->
                 <div class="nf-page-topbar px-3.5 py-3 flex justify-between items-center gap-2 flex-shrink-0">
                     <div class="flex items-center gap-2.5 min-w-0">
-                        <button type="button" onclick="app.handleCartHeaderBack()" aria-label="Kembali" class="nf-back-btn flex-shrink-0"><i class="fa-solid fa-arrow-left text-sm"></i></button>
+                        <button type="button" id="btnCartHeaderBack" onclick="app.handleCartHeaderBack()" aria-label="Kembali" class="nf-back-btn hidden flex-shrink-0"><i class="fa-solid fa-arrow-left text-sm"></i></button>
                         <div class="min-w-0">
                             <h3 id="cartHeaderTitle" class="text-sm sm:text-base font-extrabold leading-tight truncate">Keranjang</h3>
                             <p id="cartHeaderSub" class="text-[11px] truncate">Cek berat, catatan, atau lanjut checkout</p>
                         </div>
                     </div>
-                    <button type="button" id="btnClearAllCart" onclick="app.confirmClearCustomerCart()" class="hidden px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold flex-shrink-0 transition">Hapus Semua</button>
+                    <div class="flex items-center gap-1.5 flex-shrink-0">
+                        <button type="button" id="btnClearAllCart" onclick="app.confirmClearCustomerCart()" class="hidden px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold flex-shrink-0 transition">Hapus Semua</button>
+                        <button type="button" onclick="app.closeCustomerCartModal()" aria-label="Tutup" class="nf-back-btn flex-shrink-0"><i class="fa-solid fa-xmark text-base"></i></button>
+                    </div>
                 </div>
 
                 <!-- Indikator 2 Langkah Belanja -->
@@ -9576,7 +9580,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             },
             updateCustomerCartBadge() {
                 const count = this.state.customerCart.length;
-                ['cartItemCount', 'deskCartItemCount'].forEach(id => {
+                ['cartItemCount', 'deskCartItemCount', 'itemModalCartCount'].forEach(id => {
                     const el = document.getElementById(id);
                     if (!el) return;
                     if (count > 0) { el.textContent = count; el.classList.remove('hidden'); } else el.classList.add('hidden');
@@ -9643,7 +9647,8 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 }
             },
             editCustomerCartItem(id) {
-                document.getElementById('customerCartModal').classList.add('hidden');
+                if (window.nfMotion) window.nfMotion.closeModal('customerCartModal');
+                else document.getElementById('customerCartModal')?.classList.add('hidden');
                 this.openCustomerItemModal(id);
             },
             setCheckoutDelivery(val) {
@@ -9688,6 +9693,8 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 this.state.cartStep = s;
                 document.getElementById('customerCartStep1Wrap')?.classList.toggle('hidden', s !== 1);
                 document.getElementById('customerCartCheckoutPane')?.classList.toggle('hidden', s !== 2);
+                const cartBackBtn = document.getElementById('btnCartHeaderBack');
+                if (cartBackBtn) cartBackBtn.classList.toggle('hidden', s !== 2);
                 const stepBar = document.getElementById('cartWizardStepBar');
                 if (stepBar) stepBar.classList.toggle('hidden', this.state.customerCart.length === 0);
                 const p1 = document.getElementById('cartStepPill1'), p2 = document.getElementById('cartStepPill2'), p2n = document.getElementById('cartStepPill2Num');
@@ -9702,13 +9709,18 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 if (clrBtn) clrBtn.classList.toggle('hidden', s !== 1 || this.state.customerCart.length === 0);
                 if (s === 2) this.syncCheckoutChoiceCards();
             },
-            handleCartHeaderBack() {
-                if (this.state.cartStep === 2) {
-                    this.setCustomerCartStep(1);
-                } else if (window.nfMotion) {
+            closeCustomerCartModal() {
+                if (window.nfMotion) {
                     window.nfMotion.closeModal('customerCartModal');
                 } else {
                     document.getElementById('customerCartModal')?.classList.add('hidden');
+                }
+            },
+            handleCartHeaderBack() {
+                if (this.state.cartStep === 2) {
+                    this.setCustomerCartStep(1);
+                } else {
+                    this.closeCustomerCartModal();
                 }
             },
             confirmClearCustomerCart() {
@@ -9751,7 +9763,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 }
                 const footer1 = document.getElementById('cartStep1Footer');
                 if (this.state.customerCart.length === 0) {
-                    c.innerHTML = '<div class="py-14 px-4 text-center flex flex-col items-center justify-center space-y-3"><div class="w-16 h-16 rounded-2xl bg-[#eef6e7] text-nutri-dark flex items-center justify-center text-2xl"><i class="fa-solid fa-basket-shopping"></i></div><div class="space-y-1"><p class="text-sm font-bold text-gray-900">Keranjang belanja masih kosong</p><p class="text-xs text-gray-500 max-w-xs mx-auto leading-relaxed">Tambahkan buah segar, jus dingin, atau parsel pilihan Anda untuk mulai memesan.</p></div><button type="button" onclick="app.handleCartHeaderBack()" class="nf-card-add-btn mt-1 px-6 py-2.5 text-xs">Mulai Belanja</button></div>';
+                    c.innerHTML = '<div class="py-14 px-4 text-center flex flex-col items-center justify-center space-y-3"><div class="w-16 h-16 rounded-2xl bg-[#eef6e7] text-nutri-dark flex items-center justify-center text-2xl"><i class="fa-solid fa-basket-shopping"></i></div><div class="space-y-1"><p class="text-sm font-bold text-gray-900">Keranjang belanja masih kosong</p><p class="text-xs text-gray-500 max-w-xs mx-auto leading-relaxed">Tambahkan buah segar, jus dingin, atau parsel pilihan Anda untuk mulai memesan.</p></div><button type="button" onclick="app.closeCustomerCartModal()" class="nf-card-add-btn mt-1 px-6 py-2.5 text-xs">Mulai Belanja</button></div>';
                     if (footer1) footer1.classList.add('hidden');
                 } else {
                     if (footer1) footer1.classList.remove('hidden');
@@ -13413,7 +13425,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v162.4';
+        window.__NF_APP_VERSION = 'v162.5';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
@@ -13767,7 +13779,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                         if (cfg.watchInput) setTimeout(function() { updateLens(false); }, 40);
                     });
                 }
-                // v162.4: Removed per-track global document click reflow thrasher (ResizeObserver already syncs revealed tracks cleanly!)
+                // v162.5: Removed per-track global document click reflow thrasher (ResizeObserver already syncs revealed tracks cleanly!)
 
                 scheduleUpdate(true);
                 setTimeout(function() { updateLens(true); }, 200);
