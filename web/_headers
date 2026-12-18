@@ -25,7 +25,10 @@
   Cache-Control: public, max-age=0, must-revalidate
 
 /supabase-adapter.js
-  Cache-Control: public, max-age=300, must-revalidate
+  Cache-Control: public, max-age=0, must-revalidate
+
+/pos-ops-suite.js
+  Cache-Control: public, max-age=0, must-revalidate
 
 /native-bridge.js
   Cache-Control: public, max-age=300, must-revalidate

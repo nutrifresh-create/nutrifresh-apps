@@ -82,7 +82,10 @@ function getCanonicalCacheKey(pathname) {
 
 async function precacheAssetClean(cache, assetPath) {
   try {
-    const res = await fetch(assetPath, { redirect: 'follow', credentials: 'same-origin', cache: 'no-cache' });
+    const bustUrl = /\.(?:js|css)$/i.test(assetPath)
+      ? `${assetPath}${assetPath.includes('?') ? '&' : '?'}v=${encodeURIComponent(SW_VERSION.replace(/^v/i, ''))}`
+      : assetPath;
+    const res = await fetch(bustUrl, { redirect: 'follow', credentials: 'same-origin', cache: 'no-cache' });
     if (res && res.status === 200) {
       const clean = await toCleanResponse(res);
       await cache.put(getCanonicalCacheKey(assetPath), clean);
