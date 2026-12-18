@@ -311,6 +311,165 @@ export function buildDurianExportSheets(transactions = [], opts = {}) {
     return { rec, summaryRows, itemRows, skuRows, holdRows };
 }
 
+export function buildStockFlowReport({
+    inventory = [],
+    transactions = [],
+    purchases = [],
+    wasteLogs = [],
+    supplyUsages = [],
+    cfdSessions = [],
+    filterDate = () => true
+} = {}) {
+    const map = new Map();
+    const byName = new Map();
+    const ensureRow = (pid, fallbackName = '', fallbackUnit = 'Gram', fallbackCat = 'Buah Lokal') => {
+        const key = String(pid || fallbackName || '').trim();
+        if (!key) return null;
+        let row = map.get(key);
+        if (!row && fallbackName) {
+            const nameKey = String(fallbackName).trim().toLowerCase();
+            if (byName.has(nameKey)) row = byName.get(nameKey);
+        }
+        if (!row) {
+            row = {
+                id: key,
+                name: fallbackName || key,
+                category: fallbackCat || 'Buah Lokal',
+                unit: fallbackUnit || 'Gram',
+                currentStock: 0,
+                active: true,
+                inKulak: 0,
+                outSold: 0,
+                outWaste: 0,
+                outOther: 0,
+                lastMoveAt: ''
+            };
+            map.set(key, row);
+            if (row.name) byName.set(String(row.name).trim().toLowerCase(), row);
+        }
+        return row;
+    };
+    const touchTs = (row, ts) => {
+        if (!row || !ts) return;
+        const s = String(ts);
+        if (!row.lastMoveAt || s > row.lastMoveAt) row.lastMoveAt = s;
+    };
+
+    (inventory || []).forEach((p) => {
+        if (!p || !p.id) return;
+        const r = ensureRow(p.id, p.name, p.unit, p.category);
+        if (!r) return;
+        r.name = p.name || r.name;
+        r.unit = p.unit || r.unit;
+        r.category = p.category || r.category;
+        r.currentStock = Math.round(Number(p.stock) || 0);
+        r.active = p.active !== false;
+        if (r.name) byName.set(String(r.name).trim().toLowerCase(), r);
+    });
+
+    (purchases || []).forEach((p) => {
+        if (!p || p.status === 'voided' || !filterDate(p.date)) return;
+        if (Array.isArray(p.items) && p.items.length > 0) {
+            p.items.forEach((it) => {
+                const qty = Math.round(Number(it.baseQty ?? it.qty) || 0);
+                if (qty <= 0) return;
+                const r = ensureRow(it.productId || it.id, it.productName, it.unit || 'Gram', 'Buah Lokal');
+                if (r) { r.inKulak += qty; touchTs(r, p.date); }
+            });
+        } else {
+            const qty = Math.round(Number(p.qty) || 0);
+            if (qty > 0) {
+                const r = ensureRow(p.productId, p.productName, p.unit || 'Gram', 'Buah Lokal');
+                if (r) { r.inKulak += qty; touchTs(r, p.date); }
+            }
+        }
+    });
+
+    (transactions || []).forEach((tx) => {
+        if (!tx || tx.status === 'cancelled' || !filterDate(tx.date)) return;
+        (tx.items || []).forEach((it) => {
+            if (!it || it.skipStockDeduction) return;
+            const qty = Math.round(Number(it.qty) || 0);
+            if (qty <= 0) return;
+            const r = ensureRow(it.id, it.name, it.unit || 'Gram', it.category || 'Buah Lokal');
+            if (r) { r.outSold += qty; touchTs(r, tx.date); }
+        });
+    });
+
+    (wasteLogs || []).forEach((w) => {
+        if (!w || w.status === 'voided' || !filterDate(w.date)) return;
+        const qty = Math.round(Number(w.qty) || 0);
+        if (qty <= 0) return;
+        const act = String(w.actionType || '');
+        const r = ensureRow(w.productId, w.productName, w.unit || 'Gram', 'Buah Lokal');
+        if (!r) return;
+        if (act.includes('Timbang Ulang (+)')) {
+            r.inKulak += qty;
+        } else if (act.includes('Produksi') || act.includes('Rakit') || act.includes('Promo') || w.logCategory === 'prive_owner') {
+            r.outOther += qty;
+        } else {
+            r.outWaste += qty;
+        }
+        touchTs(r, w.date);
+    });
+
+    (supplyUsages || []).forEach((u) => {
+        if (!u || u.status === 'voided' || !filterDate(u.date)) return;
+        const qty = Math.round(Number(u.qty) || 0);
+        if (qty <= 0) return;
+        const r = ensureRow(u.productId, u.productName, u.unit || 'Pcs', '📦 Bahan & Perlengkapan');
+        if (r) { r.outOther += qty; touchTs(r, u.date); }
+    });
+
+    (cfdSessions || []).forEach((s) => {
+        if (!s || !filterDate(s.closedAt || s.departedAt || s.eventDate)) return;
+        (s.items || []).forEach((it) => {
+            const brought = Math.round(Number(it.broughtQty) || 0);
+            const left = s.status === 'closed' ? Math.round(Number(it.remainingQty) || 0) : 0;
+            const netOut = Math.max(0, brought - left);
+            if (netOut <= 0) return;
+            const r = ensureRow(it.productId, it.productName, it.unit || 'Gram', 'Buah Lokal');
+            if (r) { r.outOther += netOut; touchTs(r, s.closedAt || s.departedAt || s.eventDate); }
+        });
+    });
+
+    const summary = {
+        inGram: 0, inCount: 0,
+        soldGram: 0, soldCount: 0,
+        otherOutGram: 0, otherOutCount: 0,
+        minusSkus: 0,
+        activeMovementSkus: 0
+    };
+
+    const productRows = Array.from(map.values()).map((r) => {
+        const totalOut = r.outSold + r.outWaste + r.outOther;
+        const netPeriod = r.inKulak - totalOut;
+        const hasMove = r.inKulak > 0 || totalOut > 0;
+        if (hasMove) summary.activeMovementSkus++;
+        if (r.currentStock < 0) summary.minusSkus++;
+        if (r.unit === 'Gram') {
+            summary.inGram += r.inKulak;
+            summary.soldGram += r.outSold;
+            summary.otherOutGram += (r.outWaste + r.outOther);
+        } else {
+            summary.inCount += r.inKulak;
+            summary.soldCount += r.outSold;
+            summary.otherOutCount += (r.outWaste + r.outOther);
+        }
+        return { ...r, totalOut, netPeriod, hasMove };
+    });
+
+    productRows.sort((a, b) => {
+        if ((a.currentStock < 0) !== (b.currentStock < 0)) return a.currentStock < 0 ? -1 : 1;
+        const magA = a.inKulak + a.totalOut;
+        const magB = b.inKulak + b.totalOut;
+        if (magB !== magA) return magB - magA;
+        return String(a.name).localeCompare(String(b.name), 'id');
+    });
+
+    return { summary, productRows };
+}
+
 export function numberToTerbilang(num) {
     const n = Math.floor(Math.abs(Number(num) || 0));
     if (n === 0) return 'Nol rupiah';
@@ -335,6 +494,7 @@ export function initPosOpsSuite(app, ctx) {
         getDb, getUser, getAppId,
         doc, setDoc, collection, query, orderBy, limit, onSnapshot,
         uploadDataUrlToStorage, batchAdjustStockAtomicRpc,
+        getStockMovementsReportRpc, getActiveBranchId,
         bridgeTempoPurchaseToOfficeRpc, bridgePiutangToOfficeRpc,
         bridgeSettlePiutangSyncRpc, bridgePriveToOfficeRpc, bridgeCfdToOfficeRpc,
         ensureXlsxLoaded, downloadBlobSmart
@@ -1455,10 +1615,278 @@ export function initPosOpsSuite(app, ctx) {
         }
     }
 
+    let _stockFlowServerLogs = [];
+    let _stockFlowServerMissingRpc = false;
+    let _stockFlowServerLoadedSig = '';
+
+    function getReportPeriodRangeIso() {
+        const p = String(app.state.reportPeriod || 'today');
+        const now = new Date();
+        let startIso = null, endIso = null;
+        if (p === 'today') {
+            startIso = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
+        } else if (p === '7days') {
+            startIso = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6).toISOString();
+        } else if (p === 'month') {
+            startIso = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+        } else if (p === 'custom' && app.state.reportDateStart && app.state.reportDateEnd) {
+            startIso = new Date(app.state.reportDateStart + 'T00:00:00').toISOString();
+            endIso = new Date(app.state.reportDateEnd + 'T23:59:59').toISOString();
+        }
+        return { period: p, startIso, endIso };
+    }
+
+    function fmtQtyMetric(gramQty, countQty) {
+        const parts = [];
+        if (gramQty > 0) parts.push(`${(gramQty / 1000).toLocaleString('id-ID', { maximumFractionDigits: 2 })} Kg`);
+        if (countQty > 0) parts.push(`${countQty.toLocaleString('id-ID')} Pcs/Pack`);
+        return parts.join(' + ') || '0';
+    }
+
+    function computeCurrentStockFlowReport() {
+        return buildStockFlowReport({
+            inventory: app.state.inventory || [],
+            transactions: app.state.transactions || [],
+            purchases: app.state.purchases || [],
+            wasteLogs: app.state.wasteLogs || [],
+            supplyUsages: app.state.supplyUsages || [],
+            cfdSessions: app.state.cfdSessions || [],
+            filterDate: (dt) => app.filterDateByPeriod(dt)
+        });
+    }
+
+    function renderStockFlowTableOnly() {
+        const tbody = document.getElementById('sfProductTableBody');
+        const mBody = document.getElementById('sfServerLogsBody');
+        if (!tbody) return;
+        const { summary, productRows } = computeCurrentStockFlowReport();
+        const q = (document.getElementById('sfSearchInput')?.value || '').toLowerCase().trim();
+        const mode = document.getElementById('sfFilterSelect')?.value || 'moved';
+
+        const filtered = productRows.filter((r) => {
+            if (q && !String(r.name || '').toLowerCase().includes(q) && !String(r.category || '').toLowerCase().includes(q)) return false;
+            if (mode === 'moved') return r.hasMove || r.currentStock < 0;
+            if (mode === 'minus') return r.currentStock < 0;
+            if (mode === 'in') return r.inKulak > 0;
+            return true;
+        });
+
+        const kpiIn = document.getElementById('sfKpiIn');
+        const kpiSold = document.getElementById('sfKpiSold');
+        const kpiOther = document.getElementById('sfKpiOther');
+        const kpiMinus = document.getElementById('sfKpiMinus');
+        if (kpiIn) kpiIn.textContent = fmtQtyMetric(summary.inGram, summary.inCount);
+        if (kpiSold) kpiSold.textContent = fmtQtyMetric(summary.soldGram, summary.soldCount);
+        if (kpiOther) kpiOther.textContent = fmtQtyMetric(summary.otherOutGram, summary.otherOutCount);
+        if (kpiMinus) kpiMinus.textContent = `${summary.minusSkus} Produk`;
+
+        tbody.innerHTML = filtered.map((r) => {
+            const isMinus = r.currentStock < 0;
+            const netPrefix = r.netPeriod > 0 ? '+' : '';
+            const netCls = r.netPeriod > 0 ? 'text-emerald-700' : (r.netPeriod < 0 ? 'text-red-600' : 'text-gray-500');
+            const outWasteTot = r.outWaste + r.outOther;
+            return `<tr class="hover:bg-gray-50 ${isMinus ? 'bg-rose-50/50' : ''}">
+                <td class="p-3">
+                    <div class="font-extrabold text-gray-900">${esc(r.name)}</div>
+                    <div class="text-[10px] text-gray-500 font-semibold">${esc(r.category)}</div>
+                </td>
+                <td class="p-3 text-right font-extrabold nf-num ${r.inKulak > 0 ? 'text-emerald-700' : 'text-gray-400'}">${r.inKulak > 0 ? '+' + esc(app.formatStockDisplay(r.inKulak, r.unit)) : '-'}</td>
+                <td class="p-3 text-right font-extrabold nf-num ${r.outSold > 0 ? 'text-blue-700' : 'text-gray-400'}">${r.outSold > 0 ? '-' + esc(app.formatStockDisplay(r.outSold, r.unit)) : '-'}</td>
+                <td class="p-3 text-right font-bold nf-num ${outWasteTot > 0 ? 'text-amber-700' : 'text-gray-400'}">${outWasteTot > 0 ? '-' + esc(app.formatStockDisplay(outWasteTot, r.unit)) : '-'}</td>
+                <td class="p-3 text-right font-black nf-num ${netCls}">${netPrefix}${esc(app.formatStockDisplay(r.netPeriod, r.unit))}</td>
+                <td class="p-3 text-right font-black nf-num ${isMinus ? 'text-rose-700' : 'text-gray-900'}">
+                    ${isMinus ? `<span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-black inline-block">MINUS ${esc(app.formatStockDisplay(r.currentStock, r.unit))}</span>` : esc(app.formatStockDisplay(r.currentStock, r.unit))}
+                </td>
+                <td class="p-3 text-center whitespace-nowrap space-x-1">
+                    <button type="button" onclick="app.openStockCardModal('${escJs(r.id)}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[10.5px]">Kartu</button>
+                    <button type="button" onclick="app.openRestockModal('${escJs(r.id)}')" class="px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-extrabold text-[10.5px]">+ Kulak</button>
+                </td>
+            </tr>`;
+        }).join('') || '<tr><td colspan="7" class="p-6 text-center text-gray-400">Belum ada pergerakan buah sesuai filter ini.</td></tr>';
+
+        if (mBody) {
+            const logsFiltered = (_stockFlowServerLogs || []).filter((lg) => {
+                if (!q) return true;
+                return String(lg.product_name || '').toLowerCase().includes(q)
+                    || String(lg.reason || '').toLowerCase().includes(q)
+                    || String(lg.actor || '').toLowerCase().includes(q);
+            });
+            if (_stockFlowServerMissingRpc) {
+                mBody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-amber-800 bg-amber-50/70 text-[11px] font-semibold">Rekap buah per produk di atas sudah aktif penuh. Untuk menampilkan log menit-per-menit (termasuk Timbang Ulang &amp; Transfer), jalankan <code>sql/migration_v164_0_negative_stock_and_stock_flow.sql</code> di Supabase SQL Editor.</td></tr>';
+            } else if (logsFiltered.length === 0) {
+                mBody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-gray-400">Belum ada catatan mutasi server di periode ini.</td></tr>';
+            } else {
+                mBody.innerHTML = logsFiltered.slice(0, 150).map((r) => {
+                    const delta = Number(r.delta_qty) || 0;
+                    const pos = delta >= 0;
+                    const u = r.unit || 'Gram';
+                    const dt = r.created_at ? app.formatDate(new Date(r.created_at)) : '-';
+                    return `<tr class="hover:bg-gray-50">
+                        <td class="p-2.5 font-mono text-[10.5px] text-gray-600 whitespace-nowrap">${esc(dt)}</td>
+                        <td class="p-2.5 font-extrabold text-gray-900">${esc(r.product_name || r.product_id)}</td>
+                        <td class="p-2.5"><div class="font-bold text-gray-800">${esc(r.reason || '-')}</div>${r.ref_id ? `<div class="text-[10px] font-mono text-gray-400">${esc(r.ref_id)}</div>` : ''}</td>
+                        <td class="p-2.5 text-gray-700 font-semibold">${esc(r.actor || 'Sistem')}</td>
+                        <td class="p-2.5 text-right font-black font-mono ${pos ? 'text-emerald-700' : 'text-red-600'}">${pos ? '+' : ''}${esc(app.formatStockDisplay(delta, u))}</td>
+                        <td class="p-2.5 text-right font-extrabold font-mono ${Number(r.stock_after) < 0 ? 'text-rose-700' : 'text-gray-900'}">${esc(app.formatStockDisplay(r.stock_after, u))}</td>
+                    </tr>`;
+                }).join('');
+            }
+        }
+    }
+
+    async function renderStockFlowReport(forceServerFetch = false) {
+        const host = document.getElementById('reportSubContent-keluarmasuk');
+        if (!host) return;
+        if (!host.dataset.sfInitialized) {
+            host.dataset.sfInitialized = '1';
+            host.innerHTML = `
+              <div class="space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-teal-50/80 border border-teal-200 rounded-2xl p-3.5">
+                  <div>
+                    <h4 class="text-xs font-black text-teal-950 uppercase tracking-wide flex items-center gap-1.5"><i class="fa-solid fa-arrows-up-down text-teal-600"></i> Laporan Pergerakan Buah Keluar &amp; Masuk</h4>
+                    <p class="text-[11px] text-teal-900 mt-0.5">Rekap total buah <strong>Masuk Kulak (+)</strong>, <strong>Terjual (−)</strong>, <strong>Rusak/Susut/CFD</strong>, dan pemantauan <strong>Stok Minus</strong>.</p>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="window.posOps?.renderStockFlowReport(true)" class="px-3 py-1.5 rounded-xl bg-white hover:bg-teal-100 text-teal-900 border border-teal-300 font-bold text-[11px]"><i class="fa-solid fa-rotate mr-1"></i>Muat Server</button>
+                    <button type="button" id="btnDownloadStockFlowExcel" onclick="window.posOps?.exportStockFlowExcel()" class="px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-extrabold text-[11px] shadow-sm inline-flex items-center gap-1"><i class="fa-solid fa-file-excel"></i><span>Unduh Keluar-Masuk (.xlsx)</span></button>
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+                  <div class="bg-emerald-50/80 border border-emerald-200 p-3 rounded-2xl"><span class="text-[10.5px] font-bold text-emerald-800 block">Masuk (Kulak / Retur)</span><span id="sfKpiIn" class="text-sm md:text-base font-black text-emerald-700 mt-0.5 block nf-num">0</span></div>
+                  <div class="bg-blue-50/80 border border-blue-200 p-3 rounded-2xl"><span class="text-[10.5px] font-bold text-blue-800 block">Keluar Terjual</span><span id="sfKpiSold" class="text-sm md:text-base font-black text-blue-700 mt-0.5 block nf-num">0</span></div>
+                  <div class="bg-amber-50/80 border border-amber-200 p-3 rounded-2xl"><span class="text-[10.5px] font-bold text-amber-900 block">Rusak / Dapur / CFD</span><span id="sfKpiOther" class="text-sm md:text-base font-black text-amber-800 mt-0.5 block nf-num">0</span></div>
+                  <div class="bg-rose-50/80 border border-rose-200 p-3 rounded-2xl"><span class="text-[10.5px] font-bold text-rose-800 block">Stok Minus (Belum Kulak)</span><span id="sfKpiMinus" class="text-sm md:text-base font-black text-rose-700 mt-0.5 block nf-num">0 Produk</span></div>
+                </div>
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-gray-50 p-3 rounded-2xl border border-gray-200">
+                  <input type="text" id="sfSearchInput" oninput="window.posOps?.renderStockFlowTableOnly()" placeholder="Cari nama buah, keterangan, atau petugas..." class="w-full sm:w-72 px-3 py-1.5 border rounded-xl text-xs bg-white outline-none">
+                  <select id="sfFilterSelect" onchange="window.posOps?.renderStockFlowTableOnly()" class="w-full sm:w-56 px-3 py-1.5 border rounded-xl text-xs bg-white font-bold outline-none">
+                    <option value="moved">Yang Ada Pergerakan &amp; Minus</option>
+                    <option value="minus">Khusus Stok Minus (Belum Kulak)</option>
+                    <option value="in">Khusus Masuk Kulakan (+)</option>
+                    <option value="all">Semua Buah Aktif</option>
+                  </select>
+                </div>
+                <div class="overflow-x-auto border border-gray-200 rounded-2xl">
+                  <table class="w-full text-left border-collapse">
+                    <thead>
+                      <tr class="bg-gray-100 text-gray-600 text-[11px] uppercase tracking-wider">
+                        <th class="p-3 font-bold">Nama Buah</th>
+                        <th class="p-3 font-bold text-right">Masuk (+)</th>
+                        <th class="p-3 font-bold text-right">Terjual (−)</th>
+                        <th class="p-3 font-bold text-right">Rusak / Lain (−)</th>
+                        <th class="p-3 font-bold text-right">Net Periode</th>
+                        <th class="p-3 font-bold text-right">Stok Saat Ini</th>
+                        <th class="p-3 font-bold text-center">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody id="sfProductTableBody" class="divide-y divide-gray-100 text-xs"></tbody>
+                  </table>
+                </div>
+                <div>
+                  <h5 class="text-xs font-extrabold text-gray-800 uppercase tracking-wider mb-2"><i class="fa-solid fa-clock-rotate-left text-teal-600 mr-1.5"></i> Log Mutasi Keluar-Masuk Rinci (Server)</h5>
+                  <div class="overflow-x-auto border border-gray-200 rounded-2xl">
+                    <table class="w-full text-left border-collapse">
+                      <thead>
+                        <tr class="bg-slate-50 text-slate-600 text-[11px] uppercase tracking-wider">
+                          <th class="p-2.5 font-bold">Waktu</th>
+                          <th class="p-2.5 font-bold">Buah</th>
+                          <th class="p-2.5 font-bold">Keterangan / Ref</th>
+                          <th class="p-2.5 font-bold">Petugas</th>
+                          <th class="p-2.5 font-bold text-right">Keluar/Masuk</th>
+                          <th class="p-2.5 font-bold text-right">Saldo Akhir</th>
+                        </tr>
+                      </thead>
+                      <tbody id="sfServerLogsBody" class="divide-y divide-gray-100 text-xs"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            `;
+        }
+        renderStockFlowTableOnly();
+
+        const rng = getReportPeriodRangeIso();
+        const branchId = typeof getActiveBranchId === 'function' ? getActiveBranchId() : '';
+        const sig = `${rng.period}|${rng.startIso || ''}|${rng.endIso || ''}|${branchId}`;
+        if ((forceServerFetch || _stockFlowServerLoadedSig !== sig) && typeof getStockMovementsReportRpc === 'function' && !app.state.isOfflineMode && navigator.onLine) {
+            _stockFlowServerLoadedSig = sig;
+            const res = await getStockMovementsReportRpc({
+                startIso: rng.startIso,
+                endIso: rng.endIso,
+                branchId,
+                limitCount: 600
+            });
+            _stockFlowServerMissingRpc = !!res.missingRpc;
+            _stockFlowServerLogs = Array.isArray(res.rows) ? res.rows : [];
+            renderStockFlowTableOnly();
+        }
+    }
+
+    async function exportStockFlowExcel() {
+        const btn = document.getElementById('btnDownloadStockFlowExcel');
+        const prevTxt = btn ? btn.innerHTML : '';
+        if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Menyiapkan...</span>'; }
+        try {
+            const { productRows } = computeCurrentStockFlowReport();
+            const recapRows = productRows.filter(r => r.hasMove || r.currentStock < 0 || r.currentStock !== 0).map((r, idx) => ({
+                'No': idx + 1,
+                'Kategori': r.category,
+                'Nama Buah': r.name,
+                'Satuan Dasar': r.unit,
+                'Masuk Kulak': app.formatStockDisplay(r.inKulak, r.unit),
+                'Keluar Terjual': app.formatStockDisplay(r.outSold, r.unit),
+                'Rusak / Susut / Lain': app.formatStockDisplay(r.outWaste + r.outOther, r.unit),
+                'Selisih Net Periode': `${r.netPeriod > 0 ? '+' : ''}${app.formatStockDisplay(r.netPeriod, r.unit)}`,
+                'Stok Saat Ini': app.formatStockDisplay(r.currentStock, r.unit),
+                'Status': r.currentStock < 0 ? 'STOK MINUS (BELUM KULAK)' : (r.currentStock === 0 ? 'HABIS' : 'AMAN')
+            }));
+            const detailRows = (_stockFlowServerLogs || []).map((r, idx) => ({
+                'No': idx + 1,
+                'Waktu': r.created_at ? app.formatDate(new Date(r.created_at)) : '-',
+                'Nama Buah': r.product_name || r.product_id,
+                'Keterangan': r.reason || '-',
+                'No Ref': r.ref_id || '-',
+                'Petugas': r.actor || 'Sistem',
+                'Sebelum': app.formatStockDisplay(r.stock_before, r.unit || 'Gram'),
+                'Perubahan': `${Number(r.delta_qty) >= 0 ? '+' : ''}${app.formatStockDisplay(r.delta_qty, r.unit || 'Gram')}`,
+                'Saldo Akhir': app.formatStockDisplay(r.stock_after, r.unit || 'Gram')
+            }));
+            const dateTag = app.getTodayDateStr();
+            const baseName = `Laporan_Buah_Keluar_Masuk_${app.state.reportPeriod || 'today'}_${dateTag}`;
+            if (typeof ensureXlsxLoaded === 'function') await ensureXlsxLoaded();
+            if (typeof XLSX !== 'undefined' && XLSX?.utils && typeof downloadBlobSmart === 'function') {
+                const wb = XLSX.utils.book_new();
+                const makeSheet = (rows, headers, name) => {
+                    const ws = rows.length > 0 ? XLSX.utils.json_to_sheet(rows) : XLSX.utils.aoa_to_sheet([headers]);
+                    app.styleExcelWorksheet(ws, []);
+                    XLSX.utils.book_append_sheet(wb, ws, name);
+                };
+                makeSheet(recapRows, ['No', 'Kategori', 'Nama Buah', 'Satuan Dasar', 'Masuk Kulak', 'Keluar Terjual', 'Rusak / Susut / Lain', 'Selisih Net Periode', 'Stok Saat Ini', 'Status'], 'Buah_Keluar_Masuk');
+                if (detailRows.length > 0) {
+                    makeSheet(detailRows, ['No', 'Waktu', 'Nama Buah', 'Keterangan', 'No Ref', 'Petugas', 'Sebelum', 'Perubahan', 'Saldo Akhir'], 'Mutasi_Rinci_Server');
+                }
+                const wbOut = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+                const blob = new Blob([wbOut], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+                const dlRes = await downloadBlobSmart(blob, `${baseName}.xlsx`, { folder: 'exports', shareTitle: `${baseName}.xlsx` });
+                if (dlRes && dlRes.method === 'android_external_url') {
+                    app.showAlert(`Laporan Buah Keluar-Masuk siap diunduh!\nFile: ${baseName}.xlsx`);
+                }
+                return;
+            }
+        } catch (err) {
+            app.showAlert('Gagal mengunduh Laporan Buah Keluar-Masuk: ' + (err?.message || err));
+        } finally {
+            if (btn) { btn.disabled = false; btn.innerHTML = prevTxt; }
+        }
+    }
+
     function renderReportExtras() {
         const isO = app.hasStoreManagementAccess();
         const fTx = (app.state.transactions || []).filter(t => app.filterDateByPeriod(t.date) && (isO || t.cashier === app.state.currentCashier));
         renderDurianRecapWidget('posDurianRecapContainer', fTx, null, isO ? 'Rekap Khusus Nutri Durian (Periode Aktif)' : 'Rekap Khusus Nutri Durian (Shift / Hari Ini)', { showDownload: true });
+        if (isO && app.state.currentReportSubTab === 'keluarmasuk') {
+            renderStockFlowReport(false);
+        }
 
         // Kartu Ringkasan Event CFD di Laporan
         const cfdBox = document.getElementById('posCfdRecapContainer');
@@ -3129,9 +3557,13 @@ export function initPosOpsSuite(app, ctx) {
         computeTransactionDurianSlice,
         computeDurianRecap,
         buildDurianExportSheets,
+        buildStockFlowReport,
         numberToTerbilang,
         bindCloudListeners,
         renderReportExtras,
+        renderStockFlowReport,
+        renderStockFlowTableOnly,
+        exportStockFlowExcel,
         setReportQuickFilter,
         jumpToDurianSalesTable,
         exportDurianReportExcel,

@@ -1658,6 +1658,35 @@ export async function getStockCardRpc(productId, limitCount = 120) {
     return Array.isArray(data) ? data : [];
 }
 
+export async function getStockMovementsReportRpc({
+    startIso = null,
+    endIso = null,
+    branchId = "",
+    productId = "",
+    limitCount = 600
+} = {}) {
+    if (!supabase) return { ok: false, rows: [], missingRpc: false };
+    try {
+        const { data, error } = await supabase.rpc("nf_get_stock_movements_report", {
+            p_start: startIso || null,
+            p_end: endIso || null,
+            p_branch_id: String(branchId || ""),
+            p_product_id: String(productId || ""),
+            p_limit: Math.max(1, Math.min(Number(limitCount) || 600, 1500)),
+            p_tenant_id: TENANT_ID
+        });
+        if (error) {
+            const msg = String(error.message || "");
+            const missingRpc = error.code === "PGRST202" || error.code === "42883" || /nf_get_stock_movements_report/i.test(msg);
+            return { ok: false, rows: [], missingRpc, error };
+        }
+        const rows = Array.isArray(data?.rows) ? data.rows : (Array.isArray(data) ? data : []);
+        return { ok: true, rows, missingRpc: false };
+    } catch (err) {
+        return { ok: false, rows: [], missingRpc: false, error: err };
+    }
+}
+
 export async function bridgeShiftDepositToOfficeRpc({
     shiftId,
     depositAmount,

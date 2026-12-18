@@ -4148,6 +4148,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                                 <select id="invStatusFilter" onchange="app.filterInventory()" aria-label="Filter status aktif" class="w-full px-3 py-2 border rounded-xl text-xs bg-white font-semibold outline-none">
                                     <option value="Semua">Semua Status</option>
                                     <option value="Aktif">Aktif (Dijual)</option>
+                                    <option value="Minus">Stok Minus (Belum Kulak)</option>
                                     <option value="Non-Aktif">Non-Aktif (Arsip)</option>
                                 </select>
                                 <select id="invCategoryFilter" onchange="app.filterInventory()" aria-label="Filter kategori stok" class="w-full px-3 py-2 border rounded-xl text-xs bg-white font-semibold outline-none">
@@ -4273,10 +4274,11 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                             <div class="flex flex-wrap gap-1.5">
                                 <button type="button" onclick="app.switchReportSubTab('penjualan')" id="subtab-penjualan" class="px-3 py-2 rounded-xl text-xs font-bold bg-white text-nutri-green shadow-sm border border-gray-200"><i class="fa-solid fa-receipt mr-1"></i> 1. Penjualan & Retur</button>
                                 <button type="button" onclick="app.switchReportSubTab('kasshift')" id="subtab-kasshift" class="px-3 py-2 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100"><i class="fa-solid fa-cash-register text-blue-600 mr-1"></i> 2. Kas Keluar & Tutup Shift</button>
-                                <button type="button" onclick="app.switchReportSubTab('stokkulak')" id="subtab-stokkulak" class="owner-only-subtab hidden px-3 py-2 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100"><i class="fa-solid fa-truck-ramp-box text-nutri-brown mr-1"></i> 3. Kulakan & Terlaris</button>
-                                <button type="button" onclick="app.switchReportSubTab('produksidapur')" id="subtab-produksidapur" class="owner-only-subtab hidden px-3 py-2 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100"><i class="fa-solid fa-blender text-emerald-600 mr-1"></i> 4. Produksi Dapur</button>
-                                <button type="button" onclick="app.switchReportSubTab('rusakbahan')" id="subtab-rusakbahan" class="owner-only-subtab hidden px-3 py-2 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100"><i class="fa-solid fa-trash-can text-red-500 mr-1"></i> 5. Buah Rusak & Bahan</button>
-                                <button type="button" onclick="app.switchReportSubTab('audittrail')" id="subtab-audittrail" class="owner-only-subtab hidden px-3 py-2 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100"><i class="fa-solid fa-shield-halved text-slate-700 mr-1"></i> 6. Audit Trail</button>
+                                <button type="button" onclick="app.switchReportSubTab('stokkulak')" id="subtab-stokkulak" class="owner-only-subtab hidden px-3 py-2 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100"><i class="fa-solid fa-truck-ramp-box text-nutri-brown mr-1"></i> 3. Kulakan &amp; Terlaris</button>
+                                <button type="button" onclick="app.switchReportSubTab('keluarmasuk')" id="subtab-keluarmasuk" class="owner-only-subtab hidden px-3 py-2 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100"><i class="fa-solid fa-arrows-up-down text-teal-600 mr-1"></i> 4. Buah Keluar-Masuk</button>
+                                <button type="button" onclick="app.switchReportSubTab('produksidapur')" id="subtab-produksidapur" class="owner-only-subtab hidden px-3 py-2 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100"><i class="fa-solid fa-blender text-emerald-600 mr-1"></i> 5. Produksi Dapur</button>
+                                <button type="button" onclick="app.switchReportSubTab('rusakbahan')" id="subtab-rusakbahan" class="owner-only-subtab hidden px-3 py-2 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100"><i class="fa-solid fa-trash-can text-red-500 mr-1"></i> 6. Buah Rusak &amp; Bahan</button>
+                                <button type="button" onclick="app.switchReportSubTab('audittrail')" id="subtab-audittrail" class="owner-only-subtab hidden px-3 py-2 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100"><i class="fa-solid fa-shield-halved text-slate-700 mr-1"></i> 7. Audit Trail</button>
 
                             </div>
                             <button type="button" id="btnExportExcel" onclick="app.exportToExcel()" class="hidden bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-xl text-xs font-bold shadow flex items-center transition"><i class="fa-solid fa-file-excel mr-1.5"></i> Unduh Excel (.xlsx)</button>
@@ -4394,6 +4396,8 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3" id="bestSellingContainer"></div>
                             </div>
                         </div>
+
+                        <div id="reportSubContent-keluarmasuk" class="hidden p-4 space-y-4"></div>
 
                         <div id="reportSubContent-produksidapur" class="hidden p-4 space-y-3">
                             <div class="bg-emerald-50/70 border border-emerald-200 p-3 rounded-2xl text-xs text-emerald-950">
@@ -4777,7 +4781,8 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                                     <select id="waAutoDailyCapSelect" class="px-3 py-2 border border-amber-300 rounded-xl bg-white font-bold text-xs outline-none">
                                         <option value="20">Batas Aman: 20 Orang / Sesi</option>
                                         <option value="35" selected>Batas Aman: 35 Orang / Sesi</option>
-                                        <option value="50">Maksimal: 50 Orang / Sesi</option>
+                                        <option value="50">Standar: 50 Orang / Sesi</option>
+                                        <option value="100">Kuota Baru: 100 Orang / Sesi</option>
                                     </select>
                                     <button type="button" id="btnEnqueueWaAutoSender" onclick="app.enqueueBroadcastToAutoSender()" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs shadow-sm flex items-center gap-1.5">
                                         <i class="fa-solid fa-paper-plane"></i><span>Antrekan ke Auto-Sender</span>
@@ -5696,6 +5701,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                         <h4 class="font-extrabold text-sm text-gray-900 truncate" id="posModalItemName">-</h4>
                         <p class="text-nutri-brown font-extrabold text-xs mt-0.5" id="posModalItemPrice">-</p>
                         <span class="text-[11px] text-gray-600 font-semibold block" id="posModalItemStock">Tersedia: 0</span>
+                        <span id="posModalMinusHint" class="hidden text-[10.5px] font-extrabold text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-lg mt-1 block"></span>
                     </div>
                 </div>
 
@@ -7349,7 +7355,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             getMyStaffProfileRpc, verifyEmployeePinRpc, setEmployeePinRpc,
             verifyOwnerPinRpc, setOwnerSecurityRpc, lookupMemberByPhoneRpc,
             clockInServerRpc, clockOutServerRpc, clearSensitiveLocalStorage,
-            logAuditEventRpc, fetchAuditLogsRpc, getStockCardRpc,
+            logAuditEventRpc, fetchAuditLogsRpc, getStockCardRpc, getStockMovementsReportRpc,
             bridgeShiftDepositToOfficeRpc, bridgeTempoPurchaseToOfficeRpc, bridgeSettleTempoSyncRpc,
             bridgePiutangToOfficeRpc, bridgeSettlePiutangSyncRpc, bridgePriveToOfficeRpc, bridgeCfdToOfficeRpc,
             ensureXlsxLoaded, ensureJsBarcodeLoaded, ensureQrCodeLoaded, DEFAULT_NUTRIFRESH_QRIS_PAYLOAD, DEFAULT_BRI_QRIS_PAYLOAD, resolveStoreQrisProviders, renderDynamicQrisCardDataUrl, logClientErrorRpc, installGlobalErrorTracker,
@@ -7363,15 +7369,16 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             subscribeBranchInventory, upsertBranchInventoryRow,
             createStockTransferRpc, dispatchRequestedTransferRpc,
             receiveStockTransferRpc, cancelStockTransferRpc
-        } from "./supabase-adapter.js?v=163.7";
+        } from "./supabase-adapter.js?v=164.0";
         import {
             initPosOpsSuite,
             computeTxPaymentBreakdown,
             computeTransactionDurianSlice,
             computeDurianRecap,
             buildDurianExportSheets,
+            buildStockFlowReport,
             isDurianItem
-        } from "./pos-ops-suite.js";
+        } from "./pos-ops-suite.js?v=164.0";
 
         installGlobalErrorTracker("pos.html");
         window.__nfRegisterPushToken = (tok) => {
@@ -7837,12 +7844,20 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 return reserved;
             },
 
+            getPosCashierRawStock(product) {
+                if (!product) return 0;
+                return Math.round(Number(product.stock) || 0);
+            },
+            canSellMinusAtPos(product) {
+                return !!(product && product.category !== '📦 Bahan & Perlengkapan');
+            },
             getEffectivePosAvailableQty(product) {
                 if (!product) return 0;
                 return Math.max(0, Number(product.stock) || 0);
             },
             getPosOrderableMaxQty(product) {
                 if (!product) return 0;
+                if (this.canSellMinusAtPos(product)) return 999999999;
                 const eff = this.getEffectivePosAvailableQty(product);
                 if (this.isMadeToOrderJuice(product) && eff <= 0) return 99;
                 return eff;
@@ -11050,12 +11065,14 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                         missingNames.push(it.name || 'Produk');
                         return;
                     }
+                    const allowMinus = this.canSellMinusAtPos(inv);
                     const avail = this.getPosOrderableMaxQty(inv);
-                    if (avail <= 0) {
+                    if (!allowMinus && avail <= 0) {
                         missingNames.push(`${inv.name} (Stok Habis)`);
                         return;
                     }
-                    const targetQty = Math.min(avail, Math.max(1, Math.round(Number(it.qty) || 1)));
+                    const reqQty = Math.max(1, Math.round(Number(it.qty) || 1));
+                    const targetQty = allowMinus ? reqQty : Math.min(avail, reqQty);
                     const noteParts = [it.unit === 'Gram' && it.weightPref ? it.weightPref : '', it.itemNote || ''].filter(Boolean);
                     this.state.posCart.push({
                         ...inv,
@@ -12834,9 +12851,9 @@ isKepalaTokoRole() {
 
                 // Dedup render signature: cegah wipe & gambar ulang grid saat onSnapshot tidak mengubah item kasir -> ZERO kedut-kedut!
                 const renderSig = `${activeCat}|${searchKeyword}|${filtered.length}|` + filtered.map((p, idx) => {
-                    const eff = this.getEffectivePosAvailableQty(p);
+                    const rawS = this.getPosCashierRawStock(p);
                     const best = (!searchKeyword && idx < 15 && getRankScore(p).count > 0) ? 1 : 0;
-                    return `${p.id}:${p.name}:${p.price}:${eff}:${p.img || ''}:${p.barcode || ''}:${best}:${p.isDynamicPrice ? 1 : 0}:${p.bundleQty || 0}:${p.bundlePrice || 0}:${p.unit || ''}:${p.category || ''}`;
+                    return `${p.id}:${p.name}:${p.price}:${rawS}:${p.img || ''}:${p.barcode || ''}:${best}:${p.isDynamicPrice ? 1 : 0}:${p.bundleQty || 0}:${p.bundlePrice || 0}:${p.unit || ''}:${p.category || ''}`;
                 }).join(';');
                 if (grid.dataset.nfPosRenderSig === renderSig && grid.children.length === filtered.length) {
                     return;
@@ -12847,20 +12864,28 @@ isKepalaTokoRole() {
                 const fragGrid = document.createDocumentFragment();
                 const fragList = document.createDocumentFragment();
                 filtered.forEach((product, idx) => {
+                    const rawStock = this.getPosCashierRawStock(product);
                     const effStock = this.getEffectivePosAvailableQty(product);
+                    const canMinus = this.canSellMinusAtPos(product);
                     const isMadeToOrder = this.isMadeToOrderJuice(product) && effStock <= 0;
-                    const isJuiceIngredientOut = false;
-                    const noStock = !isMadeToOrder && effStock <= 0, priceUnit = this.formatCatalogPriceUnit(product.unit);
+                    const noStock = !canMinus && !isMadeToOrder && effStock <= 0;
+                    const isMinus = !isMadeToOrder && rawStock < 0;
+                    const isZeroReady = !isMadeToOrder && canMinus && rawStock === 0;
+                    const priceUnit = this.formatCatalogPriceUnit(product.unit);
                     const isDyn = !!product.isDynamicPrice;
                     const hasBundle = Number(product.bundleQty) >= 2 && Number(product.bundlePrice) > 0;
                     const salesStat = getRankScore(product);
                     const isTopBestSeller = !searchKeyword && idx < 15 && salesStat.count > 0;
-                    const stockPillText = isMadeToOrder ? 'Buat Segar' : this.formatStockDisplay(effStock, product.unit);
-                    const isLowStock = !isMadeToOrder && !noStock && (product.unit === 'Gram' ? effStock <= 2000 : effStock <= 3);
-                    const stockPillCls = isMadeToOrder ? 'bg-emerald-600/95 text-white' : (noStock ? 'bg-red-600/95 text-white' : (isLowStock ? 'bg-amber-400/95 text-gray-950' : 'bg-white/95 text-nutri-dark border border-gray-200/80'));
+                    const stockPillText = isMadeToOrder
+                        ? 'Buat Segar'
+                        : (isMinus ? `Minus ${this.formatStockDisplay(rawStock, product.unit)}` : this.formatStockDisplay(rawStock, product.unit));
+                    const isLowStock = !isMadeToOrder && rawStock > 0 && (product.unit === 'Gram' ? rawStock <= 2000 : rawStock <= 3);
+                    const stockPillCls = isMadeToOrder
+                        ? 'bg-emerald-600/95 text-white'
+                        : (noStock || isMinus ? 'bg-rose-600/95 text-white' : (isZeroReady ? 'bg-slate-700/90 text-white' : (isLowStock ? 'bg-amber-400/95 text-gray-950' : 'bg-white/95 text-nutri-dark border border-gray-200/80')));
 
                     const divGrid = document.createElement('div');
-                    divGrid.className = `nf-pos-prod-tile border p-2 cursor-pointer select-none flex flex-col justify-between relative ${noStock ? 'bg-gray-100 opacity-55 border-gray-200' : (isTopBestSeller ? 'bg-white border-amber-300/90 hover:border-nutri-green hover:shadow-sm' : 'bg-white border-gray-200/90 hover:border-nutri-green hover:shadow-sm')}`;
+                    divGrid.className = `nf-pos-prod-tile border p-2 cursor-pointer select-none flex flex-col justify-between relative ${noStock ? 'bg-gray-100 opacity-55 border-gray-200' : (isMinus ? 'bg-rose-50/40 border-rose-300 hover:border-rose-500 hover:shadow-sm' : (isTopBestSeller ? 'bg-white border-amber-300/90 hover:border-nutri-green hover:shadow-sm' : 'bg-white border-gray-200/90 hover:border-nutri-green hover:shadow-sm'))}`;
                     divGrid.onclick = () => { if (!noStock) this.openPosItemInputModal(product.id); };
                     divGrid.innerHTML = `
                         <div class="h-20 bg-gray-100 rounded-xl mb-1.5 overflow-hidden relative flex items-center justify-center">
@@ -12880,9 +12905,9 @@ isKepalaTokoRole() {
                     fragGrid.appendChild(divGrid);
 
                     const divList = document.createElement('div');
-                    divList.className = `py-2 px-2.5 flex items-center justify-between cursor-pointer transition hover:bg-nutri-light/60 ${noStock ? 'opacity-50' : ''}`;
+                    divList.className = `py-2 px-2.5 flex items-center justify-between cursor-pointer transition hover:bg-nutri-light/60 ${noStock ? 'opacity-50' : (isMinus ? 'bg-rose-50/40' : '')}`;
                     divList.onclick = () => { if (!noStock) this.openPosItemInputModal(product.id); };
-                    divList.innerHTML = `<div class="flex items-center space-x-2 min-w-0 pr-2"><span class="text-[10px] font-mono font-bold bg-gray-100 px-1.5 py-0.5 rounded text-gray-600">${this.escapeHtml(product.barcode || '-')}</span>${isTopBestSeller ? `<span class="text-[9px] font-black bg-amber-300 text-gray-900 px-1.5 py-0.5 rounded flex-shrink-0">#${idx + 1}</span>` : ''}<h4 class="text-xs font-bold text-gray-800 truncate">${this.escapeHtml(product.name)}</h4>${isDyn ? `<span class="text-[9px] font-black bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded flex-shrink-0">Kasir</span>` : ''}</div><div class="flex items-center space-x-2 flex-shrink-0"><span class="text-xs font-bold text-nutri-brown">${isDyn ? 'Mulai ' : ''}${this.formatCurrency(product.price)}/${priceUnit}</span><span class="text-[10px] font-semibold ${isMadeToOrder ? 'text-emerald-700' : 'text-gray-500'}">${stockPillText}</span></div>`;
+                    divList.innerHTML = `<div class="flex items-center space-x-2 min-w-0 pr-2"><span class="text-[10px] font-mono font-bold bg-gray-100 px-1.5 py-0.5 rounded text-gray-600">${this.escapeHtml(product.barcode || '-')}</span>${isTopBestSeller ? `<span class="text-[9px] font-black bg-amber-300 text-gray-900 px-1.5 py-0.5 rounded flex-shrink-0">#${idx + 1}</span>` : ''}<h4 class="text-xs font-bold text-gray-800 truncate">${this.escapeHtml(product.name)}</h4>${isDyn ? `<span class="text-[9px] font-black bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded flex-shrink-0">Kasir</span>` : ''}</div><div class="flex items-center space-x-2 flex-shrink-0"><span class="text-xs font-bold text-nutri-brown">${isDyn ? 'Mulai ' : ''}${this.formatCurrency(product.price)}/${priceUnit}</span><span class="text-[10px] font-semibold ${isMadeToOrder ? 'text-emerald-700' : (isMinus ? 'text-rose-600 font-extrabold' : 'text-gray-500')}">${stockPillText}</span></div>`;
                     fragList.appendChild(divList);
                 });
                 grid.appendChild(fragGrid);
@@ -12890,8 +12915,9 @@ isKepalaTokoRole() {
             },
             openPosItemInputModal(productId, presetScaleQty = null, presetScaleNominal = null) {
                 const product = this.state.inventory.find(p => p.id === productId); if (!product) return;
+                const rawStock = this.getPosCashierRawStock(product);
                 const effStock = this.getPosOrderableMaxQty(product);
-                if (effStock <= 0) return this.showAlert(`Stok atau bahan baku "${product.name}" tidak mencukupi!`);
+                if (!this.canSellMinusAtPos(product) && effStock <= 0) return this.showAlert(`Stok atau bahan baku "${product.name}" tidak mencukupi!`);
                 const existing = this.state.posCart.find(i => i.id === productId), isGram = product.unit === 'Gram', isButir = product.unit === 'Butir';
                 const priceUnit = this.formatCatalogPriceUnit(product.unit);
                 const isSpecialMode = (this.state.posBuyerMode === 'karyawan' || this.state.posBuyerMode === 'reseller');
@@ -12956,7 +12982,11 @@ isKepalaTokoRole() {
                     }
                 }
 
-                document.getElementById('posModalItemStock').textContent = `Stok Tersedia: ${this.formatStockDisplay(effStock, product.unit)}`;
+                document.getElementById('posModalItemStock').textContent = rawStock < 0
+                    ? `Stok Minus: ${this.formatStockDisplay(rawStock, product.unit)} (Belum Input Kulak)`
+                    : (rawStock === 0 && this.canSellMinusAtPos(product)
+                        ? `Stok Sistem: 0 (Jual Minus Diizinkan)`
+                        : `Stok Sistem: ${this.formatStockDisplay(rawStock, product.unit)}`);
                 document.getElementById('posModalUnitLabel').textContent = this.formatDisplayUnit(product.unit);
                 document.getElementById('posModalQtyLabel').textContent = isGram ? 'Berat Timbangan (Gram):' : `Jumlah (${product.unit}):`;
                 const presetGrid = document.getElementById('posModalPresetGrid');
@@ -12990,7 +13020,7 @@ isKepalaTokoRole() {
                 } else {
                     this.setCurrencyInputVal('posModalNominalInput', '');
                     this.setPosModalInputMode('qty');
-                    const defaultQty = presetScaleQty ? Math.min(effStock, presetScaleQty) : (existing ? existing.qty : Math.min(effStock, isGram ? 1000 : 1));
+                    const defaultQty = presetScaleQty ? Math.min(effStock, presetScaleQty) : (existing ? existing.qty : (this.canSellMinusAtPos(product) ? (isGram ? 1000 : 1) : Math.min(effStock, isGram ? 1000 : 1)));
                     document.getElementById('posModalQtyInput').value = defaultQty;
                 }
                 this.recalculatePosItemModal();
@@ -13113,9 +13143,21 @@ isKepalaTokoRole() {
                 const rawDisc = discVal > 0 ? (discType === 'percent' ? (gross * discVal) / 100 : Math.min(gross, discVal)) : 0;
                 const discAmt = rawDisc > 0 ? this.roundToThousand(rawDisc) : 0;
                 document.getElementById('posModalSubtotalDisplay').textContent = this.formatCurrency(Math.max(0, gross - discAmt));
+                const minusHintEl = document.getElementById('posModalMinusHint');
+                if (minusHintEl) {
+                    const rawStock = this.getPosCashierRawStock(product);
+                    const willRemain = rawStock - qty;
+                    if (this.canSellMinusAtPos(product) && qty > 0 && willRemain < 0) {
+                        minusHintEl.textContent = `Stok akan menjadi ${this.formatStockDisplay(willRemain, product.unit)} (Minus sementara — lunasi saat input Kulak).`;
+                        minusHintEl.classList.remove('hidden');
+                    } else {
+                        minusHintEl.classList.add('hidden');
+                    }
+                }
             },
             confirmPosItemModal() {
                 const id = document.getElementById('posModalProductId').value, product = this.state.inventory.find(p => p.id === id); if (!product) return;
+                const canMinus = this.canSellMinusAtPos(product);
                 const effStock = this.getPosOrderableMaxQty(product), divisor = this.getUnitDivisor(product.unit);
                 const isSpecialMode = (this.state.posBuyerMode === 'karyawan' || this.state.posBuyerMode === 'reseller');
                 const isDynProd = !!product.isDynamicPrice;
@@ -13134,11 +13176,11 @@ isKepalaTokoRole() {
                     if (nom <= 0) return this.showAlert("Masukkan nominal pembelian (minimal Rp 1.000)!");
                     qty = Math.max(1, Math.round((nom / (appliedPrice || 1)) * divisor));
                     customNominal = nom;
-                    if (qty > effStock) { qty = effStock; customNominal = this.roundToThousand((qty / divisor) * appliedPrice); this.showAlert(`Stok ${product.name} maksimal ${this.formatStockDisplay(effStock, product.unit)}.`); }
+                    if (!canMinus && qty > effStock) { qty = effStock; customNominal = this.roundToThousand((qty / divisor) * appliedPrice); this.showAlert(`Stok ${product.name} maksimal ${this.formatStockDisplay(effStock, product.unit)}.`); }
                 } else {
                     qty = Math.round(Number(document.getElementById('posModalQtyInput').value) || 0);
                     if (qty <= 0) return this.showAlert("Berat / jumlah harus lebih dari 0!");
-                    if (qty > effStock) { qty = effStock; this.showAlert(`Stok ${product.name} tersisa ${this.formatStockDisplay(effStock, product.unit)}.`); }
+                    if (!canMinus && qty > effStock) { qty = effStock; this.showAlert(`Stok ${product.name} tersisa ${this.formatStockDisplay(effStock, product.unit)}.`); }
                     const dynTot = (isDynProd && product.unit !== 'Gram')
                         ? this.roundToThousand(this.parseRupiahInput(document.getElementById('posModalDynamicTotalInput')?.value))
                         : 0;
@@ -15186,8 +15228,10 @@ isKepalaTokoRole() {
             calculateRestockTotal() {
                 const p = this.state.inventory.find(i => i.id === document.getElementById('restockFruitId').value); if (!p) return;
                 const curStock = Number(p.stock) || 0, addBaseQty = this.getRestockBaseQty(p), newUnitCost = parseInt(document.getElementById('restockUnitCostInput').value) || 0, div = this.getUnitDivisor(p.unit), finalStock = curStock + addBaseQty, totalCost = Math.round((addBaseQty / div) * newUnitCost);
-                const weightedAvgCost = finalStock > 0 ? Math.round((((curStock / div) * (Number(p.cost) || 0)) + ((addBaseQty / div) * newUnitCost)) / (finalStock / div)) : newUnitCost;
-                document.getElementById('restockFinalStockDisplay').textContent = this.formatStockDisplay(finalStock, p.unit);
+                const weightedAvgCost = (curStock > 0 && finalStock > 0 && Number(p.cost) > 0) ? Math.round((((curStock / div) * (Number(p.cost) || 0)) + ((addBaseQty / div) * newUnitCost)) / (finalStock / div)) : newUnitCost;
+                document.getElementById('restockFinalStockDisplay').textContent = curStock < 0
+                    ? `${this.formatStockDisplay(finalStock, p.unit)} (Lunasi minus ${this.formatStockDisplay(curStock, p.unit)})`
+                    : this.formatStockDisplay(finalStock, p.unit);
                 document.getElementById('restockTotalCostDisplay').textContent = this.formatCurrency(totalCost);
                 document.getElementById('restockAvgCostDisplay').textContent = `${this.formatCurrency(weightedAvgCost)} / ${this.formatCatalogPriceUnit(p.unit)}`;
             },
@@ -15197,7 +15241,7 @@ isKepalaTokoRole() {
                 const supplierName = document.getElementById('restockSupplierSelect').value || 'Pasar Induk / Tunai Umum', addBaseQty = this.getRestockBaseQty(p), unitCost = parseInt(document.getElementById('restockUnitCostInput').value) || (p.cost || 0), paymentStatus = document.getElementById('restockPaymentStatus').value, dueDate = document.getElementById('restockDueDateInput').value;
                 if (addBaseQty <= 0) return this.showAlert("Jumlah pasokan harus > 0!"); if (paymentStatus === 'Tempo' && !dueDate) return this.showAlert("Pilih Tanggal Jatuh Tempo!");
                 const div = this.getUnitDivisor(p.unit), curStock = Number(p.stock) || 0, finalStock = curStock + addBaseQty, totalCost = Math.round((addBaseQty / div) * unitCost);
-                const weightedAvgCost = finalStock > 0 ? Math.round((((curStock / div) * (Number(p.cost) || 0)) + ((addBaseQty / div) * unitCost)) / (finalStock / div)) : unitCost;
+                const weightedAvgCost = (curStock > 0 && finalStock > 0 && Number(p.cost) > 0) ? Math.round((((curStock / div) * (Number(p.cost) || 0)) + ((addBaseQty / div) * unitCost)) / (finalStock / div)) : unitCost;
                 const purId = this.generateUniqueId('PUR');
                 await this.adjustStockAtomic(id, addBaseQty, unitCost, true, `Kulakan Masuk (${supplierName})`, purId);
                 await this.savePurchaseToCloud({ id: purId, date: new Date().toISOString(), staffName: this.state.currentCashier, supplierName, productId: p.id, productName: p.name, qty: addBaseQty, unit: p.unit || 'Gram', unitCost, totalCost, paymentStatus, dueDate: paymentStatus === 'Tempo' ? dueDate : '-', paidDate: paymentStatus === 'Lunas' ? new Date().toISOString() : null, status: 'active' });
@@ -15248,7 +15292,7 @@ isKepalaTokoRole() {
                     if (p) {
                         const oldStock = Number(p.stock) || 0;
                         const oldCost = Number(p.cost) || 0;
-                        const nextStock = Math.max(0, Math.round(oldStock + delta));
+                        const nextStock = Math.round(oldStock + delta);
                         if (delta > 0 && newUnitCost !== null && newUnitCost > 0) {
                             p.cost = (oldStock > 0 && oldCost > 0)
                                 ? Math.round(((oldStock * oldCost) + (delta * newUnitCost)) / (oldStock + delta))
@@ -15331,9 +15375,18 @@ isKepalaTokoRole() {
 
             updateStockAlertWidget() {
                 const lowItems = this.state.inventory.filter(p => this.isProductCriticalStock(p));
+                const minusItems = lowItems.filter(p => (Number(p.stock) || 0) < 0);
                 const widget = document.getElementById('stockAlertWidget'); if (!widget) return;
-                if (lowItems.length > 0) { widget.classList.remove('hidden'); document.getElementById('stockAlertTitle').textContent = `Perhatian: ${lowItems.length} Item Aktif Stok Menipis!`; document.getElementById('stockAlertDesc').textContent = `Item: ${lowItems.map(i => `${i.name} (${this.formatStockDisplay(i.stock, i.unit)})`).slice(0, 3).join(', ')}`; }
-                else widget.classList.add('hidden');
+                if (lowItems.length > 0) {
+                    widget.classList.remove('hidden');
+                    if (minusItems.length > 0) {
+                        document.getElementById('stockAlertTitle').textContent = `Perhatian: ${minusItems.length} Buah Stok MINUS (Belum Input Kulak) • Total ${lowItems.length} Kritis`;
+                        document.getElementById('stockAlertDesc').textContent = `Minus: ${minusItems.map(i => `${i.name} (${this.formatStockDisplay(i.stock, i.unit)})`).slice(0, 4).join(', ')}`;
+                    } else {
+                        document.getElementById('stockAlertTitle').textContent = `Perhatian: ${lowItems.length} Item Aktif Stok Menipis!`;
+                        document.getElementById('stockAlertDesc').textContent = `Item: ${lowItems.map(i => `${i.name} (${this.formatStockDisplay(i.stock, i.unit)})`).slice(0, 3).join(', ')}`;
+                    }
+                } else widget.classList.add('hidden');
             },
             filterCriticalStock() { this.switchAdminTab('stok'); const lowItems = this.state.inventory.filter(p => this.isProductCriticalStock(p)); this.showAlert(`Daftar Stok Kritis:\n\n` + lowItems.map((p, idx) => `${idx + 1}. ${p.name} - Sisa ${this.formatStockDisplay(p.stock, p.unit)}`).join('\n')); },
             filterInventory() { this.state.inventorySearchQuery = document.getElementById('invSearchInput').value.toLowerCase().trim(); this.state.inventoryFilterCategory = document.getElementById('invCategoryFilter').value; this.state.inventoryFilterStatus = document.getElementById('invStatusFilter').value; this.renderInventory(); },
@@ -15343,6 +15396,7 @@ isKepalaTokoRole() {
                 if (this.state.inventorySearchQuery) { const q = this.state.inventorySearchQuery; filtered = filtered.filter(p => p.name.toLowerCase().includes(q) || (p.barcode && p.barcode.includes(q))); }
                 if (this.state.inventoryFilterCategory && this.state.inventoryFilterCategory !== 'Semua') filtered = filtered.filter(p => p.category === this.state.inventoryFilterCategory);
                 if (this.state.inventoryFilterStatus === 'Aktif') filtered = filtered.filter(p => p.active !== false);
+                else if (this.state.inventoryFilterStatus === 'Minus') filtered = filtered.filter(p => (Number(p.stock) || 0) < 0);
                 else if (this.state.inventoryFilterStatus === 'Non-Aktif') filtered = filtered.filter(p => p.active === false);
                 const invSig = `${this.state.isOwnerUnlocked ? 1 : 0}|${this.state.quickPriceEditMode ? 1 : 0}|` + filtered.map(p => `${p.id}:${p.name}:${p.price}:${p.cost || 0}:${p.stock}:${p.active !== false ? 1 : 0}:${p.lowStockRequested ? 1 : 0}:${p.priceNote || ''}:${p.isDynamicPrice ? 1 : 0}:${p.bundleQty || 0}:${p.bundlePrice || 0}:${p.unit || ''}:${p.category || ''}`).join(';');
                 if (tbody.dataset.nfInvSig === invSig && tbody.children.length > 0) {
@@ -15374,7 +15428,8 @@ isKepalaTokoRole() {
                     const tr = document.createElement('tr'); tr.className = `hover:bg-gray-50 border-b ${!isActive ? 'bg-gray-50/70 opacity-75' : ''}`;
                     const reqBadgeHtml = p.lowStockRequested ? `<span class="text-[9.5px] bg-rose-100 text-rose-700 border border-rose-200 px-1.5 py-0.5 rounded inline-block font-extrabold mt-0.5">📋 Minta Kulak${p.lowStockNote ? `: ${this.escapeHtml(p.lowStockNote)}` : ''}</span>` : '';
                     const noteBadgeHtml = p.priceNote ? `<span class="text-[10px] text-amber-800 block mt-0.5 font-semibold"><i class="fa-solid fa-note-sticky text-amber-500 mr-1"></i>${this.escapeHtml(p.priceNote)}</span>` : '';
-                    tr.innerHTML = `<td class="p-3.5 flex items-center space-x-3"><div class="w-10 h-10 bg-gray-100 rounded-xl overflow-hidden flex-shrink-0 border"><img src="${this.escapeHtml(this.safeUrl(p.img))}" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover" onerror="this.style.display='none';"></div><div><span class="font-extrabold text-gray-800 text-xs md:text-sm block leading-snug">${this.escapeHtml(p.name)}</span><span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${isSupply ? 'bg-indigo-50 text-indigo-700' : 'bg-green-50 text-nutri-green'}">${this.escapeHtml(p.category || 'Buah Lokal')}</span>${noteBadgeHtml}${reqBadgeHtml}</div></td><td class="p-3.5"><button type="button" onclick="app.toggleProductActiveStatus('${this.escapeJs(p.id)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border whitespace-nowrap transition ${isActive ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200'}">${isActive ? 'Aktif' : 'Non-Aktif'}</button></td><td class="p-3.5">${priceCellHtml}${modalSubHtml}</td><td class="p-3.5 font-extrabold ${isCritical ? 'text-red-500' : 'text-gray-800'} text-xs">${(isJuice && (Number(p.stock) || 0) <= 0) ? '<span class="text-emerald-700">Buat Segar</span><span class="text-[10px] text-emerald-600 font-semibold block">Bisa diorder</span>' : ((p.category === 'Parsel & Gift' && (Number(p.stock) || 0) <= 0) ? '<span class="text-purple-700">Pre-Order</span><span class="text-[10px] text-purple-600 font-semibold block">Dirakit saat PO</span>' : `${this.formatStockDisplay(p.stock, unit)}<span class="text-[10px] text-gray-400 font-normal block">Min: ${this.formatStockDisplay(minVal, unit)}</span>${isCritical ? `<span class="text-[10px] bg-red-100 text-red-600 px-1.5 py-0.5 rounded inline-block font-bold mt-0.5">Menipis</span>` : ''}`)}</td><td class="p-3.5 font-mono text-xs font-bold text-gray-600">${this.escapeHtml(p.barcode || '-')}</td><td class="p-3.5 text-center space-x-1.5 whitespace-nowrap">${isJuice ? `<button type="button" onclick="app.openJuiceModal('${this.escapeJs(p.id)}')" class="bg-emerald-50 text-emerald-800 border border-emerald-300 px-3 py-1.5 rounded-xl text-xs font-extrabold"><i class="fa-solid fa-blender mr-1"></i> Buat</button>` : `<button type="button" onclick="app.openRestockModal('${this.escapeJs(p.id)}')" class="bg-amber-50 text-amber-900 border border-amber-300 px-3 py-1.5 rounded-xl text-xs font-extrabold"><i class="fa-solid fa-plus mr-1"></i> Kulak</button>`} <button type="button" onclick="app.openManageStockModal('${this.escapeJs(p.id)}')" class="bg-slate-800 text-white px-3 py-1.5 rounded-xl text-xs font-extrabold"><i class="fa-solid fa-ellipsis-vertical mr-1"></i> Kelola</button></td>`;
+                    const isMinusStock = !isJuice && p.category !== 'Parsel & Gift' && (Number(p.stock) || 0) < 0;
+                    tr.innerHTML = `<td class="p-3.5 flex items-center space-x-3"><div class="w-10 h-10 bg-gray-100 rounded-xl overflow-hidden flex-shrink-0 border"><img src="${this.escapeHtml(this.safeUrl(p.img))}" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover" onerror="this.style.display='none';"></div><div><span class="font-extrabold text-gray-800 text-xs md:text-sm block leading-snug">${this.escapeHtml(p.name)}</span><span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${isSupply ? 'bg-indigo-50 text-indigo-700' : 'bg-green-50 text-nutri-green'}">${this.escapeHtml(p.category || 'Buah Lokal')}</span>${noteBadgeHtml}${reqBadgeHtml}</div></td><td class="p-3.5"><button type="button" onclick="app.toggleProductActiveStatus('${this.escapeJs(p.id)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border whitespace-nowrap transition ${isActive ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200'}">${isActive ? 'Aktif' : 'Non-Aktif'}</button></td><td class="p-3.5">${priceCellHtml}${modalSubHtml}</td><td class="p-3.5 font-extrabold ${isCritical ? 'text-red-500' : 'text-gray-800'} text-xs">${(isJuice && (Number(p.stock) || 0) <= 0) ? '<span class="text-emerald-700">Buat Segar</span><span class="text-[10px] text-emerald-600 font-semibold block">Bisa diorder</span>' : ((p.category === 'Parsel & Gift' && (Number(p.stock) || 0) <= 0) ? '<span class="text-purple-700">Pre-Order</span><span class="text-[10px] text-purple-600 font-semibold block">Dirakit saat PO</span>' : `${this.formatStockDisplay(p.stock, unit)}<span class="text-[10px] text-gray-400 font-normal block">Min: ${this.formatStockDisplay(minVal, unit)}</span>${isMinusStock ? `<span class="text-[10px] bg-rose-600 text-white px-1.5 py-0.5 rounded inline-block font-extrabold mt-0.5">MINUS (Belum Kulak)</span>` : (isCritical ? `<span class="text-[10px] bg-red-100 text-red-600 px-1.5 py-0.5 rounded inline-block font-bold mt-0.5">Menipis</span>` : '')}`)}</td><td class="p-3.5 font-mono text-xs font-bold text-gray-600">${this.escapeHtml(p.barcode || '-')}</td><td class="p-3.5 text-center space-x-1.5 whitespace-nowrap">${isJuice ? `<button type="button" onclick="app.openJuiceModal('${this.escapeJs(p.id)}')" class="bg-emerald-50 text-emerald-800 border border-emerald-300 px-3 py-1.5 rounded-xl text-xs font-extrabold"><i class="fa-solid fa-blender mr-1"></i> Buat</button>` : `<button type="button" onclick="app.openRestockModal('${this.escapeJs(p.id)}')" class="bg-amber-50 text-amber-900 border border-amber-300 px-3 py-1.5 rounded-xl text-xs font-extrabold"><i class="fa-solid fa-plus mr-1"></i> Kulak</button>`} <button type="button" onclick="app.openManageStockModal('${this.escapeJs(p.id)}')" class="bg-slate-800 text-white px-3 py-1.5 rounded-xl text-xs font-extrabold"><i class="fa-solid fa-ellipsis-vertical mr-1"></i> Kelola</button></td>`;
                     frag.appendChild(tr);
                 });
                 tbody.appendChild(frag);
@@ -16449,7 +16504,7 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                         processedItems.forEach(item => {
                             if (item.skipStockDeduction) return;
                             const inv = this.state.inventory.find(x => x.id === item.id);
-                            if (inv) inv.stock = Math.max(0, inv.stock - item.qty);
+                            if (inv) inv.stock = Math.round((Number(inv.stock) || 0) - item.qty);
                         });
                         Object.entries(supplyDeductionsMap).forEach(([supId, deductQty]) => { const supInv = this.state.inventory.find(x => x.id === supId); if (supInv) supInv.stock = Math.max(0, supInv.stock - deductQty); });
                         this.state.transactions.unshift(queuedTx);
@@ -16480,7 +16535,7 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                         processedItems.forEach(item => {
                             if (item.skipStockDeduction) return;
                             const inv = this.state.inventory.find(x => x.id === item.id);
-                            if (inv) inv.stock = Math.max(0, inv.stock - item.qty);
+                            if (inv) inv.stock = Math.round((Number(inv.stock) || 0) - item.qty);
                         });
                         Object.entries(supplyDeductionsMap).forEach(([supId, deductQty]) => { const supInv = this.state.inventory.find(x => x.id === supId); if (supInv) supInv.stock = Math.max(0, supInv.stock - deductQty); });
                         if (buyerMode === 'reguler' && memberPhone && memberPhone.length >= 10) {
@@ -16517,7 +16572,7 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                                 linkedPoIds,
                                 linkedOnlineId: linkedOnlineOrd?.id || null,
                                 resellerId: (buyerMode === 'reseller' && buyerRefId) ? buyerRefId : null,
-                                preventNegative: true
+                                preventNegative: false
                             });
                             committedOnline = true;
                             const ptsObj = (commitRes && commitRes.points) || commitRes;
@@ -17609,6 +17664,31 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                     : ['No', 'Waktu', 'ID Nota', 'Kasir', 'Pelanggan', 'Mode Pembeli', 'Metode Bayar', 'Status Pemisahan', 'Nama Item Durian', 'Qty / Berat', 'Harga Satuan (Rp)', 'Tipe Harga', 'Diskon Item (Rp)', 'Omset Durian Murni (Rp)', 'Total Nota Asli (Info Campur)'];
                 makeSheet(durExp.itemRows, durHeaders, this.state.isOwnerUnlocked ? [10,12,13,14,15,16] : [10,12,13,14], "Nutri_Durian_Khusus");
                 makeSheet(this.state.inventory.map((p, i) => ({ "No": i + 1, "Status": p.active !== false ? 'Aktif' : 'Non-Aktif', "Kategori": p.category, "Nama Produk / Bahan": p.name, "Stok": this.formatStockDisplay(p.stock, p.unit), "Modal (Rp)": p.cost || 0, "Harga Jual (Rp)": p.price || 0, "PLU": p.barcode || '-' })), ["No","Status","Kategori","Nama Produk / Bahan","Stok","Modal (Rp)","Harga Jual (Rp)","PLU"], [5,6], "Stok & Aset");
+                const sfExp = buildStockFlowReport({
+                    inventory: this.state.inventory || [],
+                    transactions: periodTxAll,
+                    purchases: periodPurAll,
+                    wasteLogs: periodWasteAll,
+                    supplyUsages: periodSupplyAll,
+                    cfdSessions: this.state.cfdSessions || [],
+                    filterDate: (dt) => this.filterDateByPeriod(dt)
+                });
+                makeSheet(
+                    sfExp.productRows.filter(r => r.hasMove || r.currentStock < 0 || r.currentStock !== 0).map((r, i) => ({
+                        "No": i + 1,
+                        "Kategori": r.category,
+                        "Nama Buah": r.name,
+                        "Masuk Kulak": this.formatStockDisplay(r.inKulak, r.unit),
+                        "Keluar Terjual": this.formatStockDisplay(r.outSold, r.unit),
+                        "Rusak / Susut / Lain": this.formatStockDisplay(r.outWaste + r.outOther, r.unit),
+                        "Selisih Net": `${r.netPeriod > 0 ? '+' : ''}${this.formatStockDisplay(r.netPeriod, r.unit)}`,
+                        "Stok Saat Ini": this.formatStockDisplay(r.currentStock, r.unit),
+                        "Status": r.currentStock < 0 ? 'STOK MINUS' : (r.currentStock === 0 ? 'HABIS' : 'AMAN')
+                    })),
+                    ["No","Kategori","Nama Buah","Masuk Kulak","Keluar Terjual","Rusak / Susut / Lain","Selisih Net","Stok Saat Ini","Status"],
+                    [],
+                    "Buah Keluar Masuk"
+                );
                 makeSheet(periodPur.map((p, i) => ({ "No": i + 1, "Tanggal": this.formatDate(new Date(p.date)), "Supplier": p.supplierName, "Produk": p.productName, "Jumlah": this.formatStockDisplay(p.qty, p.unit), "Total Belanja (Rp)": p.totalCost || 0, "Status": p.paymentStatus })), ["No","Tanggal","Supplier","Produk","Jumlah","Total Belanja (Rp)","Status"], [5], "Kulakan Supplier");
                 makeSheet(periodShift.map((s, i) => ({ "No": i + 1, "Waktu Tutup": this.formatDate(new Date(s.closedAt)), "Kasir": s.cashierName, "Modal Awal (Rp)": s.initialCash || 0, "Target Sistem (Rp)": s.expectedCash || 0, "Fisik Riil (Rp)": s.actualCash || 0, "Setor Office (Rp)": Number(s.depositToOffice) || 0, "Selisih (Rp)": s.discrepancy || 0, "Status": s.status })), ["No","Waktu Tutup","Kasir","Modal Awal (Rp)","Target Sistem (Rp)","Fisik Riil (Rp)","Setor Office (Rp)","Selisih (Rp)","Status"], [3,4,5,6,7], "Tutup Shift");
                 makeSheet(periodAtt.map((a, i) => ({ "No": i + 1, "Tanggal": a.dateStr, "Shift": a.shiftName, "Karyawan": a.employeeName, "Masuk": a.clockInTime ? new Date(a.clockInTime).toLocaleTimeString('id-ID') : '-', "Pulang": a.clockOutTime ? new Date(a.clockOutTime).toLocaleTimeString('id-ID') : 'Bertugas', "Durasi": a.durationText || '-', "Status": a.status })), ["No","Tanggal","Shift","Karyawan","Masuk","Pulang","Durasi","Status"], [], "Absensi Karyawan");
@@ -18388,12 +18468,13 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                 if (!this.hasStoreManagementAccess()) return this.showAlert('Auto-Sender PC khusus Owner atau Kepala Toko.');
                 const rawMsg = (document.getElementById('broadcastPromoMsgInput')?.value || '').trim();
                 if (!rawMsg) return this.showAlert('Tulis isi pesan promo terlebih dahulu.');
-                const cap = Math.max(5, Math.min(50, parseInt(document.getElementById('waAutoDailyCapSelect')?.value || '35', 10) || 35));
+                const cap = Math.max(5, Math.min(100, parseInt(document.getElementById('waAutoDailyCapSelect')?.value || '35', 10) || 35));
                 const sentSet = this.getBroadcastSentSet();
                 const targets = this.getFilteredBroadcastRecipients().filter(r => !sentSet.has(r.phone)).slice(0, cap);
                 if (targets.length === 0) return this.showAlert('Tidak ada pelanggan baru (belum terkirim) pada filter ini. Klik "Reset Centang" jika ingin mengirim promo baru.');
                 const hasPhoto = !!this.state.broadcastPhotoDataUrl;
-                this.showConfirm(`Masukkan ${targets.length} pelanggan ke antrean Smart Auto-Sender${hasPhoto ? ' (+ Foto Promo Anti-Hash)' : ''}?\n\nProgram di PC/Laptop akan mengirim santai 1 per 1 dengan jeda aman & variasi per pelanggan untuk meminimalisir blokir Meta.`, async () => {
+                const capHint = cap > 50 ? `\n\nCatatan: Untuk kuota ${cap} pesan/hari, pastikan "dailyLimitMax" di config.json PC juga sudah diisi ${cap}.` : '';
+                this.showConfirm(`Masukkan ${targets.length} pelanggan ke antrean Smart Auto-Sender${hasPhoto ? ' (+ Foto Promo Anti-Hash)' : ''}?\n\nProgram di PC/Laptop akan mengirim santai 1 per 1 dengan jeda aman & variasi per pelanggan untuk meminimalisir blokir Meta.${capHint}`, async () => {
                     const btn = document.getElementById('btnEnqueueWaAutoSender');
                     if (btn) btn.disabled = true;
                     try {
@@ -19115,12 +19196,13 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                 if (!this.hasStoreManagementAccess() && !['penjualan', 'kasshift'].includes(sub)) return this.showAlert("Khusus Pemilik Toko (Owner) atau Kepala Toko.");
                 this.state.currentReportSubTab = sub;
                 if (sub === 'audittrail' && !this.state.isOwnerUnlocked) return this.showAlert("Audit Trail khusus Pemilik Toko (Owner).");
-                ['penjualan', 'kasshift', 'stokkulak', 'produksidapur', 'rusakbahan', 'audittrail'].forEach(t => {
+                ['penjualan', 'kasshift', 'stokkulak', 'keluarmasuk', 'produksidapur', 'rusakbahan', 'audittrail'].forEach(t => {
                     const b = document.getElementById(`subtab-${t}`), c = document.getElementById(`reportSubContent-${t}`);
                     if (!b || !c) return;
                     b.className = t === sub ? 'px-3 py-2 rounded-xl text-xs font-bold bg-white text-nutri-green shadow-sm border border-gray-200' : 'px-3 py-2 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100';
                     c.classList.toggle('hidden', t !== sub);
                 });
+                if (sub === 'keluarmasuk') { window.posOps?.renderStockFlowReport(true); }
                 if (sub === 'audittrail') { this.loadAuditTrailLogs(); }
             },
             updateReportSyncStatusUI(mode = 'ready', extraText = '') {
@@ -20535,7 +20617,7 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                 const piuEl = document.getElementById('rekapPayPiutang'); if (piuEl) piuEl.textContent = this.formatCurrency(piu);
 
                 let aCost = 0, aRev = 0;
-                this.state.inventory.forEach(i => { const d = this.getUnitDivisor(i.unit); aCost += Math.round(((Number(i.stock) || 0) / d) * (Number(i.cost) || 0)); aRev += Math.round(((Number(i.stock) || 0) / d) * (Number(i.price) || 0)); });
+                this.state.inventory.forEach(i => { const d = this.getUnitDivisor(i.unit); const posS = Math.max(0, Number(i.stock) || 0); aCost += Math.round((posS / d) * (Number(i.cost) || 0)); aRev += Math.round((posS / d) * (Number(i.price) || 0)); });
                 document.getElementById('rekapAssetCost').textContent = this.formatCurrency(aCost); document.getElementById('rekapAssetRevenue').textContent = this.formatCurrency(aRev);
 
                 const supFilter = document.getElementById('repPurSupplierFilter')?.value || 'Semua';
@@ -21509,6 +21591,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
             getAppId: () => appId,
             doc, setDoc, collection, query, orderBy, limit, onSnapshot,
             uploadDataUrlToStorage, batchAdjustStockAtomicRpc,
+            getStockMovementsReportRpc, getActiveBranchId,
             bridgeTempoPurchaseToOfficeRpc, bridgePiutangToOfficeRpc,
             bridgeSettlePiutangSyncRpc, bridgePriveToOfficeRpc, bridgeCfdToOfficeRpc,
             ensureXlsxLoaded, downloadBlobSmart
