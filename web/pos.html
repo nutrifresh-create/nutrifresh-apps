@@ -4188,8 +4188,8 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                         <div class="flex items-start space-x-3">
                             <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-user-shield"></i></div>
                             <div>
-                                <h4 class="text-xs md:text-sm font-extrabold text-blue-950">Mode Laporan Operasional Kasir (Hari Ini)</h4>
-                                <p class="text-xs text-blue-800 mt-0.5">Menampilkan daftar nota penjualan Anda hari ini serta riwayat kas keluar & tutup shift. Rincian omset & laba bersih hanya tampil untuk Pemilik (Owner).</p>
+                                <h4 class="text-xs md:text-sm font-extrabold text-blue-950">Mode Laporan Operasional Toko</h4>
+                                <p class="text-xs text-blue-800 mt-0.5">Kasir &amp; Kepala Toko dapat melihat seluruh laporan penjualan, keluar-masuk buah, kas/shift, terlaris &amp; unduh Excel operasional. Data Modal (HPP) &amp; Laba bersih tetap disembunyikan khusus Owner.</p>
                             </div>
                         </div>
                         <button type="button" onclick="app.toggleOwnerAccess()" class="bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-xs px-4 py-2 rounded-xl shadow-sm transition whitespace-nowrap self-start sm:self-center"><i class="fa-solid fa-key mr-1.5"></i> Buka Mode Owner</button>
@@ -4274,10 +4274,10 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                             <div class="flex flex-wrap gap-1.5">
                                 <button type="button" onclick="app.switchReportSubTab('penjualan')" id="subtab-penjualan" class="px-3 py-2 rounded-xl text-xs font-bold bg-white text-nutri-green shadow-sm border border-gray-200"><i class="fa-solid fa-receipt mr-1"></i> 1. Penjualan & Retur</button>
                                 <button type="button" onclick="app.switchReportSubTab('kasshift')" id="subtab-kasshift" class="px-3 py-2 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100"><i class="fa-solid fa-cash-register text-blue-600 mr-1"></i> 2. Kas Keluar & Tutup Shift</button>
-                                <button type="button" onclick="app.switchReportSubTab('stokkulak')" id="subtab-stokkulak" class="owner-only-subtab hidden px-3 py-2 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100"><i class="fa-solid fa-truck-ramp-box text-nutri-brown mr-1"></i> 3. Kulakan &amp; Terlaris</button>
-                                <button type="button" onclick="app.switchReportSubTab('keluarmasuk')" id="subtab-keluarmasuk" class="owner-only-subtab hidden px-3 py-2 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100"><i class="fa-solid fa-arrows-up-down text-teal-600 mr-1"></i> 4. Buah Keluar-Masuk</button>
-                                <button type="button" onclick="app.switchReportSubTab('produksidapur')" id="subtab-produksidapur" class="owner-only-subtab hidden px-3 py-2 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100"><i class="fa-solid fa-blender text-emerald-600 mr-1"></i> 5. Produksi Dapur</button>
-                                <button type="button" onclick="app.switchReportSubTab('rusakbahan')" id="subtab-rusakbahan" class="owner-only-subtab hidden px-3 py-2 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100"><i class="fa-solid fa-trash-can text-red-500 mr-1"></i> 6. Buah Rusak &amp; Bahan</button>
+                                <button type="button" onclick="app.switchReportSubTab('stokkulak')" id="subtab-stokkulak" class="px-3 py-2 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100"><i class="fa-solid fa-truck-ramp-box text-nutri-brown mr-1"></i> 3. Kulakan &amp; Terlaris</button>
+                                <button type="button" onclick="app.switchReportSubTab('keluarmasuk')" id="subtab-keluarmasuk" class="px-3 py-2 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100"><i class="fa-solid fa-arrows-up-down text-teal-600 mr-1"></i> 4. Buah Keluar-Masuk</button>
+                                <button type="button" onclick="app.switchReportSubTab('produksidapur')" id="subtab-produksidapur" class="px-3 py-2 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100"><i class="fa-solid fa-blender text-emerald-600 mr-1"></i> 5. Produksi Dapur</button>
+                                <button type="button" onclick="app.switchReportSubTab('rusakbahan')" id="subtab-rusakbahan" class="px-3 py-2 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100"><i class="fa-solid fa-trash-can text-red-500 mr-1"></i> 6. Buah Rusak &amp; Bahan</button>
                                 <button type="button" onclick="app.switchReportSubTab('audittrail')" id="subtab-audittrail" class="owner-only-subtab hidden px-3 py-2 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100"><i class="fa-solid fa-shield-halved text-slate-700 mr-1"></i> 7. Audit Trail</button>
 
                             </div>
@@ -4367,10 +4367,12 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                         </div>
 
                         <div id="reportSubContent-stokkulak" class="hidden p-4 space-y-5">
-                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                                <div class="bg-slate-50 border border-slate-200 p-3 rounded-2xl"><span class="text-[11px] font-semibold text-slate-500 block">Total Kulakan</span><span class="text-lg font-bold text-slate-900 mt-0.5 block nf-num" id="repPurTotalCost">Rp 0</span></div>
-                                <div class="bg-slate-50 border border-slate-200 p-3 rounded-2xl"><span class="text-[11px] font-semibold text-slate-500 block">Tagihan Tempo</span><span class="text-lg font-bold text-red-600 mt-0.5 block nf-num" id="repPurUnpaidTotal">Rp 0</span></div>
-                                <div class="bg-slate-50 border border-slate-200 p-3 rounded-2xl"><span class="text-[11px] font-semibold text-slate-500 block">Kulakan Lunas</span><span class="text-lg font-bold text-emerald-700 mt-0.5 block nf-num" id="repPurPaidTotal">Rp 0</span></div>
+                            <div class="owner-only-col hidden">
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                    <div class="bg-slate-50 border border-slate-200 p-3 rounded-2xl"><span class="text-[11px] font-semibold text-slate-500 block">Total Modal Kulakan</span><span class="text-lg font-bold text-slate-900 mt-0.5 block nf-num" id="repPurTotalCost">Rp 0</span></div>
+                                    <div class="bg-slate-50 border border-slate-200 p-3 rounded-2xl"><span class="text-[11px] font-semibold text-slate-500 block">Tagihan Tempo</span><span class="text-lg font-bold text-red-600 mt-0.5 block nf-num" id="repPurUnpaidTotal">Rp 0</span></div>
+                                    <div class="bg-slate-50 border border-slate-200 p-3 rounded-2xl"><span class="text-[11px] font-semibold text-slate-500 block">Kulakan Lunas</span><span class="text-lg font-bold text-emerald-700 mt-0.5 block nf-num" id="repPurPaidTotal">Rp 0</span></div>
+                                </div>
                             </div>
                             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-gray-50 p-3 rounded-2xl border border-gray-200">
                                 <span class="text-xs font-extrabold text-gray-700"><i class="fa-solid fa-filter text-nutri-brown mr-1.5"></i> Filter Riwayat Kulakan per Supplier:</span>
@@ -4383,7 +4385,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                                             <th class="p-3 font-bold">Tanggal & Petugas</th>
                                             <th class="p-3 font-bold">Supplier</th>
                                             <th class="p-3 font-bold">Produk & Jumlah</th>
-                                            <th class="p-3 font-bold">Total Nilai</th>
+                                            <th class="p-3 font-bold owner-only-col hidden">Total Modal</th>
                                             <th class="p-3 font-bold">Status & Tempo</th>
                                             <th class="p-3 font-bold text-center">Aksi</th>
                                         </tr>
@@ -4433,7 +4435,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                                                 <th class="p-3 font-bold">Nama Buah</th>
                                                 <th class="p-3 font-bold">Keterangan Kerusakan</th>
                                                 <th class="p-3 font-bold">Jumlah</th>
-                                                <th class="p-3 font-bold">Nilai Modal Rugi</th>
+                                                <th class="p-3 font-bold owner-only-col hidden">Nilai Modal Rugi</th>
                                                 <th class="p-3 font-bold text-center">Aksi</th>
                                             </tr>
                                         </thead>
@@ -7378,7 +7380,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             buildDurianExportSheets,
             buildStockFlowReport,
             isDurianItem
-        } from "./pos-ops-suite.js?v=164.0";
+        } from "./pos-ops-suite.js?v=164.1";
 
         installGlobalErrorTracker("pos.html");
         window.__nfRegisterPushToken = (tok) => {
@@ -17607,7 +17609,9 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                 ws['!cols'] = colWidths;
             },
             async exportToExcel() {
-                if (!this.hasStoreManagementAccess()) return this.showAlert("Buka Mode Owner terlebih dahulu.");
+                const isStrictOwner = !!this.state.isOwnerUnlocked;
+                const canExport = isStrictOwner || this.hasStoreManagementAccess() || this.getAllowedTabsForCurrentStaff().includes('laporan');
+                if (!canExport) return this.showAlert("Akses laporan tidak aktif untuk akun Anda.");
                 const exBtn = document.getElementById('btnExportExcel');
                 const prevTxt = exBtn ? exBtn.innerHTML : '';
                 if (exBtn) { exBtn.disabled = true; exBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Menyiapkan Excel...'; }
@@ -17649,21 +17653,40 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                 periodSupplyAll.filter(u => u.status === 'voided').forEach(u => voidRows.push({ "Jenis": "Pemakaian Bahan", "ID": u.id, "Tanggal": this.formatDate(new Date(u.date)), "Pelaku Void": u.voidedBy || '-', "Nominal (Rp)": 0, "Alasan": u.voidReason || '-' }));
 
                 const makeSheet = (rows, headers, curCols, name) => { const ws = rows.length > 0 ? XLSX.utils.json_to_sheet(rows) : XLSX.utils.aoa_to_sheet([headers]); this.styleExcelWorksheet(ws, curCols); XLSX.utils.book_append_sheet(wb, ws, name); };
-                makeSheet([{ "Indikator": "Periode Laporan", "Nilai": this.state.reportPeriod.toUpperCase() }, { "Indikator": "Total Transaksi", "Nilai": `${trxCount} Transaksi` }, { "Indikator": "Total Omset Penjualan", "Nilai": totalOmset }, { "Indikator": "Total Laba Kotor", "Nilai": totalLabaKotor }, { "Indikator": "Beban Buah Rusak & Susut", "Nilai": totalSusut }, { "Indikator": "Kas Keluar Operasional", "Nilai": totalKasKeluar }, { "Indikator": "LABA BERSIH AKHIR", "Nilai": totalLabaKotor - totalSusut - totalKasKeluar }], ["Indikator","Nilai"], [1], "Ringkasan Keuangan");
-                makeSheet(periodTx.map((t, i) => ({ "No": i + 1, "Tanggal": this.formatDate(new Date(t.date)), "ID Nota": t.id, "Kanal": t.salesChannel || 'Offline', "Kasir": t.cashier, "Pelanggan": t.customerName || '-', "Metode": t.paymentMethod || 'Tunai', "Status": 'SELESAI', "Total (Rp)": t.total || 0, "HPP (Rp)": t.totalCost || 0, "Laba Kotor (Rp)": t.grossProfit || 0 })), ["No","Tanggal","ID Nota","Kanal","Kasir","Pelanggan","Metode","Status","Total (Rp)","HPP (Rp)","Laba Kotor (Rp)"], [8,9,10], "Penjualan");
+                const ringkasanRows = isStrictOwner
+                    ? [{ "Indikator": "Periode Laporan", "Nilai": this.state.reportPeriod.toUpperCase() }, { "Indikator": "Total Transaksi", "Nilai": `${trxCount} Transaksi` }, { "Indikator": "Total Omset Penjualan", "Nilai": totalOmset }, { "Indikator": "Total Laba Kotor", "Nilai": totalLabaKotor }, { "Indikator": "Beban Buah Rusak & Susut", "Nilai": totalSusut }, { "Indikator": "Kas Keluar Operasional", "Nilai": totalKasKeluar }, { "Indikator": "LABA BERSIH AKHIR", "Nilai": totalLabaKotor - totalSusut - totalKasKeluar }]
+                    : [{ "Indikator": "Periode Laporan", "Nilai": this.state.reportPeriod.toUpperCase() }, { "Indikator": "Total Transaksi", "Nilai": `${trxCount} Transaksi` }, { "Indikator": "Total Omset Penjualan", "Nilai": totalOmset }, { "Indikator": "Kas Keluar Operasional", "Nilai": totalKasKeluar }, { "Indikator": "Catatan Buah Rusak/Susut", "Nilai": `${wasteOnlyLogs.length} Catatan` }];
+                makeSheet(ringkasanRows, ["Indikator","Nilai"], [1], "Ringkasan Toko");
+                makeSheet(
+                    periodTx.map((t, i) => isStrictOwner
+                        ? ({ "No": i + 1, "Tanggal": this.formatDate(new Date(t.date)), "ID Nota": t.id, "Kanal": t.salesChannel || 'Offline', "Kasir": t.cashier, "Pelanggan": t.customerName || '-', "Metode": t.paymentMethod || 'Tunai', "Status": 'SELESAI', "Total (Rp)": t.total || 0, "HPP (Rp)": t.totalCost || 0, "Laba Kotor (Rp)": t.grossProfit || 0 })
+                        : ({ "No": i + 1, "Tanggal": this.formatDate(new Date(t.date)), "ID Nota": t.id, "Kanal": t.salesChannel || 'Offline', "Kasir": t.cashier, "Pelanggan": t.customerName || '-', "Metode": t.paymentMethod || 'Tunai', "Status": 'SELESAI', "Total (Rp)": t.total || 0 })
+                    ),
+                    isStrictOwner ? ["No","Tanggal","ID Nota","Kanal","Kasir","Pelanggan","Metode","Status","Total (Rp)","HPP (Rp)","Laba Kotor (Rp)"] : ["No","Tanggal","ID Nota","Kanal","Kasir","Pelanggan","Metode","Status","Total (Rp)"],
+                    isStrictOwner ? [8,9,10] : [8],
+                    "Penjualan"
+                );
                 const durExp = buildDurianExportSheets(periodTx, {
                     periodLabel: `${String(this.state.reportPeriod || 'today').toUpperCase()} (Murni Item Durian)`,
-                    includeCost: !!this.state.isOwnerUnlocked,
+                    includeCost: isStrictOwner,
                     wasteLogs: periodWasteActive,
                     durianHolds: this.state.durianHolds || [],
                     formatDate: (d) => this.formatDate(d),
                     formatStockDisplay: (q, u) => this.formatStockDisplay(q, u)
                 });
-                const durHeaders = this.state.isOwnerUnlocked
+                const durHeaders = isStrictOwner
                     ? ['No', 'Waktu', 'ID Nota', 'Kasir', 'Pelanggan', 'Mode Pembeli', 'Metode Bayar', 'Status Pemisahan', 'Nama Item Durian', 'Qty / Berat', 'Harga Satuan (Rp)', 'Tipe Harga', 'Diskon Item (Rp)', 'Omset Durian Murni (Rp)', 'HPP Durian (Rp)', 'Laba Kotor Durian (Rp)', 'Total Nota Asli (Info Campur)']
                     : ['No', 'Waktu', 'ID Nota', 'Kasir', 'Pelanggan', 'Mode Pembeli', 'Metode Bayar', 'Status Pemisahan', 'Nama Item Durian', 'Qty / Berat', 'Harga Satuan (Rp)', 'Tipe Harga', 'Diskon Item (Rp)', 'Omset Durian Murni (Rp)', 'Total Nota Asli (Info Campur)'];
-                makeSheet(durExp.itemRows, durHeaders, this.state.isOwnerUnlocked ? [10,12,13,14,15,16] : [10,12,13,14], "Nutri_Durian_Khusus");
-                makeSheet(this.state.inventory.map((p, i) => ({ "No": i + 1, "Status": p.active !== false ? 'Aktif' : 'Non-Aktif', "Kategori": p.category, "Nama Produk / Bahan": p.name, "Stok": this.formatStockDisplay(p.stock, p.unit), "Modal (Rp)": p.cost || 0, "Harga Jual (Rp)": p.price || 0, "PLU": p.barcode || '-' })), ["No","Status","Kategori","Nama Produk / Bahan","Stok","Modal (Rp)","Harga Jual (Rp)","PLU"], [5,6], "Stok & Aset");
+                makeSheet(durExp.itemRows, durHeaders, isStrictOwner ? [10,12,13,14,15,16] : [10,12,13,14], "Nutri_Durian_Khusus");
+                makeSheet(
+                    this.state.inventory.map((p, i) => isStrictOwner
+                        ? ({ "No": i + 1, "Status": p.active !== false ? 'Aktif' : 'Non-Aktif', "Kategori": p.category, "Nama Produk / Bahan": p.name, "Stok": this.formatStockDisplay(p.stock, p.unit), "Modal (Rp)": p.cost || 0, "Harga Jual (Rp)": p.price || 0, "PLU": p.barcode || '-' })
+                        : ({ "No": i + 1, "Status": p.active !== false ? 'Aktif' : 'Non-Aktif', "Kategori": p.category, "Nama Produk / Bahan": p.name, "Stok": this.formatStockDisplay(p.stock, p.unit), "Harga Jual (Rp)": p.price || 0, "PLU": p.barcode || '-' })
+                    ),
+                    isStrictOwner ? ["No","Status","Kategori","Nama Produk / Bahan","Stok","Modal (Rp)","Harga Jual (Rp)","PLU"] : ["No","Status","Kategori","Nama Produk / Bahan","Stok","Harga Jual (Rp)","PLU"],
+                    isStrictOwner ? [5,6] : [5],
+                    "Stok & Aset"
+                );
                 const sfExp = buildStockFlowReport({
                     inventory: this.state.inventory || [],
                     transactions: periodTxAll,
@@ -17689,11 +17712,27 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                     [],
                     "Buah Keluar Masuk"
                 );
-                makeSheet(periodPur.map((p, i) => ({ "No": i + 1, "Tanggal": this.formatDate(new Date(p.date)), "Supplier": p.supplierName, "Produk": p.productName, "Jumlah": this.formatStockDisplay(p.qty, p.unit), "Total Belanja (Rp)": p.totalCost || 0, "Status": p.paymentStatus })), ["No","Tanggal","Supplier","Produk","Jumlah","Total Belanja (Rp)","Status"], [5], "Kulakan Supplier");
+                makeSheet(
+                    periodPur.map((p, i) => isStrictOwner
+                        ? ({ "No": i + 1, "Tanggal": this.formatDate(new Date(p.date)), "Supplier": p.supplierName, "Produk": p.productName, "Jumlah": this.formatStockDisplay(p.qty, p.unit), "Total Belanja (Rp)": p.totalCost || 0, "Status": p.paymentStatus })
+                        : ({ "No": i + 1, "Tanggal": this.formatDate(new Date(p.date)), "Supplier": p.supplierName, "Produk": p.productName, "Jumlah": this.formatStockDisplay(p.qty, p.unit), "Status": p.paymentStatus })
+                    ),
+                    isStrictOwner ? ["No","Tanggal","Supplier","Produk","Jumlah","Total Belanja (Rp)","Status"] : ["No","Tanggal","Supplier","Produk","Jumlah","Status"],
+                    isStrictOwner ? [5] : [],
+                    "Kulakan Supplier"
+                );
                 makeSheet(periodShift.map((s, i) => ({ "No": i + 1, "Waktu Tutup": this.formatDate(new Date(s.closedAt)), "Kasir": s.cashierName, "Modal Awal (Rp)": s.initialCash || 0, "Target Sistem (Rp)": s.expectedCash || 0, "Fisik Riil (Rp)": s.actualCash || 0, "Setor Office (Rp)": Number(s.depositToOffice) || 0, "Selisih (Rp)": s.discrepancy || 0, "Status": s.status })), ["No","Waktu Tutup","Kasir","Modal Awal (Rp)","Target Sistem (Rp)","Fisik Riil (Rp)","Setor Office (Rp)","Selisih (Rp)","Status"], [3,4,5,6,7], "Tutup Shift");
                 makeSheet(periodAtt.map((a, i) => ({ "No": i + 1, "Tanggal": a.dateStr, "Shift": a.shiftName, "Karyawan": a.employeeName, "Masuk": a.clockInTime ? new Date(a.clockInTime).toLocaleTimeString('id-ID') : '-', "Pulang": a.clockOutTime ? new Date(a.clockOutTime).toLocaleTimeString('id-ID') : 'Bertugas', "Durasi": a.durationText || '-', "Status": a.status })), ["No","Tanggal","Shift","Karyawan","Masuk","Pulang","Durasi","Status"], [], "Absensi Karyawan");
                 makeSheet(juiceAndPromoLogs.map((w, i) => ({ "No": i + 1, "Tanggal": this.formatDate(new Date(w.date)), "Petugas": w.cashier || '-', "Produk": w.productName, "Keterangan": w.actionType, "Jumlah": this.formatStockDisplay(w.qty, w.unit) })), ["No","Tanggal","Petugas","Produk","Keterangan","Jumlah"], [], "Dapur Jus & Promo");
-                makeSheet(wasteOnlyLogs.map((w, i) => ({ "No": i + 1, "Tanggal": this.formatDate(new Date(w.date)), "Petugas": w.cashier || '-', "Buah": w.productName, "Keterangan": w.actionType, "Jumlah": this.formatStockDisplay(w.qty, w.unit), "Rugi Modal (Rp)": w.totalLoss || 0 })), ["No","Tanggal","Petugas","Buah","Keterangan","Jumlah","Rugi Modal (Rp)"], [6], "Buah Rusak & Susut");
+                makeSheet(
+                    wasteOnlyLogs.map((w, i) => isStrictOwner
+                        ? ({ "No": i + 1, "Tanggal": this.formatDate(new Date(w.date)), "Petugas": w.cashier || '-', "Buah": w.productName, "Keterangan": w.actionType, "Jumlah": this.formatStockDisplay(w.qty, w.unit), "Rugi Modal (Rp)": w.totalLoss || 0 })
+                        : ({ "No": i + 1, "Tanggal": this.formatDate(new Date(w.date)), "Petugas": w.cashier || '-', "Buah": w.productName, "Keterangan": w.actionType, "Jumlah": this.formatStockDisplay(w.qty, w.unit) })
+                    ),
+                    isStrictOwner ? ["No","Tanggal","Petugas","Buah","Keterangan","Jumlah","Rugi Modal (Rp)"] : ["No","Tanggal","Petugas","Buah","Keterangan","Jumlah"],
+                    isStrictOwner ? [6] : [],
+                    "Buah Rusak & Susut"
+                );
                 makeSheet(periodExp.map((e, i) => ({ "No": i + 1, "Tanggal": this.formatDate(new Date(e.date)), "Kasir": e.cashier || '-', "Keperluan": e.desc, "Nominal (Rp)": e.amount || 0 })), ["No","Tanggal","Kasir","Keperluan","Nominal (Rp)"], [4], "Kas Keluar Toko");
                 makeSheet(periodSupply.map((u, i) => ({ "No": i + 1, "Tanggal": this.formatDate(new Date(u.date)), "Staf": u.staffName || '-', "Bahan": u.productName, "Jumlah": this.formatStockDisplay(u.qty, u.unit), "Keperluan": u.reason || '-' })), ["No","Tanggal","Staf","Bahan","Jumlah","Keperluan"], [], "Pemakaian Bahan");
                 makeSheet([...this.state.crmMembers].sort((a, b) => (b.totalSpend || 0) - (a.totalSpend || 0)).map((m, i) => ({ "No": i + 1, "Nama Member": m.name, "No. WhatsApp": m.phone, "Email Google": m.email || '-', "Alamat": m.address || '-', "Kunjungan": m.visits || 0, "Total Belanja (Rp)": m.totalSpend || 0, "Poin": m.points || 0 })), ["No","Nama Member","No. WhatsApp","Email Google","Alamat","Kunjungan","Total Belanja (Rp)","Poin"], [6], "Database Member");
@@ -19193,9 +19232,10 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
             switchReportSubTab(sub) {
                 if (sub === 'karyawan') return this.switchAdminTab('karyawan_absensi');
                 if (sub === 'member') return this.switchAdminTab('member_promo');
-                if (!this.hasStoreManagementAccess() && !['penjualan', 'kasshift'].includes(sub)) return this.showAlert("Khusus Pemilik Toko (Owner) atau Kepala Toko.");
-                this.state.currentReportSubTab = sub;
+                const canViewReports = this.state.isOwnerUnlocked || this.hasStoreManagementAccess() || this.getAllowedTabsForCurrentStaff().includes('laporan');
+                if (!canViewReports) return this.showAlert("Akses laporan tidak aktif untuk akun Anda.");
                 if (sub === 'audittrail' && !this.state.isOwnerUnlocked) return this.showAlert("Audit Trail khusus Pemilik Toko (Owner).");
+                this.state.currentReportSubTab = sub;
                 ['penjualan', 'kasshift', 'stokkulak', 'keluarmasuk', 'produksidapur', 'rusakbahan', 'audittrail'].forEach(t => {
                     const b = document.getElementById(`subtab-${t}`), c = document.getElementById(`reportSubContent-${t}`);
                     if (!b || !c) return;
@@ -19301,7 +19341,8 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
             filterDateByPeriod(val) {
                 if (!val) return false;
                 const d = new Date(val), now = new Date();
-                if (!this.state.isOwnerUnlocked) return d.toDateString() === now.toDateString();
+                const canPeriodReport = this.state.isOwnerUnlocked || this.hasStoreManagementAccess() || this.getAllowedTabsForCurrentStaff().includes('laporan');
+                if (!canPeriodReport) return d.toDateString() === now.toDateString();
                 if (this.state.reportPeriod === 'today') return d.toDateString() === now.toDateString();
                 if (this.state.reportPeriod === '7days') return d >= new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6);
                 if (this.state.reportPeriod === 'month') return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
@@ -19412,19 +19453,20 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                 document.getElementById('supplierLockedOverlay')?.classList.toggle('hidden', canStoreMgmt);
                 document.getElementById('supplierUnlockedForm')?.classList.toggle('hidden', !canStoreMgmt);
 
-                // Ringkasan Laporan Penjualan Toko & Ekspor Excel aktif untuk Owner & Kepala Toko (Laba/Modal tetap terkunci owner-only-col khusus Owner!)
-                document.getElementById('reportCashierNoticeBanner')?.classList.toggle('hidden', canStoreMgmt);
-                document.getElementById('reportOwnerSection')?.classList.toggle('hidden', !canStoreMgmt);
-                document.getElementById('btnExportExcel')?.classList.toggle('hidden', !canStoreMgmt);
+                // Ringkasan Laporan Penjualan Toko & Ekspor Excel aktif untuk Kasir, Kepala Toko, & Owner (Modal HPP & Laba terkunci owner-only-col khusus Owner!)
+                const canViewReports = !!(this.state.isLoggedIn && (isStrictOwner || canStoreMgmt || this.getAllowedTabsForCurrentStaff().includes('laporan')));
+                document.getElementById('reportCashierNoticeBanner')?.classList.toggle('hidden', isStrictOwner || !canViewReports);
+                document.getElementById('reportOwnerSection')?.classList.toggle('hidden', !canViewReports);
+                document.getElementById('btnExportExcel')?.classList.toggle('hidden', !canViewReports);
 
-                // Sub-tab operasional (Kulakan, Dapur, Rusak) boleh untuk Owner & Kepala Toko; kolom Laba Kotor khusus Strict Owner
+                // Audit Trail & kolom Modal/Laba khusus Strict Owner; sub-tab operasional & Keluar-Masuk tampil untuk Kasir, Kepala Toko & Owner
                 document.querySelectorAll('.owner-only-subtab').forEach(el => {
-                    el.classList.toggle('hidden', !canStoreMgmt);
+                    el.classList.toggle('hidden', !isStrictOwner);
                 });
                 document.querySelectorAll('.owner-only-col').forEach(el => {
                     el.classList.toggle('hidden', !isStrictOwner);
                 });
-                if (!canStoreMgmt && !['penjualan', 'kasshift'].includes(this.state.currentReportSubTab)) {
+                if (!isStrictOwner && this.state.currentReportSubTab === 'audittrail') {
                     this.switchReportSubTab('penjualan');
                 }
                 this.renderInventory(); this.renderReports();
@@ -20516,11 +20558,11 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
             },
 
             renderReports() {
-                const isO = this.hasStoreManagementAccess(); const isStrictOwner = this.state.isOwnerUnlocked; let inc = 0, cnt = 0, gp = 0, tun = 0, qris = 0, tf = 0, piu = 0; const productSalesMap = {};
+                const isO = this.hasStoreManagementAccess(); const isStrictOwner = this.state.isOwnerUnlocked; const canViewFullReport = !!(isStrictOwner || isO || this.getAllowedTabsForCurrentStaff().includes('laporan')); let inc = 0, cnt = 0, gp = 0, tun = 0, qris = 0, tf = 0, piu = 0; const productSalesMap = {};
                 const tb = document.getElementById('transactionsTable'); if (!tb) return; tb.innerHTML = '';
                 const bmFilter = document.getElementById('reportBuyerModeFilter')?.value || 'ALL';
                 const qFilter = this.state.reportQuickFilter || 'ALL';
-                const fTxAll = this.state.transactions.filter(t => this.filterDateByPeriod(t.date) && (isO || t.cashier === this.state.currentCashier) && (bmFilter === 'ALL' || (t.buyerMode || 'reguler') === bmFilter));
+                const fTxAll = this.state.transactions.filter(t => this.filterDateByPeriod(t.date) && (canViewFullReport || t.cashier === this.state.currentCashier) && (bmFilter === 'ALL' || (t.buyerMode || 'reguler') === bmFilter));
                 const fTx = fTxAll.filter(t => {
                     if (qFilter === 'UNVERIFIED_QRIS') return t.status !== 'cancelled' && (t.paymentMethod === 'QRIS' || (t.paymentMethod === 'Split' && Number(t.splitPayments?.qris || 0) > 0)) && !t.qrisVerified;
                     if (qFilter === 'PIUTANG') return t.status !== 'cancelled' && t.paymentMethod === 'Piutang' && t.piutangStatus !== 'lunas';
@@ -20603,7 +20645,7 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                     return `<tr class="${isVoid ? 'opacity-55 bg-red-50/70 line-through' : ''}"><td class="p-3">${this.formatDate(new Date(s.closedAt))}<div class="font-bold">${this.escapeHtml(s.cashierName)}</div></td><td class="p-3">${this.formatCurrency(s.initialCash)}</td><td class="p-3">+${this.formatCurrency(s.cashSales)} / -${this.formatCurrency(s.cashExpenses)}</td><td class="p-3 font-bold">${this.formatCurrency(s.expectedCash)}</td><td class="p-3 font-bold text-blue-700">${this.formatCurrency(s.actualCash)}${Number(s.depositToOffice) > 0 ? `<div class="text-[10px] font-extrabold text-emerald-700">Setor Office: ${this.formatCurrency(s.depositToOffice)}</div>` : ''}${durBadge}</td><td class="p-3"><span class="px-2 py-0.5 rounded font-bold ${s.status === 'Klop' ? 'bg-green-100 text-nutri-dark' : 'bg-red-100 text-red-700'}">${this.escapeHtml(s.status)} (${this.formatCurrency(s.discrepancy || 0)})</span></td><td class="p-3">${this.escapeHtml(s.note)}${isVoid ? `<div class="text-[10px] text-red-700 font-bold">VOID: ${this.escapeHtml(s.voidReason || '-')}</div>` : ''}</td><td class="p-3 text-center whitespace-nowrap">${isVoid ? '<span class="px-2 py-0.5 rounded bg-red-100 text-red-700 font-black text-[10px]">VOID</span>' : (isStrictOwner ? `<button type="button" onclick="app.deleteShiftLogRecord('${this.escapeJs(s.id)}')" class="text-red-600 hover:bg-red-50 px-2 py-1 rounded-lg font-bold text-[11px]" title="Void Shift"><i class="fa-solid fa-ban"></i></button>` : '-')}</td></tr>`;
                 }).join('') || '<tr><td colspan="8" class="p-4 text-center text-gray-400">Belum ada shift ditutup.</td></tr>';
                 window.posOps?.renderReportExtras();
-                if (!isO) return;
+                if (!canViewFullReport) return;
 
                 this.populateSupplierDropdowns();
                 const fWaste = this.state.wasteLogs.filter(w => this.filterDateByPeriod(w.date));
@@ -20612,7 +20654,7 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                 const wOnlyActive = wOnly.filter(w => w.status !== 'voided' && w.logCategory !== 'prive_owner');
                 const wLoss = wOnlyActive.reduce((s, w) => s + (Number(w.totalLoss) || 0), 0);
 
-                document.getElementById('reportTodayIncome').textContent = this.formatCurrency(inc); document.getElementById('reportTodayCount').textContent = `${cnt} Transaksi`; document.getElementById('reportTotalProfit').textContent = this.formatCurrency(gp); document.getElementById('reportTotalWasteCost').textContent = this.formatCurrency(wLoss); document.getElementById('reportTotalWasteCount').textContent = `${wOnlyActive.length} Catatan`; document.getElementById('reportTotalExpenseCost').textContent = this.formatCurrency(expSum); document.getElementById('reportTotalExpenseCount').textContent = `${activeOpsExp.length} Operasional`; document.getElementById('reportNetProfit').textContent = this.formatCurrency(gp - wLoss - expSum);
+                document.getElementById('reportTodayIncome').textContent = this.formatCurrency(inc); document.getElementById('reportTodayCount').textContent = `${cnt} Transaksi`; document.getElementById('reportTotalProfit').textContent = this.formatCurrency(gp); document.getElementById('reportTotalWasteCost').textContent = isStrictOwner ? this.formatCurrency(wLoss) : `${wOnlyActive.length} Item`; document.getElementById('reportTotalWasteCount').textContent = isStrictOwner ? `${wOnlyActive.length} Catatan` : 'Modal disembunyikan'; document.getElementById('reportTotalExpenseCost').textContent = this.formatCurrency(expSum); document.getElementById('reportTotalExpenseCount').textContent = `${activeOpsExp.length} Operasional`; document.getElementById('reportNetProfit').textContent = this.formatCurrency(gp - wLoss - expSum);
                 document.getElementById('rekapPayTunai').textContent = this.formatCurrency(tun); document.getElementById('rekapPayQRIS').textContent = this.formatCurrency(qris); document.getElementById('rekapPayTransfer').textContent = this.formatCurrency(tf);
                 const piuEl = document.getElementById('rekapPayPiutang'); if (piuEl) piuEl.textContent = this.formatCurrency(piu);
 
@@ -20638,7 +20680,7 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                     const multiDetail = Array.isArray(p.items) && p.items.length > 0
                         ? `<div class="text-[10px] text-gray-500 mt-0.5">${p.items.map(it => `${this.escapeHtml(it.productName)} (${this.formatStockDisplay(it.baseQty, it.unit)})`).join(', ')}</div>`
                         : '';
-                    return `<tr class="${isVoid ? 'opacity-55 bg-red-50/70 line-through' : ''}"><td class="p-3">${this.formatDate(new Date(p.date))}<div class="text-[11px] text-gray-500">${this.escapeHtml(p.staffName || '-')}</div></td><td class="p-3 font-bold">${this.escapeHtml(p.supplierName)}${p.invoiceNo && p.invoiceNo !== '-' ? `<div class="text-[10px] font-mono text-gray-400">${this.escapeHtml(p.invoiceNo)}</div>` : ''}</td><td class="p-3">${this.escapeHtml(p.productName)} (${this.formatStockDisplay(p.qty, p.unit)})${multiDetail}${p.rejectNote ? `<div class="text-[10px] text-red-700 font-bold">Rijek: ${this.escapeHtml(p.rejectNote)}</div>` : ''}${photosHtml ? `<div class="flex flex-wrap gap-1 mt-1">${photosHtml}</div>` : ''}${isVoid ? `<div class="text-[10px] text-red-700 font-bold">VOID: ${this.escapeHtml(p.voidReason || '-')}</div>` : ''}</td><td class="p-3 font-bold">${this.formatCurrency(p.totalCost)}${splitMeta}</td><td class="p-3">${isVoid ? '<span class="px-2 py-0.5 rounded bg-red-100 text-red-700 font-black">VOID</span>' : (p.paymentStatus === 'Tempo' ? `<span class="px-2 py-0.5 rounded bg-red-100 text-red-700 font-bold"><i class="fa-solid fa-hourglass-half mr-1"></i>Tempo (${this.escapeHtml(p.dueDate || '-')})</span>` : `<span class="px-2 py-0.5 rounded bg-green-100 text-nutri-dark font-bold"><i class="fa-solid fa-circle-check mr-1"></i>Lunas</span>`)}</td><td class="p-3 text-center whitespace-nowrap space-x-1">${isVoid ? '-' : `${p.paymentStatus === 'Tempo' && isStrictOwner ? `<button type="button" onclick="app.settleTempoPurchase('${this.escapeJs(p.id)}')" class="bg-nutri-green text-white px-2 py-1 rounded-lg font-bold text-[11px]"><i class="fa-solid fa-circle-check mr-1"></i>Lunasi</button>` : ''} ${isStrictOwner ? `<button type="button" onclick="app.deletePurchaseLog('${this.escapeJs(p.id)}')" class="text-red-600 hover:bg-red-50 px-2 py-1 rounded-lg font-bold text-[11px]" title="Void Kulakan"><i class="fa-solid fa-ban"></i></button>` : ''}`}</td></tr>`;
+                    return `<tr class="${isVoid ? 'opacity-55 bg-red-50/70 line-through' : ''}"><td class="p-3">${this.formatDate(new Date(p.date))}<div class="text-[11px] text-gray-500">${this.escapeHtml(p.staffName || '-')}</div></td><td class="p-3 font-bold">${this.escapeHtml(p.supplierName)}${p.invoiceNo && p.invoiceNo !== '-' ? `<div class="text-[10px] font-mono text-gray-400">${this.escapeHtml(p.invoiceNo)}</div>` : ''}</td><td class="p-3">${this.escapeHtml(p.productName)} (${this.formatStockDisplay(p.qty, p.unit)})${multiDetail}${p.rejectNote ? `<div class="text-[10px] text-red-700 font-bold">Rijek: ${this.escapeHtml(p.rejectNote)}</div>` : ''}${photosHtml ? `<div class="flex flex-wrap gap-1 mt-1">${photosHtml}</div>` : ''}${isVoid ? `<div class="text-[10px] text-red-700 font-bold">VOID: ${this.escapeHtml(p.voidReason || '-')}</div>` : ''}</td><td class="p-3 font-bold owner-only-col ${isStrictOwner ? '' : 'hidden'}">${this.formatCurrency(p.totalCost)}${splitMeta}</td><td class="p-3">${isVoid ? '<span class="px-2 py-0.5 rounded bg-red-100 text-red-700 font-black">VOID</span>' : (p.paymentStatus === 'Tempo' ? `<span class="px-2 py-0.5 rounded bg-red-100 text-red-700 font-bold"><i class="fa-solid fa-hourglass-half mr-1"></i>Tempo (${this.escapeHtml(p.dueDate || '-')})</span>` : `<span class="px-2 py-0.5 rounded bg-green-100 text-nutri-dark font-bold"><i class="fa-solid fa-circle-check mr-1"></i>Lunas</span>`)}</td><td class="p-3 text-center whitespace-nowrap space-x-1">${isVoid ? '-' : `${p.paymentStatus === 'Tempo' && isStrictOwner ? `<button type="button" onclick="app.settleTempoPurchase('${this.escapeJs(p.id)}')" class="bg-nutri-green text-white px-2 py-1 rounded-lg font-bold text-[11px]"><i class="fa-solid fa-circle-check mr-1"></i>Lunasi</button>` : ''} ${isStrictOwner ? `<button type="button" onclick="app.deletePurchaseLog('${this.escapeJs(p.id)}')" class="text-red-600 hover:bg-red-50 px-2 py-1 rounded-lg font-bold text-[11px]" title="Void Kulakan"><i class="fa-solid fa-ban"></i></button>` : ''}`}</td></tr>`;
                 }).join('') || '<tr><td colspan="6" class="p-4 text-center text-gray-400">Belum ada kulakan.</td></tr>';
 
                 const bestBox = document.getElementById('bestSellingContainer');
@@ -20657,7 +20699,7 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                 }).join('') || '<tr><td colspan="5" class="p-4 text-center text-gray-400">Belum ada log produksi dapur pada periode ini.</td></tr>';
                 document.getElementById('wasteTable').innerHTML = wOnly.map(w => {
                     const isVoid = w.status === 'voided';
-                    return `<tr class="${isVoid ? 'opacity-55 bg-red-50/70 line-through' : ''}"><td class="p-3">${this.formatDate(new Date(w.date))}<div class="text-[11px] text-gray-500">${this.escapeHtml(w.cashier || '-')}</div></td><td class="p-3 font-bold">${this.escapeHtml(w.productName)}</td><td class="p-3">${this.escapeHtml(w.actionType)}${isVoid ? `<div class="text-[10px] text-red-700 font-bold">VOID: ${this.escapeHtml(w.voidReason || '-')}</div>` : ''}</td><td class="p-3 font-bold">${this.formatStockDisplay(w.qty, resolveLogUnit(w))}</td><td class="p-3 font-bold text-red-600">${this.formatCurrency(w.totalLoss)}</td><td class="p-3 text-center">${isVoid ? '<span class="px-2 py-0.5 rounded bg-red-100 text-red-700 font-black text-[10px]">VOID</span>' : (isStrictOwner ? `<button type="button" onclick="app.deleteWasteOrProductionLog('${this.escapeJs(w.id)}', false)" class="text-red-600 hover:bg-red-50 px-2.5 py-1 rounded-lg font-bold text-[11px]"><i class="fa-solid fa-ban mr-1"></i>Void</button>` : '-')}</td></tr>`;
+                    return `<tr class="${isVoid ? 'opacity-55 bg-red-50/70 line-through' : ''}"><td class="p-3">${this.formatDate(new Date(w.date))}<div class="text-[11px] text-gray-500">${this.escapeHtml(w.cashier || '-')}</div></td><td class="p-3 font-bold">${this.escapeHtml(w.productName)}</td><td class="p-3">${this.escapeHtml(w.actionType)}${isVoid ? `<div class="text-[10px] text-red-700 font-bold">VOID: ${this.escapeHtml(w.voidReason || '-')}</div>` : ''}</td><td class="p-3 font-bold">${this.formatStockDisplay(w.qty, resolveLogUnit(w))}</td><td class="p-3 font-bold text-red-600 owner-only-col ${isStrictOwner ? '' : 'hidden'}">${this.formatCurrency(w.totalLoss)}</td><td class="p-3 text-center">${isVoid ? '<span class="px-2 py-0.5 rounded bg-red-100 text-red-700 font-black text-[10px]">VOID</span>' : (isStrictOwner ? `<button type="button" onclick="app.deleteWasteOrProductionLog('${this.escapeJs(w.id)}', false)" class="text-red-600 hover:bg-red-50 px-2.5 py-1 rounded-lg font-bold text-[11px]"><i class="fa-solid fa-ban mr-1"></i>Void</button>` : '-')}</td></tr>`;
                 }).join('') || '<tr><td colspan="6" class="p-4 text-center text-gray-400">Belum ada catatan buah rusak/susut pada periode ini.</td></tr>';
                 document.getElementById('supplyUsageTableBody').innerHTML = this.state.supplyUsages.filter(u => this.filterDateByPeriod(u.date)).map(u => {
                     const isVoid = u.status === 'voided';

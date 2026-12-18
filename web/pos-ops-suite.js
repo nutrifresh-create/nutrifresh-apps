@@ -1540,16 +1540,16 @@ export function initPosOpsSuite(app, ctx) {
     }
 
     async function exportDurianReportExcel() {
-        const isO = app.hasStoreManagementAccess();
         const isStrictOwner = !!app.state.isOwnerUnlocked;
+        const canRep = isStrictOwner || app.hasStoreManagementAccess() || app.getAllowedTabsForCurrentStaff().includes('laporan');
         const periodTx = (app.state.transactions || []).filter(t =>
             t && t.status !== 'cancelled' && app.filterDateByPeriod(t.date)
-            && (isO || t.cashier === app.state.currentCashier)
+            && (canRep || t.cashier === app.state.currentCashier)
         );
         const periodWaste = (app.state.wasteLogs || []).filter(w => w && w.status !== 'voided' && app.filterDateByPeriod(w.date));
         const periodHolds = (app.state.durianHolds || []).filter(h => !h.createdAt || app.filterDateByPeriod(h.createdAt));
 
-        const periodLabel = `${String(app.state.reportPeriod || 'today').toUpperCase()}${isO ? '' : ' (Kasir: ' + (app.state.currentCashier || 'Aktif') + ')'}`;
+        const periodLabel = `${String(app.state.reportPeriod || 'today').toUpperCase()}${canRep ? '' : ' (Kasir: ' + (app.state.currentCashier || 'Aktif') + ')'}`;
         const { summaryRows, itemRows, skuRows, holdRows } = buildDurianExportSheets(periodTx, {
             periodLabel,
             includeCost: isStrictOwner,
@@ -1881,10 +1881,11 @@ export function initPosOpsSuite(app, ctx) {
     }
 
     function renderReportExtras() {
-        const isO = app.hasStoreManagementAccess();
-        const fTx = (app.state.transactions || []).filter(t => app.filterDateByPeriod(t.date) && (isO || t.cashier === app.state.currentCashier));
-        renderDurianRecapWidget('posDurianRecapContainer', fTx, null, isO ? 'Rekap Khusus Nutri Durian (Periode Aktif)' : 'Rekap Khusus Nutri Durian (Shift / Hari Ini)', { showDownload: true });
-        if (isO && app.state.currentReportSubTab === 'keluarmasuk') {
+        const isStrictOwner = !!app.state.isOwnerUnlocked;
+        const canViewRep = isStrictOwner || app.hasStoreManagementAccess() || app.getAllowedTabsForCurrentStaff().includes('laporan');
+        const fTx = (app.state.transactions || []).filter(t => app.filterDateByPeriod(t.date) && (canViewRep || t.cashier === app.state.currentCashier));
+        renderDurianRecapWidget('posDurianRecapContainer', fTx, null, canViewRep ? 'Rekap Khusus Nutri Durian (Periode Aktif)' : 'Rekap Khusus Nutri Durian (Shift / Hari Ini)', { showDownload: true });
+        if (canViewRep && app.state.currentReportSubTab === 'keluarmasuk') {
             renderStockFlowReport(false);
         }
 
@@ -1917,7 +1918,7 @@ export function initPosOpsSuite(app, ctx) {
                       <div class="bg-white border border-teal-200 rounded-xl p-2"><span class="text-[10px] font-bold text-gray-500 block">Tunai CFD</span><span class="text-xs font-black text-emerald-700 nf-num">${rp(cashSum)}</span></div>
                       <div class="bg-white border border-teal-200 rounded-xl p-2"><span class="text-[10px] font-bold text-gray-500 block">QRIS CFD</span><span class="text-xs font-black text-blue-700 nf-num">${rp(qrisSum)}</span></div>
                       <div class="bg-white border border-teal-200 rounded-xl p-2"><span class="text-[10px] font-bold text-gray-500 block">Biaya Lapangan</span><span class="text-xs font-black text-amber-700 nf-num">${rp(expSum)}</span></div>
-                      <div class="bg-white border border-teal-200 rounded-xl p-2"><span class="text-[10px] font-bold text-gray-500 block">Est. Laba CFD</span><span class="text-xs font-black text-teal-800 nf-num">${rp(profitSum)}</span></div>
+                      <div class="bg-white border border-teal-200 rounded-xl p-2 owner-only-col ${app.state.isOwnerUnlocked ? '' : 'hidden'}"><span class="text-[10px] font-bold text-gray-500 block">Est. Laba CFD</span><span class="text-xs font-black text-teal-800 nf-num">${rp(profitSum)}</span></div>
                     </div>
                   </div>
                 `;
