@@ -8126,7 +8126,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             GoogleAuthProvider, getAuth, setPersistence, browserLocalPersistence,
             signInAnonymously, signOut, onAuthStateChanged, signInWithPopup,
             getMyStaffProfileRpc, lookupMemberByPhoneRpc,
-            ensureQrCodeLoaded, DEFAULT_NUTRIFRESH_QRIS_PAYLOAD, renderDynamicQrisCardDataUrl,
+            ensureQrCodeLoaded, DEFAULT_NUTRIFRESH_QRIS_PAYLOAD, DEFAULT_BRI_QRIS_PAYLOAD, resolveStoreQrisProviders, renderDynamicQrisCardDataUrl,
             memberRegisterPinRpc, memberLoginPinRpc, memberGoogleSyncRpc,
             memberGetPortalRpc, memberUpdateProfileRpc, memberRedeemRewardRpc,
             memberLookupRecoveryEmailRpc, memberSendResetPinOtpEmail, memberVerifyResetPinOtpOnly, memberApplyResetPinAfterOtp, memberVerifyOtpAndResetPinRpc,
@@ -12938,9 +12938,16 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                                     </button>
                                 ` : `
                                     <div class="bg-white p-3 rounded-2xl border border-amber-200 text-center space-y-2" data-dyn-qris-order="${this.escapeHtml(ord.id)}" data-dyn-qris-amt="${Math.round(grandTotal)}" data-dyn-qris-code="${this.escapeHtml(ord.orderCode || ord.id)}">
-                                        <div class="flex items-center justify-between text-[10.5px] font-extrabold text-emerald-900 bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded-xl">
-                                            <span><i class="fa-solid fa-qrcode mr-1 text-nutri-green"></i> QRIS Dinamis NutriFresh</span>
+                                        <div id="custDynQrisHdr-${this.escapeHtml(ord.id)}" class="flex items-center justify-between text-[10.5px] font-extrabold text-emerald-900 bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded-xl">
+                                            <span id="custDynQrisTitle-${this.escapeHtml(ord.id)}"><i class="fa-solid fa-qrcode mr-1"></i> QRIS Dinamis NutriFresh</span>
                                             <span class="nf-num">${this.formatCurrency(grandTotal)}</span>
+                                        </div>
+                                        <div class="flex flex-wrap items-center justify-between gap-1.5">
+                                            <div class="inline-flex items-center gap-1 bg-gray-100 p-0.5 rounded-full border border-gray-200">
+                                                <button type="button" id="custDynQrisBank-${this.escapeHtml(ord.id)}-mandiri" onclick="app.switchCustomerOrderQrisBank('${this.escapeJs(ord.id)}','mandiri')" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-emerald-700 text-white shadow-sm transition">Mandiri</button>
+                                                <button type="button" id="custDynQrisBank-${this.escapeHtml(ord.id)}-bri" onclick="app.switchCustomerOrderQrisBank('${this.escapeJs(ord.id)}','bri')" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold text-gray-600 hover:bg-white transition">BRI</button>
+                                            </div>
+                                            <button type="button" id="custDynQrisMode-${this.escapeHtml(ord.id)}" onclick="app.toggleCustomerOrderQrisStatic('${this.escapeJs(ord.id)}')" class="px-2 py-1 rounded-full text-[9.5px] font-extrabold bg-slate-100 text-slate-700 border border-slate-200 transition">Mode: Dinamis (Pas)</button>
                                         </div>
                                         <img id="custDynQrisImg-${this.escapeHtml(ord.id)}" src="${this.escapeHtml(this.safeUrl(qrisUrl) || '')}" alt="QRIS Dinamis NutriFresh" onclick="app.openCustomerDynamicQrisLightbox('${this.escapeJs(ord.id)}','${this.escapeJs(ord.orderCode || ord.id)}')" class="max-h-56 mx-auto rounded-xl border border-gray-200 cursor-pointer shadow-sm ${qrisUrl ? '' : 'hidden'}">
                                         <div id="custDynQrisStatus-${this.escapeHtml(ord.id)}" class="text-[10px] font-bold text-gray-500">Menyiapkan QRIS nominal pas ${this.formatCurrency(grandTotal)}...</div>
@@ -13013,31 +13020,88 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 }).join('');
                 this.renderCustomerOrderDynamicQrisCards();
             },
-            async renderCustomerOrderDynamicQrisCards() {
+            getMergedCustomerQrisSettings() {
+                const sRaw = this.state.settings || {};
+                const pRaw = this.state.myOrdersPaymentInfo || {};
+                return {
+                    qrisActiveBank: sRaw.qrisActiveBank || pRaw.qrisActiveBank || '',
+                    qrisMandiriPayload: sRaw.qrisMandiriPayload || pRaw.qrisMandiriPayload || '',
+                    qrisBriPayload: sRaw.qrisBriPayload || pRaw.qrisBriPayload || '',
+                    qrisPayload: sRaw.qrisPayload || pRaw.qrisPayload || ''
+                };
+            },
+            switchCustomerOrderQrisBank(orderId, bankKey) {
+                this._custOrderQrisBanks = this._custOrderQrisBanks || {};
+                this._custOrderQrisBanks[orderId] = bankKey === 'bri' ? 'bri' : 'mandiri';
+                return this.renderCustomerOrderDynamicQrisCards(orderId);
+            },
+            toggleCustomerOrderQrisStatic(orderId) {
+                this._custOrderQrisStatic = this._custOrderQrisStatic || {};
+                this._custOrderQrisStatic[orderId] = !this._custOrderQrisStatic[orderId];
+                return this.renderCustomerOrderDynamicQrisCards(orderId);
+            },
+            async renderCustomerOrderDynamicQrisCards(targetOrderId = null) {
                 const boxes = Array.from(document.querySelectorAll('[data-dyn-qris-order]'));
                 if (!boxes.length) return;
-                const payload = (this.state.myOrdersPaymentInfo?.qrisPayload || this.state.settings?.qrisPayload || DEFAULT_NUTRIFRESH_QRIS_PAYLOAD || '').trim();
-                if (!payload) return;
+                const qSettings = this.getMergedCustomerQrisSettings();
                 this._custDynQrisCache = this._custDynQrisCache || {};
+                this._custOrderQrisBanks = this._custOrderQrisBanks || {};
+                this._custOrderQrisStatic = this._custOrderQrisStatic || {};
                 for (const el of boxes) {
                     const oid = el.getAttribute('data-dyn-qris-order');
+                    if (targetOrderId && oid !== targetOrderId) continue;
                     const amt = Math.max(0, Math.round(Number(el.getAttribute('data-dyn-qris-amt')) || 0));
                     const code = el.getAttribute('data-dyn-qris-code') || oid;
                     const imgEl = document.getElementById(`custDynQrisImg-${oid}`);
                     const stEl = document.getElementById(`custDynQrisStatus-${oid}`);
-                    if (!imgEl) continue;
-                    const cacheKey = `${payload}|${amt}|${code}`;
+                    const hdrEl = document.getElementById(`custDynQrisHdr-${oid}`);
+                    const ttlEl = document.getElementById(`custDynQrisTitle-${oid}`);
+                    const modeBtn = document.getElementById(`custDynQrisMode-${oid}`);
+                    const prefBank = this._custOrderQrisBanks[oid] || '';
+                    const forceStatic = !!this._custOrderQrisStatic[oid];
+                    const resolved = resolveStoreQrisProviders(qSettings, prefBank);
+                    this._custOrderQrisBanks[oid] = resolved.activeBank;
+                    const isBri = resolved.activeBank === 'bri';
+                    if (hdrEl) {
+                        hdrEl.className = `flex items-center justify-between text-[10.5px] font-extrabold px-2.5 py-1.5 rounded-xl border ${isBri ? 'text-blue-900 bg-blue-50 border-blue-200' : 'text-emerald-900 bg-emerald-50 border-emerald-200'}`;
+                    }
+                    if (ttlEl) {
+                        ttlEl.innerHTML = `<i class="fa-solid fa-qrcode mr-1"></i> QRIS ${isBri ? 'Bank BRI' : 'Bank Mandiri'} (${forceStatic ? 'Statis' : 'Dinamis'})`;
+                    }
+                    ['mandiri', 'bri'].forEach((b) => {
+                        const bBtn = document.getElementById(`custDynQrisBank-${oid}-${b}`);
+                        if (!bBtn) return;
+                        const active = b === resolved.activeBank;
+                        bBtn.className = `px-2.5 py-1 rounded-full text-[10px] font-extrabold transition ${active ? (b === 'bri' ? 'bg-blue-700 text-white shadow-sm' : 'bg-emerald-700 text-white shadow-sm') : 'text-gray-600 hover:bg-white'}`;
+                    });
+                    if (modeBtn) {
+                        modeBtn.textContent = forceStatic ? 'Mode: Statis (Manual)' : 'Mode: Dinamis (Pas)';
+                        modeBtn.className = `px-2 py-1 rounded-full text-[9.5px] font-extrabold border transition ${forceStatic ? 'bg-amber-100 text-amber-900 border-amber-300' : 'bg-slate-100 text-slate-700 border-slate-200'}`;
+                    }
+                    if (!imgEl || !resolved.activePayload) continue;
+                    const cacheKey = `${resolved.activePayload}|${amt}|${code}|${forceStatic ? 'S' : 'D'}`;
                     try {
                         let dataUrl = this._custDynQrisCache[cacheKey];
                         if (!dataUrl) {
-                            const res = await renderDynamicQrisCardDataUrl({ payload, amount: amt, orderCode: code });
+                            const res = await renderDynamicQrisCardDataUrl({
+                                payload: resolved.activePayload,
+                                amount: amt,
+                                orderCode: code,
+                                forceStatic
+                            });
                             dataUrl = res.dataUrl;
                             this._custDynQrisCache[cacheKey] = dataUrl;
                         }
                         imgEl.src = dataUrl;
                         imgEl.dataset.qrisDataUrl = dataUrl;
+                        imgEl.dataset.qrisBank = resolved.activeBank;
                         imgEl.classList.remove('hidden');
-                        if (stEl) stEl.textContent = `Nominal ${this.formatCurrency(amt)} otomatis terkunci saat di-scan • Simpan QRIS lalu unggah di m-Banking / e-Wallet.`;
+                        if (stEl) {
+                            const bankLbl = isBri ? 'Bank BRI' : 'Bank Mandiri';
+                            stEl.textContent = forceStatic
+                                ? `Mode Statis (${bankLbl}): ketik nominal ${this.formatCurrency(amt)} manual di m-Banking / e-Wallet lalu unggah bukti.`
+                                : `Nominal ${this.formatCurrency(amt)} terkunci otomatis (${bankLbl}) • Simpan QRIS lalu bayar di m-Banking / e-Wallet.`;
+                        }
                     } catch (err) {
                         if (stEl) stEl.textContent = 'Scan QRIS NutriFresh di atas sesuai total final.';
                     }
@@ -13047,7 +13111,8 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 const imgEl = document.getElementById(`custDynQrisImg-${orderId}`);
                 const src = imgEl?.dataset?.qrisDataUrl || imgEl?.src || '';
                 if (!src) return;
-                this.openCustomerPhotoLightbox(src, `QRIS Dinamis • #${orderCode || orderId}`);
+                const b = imgEl?.dataset?.qrisBank === 'bri' ? 'BRI' : 'Mandiri';
+                this.openCustomerPhotoLightbox(src, `QRIS ${b} • #${orderCode || orderId}`);
             },
             async saveCustomerDynamicQrisPng(orderId, orderCode) {
                 const imgEl = document.getElementById(`custDynQrisImg-${orderId}`);

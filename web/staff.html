@@ -1646,17 +1646,24 @@
     <!-- MODAL ALERT RINGKAS -->
     <div id="staffQrisModal" onclick="if(event.target===this)this.classList.add('hidden')" class="fixed inset-0 bg-black/80 z-[95] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4">
         <div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden border border-gray-200">
-            <div class="p-3.5 bg-emerald-800 text-white flex items-center justify-between gap-2">
+            <div id="staffQrisModalHeader" class="p-3.5 bg-emerald-800 text-white flex items-center justify-between gap-2 transition-colors">
                 <div class="min-w-0">
                     <h3 class="text-sm font-extrabold truncate" id="staffQrisTitle">QRIS NutriFresh</h3>
-                    <p class="text-[11px] text-emerald-100 font-bold truncate nf-num" id="staffQrisSub">Nominal terkunci otomatis</p>
+                    <p class="text-[11px] text-white/85 font-bold truncate nf-num" id="staffQrisSub">Nominal terkunci otomatis</p>
                 </div>
                 <button type="button" onclick="document.getElementById('staffQrisModal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-white/20 text-white flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            <div class="p-4 bg-white text-center space-y-3">
+            <div class="p-4 bg-white text-center space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-1.5">
+                    <div class="inline-flex items-center gap-1 bg-gray-100 p-0.5 rounded-full border border-gray-200">
+                        <button type="button" id="staffQrisBankBtn-mandiri" onclick="app.switchCourierQrisBank('mandiri')" class="px-2.5 py-1 rounded-full text-[10.5px] font-extrabold bg-emerald-700 text-white shadow-sm transition">Mandiri</button>
+                        <button type="button" id="staffQrisBankBtn-bri" onclick="app.switchCourierQrisBank('bri')" class="px-2.5 py-1 rounded-full text-[10.5px] font-extrabold text-gray-600 hover:bg-white transition">BRI</button>
+                    </div>
+                    <button type="button" id="staffQrisModeToggleBtn" onclick="app.toggleCourierQrisStatic()" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-700 border border-slate-200 transition">Mode: Dinamis (Pas)</button>
+                </div>
                 <div id="staffQrisLoading" class="py-10 text-xs font-bold text-gray-500">Menyiapkan QRIS...</div>
-                <img id="staffQrisImg" src="" alt="QRIS Dinamis NutriFresh" class="hidden w-full max-h-[65vh] object-contain mx-auto rounded-2xl border border-gray-200 shadow-sm">
-                <p class="text-[11px] text-gray-500 font-semibold leading-snug">Tunjukkan ke pembeli untuk scan. Pastikan pembeli memperlihatkan bukti berhasil / konfirmasi ke kasir.</p>
+                <img id="staffQrisImg" src="" alt="QRIS NutriFresh" class="hidden w-full max-h-[60vh] object-contain mx-auto rounded-2xl border border-gray-200 shadow-sm">
+                <p id="staffQrisHintText" class="text-[11px] text-gray-500 font-semibold leading-snug">Tunjukkan ke pembeli untuk scan. Pastikan pembeli memperlihatkan bukti berhasil / konfirmasi ke kasir.</p>
                 <button type="button" onclick="document.getElementById('staffQrisModal').classList.add('hidden')" class="nf-qris-btn-close w-full py-2.5 rounded-full bg-slate-900 text-white font-extrabold text-xs">Tutup</button>
             </div>
         </div>
@@ -1678,7 +1685,7 @@
             signOut, onAuthStateChanged, signInWithPopup,
             getMyStaffProfileRpc, clockInServerRpc, clockOutServerRpc,
             uploadDataUrlToStorage, attachAttendancePhotoRpc, courierUpdateDeliveryRpc, staffSendOrderChatRpc, registerPushDeviceRpc,
-            clearSensitiveLocalStorage, installGlobalErrorTracker, DEFAULT_NUTRIFRESH_QRIS_PAYLOAD, renderDynamicQrisCardDataUrl, callSendPushEdge, escapeJsAttr, sanitizeSafeUrl
+            clearSensitiveLocalStorage, installGlobalErrorTracker, DEFAULT_NUTRIFRESH_QRIS_PAYLOAD, DEFAULT_BRI_QRIS_PAYLOAD, resolveStoreQrisProviders, renderDynamicQrisCardDataUrl, callSendPushEdge, escapeJsAttr, sanitizeSafeUrl
         } from "./supabase-adapter.js";
 
         installGlobalErrorTracker("staff.html");
@@ -4134,21 +4141,63 @@
                     if (inp) inp.disabled = false;
                 }
             },
-            async openCourierDynamicQris(amount, orderCode = '', custName = '') {
+            switchCourierQrisBank(bankKey) {
+                const ctx = this._staffQrisCtx || { amount: 0, orderCode: '', custName: '', forceStatic: false };
+                return this.openCourierDynamicQris(ctx.amount, ctx.orderCode, ctx.custName, {
+                    bank: bankKey === 'bri' ? 'bri' : 'mandiri',
+                    forceStatic: !!ctx.forceStatic
+                });
+            },
+            toggleCourierQrisStatic() {
+                const ctx = this._staffQrisCtx || { amount: 0, orderCode: '', custName: '', bank: '', forceStatic: false };
+                return this.openCourierDynamicQris(ctx.amount, ctx.orderCode, ctx.custName, {
+                    bank: ctx.bank || '',
+                    forceStatic: !ctx.forceStatic
+                });
+            },
+            async openCourierDynamicQris(amount, orderCode = '', custName = '', opts = null) {
                 const m = document.getElementById('staffQrisModal');
+                const hdr = document.getElementById('staffQrisModalHeader');
                 const img = document.getElementById('staffQrisImg');
                 const ld = document.getElementById('staffQrisLoading');
                 const ttl = document.getElementById('staffQrisTitle');
                 const sub = document.getElementById('staffQrisSub');
+                const hint = document.getElementById('staffQrisHintText');
+                const modeBtn = document.getElementById('staffQrisModeToggleBtn');
                 const amt = Math.max(0, Math.round(Number(amount) || 0));
-                if (ttl) ttl.textContent = orderCode ? `QRIS #${orderCode}` : 'QRIS NutriFresh';
-                if (sub) sub.textContent = `${custName ? custName + ' • ' : ''}${this.rp(amt)}`;
+                const resolved = resolveStoreQrisProviders(this.state.settings, opts?.bank || '');
+                const forceStatic = !!(opts && opts.forceStatic);
+                this._staffQrisCtx = { amount: amt, orderCode, custName, bank: resolved.activeBank, forceStatic };
+                const isBri = resolved.activeBank === 'bri';
+                const shortBank = isBri ? 'BRI' : 'Mandiri';
+                if (hdr) hdr.className = `p-3.5 ${isBri ? 'bg-blue-800' : 'bg-emerald-800'} text-white flex items-center justify-between gap-2 transition-colors`;
+                ['mandiri', 'bri'].forEach((b) => {
+                    const bBtn = document.getElementById(`staffQrisBankBtn-${b}`);
+                    if (!bBtn) return;
+                    const active = b === resolved.activeBank;
+                    bBtn.className = `px-2.5 py-1 rounded-full text-[10.5px] font-extrabold transition ${active ? (b === 'bri' ? 'bg-blue-700 text-white shadow-sm' : 'bg-emerald-700 text-white shadow-sm') : 'text-gray-600 hover:bg-white'}`;
+                });
+                if (modeBtn) {
+                    modeBtn.textContent = forceStatic ? 'Mode: Statis (Manual)' : 'Mode: Dinamis (Pas)';
+                    modeBtn.className = `px-2.5 py-1 rounded-full text-[10px] font-extrabold border transition ${forceStatic ? 'bg-amber-100 text-amber-900 border-amber-300' : 'bg-slate-100 text-slate-700 border-slate-200'}`;
+                }
+                if (ttl) ttl.textContent = orderCode ? `QRIS ${shortBank} #${orderCode}` : `QRIS ${shortBank} NutriFresh`;
+                if (sub) sub.textContent = `${custName ? custName + ' • ' : ''}${this.rp(amt)}${forceStatic ? ' (Statis)' : ''}`;
+                if (hint) {
+                    hint.textContent = forceStatic
+                        ? `Mode Statis (${shortBank}): minta pembeli ketik nominal ${this.rp(amt)} manual, lalu cek bukti transfer.`
+                        : `Nominal ${this.rp(amt)} otomatis terkunci (${shortBank}). Pastikan pembeli memperlihatkan bukti berhasil / konfirmasi kasir.`;
+                }
                 if (img) { img.src = ''; img.classList.add('hidden'); }
-                if (ld) { ld.textContent = 'Menyiapkan QRIS nominal pas...'; ld.classList.remove('hidden'); }
+                if (ld) { ld.textContent = `Menyiapkan QRIS ${shortBank} ${this.rp(amt)}...`; ld.classList.remove('hidden'); }
                 if (m) m.classList.remove('hidden');
                 try {
-                    const payload = (this.state.settings?.qrisPayload || DEFAULT_NUTRIFRESH_QRIS_PAYLOAD || '').trim();
-                    const res = await renderDynamicQrisCardDataUrl({ payload, amount: amt, orderCode });
+                    const res = await renderDynamicQrisCardDataUrl({
+                        payload: resolved.activePayload,
+                        amount: amt,
+                        orderCode,
+                        forceStatic
+                    });
                     if (img) { img.src = res.dataUrl; img.classList.remove('hidden'); }
                     if (ld) ld.classList.add('hidden');
                 } catch (err) {

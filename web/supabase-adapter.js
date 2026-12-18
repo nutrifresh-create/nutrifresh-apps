@@ -3345,11 +3345,29 @@ export async function memberVerifyOtpAndResetPinRpc({ email, otpCode, newPin }) 
 })();
 
 // =========================================================================
-// NUTRIFRESH v160.1 — EMVCo DYNAMIC QRIS ENGINE (LIVIN' MERCHANT OPSI A)
+// NUTRIFRESH v163.7 — EMVCo DYNAMIC QRIS ENGINE (MANDIRI + BRI + FAILSAFE)
 // Mengubah QRIS Statis resmi NutriFresh menjadi QRIS Dinamis terkunci nominal
-// (Tag 01 -> 12, sisipkan Tag 54 nominal Rupiah pas, hitung ulang CRC16-CCITT)
+// Penting: JANGAN menghapus spasi di dalam nilai tag TLV (mis. "Cilacap (Kab)" / "NUTRI FRESH.")
+// agar panjang TLV (Tag 59/60/61/62) & Terminal ID tidak terpotong!
 // =========================================================================
 export const DEFAULT_NUTRIFRESH_QRIS_PAYLOAD = "00020101021126690021ID.CO.BANKMANDIRI.WWW01189360000801771838860211717718388640303UMI51440014ID.CO.QRIS.WWW0215ID10253873151180303UMI5204274153033605802ID5910NutriFresh6013Cilacap (Kab)61055322362070703A016304A14E";
+export const DEFAULT_BRI_QRIS_PAYLOAD = "00020101021126580013ID.CO.BRI.WWW01189360000200434207570208434207570303UMI51440014ID.CO.QRIS.WWW0215ID10266657771440303UMI5204549953033605802ID5912NUTRI FRESH.6007CILACAP61055322362070703A01630466FC";
+export const NUTRIFRESH_QRIS_PRESETS = {
+    mandiri: {
+        id: "mandiri",
+        label: "Bank Mandiri",
+        shortLabel: "Mandiri",
+        nmid: "ID1025387315118",
+        payload: DEFAULT_NUTRIFRESH_QRIS_PAYLOAD
+    },
+    bri: {
+        id: "bri",
+        label: "Bank BRI",
+        shortLabel: "BRI",
+        nmid: "ID1026665777144",
+        payload: DEFAULT_BRI_QRIS_PAYLOAD
+    }
+};
 
 export function computeQrisCrc16(inputStr) {
     let crc = 0xFFFF;
@@ -3365,42 +3383,97 @@ export function computeQrisCrc16(inputStr) {
 
 function parseEmvTlv(payload) {
     const out = [];
-    const s = String(payload || "").trim();
+    const s = String(payload || "").replace(/[\r\n\t]+/g, "").trim();
     let i = 0;
     while (i + 4 <= s.length) {
         const tag = s.slice(i, i + 2);
-        const len = parseInt(s.slice(i + 2, i + 4), 10);
-        if (isNaN(len) || len < 0 || i + 4 + len > s.length) break;
+        const lenStr = s.slice(i + 2, i + 4);
+        const len = parseInt(lenStr, 10);
+        if (!/^\d{2}$/.test(tag) || !/^\d{2}$/.test(lenStr) || isNaN(len) || len < 0 || i + 4 + len > s.length) break;
         const val = s.slice(i + 4, i + 4 + len);
         out.push({ tag, val });
         i += 4 + len;
     }
-    return out;
+    return { tags: out, parsedLen: i, totalLen: s.length };
+}
+
+export function detectQrisBankKey(payload) {
+    const raw = String(payload || "").toUpperCase();
+    if (raw.includes("ID.CO.BRI") || raw.includes("93600002") || raw.includes("ID1026665777144")) return "bri";
+    if (raw.includes("ID.CO.BANKMANDIRI") || raw.includes("93600008") || raw.includes("ID1025387315118")) return "mandiri";
+    return "custom";
+}
+
+export function resolveStoreQrisProviders(settings = null, preferredBank = "") {
+    const s = (settings && typeof settings === "object") ? settings : {};
+    const savedPrimary = String(s.qrisPayload || "").replace(/[\r\n\t]+/g, "").trim();
+    const savedPrimaryBank = savedPrimary ? detectQrisBankKey(savedPrimary) : "";
+
+    const mandiriPayload = String(
+        s.qrisMandiriPayload || (savedPrimaryBank === "mandiri" ? savedPrimary : "") || DEFAULT_NUTRIFRESH_QRIS_PAYLOAD
+    ).replace(/[\r\n\t]+/g, "").trim();
+
+    const briPayload = String(
+        s.qrisBriPayload || (savedPrimaryBank === "bri" ? savedPrimary : "") || DEFAULT_BRI_QRIS_PAYLOAD
+    ).replace(/[\r\n\t]+/g, "").trim();
+
+    const customPayload = (savedPrimary && savedPrimaryBank === "custom") ? savedPrimary : "";
+    const configuredDefault = (s.qrisActiveBank === "bri" || s.qrisActiveBank === "mandiri")
+        ? s.qrisActiveBank
+        : (savedPrimaryBank === "bri" ? "bri" : (savedPrimaryBank === "custom" ? "custom" : "mandiri"));
+
+    const activeBank = (preferredBank && (preferredBank === "bri" || preferredBank === "mandiri" || (preferredBank === "custom" && customPayload)))
+        ? preferredBank
+        : configuredDefault;
+
+    const list = [];
+    if (mandiriPayload) list.push({ id: "mandiri", label: "Bank Mandiri", shortLabel: "Mandiri", payload: mandiriPayload });
+    if (briPayload) list.push({ id: "bri", label: "Bank BRI", shortLabel: "BRI", payload: briPayload });
+    if (customPayload) list.push({ id: "custom", label: "QRIS Toko", shortLabel: "Lainnya", payload: customPayload });
+
+    const activeEntry = list.find((x) => x.id === activeBank) || list[0] || { id: "mandiri", label: "Bank Mandiri", shortLabel: "Mandiri", payload: DEFAULT_NUTRIFRESH_QRIS_PAYLOAD };
+    return {
+        activeBank: activeEntry.id,
+        defaultBank: configuredDefault,
+        activePayload: activeEntry.payload,
+        mandiriPayload,
+        briPayload,
+        customPayload,
+        list
+    };
 }
 
 export function parseQrisMerchantMeta(payload) {
-    const raw = String(payload || DEFAULT_NUTRIFRESH_QRIS_PAYLOAD).trim();
-    const tags = parseEmvTlv(raw);
+    const raw = String(payload || DEFAULT_NUTRIFRESH_QRIS_PAYLOAD).replace(/[\r\n\t]+/g, "").trim();
+    const { tags } = parseEmvTlv(raw);
     const getTag = (t) => (tags.find((x) => x.tag === t)?.val || "");
     let nmid = "";
     const t51 = getTag("51");
     if (t51) {
-        const sub = parseEmvTlv(t51);
+        const sub = parseEmvTlv(t51).tags;
         nmid = sub.find((x) => x.tag === "02")?.val || "";
     }
+    const bankKey = detectQrisBankKey(raw);
+    const providerLabel = bankKey === "bri" ? "Bank BRI" : (bankKey === "mandiri" ? "Bank Mandiri (Livin')" : "QRIS Resmi");
+    const shortBank = bankKey === "bri" ? "BRI" : (bankKey === "mandiri" ? "Mandiri" : "QRIS");
     return {
         merchantName: getTag("59") || "NutriFresh",
         merchantCity: getTag("60") || "Cilacap",
-        nmid: nmid || "ID1025387315118"
+        nmid: nmid || (bankKey === "bri" ? "ID1026665777144" : "ID1025387315118"),
+        bankKey,
+        providerLabel,
+        shortBank
     };
 }
 
-export function buildDynamicQrisPayload(staticPayload, amountRp = 0) {
-    const raw = String(staticPayload || DEFAULT_NUTRIFRESH_QRIS_PAYLOAD).trim().replace(/\s+/g, "");
+export function buildDynamicQrisPayload(staticPayload, amountRp = 0, opts = {}) {
+    const { forceStatic = false } = opts || {};
+    const raw = String(staticPayload || DEFAULT_NUTRIFRESH_QRIS_PAYLOAD).replace(/[\r\n\t]+/g, "").trim();
     if (!raw || raw.length < 32) return "";
-    const amt = Math.max(0, Math.round(Number(amountRp) || 0));
-    const tags = parseEmvTlv(raw);
-    if (tags.length === 0) return raw;
+    const amt = forceStatic ? 0 : Math.max(0, Math.round(Number(amountRp) || 0));
+    const parsed = parseEmvTlv(raw);
+    const tags = parsed.tags;
+    if (tags.length === 0 || parsed.parsedLen !== parsed.totalLen) return raw;
 
     const rebuilt = [];
     let insertedAmount = false;
@@ -3424,10 +3497,11 @@ export function buildDynamicQrisPayload(staticPayload, amountRp = 0) {
     return body + computeQrisCrc16(body);
 }
 
-export async function renderDynamicQrisCardDataUrl({ payload = "", amount = 0, orderCode = "", subtitle = "" } = {}) {
-    const basePayload = String(payload || DEFAULT_NUTRIFRESH_QRIS_PAYLOAD).trim() || DEFAULT_NUTRIFRESH_QRIS_PAYLOAD;
+export async function renderDynamicQrisCardDataUrl({ payload = "", amount = 0, orderCode = "", subtitle = "", forceStatic = false } = {}) {
+    const basePayload = String(payload || DEFAULT_NUTRIFRESH_QRIS_PAYLOAD).replace(/[\r\n\t]+/g, "").trim() || DEFAULT_NUTRIFRESH_QRIS_PAYLOAD;
+    const isStaticFallback = !!forceStatic;
     const amt = Math.max(0, Math.round(Number(amount) || 0));
-    const dynPayload = buildDynamicQrisPayload(basePayload, amt);
+    const dynPayload = buildDynamicQrisPayload(basePayload, isStaticFallback ? 0 : amt, { forceStatic: isStaticFallback });
     const meta = parseQrisMerchantMeta(basePayload);
     const ok = await ensureQrCodeLoaded();
     if (!ok || typeof window.qrcode !== "function") {
@@ -3448,10 +3522,15 @@ export async function renderDynamicQrisCardDataUrl({ payload = "", amount = 0, o
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, W, H);
 
-    // Top green header band
+    // Header gradient colored cleanly by bank/theme (BRI deep blue-teal vs Mandiri/Nutri green)
     const hdrGrad = ctx.createLinearGradient(0, 0, W, 150);
-    hdrGrad.addColorStop(0, "#3F7A20");
-    hdrGrad.addColorStop(1, "#2E5E15");
+    if (meta.bankKey === "bri") {
+        hdrGrad.addColorStop(0, "#00529C");
+        hdrGrad.addColorStop(1, "#003B73");
+    } else {
+        hdrGrad.addColorStop(0, "#3F7A20");
+        hdrGrad.addColorStop(1, "#2E5E15");
+    }
     ctx.fillStyle = hdrGrad;
     ctx.fillRect(0, 0, W, 148);
 
@@ -3463,21 +3542,21 @@ export async function renderDynamicQrisCardDataUrl({ payload = "", amount = 0, o
     // Header text
     ctx.fillStyle = "#ffffff";
     ctx.textAlign = "center";
-    ctx.font = "800 32px Inter, Arial, sans-serif";
-    ctx.fillText(meta.merchantName.toUpperCase() + " • QRIS", W / 2, 62);
-    ctx.fillStyle = "rgba(255,255,255,0.88)";
-    ctx.font = "600 18px Inter, Arial, sans-serif";
-    ctx.fillText("NMID: " + meta.nmid + "  •  " + meta.merchantCity, W / 2, 96);
+    ctx.font = "800 31px Inter, Arial, sans-serif";
+    ctx.fillText(meta.merchantName.toUpperCase() + " • QRIS " + meta.shortBank.toUpperCase(), W / 2, 60);
+    ctx.fillStyle = "rgba(255,255,255,0.90)";
+    ctx.font = "600 17.5px Inter, Arial, sans-serif";
+    ctx.fillText("NMID: " + meta.nmid + "  •  " + meta.merchantCity, W / 2, 95);
     if (orderCode) {
-        ctx.fillStyle = "#D9F99D";
+        ctx.fillStyle = meta.bankKey === "bri" ? "#BAE6FD" : "#D9F99D";
         ctx.font = "700 16px Inter, Arial, sans-serif";
         ctx.fillText("Tagihan: " + String(orderCode), W / 2, 126);
     }
 
     // Nominal pill box
     const pillY = 172;
-    ctx.fillStyle = "#F4F9F1";
-    ctx.strokeStyle = "#CBE4BC";
+    ctx.fillStyle = meta.bankKey === "bri" ? "#EFF6FF" : "#F4F9F1";
+    ctx.strokeStyle = meta.bankKey === "bri" ? "#BFDBFE" : "#CBE4BC";
     ctx.lineWidth = 2;
     const rx = 56, rw = W - 112, rh = 86, rad = 22;
     ctx.beginPath();
@@ -3491,9 +3570,12 @@ export async function renderDynamicQrisCardDataUrl({ payload = "", amount = 0, o
     ctx.stroke();
 
     ctx.fillStyle = "#4B5563";
-    ctx.font = "700 16px Inter, Arial, sans-serif";
-    ctx.fillText(amt > 0 ? "TOTAL PEMBAYARAN (NOMINAL OTOMATIS PAS)" : "SCAN QRIS STATIS NUTRIFRESH", W / 2, pillY + 28);
-    ctx.fillStyle = "#14532D";
+    ctx.font = "700 15.5px Inter, Arial, sans-serif";
+    const modeLabel = (amt > 0 && !isStaticFallback)
+        ? `TOTAL PEMBAYARAN (${meta.providerLabel.toUpperCase()} — NOMINAL PAS)`
+        : `QRIS STATIS ${meta.providerLabel.toUpperCase()} (KETIK NOMINAL MANUAL)`;
+    ctx.fillText(modeLabel, W / 2, pillY + 28);
+    ctx.fillStyle = meta.bankKey === "bri" ? "#1E3A8A" : "#14532D";
     ctx.font = "900 38px Inter, Arial, sans-serif";
     const rpText = amt > 0 ? ("Rp " + amt.toLocaleString("id-ID")) : "Masukkan Nominal";
     ctx.fillText(rpText, W / 2, pillY + 70);
@@ -3532,23 +3614,37 @@ export async function renderDynamicQrisCardDataUrl({ payload = "", amount = 0, o
     ctx.fillText("Satu QRIS untuk Semua M-Banking & E-Wallet", W / 2, fy);
     ctx.fillStyle = "#64748B";
     ctx.font = "600 16px Inter, Arial, sans-serif";
-    ctx.fillText(subtitle || "Livin' • BCA • BRI • BNI • SeaBank • GoPay • OVO • DANA • ShopeePay", W / 2, fy + 30);
+    ctx.fillText(subtitle || "Livin' • BRImo • BCA • BNI • SeaBank • GoPay • OVO • DANA", W / 2, fy + 30);
     ctx.fillStyle = "#94A3B8";
     ctx.font = "600 14px Inter, Arial, sans-serif";
-    ctx.fillText("Nominal otomatis terisi saat dipindai — tidak perlu ketik angka", W / 2, fy + 58);
+    ctx.fillText(
+        (amt > 0 && !isStaticFallback)
+            ? "Nominal otomatis terisi saat dipindai — tidak perlu ketik angka"
+            : "Ketik nominal persis Rp " + amt.toLocaleString("id-ID") + " di aplikasi bank/e-wallet Anda",
+        W / 2,
+        fy + 58
+    );
 
     return {
         dataUrl: cv.toDataURL("image/png"),
         dynamicPayload: dynPayload,
         amount: amt,
+        forceStatic: isStaticFallback,
         merchantName: meta.merchantName,
-        nmid: meta.nmid
+        nmid: meta.nmid,
+        bankKey: meta.bankKey,
+        providerLabel: meta.providerLabel,
+        shortBank: meta.shortBank
     };
 }
 
 if (typeof window !== "undefined") {
     window.nfQrisEngine = {
         DEFAULT_NUTRIFRESH_QRIS_PAYLOAD,
+        DEFAULT_BRI_QRIS_PAYLOAD,
+        NUTRIFRESH_QRIS_PRESETS,
+        detectQrisBankKey,
+        resolveStoreQrisProviders,
         computeQrisCrc16,
         buildDynamicQrisPayload,
         parseQrisMerchantMeta,

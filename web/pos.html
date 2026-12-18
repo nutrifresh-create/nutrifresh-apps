@@ -5199,13 +5199,29 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                                             </div>
                                         </div>
                                         <input type="hidden" id="setQrisImgData">
-                                        <div class="pt-2.5 border-t border-gray-200 space-y-1.5">
-                                            <div class="flex items-center justify-between gap-2">
-                                                <label class="font-bold text-gray-700 text-[11px]"><i class="fa-solid fa-bolt text-nutri-green mr-1"></i>Payload QRIS Dinamis (Livin' Merchant)</label>
-                                                <button type="button" onclick="app.openPosDynamicQrisFullscreen(1000, 'TES-QRIS')" class="px-2.5 py-1 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-extrabold text-[10px]">Tes QRIS Rp 1.000</button>
+                                        <div class="pt-2.5 border-t border-gray-200 space-y-2.5">
+                                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                                <label for="setQrisActiveBank" class="font-bold text-gray-700 text-[11px]"><i class="fa-solid fa-bolt text-nutri-green mr-1"></i>QRIS Resmi Toko (Multi-Bank 0% Biaya Gateway)</label>
+                                                <select id="setQrisActiveBank" class="px-2.5 py-1 rounded-full border border-emerald-300 bg-emerald-50 text-emerald-900 font-extrabold text-[10.5px] outline-none">
+                                                    <option value="mandiri">Utama: Bank Mandiri (Livin' Merchant)</option>
+                                                    <option value="bri">Utama: Bank BRI (BRImo / Merchant)</option>
+                                                </select>
                                             </div>
-                                            <textarea id="setQrisPayloadInput" rows="2" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-[10.5px] font-mono bg-white outline-none resize-none" placeholder="000201010211..."></textarea>
-                                            <span class="block text-[10px] text-gray-500">Otomatis mengunci nominal tagihan di POS, Katalog Pelanggan, &amp; App Kurir (0% biaya gateway).</span>
+                                            <div class="space-y-1">
+                                                <div class="flex items-center justify-between gap-2">
+                                                    <label for="setQrisPayloadInput" class="font-bold text-emerald-800 text-[10.5px]"><i class="fa-solid fa-building-columns mr-1"></i>Payload QRIS Bank Mandiri (NMID ID1025387315118)</label>
+                                                    <button type="button" onclick="app.openPosDynamicQrisFullscreen(1000, 'TES-MANDIRI', 'mandiri')" class="px-2.5 py-0.5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-extrabold text-[10px]">Tes Mandiri 1rb</button>
+                                                </div>
+                                                <textarea id="setQrisPayloadInput" rows="2" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-[10.5px] font-mono bg-white outline-none resize-none" placeholder="000201010211... (Mandiri)"></textarea>
+                                            </div>
+                                            <div class="space-y-1">
+                                                <div class="flex items-center justify-between gap-2">
+                                                    <label for="setQrisBriPayloadInput" class="font-bold text-blue-800 text-[10.5px]"><i class="fa-solid fa-building-columns mr-1"></i>Payload QRIS Bank BRI (NMID ID1026665777144)</label>
+                                                    <button type="button" onclick="app.openPosDynamicQrisFullscreen(1000, 'TES-BRI', 'bri')" class="px-2.5 py-0.5 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 font-extrabold text-[10px]">Tes BRI 1rb</button>
+                                                </div>
+                                                <textarea id="setQrisBriPayloadInput" rows="2" class="w-full px-3 py-2 border border-blue-200 rounded-xl text-[10.5px] font-mono bg-white outline-none resize-none" placeholder="000201010211... (BRI)"></textarea>
+                                            </div>
+                                            <span class="block text-[10px] text-gray-500">Otomatis mengunci nominal tagihan di POS, Katalog Pembeli &amp; Kurir, serta bisa pindah Mandiri / BRI / Mode Statis 1-tap saat bayar.</span>
                                         </div>
                                     </div>
                                 </div>
@@ -6542,12 +6558,19 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
     </div>
     <div id="paymentModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden border border-gray-100 max-h-[92vh] flex flex-col"><div class="p-4 border-b bg-gray-50/80 flex justify-between items-center flex-shrink-0"><h3 class="text-base font-bold text-gray-800">Pembayaran Kasir</h3><button type="button" onclick="document.getElementById('paymentModal').classList.add('hidden')" class="text-gray-400 hover:text-red-500 p-1"><i class="fa-solid fa-xmark text-xl"></i></button></div><div class="p-5 overflow-y-auto"><div class="text-center mb-4"><p class="text-xs text-gray-400 font-bold uppercase mb-0.5">Total Tagihan Final</p><p class="text-3xl md:text-4xl font-extrabold text-nutri-brown" id="payTotalDisplay">Rp 0</p></div><div class="mb-4"><label class="block text-xs font-bold text-gray-600 mb-1.5">Pilih Metode Pembayaran:</label><div class="grid grid-cols-3 gap-1.5"><button type="button" onclick="app.setPaymentMethod('Tunai')" id="payTab-Tunai" class="py-2 px-1 text-xs font-bold rounded-xl border text-center bg-nutri-light text-nutri-green border-nutri-green">Tunai</button><button type="button" onclick="app.setPaymentMethod('QRIS')" id="payTab-QRIS" class="py-2 px-1 text-xs font-bold rounded-xl border text-center bg-white text-gray-600">QRIS</button><button type="button" onclick="app.setPaymentMethod('Split')" id="payTab-Split" class="py-2 px-1 text-xs font-bold rounded-xl border text-center bg-white text-gray-600">Split QRIS+Tunai</button><button type="button" onclick="app.setPaymentMethod('Transfer')" id="payTab-Transfer" class="py-2 px-1 text-xs font-bold rounded-xl border text-center bg-white text-gray-600">Transfer</button><button type="button" onclick="app.setPaymentMethod('Debit')" id="payTab-Debit" class="py-2 px-1 text-xs font-bold rounded-xl border text-center bg-white text-gray-600">Debit EDC</button><button type="button" onclick="app.setPaymentMethod('Piutang')" id="payTab-Piutang" class="py-2 px-1 text-xs font-bold rounded-xl border text-center bg-white text-rose-700 border-rose-200">Piutang / Menyusul</button></div></div><div id="cashPaymentSection" class="space-y-3 mb-4"><div class="grid grid-cols-3 gap-1.5" id="quickCashButtons"></div><div><label class="block text-xs font-bold text-gray-700 mb-1">Uang Diterima (Rp)</label><input type="text" inputmode="numeric" autocomplete="off" id="payCashInput" class="w-full px-3.5 py-2.5 border-2 rounded-xl text-lg font-bold outline-none nf-num" placeholder="0" oninput="app.formatCurrencyInputEl(this); app.calculateChange()"></div><div class="flex justify-between items-center p-3 bg-gray-100 rounded-xl"><span class="text-xs text-gray-600 font-bold uppercase">Kembalian</span><span class="text-xl font-extrabold text-green-600" id="payChangeDisplay">Rp 0</span></div></div><div id="splitPaymentSection" class="hidden space-y-2.5 mb-4 bg-emerald-50/70 p-3.5 rounded-2xl border border-emerald-200 text-xs"><div class="flex flex-wrap gap-1.5"><button type="button" onclick="window.posOps?.setSplitQrisPreset('half')" class="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-800 font-bold text-[11px]">50% / 50%</button><button type="button" onclick="window.posOps?.setSplitQrisPreset(30000)" class="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-800 font-bold text-[11px]">QRIS 30rb</button><button type="button" onclick="window.posOps?.setSplitQrisPreset(50000)" class="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-800 font-bold text-[11px]">QRIS 50rb</button><button type="button" onclick="window.posOps?.setSplitQrisPreset(100000)" class="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-800 font-bold text-[11px]">QRIS 100rb</button></div><div class="grid grid-cols-2 gap-2.5"><div><label for="paySplitQrisInput" class="block font-bold text-blue-900 mb-1">Nominal QRIS (Rp)</label><input type="text" inputmode="numeric" autocomplete="off" id="paySplitQrisInput" oninput="app.formatCurrencyInputEl(this,{allowZero:true}); window.posOps?.syncSplitPaymentFields('qris')" class="w-full px-3 py-2 border-2 border-blue-300 rounded-xl font-black text-sm bg-white outline-none nf-num" placeholder="0"></div><div><label for="paySplitCashInput" class="block font-bold text-emerald-900 mb-1">Nominal Tunai (Rp)</label><input type="text" inputmode="numeric" autocomplete="off" id="paySplitCashInput" oninput="app.formatCurrencyInputEl(this,{allowZero:true}); window.posOps?.syncSplitPaymentFields('cash')" class="w-full px-3 py-2 border-2 border-emerald-300 rounded-xl font-black text-sm bg-white outline-none nf-num" placeholder="0"></div></div><div id="paySplitStatusHint" class="text-[11px] font-bold text-amber-700">Isi nominal QRIS &amp; Tunai sesuai tagihan.</div></div><div id="piutangPaymentSection" class="hidden space-y-2.5 mb-4 bg-rose-50/70 p-3.5 rounded-2xl border border-rose-200 text-xs"><p class="text-[11px] font-bold text-rose-800"><i class="fa-solid fa-circle-info mr-1"></i> Untuk pelanggan reguler yang bayar/transfer menyusul. Stok tetap dipotong &amp; otomatis tercatat di Piutang Office (tidak bikin selisih laci kasir).</p><div><label for="payPiutangNameInput" class="block font-bold text-gray-700 mb-1">Nama Pelanggan *</label><input type="text" id="payPiutangNameInput" class="w-full px-3 py-2 border border-rose-300 rounded-xl font-bold bg-white outline-none" placeholder="Wajib diisi nama pembeli"></div><div class="grid grid-cols-2 gap-2"><div><label for="payPiutangPhoneInput" class="block font-bold text-gray-700 mb-1">No. WA Pelanggan</label><input type="tel" id="payPiutangPhoneInput" class="w-full px-3 py-2 border border-gray-300 rounded-xl bg-white outline-none" placeholder="08..."></div><div><label for="payPiutangDueInput" class="block font-bold text-gray-700 mb-1">Target Bayar</label><input type="date" id="payPiutangDueInput" class="w-full px-3 py-2 border border-gray-300 rounded-xl bg-white font-bold outline-none"></div></div><div><label for="payPiutangNoteInput" class="block font-bold text-gray-700 mb-1">Catatan</label><input type="text" id="payPiutangNoteInput" class="w-full px-3 py-2 border border-gray-300 rounded-xl bg-white outline-none" placeholder="Misal: Transfer menyusul / titip Mas Huda"></div></div><div id="nonCashPaymentSection" class="hidden space-y-3 mb-4 bg-gray-50 p-3.5 rounded-2xl border text-xs">
                         <div id="posDynamicQrisBox" class="hidden bg-white border border-emerald-200 rounded-2xl p-3 text-center space-y-2 shadow-sm">
-                            <div class="flex items-center justify-between text-[11px] font-extrabold text-emerald-900 bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded-xl">
-                                <span><i class="fa-solid fa-qrcode mr-1 text-nutri-green"></i> QRIS Dinamis Livin'</span>
+                            <div id="posDynQrisHeaderBar" class="flex items-center justify-between text-[11px] font-extrabold text-emerald-900 bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded-xl">
+                                <span id="posDynQrisBankLabel"><i class="fa-solid fa-qrcode mr-1 text-nutri-green"></i> QRIS Dinamis Mandiri</span>
                                 <span id="posDynQrisAmtLabel" class="nf-num">Rp 0</span>
                             </div>
-                            <img id="posDynQrisImg" src="" alt="QRIS Dinamis NutriFresh" onclick="app.openPosDynamicQrisFullscreen()" class="max-h-56 mx-auto rounded-xl border border-gray-200 cursor-pointer">
-                            <div id="posDynQrisStatus" class="text-[10.5px] font-semibold text-gray-500">Nominal otomatis terkunci saat di-scan pembeli. Pastikan notif Livin' Merchant masuk sebelum klik Selesaikan.</div>
+                            <div class="flex flex-wrap items-center justify-between gap-1.5">
+                                <div class="inline-flex items-center gap-1 bg-gray-100 p-0.5 rounded-full border border-gray-200">
+                                    <button type="button" id="posQrisBankBtn-mandiri" onclick="app.switchPosQrisBank('mandiri')" class="px-2.5 py-1 rounded-full text-[10.5px] font-extrabold bg-emerald-700 text-white shadow-sm transition">Mandiri</button>
+                                    <button type="button" id="posQrisBankBtn-bri" onclick="app.switchPosQrisBank('bri')" class="px-2.5 py-1 rounded-full text-[10.5px] font-extrabold text-gray-600 hover:bg-white transition">BRI</button>
+                                </div>
+                                <button type="button" id="posQrisModeToggleBtn" onclick="app.togglePosQrisStaticMode()" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-700 border border-slate-200 transition">Mode: Dinamis (Pas)</button>
+                            </div>
+                            <img id="posDynQrisImg" src="" alt="QRIS NutriFresh" onclick="app.openPosDynamicQrisFullscreen()" class="max-h-56 mx-auto rounded-xl border border-gray-200 cursor-pointer">
+                            <div id="posDynQrisStatus" class="text-[10.5px] font-semibold text-gray-500">Nominal otomatis terkunci saat di-scan pembeli. Pastikan notifikasi merchant masuk sebelum klik Selesaikan.</div>
                             <div class="grid grid-cols-2 gap-2">
                                 <button type="button" onclick="app.openPosDynamicQrisFullscreen()" class="py-1.5 px-3 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-[11px] inline-flex items-center justify-center gap-1"><i class="fa-solid fa-expand"></i><span>Perbesar Layar QR</span></button>
                                 <button type="button" onclick="app.savePosDynamicQrisPng()" class="py-1.5 px-3 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-extrabold text-[11px] inline-flex items-center justify-center gap-1"><i class="fa-solid fa-download"></i><span>Simpan PNG</span></button>
@@ -6632,15 +6655,22 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
     <div id="posDiscountModal" class="fixed inset-0 bg-black/60 z-[70] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4"><div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm mx-auto overflow-hidden"><div class="p-4 border-b bg-gray-50 flex justify-between items-center"><h3 class="text-sm font-bold text-gray-800">Voucher & Diskon Nota</h3><button type="button" onclick="app.closePosDiscountModal()" class="text-gray-400 hover:text-red-500"><i class="fa-solid fa-xmark text-lg"></i></button></div><div class="p-5 space-y-3.5 text-xs"><div id="posDiscTypeSegTrack" data-nf-seg="1" class="grid grid-cols-2 gap-1 p-1 rounded-full bg-gray-100 border border-gray-200"><button type="button" id="btnDiscTypeNominal" onclick="app.setPosDiscType('nominal')" class="py-2 text-xs font-extrabold rounded-full bg-white text-nutri-dark transition">Nominal (Rp)</button><button type="button" id="btnDiscTypePercent" onclick="app.setPosDiscType('percent')" class="py-2 text-xs font-bold rounded-full text-gray-600 transition">Persentase (%)</button></div><div><label class="block font-bold text-gray-600 mb-1" id="lblDiscValue">Jumlah Potongan (Rp)</label><input type="text" inputmode="numeric" autocomplete="off" id="inputDiscValue" oninput="app.onOverallDiscValInput(this)" class="w-full px-3 py-2 border-2 rounded-xl text-base font-bold outline-none nf-num" placeholder="0"></div><div class="flex flex-wrap gap-1.5"><button type="button" onclick="app.quickApplyDisc('nominal', 10000)" class="px-2.5 py-1 text-xs bg-gray-100 rounded-lg font-bold">Rp 10.000</button><button type="button" onclick="app.quickApplyDisc('nominal', 20000)" class="px-2.5 py-1 text-xs bg-gray-100 rounded-lg font-bold">Rp 20.000</button><button type="button" onclick="app.quickApplyDisc('percent', 5)" class="px-2.5 py-1 text-xs bg-gray-100 rounded-lg font-bold">5%</button><button type="button" onclick="app.quickApplyDisc('percent', 10)" class="px-2.5 py-1 text-xs bg-gray-100 rounded-lg font-bold">10%</button></div><div class="pt-3 border-t flex space-x-2"><button type="button" onclick="app.resetPosDiscount()" class="w-1/3 bg-gray-100 text-gray-700 py-2.5 rounded-xl font-bold">Hapus</button><button type="button" onclick="app.savePosDiscount()" class="w-2/3 bg-nutri-green text-white py-2.5 rounded-xl font-bold shadow">Terapkan</button></div></div></div></div>
     <div id="posQrisFullscreenModal" onclick="if(event.target===this)this.classList.add('hidden')" class="fixed inset-0 bg-black/80 z-[98] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4">
         <div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden border border-gray-200">
-            <div class="p-3.5 border-b bg-emerald-800 text-white flex justify-between items-center">
+            <div id="posQrisModalHeader" class="p-3.5 border-b bg-emerald-800 text-white flex justify-between items-center transition-colors">
                 <div>
                     <h3 class="text-sm font-extrabold" id="posQrisModalTitle">Scan QRIS NutriFresh</h3>
-                    <p class="text-[11px] text-emerald-100 font-bold nf-num" id="posQrisModalSub">Nominal otomatis terkunci</p>
+                    <p class="text-[11px] text-white/85 font-bold nf-num" id="posQrisModalSub">Nominal otomatis terkunci</p>
                 </div>
                 <button type="button" onclick="document.getElementById('posQrisFullscreenModal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-white/20 text-white flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            <div class="p-4 bg-white text-center space-y-3">
-                <img id="posQrisModalImg" src="" alt="QRIS NutriFresh" class="w-full max-h-[66vh] object-contain mx-auto rounded-2xl border border-gray-200 shadow-sm">
+            <div class="p-4 bg-white text-center space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-1.5">
+                    <div class="inline-flex items-center gap-1 bg-gray-100 p-0.5 rounded-full border border-gray-200">
+                        <button type="button" id="posQrisModalBankBtn-mandiri" onclick="app.switchPosQrisBank('mandiri', true)" class="px-2.5 py-1 rounded-full text-[10.5px] font-extrabold bg-emerald-700 text-white shadow-sm transition">Mandiri</button>
+                        <button type="button" id="posQrisModalBankBtn-bri" onclick="app.switchPosQrisBank('bri', true)" class="px-2.5 py-1 rounded-full text-[10.5px] font-extrabold text-gray-600 hover:bg-white transition">BRI</button>
+                    </div>
+                    <button type="button" id="posQrisModalModeToggleBtn" onclick="app.togglePosQrisStaticMode(true)" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-700 border border-slate-200 transition">Mode: Dinamis (Pas)</button>
+                </div>
+                <img id="posQrisModalImg" src="" alt="QRIS NutriFresh" class="w-full max-h-[62vh] object-contain mx-auto rounded-2xl border border-gray-200 shadow-sm">
                 <div class="grid grid-cols-2 gap-2">
                     <button type="button" id="btnPosSaveQrisPng" onclick="app.savePosDynamicQrisPng()" class="nf-qris-btn-save py-2.5 px-3 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 font-extrabold text-xs flex items-center justify-center gap-1"><i class="fa-solid fa-download mr-1"></i>Simpan PNG</button>
                     <button type="button" onclick="document.getElementById('posQrisFullscreenModal').classList.add('hidden')" class="nf-qris-btn-close py-2.5 px-3 rounded-full bg-slate-900 text-white font-extrabold text-xs">Tutup</button>
@@ -7322,7 +7352,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             logAuditEventRpc, fetchAuditLogsRpc, getStockCardRpc,
             bridgeShiftDepositToOfficeRpc, bridgeTempoPurchaseToOfficeRpc, bridgeSettleTempoSyncRpc,
             bridgePiutangToOfficeRpc, bridgeSettlePiutangSyncRpc, bridgePriveToOfficeRpc, bridgeCfdToOfficeRpc,
-            ensureXlsxLoaded, ensureJsBarcodeLoaded, ensureQrCodeLoaded, DEFAULT_NUTRIFRESH_QRIS_PAYLOAD, renderDynamicQrisCardDataUrl, logClientErrorRpc, installGlobalErrorTracker,
+            ensureXlsxLoaded, ensureJsBarcodeLoaded, ensureQrCodeLoaded, DEFAULT_NUTRIFRESH_QRIS_PAYLOAD, DEFAULT_BRI_QRIS_PAYLOAD, resolveStoreQrisProviders, renderDynamicQrisCardDataUrl, logClientErrorRpc, installGlobalErrorTracker,
             fetchErrorLogsRpc, getBackupReminderState, downloadFullBackupJson,
             getActiveBranchId, setActiveBranchId, fetchCollectionRangeRpc,
             getStorageMaintenanceStatsRpc, cleanupOldPaymentProofsRpc,
@@ -16013,11 +16043,65 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
             setPaymentProofPreview(d) { document.getElementById('payProofDataInput').value = d; document.getElementById('payProofPreviewImg').src = d; document.getElementById('payProofPreviewBox').classList.remove('hidden'); },
             clearPaymentProof() { document.getElementById('payProofDataInput').value = ''; document.getElementById('payProofPreviewImg').src = ''; document.getElementById('payProofPreviewBox').classList.add('hidden'); },
             viewPaymentProof(trxId) { const trx = this.state.transactions.find(t => t.id === trxId); if (trx && trx.paymentProofImg) { document.getElementById('viewProofFullImg').src = trx.paymentProofImg; document.getElementById('viewProofModal').classList.remove('hidden'); } },
-            getStoreQrisPayload() {
-                const inpVal = (document.getElementById('setQrisPayloadInput')?.value || '').trim();
-                return (this.state.settings?.qrisPayload || inpVal || DEFAULT_NUTRIFRESH_QRIS_PAYLOAD || '').trim();
+            getStoreQrisSettingsMerged() {
+                const s = { ...(this.state.settings || {}) };
+                const inpMandiri = (document.getElementById('setQrisPayloadInput')?.value || '').trim();
+                const inpBri = (document.getElementById('setQrisBriPayloadInput')?.value || '').trim();
+                const selBank = (document.getElementById('setQrisActiveBank')?.value || '').trim();
+                if (inpMandiri) s.qrisMandiriPayload = inpMandiri;
+                if (inpBri) s.qrisBriPayload = inpBri;
+                if (selBank) s.qrisActiveBank = selBank;
+                return s;
             },
-            async renderPosDynamicQrisPreview(customAmount = null, customLabel = '', updateInline = false) {
+            getStoreQrisPayload(preferredBank = '') {
+                const resolved = resolveStoreQrisProviders(this.getStoreQrisSettingsMerged(), preferredBank || this._posQrisSelectedBank || '');
+                return resolved;
+            },
+            syncPosQrisSwitcherUi(bankKey = 'mandiri', forceStatic = false) {
+                const isBri = bankKey === 'bri';
+                const hdrBar = document.getElementById('posDynQrisHeaderBar');
+                const lblEl = document.getElementById('posDynQrisBankLabel');
+                if (hdrBar) {
+                    hdrBar.className = `flex items-center justify-between text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl border ${isBri ? 'text-blue-900 bg-blue-50 border-blue-200' : 'text-emerald-900 bg-emerald-50 border-emerald-200'}`;
+                }
+                if (lblEl) {
+                    lblEl.innerHTML = `<i class="fa-solid fa-qrcode mr-1"></i> QRIS ${isBri ? 'Bank BRI' : 'Bank Mandiri'} (${forceStatic ? 'Statis' : 'Dinamis'})`;
+                }
+                ['', 'Modal'].forEach((prefix) => {
+                    ['mandiri', 'bri'].forEach((b) => {
+                        const btn = document.getElementById(`posQris${prefix}BankBtn-${b}`);
+                        if (!btn) return;
+                        const active = b === bankKey;
+                        btn.className = `px-2.5 py-1 rounded-full text-[10.5px] font-extrabold transition ${active ? (b === 'bri' ? 'bg-blue-700 text-white shadow-sm' : 'bg-emerald-700 text-white shadow-sm') : 'text-gray-600 hover:bg-white'}`;
+                    });
+                    const mBtn = document.getElementById(`posQris${prefix}ModeToggleBtn`);
+                    if (mBtn) {
+                        mBtn.textContent = forceStatic ? 'Mode: Statis (Manual)' : 'Mode: Dinamis (Pas)';
+                        mBtn.className = `px-2.5 py-1 rounded-full text-[10px] font-extrabold border transition ${forceStatic ? 'bg-amber-100 text-amber-900 border-amber-300' : 'bg-slate-100 text-slate-700 border-slate-200'}`;
+                    }
+                });
+                const modalHdr = document.getElementById('posQrisModalHeader');
+                if (modalHdr) {
+                    modalHdr.className = `p-3.5 border-b ${isBri ? 'bg-blue-800' : 'bg-emerald-800'} text-white flex justify-between items-center transition-colors`;
+                }
+            },
+            switchPosQrisBank(bankKey, isModal = false) {
+                this._posQrisSelectedBank = bankKey === 'bri' ? 'bri' : 'mandiri';
+                const args = this._posQrisLastArgs || { customAmount: null, customLabel: '', updateInline: false };
+                if (isModal) {
+                    return this.openPosDynamicQrisFullscreen(args.customAmount, args.customLabel, this._posQrisSelectedBank);
+                }
+                return this.renderPosDynamicQrisPreview(args.customAmount, args.customLabel, args.updateInline, this._posQrisSelectedBank);
+            },
+            togglePosQrisStaticMode(isModal = false) {
+                this._posQrisForceStatic = !this._posQrisForceStatic;
+                const args = this._posQrisLastArgs || { customAmount: null, customLabel: '', updateInline: false };
+                if (isModal) {
+                    return this.openPosDynamicQrisFullscreen(args.customAmount, args.customLabel, this._posQrisSelectedBank || '');
+                }
+                return this.renderPosDynamicQrisPreview(args.customAmount, args.customLabel, args.updateInline, this._posQrisSelectedBank || '');
+            },
+            async renderPosDynamicQrisPreview(customAmount = null, customLabel = '', updateInline = false, bankOverride = '') {
                 const box = document.getElementById('posDynamicQrisBox');
                 const img = document.getElementById('posDynQrisImg');
                 const amtLbl = document.getElementById('posDynQrisAmtLabel');
@@ -16025,49 +16109,65 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                 const prepaidDpVal = Math.min(this.state.posTotal || 0, Math.max(0, Number(this.state.posPrepaidDpAmount) || 0));
                 const netDue = customAmount !== null ? Math.max(0, Math.round(Number(customAmount) || 0)) : Math.max(0, Math.round((this.state.posTotal || 0) - prepaidDpVal));
                 const showInline = (customAmount === null) || !!updateInline;
-                const payload = this.getStoreQrisPayload();
+                const resolved = this.getStoreQrisPayload(bankOverride);
+                this._posQrisSelectedBank = resolved.activeBank;
+                const forceStatic = !!this._posQrisForceStatic;
+                this._posQrisLastArgs = { customAmount, customLabel, updateInline };
+                const payload = resolved.activePayload;
                 if (!payload) {
                     if (box) box.classList.add('hidden');
                     return null;
                 }
+                this.syncPosQrisSwitcherUi(resolved.activeBank, forceStatic);
                 if (box && showInline) box.classList.remove('hidden');
-                if (amtLbl && showInline) amtLbl.textContent = this.formatCurrency(netDue);
-                if (st && showInline) st.textContent = `Menyiapkan QRIS nominal pas ${this.formatCurrency(netDue)}...`;
+                if (amtLbl && showInline) amtLbl.textContent = forceStatic ? `Manual: ${this.formatCurrency(netDue)}` : this.formatCurrency(netDue);
+                if (st && showInline) st.textContent = `Menyiapkan QRIS ${resolved.activeBank === 'bri' ? 'BRI' : 'Mandiri'} ${this.formatCurrency(netDue)}...`;
                 try {
                     const res = await renderDynamicQrisCardDataUrl({
                         payload,
                         amount: netDue,
-                        orderCode: customLabel || (this.state.activeLinkedOnlineOrder?.orderCode || 'KASIR-POS')
+                        orderCode: customLabel || (this.state.activeLinkedOnlineOrder?.orderCode || 'KASIR-POS'),
+                        forceStatic
                     });
                     this._lastPosDynQrisDataUrl = res.dataUrl;
                     this._lastPosDynQrisAmt = netDue;
+                    this._lastPosDynQrisBank = resolved.activeBank;
                     if (img && showInline) img.src = res.dataUrl;
-                    if (st && showInline) st.textContent = `Nominal ${this.formatCurrency(netDue)} terkunci otomatis. Cek notifikasi Livin' Merchant sebelum klik Selesaikan.`;
+                    if (st && showInline) {
+                        st.textContent = forceStatic
+                            ? `Mode Statis (${res.shortBank}): pembeli mengetik nominal ${this.formatCurrency(netDue)} manual di m-Banking.`
+                            : `Nominal ${this.formatCurrency(netDue)} terkunci otomatis (${res.shortBank}). Cek notifikasi masuk sebelum klik Selesaikan.`;
+                    }
                     return res;
                 } catch (err) {
-                    if (st && showInline) st.textContent = 'Gagal membuat QRIS dinamis: ' + (err?.message || err);
+                    if (st && showInline) st.textContent = 'Gagal membuat QRIS: ' + (err?.message || err);
                     return null;
                 }
             },
-            async openPosDynamicQrisFullscreen(customAmount = null, customLabel = '') {
-                const res = await this.renderPosDynamicQrisPreview(customAmount, customLabel);
+            async openPosDynamicQrisFullscreen(customAmount = null, customLabel = '', bankOverride = '') {
+                const keepInline = (this.state.posPaymentMethod === 'Split' && customAmount !== null) || customAmount === null;
+                const res = await this.renderPosDynamicQrisPreview(customAmount, customLabel, keepInline, bankOverride);
                 const dataUrl = res?.dataUrl || this._lastPosDynQrisDataUrl || '';
-                if (!dataUrl) return this.showAlert('QRIS Dinamis belum siap. Pastikan koneksi internet aktif saat memuat library QR.');
+                if (!dataUrl) return this.showAlert('QRIS belum siap. Pastikan koneksi internet aktif saat memuat library QR.');
                 const amt = res ? res.amount : (this._lastPosDynQrisAmt || 0);
+                const forceStatic = !!res?.forceStatic;
+                const shortBank = res?.shortBank || (this._lastPosDynQrisBank === 'bri' ? 'Bank BRI' : 'Bank Mandiri');
                 const m = document.getElementById('posQrisFullscreenModal');
                 const mi = document.getElementById('posQrisModalImg');
                 const mt = document.getElementById('posQrisModalTitle');
                 const ms = document.getElementById('posQrisModalSub');
+                this.syncPosQrisSwitcherUi(this._posQrisSelectedBank || 'mandiri', forceStatic);
                 if (mi) mi.src = dataUrl;
-                if (mt) mt.textContent = customLabel ? `QRIS NutriFresh (${customLabel})` : 'Scan QRIS NutriFresh';
-                if (ms) ms.textContent = `Total Tagihan Pas: ${this.formatCurrency(amt)}`;
+                if (mt) mt.textContent = customLabel ? `QRIS ${shortBank} (${customLabel})` : `Scan QRIS ${shortBank}`;
+                if (ms) ms.textContent = forceStatic ? `Mode Statis • Ketik manual ${this.formatCurrency(amt)}` : `Total Tagihan Pas: ${this.formatCurrency(amt)}`;
                 if (m) m.classList.remove('hidden');
             },
             savePosDynamicQrisPng() {
                 const dataUrl = this._lastPosDynQrisDataUrl || '';
                 if (!dataUrl) return;
                 const amt = this._lastPosDynQrisAmt || 0;
-                const fname = `QRIS_NutriFresh_Rp${amt}.png`;
+                const bankTag = (this._lastPosDynQrisBank || 'mandiri').toUpperCase();
+                const fname = `QRIS_${bankTag}_NutriFresh_Rp${amt}.png`;
                 if (window.NfAndroidNative && typeof window.NfAndroidNative.savePngAndNotify === 'function') {
                     try {
                         const raw = String(window.NfAndroidNative.savePngAndNotify(fname, dataUrl) || '');
@@ -16191,6 +16291,8 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                 document.getElementById('payCashInput').value = ''; document.getElementById('payNonCashRef').value = '';
                 ['paySplitQrisInput','paySplitCashInput','payPiutangNameInput','payPiutangPhoneInput','payPiutangDueInput','payPiutangNoteInput'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
                 const qChk = document.getElementById('payQrisVerifiedCheck'); if (qChk) qChk.checked = false;
+                this._posQrisSelectedBank = '';
+                this._posQrisForceStatic = false;
                 this.clearPaymentProof(); this.setPaymentMethod('Tunai');
                 const btnContainer = document.getElementById('quickCashButtons'); btnContainer.innerHTML = '';
                 const suggestions = [netDue], r50 = Math.ceil(netDue / 50000) * 50000, r100 = Math.ceil(netDue / 100000) * 100000;
@@ -20591,8 +20693,15 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                 if (document.getElementById('setFreeShippingMinOrder')) document.getElementById('setFreeShippingMinOrder').value = Number(this.state.settings.freeShippingMinOrder) || 0;
                 if (document.getElementById('setDefaultDeliveryChannel')) document.getElementById('setDefaultDeliveryChannel').value = this.state.settings.defaultDeliveryChannel || 'ojol';
                 if (document.getElementById('setBankTransferInfo')) document.getElementById('setBankTransferInfo').value = this.state.settings.bankTransferInfo || '';
+                const qProviders = resolveStoreQrisProviders(this.state.settings);
+                if (document.getElementById('setQrisActiveBank')) {
+                    document.getElementById('setQrisActiveBank').value = qProviders.defaultBank === 'bri' ? 'bri' : 'mandiri';
+                }
                 if (document.getElementById('setQrisPayloadInput')) {
-                    document.getElementById('setQrisPayloadInput').value = this.state.settings.qrisPayload || DEFAULT_NUTRIFRESH_QRIS_PAYLOAD;
+                    document.getElementById('setQrisPayloadInput').value = qProviders.mandiriPayload || DEFAULT_NUTRIFRESH_QRIS_PAYLOAD;
+                }
+                if (document.getElementById('setQrisBriPayloadInput')) {
+                    document.getElementById('setQrisBriPayloadInput').value = qProviders.briPayload || DEFAULT_BRI_QRIS_PAYLOAD;
                 }
                 if (document.getElementById('setQrisImgData')) {
                     const qUrl = this.state.settings.qrisImg || '';
@@ -21316,7 +21425,14 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
                 if (document.getElementById('setDefaultDeliveryChannel')) this.state.settings.defaultDeliveryChannel = document.getElementById('setDefaultDeliveryChannel').value || 'ojol';
                 if (document.getElementById('setBankTransferInfo')) this.state.settings.bankTransferInfo = document.getElementById('setBankTransferInfo').value.trim();
                 if (document.getElementById('setQrisImgData')) this.state.settings.qrisImg = document.getElementById('setQrisImgData').value.trim();
-                if (document.getElementById('setQrisPayloadInput')) this.state.settings.qrisPayload = document.getElementById('setQrisPayloadInput').value.trim() || DEFAULT_NUTRIFRESH_QRIS_PAYLOAD;
+                if (document.getElementById('setQrisActiveBank')) this.state.settings.qrisActiveBank = document.getElementById('setQrisActiveBank').value || 'mandiri';
+                if (document.getElementById('setQrisPayloadInput')) this.state.settings.qrisMandiriPayload = document.getElementById('setQrisPayloadInput').value.trim() || DEFAULT_NUTRIFRESH_QRIS_PAYLOAD;
+                if (document.getElementById('setQrisBriPayloadInput')) this.state.settings.qrisBriPayload = document.getElementById('setQrisBriPayloadInput').value.trim() || DEFAULT_BRI_QRIS_PAYLOAD;
+                {
+                    const resolvedQris = resolveStoreQrisProviders(this.state.settings);
+                    this.state.settings.qrisActiveBank = resolvedQris.activeBank;
+                    this.state.settings.qrisPayload = resolvedQris.activePayload;
+                }
                 this.state.settings.thermalWidth = document.getElementById('setThermalWidth').value;
                 if (document.getElementById('setLabelSize')) this.state.settings.labelSize = document.getElementById('setLabelSize').value;
                 if (document.getElementById('setLabelPrinterProtocol')) this.state.settings.labelPrinterProtocol = document.getElementById('setLabelPrinterProtocol').value;
