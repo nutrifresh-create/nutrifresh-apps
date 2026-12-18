@@ -1,5 +1,5 @@
 /* ==========================================================================
-   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v163.3)
+   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v163.4)
    Silky, unhurried, 60fps GPU-composited motion across Web & Android APK:
      01. Shared element  — Pure-GPU transform + clip-path Hero Photo flight (zero flash!)
      02. Tactile spring  — Critically-damped smooth press & switch (zero kedut!)
@@ -919,7 +919,7 @@ html[data-reduced-motion="1"] img.nf-blurup-ready {
 }
 
 /* ==========================================================================
-   15. GLIDE STUDIO SPATIAL ENGINE (v163.3)
+   15. GLIDE STUDIO SPATIAL ENGINE (v163.4)
    - Tactile Button Press Halo Ring (.nf-btn-pulse-ring) — pure GPU transform+opacity
    - True Container Transform Surface Veil (.nf-morph-veil) — button morphs into full screen
    - Anchored Popout Menus ([data-nf-popout="anchor"]) — "Menus start at their button"
@@ -992,7 +992,7 @@ html[data-theme="dark"] .nf-btn-pulse-ring.is-card {
     line-height: 1;
 }
 
-/* Anchored Popout Modal ("3. Menus start at their button.") — Katalog & POS Popouts (v163.3) */
+/* Anchored Popout Modal ("3. Menus start at their button.") — Katalog & POS Popouts (v163.4) */
 /* CRITICAL GUARD: .hidden MUST ALWAYS stay display:none! */
 html body div[data-nf-popout="anchor"].hidden,
 html body #catalogSettingsModal.hidden,
@@ -1180,7 +1180,7 @@ html[data-reduced-motion="1"] .nf-morph-veil {
 }
 
 /* ==========================================================================
-   16. LIVE COURIER LOCATION TRACKER STYLES (v163.3)
+   16. LIVE COURIER LOCATION TRACKER STYLES (v163.4)
    ========================================================================== */
 .nf-courier-pulse-pin {
     position: relative;
@@ -1232,7 +1232,7 @@ html[data-reduced-motion="1"] .nf-morph-veil {
 }
 
 /* ==========================================================================
-   17. MODAL SCROLL LOCK & MAP/POPOUT POLISH (v163.3)
+   17. MODAL SCROLL LOCK & MAP/POPOUT POLISH (v163.4)
    ========================================================================== */
 html.nf-modal-scroll-lock,
 html.nf-modal-scroll-lock body,
@@ -1285,7 +1285,7 @@ html body .off-modal-backdrop .overflow-y-auto {
 }
 
 /* ==========================================================================
-   18. COMPACT BOTTOM-SHEET HEADER + ALFAGIFT TOP GERAI BAR + CLEAN MAP UI (v163.3)
+   18. COMPACT BOTTOM-SHEET HEADER + ALFAGIFT TOP GERAI BAR + CLEAN MAP UI (v163.4)
    ========================================================================== */
 
 /* Compact Bottom Sheet Header (replaces .nf-page-topbar on non-fullscreen sheets so NO 42px status-bar gap!) */
@@ -1355,7 +1355,7 @@ html[data-theme="dark"] .nf-sheet-close-btn {
     border-color: rgba(255, 255, 255, 0.12) !important;
 }
 
-/* Alfagift-Style Top Store Bar inside #customerHeader (v163.3 — 1:1 Scroll-Linked Slide-Up!)
+/* Alfagift-Style Top Store Bar inside #customerHeader (v163.4 — 1:1 Scroll-Linked Slide-Up!)
    Driven continuously by --nf-trust-p (0 -> 1) on scroll so it glides smoothly UP with your finger and disappears cleanly! */
 html body #customerHeader {
     display: flex !important;
@@ -1475,10 +1475,10 @@ html[data-theme="dark"] body #custUnifiedAccountAddressCard #homeAddrSubText {
     filter: saturate(0.56) contrast(0.95) brightness(1.04);
 }
 .nf-map-esri-clean .leaflet-tile-pane {
-    filter: saturate(0.85) contrast(1.02);
+    filter: saturate(0.45) contrast(0.95) brightness(1.04);
 }
 
-/* Map Layer Switcher Pill (Bersih ala Grab/Gojek | Detail | Satelit) */
+/* Map Layer Switcher Pill (Simpel ala Grab/Gojek | Bersih | Satelit) */
 .nf-map-style-switch {
     position: absolute;
     top: 8px;
@@ -1506,4 +1506,56 @@ html[data-theme="dark"] body #custUnifiedAccountAddressCard #homeAddrSubText {
 .nf-map-style-switch button.is-active {
     background: #3f7a20 !important;
     color: #ffffff !important;
+}
+
+/* Ensure Google Maps / Leaflet modals stay crisp & legible in Dark Mode */
+html[data-theme="dark"] .nf-map-style-switch {
+    background: rgba(15, 23, 42, 0.92);
+    border-color: rgba(148, 163, 184, 0.28);
+}
+html[data-theme="dark"] .nf-map-style-switch button {
+    color: #cbd5e1 !important;
+}
+html[data-theme="dark"] .nf-map-style-switch button.is-active {
+    background: #4d9427 !important;
+    color: #ffffff !important;
+}
+html[data-theme="dark"] #addrPinCoordBadge > span {
+    background: rgba(15, 23, 42, 0.94) !important;
+    color: #f1f5f9 !important;
+    border-color: rgba(148, 163, 184, 0.28) !important;
+}
+html[data-theme="dark"] #addrPinSearchResults {
+    background: #0f172a !important;
+    border-color: rgba(148, 163, 184, 0.28) !important;
+    color: #e2e8f0 !important;
+}
+html[data-theme="dark"] #addrPinSearchResults button {
+    color: #e2e8f0 !important;
+    border-color: rgba(148, 163, 184, 0.16) !important;
+}
+html[data-theme="dark"] #addrPinSearchResults button:hover {
+    background: rgba(77, 148, 39, 0.16) !important;
+}
+html[data-theme="dark"] #addrPinDetectedBanner[data-poi-kind="registered"] {
+    background: rgba(20, 83, 45, 0.35) !important;
+    border-color: rgba(74, 222, 128, 0.35) !important;
+    color: #bbf7d0 !important;
+}
+html[data-theme="dark"] #addrPinDetectedBanner[data-poi-kind="residence"] {
+    background: rgba(120, 53, 15, 0.28) !important;
+    border-color: rgba(251, 191, 36, 0.3) !important;
+    color: #fde68a !important;
+}
+html[data-theme="dark"] #custAddressBookModal .nf-sheet-surface,
+html[data-theme="dark"] #custBranchPickerModal .nf-sheet-surface,
+html[data-theme="dark"] #custLiveMapModal .nf-sheet-surface {
+    background: #0f172a !important;
+    color: #e2e8f0 !important;
+}
+html[data-theme="dark"] #custAddressBookModal input,
+html[data-theme="dark"] #custAddressBookModal textarea {
+    background: #1e293b !important;
+    border-color: rgba(148, 163, 184, 0.25) !important;
+    color: #f8fafc !important;
 }

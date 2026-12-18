@@ -2347,7 +2347,7 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                 mask-image: linear-gradient(to right, rgba(0,0,0,0.18) 0%, #000 24px, #000 calc(100% - 24px), rgba(0,0,0,0.18) 100%);
             }
         }
-        /* v163.3: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (OFFICE)
+        /* v163.4: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (OFFICE)
            - Turunkan blur aktif dari 6+ ke <= 2 (hanya Top Header + Bottom Dock di HP)
            - Hapus blur dari semua kartu, tombol header, filter bar, dan modal/slip gaji */
         html[data-theme] body.nf-office-page > header#officeTopHeader *,
@@ -2616,7 +2616,7 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                 <button type="button" id="ringSubBtn-cashbook" onclick="officeApp.switchRingkasanSub('cashbook')" class="off-subtab-btn">Buku Kas</button>
             </div>
             <div id="ringSubPane-overview" class="space-y-4">
-                    <!-- RINGKASAN PERBANDINGAN CABANG & TRANSFER STOK (v163.3) -->
+                    <!-- RINGKASAN PERBANDINGAN CABANG & TRANSFER STOK (v163.4) -->
                     <div id="officeMultiBranchSummaryCard" class="hidden bg-white rounded-3xl border border-indigo-200/80 p-4 shadow-sm space-y-2.5 text-xs">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <h4 class="font-extrabold text-slate-900 flex items-center gap-1.5"><i class="fa-solid fa-store text-indigo-600"></i><span>Perbandingan Stok &amp; Mutasi Antar Cabang</span></h4>
@@ -3762,6 +3762,25 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                             </button>
                         </div>
 
+                        <div class="bg-white rounded-3xl border border-blue-200/80 p-5 shadow-sm space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <h3 class="text-sm font-black text-gray-900 flex items-center gap-2"><i class="fa-solid fa-map-location-dot text-blue-600"></i><span>Google Maps API Key <span class="text-[11px] font-bold text-blue-700">(Khusus Owner)</span></span></h3>
+                            </div>
+                            <div class="flex gap-2">
+                                <input type="password" id="offSetGoogleMapsApiKey" autocomplete="new-password" class="flex-1 px-3 py-2 border border-blue-200 rounded-xl bg-blue-50/30 font-mono text-xs outline-none" placeholder="AIzaSy... (Kosongkan jika memakai peta gratis bawaan)">
+                                <button type="button" id="btnOffToggleGmapsVis" onclick="officeApp.toggleOfficeGmapsKeyVis()" class="px-3 py-2 rounded-xl bg-white hover:bg-blue-50 border border-blue-200 text-blue-700 text-xs font-bold"><i class="fa-solid fa-eye"></i></button>
+                            </div>
+                            <p class="text-[11px] text-slate-600 leading-relaxed bg-blue-50/60 border border-blue-100 rounded-2xl p-3">
+                                <strong>Checklist Keamanan di Google Cloud Console:</strong><br>
+                                1. Aktifkan <strong>HTTP referrers</strong>: <code class="font-mono">https://nutrifresh.my.id/*</code>, <code class="font-mono">https://*.nutrifresh.my.id/*</code>, <code class="font-mono">https://localhost/*</code> (untuk APK Android).<br>
+                                2. Batasi <strong>API restrictions</strong> hanya ke: <em>Maps JavaScript API</em>, <em>Places API (New)</em>, <em>Places API</em>, dan <em>Geocoding API</em>.<br>
+                                3. Pasang batas kuota harian agar selalu aman di kuota gratis 10.000 buka peta/bulan.
+                            </p>
+                            <button type="button" onclick="officeApp.saveGoogleMapsKeyFromOffice()" class="bg-blue-600 hover:bg-blue-700 text-white font-extrabold px-5 py-2.5 rounded-xl text-xs shadow-sm transition inline-flex items-center gap-1.5">
+                                <i class="fa-solid fa-shield-halved"></i><span>Simpan Google Maps Key</span>
+                            </button>
+                        </div>
+
                         <div class="bg-white rounded-3xl border border-gray-200/80 p-5 shadow-sm space-y-3">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <h3 class="text-sm font-black text-gray-900 flex items-center gap-2"><i class="fa-solid fa-hard-drive text-indigo-600"></i><span>Backup &amp; Perawatan Penyimpanan</span></h3>
@@ -3843,7 +3862,7 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                                             <span class="off-menu-ico bg-emerald-50 text-emerald-700"><i class="fa-solid fa-cloud-arrow-down"></i></span>
                                             <div class="min-w-0">
                                                 <div class="font-bold text-gray-900 text-[13px] nf-upd-btn-label">Periksa Update Aplikasi</div>
-                                                <div class="text-[11px] text-gray-500 truncate mt-0.5">Cek versi terbaru NutriFresh Office (v163.3)</div>
+                                                <div class="text-[11px] text-gray-500 truncate mt-0.5">Cek versi terbaru NutriFresh Office (v163.4)</div>
                                             </div>
                                         </div>
                                         <i class="fa-solid fa-chevron-right text-gray-400 text-xs flex-shrink-0"></i>
@@ -4856,6 +4875,11 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                 setVal('offSetShift2End', s.shift2End || '21:30');
                 setVal('offSetLateTolerance', s.lateToleranceMinutes ?? 10);
                 setVal('offSetOwnerEmail', s.ownerEmail || this.state.currentUserEmail || '');
+                const offGInp = document.getElementById('offSetGoogleMapsApiKey');
+                if (offGInp) {
+                    offGInp.value = s.googleMapsApiKey || '';
+                    offGInp.type = 'password';
+                }
                 const brBox = document.getElementById('offSetBranchesList');
                 if (brBox) {
                     const list = Array.isArray(this.state.branchesList) && this.state.branchesList.length > 0
@@ -4954,6 +4978,27 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                     alert('Pengaturan Gmail Owner & PIN (terenkripsi server) berhasil disimpan!');
                 } catch (err) {
                     alert('Gagal menyimpan keamanan Owner: ' + (err?.message || err));
+                }
+            },
+            toggleOfficeGmapsKeyVis() {
+                if (!this.isStrictVerifiedOwner()) return alert('Hanya Owner yang dapat melihat Google Maps API Key.');
+                const inp = document.getElementById('offSetGoogleMapsApiKey');
+                const btn = document.getElementById('btnOffToggleGmapsVis');
+                if (!inp) return;
+                const show = inp.type === 'password';
+                inp.type = show ? 'text' : 'password';
+                if (btn) btn.innerHTML = show ? '<i class="fa-solid fa-eye-slash"></i>' : '<i class="fa-solid fa-eye"></i>';
+            },
+            async saveGoogleMapsKeyFromOffice() {
+                if (!this.isStrictVerifiedOwner()) return alert('Hanya Owner yang dapat mengubah Google Maps API Key.');
+                const key = (document.getElementById('offSetGoogleMapsApiKey')?.value || '').trim();
+                try {
+                    await this.persistStoreSettingsPatch({ googleMapsApiKey: key });
+                    const inp = document.getElementById('offSetGoogleMapsApiKey');
+                    if (inp) inp.type = 'password';
+                    alert(key ? 'Google Maps API Key berhasil disimpan & disinkronkan ke Katalog & POS!' : 'Google Maps API Key dikosongkan (Katalog menggunakan peta gratis bawaan).');
+                } catch (err) {
+                    alert('Gagal menyimpan Google Maps API Key: ' + (err?.message || err));
                 }
             },
             async loadStorageStatsFromOffice() {
@@ -8770,7 +8815,7 @@ Catat juga sebagai Kas Masuk (Pelunasan Piutang Karyawan) di Buku Kas Perusahaan
     </div>
 
     <script>
-        window.__NF_APP_VERSION = 'v163.3';
+        window.__NF_APP_VERSION = 'v163.4';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 

@@ -1,11 +1,11 @@
 /* ==========================================================================
-   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v163.3)
+   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v163.4)
    Zero-flash fill:both WAAPI, Glide GPU clip-path Card<->Page for Hero Cards,
    App-Launch Uniform Scale for Button->Page/Menu, instant offsetLeft Dock Pill.
    ========================================================================== */
 (function () {
     "use strict";
-    if (window.nfMotion && window.nfMotion.__version === "v163.3") return;
+    if (window.nfMotion && window.nfMotion.__version === "v163.4") return;
 
     const STORAGE_KEY_REDUCED = "nutri_reduced_motion";
     const SUPPORTS_SIBLING_INDEX = !!(
@@ -761,8 +761,8 @@
         if (!document.documentElement.classList.contains("nf-modal-scroll-lock")) return;
         const t = e.target;
         if (!t || t.nodeType !== 1) return;
-        // Allow scrolling inside explicit scrollable containers inside an open modal or Leaflet map canvas
-        if (t.closest(".leaflet-container")) return;
+        // Allow scrolling inside explicit scrollable containers inside an open modal or Leaflet/Google Maps canvas
+        if (t.closest(".leaflet-container, .gm-style, #addrPinLeafletMap, #custLiveLeafletMap, #posBranchPinLeafletMap")) return;
         const scroller = t.closest(".overflow-y-auto, .overflow-auto, .nf-addr-search-results, textarea, select");
         if (scroller && scroller.closest('div[id$="Modal"]:not(.hidden), .off-modal-backdrop:not(.hidden), div[data-nf-modal]:not(.hidden)')) {
             return;
@@ -1459,7 +1459,7 @@
         });
     }
 
-    // Zero-flash synchronous WAAPI GPU scheduler (v163.3):
+    // Zero-flash synchronous WAAPI GPU scheduler (v163.4):
     // Launches compositor animations SYNCHRONOUSLY with `fill: "both"` so keyframe 0 holds
     // immediately from microsecond 0 while Blink finishes Style/Layout/GPU texture upload
     // (eliminating the first-fruit Beranda flash completely!). Blink automatically sets
@@ -3291,7 +3291,7 @@
     }
 
     window.nfMotion = {
-        __version: "v163.3",
+        __version: "v163.4",
         whenReady,
         isReducedMotion,
         setReducedMotion,

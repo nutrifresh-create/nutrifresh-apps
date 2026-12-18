@@ -3399,7 +3399,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 grid-column: 1 / -1 !important;
             }
         }
-        /* v163.3: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (POS)
+        /* v163.4: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (POS)
            - Hapus blur berlapis di semua kartu, chip, tombol header, dan 38 modal POS
            - Sisakan blur ringan 10px hanya pada Top Header & Floating Dock HP (maks <= 2 blur) */
         html[data-theme] body #adminTopHeader *,
@@ -5022,17 +5022,23 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                                     <div><label class="block font-bold text-gray-600 mb-1">Alamat Fisik Toko</label><input type="text" id="setAddress" class="w-full px-3.5 py-2.5 border rounded-xl text-xs outline-none"></div>
                                     <div><label class="block font-bold text-gray-600 mb-1">Jam Buka Operasional</label><input type="text" id="setHours" class="w-full px-3.5 py-2.5 border rounded-xl text-xs outline-none"></div>
                                 </div>
-                                <div class="bg-blue-50/70 border border-blue-200 rounded-2xl p-3 space-y-1.5">
-                                    <label for="setGoogleMapsApiKey" class="block font-extrabold text-blue-950 text-[11px] flex items-center gap-1.5"><i class="fa-solid fa-map-location-dot text-blue-600"></i><span>Google Maps API Key <span class="font-normal text-blue-700">(Opsional — Peta Persis Gojek/Grab dengan Nama Toko &amp; Warung)</span></span></label>
-                                    <input type="text" id="setGoogleMapsApiKey" autocomplete="off" class="w-full px-3 py-2 border border-blue-200 rounded-xl bg-white text-xs font-mono outline-none" placeholder="AIzaSy... (Kosongkan jika memakai peta gratis bawaan)">
-                                    <p class="text-[10.5px] text-blue-800 leading-snug">Google Maps Platform memberi <strong>10.000 buka peta gratis/bulan</strong>. Setelah API Key ditempel &amp; disimpan, peta Customer langsung menampilkan seluruh nama toko &amp; warung sekitar seperti Grab/Gojek.</p>
+                                <div class="bg-blue-50/70 border border-blue-200 rounded-2xl p-3 space-y-2">
+                                    <div class="flex flex-wrap items-center justify-between gap-1.5">
+                                        <label for="setGoogleMapsApiKey" class="font-extrabold text-blue-950 text-[11px] flex items-center gap-1.5"><i class="fa-solid fa-map-location-dot text-blue-600"></i><span>Google Maps API Key <span class="font-normal text-blue-700">(Khusus Owner)</span></span></label>
+                                        <span id="posGmapsKeyLockBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200"><i class="fa-solid fa-lock mr-1"></i>Terkunci (PIN Owner)</span>
+                                    </div>
+                                    <div class="flex gap-1.5">
+                                        <input type="password" id="setGoogleMapsApiKey" autocomplete="new-password" readonly class="flex-1 px-3 py-2 border border-blue-200 rounded-xl bg-white/80 text-xs font-mono outline-none" placeholder="AIzaSy... (Buka PIN Owner untuk mengisi/mengubah)">
+                                        <button type="button" id="btnToggleGmapsKeyVis" onclick="app.toggleGoogleMapsKeyVisibility()" title="Tampilkan / Sembunyikan Key" class="px-3 py-2 rounded-xl bg-white hover:bg-blue-100 border border-blue-200 text-blue-800 text-xs font-bold"><i class="fa-solid fa-eye"></i></button>
+                                    </div>
+                                    <p class="text-[10.5px] text-blue-900 leading-snug"><strong>Keamanan &amp; Kuota:</strong> Key peta memang dibaca oleh browser/APK Katalog pelanggan, jadi aman selama di Google Cloud Console Anda aktifkan <strong>Website restrictions</strong> (<code class="font-mono">https://nutrifresh.my.id/*</code>, <code class="font-mono">https://localhost/*</code>) + <strong>API restrictions</strong> (hanya Maps JS, Places API New/Legacy, Geocoding API) + batas kuota harian.</p>
                                 </div>
                                 <div class="pt-2 flex items-center">
                                     <button type="button" onclick="app.saveProfileSettings(false)" class="bg-nutri-green hover:bg-nutri-dark text-white px-5 py-2.5 rounded-xl text-xs font-extrabold shadow transition flex items-center"><i class="fa-solid fa-floppy-disk mr-1.5"></i> Simpan Profil Utama</button>
                                     <span id="saveProfileNotif" class="text-green-600 text-xs font-bold ml-3 hidden"><i class="fa-solid fa-check"></i> Tersimpan!</span>
                                 </div>
 
-                                <!-- PENGATURAN LOKASI GPS, PETA PIN, ARMADA & TARIF ONGKIR CABANG (v163.3) -->
+                                <!-- PENGATURAN LOKASI GPS, PETA PIN, ARMADA & TARIF ONGKIR CABANG (v163.4) -->
                                 <div id="branchProfileEditorCard" class="mt-4 pt-4 border-t border-gray-200 space-y-3 text-xs">
                                     <div class="flex flex-wrap items-center justify-between gap-2 bg-emerald-50/80 border border-emerald-200 rounded-2xl p-3">
                                         <div>
@@ -7177,7 +7183,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
         </div>
     </div>
 
-        <!-- MODAL TRANSFER STOK ANTAR CABANG (v163.3 — IN-TRANSIT, REQUEST, 1-KLIK OWNER & TIMBANG ULANG) -->
+        <!-- MODAL TRANSFER STOK ANTAR CABANG (v163.4 — IN-TRANSIT, REQUEST, 1-KLIK OWNER & TIMBANG ULANG) -->
     <div id="stockTransferModal" class="fixed inset-0 bg-black/60 z-[88] hidden flex items-center justify-center fade-in backdrop-blur-sm p-3 sm:p-4">
         <div class="bg-white rounded-3xl shadow-2xl w-full max-w-2xl mx-auto overflow-hidden border border-indigo-200 max-h-[90vh] flex flex-col">
             <div class="p-4 border-b bg-gradient-to-r from-indigo-700 to-slate-900 text-white flex justify-between items-center gap-2 flex-shrink-0">
@@ -18949,6 +18955,28 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                         : (isKepala ? 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-300' : 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-red-100 text-red-700 border border-red-200');
                 }
 
+                // Key Google Maps disinkronkan bersama status kunci Owner (hanya Owner yang bisa melihat penuh/mengubah)
+                const gInp = document.getElementById('setGoogleMapsApiKey');
+                const gBadge = document.getElementById('posGmapsKeyLockBadge');
+                if (gInp) {
+                    gInp.readOnly = !isStrictOwner;
+                    gInp.classList.toggle('bg-white/80', !isStrictOwner);
+                    gInp.classList.toggle('bg-white', isStrictOwner);
+                    if (!isStrictOwner) {
+                        gInp.type = 'password';
+                        const visBtn = document.getElementById('btnToggleGmapsKeyVis');
+                        if (visBtn) visBtn.innerHTML = '<i class="fa-solid fa-eye"></i>';
+                    }
+                }
+                if (gBadge) {
+                    gBadge.innerHTML = isStrictOwner
+                        ? '<i class="fa-solid fa-unlock mr-1"></i>Dapat Diedit Owner'
+                        : '<i class="fa-solid fa-lock mr-1"></i>Terkunci (PIN Owner)';
+                    gBadge.className = isStrictOwner
+                        ? 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200'
+                        : 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200';
+                }
+
                 // Sembunyikan kelompok pengaturan non-kasir sesuai jabatan (Kasir cuma lihat 3 baris Perangkat Kasir!)
                 document.getElementById('posSetGrpMgmt')?.classList.toggle('hidden', !canStoreMgmt);
                 document.getElementById('posSetGrpOwner')?.classList.toggle('hidden', !isStrictOwner);
@@ -20307,7 +20335,12 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                 document.getElementById('setGmapsUrl').value = this.state.settings.gmapsUrl || '';
                 document.getElementById('setAddress').value = this.state.settings.shopAddress;
                 document.getElementById('setHours').value = this.state.settings.shopHours;
-                if (document.getElementById('setGoogleMapsApiKey')) document.getElementById('setGoogleMapsApiKey').value = this.state.settings.googleMapsApiKey || '';
+                if (document.getElementById('setGoogleMapsApiKey')) {
+                    const gInp = document.getElementById('setGoogleMapsApiKey');
+                    gInp.value = this.state.settings.googleMapsApiKey || '';
+                    gInp.type = 'password';
+                    gInp.readOnly = !this.state.isOwnerUnlocked;
+                }
                 if (document.getElementById('setFreeShippingMinOrder')) document.getElementById('setFreeShippingMinOrder').value = Number(this.state.settings.freeShippingMinOrder) || 0;
                 if (document.getElementById('setDefaultDeliveryChannel')) document.getElementById('setDefaultDeliveryChannel').value = this.state.settings.defaultDeliveryChannel || 'ojol';
                 if (document.getElementById('setBankTransferInfo')) document.getElementById('setBankTransferInfo').value = this.state.settings.bankTransferInfo || '';
@@ -20518,20 +20551,57 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                     this.showAlert('Gagal memuat peta gerai: ' + (err?.message || err));
                 }
             },
+            toggleGoogleMapsKeyVisibility() {
+                if (!this.state.isOwnerUnlocked) {
+                    return this.showAlert('Buka Akses Owner (PIN Owner) terlebih dahulu untuk melihat atau mengubah Google Maps API Key.');
+                }
+                const inp = document.getElementById('setGoogleMapsApiKey');
+                const btn = document.getElementById('btnToggleGmapsKeyVis');
+                if (!inp) return;
+                const show = inp.type === 'password';
+                inp.type = show ? 'text' : 'password';
+                if (btn) btn.innerHTML = show ? '<i class="fa-solid fa-eye-slash"></i>' : '<i class="fa-solid fa-eye"></i>';
+            },
             async searchPosBranchMap() {
                 const q = (document.getElementById('posBranchMapSearchInput')?.value || '').trim();
                 if (!q) return;
+                const biasLat = parseFloat(document.getElementById('brEdLat')?.value || '') || Number(this.state.settings?.storeLat) || -7.705366;
+                const biasLng = parseFloat(document.getElementById('brEdLng')?.value || '') || Number(this.state.settings?.storeLng) || 109.014959;
+                const isIdCoord = (la, lo) => Number.isFinite(la) && Number.isFinite(lo) && la >= -11.5 && la <= 6.5 && lo >= 94.5 && lo <= 141.5;
                 try {
-                    const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=1&lat=-7.705366&lon=109.014959`);
-                    const j = r.ok ? await r.json() : null;
-                    const c = j?.features?.[0]?.geometry?.coordinates;
-                    if (c && c.length >= 2) {
-                        const la = Number(c[1]).toFixed(6), lo = Number(c[0]).toFixed(6);
+                    const minLon = (biasLng - 0.6).toFixed(4), minLat = (biasLat - 0.5).toFixed(4);
+                    const maxLon = (biasLng + 0.6).toFixed(4), maxLat = (biasLat + 0.5).toFixed(4);
+                    const [pRes, nRes] = await Promise.allSettled([
+                        fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=4&lat=${biasLat}&lon=${biasLng}&bbox=${minLon},${minLat},${maxLon},${maxLat}`).then(r => r.ok ? r.json() : null),
+                        fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=4&countrycodes=id&viewbox=${minLon},${maxLat},${maxLon},${minLat}&bounded=1&accept-language=id&q=${encodeURIComponent(q)}`).then(r => r.ok ? r.json() : null)
+                    ]);
+                    let picked = null;
+                    if (pRes.status === 'fulfilled' && pRes.value?.features?.length) {
+                        for (const f of pRes.value.features) {
+                            const cc = f.properties?.countrycode;
+                            const lo = Number(f.geometry?.coordinates?.[0]), la = Number(f.geometry?.coordinates?.[1]);
+                            if ((!cc || String(cc).toUpperCase() === 'ID') && isIdCoord(la, lo)) { picked = { la, lo }; break; }
+                        }
+                    }
+                    if (!picked && nRes.status === 'fulfilled' && Array.isArray(nRes.value) && nRes.value.length) {
+                        const la = parseFloat(nRes.value[0].lat), lo = parseFloat(nRes.value[0].lon);
+                        if (isIdCoord(la, lo)) picked = { la, lo };
+                    }
+                    if (!picked) {
+                        const rId = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=2&countrycodes=id&accept-language=id&q=${encodeURIComponent(q)}`);
+                        const arrId = rId.ok ? await rId.json() : [];
+                        if (Array.isArray(arrId) && arrId.length) {
+                            const la = parseFloat(arrId[0].lat), lo = parseFloat(arrId[0].lon);
+                            if (isIdCoord(la, lo)) picked = { la, lo };
+                        }
+                    }
+                    if (picked) {
+                        const la = picked.la.toFixed(6), lo = picked.lo.toFixed(6);
                         if (document.getElementById('brEdLat')) document.getElementById('brEdLat').value = la;
                         if (document.getElementById('brEdLng')) document.getElementById('brEdLng').value = lo;
                         if (this._posBranchMap) this._posBranchMap.setView([Number(la), Number(lo)], 17);
                     } else {
-                        this.showCustomerToast('Lokasi tidak ditemukan di peta.');
+                        this.showCustomerToast('Lokasi tidak ditemukan di Indonesia — coba ketik nama jalan/kecamatan atau geser peta.');
                     }
                 } catch (_) {
                     this.showCustomerToast('Gagal mencari lokasi di peta.');
@@ -20994,7 +21064,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
                 this.state.settings.gmapsUrl = document.getElementById('setGmapsUrl').value.trim();
                 this.state.settings.shopAddress = document.getElementById('setAddress').value.trim();
                 this.state.settings.shopHours = document.getElementById('setHours').value.trim();
-                if (document.getElementById('setGoogleMapsApiKey')) this.state.settings.googleMapsApiKey = document.getElementById('setGoogleMapsApiKey').value.trim();
+                if (this.state.isOwnerUnlocked && document.getElementById('setGoogleMapsApiKey')) this.state.settings.googleMapsApiKey = document.getElementById('setGoogleMapsApiKey').value.trim();
                 if (document.getElementById('setFreeShippingMinOrder')) this.state.settings.freeShippingMinOrder = Math.max(0, Number(document.getElementById('setFreeShippingMinOrder').value) || 0);
                 if (document.getElementById('setDefaultDeliveryChannel')) this.state.settings.defaultDeliveryChannel = document.getElementById('setDefaultDeliveryChannel').value || 'ojol';
                 if (document.getElementById('setBankTransferInfo')) this.state.settings.bankTransferInfo = document.getElementById('setBankTransferInfo').value.trim();
@@ -21092,7 +21162,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v163.3';
+        window.__NF_APP_VERSION = 'v163.4';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;
@@ -21563,7 +21633,7 @@ window.openOfficeWithDarkLoader = function(ev) {
                         if (cfg.watchInput) setTimeout(function() { updateLens(false); }, 40);
                     });
                 }
-                // v163.3: Removed redundant global document click reflow listener (ResizeObserver already syncs newly revealed tracks with ZERO click thrash!)
+                // v163.4: Removed redundant global document click reflow listener (ResizeObserver already syncs newly revealed tracks with ZERO click thrash!)
 
                 scheduleUpdate(true);
                 setTimeout(function() { updateLens(true); }, 200);

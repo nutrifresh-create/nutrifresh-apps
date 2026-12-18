@@ -5770,7 +5770,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
         }
         /* Nonaktifkan animasi orb latar berat agar WebView Android 60fps mulus */
         .nf-liquid-bg, .nf-liquid-orb { animation: none !important; }
-        /* v163.3: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (KATALOG)
+        /* v163.4: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (KATALOG)
            - Hanya 2-3 chrome utama (Header, Dock, Side-Cart) pakai blur ringan 10px di HP
            - Nol nested blur di tombol/chip/input/kartu/modal (dari 17 blur -> <=3 blur!)
            - Permukaan modal 100% solid opaque (bebas teks tembus/bayangan saat buka/tutup Keranjang, Pengaturan, Detail Buah) */
@@ -6122,7 +6122,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     </button>
                 </div>
 
-                <!-- KARTU TERPADU AKUN MEMBER + ALAMAT PENGIRIMAN (v163.3 — 1 KARTU RAPI ALA ALFAGIFT/GRAB) -->
+                <!-- KARTU TERPADU AKUN MEMBER + ALAMAT PENGIRIMAN (v163.4 — 1 KARTU RAPI ALA ALFAGIFT/GRAB) -->
                 <div id="custUnifiedAccountAddressCard" class="nf-unified-top-card">
                     <div id="guestMemberInviteBanner" class="hidden">
                         <div onclick="app.openMemberModal()" class="cursor-pointer flex items-center justify-between gap-2 active:scale-[0.99] transition">
@@ -6955,7 +6955,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     </div>
 
                     <div class="text-center pt-2 pb-4 text-[10.5px] font-semibold text-gray-400">
-                        NutriFresh Katalog • v163.3
+                        NutriFresh Katalog • v163.4
                     </div>
                 </div>
             </div>
@@ -7861,7 +7861,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
         </div>
     </div>
 
-    <!-- MODAL BUKU ALAMAT MEMBER BER-PIN & PETA TUJUAN (v163.3 — ALA GRAB) -->
+    <!-- MODAL BUKU ALAMAT MEMBER BER-PIN & PETA TUJUAN (v163.4 — ALA GRAB) -->
     <div id="custAddressBookModal" style="z-index:97;" class="fixed inset-0 bg-black/65 hidden flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this)app.closeAddressBookModal()">
         <div style="max-height:90vh;" class="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl w-full max-w-lg mx-auto overflow-hidden flex flex-col">
             <div class="nf-sheet-topbar">
@@ -7910,9 +7910,16 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                         <div style="pointer-events:none;position:absolute;inset:0;z-index:450;display:flex;align-items:center;justify-content:center;">
                             <div style="transform:translateY(-14px);color:#dc2626;font-size:32px;filter:drop-shadow(0 3px 6px rgba(0,0,0,0.35));"><i class="fa-solid fa-location-dot"></i></div>
                         </div>
-                        <div id="addrPinCoordBadge" style="position:absolute;bottom:8px;left:8px;right:8px;z-index:450;display:flex;justify-content:center;pointer-events:none;">
+                        <div id="addrPinCoordBadge" style="position:absolute;bottom:26px;left:10px;right:52px;z-index:450;display:flex;justify-content:flex-start;pointer-events:none;">
                             <span class="max-w-full truncate px-3 py-1 rounded-full bg-white/95 text-slate-800 shadow-md text-[10.5px] font-bold border border-gray-200">Geser peta untuk menentukan titik tepat</span>
                         </div>
+                    </div>
+                    <div id="addrPinDetectedBanner" data-poi-kind="neutral" class="hidden rounded-xl px-3 py-2 border border-slate-200 bg-slate-50 text-slate-700 text-[11px] flex items-center justify-between gap-2">
+                        <div class="min-w-0 flex items-center gap-1.5">
+                            <i id="addrPinDetectedIcon" class="fa-solid fa-location-dot text-slate-500 flex-shrink-0"></i>
+                            <span id="addrPinDetectedText" class="leading-snug font-semibold truncate">Menentukan info lokasi titik pin...</span>
+                        </div>
+                        <button type="button" id="btnApplyDetectedAddr" onclick="app.applyDetectedPinAddress()" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-800 font-extrabold text-[10px] whitespace-nowrap flex-shrink-0 hover:bg-emerald-50">Pakai</button>
                     </div>
                     <div class="grid grid-cols-3 gap-1.5">
                         <button type="button" onclick="app.setAddrLabelPreset('Rumah')" class="py-1.5 px-2 rounded-xl border border-gray-200 bg-gray-50 hover:bg-green-50 font-bold text-[11px]">🏠 Rumah</button>
@@ -7925,7 +7932,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     </div>
                     <div>
                         <label class="block text-[11px] font-bold text-gray-700 mb-1">Alamat Lengkap *</label>
-                        <textarea id="addrFormAddress" rows="2" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs outline-none resize-none" placeholder="Nama jalan, nomor rumah, RT/RW, kelurahan..."></textarea>
+                        <textarea id="addrFormAddress" rows="2" oninput="app.onAddrFormAddressManualInput()" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs outline-none resize-none" placeholder="Nama jalan, nomor rumah, RT/RW, kelurahan (atau arahkan pin ke tempat terdaftar)..."></textarea>
                     </div>
                     <div>
                         <label class="block text-[11px] font-bold text-gray-700 mb-1">Patokan Kurir <span class="font-normal text-gray-400">(Opsional)</span></label>
@@ -7959,7 +7966,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
         </div>
     </div>
 
-    <!-- MODAL LIVE LOCATION KURIR NUTRIFRESH (WHATSAPP-STYLE SMOOTH TRACKER — v163.3) -->
+    <!-- MODAL LIVE LOCATION KURIR NUTRIFRESH (WHATSAPP-STYLE SMOOTH TRACKER — v163.4) -->
     <div id="custLiveMapModal" style="z-index:96;" class="fixed inset-0 bg-black/65 hidden flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this)app.closeCustomerLiveMap()">
         <div class="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl w-full max-w-lg mx-auto overflow-hidden flex flex-col max-h-[88vh]">
             <div class="nf-sheet-topbar">
@@ -7977,6 +7984,11 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             </div>
             <div id="custLiveMapBox" style="position:relative;width:100%;height:340px;background:#e2e8f0;flex-shrink:0;">
                 <div id="custLiveLeafletMap" style="width:100%;height:100%;z-index:1;"></div>
+                <div class="nf-map-style-switch" id="liveMapStyleSwitch" style="top:52px;">
+                    <button type="button" data-map-style="pastel" onclick="app.setCustomerMapStyle('pastel')" class="is-active">Simpel</button>
+                    <button type="button" data-map-style="esri" onclick="app.setCustomerMapStyle('esri')">Bersih</button>
+                    <button type="button" data-map-style="sat" onclick="app.setCustomerMapStyle('sat')">Satelit</button>
+                </div>
                 <div id="liveMapFloatingStatus" style="position:absolute;top:12px;left:12px;right:12px;z-index:450;pointer-events:none;display:flex;justify-content:center;">
                     <span id="liveMapStatusPill" class="px-3.5 py-1.5 rounded-full bg-white/95 text-slate-900 shadow-lg border border-green-200 text-[11.5px] font-extrabold inline-flex items-center gap-2">
                         <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
@@ -10552,11 +10564,20 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 }
             },
             getGoogleMapsApiKey() {
-                return String(this.state.settings?.googleMapsApiKey || '').trim();
+                const k = String(this.state.settings?.googleMapsApiKey || '').trim();
+                if (k && this._gmapsAuthFailedKey === k) return '';
+                return k;
             },
             async ensureGoogleMapsLoaded() {
                 const key = this.getGoogleMapsApiKey();
                 if (!key) return null;
+                if (!window.__nfGmAuthHooked) {
+                    window.__nfGmAuthHooked = true;
+                    window.gm_authFailure = () => {
+                        this._gmapsAuthFailedKey = String(this.state.settings?.googleMapsApiKey || '').trim();
+                        try { this.fallbackGoogleMapsToLeaflet(); } catch (_) {}
+                    };
+                }
                 if (window.google && window.google.maps && window.google.maps.Map) return window.google.maps;
                 await new Promise((resolve, reject) => {
                     const ex = document.getElementById('nfGoogleMapsJs');
@@ -10570,6 +10591,92 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     if (!ex) document.head.appendChild(sc);
                 });
                 return (window.google && window.google.maps) ? window.google.maps : null;
+            },
+            async mountAddrLeafletMap(mapDiv, startLat, startLng, activeStyle = 'pastel', autoFillInitial = true) {
+                const L = await this.ensureLeafletLoaded();
+                if (!this._addrPinMap) {
+                    this._addrPinMap = L.map(mapDiv, { zoomControl: true, attributionControl: false }).setView([startLat, startLng], 17);
+                    this.applyLeafletMapStyle(this._addrPinMap, '_addrPinLayers', activeStyle);
+                    this._addrPinMap.on('movestart', () => {
+                        this._addrSkipNextReverseFill = false;
+                        this._pinnedPoiOverride = null;
+                        document.getElementById('addrPinSearchResults')?.classList.add('hidden');
+                    });
+                    this._addrPinMap.on('moveend', () => {
+                        const c = this._addrPinMap.getCenter();
+                        this._addrPinDraft = { lat: Number(c.lat.toFixed(6)), lng: Number(c.lng.toFixed(6)) };
+                        this.reverseGeocodePinDebounced(this._addrPinDraft.lat, this._addrPinDraft.lng, true);
+                    });
+                } else {
+                    this.applyLeafletMapStyle(this._addrPinMap, '_addrPinLayers', activeStyle);
+                    this._addrPinMap.setView([startLat, startLng], 17);
+                }
+                this.reverseGeocodePinDebounced(startLat, startLng, autoFillInitial);
+                [120, 360, 650].forEach(ms => setTimeout(() => { try { this._addrPinMap.invalidateSize(); } catch (_) {} }, ms));
+            },
+            async fallbackGoogleMapsToLeaflet() {
+                const mapDiv = document.getElementById('addrPinLeafletMap');
+                if (!mapDiv || !this._addrGmap) return;
+                this._addrGmap = null;
+                this._addrPinMap = null;
+                mapDiv.innerHTML = '';
+                const pin = this._addrPinDraft || { lat: -7.705366, lng: 109.014959 };
+                const activeStyle = this.state.custMapStyle || 'pastel';
+                try {
+                    await this.mountAddrLeafletMap(mapDiv, Number(pin.lat), Number(pin.lng), activeStyle, !this._addrSkipNextReverseFill);
+                } catch (_) {}
+            },
+            isIndonesianCoord(lat, lng) {
+                const la = Number(lat), lo = Number(lng);
+                return Number.isFinite(la) && Number.isFinite(lo) && la >= -11.5 && la <= 6.5 && lo >= 94.5 && lo <= 141.5;
+            },
+            rawHaversineKm(lat1, lng1, lat2, lng2) {
+                const R = 6371;
+                const toR = (d) => (d * Math.PI) / 180;
+                const dLa = toR(lat2 - lat1), dLo = toR(lng2 - lng1);
+                const a = Math.sin(dLa / 2) ** 2 + Math.cos(toR(lat1)) * Math.cos(toR(lat2)) * Math.sin(dLo / 2) ** 2;
+                return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            },
+            getGoogleMapStyleConfig(styleName = 'pastel') {
+                if (styleName === 'sat') return null;
+                if (styleName === 'esri') {
+                    // BERSIH (Minimalis): Latar sangat bersih tanpa ikon toko/bisnis ramai, fokus ke blok bangunan & nama jalan
+                    return [
+                        { elementType: 'geometry', stylers: [{ color: '#f8fafc' }] },
+                        { elementType: 'labels.text.fill', stylers: [{ color: '#475569' }] },
+                        { elementType: 'labels.text.stroke', stylers: [{ color: '#ffffff' }, { weight: 3 }] },
+                        { featureType: 'poi.business', stylers: [{ visibility: 'off' }] },
+                        { featureType: 'poi.attraction', stylers: [{ visibility: 'off' }] },
+                        { featureType: 'poi.sports_complex', stylers: [{ visibility: 'off' }] },
+                        { featureType: 'poi.government', stylers: [{ visibility: 'off' }] },
+                        { featureType: 'poi.park', elementType: 'geometry.fill', stylers: [{ color: '#e9f5e8' }] },
+                        { featureType: 'transit', stylers: [{ visibility: 'off' }] },
+                        { featureType: 'road', elementType: 'geometry.fill', stylers: [{ color: '#ffffff' }] },
+                        { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#e2e8f0' }] },
+                        { featureType: 'road.arterial', elementType: 'geometry.fill', stylers: [{ color: '#f1f5f9' }] },
+                        { featureType: 'road.highway', elementType: 'geometry.fill', stylers: [{ color: '#e2e8f0' }] },
+                        { featureType: 'water', elementType: 'geometry.fill', stylers: [{ color: '#dbeafe' }] }
+                    ];
+                }
+                // SIMPEL (Ala Gojek/Grab): Pastel lembut ramah mata, semua toko/warung/masjid tetap tampil jelas untuk patokan
+                return [
+                    { featureType: 'landscape.natural', elementType: 'geometry', stylers: [{ color: '#f3f6f0' }] },
+                    { featureType: 'landscape.man_made', elementType: 'geometry.fill', stylers: [{ color: '#eef2ea' }] },
+                    { featureType: 'poi.park', elementType: 'geometry.fill', stylers: [{ color: '#d7edd2' }] },
+                    { featureType: 'poi.attraction', stylers: [{ visibility: 'off' }] },
+                    { featureType: 'poi.business', stylers: [{ visibility: 'on' }] },
+                    { featureType: 'poi.medical', stylers: [{ visibility: 'on' }] },
+                    { featureType: 'poi.school', stylers: [{ visibility: 'on' }] },
+                    { featureType: 'poi.place_of_worship', stylers: [{ visibility: 'on' }] },
+                    { featureType: 'transit.station', stylers: [{ visibility: 'off' }] },
+                    { featureType: 'road.local', elementType: 'geometry.fill', stylers: [{ color: '#ffffff' }] },
+                    { featureType: 'road.local', elementType: 'geometry.stroke', stylers: [{ color: '#e5e9df' }] },
+                    { featureType: 'road.arterial', elementType: 'geometry.fill', stylers: [{ color: '#fdfaf1' }] },
+                    { featureType: 'road.arterial', elementType: 'geometry.stroke', stylers: [{ color: '#ebe2cc' }] },
+                    { featureType: 'road.highway', elementType: 'geometry.fill', stylers: [{ color: '#fce8b2' }] },
+                    { featureType: 'road.highway', elementType: 'geometry.stroke', stylers: [{ color: '#ebd08a' }] },
+                    { featureType: 'water', elementType: 'geometry.fill', stylers: [{ color: '#cce4f6' }] }
+                ];
             },
             applyLeafletMapStyle(mapObj, storeKey, styleName = 'pastel') {
                 const L = window.L;
@@ -10587,10 +10694,11 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     layers.push(L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, opacity: 0.85 }));
                     layers.push(L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, opacity: 0.95 }));
                 } else if (styleName === 'esri') {
+                    // Bersih (Minimalis): Esri World Street Map dengan warna sejuk ultra-bersih, fokus jalan tanpa ramainya ikon
                     layers.push(L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 }));
                     if (container) container.classList.add('nf-map-esri-clean');
                 } else {
-                    // Default 'pastel': OpenStreetMap dengan tema pastel lembut ala Grab/Gojek (tanpa warna mencolok, semua jalan & patokan terlihat, 100% gratis tanpa API Key!)
+                    // Default 'pastel' ('Simpel'): OpenStreetMap dengan tema pastel lembut ala Grab/Gojek (semua jalan & patokan terlihat, 100% gratis tanpa API Key!)
                     layers.push(L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }));
                     if (container) container.classList.add('nf-map-soft-pastel');
                 }
@@ -10599,41 +10707,251 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             },
             setCustomerMapStyle(styleName = 'pastel') {
                 this.state.custMapStyle = styleName;
-                document.querySelectorAll('#addrMapStyleSwitch button[data-map-style]').forEach(btn => {
+                document.querySelectorAll('#addrMapStyleSwitch button[data-map-style], #liveMapStyleSwitch button[data-map-style]').forEach(btn => {
                     btn.classList.toggle('is-active', btn.getAttribute('data-map-style') === styleName);
                 });
+                const gStyles = this.getGoogleMapStyleConfig(styleName);
+                const gType = styleName === 'sat' ? 'hybrid' : 'roadmap';
                 if (this._addrGmap) {
-                    try { this._addrGmap.setMapTypeId(styleName === 'sat' ? 'hybrid' : 'roadmap'); } catch (_) {}
+                    try { this._addrGmap.setOptions({ mapTypeId: gType, styles: gStyles }); } catch (_) {}
                 } else if (this._addrPinMap) {
                     this.applyLeafletMapStyle(this._addrPinMap, '_addrPinLayers', styleName);
                 }
                 if (this._liveGmap) {
-                    try { this._liveGmap.setMapTypeId(styleName === 'sat' ? 'hybrid' : 'roadmap'); } catch (_) {}
+                    try { this._liveGmap.setOptions({ mapTypeId: gType, styles: gStyles }); } catch (_) {}
                 } else if (this._liveLeafletMap) {
                     this.applyLeafletMapStyle(this._liveLeafletMap, '_liveMapLayers', styleName);
                 }
             },
-            reverseGeocodePinDebounced(lat, lng) {
+            onAddrFormAddressManualInput() {
+                this._addrFormManualDirty = true;
+            },
+            renderDetectedPinBanner(info) {
+                const bnr = document.getElementById('addrPinDetectedBanner');
+                const ico = document.getElementById('addrPinDetectedIcon');
+                const txt = document.getElementById('addrPinDetectedText');
+                const btn = document.getElementById('btnApplyDetectedAddr');
+                if (!bnr || !txt) return;
+                if (!info || !info.suggestedAddress) {
+                    bnr.classList.add('hidden');
+                    return;
+                }
+                bnr.classList.remove('hidden');
+                if (info.isRegisteredPlace && info.poiName) {
+                    bnr.setAttribute('data-poi-kind', 'registered');
+                    bnr.className = 'rounded-xl px-3 py-2 border border-emerald-200 bg-emerald-50 text-emerald-900 text-[11px] flex items-center justify-between gap-2';
+                    if (ico) ico.className = 'fa-solid fa-store text-emerald-600 flex-shrink-0';
+                    txt.textContent = `Terdaftar: ${info.poiName}`;
+                    if (btn) {
+                        btn.textContent = 'Isi Alamat';
+                        btn.className = 'px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-extrabold text-[10px] whitespace-nowrap flex-shrink-0 hover:bg-emerald-700';
+                    }
+                } else {
+                    bnr.setAttribute('data-poi-kind', 'residence');
+                    bnr.className = 'rounded-xl px-3 py-2 border border-amber-200 bg-amber-50/70 text-amber-900 text-[11px] flex items-center justify-between gap-2';
+                    if (ico) ico.className = 'fa-solid fa-house-chimney text-amber-600 flex-shrink-0';
+                    txt.textContent = 'Area rumah/jalan — lengkapi No. Rumah / Blok jika perlu';
+                    if (btn) {
+                        btn.textContent = 'Pakai Jalan';
+                        btn.className = 'px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-amber-900 font-extrabold text-[10px] whitespace-nowrap flex-shrink-0 hover:bg-amber-100';
+                    }
+                }
+            },
+            applyDetectedPinAddress(forceEvenIfManual = true) {
+                const info = this._lastDetectedPinInfo;
+                const addrInp = document.getElementById('addrFormAddress');
+                if (!info || !addrInp) return;
+                if (!forceEvenIfManual && this._addrFormManualDirty) return;
+                if (info.suggestedAddress) {
+                    addrInp.value = String(info.suggestedAddress).slice(0, 240);
+                    this._addrFormManualDirty = false;
+                }
+            },
+            formatGoogleAddressComponents(results) {
+                const list = Array.isArray(results) ? results : [];
+                let route = '', streetNumber = '', kelurahan = '', kecamatan = '', city = '';
+                for (const res of list) {
+                    const comps = res.address_components || [];
+                    for (const c of comps) {
+                        const t = c.types || [];
+                        if (!route && t.includes('route') && !/unnamed road/i.test(c.long_name)) route = c.long_name;
+                        if (!streetNumber && t.includes('street_number')) streetNumber = c.long_name;
+                        if (!kelurahan && (t.includes('administrative_area_level_4') || t.includes('sublocality_level_2'))) kelurahan = c.long_name;
+                        if (!kecamatan && (t.includes('administrative_area_level_3') || t.includes('sublocality_level_1'))) kecamatan = c.long_name.replace(/^Kecamatan\s+/i, '');
+                        if (!city && t.includes('administrative_area_level_2')) city = c.long_name;
+                    }
+                }
+                const street = [route, streetNumber ? `No. ${streetNumber}` : ''].filter(Boolean).join(' ');
+                const parts = Array.from(new Set([street, kelurahan, kecamatan || city].filter(Boolean)));
+                return parts.join(', ');
+            },
+            async resolveGooglePinDetails(lat, lng) {
+                if (!this.getGoogleMapsApiKey()) return null;
+                const g = window.google?.maps;
+                if (!g) return null;
+                let placesLib = g.places;
+                if (g.importLibrary) {
+                    try { placesLib = await g.importLibrary('places'); } catch (_) {}
+                }
+                const genericTypes = new Set(['locality', 'political', 'administrative_area_level_1', 'administrative_area_level_2', 'administrative_area_level_3', 'administrative_area_level_4', 'sublocality', 'sublocality_level_1', 'sublocality_level_2', 'country', 'postal_code', 'route', 'street_address', 'premise', 'plus_code', 'neighborhood']);
+                let poiName = '';
+                let poiDistM = Infinity;
+                let poiAddr = '';
+                // 1. Modern Places API (New): searchNearby dalam radius ketat (28m) diurutkan jarak terdekat
+                try {
+                    if (placesLib?.Place?.searchNearby) {
+                        const req = {
+                            fields: ['displayName', 'formattedAddress', 'location', 'types'],
+                            locationRestriction: { center: { lat, lng }, radius: 28 },
+                            maxResultCount: 5,
+                            language: 'id'
+                        };
+                        if (placesLib.SearchNearbyRankPreference?.DISTANCE) {
+                            req.rankPreference = placesLib.SearchNearbyRankPreference.DISTANCE;
+                        }
+                        const { places } = await placesLib.Place.searchNearby(req);
+                        for (const p of (places || [])) {
+                            const pTypes = Array.isArray(p.types) ? p.types : [];
+                            const isRealPoi = !pTypes.length || pTypes.some(t => !genericTypes.has(t));
+                            const pLat = typeof p.location?.lat === 'function' ? p.location.lat() : Number(p.location?.lat);
+                            const pLng = typeof p.location?.lng === 'function' ? p.location.lng() : Number(p.location?.lng);
+                            const rawName = String(p.displayName?.text || p.displayName || '').trim();
+                            if (!isRealPoi || !rawName || !this.isIndonesianCoord(pLat, pLng)) continue;
+                            const dM = this.rawHaversineKm(lat, lng, pLat, pLng) * 1000;
+                            if (dM <= 28 && dM < poiDistM) {
+                                poiDistM = dM;
+                                poiName = rawName;
+                                poiAddr = String(p.formattedAddress || '').trim();
+                            }
+                        }
+                    }
+                } catch (_) {}
+                // 2. Fallback Legacy PlacesService.nearbySearch jika proyek Cloud masih pakai API lama
+                if (!poiName && this._addrGmap && g.places?.PlacesService) {
+                    try {
+                        const svc = new g.places.PlacesService(this._addrGmap);
+                        const nearby = await new Promise((resolve) => {
+                            svc.nearbySearch({ location: { lat, lng }, radius: 28 }, (res, status) => {
+                                resolve(status === g.places.PlacesServiceStatus.OK && Array.isArray(res) ? res : []);
+                            });
+                        });
+                        for (const p of nearby) {
+                            const pTypes = Array.isArray(p.types) ? p.types : [];
+                            const isRealPoi = pTypes.some(t => !genericTypes.has(t));
+                            const pLat = typeof p.geometry?.location?.lat === 'function' ? p.geometry.location.lat() : Number(p.geometry?.location?.lat);
+                            const pLng = typeof p.geometry?.location?.lng === 'function' ? p.geometry.location.lng() : Number(p.geometry?.location?.lng);
+                            if (!isRealPoi || !p.name || !this.isIndonesianCoord(pLat, pLng)) continue;
+                            const dM = this.rawHaversineKm(lat, lng, pLat, pLng) * 1000;
+                            if (dM <= 28 && dM < poiDistM) {
+                                poiDistM = dM;
+                                poiName = String(p.name).trim();
+                                poiAddr = String(p.vicinity || '').trim();
+                            }
+                        }
+                    } catch (_) {}
+                }
+                // 3. Google Geocoder untuk nama jalan/kelurahan/kecamatan yang akurat
+                let streetLine = '';
+                try {
+                    if (g.Geocoder) {
+                        const gc = new g.Geocoder();
+                        const geoRes = await gc.geocode({ location: { lat, lng }, language: 'id' });
+                        const results = geoRes?.results || (Array.isArray(geoRes) ? geoRes : []);
+                        streetLine = this.formatGoogleAddressComponents(results);
+                    }
+                } catch (_) {}
+                if (poiName || streetLine) {
+                    return {
+                        isRegisteredPlace: Boolean(poiName),
+                        poiName,
+                        streetLine: streetLine || poiAddr.replace(/^[A-Z0-9+]{4,},\s*/i, '').split(',').slice(0, 3).join(', ').trim()
+                    };
+                }
+                return null;
+            },
+            reverseGeocodePinDebounced(lat, lng, shouldAutoFill = true) {
                 const bdg = document.querySelector('#addrPinCoordBadge span');
-                if (bdg) bdg.textContent = `Mencari nama jalan... (${lat.toFixed(5)}, ${lng.toFixed(5)})`;
+                if (bdg) bdg.textContent = `Mendeteksi titik... (${lat.toFixed(5)}, ${lng.toFixed(5)})`;
                 if (this._revGeoTimer) clearTimeout(this._revGeoTimer);
                 this._revGeoTimer = setTimeout(async () => {
+                    const skipAutoBecauseInitialEdit = !!this._addrSkipNextReverseFill;
+                    this._addrSkipNextReverseFill = false;
+                    // Jika barusan memilih tempat terdaftar (klik ikon POI atau pilih hasil pencarian), pakai datanya agar persis!
+                    const ov = this._pinnedPoiOverride;
+                    if (ov && (Date.now() - ov.ts) < 6000 && this.rawHaversineKm(lat, lng, ov.lat, ov.lng) * 1000 <= 30) {
+                        this._lastDetectedPinInfo = ov;
+                        if (bdg) bdg.textContent = ov.badgeLabel || ov.suggestedAddress;
+                        this.renderDetectedPinBanner(ov);
+                        if (shouldAutoFill && !skipAutoBecauseInitialEdit) this.applyDetectedPinAddress(true);
+                        return;
+                    }
                     try {
-                        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=18&addressdetails=1&accept-language=id&lat=${lat}&lon=${lng}`);
-                        if (!res.ok) throw new Error('revgeo');
-                        const data = await res.json();
-                        const a = data?.address || {};
-                        const place = [
-                            a.amenity || a.shop || a.building || a.road || a.pedestrian || a.neighbourhood,
-                            a.suburb || a.village || a.city_district,
-                            a.city || a.town || a.county
-                        ].filter(Boolean);
-                        const label = Array.from(new Set(place)).slice(0, 3).join(', ') || (data?.display_name ? String(data.display_name).split(',').slice(0, 3).join(', ') : `${lat.toFixed(5)}, ${lng.toFixed(5)}`);
-                        if (bdg) bdg.textContent = label;
+                        let gInfo = await this.resolveGooglePinDetails(lat, lng);
+                        let isReg = Boolean(gInfo?.isRegisteredPlace && gInfo.poiName);
+                        let poiName = gInfo?.poiName || '';
+                        let streetLine = gInfo?.streetLine || '';
+
+                        if (!streetLine) {
+                            const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=18&addressdetails=1&accept-language=id&lat=${lat}&lon=${lng}`);
+                            if (res.ok) {
+                                const data = await res.json();
+                                const a = data?.address || {};
+                                const osmPoi = a.shop || a.amenity || a.office || a.tourism || a.healthcare || a.leisure || '';
+                                const dOsmM = (data?.lat && data?.lon) ? this.rawHaversineKm(lat, lng, parseFloat(data.lat), parseFloat(data.lon)) * 1000 : 999;
+                                if (!isReg && osmPoi && dOsmM <= 22) {
+                                    isReg = true;
+                                    poiName = String(osmPoi).trim();
+                                }
+                                const osmParts = [
+                                    a.road || a.pedestrian || a.neighbourhood,
+                                    a.suburb || a.village,
+                                    a.city_district || a.town || a.city || a.county
+                                ].filter(Boolean);
+                                streetLine = Array.from(new Set(osmParts)).slice(0, 3).join(', ')
+                                    || (data?.display_name ? String(data.display_name).split(',').slice(0, 3).join(', ').trim() : '');
+                            }
+                        }
+
+                        const cleanStreet = streetLine || `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+                        let suggestedAddress = cleanStreet;
+                        if (isReg && poiName) {
+                            const lowStreet = cleanStreet.toLowerCase();
+                            const lowPoi = poiName.toLowerCase();
+                            suggestedAddress = lowStreet.includes(lowPoi) ? cleanStreet : `${poiName}, ${cleanStreet}`;
+                        }
+                        const info = {
+                            lat, lng,
+                            isRegisteredPlace: isReg,
+                            poiName,
+                            streetLine: cleanStreet,
+                            suggestedAddress,
+                            badgeLabel: isReg && poiName ? `${poiName} • ${cleanStreet.split(',')[0]}` : cleanStreet
+                        };
+                        this._lastDetectedPinInfo = info;
+                        if (bdg) bdg.textContent = info.badgeLabel;
+                        this.renderDetectedPinBanner(info);
+
+                        // Aturan pengisian otomatis ke textarea Alamat Lengkap:
+                        // - Saat pin menempel di tempat/toko terdaftar -> OTOMATIS isi (kecuali baru pertama kali buka mode edit alamat lama)
+                        // - Saat TIDAK ada toko terdaftar -> HANYA isi jalan/kelurahan bila user belum mengetik manual No. Rumah/RT-RW!
+                        if (shouldAutoFill && !skipAutoBecauseInitialEdit) {
+                            if (isReg && poiName) {
+                                if (!this._addrFormManualDirty || this._lastDetectedPoiName !== poiName) {
+                                    this.applyDetectedPinAddress(true);
+                                }
+                                this._lastDetectedPoiName = poiName;
+                            } else {
+                                this._lastDetectedPoiName = '';
+                                if (!this._addrFormManualDirty) {
+                                    this.applyDetectedPinAddress(false);
+                                }
+                            }
+                        }
                     } catch (_) {
                         if (bdg) bdg.textContent = `Titik Pin: ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+                        this.renderDetectedPinBanner(null);
                     }
-                }, 480);
+                }, 420);
             },
             openAddressBookModal() {
                 this.showAddressBookList();
@@ -10697,74 +11015,316 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             async openNewAddressForm(editId = '') {
                 document.getElementById('addrBookListView')?.classList.add('hidden');
                 document.getElementById('addrBookFormView')?.classList.remove('hidden');
+                const searchInp = document.getElementById('addrPinSearchInput');
+                if (searchInp) searchInp.value = '';
+                const resBox = document.getElementById('addrPinSearchResults');
+                if (resBox) { resBox.classList.add('hidden'); resBox.innerHTML = ''; }
+                const bnr = document.getElementById('addrPinDetectedBanner');
+                if (bnr) bnr.classList.add('hidden');
                 const existing = editId ? this.getSavedCustomerAddresses().find(a => a.id === editId) : null;
                 document.getElementById('addrFormEditId').value = existing ? existing.id : '';
                 document.getElementById('addrFormLabel').value = existing ? (existing.label || 'Rumah') : 'Rumah';
                 document.getElementById('addrFormAddress').value = existing ? (existing.address || '') : '';
                 document.getElementById('addrFormNote').value = existing ? (existing.note || '') : '';
+                this._addrFormManualDirty = Boolean(existing && existing.address);
+                this._addrSkipNextReverseFill = Boolean(existing && existing.address);
+                this._pinnedPoiOverride = null;
+                this._lastDetectedPoiName = '';
                 const br = this.getActiveCustomerBranch();
                 const startLat = (existing && this.hasValidCoords(existing.lat, existing.lng)) ? Number(existing.lat) : (this.hasValidCoords(br.lat, br.lng) ? Number(br.lat) : -7.705366);
                 const startLng = (existing && this.hasValidCoords(existing.lat, existing.lng)) ? Number(existing.lng) : (this.hasValidCoords(br.lat, br.lng) ? Number(br.lng) : 109.014959);
                 this._addrPinDraft = { lat: startLat, lng: startLng };
+                const activeStyle = this.state.custMapStyle || 'pastel';
+                document.querySelectorAll('#addrMapStyleSwitch button[data-map-style]').forEach(btn => {
+                    btn.classList.toggle('is-active', btn.getAttribute('data-map-style') === activeStyle);
+                });
                 try {
                     const mapDiv = document.getElementById('addrPinLeafletMap');
                     if (!mapDiv) return;
                     const gmaps = this.getGoogleMapsApiKey() ? await this.ensureGoogleMapsLoaded().catch(() => null) : null;
                     if (gmaps) {
+                        const gStyles = this.getGoogleMapStyleConfig(activeStyle);
+                        const gType = activeStyle === 'sat' ? 'hybrid' : 'roadmap';
                         if (!this._addrGmap) {
                             this._addrGmap = new gmaps.Map(mapDiv, {
                                 center: { lat: startLat, lng: startLng },
                                 zoom: 17,
-                                mapTypeId: (this.state.custMapStyle === 'sat') ? 'hybrid' : 'roadmap',
+                                mapTypeId: gType,
+                                styles: gStyles,
                                 disableDefaultUI: true,
                                 zoomControl: true,
                                 gestureHandling: 'greedy',
-                                clickableIcons: false
+                                clickableIcons: true
+                            });
+                            this._addrGmap.addListener('dragstart', () => {
+                                this._addrSkipNextReverseFill = false;
+                                this._pinnedPoiOverride = null;
+                                document.getElementById('addrPinSearchResults')?.classList.add('hidden');
+                            });
+                            this._addrGmap.addListener('click', async (ev) => {
+                                document.getElementById('addrPinSearchResults')?.classList.add('hidden');
+                                this._addrSkipNextReverseFill = false;
+                                if (ev && ev.placeId) {
+                                    if (typeof ev.stop === 'function') ev.stop();
+                                    let poiName = '', poiAddr = '', pLat = ev.latLng?.lat?.(), pLng = ev.latLng?.lng?.();
+                                    try {
+                                        const placesLib = gmaps.importLibrary ? await gmaps.importLibrary('places').catch(() => gmaps.places) : gmaps.places;
+                                        if (placesLib?.Place) {
+                                            const pl = new placesLib.Place({ id: ev.placeId });
+                                            await pl.fetchFields({ fields: ['displayName', 'formattedAddress', 'location'] });
+                                            poiName = String(pl.displayName?.text || pl.displayName || '').trim();
+                                            poiAddr = String(pl.formattedAddress || '').trim();
+                                            if (pl.location) {
+                                                pLat = typeof pl.location.lat === 'function' ? pl.location.lat() : Number(pl.location.lat);
+                                                pLng = typeof pl.location.lng === 'function' ? pl.location.lng() : Number(pl.location.lng);
+                                            }
+                                        }
+                                    } catch (_) {}
+                                    if (!poiName && gmaps.places?.PlacesService) {
+                                        try {
+                                            const svc = new gmaps.places.PlacesService(this._addrGmap);
+                                            const det = await new Promise((resolve) => {
+                                                svc.getDetails({ placeId: ev.placeId, fields: ['name', 'formatted_address', 'geometry'] }, (res, status) => {
+                                                    resolve(status === gmaps.places.PlacesServiceStatus.OK ? res : null);
+                                                });
+                                            });
+                                            if (det) {
+                                                poiName = String(det.name || '').trim();
+                                                poiAddr = String(det.formatted_address || '').trim();
+                                                if (det.geometry?.location) {
+                                                    pLat = det.geometry.location.lat();
+                                                    pLng = det.geometry.location.lng();
+                                                }
+                                            }
+                                        } catch (_) {}
+                                    }
+                                    if (this.hasValidCoords(pLat, pLng) && poiName) {
+                                        const cleanRoad = poiAddr.replace(/^[A-Z0-9+]{4,},\s*/i, '').split(',').slice(0, 3).join(', ').trim();
+                                        const suggested = cleanRoad && !cleanRoad.toLowerCase().includes(poiName.toLowerCase()) ? `${poiName}, ${cleanRoad}` : (cleanRoad || poiName);
+                                        this._pinnedPoiOverride = {
+                                            lat: Number(pLat.toFixed(6)), lng: Number(pLng.toFixed(6)),
+                                            isRegisteredPlace: true, poiName, streetLine: cleanRoad, suggestedAddress: suggested,
+                                            badgeLabel: `${poiName} • ${cleanRoad.split(',')[0] || ''}`.replace(/\s•\s$/, ''),
+                                            ts: Date.now()
+                                        };
+                                        this._addrFormManualDirty = false;
+                                        this._addrPinDraft = { lat: Number(pLat.toFixed(6)), lng: Number(pLng.toFixed(6)) };
+                                        this._addrGmap.panTo({ lat: pLat, lng: pLng });
+                                        this._lastDetectedPinInfo = this._pinnedPoiOverride;
+                                        this.applyDetectedPinAddress(true);
+                                        this.renderDetectedPinBanner(this._pinnedPoiOverride);
+                                        const bdg = document.querySelector('#addrPinCoordBadge span');
+                                        if (bdg) bdg.textContent = this._pinnedPoiOverride.badgeLabel;
+                                        this.showCustomerToast(`Memilih lokasi terdaftar: ${poiName}`);
+                                        return;
+                                    }
+                                }
+                                if (ev && ev.latLng) {
+                                    this._pinnedPoiOverride = null;
+                                    this._addrGmap.panTo(ev.latLng);
+                                }
                             });
                             this._addrGmap.addListener('idle', () => {
                                 const c = this._addrGmap.getCenter();
                                 if (!c) return;
                                 this._addrPinDraft = { lat: Number(c.lat().toFixed(6)), lng: Number(c.lng().toFixed(6)) };
-                                this.reverseGeocodePinDebounced(this._addrPinDraft.lat, this._addrPinDraft.lng);
+                                this.reverseGeocodePinDebounced(this._addrPinDraft.lat, this._addrPinDraft.lng, true);
                             });
                         } else {
+                            this._addrGmap.setOptions({ mapTypeId: gType, styles: gStyles });
                             this._addrGmap.setCenter({ lat: startLat, lng: startLng });
                             this._addrGmap.setZoom(17);
                         }
-                        this.reverseGeocodePinDebounced(startLat, startLng);
+                        this.reverseGeocodePinDebounced(startLat, startLng, !existing);
                     } else {
-                        const L = await this.ensureLeafletLoaded();
-                        if (!this._addrPinMap) {
-                            this._addrPinMap = L.map(mapDiv, { zoomControl: true, attributionControl: false }).setView([startLat, startLng], 17);
-                            this.applyLeafletMapStyle(this._addrPinMap, '_addrPinLayers', this.state.custMapStyle || 'pastel');
-                            this._addrPinMap.on('moveend', () => {
-                                const c = this._addrPinMap.getCenter();
-                                this._addrPinDraft = { lat: Number(c.lat.toFixed(6)), lng: Number(c.lng.toFixed(6)) };
-                                this.reverseGeocodePinDebounced(this._addrPinDraft.lat, this._addrPinDraft.lng);
-                            });
-                        } else {
-                            this._addrPinMap.setView([startLat, startLng], 17);
-                        }
-                        this.reverseGeocodePinDebounced(startLat, startLng);
-                        [120, 360, 650].forEach(ms => setTimeout(() => { try { this._addrPinMap.invalidateSize(); } catch (_) {} }, ms));
+                        await this.mountAddrLeafletMap(mapDiv, startLat, startLng, activeStyle, !existing);
                     }
                 } catch (mapErr) {
                     const bdg = document.querySelector('#addrPinCoordBadge span');
                     if (bdg) bdg.textContent = 'Peta butuh koneksi internet — coba muat ulang';
                 }
             },
-            pickAddressSearchResult(lat, lng, labelText) {
+            pickAddressSearchResult(lat, lng, labelText, isPoi = false, shortName = '', closeList = true) {
                 const resBox = document.getElementById('addrPinSearchResults');
-                if (resBox) resBox.classList.add('hidden');
+                if (closeList && resBox) resBox.classList.add('hidden');
                 if (this.hasValidCoords(lat, lng)) {
-                    this._addrPinDraft = { lat: Number(Number(lat).toFixed(6)), lng: Number(Number(lng).toFixed(6)) };
-                    if (this._addrGmap) { this._addrGmap.setCenter({ lat: this._addrPinDraft.lat, lng: this._addrPinDraft.lng }); this._addrGmap.setZoom(17); }
-                    else if (this._addrPinMap) this._addrPinMap.setView([this._addrPinDraft.lat, this._addrPinDraft.lng], 17);
+                    const nLat = Number(Number(lat).toFixed(6));
+                    const nLng = Number(Number(lng).toFixed(6));
+                    this._addrSkipNextReverseFill = false;
+                    this._addrFormManualDirty = false;
+                    this._addrPinDraft = { lat: nLat, lng: nLng };
+                    if (isPoi && labelText) {
+                        const cleanName = String(shortName || String(labelText).split('—')[0] || '').trim();
+                        this._pinnedPoiOverride = {
+                            lat: nLat, lng: nLng,
+                            isRegisteredPlace: true,
+                            poiName: cleanName,
+                            streetLine: String(labelText),
+                            suggestedAddress: String(labelText).replace(/\s+—\s+/g, ', ').replace(/,\s*Indonesia$/i, '').slice(0, 240),
+                            badgeLabel: cleanName || String(labelText),
+                            ts: Date.now()
+                        };
+                        this._lastDetectedPinInfo = this._pinnedPoiOverride;
+                        this.applyDetectedPinAddress(true);
+                        this.renderDetectedPinBanner(this._pinnedPoiOverride);
+                    } else {
+                        this._pinnedPoiOverride = null;
+                    }
+                    if (this._addrGmap) { this._addrGmap.setCenter({ lat: nLat, lng: nLng }); this._addrGmap.setZoom(17); }
+                    else if (this._addrPinMap) this._addrPinMap.setView([nLat, nLng], 17);
                     const bdg = document.querySelector('#addrPinCoordBadge span');
-                    if (bdg) bdg.textContent = `Pin: ${this._addrPinDraft.lat}, ${this._addrPinDraft.lng}`;
-                    const addrInp = document.getElementById('addrFormAddress');
-                    if (addrInp && !addrInp.value.trim() && labelText) addrInp.value = String(labelText).slice(0, 200);
+                    if (bdg) bdg.textContent = this._pinnedPoiOverride?.badgeLabel || `Pin: ${nLat}, ${nLng}`;
                 }
+            },
+            async runLocalIndonesiaPlaceSearch(q, biasLat, biasLng, gmapInstance = null) {
+                const hits = [];
+                const seenCoords = [];
+                const pushHit = (item) => {
+                    const la = Number(item?.lat), lo = Number(item?.lng);
+                    if (!this.isIndonesianCoord(la, lo)) return;
+                    if (seenCoords.some(c => this.rawHaversineKm(c.lat, c.lng, la, lo) < 0.04)) return;
+                    seenCoords.push({ lat: la, lng: lo });
+                    const distKm = this.rawHaversineKm(biasLat, biasLng, la, lo);
+                    hits.push({ ...item, lat: la, lng: lo, distKm });
+                };
+                // 0. Jika Google Maps Resmi aktif: gunakan Places API (New) SearchByText -> fallback Legacy PlacesService -> fallback Geocoder ID
+                const g = this.getGoogleMapsApiKey() ? window.google?.maps : null;
+                if (g) {
+                    let placesLib = g.places;
+                    if (g.importLibrary) {
+                        try { placesLib = await g.importLibrary('places'); } catch (_) {}
+                    }
+                    try {
+                        if (placesLib?.Place?.searchByText) {
+                            const { places } = await placesLib.Place.searchByText({
+                                textQuery: q,
+                                fields: ['displayName', 'formattedAddress', 'location', 'types'],
+                                locationBias: { center: { lat: biasLat, lng: biasLng }, radius: 30000 },
+                                region: 'id',
+                                language: 'id',
+                                maxResultCount: 6
+                            });
+                            for (const r of (places || [])) {
+                                const pLat = typeof r.location?.lat === 'function' ? r.location.lat() : Number(r.location?.lat);
+                                const pLng = typeof r.location?.lng === 'function' ? r.location.lng() : Number(r.location?.lng);
+                                const disp = String(r.displayName?.text || r.displayName || '').trim();
+                                const fAddr = String(r.formattedAddress || '').replace(/,\s*Indonesia$/i, '').trim();
+                                pushHit({
+                                    name: [disp, fAddr].filter(Boolean).join(' — ') || q,
+                                    shortName: disp,
+                                    isPoi: true,
+                                    lat: pLat, lng: pLng
+                                });
+                            }
+                        }
+                    } catch (_) {}
+                    if (!hits.length && gmapInstance && g.places?.PlacesService) {
+                        try {
+                            const svc = new g.places.PlacesService(gmapInstance);
+                            const resArr = await new Promise((resolve) => {
+                                svc.textSearch({ query: q, location: { lat: biasLat, lng: biasLng }, radius: 25000 }, (results, status) => {
+                                    resolve(status === g.places.PlacesServiceStatus.OK && Array.isArray(results) ? results : []);
+                                });
+                            });
+                            for (const r of resArr.slice(0, 6)) {
+                                const disp = String(r.name || '').trim();
+                                const fAddr = String(r.formatted_address || '').replace(/,\s*Indonesia$/i, '').trim();
+                                pushHit({
+                                    name: [disp, fAddr].filter(Boolean).join(' — ') || q,
+                                    shortName: disp,
+                                    isPoi: true,
+                                    lat: r.geometry?.location?.lat(),
+                                    lng: r.geometry?.location?.lng()
+                                });
+                            }
+                        } catch (_) {}
+                    }
+                    if (!hits.length && g.Geocoder) {
+                        try {
+                            const gc = new g.Geocoder();
+                            const geo = await gc.geocode({
+                                address: q,
+                                componentRestrictions: { country: 'ID' },
+                                bounds: { north: biasLat + 0.35, south: biasLat - 0.35, east: biasLng + 0.35, west: biasLng - 0.35 },
+                                language: 'id'
+                            });
+                            for (const r of (geo?.results || []).slice(0, 4)) {
+                                pushHit({
+                                    name: String(r.formatted_address || q).replace(/,\s*Indonesia$/i, ''),
+                                    shortName: '',
+                                    isPoi: Array.isArray(r.types) && r.types.some(t => t === 'establishment' || t === 'point_of_interest'),
+                                    lat: r.geometry?.location?.lat(),
+                                    lng: r.geometry?.location?.lng()
+                                });
+                            }
+                        } catch (_) {}
+                    }
+                }
+                // 1. Jika Google belum cukup (atau memakai peta gratis): Photon & Nominatim STRICT Indonesia & terikat area cabang!
+                if (hits.length < 2) {
+                    const minLon = (biasLng - 0.55).toFixed(4), minLat = (biasLat - 0.45).toFixed(4);
+                    const maxLon = (biasLng + 0.55).toFixed(4), maxLat = (biasLat + 0.45).toFixed(4);
+                    const photonUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&lat=${biasLat}&lon=${biasLng}&bbox=${minLon},${minLat},${maxLon},${maxLat}`;
+                    const nomLocalUrl = `https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=id&viewbox=${minLon},${maxLat},${maxLon},${minLat}&bounded=1&accept-language=id&q=${encodeURIComponent(q)}`;
+                    const [pRes, nRes] = await Promise.allSettled([
+                        fetch(photonUrl).then(r => r.ok ? r.json() : null),
+                        fetch(nomLocalUrl).then(r => r.ok ? r.json() : null)
+                    ]);
+                    if (pRes.status === 'fulfilled' && pRes.value?.features) {
+                        for (const f of pRes.value.features) {
+                            const p = f.properties || {};
+                            if (p.countrycode && String(p.countrycode).toUpperCase() !== 'ID') continue;
+                            const parts = [p.name, p.street, p.district || p.suburb, p.city || p.county, p.state].filter(Boolean);
+                            pushHit({
+                                name: Array.from(new Set(parts)).join(', ') || q,
+                                shortName: p.name || '',
+                                isPoi: Boolean(p.name && p.osm_key && p.osm_key !== 'highway' && p.osm_key !== 'place' && p.osm_key !== 'boundary'),
+                                lat: f.geometry?.coordinates?.[1],
+                                lng: f.geometry?.coordinates?.[0]
+                            });
+                        }
+                    }
+                    if (nRes.status === 'fulfilled' && Array.isArray(nRes.value)) {
+                        for (const a of nRes.value) {
+                            const shortN = String(a.name || a.display_name?.split(',')[0] || '').trim();
+                            pushHit({
+                                name: String(a.display_name || q).replace(/,\s*Indonesia$/i, ''),
+                                shortName: shortN,
+                                isPoi: Boolean(a.class && a.class !== 'highway' && a.class !== 'place' && a.class !== 'boundary'),
+                                lat: parseFloat(a.lat),
+                                lng: parseFloat(a.lon)
+                            });
+                        }
+                    }
+                    // Cadangan Indonesia menyeluruh (hanya countrycodes=id, DILARANG nyasar ke luar negeri!)
+                    if (!hits.length) {
+                        try {
+                            const rId = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=id&accept-language=id&q=${encodeURIComponent(q)}`);
+                            if (rId.ok) {
+                                const arr = await rId.json();
+                                for (const a of (arr || [])) {
+                                    pushHit({
+                                        name: String(a.display_name || q).replace(/,\s*Indonesia$/i, ''),
+                                        shortName: String(a.name || '').trim(),
+                                        isPoi: Boolean(a.class && a.class !== 'highway' && a.class !== 'place'),
+                                        lat: parseFloat(a.lat),
+                                        lng: parseFloat(a.lon)
+                                    });
+                                }
+                            }
+                        } catch (_) {}
+                    }
+                }
+                const qTokens = q.toLowerCase().split(/\s+/).filter(w => w.length >= 3);
+                hits.sort((a, b) => {
+                    const aTxt = a.name.toLowerCase();
+                    const bTxt = b.name.toLowerCase();
+                    const aMatch = qTokens.reduce((c, t) => c + (aTxt.includes(t) ? 1 : 0), 0);
+                    const bMatch = qTokens.reduce((c, t) => c + (bTxt.includes(t) ? 1 : 0), 0);
+                    if (a.distKm <= 50 && b.distKm <= 50 && aMatch !== bMatch) return bMatch - aMatch;
+                    return a.distKm - b.distKm;
+                });
+                return hits;
             },
             async searchAddressPinLocation() {
                 const q = (document.getElementById('addrPinSearchInput')?.value || '').trim();
@@ -10772,73 +11332,44 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 if (!q) return;
                 if (resBox) {
                     resBox.classList.remove('hidden');
-                    resBox.innerHTML = '<div class="px-3 py-2 text-[11px] text-gray-500"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Mencari lokasi...</div>';
+                    resBox.innerHTML = '<div class="px-3 py-2 text-[11px] text-gray-500"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Mencari lokasi sekitar toko...</div>';
                 }
                 const br = this.getActiveCustomerBranch();
                 const biasLat = this.hasValidCoords(br.lat, br.lng) ? Number(br.lat) : -7.705366;
                 const biasLng = this.hasValidCoords(br.lat, br.lng) ? Number(br.lng) : 109.014959;
-                let hits = [];
-                // 0. Jika Google Maps Resmi aktif: cari lewat Google Places (lengkap sampai warung, toko, Garang Asem!)
-                if (this._addrGmap && window.google && window.google.maps && window.google.maps.places) {
-                    try {
-                        const svc = new window.google.maps.places.PlacesService(this._addrGmap);
-                        hits = await new Promise((resolve) => {
-                            svc.textSearch({ query: q, location: { lat: biasLat, lng: biasLng }, radius: 15000 }, (results, status) => {
-                                if (status === window.google.maps.places.PlacesServiceStatus.OK && Array.isArray(results)) {
-                                    resolve(results.slice(0, 5).map(r => ({
-                                        name: [r.name, r.formatted_address].filter(Boolean).join(' — '),
-                                        lat: r.geometry?.location?.lat(),
-                                        lng: r.geometry?.location?.lng()
-                                    })).filter(x => this.hasValidCoords(x.lat, x.lng)));
-                                } else { resolve([]); }
-                            });
-                        });
-                    } catch (_) {}
-                }
-                // 1. Utama Gratis: Photon (Komoot/OSM) — sangat cepat, toleran typo, cocok jalan di Indonesia
-                if (!hits.length)
-                try {
-                    const r1 = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=5&lat=${biasLat}&lon=${biasLng}`);
-                    if (r1.ok) {
-                        const j1 = await r1.json();
-                        hits = (j1?.features || []).map(f => {
-                            const p = f.properties || {};
-                            const parts = [p.name, p.street, p.district || p.suburb, p.city || p.county, p.state].filter(Boolean);
-                            return {
-                                name: Array.from(new Set(parts)).join(', ') || q,
-                                lat: f.geometry?.coordinates?.[1],
-                                lng: f.geometry?.coordinates?.[0]
-                            };
-                        }).filter(x => this.hasValidCoords(x.lat, x.lng));
-                    }
-                } catch (_) {}
-                // 2. Cadangan: Nominatim OSM
-                if (!hits.length) {
-                    try {
-                        const r2 = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=4&countrycodes=id&q=${encodeURIComponent(q)}`);
-                        if (r2.ok) {
-                            const arr = await r2.json();
-                            hits = (arr || []).map(a => ({ name: a.display_name, lat: parseFloat(a.lat), lng: parseFloat(a.lon) })).filter(x => this.hasValidCoords(x.lat, x.lng));
-                        }
-                    } catch (_) {}
-                }
+                const hits = await this.runLocalIndonesiaPlaceSearch(q, biasLat, biasLng, this._addrGmap || null);
                 if (!hits.length) {
                     if (resBox) resBox.classList.add('hidden');
-                    return this.showCustomerToast('Lokasi tidak ditemukan — coba ketik nama jalan/kelurahan/kecamatan.');
+                    return this.showCustomerToast('Tidak ketemu di area sekitar. Coba ketik nama jalan, kelurahan, atau geser peta.');
                 }
-                // Langsung geser peta ke hasil teratas + tampilkan daftar pilihan bila > 1
-                this.pickAddressSearchResult(hits[0].lat, hits[0].lng, hits[0].name);
-                if (hits.length > 1 && resBox) {
+                const topHit = hits[0];
+                // Hanya geser peta otomatis bila masih dalam radius wajar (< 60 km dari area cabang), supaya peta tidak pernah loncat ke kota/negara lain!
+                if (topHit.distKm <= 60) {
+                    this.pickAddressSearchResult(topHit.lat, topHit.lng, topHit.name, topHit.isPoi, topHit.shortName, hits.length === 1);
+                } else {
+                    this.showCustomerToast('Hasil ditemukan agak jauh — ketuk lokasi di daftar jika sesuai.');
+                }
+                if (resBox && (hits.length > 1 || topHit.distKm > 60)) {
                     resBox.classList.remove('hidden');
-                    resBox.innerHTML = hits.slice(0, 4).map(h => `
-                        <button type="button" onclick="app.pickAddressSearchResult(${Number(h.lat)}, ${Number(h.lng)}, '${this.escapeJs(h.name)}')" class="w-full text-left px-3 py-2 hover:bg-emerald-50 text-[11px] font-semibold text-gray-800 flex items-start gap-2">
-                            <i class="fa-solid fa-location-dot text-nutri-green mt-0.5 flex-shrink-0"></i>
-                            <span class="line-clamp-2 leading-snug">${this.escapeHtml(h.name)}</span>
-                        </button>`).join('');
+                    resBox.innerHTML = hits.slice(0, 5).map(h => {
+                        const dLabel = h.distKm < 1 ? `${Math.round(h.distKm * 1000)} m` : `${h.distKm.toFixed(1)} km`;
+                        return `
+                        <button type="button" onclick="app.pickAddressSearchResult(${Number(h.lat)}, ${Number(h.lng)}, '${this.escapeJs(h.name)}', ${h.isPoi ? 'true' : 'false'}, '${this.escapeJs(h.shortName || '')}', true)" class="w-full text-left px-3 py-2 hover:bg-emerald-50 text-[11px] font-semibold text-gray-800 flex items-start justify-between gap-2">
+                            <span class="flex items-start gap-2 min-w-0">
+                                <i class="fa-solid ${h.isPoi ? 'fa-store text-emerald-600' : 'fa-location-dot text-nutri-green'} mt-0.5 flex-shrink-0"></i>
+                                <span class="line-clamp-2 leading-snug">${this.escapeHtml(h.name)}</span>
+                            </span>
+                            <span class="text-[10px] font-extrabold text-emerald-700 whitespace-nowrap flex-shrink-0 mt-0.5">${dLabel}</span>
+                        </button>`;
+                    }).join('');
                 }
             },
             centerAddressPinToMyGps() {
                 if (!navigator.geolocation) return this.showAlert('GPS tidak tersedia di perangkat ini.');
+                document.getElementById('addrPinSearchResults')?.classList.add('hidden');
+                this._addrSkipNextReverseFill = false;
+                this._addrFormManualDirty = false;
+                this._pinnedPoiOverride = null;
                 navigator.geolocation.getCurrentPosition(
                     (pos) => {
                         const lat = Number(pos.coords.latitude.toFixed(6));
@@ -10889,6 +11420,16 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             },
             async deleteSavedAddress(addrId) {
                 const next = this.getSavedCustomerAddresses().filter(a => a.id !== addrId);
+                if (this.state.selectedAddressId === addrId) {
+                    this.state.selectedAddressId = '';
+                    this.state.checkoutCustLat = null;
+                    this.state.checkoutCustLng = null;
+                    try { localStorage.removeItem('nutri_selected_address_id'); } catch (_) {}
+                }
+                if (!next.length) {
+                    const ta = document.getElementById('custAddress');
+                    if (ta) ta.value = '';
+                }
                 await this.persistCustomerAddressesList(next);
                 this.showAddressBookList();
                 this.syncAddressAndBranchUI();
@@ -12301,7 +12842,10 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
 
                 if (name.length < 2) return this.showAlert('Isi Nama Pemesan terlebih dahulu.');
                 if (!phone || phone.length < 10) return this.showAlert('Isi Nomor WhatsApp aktif (minimal 10 digit) agar toko bisa menghubungi jika ada info timbangan.');
-                if (delivery === 'Kirim ke Rumah' && address.length < 4) return this.showAlert('Isi Alamat Lengkap Pengiriman terlebih dahulu (atau pilih Ambil di Toko).');
+                if (delivery === 'Kirim ke Rumah' && address.length < 4) {
+                    this.openAddressBookModal();
+                    return this.showAlert('Pilih atau tambahkan alamat pengiriman + pin lokasi terlebih dahulu (atau pilih Ambil di Toko).');
+                }
 
                 const cartSnapshot = this.state.customerCart.map(i => ({
                     id: i.id, name: i.name, price: Number(i.price) || 0, unit: i.unit || 'Gram',
@@ -12421,7 +12965,10 @@ Silakan pilih cabang lain yang lebih dekat atau pilih metode Ambil di Toko.`);
 
                 if (name.length < 2) return this.showAlert('Isi Nama Pemesan terlebih dahulu.');
                 if (!phone || phone.length < 10) return this.showAlert('Isi Nomor WhatsApp aktif (minimal 10 digit) agar kasir bisa mengirim konfirmasi timbangan & resi digital.');
-                if (delivery === 'Kirim ke Rumah' && address.length < 4) return this.showAlert('Isi Alamat Lengkap Pengiriman terlebih dahulu (atau pilih Ambil di Toko).');
+                if (delivery === 'Kirim ke Rumah' && address.length < 4) {
+                    this.openAddressBookModal();
+                    return this.showAlert('Pilih atau tambahkan alamat pengiriman + pin lokasi terlebih dahulu (atau pilih Ambil di Toko).');
+                }
 
                 const cartSnapshot = this.state.customerCart.map(i => ({
                     id: i.id,
@@ -14725,7 +15272,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v163.3';
+        window.__NF_APP_VERSION = 'v163.4';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
@@ -15079,7 +15626,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                         if (cfg.watchInput) setTimeout(function() { updateLens(false); }, 40);
                     });
                 }
-                // v163.3: Removed per-track global document click reflow thrasher (ResizeObserver already syncs revealed tracks cleanly!)
+                // v163.4: Removed per-track global document click reflow thrasher (ResizeObserver already syncs revealed tracks cleanly!)
 
                 scheduleUpdate(true);
                 setTimeout(function() { updateLens(true); }, 200);
