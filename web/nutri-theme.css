@@ -1832,10 +1832,12 @@ html[data-theme="dark"] #officeOpsHighlightsBox > div:first-child {
     color: #fef3c7 !important;
 }
 html[data-theme="dark"] #posDurianRecapContainer .bg-white\/90,
+html[data-theme="dark"] #posDurianRecapContainer .bg-white,
 html[data-theme="dark"] #shiftDurianRecapContainer .bg-white\/90,
+html[data-theme="dark"] #shiftDurianRecapContainer .bg-white,
 html[data-theme="dark"] #officeOpsHighlightsBox .bg-white {
     background: rgba(15, 23, 42, 0.78) !important;
-    border-color: rgba(255, 255, 255, 0.12) !important;
+    border-color: rgba(255, 255, 255, 0.14) !important;
     color: #f8fafc !important;
 }
 html[data-theme="dark"] #posDurianRecapContainer .text-amber-950,
@@ -1843,13 +1845,32 @@ html[data-theme="dark"] #posDurianRecapContainer .text-amber-900,
 html[data-theme="dark"] #shiftDurianRecapContainer .text-amber-950,
 html[data-theme="dark"] #shiftDurianRecapContainer .text-amber-900,
 html[data-theme="dark"] #officeOpsHighlightsBox .text-amber-950,
-html[data-theme="dark"] #officeOpsHighlightsBox .text-amber-900 {
+html[data-theme="dark"] #officeOpsHighlightsBox .text-amber-900,
+html[data-theme="dark"] #officeOpsHighlightsBox .text-amber-800 {
     color: #fde68a !important;
 }
 html[data-theme="dark"] #posDurianRecapContainer .bg-amber-100\/90,
-html[data-theme="dark"] #shiftDurianRecapContainer .bg-amber-100\/90 {
+html[data-theme="dark"] #shiftDurianRecapContainer .bg-amber-100\/90,
+html[data-theme="dark"] #officeOpsHighlightsBox .bg-amber-100\/90 {
     background: rgba(180, 83, 9, 0.42) !important;
     border: 1px solid rgba(251, 191, 36, 0.35) !important;
+    color: #fef3c7 !important;
+}
+html[data-theme="dark"] #repDurianIsolationBanner {
+    background: rgba(120, 53, 15, 0.32) !important;
+    border-color: rgba(251, 191, 36, 0.35) !important;
+}
+html[data-theme="dark"] #repDurianIsolationBanner .text-amber-950 {
+    color: #fde68a !important;
+}
+html[data-theme="dark"] #editDynamicPriceWrap {
+    background: rgba(120, 53, 15, 0.28) !important;
+    border-color: rgba(251, 191, 36, 0.35) !important;
+}
+html[data-theme="dark"] #editDynamicPriceWrap .text-amber-950 {
+    color: #fde68a !important;
+}
+html[data-theme="dark"] #editDynamicPriceWrap .text-amber-800 {
     color: #fef3c7 !important;
 }
 html[data-theme="dark"] #posCfdRecapContainer > div {

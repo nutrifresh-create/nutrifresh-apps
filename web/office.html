@@ -3924,6 +3924,7 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
             setOwnerSecurityRpc, getStorageMaintenanceStatsRpc, cleanupOldPaymentProofsRpc, cleanupExpiredOrderMediaRpc, fetchErrorLogsRpc,
             subscribeBranchInventory
         } from "./supabase-adapter.js";
+        import { isDurianItem, computeDurianRecap, buildDurianExportSheets } from "./pos-ops-suite.js";
 
         installGlobalErrorTracker("office.html");
         window.__nfRegisterPushToken = (tok) => {
@@ -6612,8 +6613,6 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                 );
                 let posOmset = 0, posOmsetTunai = 0, posOmsetQris = 0, posOmsetTransfer = 0;
                 let posHpp = 0, posPlatformFee = 0;
-                let durianOmset = 0, durianCash = 0, durianQris = 0, durianTxCount = 0;
-                const durRe = /(durian|duren|bawor|musang\s*king|duri\s*hitam|montong|manohara|ochee|black\s*thorn)/i;
                 posTxMonth.forEach(t => {
                     const tot = Number(t.total) || 0;
                     posOmset += tot;
@@ -6636,23 +6635,14 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                     else if (pm.includes('transfer') || pm.includes('debit') || pm.includes('edc')) tTf = tot;
                     else tCash = tot;
                     posOmsetTunai += tCash; posOmsetQris += tQris; posOmsetTransfer += tTf;
-
-                    const items = Array.isArray(t.items) ? t.items : [];
-                    const durItems = items.filter(it => durRe.test(String(it?.name || '')) || durRe.test(String(it?.category || '')));
-                    if (durItems.length > 0) {
-                        const grossSum = items.reduce((s, it) => s + Math.max(0, Number(it?.subtotal) || 0), 0);
-                        const durSub = durItems.reduce((s, it) => s + Math.max(0, Number(it?.subtotal) || 0), 0);
-                        const ratio = grossSum > 0 ? Math.min(1, durSub / grossSum) : 1;
-                        const dNet = Math.round(tot * ratio);
-                        durianOmset += dNet;
-                        durianTxCount++;
-                        const paidSum = tCash + tQris + tTf;
-                        if (paidSum > 0) {
-                            durianCash += Math.round(dNet * (tCash / paidSum));
-                            durianQris += Math.round(dNet * (tQris / paidSum));
-                        }
-                    }
                 });
+                const durianRecap = computeDurianRecap(posTxMonth);
+                const durianOmset = durianRecap.totalOmset;
+                const durianCash = durianRecap.cashOmset;
+                const durianQris = durianRecap.qrisOmset;
+                const durianTransfer = durianRecap.transferOmset;
+                const durianPiutang = durianRecap.piutangOmset;
+                const durianTxCount = durianRecap.txCount;
 
                 const isProdLog = (w) => {
                     const act = String(w?.actionType || '');
@@ -6707,7 +6697,7 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                     scopedCashbook, scopedDebts, mainCash, reserveCash, totalCash, empReceivable,
                     monthTransferIn, monthOfficeOpExp, monthCapex, monthModalIn, monthPriveOut, posMap,
                     posTxCount: posTxMonth.length, posOmset, posOmsetTunai, posOmsetQris, posOmsetTransfer,
-                    durianOmset, durianCash, durianQris, durianTxCount,
+                    durianOmset, durianCash, durianQris, durianTransfer, durianPiutang, durianTxCount, durianRecap,
                     posHpp, posWasteLoss, wasteRatioPct, posPlatformFee, posDrawerExp, posOpsTotal,
                     stockCostVal, stockRevVal, monthDepTotal, totalBookVal, unpaidRec, unpaidPay,
                     grossProfitAfterWaste, totalAllExpenses, netProfit, netMarginPct, netWorth
@@ -6844,19 +6834,33 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                 const opsBox = document.getElementById('officeOpsHighlightsBox');
                 if (opsBox) {
                     const reqItems = (this.state.posInventory || []).filter(p => p && p.lowStockRequested);
+                    const dRec = f.durianRecap || computeDurianRecap([]);
+                    const dWeightTxt = dRec.totalGram > 0 ? `${(dRec.totalGram / 1000).toFixed(2).replace(/\.?0+$/, '')} Kg` : '';
+                    const dUnitParts = Object.entries(dRec.unitTotals || {}).filter(([u, q]) => u !== 'Gram' && q > 0).map(([u, q]) => `${Number(q).toLocaleString('id-ID')} ${u}`);
+                    const dVolTxt = [dWeightTxt, ...dUnitParts].filter(Boolean).join(' + ') || '0 terjual';
+                    const dMixTxt = dRec.mixedTxCount > 0 ? ` (${dRec.mixedTxCount} nota campur dipisahkan)` : '';
                     opsBox.innerHTML = `
                       <div class="bg-gradient-to-br from-amber-50 via-yellow-50/70 to-white rounded-3xl border border-amber-300 p-4 shadow-sm space-y-2.5 text-xs">
-                        <div class="flex items-center justify-between">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
                           <div>
                             <h3 class="font-black text-amber-950 flex items-center gap-1.5"><i class="fa-solid fa-crown text-amber-600"></i> Rekap Nutri Durian (${ym})</h3>
-                            <p class="text-[10.5px] text-amber-800">${f.durianTxCount} transaksi durian terpisah dari buah reguler</p>
+                            <p class="text-[10.5px] text-amber-800">${f.durianTxCount} nota${this.escapeHtml(dMixTxt)} • ${this.escapeHtml(dVolTxt)} • Murni item durian</p>
                           </div>
-                          <span class="text-base font-black text-amber-900 nf-num">${this.formatRp(f.durianOmset)}</span>
+                          <div class="flex flex-wrap items-center gap-2">
+                            <div class="text-right">
+                              <span class="text-base font-black text-amber-900 nf-num block leading-tight">${this.formatRp(f.durianOmset)}</span>
+                              ${f.durianTxCount > 0 ? `<span class="text-[10px] font-extrabold text-emerald-700 block nf-num">Est. Laba: ${this.formatRp(dRec.totalProfit || 0)}</span>` : ''}
+                            </div>
+                            <button type="button" id="btnOfficeDownloadDurian" onclick="officeApp.exportDurianExcelReport()" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-[11px] shadow-sm transition inline-flex items-center gap-1 whitespace-nowrap"><i class="fa-solid fa-file-arrow-down"></i><span>Unduh Durian (.xlsx)</span></button>
+                          </div>
                         </div>
-                        <div class="grid grid-cols-2 gap-2 text-center">
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
                           <div class="bg-white border border-amber-200 rounded-xl p-2"><span class="text-[10px] font-bold text-gray-500 block">Tunai Durian</span><span class="font-black text-emerald-700 nf-num">${this.formatRp(f.durianCash)}</span></div>
                           <div class="bg-white border border-amber-200 rounded-xl p-2"><span class="text-[10px] font-bold text-gray-500 block">QRIS Durian</span><span class="font-black text-blue-700 nf-num">${this.formatRp(f.durianQris)}</span></div>
+                          <div class="bg-white border border-amber-200 rounded-xl p-2"><span class="text-[10px] font-bold text-gray-500 block">Transfer / EDC</span><span class="font-black text-slate-800 nf-num">${this.formatRp(f.durianTransfer || 0)}</span></div>
+                          <div class="bg-white border border-amber-200 rounded-xl p-2"><span class="text-[10px] font-bold text-gray-500 block">Piutang Durian</span><span class="font-black ${(f.durianPiutang || 0) > 0 ? 'text-red-600' : 'text-gray-400'} nf-num">${this.formatRp(f.durianPiutang || 0)}</span></div>
                         </div>
+                        ${(dRec.items || []).length > 0 ? `<div class="pt-2 border-t border-amber-200/70 flex flex-wrap gap-1.5">${dRec.items.slice(0, 6).map(it => `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100/90 text-amber-950">${this.escapeHtml(it.name)}: ${it.unit === 'Gram' ? `${(it.qty/1000).toLocaleString('id-ID', {maximumFractionDigits:2})} Kg` : `${it.qty} ${it.unit}`} (${this.formatRp(it.revenue)})</span>`).join('')}</div>` : ''}
                       </div>
                       <div class="bg-white rounded-3xl border border-rose-200 p-4 shadow-sm space-y-2 text-xs">
                         <div class="flex items-center justify-between">
@@ -7091,6 +7095,92 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                 }
             },
 
+            buildOfficeStyledSheet(rows, titleText, subtitleText, headerHex = '1E3A2F', accentHex = 'ECFDF5', currencyCols = [], centerCols = []) {
+                const headers = rows.length > 0 ? Object.keys(rows[0]) : ['Info'];
+                const colCount = Math.max(1, headers.length);
+                const titleRow = Array(colCount).fill(''); titleRow[0] = titleText;
+                const subRow = Array(colCount).fill(''); subRow[0] = subtitleText;
+                const spacerRow = Array(colCount).fill('');
+                const dataAoA = rows.map(r => headers.map(h => r[h]));
+                const ws = XLSX.utils.aoa_to_sheet([titleRow, subRow, spacerRow, headers, ...dataAoA]);
+                ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: colCount - 1 } }, { s: { r: 1, c: 0 }, e: { r: 1, c: colCount - 1 } }];
+                const lastRow = 4 + rows.length;
+                const thinBorder = { top: { style: 'thin', color: { rgb: 'CBD5E1' } }, bottom: { style: 'thin', color: { rgb: 'CBD5E1' } }, left: { style: 'thin', color: { rgb: 'E2E8F0' } }, right: { style: 'thin', color: { rgb: 'E2E8F0' } } };
+                for (let c = 0; c < colCount; c++) {
+                    const a1 = XLSX.utils.encode_cell({ r: 0, c });
+                    if (ws[a1]) ws[a1].s = { font: { name: 'Calibri', sz: 14, bold: true, color: { rgb: 'FFFFFF' } }, fill: { fgColor: { rgb: headerHex } }, alignment: { vertical: 'center', horizontal: 'left' } };
+                    const a2 = XLSX.utils.encode_cell({ r: 1, c });
+                    if (ws[a2]) ws[a2].s = { font: { name: 'Calibri', sz: 10, italic: true, color: { rgb: '334155' } }, fill: { fgColor: { rgb: accentHex } }, alignment: { vertical: 'center', horizontal: 'left' } };
+                }
+                for (let c = 0; c < colCount; c++) {
+                    const addr = XLSX.utils.encode_cell({ r: 3, c });
+                    if (!ws[addr]) continue;
+                    ws[addr].s = { font: { name: 'Calibri', sz: 11, bold: true, color: { rgb: 'FFFFFF' } }, fill: { fgColor: { rgb: headerHex } }, border: thinBorder, alignment: { vertical: 'center', horizontal: centerCols.includes(c) ? 'center' : (currencyCols.includes(c) ? 'right' : 'left'), wrapText: true } };
+                }
+                for (let r = 4; r < lastRow; r++) {
+                    const rowFill = ((r - 4) % 2 === 1) ? 'F8FAFC' : 'FFFFFF';
+                    for (let c = 0; c < colCount; c++) {
+                        const addr = XLSX.utils.encode_cell({ r, c });
+                        if (!ws[addr]) continue;
+                        const isCurr = currencyCols.includes(c), isCenter = centerCols.includes(c), valStr = String(ws[addr].v ?? '');
+                        let customColor = isCurr ? '0F172A' : '1E293B', boldCell = isCurr || c === 1, cellBg = rowFill;
+                        if (valStr.includes('BEBAN') || valStr.includes('HUTANG') || valStr.includes('Ditolak') || valStr.includes('Belum Dibayar') || valStr.includes('Non-Aktif')) { customColor = '991B1B'; cellBg = 'FEF2F2'; boldCell = true; }
+                        else if (valStr.includes('SETORAN') || valStr.includes('Disetujui') || valStr.includes('Dibayar') || valStr.includes('Aktif') || valStr.includes('Lunas')) { customColor = '166534'; cellBg = 'F0FDF4'; boldCell = true; }
+                        else if (valStr.includes('PIUTANG') || valStr.includes('Menunggu')) { customColor = '92400E'; cellBg = 'FFFBEB'; boldCell = true; }
+                        ws[addr].s = { font: { name: 'Calibri', sz: 10.5, bold: boldCell, color: { rgb: customColor } }, fill: { fgColor: { rgb: cellBg } }, border: thinBorder, numFmt: isCurr ? '#,##0' : '@', alignment: { vertical: 'center', horizontal: isCurr ? 'right' : (isCenter ? 'center' : 'left'), wrapText: true } };
+                    }
+                }
+                ws['!cols'] = headers.map((h) => {
+                    let maxLen = String(h).length + 4;
+                    rows.forEach(row => { const v = row[h]; const len = typeof v === 'number' ? Math.round(v).toLocaleString('id-ID').length + 5 : String(v ?? '').length + 3; if (len > maxLen) maxLen = len; });
+                    return { wch: Math.min(42, Math.max(12, maxLen)) };
+                });
+                ws['!rows'] = [{ hpt: 26 }, { hpt: 19 }, { hpt: 8 }, { hpt: 24 }];
+                return ws;
+            },
+            async exportDurianExcelReport() {
+                if (!this.hasVerifiedOfficeRole('owner', 'bendahara')) return alert('Unduh Laporan Durian hanya untuk Owner atau Bendahara.');
+                const ym = (document.getElementById('activeMonthInput') && document.getElementById('activeMonthInput').value) || new Date().toISOString().slice(0, 7);
+                const bFilter = this.state.branchFilter || 'ALL';
+                const matchBr = (x) => (bFilter === 'ALL') || ((x?.branchId || 'cabang-1') === bFilter);
+                const posTxMonth = (this.state.posTransactions || []).filter(t => t && t.status !== 'cancelled' && matchBr(t) && this.getWibYearMonth(t.date) === ym);
+                const wasteMonth = (this.state.posWasteLogs || []).filter(w => w && w.status !== 'voided' && matchBr(w) && this.getWibYearMonth(w.date) === ym);
+                const { summaryRows, itemRows, skuRows } = buildDurianExportSheets(posTxMonth, {
+                    periodLabel: `${ym} | Cabang: ${bFilter === 'ALL' ? 'Semua Cabang' : bFilter}`,
+                    includeCost: true,
+                    wasteLogs: wasteMonth,
+                    formatDate: (d) => new Date(d).toLocaleString('id-ID'),
+                    formatStockDisplay: (q, u) => u === 'Gram' ? `${((Number(q) || 0) / 1000).toLocaleString('id-ID', { maximumFractionDigits: 3 })} Kg` : `${Number(q || 0).toLocaleString('id-ID')} ${u || 'Butir'}`
+                });
+                const btn = document.getElementById('btnOfficeDownloadDurian');
+                const prev = btn ? btn.innerHTML : '';
+                if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Memuat...</span>'; }
+                const role = this.getEffectiveUiRole();
+                const subtitle = `Periode: ${ym}  |  Cabang: ${bFilter}  |  Dicetak: ${new Date().toLocaleDateString('id-ID')}`;
+                try {
+                    await ensureXlsxLoaded().catch(() => {});
+                    if (typeof XLSX !== 'undefined' && XLSX && XLSX.utils && XLSX.write) {
+                        const wb = XLSX.utils.book_new();
+                        XLSX.utils.book_append_sheet(wb, this.buildOfficeStyledSheet(summaryRows, 'RINGKASAN KHUSUS NUTRI DURIAN', subtitle, '78350F', 'FEF3C7', [1], [0]), 'Ringkasan_Durian');
+                        const itemData = itemRows.length ? itemRows : [{ 'No': '-', 'Waktu': '-', 'ID Nota': '-', 'Kasir': '-', 'Pelanggan': '-', 'Mode Pembeli': '-', 'Metode Bayar': '-', 'Status Pemisahan': 'Belum ada penjualan durian bulan ini', 'Nama Item Durian': '-', 'Qty / Berat': '-', 'Harga Satuan (Rp)': 0, 'Tipe Harga': '-', 'Diskon Item (Rp)': 0, 'Omset Durian Murni (Rp)': 0, 'HPP Durian (Rp)': 0, 'Laba Kotor Durian (Rp)': 0, 'Total Nota Asli (Info Campur)': 0 }];
+                        XLSX.utils.book_append_sheet(wb, this.buildOfficeStyledSheet(itemData, 'PENJUALAN DURIAN MURNI (TERPISAH DARI BUAH LAIN)', subtitle, '92400E', 'FFFBEB', [10, 12, 13, 14, 15, 16], [0, 2, 7]), 'Penjualan_Durian_Murni');
+                        const skuData = skuRows.length ? skuRows : [{ 'No': '-', 'Produk Durian': 'Belum ada penjualan durian bulan ini', 'Satuan': '-', 'Total Terjual': '-', 'Omset Durian Murni (Rp)': 0, 'Total HPP (Rp)': 0, 'Laba Kotor (Rp)': 0 }];
+                        XLSX.utils.book_append_sheet(wb, this.buildOfficeStyledSheet(skuData, 'REKAP PER PRODUK DURIAN', subtitle, '065F46', 'D1FAE5', [4, 5, 6], [0, 2]), 'Rekap_Per_Produk');
+                        const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+                        const blob = new Blob([wbout], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+                        await downloadBlobSmart(blob, `Laporan_Nutri_Durian_Office_${ym}_${role.toUpperCase()}.xlsx`, { folder: 'exports', shareTitle: `Laporan Nutri Durian ${ym}` });
+                        return;
+                    }
+                    const cols = itemRows.length > 0 ? Object.keys(itemRows[0]) : Object.keys(summaryRows[0]);
+                    const src = itemRows.length > 0 ? itemRows : summaryRows;
+                    const csv = [cols.join(','), ...src.map(r => cols.map(c => `"${String(r[c] ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
+                    await downloadBlobSmart(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' }), `Laporan_Nutri_Durian_Office_${ym}.csv`, { folder: 'exports', shareTitle: `Laporan Durian ${ym}` });
+                } catch (e) {
+                    alert('Gagal mengunduh Laporan Durian: ' + (e?.message || e));
+                } finally {
+                    if (btn) { btn.disabled = false; btn.innerHTML = prev; }
+                }
+            },
             async exportExcelReport() {
                 if (!this.hasVerifiedOfficeRole('owner', 'bendahara', 'hr')) {
                     return alert('Ekspor laporan hanya tersedia untuk Owner, Bendahara, atau HR.');
@@ -7217,120 +7307,24 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
 
                 try {
                     if (typeof XLSX !== 'undefined' && XLSX && XLSX.utils && XLSX.write) {
-
-                        const buildStyledSheet = (rows, titleText, headerHex = '1E3A2F', accentHex = 'ECFDF5', currencyCols = [], centerCols = []) => {
-                            const headers = rows.length > 0 ? Object.keys(rows[0]) : ['Info'];
-                            const colCount = Math.max(1, headers.length);
-                            const subtitleText = `Periode: ${ym}  |  Peran: ${roleLabels[role] || role}  |  Dicetak: ${new Date().toLocaleDateString('id-ID')}`;
-
-                            const titleRow = Array(colCount).fill('');
-                            titleRow[0] = titleText;
-                            const subRow = Array(colCount).fill('');
-                            subRow[0] = subtitleText;
-                            const spacerRow = Array(colCount).fill('');
-                            const dataAoA = rows.map(r => headers.map(h => r[h]));
-
-                            // Bangun worksheet bersih dari AOA (anti baris bertumpuk)
-                            const ws = XLSX.utils.aoa_to_sheet([titleRow, subRow, spacerRow, headers, ...dataAoA]);
-                            ws['!merges'] = [
-                                { s: { r: 0, c: 0 }, e: { r: 0, c: colCount - 1 } },
-                                { s: { r: 1, c: 0 }, e: { r: 1, c: colCount - 1 } }
-                            ];
-
-                            const lastRow = 4 + rows.length;
-                            const thinBorder = {
-                                top: { style: 'thin', color: { rgb: 'CBD5E1' } },
-                                bottom: { style: 'thin', color: { rgb: 'CBD5E1' } },
-                                left: { style: 'thin', color: { rgb: 'E2E8F0' } },
-                                right: { style: 'thin', color: { rgb: 'E2E8F0' } }
-                            };
-
-                            // Style full merged title & subtitle bars
-                            for (let c = 0; c < colCount; c++) {
-                                const a1 = XLSX.utils.encode_cell({ r: 0, c });
-                                if (ws[a1]) {
-                                    ws[a1].s = {
-                                        font: { name: 'Calibri', sz: 14, bold: true, color: { rgb: 'FFFFFF' } },
-                                        fill: { fgColor: { rgb: headerHex } },
-                                        alignment: { vertical: 'center', horizontal: 'left' }
-                                    };
-                                }
-                                const a2 = XLSX.utils.encode_cell({ r: 1, c });
-                                if (ws[a2]) {
-                                    ws[a2].s = {
-                                        font: { name: 'Calibri', sz: 10, italic: true, color: { rgb: '334155' } },
-                                        fill: { fgColor: { rgb: accentHex } },
-                                        alignment: { vertical: 'center', horizontal: 'left' }
-                                    };
-                                }
-                            }
-
-                            // Style header row (row 4 -> index 3)
-                            for (let c = 0; c < colCount; c++) {
-                                const addr = XLSX.utils.encode_cell({ r: 3, c });
-                                if (!ws[addr]) continue;
-                                ws[addr].s = {
-                                    font: { name: 'Calibri', sz: 11, bold: true, color: { rgb: 'FFFFFF' } },
-                                    fill: { fgColor: { rgb: headerHex } },
-                                    border: thinBorder,
-                                    alignment: { vertical: 'center', horizontal: centerCols.includes(c) ? 'center' : (currencyCols.includes(c) ? 'right' : 'left'), wrapText: true }
-                                };
-                            }
-
-                            // Style data rows (row 5+ -> index 4+)
-                            for (let r = 4; r < lastRow; r++) {
-                                const isEven = (r - 4) % 2 === 1;
-                                const rowFill = isEven ? 'F8FAFC' : 'FFFFFF';
-                                for (let c = 0; c < colCount; c++) {
-                                    const addr = XLSX.utils.encode_cell({ r, c });
-                                    if (!ws[addr]) continue;
-                                    const isCurr = currencyCols.includes(c);
-                                    const isCenter = centerCols.includes(c);
-                                    const valStr = String(ws[addr].v ?? '');
-                                    let customColor = isCurr ? '0F172A' : '1E293B';
-                                    let boldCell = isCurr || c === 1;
-                                    let cellBg = rowFill;
-
-                                    if (valStr.includes('BEBAN') || valStr.includes('HUTANG') || valStr.includes('Ditolak') || valStr.includes('Belum Dibayar') || valStr.includes('Non-Aktif')) {
-                                        customColor = '991B1B';
-                                        cellBg = 'FEF2F2';
-                                        boldCell = true;
-                                    } else if (valStr.includes('SETORAN') || valStr.includes('Disetujui') || valStr.includes('Dibayar') || valStr.includes('Aktif') || valStr.includes('Lunas')) {
-                                        customColor = '166534';
-                                        cellBg = 'F0FDF4';
-                                        boldCell = true;
-                                    } else if (valStr.includes('PIUTANG') || valStr.includes('Menunggu')) {
-                                        customColor = '92400E';
-                                        cellBg = 'FFFBEB';
-                                        boldCell = true;
-                                    }
-
-                                    ws[addr].s = {
-                                        font: { name: 'Calibri', sz: 10.5, bold: boldCell, color: { rgb: customColor } },
-                                        fill: { fgColor: { rgb: cellBg } },
-                                        border: thinBorder,
-                                        numFmt: isCurr ? '#,##0' : '@',
-                                        alignment: { vertical: 'center', horizontal: isCurr ? 'right' : (isCenter ? 'center' : 'left'), wrapText: true }
-                                    };
-                                }
-                            }
-
-                            ws['!cols'] = headers.map((h) => {
-                                let maxLen = String(h).length + 4;
-                                rows.forEach(row => {
-                                    const v = row[h];
-                                    const len = typeof v === 'number' ? Math.round(v).toLocaleString('id-ID').length + 5 : String(v ?? '').length + 3;
-                                    if (len > maxLen) maxLen = len;
-                                });
-                                return { wch: Math.min(42, Math.max(12, maxLen)) };
-                            });
-                            ws['!rows'] = [{ hpt: 26 }, { hpt: 19 }, { hpt: 8 }, { hpt: 24 }];
-                            return ws;
-                        };
+                        const subtitleText = `Periode: ${ym}  |  Peran: ${roleLabels[role] || role}  |  Dicetak: ${new Date().toLocaleDateString('id-ID')}`;
+                        const buildStyledSheet = (rows, titleText, headerHex = '1E3A2F', accentHex = 'ECFDF5', currencyCols = [], centerCols = []) =>
+                            this.buildOfficeStyledSheet(rows, titleText, subtitleText, headerHex, accentHex, currencyCols, centerCols);
 
                         const wb = XLSX.utils.book_new();
                         if (canFinance) {
                             const finSum = this.computeMonthlyFinancials(ym, this.state.branchFilter || 'ALL');
+                            const bFilter = this.state.branchFilter || 'ALL';
+                            const matchBr = (x) => (bFilter === 'ALL') || ((x?.branchId || 'cabang-1') === bFilter);
+                            const posTxMonth = (this.state.posTransactions || []).filter(t => t && t.status !== 'cancelled' && matchBr(t) && this.getWibYearMonth(t.date) === ym);
+                            const wasteMonth = (this.state.posWasteLogs || []).filter(w => w && w.status !== 'voided' && matchBr(w) && this.getWibYearMonth(w.date) === ym);
+                            const durExp = buildDurianExportSheets(posTxMonth, {
+                                periodLabel: `${ym} | Cabang: ${bFilter}`,
+                                includeCost: true,
+                                wasteLogs: wasteMonth,
+                                formatDate: (d) => new Date(d).toLocaleString('id-ID'),
+                                formatStockDisplay: (q, u) => u === 'Gram' ? `${((Number(q) || 0) / 1000).toLocaleString('id-ID', { maximumFractionDigits: 3 })} Kg` : `${Number(q || 0).toLocaleString('id-ID')} ${u || 'Butir'}`
+                            });
                             const plRows = [
                                 { 'No': 1, 'Pos Laporan Keuangan': '(+) Omset Penjualan POS (Tunai + QRIS + Transfer)', 'Keterangan': `${finSum.posTxCount} nota (Tunai: ${this.formatRp(finSum.posOmsetTunai)}, QRIS: ${this.formatRp(finSum.posOmsetQris)}, Transfer: ${this.formatRp(finSum.posOmsetTransfer)})`, 'Nominal (Rp)': finSum.posOmset },
                                 { 'No': 2, 'Pos Laporan Keuangan': '(-) Modal Buah Terjual (HPP POS)', 'Keterangan': 'Harga pokok buah yang terjual', 'Nominal (Rp)': -finSum.posHpp },
@@ -7346,6 +7340,9 @@ Keterangan / No. Ref Transfer:`, 'Transfer Bank');
                                 { 'No': 12, 'Pos Laporan Keuangan': '(=) KEKAYAAN BERSIH USAHA', 'Keterangan': 'Total Harta - Total Hutang', 'Nominal (Rp)': finSum.netWorth }
                             ];
                             XLSX.utils.book_append_sheet(wb, buildStyledSheet(plRows, 'LABA RUGI & NERACA MINI NUTRIFRESH (POS + OFFICE)', '064E3B', 'D1FAE5', [3], [0]), 'Laba_Rugi_Gabungan');
+
+                            const durSheetRows = durExp.itemRows.length ? durExp.itemRows : [{ 'No': '-', 'Waktu': '-', 'ID Nota': '-', 'Kasir': '-', 'Pelanggan': '-', 'Mode Pembeli': '-', 'Metode Bayar': '-', 'Status Pemisahan': 'Belum ada penjualan durian bulan ini', 'Nama Item Durian': '-', 'Qty / Berat': '-', 'Harga Satuan (Rp)': 0, 'Tipe Harga': '-', 'Diskon Item (Rp)': 0, 'Omset Durian Murni (Rp)': 0, 'HPP Durian (Rp)': 0, 'Laba Kotor Durian (Rp)': 0, 'Total Nota Asli (Info Campur)': 0 }];
+                            XLSX.utils.book_append_sheet(wb, buildStyledSheet(durSheetRows, 'PENJUALAN KHUSUS NUTRI DURIAN (MURNI ITEM DURIAN)', '92400E', 'FEF3C7', [10, 12, 13, 14, 15, 16], [0, 2, 7]), 'Nutri_Durian_Khusus');
 
                             const cashData = cashRows.length ? cashRows : [{ 'No': '-', 'Tanggal': '-', 'Jenis': '-', 'Pos / Kategori': '-', 'Keterangan': 'Belum ada transaksi kas pada bulan ini', 'Nominal (Rp)': 0 }];
                             XLSX.utils.book_append_sheet(wb, buildStyledSheet(cashData, 'LAPORAN KAS PERUSAHAAN', '14532D', 'DCFCE7', [5], [0, 1]), 'Kas_Perusahaan');
@@ -9086,6 +9083,7 @@ Catat juga sebagai Kas Masuk (Pelunasan Piutang Karyawan) di Buku Kas Perusahaan
                     loadStorageStatsFromOffice: { loadingText: 'Memeriksa...', successText: 'Data dimuat', errorText: 'Gagal cek' },
                     loadErrorLogsFromOffice: { loadingText: 'Memuat log...', successText: 'Log dimuat', errorText: 'Gagal muat' },
                     exportExcelReport: { loadingText: 'Membuat Excel...', successText: 'Excel diunduh', errorText: 'Gagal ekspor', pill: true, alwaysShowResultPill: true },
+                    exportDurianExcelReport: { loadingText: 'Membuat Excel Durian...', successText: 'Laporan Durian diunduh', errorText: 'Gagal ekspor', pill: true, alwaysShowResultPill: true },
                     triggerFullBackupDownload: { loadingText: 'Membuat Backup...', successText: 'Backup diunduh', errorText: 'Gagal backup', pill: true, alwaysShowResultPill: true }
                 });
                 if (typeof officeApp.switchTab === 'function' && !officeApp.switchTab.__nfPanelWrapped) {

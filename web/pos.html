@@ -2572,6 +2572,14 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             --nf-mood-dark-top: #281B0D; --nf-mood-dark-mid: #15110D;
             --nf-mood-dark-accent: #F59E0B; --nf-mood-dark-glass: rgba(38, 26, 14, 0.84);
         }
+        html[data-app-mood="durian"] {
+            --nf-mood-top: #FDEEC7; --nf-mood-mid: #FFFDF5;
+            --nf-mood-accent: #B45309; --nf-mood-accent-strong: #78350F;
+            --nf-mood-tint: rgba(217, 119, 6, 0.15); --nf-mood-border: rgba(217, 119, 6, 0.28);
+            --nf-mood-glass: rgba(255, 250, 235, 0.82);
+            --nf-mood-dark-top: #2D1F08; --nf-mood-dark-mid: #17120A;
+            --nf-mood-dark-accent: #FBBF24; --nf-mood-dark-glass: rgba(44, 31, 10, 0.84);
+        }
 
         /* 1. HEADER AURA PASTEL DINAMIS ALA ALAN + KAPSUL KACA ATAS */
         html body #adminTopHeader,
@@ -2748,6 +2756,10 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
         }
         html[data-theme="dark"] body #posCategoryChipsBar .nf-pos-cat-chip.is-active i {
             color: #0b1120 !important;
+        }
+        html body #posCategoryChipsBar .nf-pos-cat-chip.hidden,
+        html[data-theme="dark"] body #posCategoryChipsBar .nf-pos-cat-chip.hidden {
+            display: none !important;
         }
         /* Sub-tab mobile Pilih Buah / Keranjang & sub-tab Laporan/Member/Pengaturan */
         html body #mobPosTab-products,
@@ -3831,6 +3843,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                                     <button type="button" data-poscat="Terlaris" onclick="app.setPosCategory('Terlaris')" class="nf-pos-cat-chip text-[11px]"><i class="fa-solid fa-fire text-orange-500"></i><span>Terlaris</span></button>
                                     <button type="button" data-poscat="Buah Lokal" onclick="app.setPosCategory('Buah Lokal')" class="nf-pos-cat-chip text-[11px]"><i class="fa-solid fa-seedling text-emerald-600"></i><span>Buah Lokal</span></button>
                                     <button type="button" data-poscat="Buah Impor" onclick="app.setPosCategory('Buah Impor')" class="nf-pos-cat-chip text-[11px]"><i class="fa-solid fa-globe text-violet-600"></i><span>Buah Impor</span></button>
+                                    <button type="button" data-poscat="Durian" onclick="app.setPosCategory('Durian')" class="nf-pos-cat-chip hidden text-[11px]"><i class="fa-solid fa-crown text-amber-600"></i><span>Durian</span></button>
                                     <button type="button" data-poscat="Jus" onclick="app.setPosCategory('Jus')" class="nf-pos-cat-chip text-[11px]"><i class="fa-solid fa-blender text-amber-600"></i><span>Aneka Jus</span></button>
                                     <button type="button" data-poscat="Potong" onclick="app.setPosCategory('Potong')" class="nf-pos-cat-chip text-[11px]"><i class="fa-solid fa-bowl-food text-pink-600"></i><span>Buah Potong</span></button>
                                     <button type="button" data-poscat="Promo" onclick="app.setPosCategory('Promo')" class="nf-pos-cat-chip text-[11px]"><i class="fa-solid fa-tag text-orange-600"></i><span>Obral &amp; Parsel</span></button>
@@ -4141,6 +4154,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                                     <option value="Semua">Semua Kategori</option>
                                     <option value="Buah Lokal">Buah Lokal</option>
                                     <option value="Buah Impor">Buah Impor</option>
+                                    <option value="Durian">Durian (Musiman)</option>
                                     <option value="🍹 Aneka Jus Buah">Aneka Jus Buah</option>
                                     <option value="Buah Potong / Pack">Buah Potong / Pack</option>
                                     <option value="Parsel & Gift">Parsel & Gift</option>
@@ -4283,6 +4297,13 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                                     <option value="karyawan">Karyawan (Harga Khusus)</option>
                                     <option value="reseller">Reseller (Harga Khusus)</option>
                                 </select>
+                            </div>
+                            <div id="repDurianIsolationBanner" class="hidden px-3.5 py-2.5 bg-amber-50 border-b border-amber-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                                <div class="flex items-center gap-2 text-amber-950 font-bold">
+                                    <span class="w-6 h-6 rounded-lg bg-amber-500 text-white flex items-center justify-center flex-shrink-0 text-[11px]"><i class="fa-solid fa-crown"></i></span>
+                                    <span id="repDurianIsolationText">Mode Filter Khusus Durian — Item &amp; omset buah reguler telah dipisahkan.</span>
+                                </div>
+                                <button type="button" onclick="window.posOps?.exportDurianReportExcel()" class="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-[11px] shadow-sm transition inline-flex items-center gap-1 whitespace-nowrap"><i class="fa-solid fa-file-arrow-down"></i><span>Unduh Durian (.xlsx)</span></button>
                             </div>
                             <table class="w-full text-left border-collapse">
                                 <thead>
@@ -5662,15 +5683,27 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     </div>
                 </div>
 
-                <!-- HARGA KHUSUS KARYAWAN / RESELLER (TIDAK MENGUBAH HARGA MASTER PRODUK) -->
-                <div id="posModalCustomPriceBox" class="hidden bg-indigo-50 border-2 border-indigo-300 rounded-2xl p-3 space-y-1.5">
-                    <div class="flex items-center justify-between">
+                <!-- HARGA KHUSUS KARYAWAN / RESELLER / HARGA DINAMIS KASIR -->
+                <div id="posModalCustomPriceBox" class="hidden bg-indigo-50 border-2 border-indigo-300 rounded-2xl p-3 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
                         <label class="font-extrabold text-indigo-950 text-xs" id="posModalCustomPriceLabel">Harga Khusus / Kg (Rp):</label>
-                        <span class="text-[10px] font-bold text-indigo-700 bg-white px-2 py-0.5 rounded-lg border border-indigo-200" id="posModalNormalPriceRef">Normal: Rp 0</span>
+                        <span class="text-[10px] font-bold text-indigo-700 bg-white px-2 py-0.5 rounded-lg border border-indigo-200 whitespace-nowrap" id="posModalNormalPriceRef">Normal: Rp 0</span>
                     </div>
-                    <input type="text" inputmode="numeric" autocomplete="off" id="posModalCustomPriceInput" oninput="app.formatCurrencyInputEl(this); app.recalculatePosItemModal()" onkeydown="if(event.key==='Enter'){ event.preventDefault(); app.confirmPosItemModal(); }" class="w-full px-3 py-2 border-2 border-indigo-400 rounded-xl font-black text-base text-right text-indigo-950 bg-white outline-none nf-num" placeholder="Ketik harga persetujuan Owner...">
+                    <input type="text" inputmode="numeric" autocomplete="off" id="posModalCustomPriceInput" oninput="app.onPosModalCustomPriceInput()" onkeydown="if(event.key==='Enter'){ event.preventDefault(); app.confirmPosItemModal(); }" class="w-full px-3 py-2 border-2 border-indigo-400 rounded-xl font-black text-base text-right text-indigo-950 bg-white outline-none nf-num" placeholder="Ketik harga persetujuan Owner...">
+                    <div id="posModalDynamicTotalWrap" class="hidden pt-1 border-t border-amber-200/80 space-y-1">
+                        <div class="flex items-center justify-between gap-2">
+                            <label for="posModalDynamicTotalInput" class="text-[10.5px] font-bold text-amber-900">Atau Isi Total Kesepakatan Semua Butir (Rp):</label>
+                            <span class="text-[10px] font-semibold text-amber-700">Opsional (mis. 2 butir = 85rb)</span>
+                        </div>
+                        <input type="text" inputmode="numeric" autocomplete="off" id="posModalDynamicTotalInput" oninput="app.onPosModalDynamicTotalInput(this)" onkeydown="if(event.key==='Enter'){ event.preventDefault(); app.confirmPosItemModal(); }" class="w-full px-3 py-1.5 border border-amber-300 rounded-xl font-extrabold text-sm text-right text-amber-950 bg-white outline-none nf-num" placeholder="Biarkan kosong jika pakai harga satuan">
+                    </div>
                     <p id="posModalLowPriceWarn" class="hidden text-[10px] font-extrabold text-amber-800 bg-amber-100 px-2 py-1 rounded-lg"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Harga sangat rendah — pastikan sesuai persetujuan Owner.</p>
                 </div>
+
+                <button type="button" id="posModalBundlePromoBtn" onclick="app.applyPosModalBundlePromo()" class="hidden w-full bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-900 px-3 py-2 rounded-xl flex items-center justify-between gap-2 text-left transition">
+                    <span class="text-[11px] font-extrabold flex items-center gap-1.5"><i class="fa-solid fa-tags text-rose-600"></i><span id="posModalBundlePromoText">Promo Paket Hemat</span></span>
+                    <span class="text-[10px] font-black bg-rose-600 text-white px-2.5 py-1 rounded-lg whitespace-nowrap">Pakai Paket</span>
+                </button>
 
                 <div class="grid grid-cols-2 bg-gray-100 p-1 rounded-xl">
                     <button type="button" id="btnPosModalModeQty" onclick="app.setPosModalInputMode('qty')" class="py-1.5 rounded-lg text-xs font-extrabold bg-white text-nutri-dark shadow-sm transition"><i class="fa-solid fa-scale-balanced mr-1"></i> Berat / Jumlah</button>
@@ -5694,7 +5727,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     </div>
                     <div class="flex items-center gap-2">
                         <button type="button" onclick="app.stepPosModalQty(-1)" class="w-11 h-11 flex-shrink-0 rounded-full bg-white/80 hover:bg-white text-gray-700 font-black text-base flex items-center justify-center border border-white shadow-sm">-</button>
-                        <input type="number" inputmode="numeric" step="1" min="1" id="posModalQtyInput" oninput="app.recalculatePosItemModal()" onkeydown="if(event.key==='Enter'){ event.preventDefault(); app.confirmPosItemModal(); }" class="flex-1 min-w-0 py-2.5 px-3 text-center border-2 border-nutri-green rounded-full font-black text-lg text-gray-900 outline-none">
+                        <input type="number" inputmode="numeric" step="1" min="1" id="posModalQtyInput" oninput="app.onPosModalQtyInput()" onkeydown="if(event.key==='Enter'){ event.preventDefault(); app.confirmPosItemModal(); }" class="flex-1 min-w-0 py-2.5 px-3 text-center border-2 border-nutri-green rounded-full font-black text-lg text-gray-900 outline-none">
                         <button type="button" onclick="app.stepPosModalQty(1)" class="w-11 h-11 flex-shrink-0 rounded-full bg-white/80 hover:bg-white text-gray-700 font-black text-base flex items-center justify-center border border-white shadow-sm">+</button>
                         <span class="font-extrabold text-gray-700 w-10 flex-shrink-0 text-center text-xs" id="posModalUnitLabel">gr</span>
                     </div>
@@ -5960,6 +5993,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                             <option value="Obral">Obral Cuci Gudang</option>
                             <option value="Buah Lokal">Buah Lokal</option>
                             <option value="Buah Impor">Buah Impor</option>
+                            <option value="Durian">Durian (Musiman)</option>
                             <option value="Buah Potong / Pack">Buah Potong / Pack</option>
                         </select>
                     </div>
@@ -6372,6 +6406,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                         <select id="editCategory" class="w-full px-3 py-2.5 border rounded-xl text-xs bg-white font-semibold outline-none" onchange="app.handleProductCategoryModalChange()">
                             <option value="Buah Lokal">Buah Lokal</option>
                             <option value="Buah Impor">Buah Impor</option>
+                            <option value="Durian">Durian (Musiman)</option>
                             <option value="🍹 Aneka Jus Buah">Aneka Jus Buah</option>
                             <option value="Buah Potong / Pack">Buah Potong / Pack</option>
                             <option value="Parsel & Gift">Parsel &amp; Gift</option>
@@ -6382,6 +6417,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                         <label class="block font-bold text-gray-700 mb-1">Satuan Stok</label>
                         <select id="editUnit" onchange="app.handleProductCategoryModalChange()" class="w-full px-3 py-2.5 border rounded-xl text-xs bg-white font-semibold outline-none">
                             <option value="Gram">Gram (Timbangan)</option>
+                            <option value="Butir">Butir (Satuan Durian / Kelapa)</option>
                             <option value="ml">ml (Cair)</option>
                             <option value="Cup">Cup (Jus)</option>
                             <option value="Pack">Pack / Mika</option>
@@ -6404,6 +6440,16 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 <div id="editMarginPreviewBox" class="hidden bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-xl flex justify-between items-center text-[11px] font-bold text-emerald-800">
                     <span>Estimasi Laba:</span>
                     <span id="editMarginPreviewText">Rp 0 (0%)</span>
+                </div>
+
+                <div id="editDynamicPriceWrap" class="flex items-start justify-between gap-3 bg-amber-50/80 border border-amber-200 p-3 rounded-2xl">
+                    <div class="min-w-0">
+                        <span class="font-extrabold text-amber-950 text-xs flex items-center gap-1.5"><i class="fa-solid fa-handshake-angle text-amber-600"></i><span>Harga Fleksibel / Tentukan di Kasir</span></span>
+                        <span class="text-[10.5px] text-amber-800 block mt-0.5 leading-snug">Untuk buah sortiran (misal durian butiran) yang harganya ditentukan saat transaksi. Di Katalog tampil <strong>Mulai Rp ... &amp; Tanya WA</strong>.</span>
+                    </div>
+                    <label class="inline-flex items-center cursor-pointer flex-shrink-0 pt-0.5">
+                        <input type="checkbox" id="editDynamicPrice" onchange="app.handleDynamicPriceToggleChange()" class="w-4 h-4 accent-amber-600 rounded">
+                    </label>
                 </div>
 
                 <!-- FOTO PRODUK -->
@@ -7291,7 +7337,9 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
         import {
             initPosOpsSuite,
             computeTxPaymentBreakdown,
+            computeTransactionDurianSlice,
             computeDurianRecap,
+            buildDurianExportSheets,
             isDurianItem
         } from "./pos-ops-suite.js";
 
@@ -7666,7 +7714,11 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 if (!item.unit) item.unit = 'Gram';
                 item.stock = Math.round(Number(item.stock) || 0);
                 if (item.active === undefined) item.active = true;
+                item.isDynamicPrice = Boolean(item.isDynamicPrice);
                 return item;
+            },
+            isDurianProduct(p) {
+                return !!isDurianItem(p);
             },
 
             getUnitDivisor(unit) { return (unit === 'Gram' || unit === 'ml') ? 1000 : 1; },
@@ -8254,6 +8306,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             },
 
             refreshAllInventoryViews() {
+                this.syncPosSeasonalCategoryChips();
                 this.syncCustomerCartWithInventory();
                 this.updateStockAlertWidget();
                 if (this.state.currentView === 'customer') this.renderCustomerProducts();
@@ -12364,6 +12417,7 @@ isKepalaTokoRole() {
                 if (cat === 'Buah Potong / Pack') return '3';
                 if (cat === 'Parsel & Gift') return '4';
                 if (cat === '🍹 Aneka Jus Buah') return '5';
+                if (cat === 'Durian') return '7';
                 if (cat === '📦 Bahan & Perlengkapan') {
                     const low = name.toLowerCase();
                     if (low.includes('cup') || low.includes('sedotan') || low.includes('plastik') || low.includes('mika') || low.includes('keranjang')) return '65';
@@ -12675,6 +12729,21 @@ isKepalaTokoRole() {
                     document.documentElement.setAttribute('data-app-mood', next);
                 }
             },
+            syncPosSeasonalCategoryChips() {
+                const durChip = document.querySelector('#posCategoryChipsBar [data-poscat="Durian"]');
+                if (!durChip) return;
+                const hasActiveDurian = (this.state.inventory || []).some(p =>
+                    p && p.active !== false && !String(p.category || '').includes('Bahan & Perlengkapan') && (p.category === 'Durian' || this.isDurianProduct(p))
+                );
+                durChip.classList.toggle('hidden', !hasActiveDurian);
+                if (!hasActiveDurian && this.state.posActiveCategory === 'Durian') {
+                    this.state.posActiveCategory = 'Semua';
+                    document.querySelectorAll('#posCategoryChipsBar [data-poscat]').forEach(btn => {
+                        btn.classList.toggle('is-active', btn.getAttribute('data-poscat') === 'Semua');
+                    });
+                    if (this.state.currentAdminTab === 'kasir') this.applyPosMood('all');
+                }
+            },
             setPosCategory(cat) {
                 this.state.posActiveCategory = cat || 'Semua';
                 document.querySelectorAll('#posCategoryChipsBar [data-poscat]').forEach(btn => {
@@ -12682,7 +12751,7 @@ isKepalaTokoRole() {
                 });
                 const catMoodMap = {
                     'Semua': 'all', 'Terlaris': 'obral', 'Buah Lokal': 'lokal',
-                    'Buah Impor': 'impor', 'Jus': 'jus', 'Potong': 'potong', 'Promo': 'parsel'
+                    'Buah Impor': 'impor', 'Durian': 'durian', 'Jus': 'jus', 'Potong': 'potong', 'Promo': 'parsel'
                 };
                 if (this.state.currentAdminTab === 'kasir') {
                     this.applyPosMood(catMoodMap[this.state.posActiveCategory] || 'all');
@@ -12690,6 +12759,7 @@ isKepalaTokoRole() {
                 this.renderPosProducts(document.getElementById('posSearch')?.value.toLowerCase().trim() || '');
             },
             renderPosProducts(searchKeyword = '') {
+                this.syncPosSeasonalCategoryChips();
                 const grid = document.getElementById('posProductGrid'), list = document.getElementById('posProductList');
                 const clrBtn = document.getElementById('btnClearPosSearch');
                 if (clrBtn) clrBtn.classList.toggle('hidden', !searchKeyword);
@@ -12704,6 +12774,8 @@ isKepalaTokoRole() {
                     if (activeCat === 'Terlaris') {
                         const withSales = filtered.filter(p => getRankScore(p).count > 0);
                         if (withSales.length > 0) filtered = withSales;
+                    } else if (activeCat === 'Durian') {
+                        filtered = filtered.filter(p => p.category === 'Durian' || this.isDurianProduct(p));
                     } else if (activeCat === 'Jus') {
                         filtered = filtered.filter(p => String(p.category || '').includes('Jus'));
                     } else if (activeCat === 'Potong') {
@@ -12734,7 +12806,7 @@ isKepalaTokoRole() {
                 const renderSig = `${activeCat}|${searchKeyword}|${filtered.length}|` + filtered.map((p, idx) => {
                     const eff = this.getEffectivePosAvailableQty(p);
                     const best = (!searchKeyword && idx < 15 && getRankScore(p).count > 0) ? 1 : 0;
-                    return `${p.id}:${p.name}:${p.price}:${eff}:${p.img || ''}:${p.barcode || ''}:${best}`;
+                    return `${p.id}:${p.name}:${p.price}:${eff}:${p.img || ''}:${p.barcode || ''}:${best}:${p.isDynamicPrice ? 1 : 0}:${p.bundleQty || 0}:${p.bundlePrice || 0}:${p.unit || ''}:${p.category || ''}`;
                 }).join(';');
                 if (grid.dataset.nfPosRenderSig === renderSig && grid.children.length === filtered.length) {
                     return;
@@ -12749,6 +12821,8 @@ isKepalaTokoRole() {
                     const isMadeToOrder = this.isMadeToOrderJuice(product) && effStock <= 0;
                     const isJuiceIngredientOut = false;
                     const noStock = !isMadeToOrder && effStock <= 0, priceUnit = this.formatCatalogPriceUnit(product.unit);
+                    const isDyn = !!product.isDynamicPrice;
+                    const hasBundle = Number(product.bundleQty) >= 2 && Number(product.bundlePrice) > 0;
                     const salesStat = getRankScore(product);
                     const isTopBestSeller = !searchKeyword && idx < 15 && salesStat.count > 0;
                     const stockPillText = isMadeToOrder ? 'Buat Segar' : this.formatStockDisplay(effStock, product.unit);
@@ -12762,13 +12836,14 @@ isKepalaTokoRole() {
                         <div class="h-20 bg-gray-100 rounded-xl mb-1.5 overflow-hidden relative flex items-center justify-center">
                             <img src="${this.escapeHtml(this.safeUrl(product.img))}" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover" onerror="this.style.display='none';">
                             ${product.barcode ? `<span class="absolute top-1 left-1 bg-black/60 text-white text-[8.5px] font-mono font-bold px-1.5 py-0.5 rounded">${this.escapeHtml(product.barcode)}</span>` : ''}
+                            ${isDyn ? `<span class="absolute bottom-1 left-1 bg-amber-600/95 text-white text-[8.5px] font-black px-1.5 py-0.5 rounded-md shadow-sm">Harga Kasir</span>` : (hasBundle ? `<span class="absolute bottom-1 left-1 bg-rose-600/95 text-white text-[8.5px] font-black px-1.5 py-0.5 rounded-md shadow-sm nf-num">${product.bundleQty}=${Math.round(product.bundlePrice/1000)}rb</span>` : '')}
                             ${isTopBestSeller ? `<span class="absolute top-1 right-1 bg-amber-400 text-gray-900 text-[9px] font-black px-1.5 py-0.5 rounded-md shadow-sm">#${idx + 1}</span>` : ''}
                             <span class="absolute bottom-1 right-1 text-[9.5px] px-1.5 py-0.5 rounded-md font-extrabold shadow-sm nf-num ${stockPillCls}">${stockPillText}</span>
                         </div>
                         <div>
                             <h4 class="text-xs font-extrabold text-gray-900 leading-snug line-clamp-2 min-h-[2rem]">${this.escapeHtml(product.name)}</h4>
                             <div class="mt-0.5">
-                                <span class="text-nutri-brown font-black text-xs nf-num">${this.formatCurrency(product.price)}<span class="text-[10px] font-semibold text-gray-400">/${priceUnit}</span></span>
+                                <span class="text-nutri-brown font-black text-xs nf-num">${isDyn ? `<span class="text-[9.5px] text-amber-700 font-bold mr-0.5">Mulai</span>` : ''}${this.formatCurrency(product.price)}<span class="text-[10px] font-semibold text-gray-400">/${priceUnit}</span></span>
                             </div>
                         </div>
                     `;
@@ -12777,7 +12852,7 @@ isKepalaTokoRole() {
                     const divList = document.createElement('div');
                     divList.className = `py-2 px-2.5 flex items-center justify-between cursor-pointer transition hover:bg-nutri-light/60 ${noStock ? 'opacity-50' : ''}`;
                     divList.onclick = () => { if (!noStock) this.openPosItemInputModal(product.id); };
-                    divList.innerHTML = `<div class="flex items-center space-x-2 min-w-0 pr-2"><span class="text-[10px] font-mono font-bold bg-gray-100 px-1.5 py-0.5 rounded text-gray-600">${this.escapeHtml(product.barcode || '-')}</span>${isTopBestSeller ? `<span class="text-[9px] font-black bg-amber-300 text-gray-900 px-1.5 py-0.5 rounded flex-shrink-0">#${idx + 1}</span>` : ''}<h4 class="text-xs font-bold text-gray-800 truncate">${this.escapeHtml(product.name)}</h4></div><div class="flex items-center space-x-2 flex-shrink-0"><span class="text-xs font-bold text-nutri-brown">${this.formatCurrency(product.price)}/${priceUnit}</span><span class="text-[10px] font-semibold ${isMadeToOrder ? 'text-emerald-700' : 'text-gray-500'}">${stockPillText}</span></div>`;
+                    divList.innerHTML = `<div class="flex items-center space-x-2 min-w-0 pr-2"><span class="text-[10px] font-mono font-bold bg-gray-100 px-1.5 py-0.5 rounded text-gray-600">${this.escapeHtml(product.barcode || '-')}</span>${isTopBestSeller ? `<span class="text-[9px] font-black bg-amber-300 text-gray-900 px-1.5 py-0.5 rounded flex-shrink-0">#${idx + 1}</span>` : ''}<h4 class="text-xs font-bold text-gray-800 truncate">${this.escapeHtml(product.name)}</h4>${isDyn ? `<span class="text-[9px] font-black bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded flex-shrink-0">Kasir</span>` : ''}</div><div class="flex items-center space-x-2 flex-shrink-0"><span class="text-xs font-bold text-nutri-brown">${isDyn ? 'Mulai ' : ''}${this.formatCurrency(product.price)}/${priceUnit}</span><span class="text-[10px] font-semibold ${isMadeToOrder ? 'text-emerald-700' : 'text-gray-500'}">${stockPillText}</span></div>`;
                     fragList.appendChild(divList);
                 });
                 grid.appendChild(fragGrid);
@@ -12787,33 +12862,89 @@ isKepalaTokoRole() {
                 const product = this.state.inventory.find(p => p.id === productId); if (!product) return;
                 const effStock = this.getPosOrderableMaxQty(product);
                 if (effStock <= 0) return this.showAlert(`Stok atau bahan baku "${product.name}" tidak mencukupi!`);
-                const existing = this.state.posCart.find(i => i.id === productId), isGram = product.unit === 'Gram';
+                const existing = this.state.posCart.find(i => i.id === productId), isGram = product.unit === 'Gram', isButir = product.unit === 'Butir';
+                const priceUnit = this.formatCatalogPriceUnit(product.unit);
+                const isSpecialMode = (this.state.posBuyerMode === 'karyawan' || this.state.posBuyerMode === 'reseller');
+                const isDynProd = !!product.isDynamicPrice;
+                const canCustomPrice = isSpecialMode || isDynProd;
+                const startPrice = Number(product.price) || (isDynProd ? 50000 : 0);
+
                 document.getElementById('posModalProductId').value = product.id;
                 document.getElementById('posModalItemImg').src = this.safeUrl(product.img) || 'https://placehold.co/100x100?text=Buah';
                 document.getElementById('posModalItemName').textContent = product.name;
-                document.getElementById('posModalItemPrice').textContent = `${this.formatCurrency(product.price)} / ${this.formatCatalogPriceUnit(product.unit)}`;
-                const isSpecialMode = (this.state.posBuyerMode === 'karyawan' || this.state.posBuyerMode === 'reseller');
+                document.getElementById('posModalItemPrice').textContent = `${isDynProd ? 'Mulai ' : ''}${this.formatCurrency(startPrice)} / ${priceUnit}`;
+
                 const customPriceBox = document.getElementById('posModalCustomPriceBox');
                 const customPriceInp = document.getElementById('posModalCustomPriceInput');
+                const dynTotalWrap = document.getElementById('posModalDynamicTotalWrap');
+                const dynTotalInp = document.getElementById('posModalDynamicTotalInput');
                 if (customPriceBox && customPriceInp) {
-                    customPriceBox.classList.toggle('hidden', !isSpecialMode);
-                    if (isSpecialMode) {
-                        const modeTitle = this.state.posBuyerMode === 'karyawan' ? 'Harga Khusus Karyawan' : 'Harga Khusus Reseller';
-                        document.getElementById('posModalCustomPriceLabel').textContent = `${modeTitle} / ${this.formatCatalogPriceUnit(product.unit)} (Rp):`;
-                        document.getElementById('posModalNormalPriceRef').textContent = `Normal: ${this.formatCurrency(product.price)}`;
-                        const tierDefault = this.state.posBuyerMode === 'karyawan'
-                            ? (Number(product.employeePrice) > 0 ? Number(product.employeePrice) : product.price)
-                            : (Number(product.resellerPrice) > 0 ? Number(product.resellerPrice) : product.price);
-                        this.setCurrencyInputVal(customPriceInp, (existing && existing.isCustomPrice) ? existing.price : tierDefault);
+                    customPriceBox.classList.toggle('hidden', !canCustomPrice);
+                    if (dynTotalWrap) dynTotalWrap.classList.toggle('hidden', !(isDynProd && !isGram));
+                    if (dynTotalInp) {
+                        if (existing && existing.inputMode !== 'nominal' && Number(existing.customNominal) > 0 && isDynProd) {
+                            this.setCurrencyInputVal(dynTotalInp, existing.customNominal);
+                        } else {
+                            dynTotalInp.value = '';
+                        }
+                    }
+                    if (canCustomPrice) {
+                        const lblEl = document.getElementById('posModalCustomPriceLabel');
+                        const refEl = document.getElementById('posModalNormalPriceRef');
+                        if (isSpecialMode) {
+                            customPriceBox.className = 'bg-indigo-50 border-2 border-indigo-300 rounded-2xl p-3 space-y-2';
+                            const modeTitle = this.state.posBuyerMode === 'karyawan' ? 'Harga Khusus Karyawan' : 'Harga Khusus Reseller';
+                            if (lblEl) { lblEl.className = 'font-extrabold text-indigo-950 text-xs'; lblEl.textContent = `${modeTitle} / ${priceUnit} (Rp):`; }
+                            if (refEl) { refEl.className = 'text-[10px] font-bold text-indigo-700 bg-white px-2 py-0.5 rounded-lg border border-indigo-200 whitespace-nowrap'; refEl.textContent = `Normal: ${this.formatCurrency(product.price)}`; }
+                            customPriceInp.placeholder = 'Ketik harga persetujuan Owner...';
+                            const tierDefault = this.state.posBuyerMode === 'karyawan'
+                                ? (Number(product.employeePrice) > 0 ? Number(product.employeePrice) : product.price)
+                                : (Number(product.resellerPrice) > 0 ? Number(product.resellerPrice) : product.price);
+                            this.setCurrencyInputVal(customPriceInp, (existing && existing.isCustomPrice) ? existing.price : tierDefault);
+                        } else {
+                            customPriceBox.className = 'bg-amber-50 border-2 border-amber-300 rounded-2xl p-3 space-y-2';
+                            if (lblEl) { lblEl.className = 'font-extrabold text-amber-950 text-xs'; lblEl.textContent = `Harga Kesepakatan Saat Ini / ${priceUnit} (Rp):`; }
+                            if (refEl) { refEl.className = 'text-[10px] font-bold text-amber-800 bg-white px-2 py-0.5 rounded-lg border border-amber-200 whitespace-nowrap'; refEl.textContent = `Acuan Mulai: ${this.formatCurrency(startPrice)}`; }
+                            customPriceInp.placeholder = 'Ketik harga sepakat per ' + priceUnit.toLowerCase();
+                            this.setCurrencyInputVal(customPriceInp, (existing && Number(existing.price) > 0) ? existing.price : startPrice);
+                        }
                     } else {
                         customPriceInp.value = '';
                     }
                     document.getElementById('posModalLowPriceWarn')?.classList.add('hidden');
                 }
+
+                const bundleBtn = document.getElementById('posModalBundlePromoBtn');
+                const bundleTxt = document.getElementById('posModalBundlePromoText');
+                const bQty = Number(product.bundleQty) || 0, bPrice = Number(product.bundlePrice) || 0;
+                if (bundleBtn && bundleTxt) {
+                    if (!isDynProd && bQty >= 2 && bPrice > 0) {
+                        bundleBtn.classList.remove('hidden');
+                        bundleTxt.textContent = `Paket Hemat: Beli ${bQty} ${this.formatDisplayUnit(product.unit)} = ${this.formatCurrency(bPrice)}`;
+                    } else {
+                        bundleBtn.classList.add('hidden');
+                    }
+                }
+
                 document.getElementById('posModalItemStock').textContent = `Stok Tersedia: ${this.formatStockDisplay(effStock, product.unit)}`;
                 document.getElementById('posModalUnitLabel').textContent = this.formatDisplayUnit(product.unit);
                 document.getElementById('posModalQtyLabel').textContent = isGram ? 'Berat Timbangan (Gram):' : `Jumlah (${product.unit}):`;
-                document.getElementById('posModalPresetGrid').classList.toggle('hidden', !isGram);
+                const presetGrid = document.getElementById('posModalPresetGrid');
+                if (presetGrid) {
+                    if (isGram) {
+                        presetGrid.innerHTML = [
+                            [100, '100 gr'], [250, '250 gr'], [500, '500 gr'], [750, '750 gr'],
+                            [1000, '1 Kg'], [1500, '1,5 Kg'], [2000, '2 Kg'], [3000, '3 Kg']
+                        ].map(([q, lbl]) => `<button type="button" onclick="app.setPosModalPresetQty(${q})" class="py-1.5 rounded-xl border border-gray-200 bg-gray-50 hover:bg-nutri-light hover:border-nutri-green font-bold text-[11px]">${lbl}</button>`).join('');
+                        presetGrid.classList.remove('hidden');
+                    } else if (isButir) {
+                        presetGrid.innerHTML = [1, 2, 3, 4].map(q => `<button type="button" onclick="app.setPosModalPresetQty(${q})" class="py-1.5 rounded-xl border border-gray-200 bg-gray-50 hover:bg-nutri-light hover:border-nutri-green font-bold text-[11px]">${q} Butir</button>`).join('');
+                        presetGrid.classList.remove('hidden');
+                    } else {
+                        presetGrid.classList.add('hidden');
+                    }
+                }
+
                 const discObj = existing?.discount || { type: 'nominal', value: 0 };
                 document.getElementById('posModalDiscType').value = discObj.type || 'nominal';
                 if ((discObj.type || 'nominal') === 'nominal') this.setCurrencyInputVal('posModalDiscVal', discObj.value || '');
@@ -12834,7 +12965,44 @@ isKepalaTokoRole() {
                 }
                 this.recalculatePosItemModal();
                 document.getElementById('posItemInputModal').classList.remove('hidden');
-                setTimeout(() => { const ti = this.state.posModalInputMode === 'nominal' ? document.getElementById('posModalNominalInput') : document.getElementById('posModalQtyInput'); if (ti) { ti.focus(); ti.select(); } }, 80);
+                setTimeout(() => {
+                    const ti = (isDynProd && !isSpecialMode)
+                        ? document.getElementById('posModalCustomPriceInput')
+                        : (this.state.posModalInputMode === 'nominal' ? document.getElementById('posModalNominalInput') : document.getElementById('posModalQtyInput'));
+                    if (ti) { ti.focus(); ti.select(); }
+                }, 80);
+            },
+            applyPosModalBundlePromo() {
+                const product = this.state.inventory.find(p => p.id === document.getElementById('posModalProductId').value);
+                if (!product || !(Number(product.bundleQty) >= 2)) return;
+                const dynTotInp = document.getElementById('posModalDynamicTotalInput');
+                if (dynTotInp) dynTotInp.value = '';
+                this.setPosModalInputMode('qty');
+                document.getElementById('posModalQtyInput').value = Math.min(this.getPosOrderableMaxQty(product), Number(product.bundleQty));
+                this.recalculatePosItemModal();
+            },
+            onPosModalCustomPriceInput() {
+                const el = document.getElementById('posModalCustomPriceInput');
+                if (el) this.formatCurrencyInputEl(el);
+                const dynTotInp = document.getElementById('posModalDynamicTotalInput');
+                if (dynTotInp) dynTotInp.value = '';
+                this.recalculatePosItemModal();
+            },
+            onPosModalDynamicTotalInput(el) {
+                if (!el) return;
+                this.formatCurrencyInputEl(el);
+                const rawTot = this.roundToThousand(this.parseRupiahInput(el.value));
+                const qty = Math.max(1, Math.round(Number(document.getElementById('posModalQtyInput')?.value) || 1));
+                const cpInp = document.getElementById('posModalCustomPriceInput');
+                if (cpInp && rawTot > 0) {
+                    this.setCurrencyInputVal(cpInp, Math.max(1, Math.round(rawTot / qty)));
+                }
+                this.recalculatePosItemModal();
+            },
+            onPosModalQtyInput() {
+                const dynTotInp = document.getElementById('posModalDynamicTotalInput');
+                if (dynTotInp) dynTotInp.value = '';
+                this.recalculatePosItemModal();
             },
             closePosItemInputModal() { if (window.nfMotion) window.nfMotion.closeModal('posItemInputModal', () => document.getElementById('posSearch')?.focus()); else { document.getElementById('posItemInputModal').classList.add('hidden'); document.getElementById('posSearch')?.focus(); } },
             setPosModalInputMode(mode) {
@@ -12847,11 +13015,15 @@ isKepalaTokoRole() {
             },
             setPosModalPresetQty(grams) {
                 const product = this.state.inventory.find(p => p.id === document.getElementById('posModalProductId').value); if (!product) return;
+                const dynTotInp = document.getElementById('posModalDynamicTotalInput');
+                if (dynTotInp) dynTotInp.value = '';
                 document.getElementById('posModalQtyInput').value = Math.min(this.getPosOrderableMaxQty(product), grams);
                 this.recalculatePosItemModal();
             },
             stepPosModalQty(delta) {
                 const product = this.state.inventory.find(p => p.id === document.getElementById('posModalProductId').value); if (!product) return;
+                const dynTotInp = document.getElementById('posModalDynamicTotalInput');
+                if (dynTotInp) dynTotInp.value = '';
                 const effStock = this.getPosOrderableMaxQty(product), step = product.unit === 'Gram' ? 100 : 1, cur = Math.round(Number(document.getElementById('posModalQtyInput').value) || 0);
                 document.getElementById('posModalQtyInput').value = Math.max(1, Math.min(effStock, cur + (delta * step)));
                 this.recalculatePosItemModal();
@@ -12874,12 +13046,19 @@ isKepalaTokoRole() {
             recalculatePosItemModal() {
                 const product = this.state.inventory.find(p => p.id === document.getElementById('posModalProductId').value); if (!product) return;
                 const isSpecialMode = (this.state.posBuyerMode === 'karyawan' || this.state.posBuyerMode === 'reseller');
-                const customPriceVal = isSpecialMode ? Math.max(0, this.parseRupiahInput(document.getElementById('posModalCustomPriceInput')?.value)) : product.price;
-                const effectivePrice = isSpecialMode ? customPriceVal : (Number(product.price) || 0);
+                const isDynProd = !!product.isDynamicPrice;
+                const canCustomPrice = isSpecialMode || isDynProd;
+                const customPriceVal = canCustomPrice ? Math.max(0, this.parseRupiahInput(document.getElementById('posModalCustomPriceInput')?.value)) : product.price;
+                const effectivePrice = canCustomPrice ? customPriceVal : (Number(product.price) || 0);
                 const effProd = { ...product, price: effectivePrice };
                 const warnEl = document.getElementById('posModalLowPriceWarn');
                 if (warnEl) {
-                    const isBelowCost = isSpecialMode && effectivePrice > 0 && (Number(product.cost) || 0) > 0 && effectivePrice < Number(product.cost);
+                    const isBelowCost = canCustomPrice && effectivePrice > 0 && (Number(product.cost) || 0) > 0 && effectivePrice < Number(product.cost);
+                    if (isBelowCost) {
+                        warnEl.innerHTML = this.state.isOwnerUnlocked
+                            ? `<i class="fa-solid fa-triangle-exclamation mr-1"></i> Di bawah modal HPP (${this.formatCurrency(product.cost)}) — pastikan sesuai keputusan Owner.`
+                            : `<i class="fa-solid fa-triangle-exclamation mr-1"></i> Harga di bawah batas modal toko — pastikan sesuai persetujuan Owner.`;
+                    }
                     warnEl.classList.toggle('hidden', !isBelowCost);
                 }
                 let qty = 0, customNominal = null;
@@ -12891,6 +13070,10 @@ isKepalaTokoRole() {
                     document.getElementById('posModalConvertedWeightHint').textContent = `Setara berat / jumlah: ${this.formatStockDisplay(qty, product.unit)}`;
                 } else {
                     qty = Math.max(0, Math.round(Number(document.getElementById('posModalQtyInput').value) || 0));
+                    const dynTot = (isDynProd && product.unit !== 'Gram')
+                        ? this.roundToThousand(this.parseRupiahInput(document.getElementById('posModalDynamicTotalInput')?.value))
+                        : 0;
+                    if (dynTot > 0 && qty > 0) customNominal = dynTot;
                     const eqBadge = document.getElementById('posModalKgEquivalentBadge');
                     if (eqBadge) { if (product.unit === 'Gram' && qty >= 1000) { eqBadge.textContent = `= ${this.formatStockDisplay(qty, 'Gram')}`; eqBadge.classList.remove('hidden'); } else eqBadge.classList.add('hidden'); }
                 }
@@ -12905,13 +13088,15 @@ isKepalaTokoRole() {
                 const id = document.getElementById('posModalProductId').value, product = this.state.inventory.find(p => p.id === id); if (!product) return;
                 const effStock = this.getPosOrderableMaxQty(product), divisor = this.getUnitDivisor(product.unit);
                 const isSpecialMode = (this.state.posBuyerMode === 'karyawan' || this.state.posBuyerMode === 'reseller');
+                const isDynProd = !!product.isDynamicPrice;
+                const canCustomPrice = isSpecialMode || isDynProd;
                 let appliedPrice = Number(product.price) || 0;
                 let isCustomPrice = false;
-                if (isSpecialMode) {
+                if (canCustomPrice) {
                     const cp = Math.max(0, this.parseRupiahInput(document.getElementById('posModalCustomPriceInput')?.value));
-                    if (cp <= 0) return this.showAlert("Masukkan harga khusus yang valid (> Rp 0)!");
+                    if (cp <= 0) return this.showAlert(isSpecialMode ? "Masukkan harga khusus yang valid (> Rp 0)!" : "Masukkan harga kesepakatan kasir yang valid (> Rp 0)!");
                     appliedPrice = cp;
-                    isCustomPrice = (cp !== (Number(product.price) || 0));
+                    isCustomPrice = (cp !== (Number(product.price) || 0)) || isDynProd;
                 }
                 let qty = 0, customNominal = null;
                 if (this.state.posModalInputMode === 'nominal') {
@@ -12924,6 +13109,14 @@ isKepalaTokoRole() {
                     qty = Math.round(Number(document.getElementById('posModalQtyInput').value) || 0);
                     if (qty <= 0) return this.showAlert("Berat / jumlah harus lebih dari 0!");
                     if (qty > effStock) { qty = effStock; this.showAlert(`Stok ${product.name} tersisa ${this.formatStockDisplay(effStock, product.unit)}.`); }
+                    const dynTot = (isDynProd && product.unit !== 'Gram')
+                        ? this.roundToThousand(this.parseRupiahInput(document.getElementById('posModalDynamicTotalInput')?.value))
+                        : 0;
+                    if (dynTot > 0 && qty > 0) {
+                        customNominal = dynTot;
+                        appliedPrice = Math.max(1, Math.round(dynTot / qty));
+                        isCustomPrice = true;
+                    }
                 }
                 const discType = document.getElementById('posModalDiscType').value;
                 const discVal = (discType === 'nominal') ? this.parseRupiahInput(document.getElementById('posModalDiscVal').value) : (parseFloat(document.getElementById('posModalDiscVal').value) || 0);
@@ -12935,12 +13128,14 @@ isKepalaTokoRole() {
                     existing.normalPrice = Number(product.price) || 0;
                     existing.price = appliedPrice;
                     existing.isCustomPrice = isCustomPrice;
+                    existing.isDynamicPrice = isDynProd;
                 } else {
                     this.state.posCart.push({
                         ...product,
                         normalPrice: Number(product.price) || 0,
                         price: appliedPrice,
                         isCustomPrice,
+                        isDynamicPrice: isDynProd,
                         qty, customNominal, inputMode: this.state.posModalInputMode,
                         discount: { type: discType, value: discVal }, itemNote
                     });
@@ -13214,7 +13409,8 @@ isKepalaTokoRole() {
                 this.state.posCart.forEach((item, idx) => {
                     const latestProd = this.state.inventory.find(p => p.id === item.id) || item;
                     const isSpecialBuyer = (this.state.posBuyerMode === 'karyawan' || this.state.posBuyerMode === 'reseller');
-                    const useCustom = isSpecialBuyer && item.isCustomPrice && Number(item.price) > 0;
+                    const isDynProd = !!latestProd.isDynamicPrice;
+                    const useCustom = (isSpecialBuyer || isDynProd) && item.isCustomPrice && Number(item.price) > 0;
                     const effProd = useCustom ? { ...latestProd, price: Number(item.price) } : latestProd;
                     const grossSub = this.calculateLineAmount(effProd, item.qty, item.customNominal);
                     const itemDisc = item.discount || { type: 'nominal', value: 0 };
@@ -13234,7 +13430,7 @@ isKepalaTokoRole() {
                                 ${itemDiscAmount > 0 ? `<span class="text-[10px] px-1.5 py-0.5 rounded font-bold bg-amber-100 text-amber-800 nf-num">-${this.formatCurrency(itemDiscAmount)}</span>` : ''}
                             </div>
                             <span class="text-[11px] text-gray-500 block pl-4 mt-0.5 nf-num">
-                                <strong class="text-nutri-dark">${this.formatStockDisplay(item.qty, item.unit)}</strong> × ${this.formatCurrency(effProd.price)}/${this.formatCatalogPriceUnit(item.unit)}${useCustom ? ` <span class="px-1 py-0.5 bg-indigo-100 text-indigo-800 rounded text-[9px] font-black">KHUSUS</span>` : ''}
+                                <strong class="text-nutri-dark">${this.formatStockDisplay(item.qty, item.unit)}</strong> × ${this.formatCurrency(effProd.price)}/${this.formatCatalogPriceUnit(item.unit)}${useCustom ? (isSpecialBuyer ? ` <span class="px-1 py-0.5 bg-indigo-100 text-indigo-800 rounded text-[9px] font-black">KHUSUS</span>` : ` <span class="px-1 py-0.5 bg-amber-100 text-amber-900 rounded text-[9px] font-black">HARGA KASIR</span>`) : ''}
                                 ${item.itemNote ? ` • <em class="text-amber-700 not-italic font-semibold">📝 ${this.escapeHtml(item.itemNote)}</em>` : ''}
                             </span>
                         </div>
@@ -15118,7 +15314,7 @@ isKepalaTokoRole() {
                 if (this.state.inventoryFilterCategory && this.state.inventoryFilterCategory !== 'Semua') filtered = filtered.filter(p => p.category === this.state.inventoryFilterCategory);
                 if (this.state.inventoryFilterStatus === 'Aktif') filtered = filtered.filter(p => p.active !== false);
                 else if (this.state.inventoryFilterStatus === 'Non-Aktif') filtered = filtered.filter(p => p.active === false);
-                const invSig = `${this.state.isOwnerUnlocked ? 1 : 0}|${this.state.quickPriceEditMode ? 1 : 0}|` + filtered.map(p => `${p.id}:${p.name}:${p.price}:${p.cost || 0}:${p.stock}:${p.active !== false ? 1 : 0}:${p.lowStockRequested ? 1 : 0}:${p.priceNote || ''}`).join(';');
+                const invSig = `${this.state.isOwnerUnlocked ? 1 : 0}|${this.state.quickPriceEditMode ? 1 : 0}|` + filtered.map(p => `${p.id}:${p.name}:${p.price}:${p.cost || 0}:${p.stock}:${p.active !== false ? 1 : 0}:${p.lowStockRequested ? 1 : 0}:${p.priceNote || ''}:${p.isDynamicPrice ? 1 : 0}:${p.bundleQty || 0}:${p.bundlePrice || 0}:${p.unit || ''}:${p.category || ''}`).join(';');
                 if (tbody.dataset.nfInvSig === invSig && tbody.children.length > 0) {
                     window.posOps?.updateBadgesAndWidgets();
                     return;
@@ -15134,12 +15330,16 @@ isKepalaTokoRole() {
                 filtered.forEach(p => {
                     const unit = p.unit || 'Gram', isActive = p.active !== false, isSupply = p.category === '📦 Bahan & Perlengkapan', isJuice = p.category === '🍹 Aneka Jus Buah', isCritical = this.isProductCriticalStock(p);
                     const minVal = (p.minStock !== undefined && p.minStock !== null) ? Number(p.minStock) : this.getDefaultMinStock(unit), priceUnitLbl = this.formatCatalogPriceUnit(unit);
+                    const isDyn = !!p.isDynamicPrice;
+                    const hasBundle = !isDyn && Number(p.bundleQty) >= 2 && Number(p.bundlePrice) > 0;
                     const modalSubHtml = this.state.isOwnerUnlocked
                         ? `<div class="text-[11px] text-gray-400 font-semibold">Modal: ${this.formatCurrency(p.cost || 0)}/${priceUnitLbl}</div>`
                         : '';
+                    const dynInvBadge = isDyn ? `<span class="text-[9.5px] bg-amber-100 text-amber-900 border border-amber-300 px-1.5 py-0.5 rounded inline-block font-extrabold mt-0.5">Harga Kasir (Mulai)</span>` : '';
+                    const bundleInvBadge = hasBundle ? `<span class="text-[9.5px] bg-rose-50 text-rose-700 border border-rose-200 px-1.5 py-0.5 rounded inline-block font-extrabold mt-0.5">Paket ${p.bundleQty} = ${this.formatCurrency(p.bundlePrice)}</span>` : '';
                     const priceCellHtml = (isQuickPrice && !isSupply)
                         ? `<div class="flex items-center space-x-1"><span class="text-xs font-bold text-gray-500">Rp</span><input type="number" step="500" data-prod-id="${this.escapeHtml(p.id)}" value="${Number(p.price) || 0}" class="quick-price-input w-24 px-2 py-1 border-2 border-amber-400 rounded-lg font-extrabold text-xs text-nutri-brown bg-amber-50/40 outline-none"></div>`
-                        : `<div class="text-nutri-brown font-extrabold text-xs">${isSupply && (!p.price || p.price <= 0) ? '<span class="text-indigo-600">Bahan Internal</span>' : `${this.formatCurrency(p.price)} / ${priceUnitLbl}`}</div>`;
+                        : `<div class="text-nutri-brown font-extrabold text-xs">${isSupply && (!p.price || p.price <= 0) ? '<span class="text-indigo-600">Bahan Internal</span>' : `${isDyn ? 'Mulai ' : ''}${this.formatCurrency(p.price)} / ${priceUnitLbl}`}</div>${dynInvBadge}${bundleInvBadge}`;
 
                     const tr = document.createElement('tr'); tr.className = `hover:bg-gray-50 border-b ${!isActive ? 'bg-gray-50/70 opacity-75' : ''}`;
                     const reqBadgeHtml = p.lowStockRequested ? `<span class="text-[9.5px] bg-rose-100 text-rose-700 border border-rose-200 px-1.5 py-0.5 rounded inline-block font-extrabold mt-0.5">📋 Minta Kulak${p.lowStockNote ? `: ${this.escapeHtml(p.lowStockNote)}` : ''}</span>` : '';
@@ -15487,13 +15687,23 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
             },
             handleProductCategoryModalChange() {
                 const cat = document.getElementById('editCategory').value, unit = document.getElementById('editUnit').value, isSupply = cat === '📦 Bahan & Perlengkapan', priceUnit = this.formatCatalogPriceUnit(unit);
-                document.getElementById('bundlePromoEditBox').classList.toggle('hidden', isSupply);
+                const isDyn = !isSupply && !!document.getElementById('editDynamicPrice')?.checked;
+                document.getElementById('editDynamicPriceWrap')?.classList.toggle('hidden', isSupply);
+                document.getElementById('bundlePromoEditBox').classList.toggle('hidden', isSupply || isDyn);
                 document.getElementById('editCostLabel').textContent = `Harga Modal / ${priceUnit} (Rp)`;
-                document.getElementById('editPriceLabel').textContent = isSupply ? 'Harga Jual (0 jika non-jual)' : `Harga Jual / ${priceUnit} (Rp)`;
+                document.getElementById('editPriceLabel').textContent = isSupply ? 'Harga Jual (0 jika non-jual)' : (isDyn ? `Harga Mulai Katalog / ${priceUnit} (Rp)` : `Harga Jual / ${priceUnit} (Rp)`);
                 const stockModeSel = document.getElementById('editStockInputMode');
                 if (unit === 'Gram') { stockModeSel.innerHTML = '<option value="Kg">Kg</option><option value="gr">gr</option>'; stockModeSel.value = 'Kg'; stockModeSel.classList.remove('hidden'); document.getElementById('editMinStockLabel').textContent = 'Batas Stok Minimum (Kg)'; }
                 else { stockModeSel.classList.add('hidden'); document.getElementById('editMinStockLabel').textContent = `Batas Stok Minimum (${this.formatDisplayUnit(unit)})`; }
                 this.updateProductMarginPreview();
+            },
+            handleDynamicPriceToggleChange() {
+                const chk = document.getElementById('editDynamicPrice');
+                const priceInp = document.getElementById('editPrice');
+                if (chk && chk.checked && priceInp && !(parseInt(priceInp.value, 10) > 0)) {
+                    priceInp.value = '50000';
+                }
+                this.handleProductCategoryModalChange();
             },
             updateProductMarginPreview() {
                 const box = document.getElementById('editMarginPreviewBox'), txt = document.getElementById('editMarginPreviewText');
@@ -15514,6 +15724,7 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                 if (id) {
                     const p = this.state.inventory.find(i => i.id === id); if (!p) return;
                     document.getElementById('editId').value = p.id; document.getElementById('editActive').checked = p.active !== false; document.getElementById('editName').value = p.name; document.getElementById('editCategory').value = p.category || 'Buah Lokal'; document.getElementById('editUnit').value = p.unit || 'Gram'; document.getElementById('editCost').value = canSeeCost ? (p.cost || 0) : ''; document.getElementById('editPrice').value = p.price || 0; document.getElementById('editBundleQty').value = p.bundleQty || ''; document.getElementById('editBundlePrice').value = p.bundlePrice || ''; document.getElementById('editBarcode').value = p.barcode || ''; document.getElementById('editImg').value = p.img || '';
+                    const dynEl = document.getElementById('editDynamicPrice'); if (dynEl) dynEl.checked = !!p.isDynamicPrice;
                     this.handleProductCategoryModalChange();
                     const minVal = (p.minStock !== undefined && p.minStock !== null) ? Number(p.minStock) : this.getDefaultMinStock(p.unit);
                     if (p.unit === 'Gram') { document.getElementById('editStockInputMode').value = 'Kg'; document.getElementById('editStock').value = (Number(p.stock) || 0) / 1000; document.getElementById('editMinStock').value = minVal / 1000; }
@@ -15521,6 +15732,7 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                     document.getElementById('modalTitle').textContent = 'Edit Data Produk / Bahan';
                 } else {
                     document.getElementById('editId').value = ''; document.getElementById('editActive').checked = true; document.getElementById('editName').value = ''; document.getElementById('editCategory').value = 'Buah Lokal'; document.getElementById('editUnit').value = 'Gram'; document.getElementById('editCost').value = ''; document.getElementById('editPrice').value = ''; document.getElementById('editBundleQty').value = ''; document.getElementById('editBundlePrice').value = ''; document.getElementById('editStock').value = '0'; document.getElementById('editMinStock').value = '2'; document.getElementById('editBarcode').value = ''; document.getElementById('editImg').value = '';
+                    const dynEl = document.getElementById('editDynamicPrice'); if (dynEl) dynEl.checked = false;
                     document.getElementById('modalTitle').textContent = 'Tambah Produk / Bahan Baru';
                     this.handleProductCategoryModalChange(); this.generateStructuredBarcode();
                 }
@@ -15626,7 +15838,7 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
             },
             async saveProduct() {
                 return this.runWithActionLock('save_product', async () => {
-                const id = document.getElementById('editId').value.trim(), active = document.getElementById('editActive').checked, name = document.getElementById('editName').value.trim(), category = document.getElementById('editCategory').value, unit = document.getElementById('editUnit').value, price = parseInt(document.getElementById('editPrice').value) || 0, bundleQty = Math.round(Number(document.getElementById('editBundleQty').value) || 0), bundlePrice = parseInt(document.getElementById('editBundlePrice').value) || 0, barcode = document.getElementById('editBarcode').value.trim();
+                const id = document.getElementById('editId').value.trim(), active = document.getElementById('editActive').checked, name = document.getElementById('editName').value.trim(), category = document.getElementById('editCategory').value, unit = document.getElementById('editUnit').value, price = parseInt(document.getElementById('editPrice').value) || 0, isDynamicPrice = (category !== '📦 Bahan & Perlengkapan') && !!document.getElementById('editDynamicPrice')?.checked, bundleQty = isDynamicPrice ? 0 : Math.round(Number(document.getElementById('editBundleQty').value) || 0), bundlePrice = isDynamicPrice ? 0 : (parseInt(document.getElementById('editBundlePrice').value) || 0), barcode = document.getElementById('editBarcode').value.trim();
                 const existingProd = id ? (this.state.inventory.find(i => i.id === id) || {}) : {};
                 const cost = this.state.isOwnerUnlocked ? (parseInt(document.getElementById('editCost').value) || 0) : (Number(existingProd.cost) || 0);
                 let img = document.getElementById('editImg').value.trim();
@@ -15639,7 +15851,7 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                     if (dupPlu) return this.showAlert(`Kode PLU / Barcode "${barcode}" sudah dipakai oleh produk "${dupPlu.name}"! Gunakan kode lain atau klik Generate PLU.`);
                 }
                 if (!img) img = 'https://placehold.co/400x300/e2e8f0/64748b?text=' + encodeURIComponent(name);
-                await this.saveProductToCloud({ ...existingProd, id: id || null, active, name, category, cost, price, bundleQty, bundlePrice, stock, minStock, unit, barcode, img });
+                await this.saveProductToCloud({ ...existingProd, id: id || null, active, name, category, cost, price, isDynamicPrice, bundleQty, bundlePrice, stock, minStock, unit, barcode, img });
                 this.closeEditModal(); await this.syncInventoryFromServer(false);
                 });
             },
@@ -16051,7 +16263,8 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
 
                     const processedItems = this.state.posCart.map(i => {
                         const latestProd = this.state.inventory.find(p => p.id === i.id) || i;
-                        const useCustom = isSpecialBuyer && i.isCustomPrice && Number(i.price) > 0;
+                        const isDynProd = !!latestProd.isDynamicPrice;
+                        const useCustom = (isSpecialBuyer || isDynProd) && i.isCustomPrice && Number(i.price) > 0;
                         const appliedPrice = useCustom ? Number(i.price) : (Number(latestProd.price) || 0);
                         const effProd = useCustom ? { ...latestProd, price: appliedPrice } : latestProd;
                         const gross = this.calculateLineAmount(effProd, i.qty, i.customNominal);
@@ -16071,7 +16284,7 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                         }
                         return {
                             id: latestProd.id, name: latestProd.name, category: latestProd.category || 'Buah Lokal',
-                            price: appliedPrice, normalPrice: Number(latestProd.price) || 0, isCustomPrice: useCustom,
+                            price: appliedPrice, normalPrice: Number(latestProd.price) || 0, isCustomPrice: useCustom, isDynamicPrice: isDynProd,
                             cost: latestProd.cost || 0, totalLineCost: itemCost, qty: i.qty, unit: latestProd.unit || 'Gram',
                             isObral: !!(latestProd.isObral || (latestProd.name || '').startsWith('[OBRAL]')),
                             itemDiscount: itemDiscVal, subtotal: sub, itemNote: i.itemNote || '', juiceRecipe: latestProd.juiceRecipe || null, skipStockDeduction: isAutoSkip, linkedPoId: i.linkedPoId || ''
@@ -17281,6 +17494,18 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                 const makeSheet = (rows, headers, curCols, name) => { const ws = rows.length > 0 ? XLSX.utils.json_to_sheet(rows) : XLSX.utils.aoa_to_sheet([headers]); this.styleExcelWorksheet(ws, curCols); XLSX.utils.book_append_sheet(wb, ws, name); };
                 makeSheet([{ "Indikator": "Periode Laporan", "Nilai": this.state.reportPeriod.toUpperCase() }, { "Indikator": "Total Transaksi", "Nilai": `${trxCount} Transaksi` }, { "Indikator": "Total Omset Penjualan", "Nilai": totalOmset }, { "Indikator": "Total Laba Kotor", "Nilai": totalLabaKotor }, { "Indikator": "Beban Buah Rusak & Susut", "Nilai": totalSusut }, { "Indikator": "Kas Keluar Operasional", "Nilai": totalKasKeluar }, { "Indikator": "LABA BERSIH AKHIR", "Nilai": totalLabaKotor - totalSusut - totalKasKeluar }], ["Indikator","Nilai"], [1], "Ringkasan Keuangan");
                 makeSheet(periodTx.map((t, i) => ({ "No": i + 1, "Tanggal": this.formatDate(new Date(t.date)), "ID Nota": t.id, "Kanal": t.salesChannel || 'Offline', "Kasir": t.cashier, "Pelanggan": t.customerName || '-', "Metode": t.paymentMethod || 'Tunai', "Status": 'SELESAI', "Total (Rp)": t.total || 0, "HPP (Rp)": t.totalCost || 0, "Laba Kotor (Rp)": t.grossProfit || 0 })), ["No","Tanggal","ID Nota","Kanal","Kasir","Pelanggan","Metode","Status","Total (Rp)","HPP (Rp)","Laba Kotor (Rp)"], [8,9,10], "Penjualan");
+                const durExp = buildDurianExportSheets(periodTx, {
+                    periodLabel: `${String(this.state.reportPeriod || 'today').toUpperCase()} (Murni Item Durian)`,
+                    includeCost: !!this.state.isOwnerUnlocked,
+                    wasteLogs: periodWasteActive,
+                    durianHolds: this.state.durianHolds || [],
+                    formatDate: (d) => this.formatDate(d),
+                    formatStockDisplay: (q, u) => this.formatStockDisplay(q, u)
+                });
+                const durHeaders = this.state.isOwnerUnlocked
+                    ? ['No', 'Waktu', 'ID Nota', 'Kasir', 'Pelanggan', 'Mode Pembeli', 'Metode Bayar', 'Status Pemisahan', 'Nama Item Durian', 'Qty / Berat', 'Harga Satuan (Rp)', 'Tipe Harga', 'Diskon Item (Rp)', 'Omset Durian Murni (Rp)', 'HPP Durian (Rp)', 'Laba Kotor Durian (Rp)', 'Total Nota Asli (Info Campur)']
+                    : ['No', 'Waktu', 'ID Nota', 'Kasir', 'Pelanggan', 'Mode Pembeli', 'Metode Bayar', 'Status Pemisahan', 'Nama Item Durian', 'Qty / Berat', 'Harga Satuan (Rp)', 'Tipe Harga', 'Diskon Item (Rp)', 'Omset Durian Murni (Rp)', 'Total Nota Asli (Info Campur)'];
+                makeSheet(durExp.itemRows, durHeaders, this.state.isOwnerUnlocked ? [10,12,13,14,15,16] : [10,12,13,14], "Nutri_Durian_Khusus");
                 makeSheet(this.state.inventory.map((p, i) => ({ "No": i + 1, "Status": p.active !== false ? 'Aktif' : 'Non-Aktif', "Kategori": p.category, "Nama Produk / Bahan": p.name, "Stok": this.formatStockDisplay(p.stock, p.unit), "Modal (Rp)": p.cost || 0, "Harga Jual (Rp)": p.price || 0, "PLU": p.barcode || '-' })), ["No","Status","Kategori","Nama Produk / Bahan","Stok","Modal (Rp)","Harga Jual (Rp)","PLU"], [5,6], "Stok & Aset");
                 makeSheet(periodPur.map((p, i) => ({ "No": i + 1, "Tanggal": this.formatDate(new Date(p.date)), "Supplier": p.supplierName, "Produk": p.productName, "Jumlah": this.formatStockDisplay(p.qty, p.unit), "Total Belanja (Rp)": p.totalCost || 0, "Status": p.paymentStatus })), ["No","Tanggal","Supplier","Produk","Jumlah","Total Belanja (Rp)","Status"], [5], "Kulakan Supplier");
                 makeSheet(periodShift.map((s, i) => ({ "No": i + 1, "Waktu Tutup": this.formatDate(new Date(s.closedAt)), "Kasir": s.cashierName, "Modal Awal (Rp)": s.initialCash || 0, "Target Sistem (Rp)": s.expectedCash || 0, "Fisik Riil (Rp)": s.actualCash || 0, "Setor Office (Rp)": Number(s.depositToOffice) || 0, "Selisih (Rp)": s.discrepancy || 0, "Status": s.status })), ["No","Waktu Tutup","Kasir","Modal Awal (Rp)","Target Sistem (Rp)","Fisik Riil (Rp)","Setor Office (Rp)","Selisih (Rp)","Status"], [3,4,5,6,7], "Tutup Shift");
@@ -17457,10 +17682,10 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                     }
                 } else {
                     if (specNotice) specNotice.classList.add('hidden');
-                    // Jika keluar dari mode Karyawan/Reseller, kembalikan harga item di keranjang ke harga eceran normal
+                    // Jika keluar dari mode Karyawan/Reseller, kembalikan harga item non-dinamis di keranjang ke harga eceran normal
                     this.state.posCart.forEach(item => {
-                        if (item.isCustomPrice) {
-                            const orig = this.state.inventory.find(p => p.id === item.id);
+                        const orig = this.state.inventory.find(p => p.id === item.id);
+                        if (item.isCustomPrice && !(orig?.isDynamicPrice || item.isDynamicPrice)) {
                             item.price = orig ? Number(orig.price) : (Number(item.normalPrice) || item.price);
                             item.isCustomPrice = false;
                         }
@@ -20127,10 +20352,24 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                         (t.items || []).forEach(itm => { if (!productSalesMap[itm.name]) productSalesMap[itm.name] = { qty: 0, unit: itm.unit || 'Gram', revenue: 0 }; productSalesMap[itm.name].qty += (Number(itm.qty) || 0); productSalesMap[itm.name].revenue += (Number(itm.subtotal) || 0); });
                     }
                 });
+                const durBannerEl = document.getElementById('repDurianIsolationBanner');
+                const durBannerTxt = document.getElementById('repDurianIsolationText');
+                let durFilteredOmset = 0, durFilteredMixed = 0;
                 fTx.forEach(t => {
                     const canc = t.status === 'cancelled', prof = Number(t.grossProfit) || 0;
                     const hasQris = t.paymentMethod === 'QRIS' || (t.paymentMethod === 'Split' && Number(t.splitPayments?.qris || 0) > 0);
                     const isDurTx = (t.items || []).some(isDurianItem);
+                    const durSlice = (qFilter === 'DURIAN' && isDurTx && !canc) ? computeTransactionDurianSlice(t) : null;
+                    if (durSlice) {
+                        durFilteredOmset += durSlice.durianNet;
+                        if (durSlice.isMixedReceipt) durFilteredMixed++;
+                    }
+                    const shownItems = durSlice ? durSlice.durianItems : (t.items || []);
+                    const shownTotal = durSlice ? durSlice.durianNet : (Number(t.total) || 0);
+                    const shownProfit = durSlice ? durSlice.durianProfit : prof;
+                    const mixedNoteHtml = (durSlice && durSlice.isMixedReceipt)
+                        ? `<div class="text-[10px] text-amber-800 font-semibold mt-0.5"><i class="fa-solid fa-code-branch mr-1"></i>Nota campur: ${durSlice.nonDurianItems.length} buah lain (${this.formatCurrency(durSlice.nonDurianNet)}) dipisahkan</div>`
+                        : '';
                     let payDetailHtml = `<div class="font-bold text-gray-800">${this.escapeHtml(t.paymentMethod || 'Tunai')}</div>`;
                     if (t.paymentMethod === 'Split' && t.splitPayments) {
                         payDetailHtml = `<div class="font-bold text-emerald-800">Split</div><div class="text-[10px] text-gray-600">Tunai ${this.formatCurrency(t.splitPayments.cash)} + QRIS ${this.formatCurrency(t.splitPayments.qris)}</div>`;
@@ -20143,9 +20382,16 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                         ? `<button type="button" onclick="window.posOps?.toggleQrisVerified('${this.escapeJs(t.id)}')" class="mt-1 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-extrabold border ${t.qrisVerified ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-800 border-amber-300'}" title="Klik untuk ubah status cek QRIS">${t.qrisVerified ? '✅ QRIS OK' : '⏳ Cek QRIS'}</button>`
                         : '';
                     const tr = document.createElement('tr'); tr.className = `border-b text-xs ${canc ? 'opacity-50 bg-red-50' : ''}`;
-                    tr.innerHTML = `<td class="p-3">${this.formatDate(new Date(t.date))}<div class="font-bold text-nutri-green">${this.escapeHtml(t.cashier)}</div></td><td class="p-3"><div class="font-mono font-bold">${this.escapeHtml(t.id)} ${isDurTx ? '<span class="text-[9px] bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded font-sans font-black">👑 DURIAN</span>' : ''} ${t.pendingOfflineSync ? '<span class="text-[9px] bg-indigo-100 text-indigo-800 px-1.5 py-0.5 rounded font-sans font-black">OFFLINE</span>' : ''} ${canc ? '<span class="text-[9px] bg-red-100 text-red-700 px-1.5 py-0.5 rounded font-sans font-black">VOID</span>' : ''}</div>${canc && t.voidReason ? `<div class="text-[10px] text-red-700 font-semibold">Alasan: ${this.escapeHtml(t.voidReason)}</div>` : ''}<div class="text-[11px] text-gray-500 flex flex-wrap items-center gap-1">${t.buyerMode === 'karyawan' ? '<span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 text-[9px] font-black">🔵 KARYAWAN</span>' : (t.buyerMode === 'reseller' ? '<span class="px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 text-[9px] font-black">🟣 RESELLER</span>' : (t.buyerMode === 'member' ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[9px] font-black"><i class="fa-solid fa-crown mr-1"></i>MEMBER</span>' : ''))}<span>${this.escapeHtml(t.salesChannel || 'Toko')} • ${this.escapeHtml(t.customerName || '-')}</span></div>${Number(t.pointsRedeemed || 0) > 0 || t.voucherCode ? `<div class="text-[10px] text-rose-700 font-bold">${Number(t.pointsRedeemed || 0) > 0 ? `⭐ -${t.pointsRedeemed} Poin ` : ''}${t.voucherCode ? `🎟️ ${this.escapeHtml(t.voucherCode)}` : ''}</div>` : ''}</td><td class="p-3">${payDetailHtml}${qrisBadgeHtml} ${t.paymentProofImg ? `<button type="button" onclick="app.viewPaymentProof('${this.escapeJs(t.id)}')" class="text-blue-600 underline ml-1 text-[11px]">Bukti</button>` : ''}</td><td class="p-3">${(t.items || []).map(i => `${this.escapeHtml(i.name)} (${this.formatStockDisplay(i.qty, i.unit)})${i.isCustomPrice && i.normalPrice ? ` <span class="text-[10px] font-bold text-indigo-700">[${this.formatCurrency(i.normalPrice)}→${this.formatCurrency(i.price)}]</span>` : ''}`).join(', ')}</td><td class="p-3 font-extrabold text-nutri-brown">${this.formatCurrency(t.total)}</td><td class="p-3 font-bold text-blue-600 ${isStrictOwner ? '' : 'hidden'}">${this.formatCurrency(prof)}</td><td class="p-3 text-center whitespace-nowrap"><button type="button" onclick="app.reprintTransaction('${this.escapeJs(t.id)}')" class="text-blue-600 p-1" title="Cetak Ulang Struk"><i class="fa-solid fa-print"></i></button> <button type="button" onclick="app.openDigitalReceiptModalById('${this.escapeJs(t.id)}')" class="text-emerald-600 hover:text-emerald-800 p-1" title="Resi Digital / PNG / Kirim WA"><i class="fa-solid fa-file-invoice"></i></button> ${!canc && isO ? `<button type="button" onclick="app.openReturnModal('${this.escapeJs(t.id)}')" class="text-orange-600 text-[11px] font-bold px-1">Retur</button> <button type="button" onclick="app.cancelTransaction('${this.escapeJs(t.id)}')" class="text-red-500 p-1" title="Batalkan Nota"><i class="fa-solid fa-ban"></i></button>` : ''}</td>`;
+                    tr.innerHTML = `<td class="p-3">${this.formatDate(new Date(t.date))}<div class="font-bold text-nutri-green">${this.escapeHtml(t.cashier)}</div></td><td class="p-3"><div class="font-mono font-bold">${this.escapeHtml(t.id)} ${isDurTx ? '<span class="text-[9px] bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded font-sans font-black">DURIAN</span>' : ''} ${t.pendingOfflineSync ? '<span class="text-[9px] bg-indigo-100 text-indigo-800 px-1.5 py-0.5 rounded font-sans font-black">OFFLINE</span>' : ''} ${canc ? '<span class="text-[9px] bg-red-100 text-red-700 px-1.5 py-0.5 rounded font-sans font-black">VOID</span>' : ''}</div>${canc && t.voidReason ? `<div class="text-[10px] text-red-700 font-semibold">Alasan: ${this.escapeHtml(t.voidReason)}</div>` : ''}<div class="text-[11px] text-gray-500 flex flex-wrap items-center gap-1">${t.buyerMode === 'karyawan' ? '<span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 text-[9px] font-black">🔵 KARYAWAN</span>' : (t.buyerMode === 'reseller' ? '<span class="px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 text-[9px] font-black">🟣 RESELLER</span>' : (t.buyerMode === 'member' ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[9px] font-black"><i class="fa-solid fa-crown mr-1"></i>MEMBER</span>' : ''))}<span>${this.escapeHtml(t.salesChannel || 'Toko')} • ${this.escapeHtml(t.customerName || '-')}</span></div>${Number(t.pointsRedeemed || 0) > 0 || t.voucherCode ? `<div class="text-[10px] text-rose-700 font-bold">${Number(t.pointsRedeemed || 0) > 0 ? `⭐ -${t.pointsRedeemed} Poin ` : ''}${t.voucherCode ? `🎟️ ${this.escapeHtml(t.voucherCode)}` : ''}</div>` : ''}</td><td class="p-3">${payDetailHtml}${qrisBadgeHtml} ${t.paymentProofImg ? `<button type="button" onclick="app.viewPaymentProof('${this.escapeJs(t.id)}')" class="text-blue-600 underline ml-1 text-[11px]">Bukti</button>` : ''}</td><td class="p-3">${shownItems.map(i => `${this.escapeHtml(i.name)} (${this.formatStockDisplay(i.qty, i.unit)})${i.isCustomPrice && i.normalPrice ? ` <span class="text-[10px] font-bold text-indigo-700">[${this.formatCurrency(i.normalPrice)}→${this.formatCurrency(i.price)}]</span>` : ''}`).join(', ')}${mixedNoteHtml}</td><td class="p-3 font-extrabold text-nutri-brown">${this.formatCurrency(shownTotal)}${durSlice && durSlice.isMixedReceipt ? `<div class="text-[10px] text-gray-400 font-semibold">Nota penuh: ${this.formatCurrency(t.total)}</div>` : ''}</td><td class="p-3 font-bold text-blue-600 ${isStrictOwner ? '' : 'hidden'}">${this.formatCurrency(shownProfit)}</td><td class="p-3 text-center whitespace-nowrap"><button type="button" onclick="app.reprintTransaction('${this.escapeJs(t.id)}')" class="text-blue-600 p-1" title="Cetak Ulang Struk"><i class="fa-solid fa-print"></i></button> <button type="button" onclick="app.openDigitalReceiptModalById('${this.escapeJs(t.id)}')" class="text-emerald-600 hover:text-emerald-800 p-1" title="Resi Digital / PNG / Kirim WA"><i class="fa-solid fa-file-invoice"></i></button> ${!canc && isO ? `<button type="button" onclick="app.openReturnModal('${this.escapeJs(t.id)}')" class="text-orange-600 text-[11px] font-bold px-1">Retur</button> <button type="button" onclick="app.cancelTransaction('${this.escapeJs(t.id)}')" class="text-red-500 p-1" title="Batalkan Nota"><i class="fa-solid fa-ban"></i></button>` : ''}</td>`;
                     tb.appendChild(tr);
                 });
+                if (durBannerEl && durBannerTxt) {
+                    const isDurView = qFilter === 'DURIAN';
+                    durBannerEl.classList.toggle('hidden', !isDurView);
+                    if (isDurView) {
+                        durBannerTxt.textContent = `Filter Khusus Durian: ${fTx.length} nota • Total Durian Murni: ${this.formatCurrency(durFilteredOmset)}${durFilteredMixed > 0 ? ` (${durFilteredMixed} nota campur buah lain dipisahkan)` : ''}`;
+                    }
+                }
                 if (fTx.length === 0) tb.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-gray-400">Tidak ada transaksi yang cocok dengan filter ini.</td></tr>';
 
                 const fExp = this.state.expenses.filter(e => this.filterDateByPeriod(e.date));
@@ -21148,7 +21394,8 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
             doc, setDoc, collection, query, orderBy, limit, onSnapshot,
             uploadDataUrlToStorage, batchAdjustStockAtomicRpc,
             bridgeTempoPurchaseToOfficeRpc, bridgePiutangToOfficeRpc,
-            bridgeSettlePiutangSyncRpc, bridgePriveToOfficeRpc, bridgeCfdToOfficeRpc
+            bridgeSettlePiutangSyncRpc, bridgePriveToOfficeRpc, bridgeCfdToOfficeRpc,
+            ensureXlsxLoaded, downloadBlobSmart
         });
         if (Array.isArray(window.__nutriPendingCalls)) {
             window.__nutriPendingCalls.forEach(({ prop, args }) => { if (typeof appObj[prop] === 'function') appObj[prop](...args); });

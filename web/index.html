@@ -3482,6 +3482,16 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
         html[data-theme="dark"] #custModalPoInfoBox .text-emerald-800 {
             color: #d1fae5 !important;
         }
+        html[data-theme="dark"] #custModalDynInfoBox {
+            background-color: rgba(217, 119, 6, 0.16) !important;
+            border-color: rgba(251, 191, 36, 0.34) !important;
+        }
+        html[data-theme="dark"] #custModalDynInfoBox .text-amber-950 {
+            color: #fde68a !important;
+        }
+        html[data-theme="dark"] #custModalDynInfoBox .text-amber-900 {
+            color: #fef3c7 !important;
+        }
     </style>
     <style id="nfForgotPinModalV15625">
         #forgotPinModal {
@@ -3712,6 +3722,19 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             --nf-mood-dark-mid: #15110D;
             --nf-mood-dark-accent: #F59E0B;
             --nf-mood-dark-glass: rgba(38, 26, 14, 0.78);
+        }
+        html[data-cat-mood="durian"] {
+            --nf-mood-top: #FDECC8;
+            --nf-mood-mid: #FFFDF5;
+            --nf-mood-accent: #B45309;
+            --nf-mood-accent-strong: #78350F;
+            --nf-mood-tint: rgba(217, 119, 6, 0.15);
+            --nf-mood-border: rgba(217, 119, 6, 0.28);
+            --nf-mood-glass: rgba(255, 250, 235, 0.78);
+            --nf-mood-dark-top: #2D1F08;
+            --nf-mood-dark-mid: #17120A;
+            --nf-mood-dark-accent: #FBBF24;
+            --nf-mood-dark-glass: rgba(44, 31, 10, 0.80);
         }
 
         html[data-theme="natural"] body {
@@ -3981,6 +4004,27 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
         html[data-theme="dark"] body #stickyCategoryChipsBar > div .cust-chip-pill.nf-chip-active *,
         html[data-theme="dark"] body #stickyCategoryChipsBar > div #chipCat-Obral.cust-chip-pill.nf-chip-active * {
             color: #0b1120 !important;
+        }
+        html body #stickyCategoryChipsBar > div #chipCat-Durian:not(.nf-chip-active),
+        html body #stickyCategoryChipsBar #chipCat-Durian:not(.nf-chip-active) {
+            background: rgba(255, 251, 235, 0.88) !important;
+            border: 1px solid rgba(217, 119, 6, 0.28) !important;
+            color: #92400e !important;
+        }
+        html body #stickyCategoryChipsBar > div #chipCat-Durian:not(.nf-chip-active) i,
+        html body #stickyCategoryChipsBar #chipCat-Durian:not(.nf-chip-active) i {
+            color: #d97706 !important;
+        }
+        html[data-theme="dark"] body #stickyCategoryChipsBar > div #chipCat-Durian:not(.nf-chip-active) {
+            background: rgba(69, 26, 3, 0.55) !important;
+            border-color: rgba(251, 191, 36, 0.34) !important;
+            color: #fde68a !important;
+        }
+        html body #stickyCategoryChipsBar > div #chipCat-Durian.hidden,
+        html body #stickyCategoryChipsBar #chipCat-Durian.hidden,
+        html[data-theme="dark"] body #stickyCategoryChipsBar > div #chipCat-Durian.hidden,
+        html[data-theme="dark"] body #stickyCategoryChipsBar #chipCat-Durian.hidden {
+            display: none !important;
         }
         html body #customerProductGrid button[onclick*="resetCustomerFilters"] {
             background: var(--nf-mood-accent) !important;
@@ -6011,6 +6055,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
                 <button type="button" onclick="app.setCustomerCategory('Semua', true)" id="chipCat-Semua" class="cust-chip-pill nf-chip-active flex-shrink-0 transition"><i class="fa-solid fa-border-all" aria-hidden="true"></i><span>Semua</span></button>
                 <button type="button" onclick="app.setCustomerCategory('Obral', true)" id="chipCat-Obral" class="cust-chip-pill flex-shrink-0 transition"><i class="fa-solid fa-bolt" aria-hidden="true"></i><span>Obral</span></button>
+                <button type="button" onclick="app.setCustomerCategory('Durian', true)" id="chipCat-Durian" class="cust-chip-pill hidden flex-shrink-0 transition"><i class="fa-solid fa-crown" aria-hidden="true"></i><span>Durian</span></button>
                 <button type="button" onclick="app.setCustomerCategory('Buah Lokal', true)" id="chipCat-Buah Lokal" class="cust-chip-pill flex-shrink-0 transition"><i class="fa-solid fa-seedling" aria-hidden="true"></i><span>Buah Lokal</span></button>
                 <button type="button" onclick="app.setCustomerCategory('Buah Impor', true)" id="chipCat-Buah Impor" class="cust-chip-pill flex-shrink-0 transition"><i class="fa-solid fa-globe" aria-hidden="true"></i><span>Buah Impor</span></button>
                 <button type="button" onclick="app.setCustomerCategory('🍹 Aneka Jus Buah', true)" id="chipCat-🍹 Aneka Jus Buah" class="cust-chip-pill flex-shrink-0 transition"><i class="fa-solid fa-blender" aria-hidden="true"></i><span>Aneka Jus</span></button>
@@ -6229,6 +6274,10 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                         <button type="button" onclick="app.setCustomerCategory('Obral')" id="custCat-Obral" class="cust-cat-pill bg-white border border-gray-200 hover:border-red-400 p-2.5 rounded-2xl flex flex-col items-center text-center transition shadow-sm">
                             <div class="w-10 h-10 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center text-base mb-1.5"><i class="fa-solid fa-fire"></i></div>
                             <span class="text-[11px] font-bold text-red-600 leading-tight">Obral</span>
+                        </button>
+                        <button type="button" onclick="app.setCustomerCategory('Durian')" id="custCat-Durian" class="cust-cat-pill hidden bg-white border border-amber-200 hover:border-amber-500 p-2.5 rounded-2xl flex flex-col items-center text-center transition shadow-sm">
+                            <div class="w-10 h-10 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center text-base mb-1.5"><i class="fa-solid fa-crown"></i></div>
+                            <span class="text-[11px] font-bold text-amber-800 leading-tight">Durian</span>
                         </button>
                         <button type="button" onclick="app.setCustomerCategory('Buah Lokal')" id="custCat-Buah Lokal" class="cust-cat-pill bg-white border border-gray-200 hover:border-amber-400 p-2.5 rounded-2xl flex flex-col items-center text-center transition shadow-sm">
                             <div class="w-10 h-10 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-base mb-1.5"><i class="fa-solid fa-lemon"></i></div>
@@ -7047,6 +7096,15 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                                 <p class="text-xs font-extrabold text-gray-800 mt-0.5" id="custModalBundlePromoText">Beli 3 Pack hanya Rp 100.000</p>
                             </div>
                             <button type="button" onclick="app.applyBundlePromoQtyInModal()" class="bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-[11px] px-3 py-1.5 rounded-xl shadow-sm transition whitespace-nowrap">Ambil Paket</button>
+                        </div>
+
+                        <!-- Info Harga Fleksibel / Dinamis (tampil untuk durian butiran sortiran harga lapak) -->
+                        <div id="custModalDynInfoBox" class="hidden bg-amber-50/90 border border-amber-200 rounded-2xl p-3.5 space-y-1.5">
+                            <div class="font-extrabold text-amber-950 text-xs flex items-center gap-1.5">
+                                <i class="fa-solid fa-handshake-angle text-amber-600"></i>
+                                <span>Harga Menyesuaikan Ukuran &amp; Pilihan Buah</span>
+                            </div>
+                            <p class="text-[11px] text-amber-900 leading-relaxed">Setiap butir memiliki berat dan ukuran berbeda. Klik tombol di bawah untuk konsultasi foto buah yang siap santap &amp; harga pastinya bersama admin via WhatsApp.</p>
                         </div>
 
                         <!-- Info Pre-Order Parsel (v156.2 — tampil otomatis untuk Parsel stok 0) -->
@@ -8350,7 +8408,28 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 if (!item.unit) item.unit = 'Gram';
                 item.stock = Math.round(Number(item.stock) || 0);
                 if (item.active === undefined) item.active = true;
+                item.isDynamicPrice = Boolean(item.isDynamicPrice);
                 return item;
+            },
+            isDurianProduct(p) {
+                if (!p) return false;
+                const cat = String(p.category || '');
+                const name = String(p.name || '');
+                return cat === 'Durian' || /(durian|duren|bawor|musang\s*king|duri\s*hitam|montong|manohara|ochee|black\s*thorn)/i.test(cat + ' ' + name);
+            },
+            isDynamicPriceProduct(p) {
+                return !!(p && p.isDynamicPrice);
+            },
+            openDynamicPriceWhatsappInquiry(productId) {
+                const p = (this.state.inventory || []).find(i => i && i.id === productId);
+                if (!p) return;
+                const priceUnit = this.formatCatalogPriceUnit(p.unit);
+                const startPrice = Number(p.price) > 0 ? Number(p.price) : 50000;
+                const br = typeof this.getActiveCustomerBranch === 'function' ? this.getActiveCustomerBranch() : null;
+                const branchTxt = (br && br.name) ? ` (${br.name})` : '';
+                const waPhone = this.normalizeWaPhone(this.state.settings.waNumber || '6289508011241');
+                const msg = `Halo NutriFresh${branchTxt}, saya melihat *${p.name}* di Katalog (harga mulai ${this.formatCurrency(startPrice)}/${priceUnit}). Boleh info ukuran/grade yang ready & foto stok hari ini?`;
+                window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
             },
             getUnitDivisor(unit) { return (unit === 'Gram' || unit === 'ml') ? 1000 : 1; },
             formatDisplayUnit(unit) { return unit === 'Gram' ? 'gr' : (unit === 'ml' ? 'ml' : (unit || 'Pcs')); },
@@ -8572,6 +8651,8 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                         const catAlias = {
                             semua: 'Semua',
                             obral: 'Obral',
+                            durian: 'Durian',
+                            duren: 'Durian',
                             lokal: 'Buah Lokal',
                             'buah lokal': 'Buah Lokal',
                             impor: 'Buah Impor',
@@ -9363,6 +9444,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 const map = {
                     'Semua': 'all',
                     'Obral': 'obral',
+                    'Durian': 'durian',
                     'Buah Lokal': 'lokal',
                     'Buah Impor': 'impor',
                     '🍹 Aneka Jus Buah': 'jus',
@@ -9370,6 +9452,13 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     'Parsel & Gift': 'parsel'
                 };
                 document.documentElement.setAttribute('data-cat-mood', map[categoryName] || 'all');
+            },
+            syncSeasonalCategoryPills(availableProducts) {
+                const list = Array.isArray(availableProducts) ? availableProducts : [];
+                const hasDurian = list.some(p => this.isDurianProduct(p));
+                document.getElementById('chipCat-Durian')?.classList.toggle('hidden', !hasDurian);
+                document.getElementById('custCat-Durian')?.classList.toggle('hidden', !hasDurian);
+                return { hasDurian };
             },
             setCustomerCategory(categoryName, shouldScroll = false) {
                 this.state.customerActiveCategory = categoryName;
@@ -9453,6 +9542,15 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 if (!Array.isArray(this.state.customerCart) || this.state.customerCart.length === 0) return;
                 if (!Array.isArray(this.state.inventory) || this.state.inventory.length === 0) return;
                 let changed = false;
+                const filteredCart = this.state.customerCart.filter(item => {
+                    const latest = this.state.inventory.find(p => p.id === item.id);
+                    if (latest && latest.isDynamicPrice) {
+                        changed = true;
+                        return false;
+                    }
+                    return true;
+                });
+                this.state.customerCart = filteredCart;
                 this.state.customerCart.forEach(item => {
                     const latest = this.state.inventory.find(p => p.id === item.id);
                     if (latest) {
@@ -9484,6 +9582,12 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 if (!obralGrid || !regularGrid) return;
                 obralGrid.innerHTML = ''; regularGrid.innerHTML = '';
                 const availableProducts = this.state.inventory.filter(p => p.active !== false && (this.getEffectiveAvailableQty(p) > 0 || this.isPreOrderParcelProduct(p) || this.isMadeToOrderJuice(p)) && p.category !== '📦 Bahan & Perlengkapan');
+                const { hasDurian } = this.syncSeasonalCategoryPills(availableProducts);
+                if (this.state.customerActiveCategory === 'Durian' && !hasDurian && !this.state.customerSearchQuery) {
+                    this.state.customerActiveCategory = 'Semua';
+                    this.applyCategoryMood('Semua');
+                    document.querySelectorAll('.cust-chip-pill').forEach(chip => chip.classList.toggle('nf-chip-active', chip.id === 'chipCat-Semua'));
+                }
                 const obralList = availableProducts.filter(p => (p.isObral || (p.name || '').startsWith('[OBRAL]')));
                 const shouldShowObral = obralList.length > 0 && (this.state.customerActiveCategory === 'Semua' || this.state.customerActiveCategory === 'Obral');
 
@@ -9493,17 +9597,20 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 if (shouldShowObral && !this.state.customerSearchQuery) {
                     obralSection.classList.remove('hidden');
                     obralList.forEach(product => {
-                        const effStock = this.getEffectiveAvailableQty(product), priceUnit = this.formatCatalogPriceUnit(product.unit), origPrice = product.originalPrice || Math.round(product.price * 2), discPercent = product.discountPercent || (origPrice > product.price ? Math.round(((origPrice - product.price) / origPrice) * 100) : 50);
-                        const inCart = this.state.customerCart.find(c => c.id === product.id);
-                        const fabHtml = this.buildCardFabHtml(product, inCart, true);
+                        const effStock = this.getEffectiveAvailableQty(product), priceUnit = this.formatCatalogPriceUnit(product.unit), isDyn = this.isDynamicPriceProduct(product), dispPrice = isDyn ? (Number(product.price) > 0 ? Number(product.price) : 50000) : product.price, origPrice = product.originalPrice || Math.round(dispPrice * 2), discPercent = product.discountPercent || (origPrice > dispPrice ? Math.round(((origPrice - dispPrice) / origPrice) * 100) : 50);
+                        const inCart = !isDyn && this.state.customerCart.find(c => c.id === product.id);
+                        const fabHtml = isDyn ? '' : this.buildCardFabHtml(product, inCart, true);
+                        const safeId = this.escapeJs(product.id);
+                        const dynBtnHtml = isDyn ? `<div class="pt-1"><button type="button" onclick="app.openDynamicPriceWhatsappInquiry('${safeId}')" class="nf-card-dynwa-btn w-full active:scale-[0.98] py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white flex justify-center items-center gap-1.5 transition shadow-sm"><i class="fa-brands fa-whatsapp text-sm"></i><span>Tanya &amp; Pilih via WA</span></button></div>` : '';
                         const card = document.createElement('div'); card.className = `modern-prod-card ${inCart ? 'nf-in-cart' : ''} flex flex-col justify-between h-full relative group`;
-                        card.innerHTML = `<div class="cursor-pointer" onclick="app.openCustomerItemModal('${this.escapeJs(product.id)}')"><div class="nf-prod-photo-box"><img data-nf-prod-id="${this.escapeHtml(product.id)}" data-nf-hero-img="1" src="${this.escapeHtml(this.safeUrl(product.img))}" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.src='https://placehold.co/400x400/ffebee/c62828?text=Buah+Obral'"><span class="absolute top-2.5 left-2.5 bg-red-600 text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full shadow-sm nf-num">-${discPercent}%</span>${fabHtml}</div><div class="pt-2.5 px-0.5"><div class="flex items-center justify-between gap-1 text-[10.5px] text-orange-600 font-semibold"><span>Obral Segar</span><span class="nf-num">Sisa ${this.formatStockDisplay(effStock, product.unit)}</span></div><h3 class="font-bold text-gray-900 text-[13.5px] md:text-sm line-clamp-2 mt-0.5 leading-snug">${this.escapeHtml((product.name || '').replace('[OBRAL]', '').trim())}</h3><div class="mt-1.5 flex items-baseline gap-1.5 nf-num"><span class="text-sm md:text-[15px] font-extrabold text-red-600">${this.formatCurrency(product.price)}</span><span class="text-[11px] text-gray-400 line-through">${this.formatCurrency(origPrice)}</span></div></div></div>`;
+                        card.innerHTML = `<div class="cursor-pointer" onclick="app.openCustomerItemModal('${safeId}')"><div class="nf-prod-photo-box"><img data-nf-prod-id="${this.escapeHtml(product.id)}" data-nf-hero-img="1" src="${this.escapeHtml(this.safeUrl(product.img))}" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.src='https://placehold.co/400x400/ffebee/c62828?text=Buah+Obral'"><span class="absolute top-2.5 left-2.5 bg-red-600 text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full shadow-sm nf-num">-${discPercent}%</span>${fabHtml}</div><div class="pt-2.5 px-0.5"><div class="flex items-center justify-between gap-1 text-[10.5px] text-orange-600 font-semibold"><span>Obral Segar</span><span class="nf-num">Sisa ${this.formatStockDisplay(effStock, product.unit)}</span></div><h3 class="font-bold text-gray-900 text-[13.5px] md:text-sm line-clamp-2 mt-0.5 leading-snug">${this.escapeHtml((product.name || '').replace('[OBRAL]', '').trim())}</h3><div class="mt-1.5 flex items-baseline gap-1.5 nf-num">${isDyn ? `<span class="text-[11px] font-bold text-amber-700">Mulai</span>` : ''}<span class="text-sm md:text-[15px] font-extrabold text-red-600">${this.formatCurrency(dispPrice)}</span><span class="text-[11px] text-gray-400 line-through">${this.formatCurrency(origPrice)}</span></div></div></div>${dynBtnHtml}`;
                         obralGrid.appendChild(card);
                     });
                 } else obralSection.classList.add('hidden');
 
                 let regularList = availableProducts;
                 if (this.state.customerActiveCategory === 'Obral') { regularList = obralList; regularTitle.innerHTML = '<i class="fa-solid fa-tag mr-2" style="color:var(--nf-mood-accent)"></i> Semua Produk Obral'; }
+                else if (this.state.customerActiveCategory === 'Durian') { regularList = regularList.filter(p => p.category === 'Durian' || this.isDurianProduct(p)); regularTitle.innerHTML = `<i class="fa-solid fa-crown mr-2" style="color:var(--nf-mood-accent)"></i> Durian Segar`; }
                 else if (this.state.customerActiveCategory !== 'Semua') { const cleanHeadCat = String(this.state.customerActiveCategory || '').replace(/^[^\w\s]+\s*/u, ''); regularList = regularList.filter(p => (p.category || 'Buah Lokal') === this.state.customerActiveCategory); regularTitle.innerHTML = `<i class="fa-solid fa-layer-group mr-2" style="color:var(--nf-mood-accent)"></i> ${this.escapeHtml(cleanHeadCat)}`; }
                 else { if (obralList.length > 0 && !this.state.customerSearchQuery) regularList = regularList.filter(p => !p.isObral && !(p.name || '').startsWith('[OBRAL]')); regularTitle.innerHTML = 'Segar Pilihan Hari Ini'; }
 
@@ -9521,30 +9628,41 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 regularList.forEach(product => {
                     const effStock = this.getEffectiveAvailableQty(product), priceUnit = this.formatCatalogPriceUnit(product.unit);
                     const isPoParcel = this.isPreOrderParcelProduct(product);
+                    const isDynamicPrice = !isPoParcel && this.isDynamicPriceProduct(product);
                     const isFreshJuice = this.isMadeToOrderJuice(product) && effStock <= 0;
-                    const hasBundle = !isPoParcel && (Number(product.bundleQty) >= 2 && Number(product.bundlePrice) > 0);
-                    const inCart = !isPoParcel && this.state.customerCart.find(c => c.id === product.id);
+                    const hasBundle = !isPoParcel && !isDynamicPrice && (Number(product.bundleQty) >= 2 && Number(product.bundlePrice) > 0);
+                    const startPrice = isDynamicPrice ? (Number(product.price) > 0 ? Number(product.price) : 50000) : Number(product.price);
+                    const inCart = !isPoParcel && !isDynamicPrice && this.state.customerCart.find(c => c.id === product.id);
                     const cleanCatLabel = String(product.category || 'Buah Segar').replace(/^[^\w\s]+\s*/u, '');
                     const logoCornerBadge = this.shouldShowCatalogLogoBadge(product.img)
                         ? `<span class="absolute top-1.5 left-1.5 bg-white/95 px-2 py-0.5 rounded-xl shadow-sm border border-gray-100 pointer-events-none flex items-center"><img src="logo.png" alt="NutriFresh" class="h-6 sm:h-7 w-auto object-contain"></span>`
                         : '';
                     const topRightBadge = isPoParcel
                         ? `<span class="absolute top-1.5 right-1.5 bg-purple-600 text-white px-2 py-0.5 rounded-lg text-[10px] font-bold shadow-sm">Pre-Order</span>`
-                        : (isFreshJuice
-                            ? `<span class="absolute top-1.5 right-1.5 bg-emerald-600 text-white px-2 py-0.5 rounded-lg text-[10px] font-bold shadow-sm">Dibuat Segar</span>`
-                            : (hasBundle ? `<span class="absolute top-1.5 right-1.5 bg-rose-600 text-white px-2 py-0.5 rounded-lg text-[10px] font-bold shadow-sm nf-num">Paket ${product.bundleQty} ${this.formatDisplayUnit(product.unit)} • ${this.formatCurrency(product.bundlePrice)}</span>` : ''));
+                        : (isDynamicPrice
+                            ? `<span class="absolute top-1.5 right-1.5 bg-amber-600 text-white px-2 py-0.5 rounded-lg text-[10px] font-bold shadow-sm">Pilih via WA</span>`
+                            : (isFreshJuice
+                                ? `<span class="absolute top-1.5 right-1.5 bg-emerald-600 text-white px-2 py-0.5 rounded-lg text-[10px] font-bold shadow-sm">Dibuat Segar</span>`
+                                : (hasBundle ? `<span class="absolute top-1.5 right-1.5 bg-rose-600 text-white px-2 py-0.5 rounded-lg text-[10px] font-bold shadow-sm nf-num">Paket ${product.bundleQty} ${this.formatDisplayUnit(product.unit)} • ${this.formatCurrency(product.bundlePrice)}</span>` : '')));
                     const rightMetaHtml = isPoParcel
                         ? `<span class="text-purple-700 font-bold flex-shrink-0">Pre-Order</span>`
                         : (isFreshJuice
                             ? `<span class="text-emerald-700 font-bold flex-shrink-0">Dibuat Segar</span>`
-                            : `<span class="text-gray-400 font-medium flex-shrink-0 nf-num">${this.formatStockDisplay(effStock, product.unit)}</span>`);
+                            : (isDynamicPrice
+                                ? `<span class="text-amber-700 font-bold flex-shrink-0">Tersedia ${this.formatStockDisplay(effStock, product.unit)}</span>`
+                                : `<span class="text-gray-400 font-medium flex-shrink-0 nf-num">${this.formatStockDisplay(effStock, product.unit)}</span>`));
                     const safeId = this.escapeJs(product.id);
                     const bottomActionHtml = isPoParcel
                         ? `<button type="button" onclick="app.openParcelPreOrderFromProduct('${safeId}')" class="nf-card-po-btn w-full active:scale-[0.98] py-2 rounded-xl text-xs font-bold flex justify-center items-center transition"><i class="fa-solid fa-gift mr-1.5 text-[10px]"></i> Pesan Parsel</button>`
-                        : '';
-                    const fabHtml = isPoParcel ? '' : this.buildCardFabHtml(product, inCart, false);
+                        : (isDynamicPrice
+                            ? `<button type="button" onclick="app.openDynamicPriceWhatsappInquiry('${safeId}')" class="nf-card-dynwa-btn w-full active:scale-[0.98] py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white flex justify-center items-center gap-1.5 transition shadow-sm"><i class="fa-brands fa-whatsapp text-sm"></i><span>Tanya &amp; Pilih via WA</span></button>`
+                            : '');
+                    const fabHtml = (isPoParcel || isDynamicPrice) ? '' : this.buildCardFabHtml(product, inCart, false);
+                    const priceRowHtml = isDynamicPrice
+                        ? `<span class="text-[11px] font-bold text-amber-700 mr-1">Mulai</span><span class="text-gray-900 font-extrabold text-[14.5px] md:text-[15px]">${this.formatCurrency(startPrice)}</span><span class="text-[11px] text-gray-500 font-medium">/${priceUnit}</span>`
+                        : `<span class="text-gray-900 font-extrabold text-[14.5px] md:text-[15px]">${this.formatCurrency(product.price)}</span><span class="text-[11px] text-gray-500 font-medium">/${priceUnit}</span>`;
                     const div = document.createElement('div'); div.className = `modern-prod-card ${inCart ? 'nf-in-cart' : ''} flex flex-col justify-between h-full group`;
-                    div.innerHTML = `<div class="cursor-pointer" onclick="app.openCustomerItemModal('${this.escapeJs(product.id)}')"><div class="nf-prod-photo-box"><img data-nf-prod-id="${this.escapeHtml(product.id)}" data-nf-hero-img="1" src="${this.escapeHtml(this.safeUrl(product.img))}" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.src='https://placehold.co/400x400/e2e8f0/64748b?text=Buah+Segar'"><span class="absolute top-2.5 left-2.5 bg-white/90 backdrop-blur-sm text-gray-800 px-2.5 py-0.5 rounded-full text-[10px] font-bold shadow-sm pointer-events-none">${this.escapeHtml(cleanCatLabel)}</span>${topRightBadge}${fabHtml}</div><div class="pt-2.5 px-0.5 ${isPoParcel ? 'pb-1.5' : 'pb-1'}"><h3 class="font-bold text-gray-900 text-[13.5px] md:text-sm line-clamp-2 leading-snug">${this.escapeHtml(product.name)}</h3><div class="flex items-center justify-between gap-1 text-[11px] text-gray-500 mt-0.5">${rightMetaHtml}</div><div class="mt-1 nf-num"><span class="text-gray-900 font-extrabold text-[14.5px] md:text-[15px]">${this.formatCurrency(product.price)}</span><span class="text-[11px] text-gray-500 font-medium">/${priceUnit}</span></div></div></div>${bottomActionHtml ? `<div class="pt-1">${bottomActionHtml}</div>` : ''}`;
+                    div.innerHTML = `<div class="cursor-pointer" onclick="app.openCustomerItemModal('${safeId}')"><div class="nf-prod-photo-box"><img data-nf-prod-id="${this.escapeHtml(product.id)}" data-nf-hero-img="1" src="${this.escapeHtml(this.safeUrl(product.img))}" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.src='https://placehold.co/400x400/e2e8f0/64748b?text=Buah+Segar'"><span class="absolute top-2.5 left-2.5 bg-white/90 backdrop-blur-sm text-gray-800 px-2.5 py-0.5 rounded-full text-[10px] font-bold shadow-sm pointer-events-none">${this.escapeHtml(cleanCatLabel)}</span>${topRightBadge}${fabHtml}</div><div class="pt-2.5 px-0.5 ${bottomActionHtml ? 'pb-1.5' : 'pb-1'}"><h3 class="font-bold text-gray-900 text-[13.5px] md:text-sm line-clamp-2 leading-snug">${this.escapeHtml(product.name)}</h3><div class="flex items-center justify-between gap-1 text-[11px] text-gray-500 mt-0.5">${rightMetaHtml}</div><div class="mt-1 nf-num">${priceRowHtml}</div></div></div>${bottomActionHtml ? `<div class="pt-1">${bottomActionHtml}</div>` : ''}`;
                     regularGrid.appendChild(div);
                 });
             },
@@ -9553,7 +9671,8 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 const p = this.state.inventory.find(i => i.id === id); if (!p) return;
                 const modal = document.getElementById('customerItemModal');
                 const isPoParcel = this.isPreOrderParcelProduct(p);
-                const isQuick = !isPoParcel && (mode === 'quick');
+                const isDyn = !isPoParcel && this.isDynamicPriceProduct(p);
+                const isQuick = !isPoParcel && !isDyn && (mode === 'quick');
                 // Capture tapped "Buah & Produk Serupa" card geometry BEFORE swapping DOM content!
                 let relCardRect = null;
                 let relPhotoRect = null;
@@ -9615,7 +9734,9 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 }
                 const existing = this.state.customerCart.find(i => i.id === id);
                 const effStock = this.getEffectiveAvailableQty(p);
-                const priceText = `${this.formatCurrency(p.price)} / ${this.formatCatalogPriceUnit(p.unit)}`;
+                const startPrice = isDyn ? (Number(p.price) > 0 ? Number(p.price) : 50000) : Number(p.price);
+                const priceUnitLbl = this.formatCatalogPriceUnit(p.unit);
+                const priceText = `${isDyn ? 'Mulai ' : ''}${this.formatCurrency(startPrice)} / ${priceUnitLbl}`;
                 const isFreshJuice = this.isMadeToOrderJuice(p) && effStock <= 0;
                 const stockText = isPoParcel ? 'Pre-Order • Dirakit Segar' : (isFreshJuice ? 'Dibuat Segar saat dipesan' : `Tersedia: ${this.formatStockDisplay(effStock, p.unit)}`);
                 document.getElementById('custModalHeroLogoBadge')?.classList.toggle('hidden', !this.shouldShowCatalogLogoBadge(p.img));
@@ -9650,22 +9771,25 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 this.setModalWeightPref(existing?.weightPref || 'Pilihkan yang paling mendekati');
                 this.renderModalQuickNoteChips(p);
                 document.getElementById('custModalPoInfoBox')?.classList.toggle('hidden', !isPoParcel);
-                document.getElementById('custModalQtyBox')?.classList.toggle('hidden', isPoParcel);
-                document.getElementById('custModalNoteBox')?.classList.toggle('hidden', isPoParcel);
-                document.getElementById('custModalPresetWeightButtons').classList.toggle('hidden', isPoParcel || p.unit !== 'Gram');
-                document.getElementById('custModalWeightPreferenceContainer').classList.toggle('hidden', isPoParcel || p.unit !== 'Gram');
+                document.getElementById('custModalDynInfoBox')?.classList.toggle('hidden', !isDyn);
+                document.getElementById('custModalQtyBox')?.classList.toggle('hidden', isPoParcel || isDyn);
+                document.getElementById('custModalNoteBox')?.classList.toggle('hidden', isPoParcel || isDyn);
+                document.getElementById('custModalPresetWeightButtons').classList.toggle('hidden', isPoParcel || isDyn || p.unit !== 'Gram');
+                document.getElementById('custModalWeightPreferenceContainer').classList.toggle('hidden', isPoParcel || isDyn || p.unit !== 'Gram');
                 const subLblEl = document.getElementById('custModalSubtotalLabel');
-                if (subLblEl) subLblEl.textContent = isPoParcel ? 'Harga Paket' : 'Estimasi Subtotal';
+                if (subLblEl) subLblEl.textContent = isPoParcel ? 'Harga Paket' : (isDyn ? 'Harga Mulai' : 'Estimasi Subtotal');
                 const submitBtnEl = document.getElementById('btnSubmitCustItemCart');
                 if (submitBtnEl) {
                     submitBtnEl.innerHTML = isPoParcel
                         ? '<i class="fa-solid fa-gift text-xs"></i> <span>Pesan Parsel (PO)</span>'
-                        : '<i class="fa-solid fa-plus text-xs"></i> <span>Keranjang</span>';
+                        : (isDyn
+                            ? '<i class="fa-brands fa-whatsapp text-sm"></i> <span>Tanya &amp; Pilih via WA</span>'
+                            : '<i class="fa-solid fa-plus text-xs"></i> <span>Keranjang</span>');
                 }
                 const bundleBox = document.getElementById('custModalBundlePromoBox'), bundleText = document.getElementById('custModalBundlePromoText');
                 const bQty = Number(p.bundleQty) || 0, bPrice = Number(p.bundlePrice) || 0;
                 if (bundleBox && bundleText) {
-                    if (!isPoParcel && bQty >= 2 && bPrice > 0) { bundleBox.classList.remove('hidden'); bundleText.textContent = `Beli ${bQty} ${this.formatDisplayUnit(p.unit)} hanya ${this.formatCurrency(bPrice)}`; }
+                    if (!isPoParcel && !isDyn && bQty >= 2 && bPrice > 0) { bundleBox.classList.remove('hidden'); bundleText.textContent = `Beli ${bQty} ${this.formatDisplayUnit(p.unit)} hanya ${this.formatCurrency(bPrice)}`; }
                     else bundleBox.classList.add('hidden');
                 }
 
@@ -9689,7 +9813,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                                     </div>
                                     <div class="p-2">
                                         <div class="font-bold text-[11px] text-gray-900 line-clamp-2 leading-tight">${this.escapeHtml(rp.name)}</div>
-                                        <div class="font-extrabold text-[11.5px] text-nutri-dark mt-1 nf-num">${this.formatCurrency(rp.price)}<span class="text-[9.5px] font-medium text-gray-400">/${this.formatCatalogPriceUnit(rp.unit)}</span></div>
+                                        <div class="font-extrabold text-[11.5px] text-nutri-dark mt-1 nf-num">${this.isDynamicPriceProduct(rp) ? '<span class="text-[9.5px] text-amber-700 mr-0.5">Mulai</span>' : ''}${this.formatCurrency(this.isDynamicPriceProduct(rp) ? (Number(rp.price) > 0 ? rp.price : 50000) : rp.price)}<span class="text-[9.5px] font-medium text-gray-400">/${this.formatCatalogPriceUnit(rp.unit)}</span></div>
                                     </div>
                                 </div>
                             `).join('');
@@ -9811,6 +9935,11 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             },
             updateCustomerModalSubtotal() {
                 const p = this.state.inventory.find(i => i.id === document.getElementById('custModalProductId').value); if (!p) return;
+                if (this.isDynamicPriceProduct(p)) {
+                    const startPrice = Number(p.price) > 0 ? Number(p.price) : 50000;
+                    document.getElementById('custModalEstimatedSubtotal').textContent = `${this.formatCurrency(startPrice)} / ${this.formatCatalogPriceUnit(p.unit)}`;
+                    return;
+                }
                 const q = Number(document.getElementById('custModalQtyInput').value) || 0;
                 document.getElementById('custModalEstimatedSubtotal').textContent = this.formatCurrency(this.calculateLineAmount(p, q));
                 document.querySelectorAll('#custModalPresetWeightButtons [data-preset-qty]').forEach(btn => {
@@ -9909,6 +10038,11 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 if (this.isPreOrderParcelProduct(p)) {
                     this.closeCustomerItemModal();
                     this.openParcelPreOrderFromProduct(p.id);
+                    return;
+                }
+                if (this.isDynamicPriceProduct(p)) {
+                    this.closeCustomerItemModal();
+                    this.openDynamicPriceWhatsappInquiry(p.id);
                     return;
                 }
                 const qty = Math.round(Number(document.getElementById('custModalQtyInput').value) || 0); if (qty <= 0) return;
@@ -10347,7 +10481,9 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                     const bRows = new Map(rows.filter(r => String(r.branch_id || '').toLowerCase() === b.id && Number(r.stock) > 0 && r.active !== false).map(r => [String(r.product_id), r]));
                     const matchedProds = master.filter(p => {
                         if (!bRows.has(String(p.id))) return false;
-                        if (activeCat && activeCat !== 'Semua' && (p.category || 'Buah Lokal') !== activeCat) return false;
+                        if (activeCat === 'Durian') {
+                            if (p.category !== 'Durian' && !this.isDurianProduct(p)) return false;
+                        } else if (activeCat && activeCat !== 'Semua' && (p.category || 'Buah Lokal') !== activeCat) return false;
                         if (searchQ && !(p.name || '').toLowerCase().includes(searchQ)) return false;
                         return true;
                     });

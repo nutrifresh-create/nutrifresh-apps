@@ -53,48 +53,136 @@ export function computeTxPaymentBreakdown(tx) {
     return { cash: total, qris: 0, transfer: 0, piutang: 0, effectiveCashInShift: netDue };
 }
 
+export function computeTransactionDurianSlice(tx) {
+    if (!tx || tx.status === 'cancelled') return null;
+    const items = Array.isArray(tx.items) ? tx.items : [];
+    const durianItems = items.filter(isDurianItem);
+    if (durianItems.length === 0) return null;
+
+    const nonDurianItems = items.filter(it => !isDurianItem(it));
+    const isMixedReceipt = nonDurianItems.length > 0;
+    const grossItemsSum = items.reduce((s, it) => s + Math.max(0, Number(it.subtotal) || 0), 0);
+    const durSub = durianItems.reduce((s, it) => s + Math.max(0, Number(it.subtotal) || 0), 0);
+    const txTotal = Math.max(0, Number(tx.total) || 0);
+    const ratio = grossItemsSum > 0 ? Math.min(1, durSub / grossItemsSum) : 1;
+    const durianNet = isMixedReceipt ? Math.round(txTotal * ratio) : txTotal;
+    const nonDurianNet = Math.max(0, txTotal - durianNet);
+
+    let durianCost = 0;
+    const rawItemCosts = durianItems.map(it => {
+        const u = String(it.unit || 'Gram');
+        const div = (u === 'Gram' || u === 'ml') ? 1000 : 1;
+        const c = (it.totalLineCost !== undefined && it.totalLineCost !== null)
+            ? Math.max(0, Number(it.totalLineCost) || 0)
+            : Math.round(((Number(it.cost) || 0) * ((Number(it.qty) || 0) / div)));
+        durianCost += c;
+        return c;
+    });
+
+    const rawFee = Math.max(0, Number(tx.platformFee) || 0);
+    const durianPlatformFee = isMixedReceipt ? Math.round(rawFee * ratio) : rawFee;
+    const durianProfit = Math.round(durianNet - durianCost - durianPlatformFee);
+
+    let allocatedRev = 0;
+    const itemSlices = durianItems.map((it, idx) => {
+        const sub = Math.max(0, Number(it.subtotal) || 0);
+        let netRev = 0;
+        if (idx === durianItems.length - 1) {
+            netRev = Math.max(0, durianNet - allocatedRev);
+        } else {
+            netRev = durSub > 0 ? Math.round(durianNet * (sub / durSub)) : 0;
+            allocatedRev += netRev;
+        }
+        const cost = rawItemCosts[idx] || 0;
+        const itemFee = durianNet > 0 ? Math.round(durianPlatformFee * (netRev / durianNet)) : 0;
+        return {
+            item: it,
+            grossSub: sub,
+            netRevenue: netRev,
+            cost,
+            profit: Math.round(netRev - cost - itemFee)
+        };
+    });
+
+    const brk = computeTxPaymentBreakdown(tx);
+    const brkSum = brk.cash + brk.qris + brk.transfer + brk.piutang;
+    let pCash = 0, pQris = 0, pTransfer = 0, pPiutang = 0;
+    if (brkSum > 0) {
+        pCash = Math.round(durianNet * (brk.cash / brkSum));
+        pQris = Math.round(durianNet * (brk.qris / brkSum));
+        pTransfer = Math.round(durianNet * (brk.transfer / brkSum));
+        pPiutang = Math.round(durianNet * (brk.piutang / brkSum));
+        const diff = durianNet - (pCash + pQris + pTransfer + pPiutang);
+        if (diff !== 0) {
+            if (brk.cash >= brk.qris && brk.cash >= brk.transfer && brk.cash >= brk.piutang) pCash += diff;
+            else if (brk.qris >= brk.transfer && brk.qris >= brk.piutang) pQris += diff;
+            else if (brk.transfer >= brk.piutang) pTransfer += diff;
+            else pPiutang += diff;
+        }
+    } else {
+        pCash = durianNet;
+    }
+
+    return {
+        tx,
+        durianItems,
+        nonDurianItems,
+        isMixedReceipt,
+        durSub,
+        durianNet,
+        nonDurianNet,
+        durianCost,
+        durianPlatformFee,
+        durianProfit,
+        paymentSlice: { cash: pCash, qris: pQris, transfer: pTransfer, piutang: pPiutang },
+        itemSlices
+    };
+}
+
 export function computeDurianRecap(transactions = [], sinceDate = null) {
     let totalOmset = 0, cashOmset = 0, qrisOmset = 0, transferOmset = 0, piutangOmset = 0;
-    let txCount = 0, totalGram = 0, totalPcs = 0;
+    let totalCost = 0, totalProfit = 0;
+    let txCount = 0, pureTxCount = 0, mixedTxCount = 0;
+    let totalGram = 0, totalButir = 0, totalPcs = 0;
+    const unitTotals = {};
     const itemMap = {};
+    const txSlices = [];
 
     (transactions || []).forEach(tx => {
         if (!tx || tx.status === 'cancelled') return;
         if (sinceDate && new Date(tx.date) < sinceDate) return;
-        const items = Array.isArray(tx.items) ? tx.items : [];
-        const durianItems = items.filter(isDurianItem);
-        if (durianItems.length === 0) return;
+        const sl = computeTransactionDurianSlice(tx);
+        if (!sl) return;
 
-        const grossItemsSum = items.reduce((s, it) => s + Math.max(0, Number(it.subtotal) || 0), 0);
-        const durianSub = durianItems.reduce((s, it) => s + Math.max(0, Number(it.subtotal) || 0), 0);
-        const txTotal = Math.max(0, Number(tx.total) || 0);
-        // Jika ada diskon nota keseluruhan, alokasikan proporsional ke durian
-        const ratio = grossItemsSum > 0 ? Math.min(1, durianSub / grossItemsSum) : 1;
-        const durianNet = Math.round(txTotal * ratio);
-
+        txSlices.push(sl);
         txCount++;
-        totalOmset += durianNet;
+        if (sl.isMixedReceipt) mixedTxCount++;
+        else pureTxCount++;
 
-        const brk = computeTxPaymentBreakdown(tx);
-        const brkSum = brk.cash + brk.qris + brk.transfer + brk.piutang;
-        if (brkSum > 0) {
-            cashOmset += Math.round(durianNet * (brk.cash / brkSum));
-            qrisOmset += Math.round(durianNet * (brk.qris / brkSum));
-            transferOmset += Math.round(durianNet * (brk.transfer / brkSum));
-            piutangOmset += Math.round(durianNet * (brk.piutang / brkSum));
-        } else {
-            cashOmset += durianNet;
-        }
+        totalOmset += sl.durianNet;
+        totalCost += sl.durianCost;
+        totalProfit += sl.durianProfit;
+        cashOmset += sl.paymentSlice.cash;
+        qrisOmset += sl.paymentSlice.qris;
+        transferOmset += sl.paymentSlice.transfer;
+        piutangOmset += sl.paymentSlice.piutang;
 
-        durianItems.forEach(it => {
+        sl.itemSlices.forEach(({ item: it, netRevenue, cost, profit }) => {
             const u = String(it.unit || 'Gram');
             const q = Number(it.qty) || 0;
+            unitTotals[u] = (unitTotals[u] || 0) + q;
             if (u === 'Gram') totalGram += q;
-            else totalPcs += q;
+            else {
+                totalPcs += q;
+                if (u === 'Butir') totalButir += q;
+            }
             const k = it.name || 'Durian';
-            if (!itemMap[k]) itemMap[k] = { name: k, qty: 0, unit: u, revenue: 0 };
+            if (!itemMap[k]) itemMap[k] = { name: k, qty: 0, unit: u, revenue: 0, netRevenue: 0, cost: 0, profit: 0 };
             itemMap[k].qty += q;
-            itemMap[k].revenue += Math.max(0, Number(it.subtotal) || 0);
+            itemMap[k].revenue += netRevenue;
+            itemMap[k].netRevenue += netRevenue;
+            itemMap[k].cost += cost;
+            itemMap[k].profit += profit;
         });
     });
 
@@ -104,11 +192,123 @@ export function computeDurianRecap(transactions = [], sinceDate = null) {
         qrisOmset,
         transferOmset,
         piutangOmset,
+        totalCost,
+        totalProfit,
         txCount,
+        pureTxCount,
+        mixedTxCount,
         totalGram,
+        totalButir,
         totalPcs,
+        unitTotals,
+        txSlices,
         items: Object.values(itemMap).sort((a, b) => b.revenue - a.revenue)
     };
+}
+
+export function buildDurianExportSheets(transactions = [], opts = {}) {
+    const {
+        periodLabel = 'Periode Aktif',
+        includeCost = false,
+        wasteLogs = [],
+        durianHolds = [],
+        formatDate = (d) => new Date(d).toLocaleString('id-ID'),
+        formatStockDisplay = (q, u) => u === 'Gram' ? `${(Number(q) || 0) / 1000} Kg` : `${Number(q) || 0} ${u || 'Butir'}`
+    } = opts || {};
+
+    const rec = computeDurianRecap(transactions, null);
+    const weightTxt = rec.totalGram > 0 ? `${(rec.totalGram / 1000).toFixed(2).replace(/\.?0+$/, '')} Kg` : '';
+    const unitParts = Object.entries(rec.unitTotals || {})
+        .filter(([u, q]) => u !== 'Gram' && q > 0)
+        .map(([u, q]) => `${Number(q).toLocaleString('id-ID')} ${u}`);
+    const volumeSummary = [weightTxt, ...unitParts].filter(Boolean).join(' + ') || '0 terjual';
+
+    const durWaste = (wasteLogs || []).filter(w => w && w.status !== 'voided' && isDurianItem({ name: w.productName, category: w.category || '' }));
+    const durWasteLoss = durWaste.reduce((s, w) => s + (Number(w.totalLoss) || 0), 0);
+
+    const summaryRows = [
+        { 'Indikator Laporan Durian': 'Periode / Scope', 'Keterangan / Nilai': periodLabel },
+        { 'Indikator Laporan Durian': 'Total Nota Mengandung Durian', 'Keterangan / Nilai': `${rec.txCount} Nota (${rec.pureTxCount} khusus durian, ${rec.mixedTxCount} nota campur buah lain dipisahkan)` },
+        { 'Indikator Laporan Durian': 'Total Volume Durian Terjual', 'Keterangan / Nilai': volumeSummary },
+        { 'Indikator Laporan Durian': 'TOTAL OMSET DURIAN BERSIH (MURNI)', 'Keterangan / Nilai': rec.totalOmset },
+        { 'Indikator Laporan Durian': 'Pemasukan Tunai Durian', 'Keterangan / Nilai': rec.cashOmset },
+        { 'Indikator Laporan Durian': 'Pemasukan QRIS Durian', 'Keterangan / Nilai': rec.qrisOmset },
+        { 'Indikator Laporan Durian': 'Pemasukan Transfer / EDC Durian', 'Keterangan / Nilai': rec.transferOmset },
+        { 'Indikator Laporan Durian': 'Piutang Durian', 'Keterangan / Nilai': rec.piutangOmset }
+    ];
+    if (includeCost) {
+        summaryRows.push({ 'Indikator Laporan Durian': 'Total Modal HPP Durian', 'Keterangan / Nilai': rec.totalCost });
+        summaryRows.push({ 'Indikator Laporan Durian': 'Susut / Garansi Rusak Durian (HPP)', 'Keterangan / Nilai': durWasteLoss });
+        summaryRows.push({ 'Indikator Laporan Durian': 'LABA KOTOR DURIAN (MURNI)', 'Keterangan / Nilai': rec.totalProfit });
+        summaryRows.push({ 'Indikator Laporan Durian': 'Estimasi Laba Setelah Susut Durian', 'Keterangan / Nilai': rec.totalProfit - durWasteLoss });
+    }
+
+    const itemRows = [];
+    let rowIdx = 1;
+    rec.txSlices.forEach(sl => {
+        const tx = sl.tx;
+        const mixedLabel = sl.isMixedReceipt
+            ? `Nota Campur (${sl.nonDurianItems.length} buah lain dipisahkan)`
+            : 'Nota Khusus Durian';
+        sl.itemSlices.forEach(is => {
+            const it = is.item;
+            const priceType = it.isCustomPrice
+                ? (tx.buyerMode === 'karyawan' || tx.buyerMode === 'reseller' ? `Khusus (${tx.buyerMode})` : 'Harga Kasir / Nego')
+                : 'Harga Standar / Paket';
+            const rowObj = {
+                'No': rowIdx++,
+                'Waktu': formatDate(new Date(tx.date)),
+                'ID Nota': tx.id || '-',
+                'Kasir': tx.cashier || '-',
+                'Pelanggan': tx.customerName || '-',
+                'Mode Pembeli': tx.buyerMode || 'reguler',
+                'Metode Bayar': tx.paymentMethod || 'Tunai',
+                'Status Pemisahan': mixedLabel,
+                'Nama Item Durian': it.name || 'Durian',
+                'Qty / Berat': formatStockDisplay(it.qty, it.unit),
+                'Harga Satuan (Rp)': Number(it.price) || 0,
+                'Tipe Harga': priceType,
+                'Diskon Item (Rp)': Number(it.itemDiscount) || 0,
+                'Omset Durian Murni (Rp)': is.netRevenue
+            };
+            if (includeCost) {
+                rowObj['HPP Durian (Rp)'] = is.cost;
+                rowObj['Laba Kotor Durian (Rp)'] = is.profit;
+            }
+            rowObj['Total Nota Asli (Info Campur)'] = sl.isMixedReceipt ? (Number(tx.total) || 0) : is.netRevenue;
+            itemRows.push(rowObj);
+        });
+    });
+
+    const skuRows = rec.items.map((it, idx) => {
+        const r = {
+            'No': idx + 1,
+            'Produk Durian': it.name,
+            'Satuan': it.unit,
+            'Total Terjual': formatStockDisplay(it.qty, it.unit),
+            'Omset Durian Murni (Rp)': it.revenue
+        };
+        if (includeCost) {
+            r['Total HPP (Rp)'] = it.cost;
+            r['Laba Kotor (Rp)'] = it.profit;
+        }
+        return r;
+    });
+
+    const holdRows = (durianHolds || []).map((h, idx) => ({
+        'No': idx + 1,
+        'Tanggal': h.createdAt ? formatDate(new Date(h.createdAt)) : '-',
+        'Tipe': h.holdType === 'garansi' ? 'Retur Garansi' : 'Keep / Titip',
+        'Pelanggan': h.customerName || '-',
+        'No. WA': h.customerPhone || '-',
+        'Item Durian': h.itemLabel || '-',
+        'Nominal (Rp)': Number(h.totalPrice) || 0,
+        'Pembayaran': h.paymentStatus || '-',
+        'Status': h.status === 'active' ? 'Aktif' : 'Selesai',
+        'Catatan': h.note || '-'
+    }));
+
+    return { rec, summaryRows, itemRows, skuRows, holdRows };
 }
 
 export function numberToTerbilang(num) {
@@ -136,7 +336,8 @@ export function initPosOpsSuite(app, ctx) {
         doc, setDoc, collection, query, orderBy, limit, onSnapshot,
         uploadDataUrlToStorage, batchAdjustStockAtomicRpc,
         bridgeTempoPurchaseToOfficeRpc, bridgePiutangToOfficeRpc,
-        bridgeSettlePiutangSyncRpc, bridgePriveToOfficeRpc, bridgeCfdToOfficeRpc
+        bridgeSettlePiutangSyncRpc, bridgePriveToOfficeRpc, bridgeCfdToOfficeRpc,
+        ensureXlsxLoaded, downloadBlobSmart
     } = ctx;
 
     // Pastikan state baru selalu terinisialisasi
@@ -1112,25 +1313,40 @@ export function initPosOpsSuite(app, ctx) {
     // =========================================================================
     // 3. TAHAP 1: REKAP DURIAN, QRIS VERIFIKASI, PIUTANG, PRIVE & PRICELIST
     // =========================================================================
-    function renderDurianRecapWidget(targetElId, transactions, sinceDate = null, titlePrefix = 'Rekap Khusus Nutri Durian') {
+    function renderDurianRecapWidget(targetElId, transactions, sinceDate = null, titlePrefix = 'Rekap Khusus Nutri Durian', opts = {}) {
         const el = document.getElementById(targetElId);
         if (!el) return;
+        const { showDownload = false } = opts || {};
         const rec = computeDurianRecap(transactions, sinceDate);
-        const weightTxt = rec.totalGram > 0 ? `${(rec.totalGram / 1000).toFixed(2).replace(/\.?0+$/, '')} kg` : '';
-        const pcsTxt = rec.totalPcs > 0 ? `${rec.totalPcs} butir/pack` : '';
-        const qtySummary = [weightTxt, pcsTxt].filter(Boolean).join(' + ') || '0 terjual';
+        const weightTxt = rec.totalGram > 0 ? `${(rec.totalGram / 1000).toFixed(2).replace(/\.?0+$/, '')} Kg` : '';
+        const countParts = Object.entries(rec.unitTotals || {})
+            .filter(([u, q]) => u !== 'Gram' && q > 0)
+            .map(([u, q]) => `${Number(q).toLocaleString('id-ID')} ${u}`);
+        const qtySummary = [weightTxt, ...countParts].filter(Boolean).join(' + ') || '0 terjual';
+        const mixNote = rec.mixedTxCount > 0 ? ` (${rec.mixedTxCount} nota campur dipisahkan)` : '';
+        const isOwner = !!app.state.isOwnerUnlocked;
 
         el.innerHTML = `
           <div class="bg-gradient-to-br from-amber-50 via-yellow-50/70 to-white border border-amber-300/90 rounded-2xl p-3.5 shadow-sm">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
               <div class="flex items-center gap-2">
-                <span class="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-sm"><i class="fa-solid fa-crown"></i></span>
+                <span class="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-sm flex-shrink-0"><i class="fa-solid fa-crown"></i></span>
                 <div>
                   <h4 class="text-xs font-black text-amber-950 uppercase tracking-wide">${esc(titlePrefix)}</h4>
-                  <p class="text-[10.5px] text-amber-800 font-semibold">${rec.txCount} nota • ${esc(qtySummary)} • Terpisah dari buah reguler</p>
+                  <p class="text-[10.5px] text-amber-800 font-semibold">${rec.txCount} nota${esc(mixNote)} • ${esc(qtySummary)} • Murni item durian</p>
                 </div>
               </div>
-              <span class="text-base md:text-lg font-black text-amber-900 nf-num">${rp(rec.totalOmset)}</span>
+              <div class="flex flex-wrap items-center gap-2">
+                <div class="text-right">
+                  <span class="text-base md:text-lg font-black text-amber-900 nf-num block leading-tight">${rp(rec.totalOmset)}</span>
+                  ${isOwner && rec.txCount > 0 ? `<span class="text-[10px] font-extrabold text-emerald-700 block nf-num">Est. Laba: ${rp(rec.totalProfit)}</span>` : ''}
+                </div>
+                ${showDownload ? `
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="window.posOps?.jumpToDurianSalesTable()" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 font-extrabold text-[11px] transition whitespace-nowrap"><i class="fa-solid fa-filter mr-1"></i>Nota Murni</button>
+                  <button type="button" id="btnDownloadDurianReport" onclick="window.posOps?.exportDurianReportExcel()" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-[11px] shadow-sm transition whitespace-nowrap inline-flex items-center gap-1"><i class="fa-solid fa-file-arrow-down"></i><span>Unduh Durian (.xlsx)</span></button>
+                </div>` : ''}
+              </div>
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
               <div class="bg-white/90 border border-amber-200 rounded-xl p-2">
@@ -1150,15 +1366,99 @@ export function initPosOpsSuite(app, ctx) {
                 <span class="text-xs font-black ${rec.piutangOmset > 0 ? 'text-red-600' : 'text-gray-400'} nf-num">${rp(rec.piutangOmset)}</span>
               </div>
             </div>
-            ${rec.items.length > 0 ? `<div class="mt-2 pt-2 border-t border-amber-200/70 flex flex-wrap gap-1.5">${rec.items.slice(0, 6).map(it => `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100/90 text-amber-950">${esc(it.name)}: ${app.formatStockDisplay(it.qty, it.unit)} (${rp(it.revenue)})</span>`).join('')}</div>` : ''}
+            ${rec.items.length > 0 ? `<div class="mt-2 pt-2 border-t border-amber-200/70 flex flex-wrap gap-1.5">${rec.items.slice(0, 8).map(it => `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100/90 text-amber-950">${esc(it.name)}: ${app.formatStockDisplay(it.qty, it.unit)} (${rp(it.revenue)})</span>`).join('')}${rec.items.length > 8 ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-amber-800 border border-amber-200">+${rec.items.length - 8} varian di Excel</span>` : ''}</div>` : ''}
           </div>
         `;
+    }
+
+    function jumpToDurianSalesTable() {
+        app.switchReportSubTab('penjualan');
+        setReportQuickFilter('DURIAN');
+        setTimeout(() => {
+            document.getElementById('reportSubContent-penjualan')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }, 60);
+    }
+
+    async function exportDurianReportExcel() {
+        const isO = app.hasStoreManagementAccess();
+        const isStrictOwner = !!app.state.isOwnerUnlocked;
+        const periodTx = (app.state.transactions || []).filter(t =>
+            t && t.status !== 'cancelled' && app.filterDateByPeriod(t.date)
+            && (isO || t.cashier === app.state.currentCashier)
+        );
+        const periodWaste = (app.state.wasteLogs || []).filter(w => w && w.status !== 'voided' && app.filterDateByPeriod(w.date));
+        const periodHolds = (app.state.durianHolds || []).filter(h => !h.createdAt || app.filterDateByPeriod(h.createdAt));
+
+        const periodLabel = `${String(app.state.reportPeriod || 'today').toUpperCase()}${isO ? '' : ' (Kasir: ' + (app.state.currentCashier || 'Aktif') + ')'}`;
+        const { summaryRows, itemRows, skuRows, holdRows } = buildDurianExportSheets(periodTx, {
+            periodLabel,
+            includeCost: isStrictOwner,
+            wasteLogs: periodWaste,
+            durianHolds: periodHolds,
+            formatDate: (d) => app.formatDate(d),
+            formatStockDisplay: (q, u) => app.formatStockDisplay(q, u)
+        });
+
+        const btn = document.getElementById('btnDownloadDurianReport');
+        const prevTxt = btn ? btn.innerHTML : '';
+        if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Menyiapkan...</span>'; }
+        const dateTag = app.getTodayDateStr();
+        const baseName = `Laporan_Nutri_Durian_${app.state.reportPeriod || 'today'}_${dateTag}`;
+
+        try {
+            if (typeof ensureXlsxLoaded === 'function') {
+                await ensureXlsxLoaded();
+            }
+            if (typeof XLSX !== 'undefined' && XLSX && XLSX.utils && XLSX.write && typeof downloadBlobSmart === 'function') {
+                const wb = XLSX.utils.book_new();
+                const makeSheet = (rows, headers, curCols, name) => {
+                    const ws = rows.length > 0 ? XLSX.utils.json_to_sheet(rows) : XLSX.utils.aoa_to_sheet([headers]);
+                    app.styleExcelWorksheet(ws, curCols);
+                    XLSX.utils.book_append_sheet(wb, ws, name);
+                };
+                makeSheet(summaryRows, ['Indikator Laporan Durian', 'Keterangan / Nilai'], [1], 'Ringkasan_Durian');
+                const itemHeaders = isStrictOwner
+                    ? ['No', 'Waktu', 'ID Nota', 'Kasir', 'Pelanggan', 'Mode Pembeli', 'Metode Bayar', 'Status Pemisahan', 'Nama Item Durian', 'Qty / Berat', 'Harga Satuan (Rp)', 'Tipe Harga', 'Diskon Item (Rp)', 'Omset Durian Murni (Rp)', 'HPP Durian (Rp)', 'Laba Kotor Durian (Rp)', 'Total Nota Asli (Info Campur)']
+                    : ['No', 'Waktu', 'ID Nota', 'Kasir', 'Pelanggan', 'Mode Pembeli', 'Metode Bayar', 'Status Pemisahan', 'Nama Item Durian', 'Qty / Berat', 'Harga Satuan (Rp)', 'Tipe Harga', 'Diskon Item (Rp)', 'Omset Durian Murni (Rp)', 'Total Nota Asli (Info Campur)'];
+                const itemCurCols = isStrictOwner ? [10, 12, 13, 14, 15, 16] : [10, 12, 13, 14];
+                makeSheet(itemRows, itemHeaders, itemCurCols, 'Penjualan_Durian_Murni');
+
+                const skuHeaders = isStrictOwner
+                    ? ['No', 'Produk Durian', 'Satuan', 'Total Terjual', 'Omset Durian Murni (Rp)', 'Total HPP (Rp)', 'Laba Kotor (Rp)']
+                    : ['No', 'Produk Durian', 'Satuan', 'Total Terjual', 'Omset Durian Murni (Rp)'];
+                const skuCurCols = isStrictOwner ? [4, 5, 6] : [4];
+                makeSheet(skuRows, skuHeaders, skuCurCols, 'Rekap_Per_Produk');
+
+                if (holdRows.length > 0) {
+                    makeSheet(holdRows, ['No', 'Tanggal', 'Tipe', 'Pelanggan', 'No. WA', 'Item Durian', 'Nominal (Rp)', 'Pembayaran', 'Status', 'Catatan'], [6], 'Keep_Retur_Garansi');
+                }
+                const wbOut = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+                const blob = new Blob([wbOut], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+                const dlRes = await downloadBlobSmart(blob, `${baseName}.xlsx`, { folder: 'exports', shareTitle: `${baseName}.xlsx` });
+                if (dlRes && dlRes.method === 'android_external_url') {
+                    app.showAlert(`Laporan Khusus Durian siap diunduh!\nFile: ${baseName}.xlsx`);
+                }
+                return;
+            }
+            // Fallback CSV jika offline dan SheetJS belum ter-cache
+            const cols = itemRows.length > 0 ? Object.keys(itemRows[0]) : ['Indikator', 'Nilai'];
+            const srcRows = itemRows.length > 0 ? itemRows : summaryRows;
+            const csv = [cols.join(','), ...srcRows.map(r => cols.map(c => `"${String(r[c] ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
+            const csvBlob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+            if (typeof downloadBlobSmart === 'function') {
+                await downloadBlobSmart(csvBlob, `${baseName}.csv`, { folder: 'exports', shareTitle: `${baseName}.csv` });
+            }
+        } catch (err) {
+            app.showAlert('Gagal mengunduh Laporan Khusus Durian: ' + (err?.message || err));
+        } finally {
+            if (btn) { btn.disabled = false; btn.innerHTML = prevTxt; }
+        }
     }
 
     function renderReportExtras() {
         const isO = app.hasStoreManagementAccess();
         const fTx = (app.state.transactions || []).filter(t => app.filterDateByPeriod(t.date) && (isO || t.cashier === app.state.currentCashier));
-        renderDurianRecapWidget('posDurianRecapContainer', fTx, null, isO ? 'Rekap Khusus Nutri Durian (Periode Aktif)' : 'Rekap Khusus Nutri Durian (Shift / Hari Ini)');
+        renderDurianRecapWidget('posDurianRecapContainer', fTx, null, isO ? 'Rekap Khusus Nutri Durian (Periode Aktif)' : 'Rekap Khusus Nutri Durian (Shift / Hari Ini)', { showDownload: true });
 
         // Kartu Ringkasan Event CFD di Laporan
         const cfdBox = document.getElementById('posCfdRecapContainer');
@@ -1432,12 +1732,13 @@ export function initPosOpsSuite(app, ctx) {
               <td class="p-2.5">
                 <div class="font-extrabold text-gray-900 flex items-center gap-1.5">
                   ${isDur ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[9px] font-black">DURIAN</span>' : ''}
+                  ${p.isDynamicPrice ? '<span class="px-1.5 py-0.5 rounded bg-orange-100 text-orange-900 text-[9px] font-black">HARGA KASIR</span>' : ''}
                   <span>${esc(p.name)}</span>
                   <span class="text-[10px] font-normal text-gray-400">/${esc(unitLbl)}</span>
                 </div>
                 ${note ? `<div class="text-[10.5px] text-amber-800 font-semibold mt-0.5"><i class="fa-solid fa-note-sticky mr-1 text-amber-500"></i>${esc(note)}</div>` : ''}
               </td>
-              <td class="p-2.5 text-right font-black text-nutri-brown nf-num">${rp(norm)}</td>
+              <td class="p-2.5 text-right font-black text-nutri-brown nf-num">${p.isDynamicPrice ? `<span class="text-[10px] text-amber-700 font-bold mr-0.5">Mulai </span>` : ''}${rp(norm)}</td>
               <td class="p-2.5 text-right font-extrabold text-purple-800 nf-num">${resP > 0 ? rp(resP) : '<span class="text-gray-400 font-normal">Sama umum</span>'}${resDiff}</td>
               <td class="p-2.5 text-right font-extrabold text-blue-800 nf-num">${empP > 0 ? rp(empP) : '<span class="text-gray-400 font-normal">Sama umum</span>'}${empDiff}</td>
               <td class="p-2.5 text-right font-mono font-bold ${app.isProductCriticalStock(p) ? 'text-red-600' : 'text-gray-700'}">${esc(app.formatStockDisplay(p.stock, p.unit))}</td>
@@ -2825,11 +3126,15 @@ export function initPosOpsSuite(app, ctx) {
     const api = {
         isDurianItem,
         computeTxPaymentBreakdown,
+        computeTransactionDurianSlice,
         computeDurianRecap,
+        buildDurianExportSheets,
         numberToTerbilang,
         bindCloudListeners,
         renderReportExtras,
         setReportQuickFilter,
+        jumpToDurianSalesTable,
+        exportDurianReportExcel,
         toggleQrisVerified,
         openSettlePiutangModal,
         confirmSettlePiutang,
