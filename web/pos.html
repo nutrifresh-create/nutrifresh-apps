@@ -3399,7 +3399,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 grid-column: 1 / -1 !important;
             }
         }
-        /* v163.4: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (POS)
+        /* v163.5: NATIVE 60-120FPS ANDROID WEBVIEW GPU BUDGET & SOLID OPAQUE MODALS (POS)
            - Hapus blur berlapis di semua kartu, chip, tombol header, dan 38 modal POS
            - Sisakan blur ringan 10px hanya pada Top Header & Floating Dock HP (maks <= 2 blur) */
         html[data-theme] body #adminTopHeader *,
@@ -5038,7 +5038,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                                     <span id="saveProfileNotif" class="text-green-600 text-xs font-bold ml-3 hidden"><i class="fa-solid fa-check"></i> Tersimpan!</span>
                                 </div>
 
-                                <!-- PENGATURAN LOKASI GPS, PETA PIN, ARMADA & TARIF ONGKIR CABANG (v163.4) -->
+                                <!-- PENGATURAN LOKASI GPS, PETA PIN, ARMADA & TARIF ONGKIR CABANG (v163.5) -->
                                 <div id="branchProfileEditorCard" class="mt-4 pt-4 border-t border-gray-200 space-y-3 text-xs">
                                     <div class="flex flex-wrap items-center justify-between gap-2 bg-emerald-50/80 border border-emerald-200 rounded-2xl p-3">
                                         <div>
@@ -5076,10 +5076,10 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                                             </div>
                                         </div>
                                         <div id="posBranchPinMapWrap" class="hidden space-y-2">
-                                            <div class="flex gap-1.5">
-                                                <input type="text" id="posBranchMapSearchInput" class="flex-1 px-3 py-1.5 border rounded-xl bg-white text-xs outline-none" placeholder="Cari jalan / lokasi toko di peta..." onkeydown="if(event.key==='Enter'){event.preventDefault();app.searchPosBranchMap();}">
-                                                <button type="button" onclick="app.searchPosBranchMap()" class="px-3 py-1.5 rounded-xl bg-slate-800 text-white font-bold text-xs"><i class="fa-solid fa-magnifying-glass"></i></button>
-                                            </div>
+                                            <form class="flex gap-1.5" onsubmit="event.preventDefault();app.searchPosBranchMap();document.getElementById('posBranchMapSearchInput')?.blur();return false;">
+                                                <input type="search" enterkeyhint="search" autocomplete="off" id="posBranchMapSearchInput" class="flex-1 px-3 py-1.5 border rounded-xl bg-white text-xs outline-none" placeholder="Cari jalan / lokasi toko di peta..." onkeydown="if(event.key==='Enter'||event.keyCode===13){event.preventDefault();app.searchPosBranchMap();this.blur();}">
+                                                <button type="submit" class="px-3 py-1.5 rounded-xl bg-slate-800 text-white font-bold text-xs"><i class="fa-solid fa-magnifying-glass"></i></button>
+                                            </form>
                                             <div id="posBranchPinMapBox" style="position:relative;width:100%;height:220px;border-radius:16px;overflow:hidden;border:1px solid #cbd5e1;background:#e2e8f0;">
                                                 <div id="posBranchPinLeafletMap" style="width:100%;height:100%;z-index:1;"></div>
                                                 <div style="pointer-events:none;position:absolute;inset:0;z-index:450;display:flex;align-items:center;justify-content:center;">
@@ -7183,7 +7183,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
         </div>
     </div>
 
-        <!-- MODAL TRANSFER STOK ANTAR CABANG (v163.4 — IN-TRANSIT, REQUEST, 1-KLIK OWNER & TIMBANG ULANG) -->
+        <!-- MODAL TRANSFER STOK ANTAR CABANG (v163.5 — IN-TRANSIT, REQUEST, 1-KLIK OWNER & TIMBANG ULANG) -->
     <div id="stockTransferModal" class="fixed inset-0 bg-black/60 z-[88] hidden flex items-center justify-center fade-in backdrop-blur-sm p-3 sm:p-4">
         <div class="bg-white rounded-3xl shadow-2xl w-full max-w-2xl mx-auto overflow-hidden border border-indigo-200 max-h-[90vh] flex flex-col">
             <div class="p-4 border-b bg-gradient-to-r from-indigo-700 to-slate-900 text-white flex justify-between items-center gap-2 flex-shrink-0">
@@ -19064,6 +19064,7 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                 if ((this.state.overallDiscTempType || 'nominal') === 'nominal') this.setCurrencyInputVal('inputDiscValue', v || '');
                 else document.getElementById('inputDiscValue').value = v || '';
                 document.getElementById('posDiscountModal').classList.remove('hidden');
+                if (window.nfMotion && window.nfMotion.syncSegmentedPills) window.nfMotion.syncSegmentedPills('#posDiscTypeSegTrack', true);
                 requestAnimationFrame(() => { if (window.nfMotion && window.nfMotion.syncSegmentedPills) window.nfMotion.syncSegmentedPills('#posDiscTypeSegTrack', true); });
             },
             closePosDiscountModal() { if (window.nfMotion) window.nfMotion.closeModal('posDiscountModal'); else document.getElementById('posDiscountModal').classList.add('hidden'); },
@@ -21162,7 +21163,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v163.4';
+        window.__NF_APP_VERSION = 'v163.5';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
         window.__nutriUserClickedUpdate = false;
@@ -21633,7 +21634,7 @@ window.openOfficeWithDarkLoader = function(ev) {
                         if (cfg.watchInput) setTimeout(function() { updateLens(false); }, 40);
                     });
                 }
-                // v163.4: Removed redundant global document click reflow listener (ResizeObserver already syncs newly revealed tracks with ZERO click thrash!)
+                // v163.5: Removed redundant global document click reflow listener (ResizeObserver already syncs newly revealed tracks with ZERO click thrash!)
 
                 scheduleUpdate(true);
                 setTimeout(function() { updateLens(true); }, 200);

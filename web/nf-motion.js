@@ -1,11 +1,11 @@
 /* ==========================================================================
-   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v163.4)
+   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v163.5)
    Zero-flash fill:both WAAPI, Glide GPU clip-path Card<->Page for Hero Cards,
    App-Launch Uniform Scale for Button->Page/Menu, instant offsetLeft Dock Pill.
    ========================================================================== */
 (function () {
     "use strict";
-    if (window.nfMotion && window.nfMotion.__version === "v163.4") return;
+    if (window.nfMotion && window.nfMotion.__version === "v163.5") return;
 
     const STORAGE_KEY_REDUCED = "nutri_reduced_motion";
     const SUPPORTS_SIBLING_INDEX = !!(
@@ -815,24 +815,161 @@
         return scrim;
     }
 
-    function animateDockTab(elOrId) {
+    function animateDockTab(elOrId, dir = 1) {
         const el = typeof elOrId === "string" ? document.getElementById(elOrId) : elOrId;
         if (!el || isReducedMotion()) return;
+        const shiftX = Math.max(-24, Math.min(24, (Number(dir) || 0) * 18));
         if (typeof el.animate === "function") {
             scheduleGpuAnim(
                 null,
                 el,
-                { transform: "translate3d(0, 10px, 0)", opacity: 0.78 },
+                { transform: `translate3d(${shiftX}px, 12px, 0) scale(0.985)`, opacity: 0.25 },
                 [
-                    { opacity: 0.78, transform: "translate3d(0, 10px, 0)" },
-                    { opacity: 1, transform: "translate3d(0, 0, 0)" }
+                    { opacity: 0.25, transform: `translate3d(${shiftX}px, 12px, 0) scale(0.985)` },
+                    { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" }
                 ],
-                { duration: 300, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
+                { duration: 330, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
             );
             return;
         }
         el.classList.remove("nf-dock-tab-enter");
         el.classList.add("nf-dock-tab-enter");
+    }
+
+    // Ultra-light GPU Presentation Cascade (compositor transform+opacity ONLY, max 8 visible viewport nodes -> zero Android lag!)
+    function animatePresentationEntrance(rootOrSel, opts = {}) {
+        if (isReducedMotion()) return;
+        const root = typeof rootOrSel === "string" ? document.querySelector(rootOrSel) : rootOrSel;
+        if (!root) return;
+        const maxNodes = Math.max(1, Math.min(10, Number(opts.maxNodes) || 8));
+        const staggerMs = Math.max(20, Math.min(60, Number(opts.staggerMs) || 34));
+        const vh = (window.innerHeight || 850) + 70;
+        let candidates = [];
+        if (Array.isArray(opts.nodes)) {
+            candidates = opts.nodes.map((n) => (typeof n === "string" ? document.querySelector(n) : n)).filter(Boolean);
+        } else {
+            const topKids = Array.from(root.children).filter((el) => {
+                if (!el || el.nodeType !== 1 || el.classList.contains("hidden") || el.getAttribute("aria-hidden") === "true") return false;
+                if (/^(SCRIPT|STYLE)$/i.test(el.tagName)) return false;
+                return el.offsetHeight > 0;
+            });
+            for (let i = 0; i < topKids.length && candidates.length < maxNodes; i++) {
+                const el = topKids[i];
+                if (opts.cardsGridSel && el.matches(opts.cardsGridSel)) {
+                    const cards = Array.from(el.children).filter((c) => c && c.nodeType === 1 && !c.classList.contains("hidden"));
+                    for (let j = 0; j < cards.length && candidates.length < maxNodes; j++) {
+                        candidates.push(cards[j]);
+                    }
+                } else {
+                    candidates.push(el);
+                }
+            }
+            if (opts.cardsGridSel) {
+                const grid = document.querySelector(opts.cardsGridSel);
+                if (grid && !topKids.includes(grid)) {
+                    const cards = Array.from(grid.children).filter((c) => c && c.nodeType === 1 && !c.classList.contains("hidden"));
+                    for (let j = 0; j < cards.length && candidates.length < maxNodes; j++) {
+                        candidates.push(cards[j]);
+                    }
+                }
+            }
+        }
+        const visible = candidates.filter((el, idx) => {
+            if (candidates.indexOf(el) !== idx || typeof el.animate !== "function") return false;
+            const r = el.getBoundingClientRect();
+            return r.width > 0 && r.height > 0 && r.top < vh && r.bottom > -40;
+        }).slice(0, maxNodes);
+
+        const baseDelay = Math.max(0, Number(opts.delayMs) || 0);
+        const startY = Number.isFinite(Number(opts.offsetY)) ? Number(opts.offsetY) : 16;
+        const startX = Number.isFinite(Number(opts.offsetX)) ? Number(opts.offsetX) : 0;
+        visible.forEach((el, idx) => {
+            cancelTargetScheduledAnim(el);
+            const delay = baseDelay + idx * staggerMs;
+            try {
+                const a = el.animate(
+                    [
+                        { opacity: 0, transform: `translate3d(${startX}px, ${startY}px, 0) scale(0.975)` },
+                        { opacity: 1, transform: "translate3d(0px, 0px, 0) scale(1)" }
+                    ],
+                    { duration: 360, delay, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "backwards" }
+                );
+                el._nfActiveAnims = [a];
+                a.finished.then(() => {
+                    if (el._nfActiveAnims && el._nfActiveAnims[0] === a) el._nfActiveAnims = null;
+                }).catch(() => {});
+            } catch (_) {}
+        });
+    }
+
+    function animateDockSwitch(opts = {}) {
+        const dir = Number(opts.dir) >= 0 ? 1 : -1;
+        const outIds = Array.isArray(opts.outModalIds) ? opts.outModalIds : [];
+        outIds.forEach((id) => {
+            const m = document.getElementById(id);
+            if (!m || m.classList.contains("hidden")) return;
+            const panel = getModalPanel(m) || m;
+            cancelTargetScheduledAnim(panel);
+            if (isReducedMotion() || typeof panel.animate !== "function") {
+                m.classList.add("hidden");
+                return;
+            }
+            m.dataset.nfTabLeaving = "1";
+            try {
+                const anim = panel.animate(
+                    [
+                        { opacity: 1, transform: "translate3d(0px, 0px, 0)" },
+                        { opacity: 0, transform: `translate3d(${-dir * 20}px, 0px, 0)` }
+                    ],
+                    { duration: 185, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
+                );
+                panel._nfLeaveAnim = anim;
+                anim.finished.then(() => {
+                    try { anim.cancel(); } catch (_) {}
+                    panel.style.transform = "";
+                    panel.style.opacity = "";
+                    if (m.dataset.nfTabLeaving === "1") {
+                        delete m.dataset.nfTabLeaving;
+                        m.classList.add("hidden");
+                    }
+                }).catch(() => {});
+            } catch (_) {
+                delete m.dataset.nfTabLeaving;
+                m.classList.add("hidden");
+            }
+        });
+
+        const inModal = typeof opts.inModal === "string" ? document.getElementById(opts.inModal) : opts.inModal;
+        if (inModal) {
+            delete inModal.dataset.nfTabLeaving;
+            const panel = getModalPanel(inModal) || inModal;
+            if (panel._nfLeaveAnim) {
+                try { panel._nfLeaveAnim.cancel(); } catch (_) {}
+                panel._nfLeaveAnim = null;
+            }
+            inModal.dataset.nfDockSwitching = "1";
+            inModal.classList.remove("hidden");
+            if (!isReducedMotion()) {
+                animateDockTab(panel, dir);
+                if (opts.presentationContainer) {
+                    requestAnimationFrame(() => {
+                        const rootEl = typeof opts.presentationContainer === "string"
+                            ? document.querySelector(opts.presentationContainer)
+                            : opts.presentationContainer;
+                        if (rootEl) animatePresentationEntrance(rootEl, { staggerMs: 32, offsetY: 12, maxNodes: 7, delayMs: 25 });
+                    });
+                }
+            }
+            return;
+        }
+
+        const inFeed = typeof opts.inView === "string" ? document.getElementById(opts.inView) : opts.inView;
+        if (inFeed && !isReducedMotion()) {
+            animateDockTab(inFeed, dir);
+            if (opts.cardsGridSel) {
+                animatePresentationEntrance(inFeed, { cardsGridSel: opts.cardsGridSel, staggerMs: 30, offsetY: 12, maxNodes: 7, delayMs: 20 });
+            }
+        }
     }
 
     // ----------------------------------------------------------------------
@@ -1459,7 +1596,7 @@
         });
     }
 
-    // Zero-flash synchronous WAAPI GPU scheduler (v163.4):
+    // Zero-flash synchronous WAAPI GPU scheduler (v163.5):
     // Launches compositor animations SYNCHRONOUSLY with `fill: "both"` so keyframe 0 holds
     // immediately from microsecond 0 while Blink finishes Style/Layout/GPU texture upload
     // (eliminating the first-fruit Beranda flash completely!). Blink automatically sets
@@ -1588,6 +1725,10 @@
         // 0. MOBILE PERMANENT BOTTOM-DOCK ROOT TABS (Parsel / Pesanan / Member):
         //    Silky in-place cross-glide beneath the persistent bottom dock — ZERO backdrop flash!
         if (isMobileDockRootModal(modalEl)) {
+            if (modalEl.dataset.nfDockSwitching === "1") {
+                delete modalEl.dataset.nfDockSwitching;
+                return;
+            }
             animateDockTab(panel);
             return;
         }
@@ -1772,7 +1913,9 @@
                     { clipPath: cSpec.clipOpen, transform: cSpec.transformOpen }
                 ],
                 { duration: 360, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
-                null,
+                () => {
+                    panel.querySelectorAll("[data-nf-seg]").forEach((seg) => syncSegmentedPills(seg, true));
+                },
                 [{ keyframes: [{ opacity: 0 }, { opacity: 1 }], timing: { duration: 115, easing: "ease-out" } }]
             );
             const innerKids = Array.from(panel.children).filter((el) => !el.classList.contains("nf-morph-veil"));
@@ -2748,12 +2891,30 @@
                     b.classList.toggle("is-mood-text", isAct && isMood);
                 });
 
-                const cRect = container.getBoundingClientRect();
-                const aRect = active.getBoundingClientRect();
-                const x = (aRect.left - cRect.left) + (container.scrollLeft || 0) - (container.clientLeft || 0);
-                const y = (aRect.top - cRect.top) + (container.scrollTop || 0) - (container.clientTop || 0);
-                const w = aRect.width;
-                const h = aRect.height;
+                // Measure unscaled layout offsets directly so parent modal scale animations NEVER shrink or offset the sliding pill!
+                let x = 0;
+                let y = 0;
+                if (active.offsetParent === container) {
+                    x = active.offsetLeft;
+                    y = active.offsetTop;
+                } else {
+                    let node = active;
+                    while (node && node !== container) {
+                        x += node.offsetLeft || 0;
+                        y += node.offsetTop || 0;
+                        node = node.offsetParent;
+                    }
+                    if (node !== container) {
+                        const cRect = container.getBoundingClientRect();
+                        const aRect = active.getBoundingClientRect();
+                        const sx = (container.offsetWidth > 0 && cRect.width > 0) ? (cRect.width / container.offsetWidth) : 1;
+                        const sy = (container.offsetHeight > 0 && cRect.height > 0) ? (cRect.height / container.offsetHeight) : 1;
+                        x = ((aRect.left - cRect.left) / sx) + (container.scrollLeft || 0) - (container.clientLeft || 0);
+                        y = ((aRect.top - cRect.top) / sy) + (container.scrollTop || 0) - (container.clientTop || 0);
+                    }
+                }
+                const w = active.offsetWidth || 0;
+                const h = active.offsetHeight || 0;
                 const rad = window.getComputedStyle(active).borderRadius || "9999px";
 
                 if (instant || isReducedMotion() || !st.positioned) {
@@ -3291,7 +3452,7 @@
     }
 
     window.nfMotion = {
-        __version: "v163.4",
+        __version: "v163.5",
         whenReady,
         isReducedMotion,
         setReducedMotion,
@@ -3310,6 +3471,8 @@
         closeSubpage,
         animatePanel,
         animateDockTab,
+        animatePresentationEntrance,
+        animateDockSwitch,
         animatePartialList,
         buildSkeletonRowsHtml,
         applyStagger,

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v163.4)
+   NUTRIFRESH MOTION & ACTION FEEDBACK ENGINE (v163.5)
    Silky, unhurried, 60fps GPU-composited motion across Web & Android APK:
      01. Shared element  — Pure-GPU transform + clip-path Hero Photo flight (zero flash!)
      02. Tactile spring  — Critically-damped smooth press & switch (zero kedut!)
@@ -919,7 +919,7 @@ html[data-reduced-motion="1"] img.nf-blurup-ready {
 }
 
 /* ==========================================================================
-   15. GLIDE STUDIO SPATIAL ENGINE (v163.4)
+   15. GLIDE STUDIO SPATIAL ENGINE (v163.5)
    - Tactile Button Press Halo Ring (.nf-btn-pulse-ring) — pure GPU transform+opacity
    - True Container Transform Surface Veil (.nf-morph-veil) — button morphs into full screen
    - Anchored Popout Menus ([data-nf-popout="anchor"]) — "Menus start at their button"
@@ -992,7 +992,7 @@ html[data-theme="dark"] .nf-btn-pulse-ring.is-card {
     line-height: 1;
 }
 
-/* Anchored Popout Modal ("3. Menus start at their button.") — Katalog & POS Popouts (v163.4) */
+/* Anchored Popout Modal ("3. Menus start at their button.") — Katalog & POS Popouts (v163.5) */
 /* CRITICAL GUARD: .hidden MUST ALWAYS stay display:none! */
 html body div[data-nf-popout="anchor"].hidden,
 html body #catalogSettingsModal.hidden,
@@ -1180,7 +1180,7 @@ html[data-reduced-motion="1"] .nf-morph-veil {
 }
 
 /* ==========================================================================
-   16. LIVE COURIER LOCATION TRACKER STYLES (v163.4)
+   16. LIVE COURIER LOCATION TRACKER STYLES (v163.5)
    ========================================================================== */
 .nf-courier-pulse-pin {
     position: relative;
@@ -1232,7 +1232,7 @@ html[data-reduced-motion="1"] .nf-morph-veil {
 }
 
 /* ==========================================================================
-   17. MODAL SCROLL LOCK & MAP/POPOUT POLISH (v163.4)
+   17. MODAL SCROLL LOCK & MAP/POPOUT POLISH (v163.5)
    ========================================================================== */
 html.nf-modal-scroll-lock,
 html.nf-modal-scroll-lock body,
@@ -1252,15 +1252,28 @@ html body .off-modal-backdrop .overflow-y-auto {
 }
 
 /* Explicit Leaflet map container sizing (immune to purged Tailwind classes) */
-#addrPinMapBox,
 #posBranchPinMapBox {
     position: relative;
     width: 100%;
-    height: 220px !important;
-    min-height: 220px !important;
+    height: 240px;
+    min-height: 220px;
     border-radius: 16px;
     overflow: hidden;
     background: #e2e8f0;
+}
+#addrPinMapBox {
+    position: relative;
+    width: 100%;
+    height: clamp(285px, 40vh, 360px);
+    min-height: 270px;
+    transition: height 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    border-radius: 16px;
+    overflow: hidden;
+    background: #e2e8f0;
+}
+#addrPinMapBox.is-expanded {
+    height: min(62vh, 460px) !important;
+    min-height: 360px !important;
 }
 #addrPinLeafletMap,
 #posBranchPinLeafletMap {
@@ -1279,13 +1292,13 @@ html body .off-modal-backdrop .overflow-y-auto {
     height: 100% !important;
 }
 .nf-addr-search-results {
-    max-height: 150px;
+    max-height: 195px;
     overflow-y: auto;
     overscroll-behavior: contain;
 }
 
 /* ==========================================================================
-   18. COMPACT BOTTOM-SHEET HEADER + ALFAGIFT TOP GERAI BAR + CLEAN MAP UI (v163.4)
+   18. COMPACT BOTTOM-SHEET HEADER + ALFAGIFT TOP GERAI BAR + CLEAN MAP UI (v163.5)
    ========================================================================== */
 
 /* Compact Bottom Sheet Header (replaces .nf-page-topbar on non-fullscreen sheets so NO 42px status-bar gap!) */
@@ -1355,7 +1368,7 @@ html[data-theme="dark"] .nf-sheet-close-btn {
     border-color: rgba(255, 255, 255, 0.12) !important;
 }
 
-/* Alfagift-Style Top Store Bar inside #customerHeader (v163.4 — 1:1 Scroll-Linked Slide-Up!)
+/* Alfagift-Style Top Store Bar inside #customerHeader (v163.5 — 1:1 Scroll-Linked Slide-Up!)
    Driven continuously by --nf-trust-p (0 -> 1) on scroll so it glides smoothly UP with your finger and disappears cleanly! */
 html body #customerHeader {
     display: flex !important;
@@ -1554,8 +1567,14 @@ html[data-theme="dark"] #custLiveMapModal .nf-sheet-surface {
     color: #e2e8f0 !important;
 }
 html[data-theme="dark"] #custAddressBookModal input,
-html[data-theme="dark"] #custAddressBookModal textarea {
+html[data-theme="dark"] #custAddressBookModal textarea,
+html[data-theme="dark"] #catalogSettingsModal select {
     background: #1e293b !important;
     border-color: rgba(148, 163, 184, 0.25) !important;
     color: #f8fafc !important;
+}
+html[data-theme="dark"] #btnToggleExpandAddrMap {
+    background: rgba(15, 23, 42, 0.92) !important;
+    border-color: rgba(148, 163, 184, 0.28) !important;
+    color: #e2e8f0 !important;
 }
