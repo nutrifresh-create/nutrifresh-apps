@@ -45,7 +45,7 @@
     <link rel="manifest" href="manifest.json">
     <link rel="stylesheet" href="vendor/tailwind.min.css">
     <link rel="stylesheet" href="vendor/fa/css/all.min.css">
-    <link rel="stylesheet" href="./nf-motion.css">
+    <link rel="stylesheet" href="./nf-motion.css?v=164.2">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
@@ -6600,7 +6600,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                             </div>
 
                             <!-- Switch Masuk vs Daftar Baru -->
-                            <div class="grid grid-cols-2 bg-gray-200/80 p-1 rounded-2xl gap-1" data-nf-seg="pill">
+                            <div class="grid grid-cols-2 bg-gray-200/80 p-1 rounded-2xl gap-1">
                                 <button type="button" id="memAuthTab-login" onclick="app.switchMemberAuthTab('login')" class="py-2 rounded-xl text-xs font-extrabold bg-white text-amber-800 shadow-sm transition">Masuk Member</button>
                                 <button type="button" id="memAuthTab-register" onclick="app.switchMemberAuthTab('register')" class="py-2 rounded-xl text-xs font-bold text-gray-600 hover:text-gray-800 transition">Daftar Baru</button>
                             </div>
@@ -15734,7 +15734,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
     </script>
 
     <script>
-        window.__NF_APP_VERSION = 'v163.5';
+        window.__NF_APP_VERSION = 'v164.2';
         window.__NF_PAGE_BOOT_AT = Date.now();
         window.__nutriWaitingSW = null;
 
@@ -15924,6 +15924,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                 var isUpdating = false;
                 var rafScheduled = false;
                 var lastGeomKey = '';
+                var hasPositioned = false;
                 var mo = null;
 
                 function observeMo() {
@@ -15954,18 +15955,51 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                     return items[0] || null;
                 }
 
+                function measureUnscaled(active) {
+                    var x = 0;
+                    var y = 0;
+                    if (active.offsetParent === container) {
+                        x = active.offsetLeft;
+                        y = active.offsetTop;
+                    } else {
+                        var node = active;
+                        while (node && node !== container) {
+                            x += node.offsetLeft || 0;
+                            y += node.offsetTop || 0;
+                            if (node !== active) {
+                                x += node.clientLeft || 0;
+                                y += node.clientTop || 0;
+                            }
+                            node = node.offsetParent;
+                        }
+                        if (node !== container) {
+                            var cRect = container.getBoundingClientRect();
+                            var aRect = active.getBoundingClientRect();
+                            var sx = (container.offsetWidth > 0 && cRect.width > 0) ? (cRect.width / container.offsetWidth) : 1;
+                            var sy = (container.offsetHeight > 0 && cRect.height > 0) ? (cRect.height / container.offsetHeight) : 1;
+                            x = ((aRect.left - cRect.left) / sx) + (container.scrollLeft || 0) - (container.clientLeft || 0);
+                            y = ((aRect.top - cRect.top) / sy) + (container.scrollTop || 0) - (container.clientTop || 0);
+                        }
+                    }
+                    return { x: x, y: y, w: active.offsetWidth || 0, h: active.offsetHeight || 0 };
+                }
+
                 function updateLens(instant) {
                     if (isUpdating) return;
                     isUpdating = true;
                     if (mo) mo.disconnect();
                     try {
+                        var reattached = false;
                         if (!lens.parentElement || lens.parentElement !== container) {
                             container.appendChild(lens);
+                            reattached = true;
                         }
                         var items = getItems();
                         if (!items.length || container.offsetWidth === 0 || container.offsetHeight === 0) {
                             if (lens.style.opacity !== '0') lens.style.opacity = '0';
                             lastGeomKey = '';
+                            lastActive = null;
+                            hasPositioned = false;
                             return;
                         }
                         var active = findActive(items);
@@ -15978,6 +16012,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                         if (!active) {
                             if (lens.style.opacity !== '0') lens.style.opacity = '0';
                             lastGeomKey = '';
+                            hasPositioned = false;
                             return;
                         }
                         lastActive = active;
@@ -15989,26 +16024,27 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                             delete lens.dataset.tint;
                         }
 
-                        var cRect = container.getBoundingClientRect();
-                        var aRect = active.getBoundingClientRect();
-                        var x = (aRect.left - cRect.left) + (container.scrollLeft || 0) - (container.clientLeft || 0);
-                        var y = (aRect.top - cRect.top) + (container.scrollTop || 0) - (container.clientTop || 0);
-                        var w = aRect.width;
-                        var h = aRect.height;
+                        var pos = measureUnscaled(active);
+                        var x = pos.x;
+                        var y = pos.y;
+                        var w = pos.w;
+                        var h = pos.h;
 
                         if (w <= 0 || h <= 0) {
                             if (lens.style.opacity !== '0') lens.style.opacity = '0';
                             lastGeomKey = '';
+                            hasPositioned = false;
                             return;
                         }
 
                         var geomKey = Math.round(x * 10) + '|' + Math.round(y * 10) + '|' + Math.round(w * 10) + '|' + Math.round(h * 10) + '|' + tint;
-                        if (geomKey === lastGeomKey && lens.style.opacity === '1') {
+                        if (geomKey === lastGeomKey && lens.style.opacity === '1' && !reattached) {
                             return;
                         }
                         lastGeomKey = geomKey;
 
-                        if (instant) {
+                        var shouldSnap = instant || !hasPositioned || reattached || lens.style.opacity !== '1';
+                        if (shouldSnap) {
                             var prevTrans = lens.style.transition;
                             lens.style.transition = 'none';
                             lens.style.width = w + 'px';
@@ -16023,11 +16059,12 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                             lens.style.transform = 'translate3d(' + x + 'px, ' + y + 'px, 0)';
                             lens.style.opacity = '1';
                         }
+                        hasPositioned = true;
 
                         if (cfg.autoScroll && container.scrollWidth > container.clientWidth + 4) {
                             var targetLeft = Math.max(0, x + (w / 2) - (container.clientWidth / 2));
                             try {
-                                container.scrollTo({ left: targetLeft, behavior: instant ? 'auto' : 'smooth' });
+                                container.scrollTo({ left: targetLeft, behavior: shouldSnap ? 'auto' : 'smooth' });
                             } catch (e) {
                                 container.scrollLeft = targetLeft;
                             }
@@ -16037,6 +16074,8 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                         observeMo();
                     }
                 }
+
+                container.__nfUpdateLens = updateLens;
 
                 function scheduleUpdate(instant) {
                     if (rafScheduled) return;
@@ -16080,6 +16119,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                 if (parentModal && typeof MutationObserver !== 'undefined') {
                     var modalMo = new MutationObserver(function() {
                         if (!parentModal.classList.contains('hidden')) {
+                            requestAnimationFrame(function() { updateLens(true); });
                             setTimeout(function() { updateLens(true); }, 410);
                         }
                     });
@@ -16096,6 +16136,16 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
             }
 
             window.__nfAttachSlidingTrack = attachSlidingTrack;
+            window.__nfSyncSlidingTracks = function(root, instant) {
+                var scope = root && root.querySelectorAll ? root : document;
+                var snap = instant !== false;
+                if (scope.matches && scope.matches('.nf-slide-track') && typeof scope.__nfUpdateLens === 'function') {
+                    scope.__nfUpdateLens(snap);
+                }
+                scope.querySelectorAll('.nf-slide-track').forEach(function(el) {
+                    if (typeof el.__nfUpdateLens === 'function') el.__nfUpdateLens(snap);
+                });
+            };
 
             function initAllSlidingTracks() {
                 var tracks = window.__NF_SLIDING_TRACKS || [];
@@ -16283,7 +16333,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
     </script>
 
     <script src="./native-bridge.js"></script>
-    <script src="./nf-motion.js"></script>
+    <script src="./nf-motion.js?v=164.2"></script>
     <script>
         (function wireCatalogMotion() {
             const m = window.nfMotion;

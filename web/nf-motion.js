@@ -1715,9 +1715,10 @@
 
         // Always configure scrim / zero-flash transparent container before reduced-motion early exit
         const scrim = syncModalScrim(modalEl);
+        const panel = getModalPanel(modalEl);
+        if (panel) syncPillsInSubtree(panel, true);
         if (isReducedMotion()) return;
 
-        const panel = getModalPanel(modalEl);
         if (!panel) return;
         const pRect = panel.getBoundingClientRect();
         if (!pRect || pRect.width < 40 || pRect.height < 40) return;
@@ -1914,7 +1915,7 @@
                 ],
                 { duration: 360, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
                 () => {
-                    panel.querySelectorAll("[data-nf-seg]").forEach((seg) => syncSegmentedPills(seg, true));
+                    syncPillsInSubtree(panel, true);
                 },
                 [{ keyframes: [{ opacity: 0 }, { opacity: 1 }], timing: { duration: 115, easing: "ease-out" } }]
             );
@@ -1935,7 +1936,10 @@
                     { opacity: 0.12, transform: "translate3d(0, 18px, 0) scale(0.92)" },
                     { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" }
                 ],
-                { duration: 320, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
+                { duration: 320, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" },
+                () => {
+                    syncPillsInSubtree(panel, true);
+                }
             );
         }
     }
@@ -2847,6 +2851,49 @@
         return buttons[0] || null;
     }
 
+    function measureUnscaledOffset(container, active) {
+        let x = 0;
+        let y = 0;
+        if (active.offsetParent === container) {
+            x = active.offsetLeft;
+            y = active.offsetTop;
+        } else {
+            let node = active;
+            while (node && node !== container) {
+                x += node.offsetLeft || 0;
+                y += node.offsetTop || 0;
+                if (node !== active) {
+                    x += node.clientLeft || 0;
+                    y += node.clientTop || 0;
+                }
+                node = node.offsetParent;
+            }
+            if (node !== container) {
+                const cRect = container.getBoundingClientRect();
+                const aRect = active.getBoundingClientRect();
+                const sx = (container.offsetWidth > 0 && cRect.width > 0) ? (cRect.width / container.offsetWidth) : 1;
+                const sy = (container.offsetHeight > 0 && cRect.height > 0) ? (cRect.height / container.offsetHeight) : 1;
+                x = ((aRect.left - cRect.left) / sx) + (container.scrollLeft || 0) - (container.clientLeft || 0);
+                y = ((aRect.top - cRect.top) / sy) + (container.scrollTop || 0) - (container.clientTop || 0);
+            }
+        }
+        return {
+            x,
+            y,
+            w: active.offsetWidth || 0,
+            h: active.offsetHeight || 0
+        };
+    }
+
+    function syncPillsInSubtree(root, instant = true) {
+        if (!root || !root.querySelectorAll) return;
+        if (root.matches && root.matches("[data-nf-seg]")) syncSegmentedPills(root, instant);
+        root.querySelectorAll("[data-nf-seg]").forEach((seg) => syncSegmentedPills(seg, instant));
+        if (typeof window.__nfSyncSlidingTracks === "function") {
+            window.__nfSyncSlidingTracks(root, instant);
+        }
+    }
+
     function syncSegmentedPills(containerOrNull, instant = false) {
         const targets = containerOrNull
             ? [typeof containerOrNull === "string" ? document.querySelector(containerOrNull) : containerOrNull].filter(Boolean)
@@ -2861,23 +2908,27 @@
             if (st.mo) st.mo.disconnect();
             try {
                 let pill = container.querySelector(":scope > .nf-seg-pill");
+                let recreated = false;
                 if (!pill) {
                     pill = document.createElement("span");
                     pill.className = "nf-seg-pill";
                     pill.setAttribute("aria-hidden", "true");
                     container.insertBefore(pill, container.firstChild);
+                    recreated = true;
                 }
                 const btns = Array.from(container.children).filter(
                     (el) => el !== pill && el.tagName === "BUTTON" && !el.classList.contains("hidden") && el.offsetWidth > 0
                 );
                 if (!btns.length || container.offsetWidth === 0 || container.offsetHeight === 0) {
                     pill.style.opacity = "0";
+                    st.positioned = false;
                     container.removeAttribute("data-nf-seg-ready");
                     return;
                 }
                 const active = detectActiveSegBtn(btns);
                 if (!active) {
                     pill.style.opacity = "0";
+                    st.positioned = false;
                     return;
                 }
                 const isMood =
@@ -2892,32 +2943,10 @@
                 });
 
                 // Measure unscaled layout offsets directly so parent modal scale animations NEVER shrink or offset the sliding pill!
-                let x = 0;
-                let y = 0;
-                if (active.offsetParent === container) {
-                    x = active.offsetLeft;
-                    y = active.offsetTop;
-                } else {
-                    let node = active;
-                    while (node && node !== container) {
-                        x += node.offsetLeft || 0;
-                        y += node.offsetTop || 0;
-                        node = node.offsetParent;
-                    }
-                    if (node !== container) {
-                        const cRect = container.getBoundingClientRect();
-                        const aRect = active.getBoundingClientRect();
-                        const sx = (container.offsetWidth > 0 && cRect.width > 0) ? (cRect.width / container.offsetWidth) : 1;
-                        const sy = (container.offsetHeight > 0 && cRect.height > 0) ? (cRect.height / container.offsetHeight) : 1;
-                        x = ((aRect.left - cRect.left) / sx) + (container.scrollLeft || 0) - (container.clientLeft || 0);
-                        y = ((aRect.top - cRect.top) / sy) + (container.scrollTop || 0) - (container.clientTop || 0);
-                    }
-                }
-                const w = active.offsetWidth || 0;
-                const h = active.offsetHeight || 0;
+                const { x, y, w, h } = measureUnscaledOffset(container, active);
                 const rad = window.getComputedStyle(active).borderRadius || "9999px";
 
-                if (instant || isReducedMotion() || !st.positioned) {
+                if (instant || isReducedMotion() || !st.positioned || recreated || pill.style.opacity !== "1") {
                     const prev = pill.style.transition;
                     pill.style.transition = "none";
                     pill.style.width = `${w}px`;
@@ -3161,27 +3190,14 @@
         const activeBtn = activeBtnOrNull || dock.querySelector(":scope > button.nf-dock-active, :scope > button[aria-current='page']");
         if (!activeBtn || dock.offsetWidth === 0 || activeBtn.offsetWidth === 0) {
             capsule.style.opacity = "0";
+            st.positioned = false;
             dock.removeAttribute("data-nf-dock-capsule-ready");
             return;
         }
-        // Use offsetLeft/offsetTop directly when offsetParent === dock so scrollable docks (POS!)
-        // NEVER jitter or drift while horizontal scrollIntoView runs!
-        let x, y, w, h;
-        if (activeBtn.offsetParent === dock) {
-            x = activeBtn.offsetLeft;
-            y = activeBtn.offsetTop;
-            w = activeBtn.offsetWidth;
-            h = activeBtn.offsetHeight;
-        } else {
-            const dRect = dock.getBoundingClientRect();
-            const bRect = activeBtn.getBoundingClientRect();
-            x = (bRect.left - dRect.left) + (dock.scrollLeft || 0) - (dock.clientLeft || 0);
-            y = (bRect.top - dRect.top) + (dock.scrollTop || 0) - (dock.clientTop || 0);
-            w = bRect.width;
-            h = bRect.height;
-        }
+        // Use unscaled offsetLeft/offsetTop coordinates so scrollable/animated docks NEVER jitter, drift, or shrink!
+        const { x, y, w, h } = measureUnscaledOffset(dock, activeBtn);
 
-        if (instant || isReducedMotion() || !st.positioned) {
+        if (instant || isReducedMotion() || !st.positioned || capsule.style.opacity !== "1") {
             const prev = capsule.style.transition;
             capsule.style.transition = "none";
             capsule.style.width = `${w.toFixed(1)}px`;
@@ -3452,7 +3468,7 @@
     }
 
     window.nfMotion = {
-        __version: "v163.5",
+        __version: "v164.2",
         whenReady,
         isReducedMotion,
         setReducedMotion,
