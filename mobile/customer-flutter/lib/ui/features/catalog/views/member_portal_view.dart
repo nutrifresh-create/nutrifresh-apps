@@ -54,8 +54,8 @@ class _MemberPortalViewState extends State<MemberPortalView> {
   String _subTab = 'card'; // 'card' | 'rewards' | 'vouchers' | 'profile'
   String? _redeemingId;
   bool _savingProfile = false;
-  bool _showPin = false;
   bool _showAllLedger = false;
+  bool _ledgerOpen = false;
 
   final _nameCtrl = TextEditingController();
   final _addrCtrl = TextEditingController();
@@ -184,15 +184,15 @@ class _MemberPortalViewState extends State<MemberPortalView> {
     }
   }
 
-  Future<void> _saveProfile() async {
+  Future<bool> _saveProfile() async {
     final mem = widget.member;
-    if (mem == null) return;
+    if (mem == null) return false;
     final name = _nameCtrl.text.trim();
     if (name.length < 2) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Nama minimal 2 karakter.')),
       );
-      return;
+      return false;
     }
     final curPin = _curPinCtrl.text.trim();
     final newPin = _newPinCtrl.text.trim();
@@ -202,13 +202,13 @@ class _MemberPortalViewState extends State<MemberPortalView> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('PIN baru harus tepat 6 digit angka.')),
         );
-        return;
+        return false;
       }
       if (newPin != confirmPin) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Konfirmasi PIN baru tidak cocok.')),
         );
-        return;
+        return false;
       }
       if (!RegExp(r'^[0-9]{6}$').hasMatch(curPin)) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -216,7 +216,7 @@ class _MemberPortalViewState extends State<MemberPortalView> {
             content: Text('Masukkan PIN lama (6 digit) untuk mengganti PIN.'),
           ),
         );
-        return;
+        return false;
       }
     }
 
@@ -230,7 +230,7 @@ class _MemberPortalViewState extends State<MemberPortalView> {
         currentPin: curPin,
         newPin: newPin,
       );
-      if (!mounted) return;
+      if (!mounted) return false;
       if (synced != null) widget.onMemberUpdated(synced);
       _curPinCtrl.clear();
       _newPinCtrl.clear();
@@ -239,8 +239,9 @@ class _MemberPortalViewState extends State<MemberPortalView> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Profil member berhasil diperbarui.')),
       );
+      return true;
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted) return false;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -251,6 +252,7 @@ class _MemberPortalViewState extends State<MemberPortalView> {
     } finally {
       if (mounted) setState(() => _savingProfile = false);
     }
+    return false;
   }
 
   String _fmtDateShort(String raw) {
@@ -395,9 +397,11 @@ class _MemberPortalViewState extends State<MemberPortalView> {
           ),
           const SizedBox(height: 14),
 
+          _buildHeroCard(vm, member, solidAccent),
+          const SizedBox(height: 14),
           NfSlidingSegment(
             options: const ['card', 'rewards', 'vouchers', 'profile'],
-            labels: const ['Kartu QR', 'Poin', 'Voucher', 'Profil'],
+            labels: const ['Kartu QR', 'Tukar Poin', 'Voucher', 'Pengaturan'],
             selected: _subTab,
             accentColor: solidAccent,
             fontSize: 11.2,
@@ -452,127 +456,11 @@ class _MemberPortalViewState extends State<MemberPortalView> {
     Color accent,
   ) {
     final selAddr = vm.selectedAddress;
-    final gradEnd = Color.lerp(solidAccent, NfColors.obsidian, 0.36)!;
-    final worthRp = member.points * vm.settings.pointValueRp;
     final memberQr = 'MEM-${member.phone.replaceAll(RegExp(r'\D'), '')}';
-    final ledgerToShow =
-        _showAllLedger ? vm.pointLedger : vm.pointLedger.take(8).toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Kartu Member Hero + Tier + Nilai Rupiah Poin
-        Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [solidAccent, gradEnd],
-            ),
-            borderRadius: BorderRadius.circular(24),
-            boxShadow: [
-              BoxShadow(
-                color: solidAccent.withValues(alpha: 0.28),
-                blurRadius: 18,
-                offset: const Offset(0, 8),
-              ),
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.20),
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                    child: Text(
-                      '${member.tier.toUpperCase()} MEMBER',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.8,
-                      ),
-                    ),
-                  ),
-                  Text(
-                    member.phone,
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.88),
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Text(
-                member.name,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Saldo Poin',
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.78),
-                            fontSize: 11,
-                          ),
-                        ),
-                        Text(
-                          '${member.points} pt',
-                          style: const TextStyle(
-                            color: Color(0xFFFDE047),
-                            fontSize: 28,
-                            fontWeight: FontWeight.w900,
-                            height: 1.05,
-                          ),
-                        ),
-                        if (worthRp > 0)
-                          Text(
-                            'Senilai ${formatRupiah(worthRp)} di kasir',
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.86),
-                              fontSize: 11,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  FilledButton.tonal(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFFFDE047),
-                      foregroundColor: const Color(0xFF1F2937),
-                    ),
-                    onPressed: () => setState(() => _subTab = 'rewards'),
-                    child: const Text(
-                      'Tukar Poin →',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-
         // QR Code Kartu Member + Statistik Kunjungan & Total Belanja
         Container(
           padding: const EdgeInsets.all(16),
@@ -689,90 +577,8 @@ class _MemberPortalViewState extends State<MemberPortalView> {
             ],
           ),
         ),
-        if (vm.pointLedger.isNotEmpty) ...[
-          const SizedBox(height: 14),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: cardBg,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: isDark ? NfColors.hairlineDark : NfColors.hairlineLight,
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Riwayat Mutasi Poin (${vm.pointLedger.length})',
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                for (final l in ledgerToShow)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 7),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                l.reason,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 12),
-                              ),
-                              if (l.createdAt.isNotEmpty)
-                                Text(
-                                  _fmtDateShort(l.createdAt),
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    color: isDark
-                                        ? NfColors.mutedDark
-                                        : NfColors.mutedLight,
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                        Text(
-                          '${l.delta >= 0 ? '+' : ''}${l.delta} pt',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w800,
-                            color: l.delta >= 0 ? accent : NfColors.danger,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                if (vm.pointLedger.length > 8)
-                  TextButton(
-                    onPressed: () =>
-                        setState(() => _showAllLedger = !_showAllLedger),
-                    child: Text(
-                      _showAllLedger
-                          ? 'Ringkas'
-                          : 'Lihat semua (${vm.pointLedger.length})',
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ],
         const SizedBox(height: 14),
         NfStoreInfoCard(shopVm: vm),
-        const SizedBox(height: 14),
-        NfPrimaryButton(
-          label: 'Keluar Akun',
-          accentColor: NfColors.danger,
-          height: 46,
-          onPressed: _confirmLogout,
-        ),
       ],
     );
   }
@@ -1052,109 +858,524 @@ class _MemberPortalViewState extends State<MemberPortalView> {
     Color cardBg,
     Color solidAccent,
   ) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: isDark ? NfColors.hairlineDark : NfColors.hairlineLight,
+    final vm = widget.shopVm;
+    final hairline = isDark ? NfColors.hairlineDark : NfColors.hairlineLight;
+    final sel = vm.selectedAddress;
+    Widget tile(IconData icon, Color c, String title, String sub, VoidCallback onTap) {
+      return ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        leading: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: c.withValues(alpha: isDark ? 0.22 : 0.12),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Icon(icon, color: c, size: 22),
+        ),
+        title: Text(title, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800)),
+        subtitle: Text(sub, style: const TextStyle(fontSize: 12)),
+        trailing: const Icon(Icons.chevron_right_rounded),
+        onTap: () {
+          NfMotion.tap();
+          onTap();
+        },
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 8),
+          child: Text(
+            'AKUN & KEAMANAN',
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.8,
+              color: isDark ? NfColors.mutedDark : NfColors.mutedLight,
+            ),
+          ),
+        ),
+        Container(
+          decoration: BoxDecoration(
+            color: cardBg,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: hairline),
+          ),
+          child: Column(
+            children: [
+              tile(
+                Icons.map_rounded,
+                const Color(0xFF16A34A),
+                'Alamat Utama & Buku Alamat',
+                sel != null
+                    ? 'Utama: ${sel.label} \u2022 ${widget.shopVm.addresses.length} tersimpan'
+                    : 'Belum ada alamat tersimpan',
+                () => AddressBookSheet.show(
+                  context,
+                  shopVm: vm,
+                  memberPhone: member.phone,
+                  onRequestRelogin: widget.onRequestRelogin,
+                ),
+              ),
+              const Divider(height: 1),
+              tile(
+                Icons.manage_accounts_rounded,
+                const Color(0xFF0D9488),
+                'Ubah Profil Akun',
+                'Nama lengkap, info WhatsApp & Email Google',
+                _openProfileSheet,
+              ),
+              const Divider(height: 1),
+              tile(
+                Icons.key_rounded,
+                const Color(0xFFB45309),
+                'Ganti / Buat PIN 6 Digit',
+                'Keamanan masuk akun member',
+                _openPinSheet,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        Container(
+          decoration: BoxDecoration(
+            color: cardBg,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: hairline),
+          ),
+          child: tile(
+            Icons.tune_rounded,
+            const Color(0xFF2563EB),
+            'Pengaturan Aplikasi',
+            'Tema, alamat utama, notifikasi & perangkat',
+            () => CatalogSettingsSheet.show(
+              context,
+              shopVm: vm,
+              onToggleTheme: widget.onToggleTheme,
+              memberPhone: member.phone,
+              onRequestRelogin: widget.onRequestRelogin,
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        Container(
+          decoration: BoxDecoration(
+            color: cardBg,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: hairline),
+          ),
+          child: ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            leading: const Icon(Icons.logout_rounded, color: NfColors.danger),
+            title: const Text(
+              'Keluar dari Akun',
+              style: TextStyle(color: NfColors.danger, fontWeight: FontWeight.w800, fontSize: 14.5),
+            ),
+            onTap: _confirmLogout,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _openProfileSheet() async {
+    _syncProfileControllers();
+    await _openFormSheet(
+      title: 'Ubah Profil Akun',
+      subtitle: widget.member?.email.isNotEmpty == true
+          ? 'Email pemulihan: ${widget.member!.email}'
+          : 'Perbarui data diri member Anda',
+      children: [
+        NfUnderlineField(
+          controller: _nameCtrl,
+          label: 'Nama Lengkap',
+          icon: Icons.person_outline_rounded,
+        ),
+        const SizedBox(height: 10),
+        NfUnderlineField(
+          controller: _addrCtrl,
+          label: 'Alamat Utama',
+          icon: Icons.location_on_outlined,
+        ),
+        const SizedBox(height: 10),
+        NfUnderlineField(
+          controller: _noteCtrl,
+          label: 'Patokan / Catatan Alamat',
+          icon: Icons.signpost_outlined,
+        ),
+      ],
+    );
+  }
+
+  Future<void> _openPinSheet() async {
+    _curPinCtrl.clear();
+    _newPinCtrl.clear();
+    _confirmPinCtrl.clear();
+    final fmt = [
+      FilteringTextInputFormatter.digitsOnly,
+      LengthLimitingTextInputFormatter(6),
+    ];
+    await _openFormSheet(
+      title: 'Ganti / Buat PIN 6 Digit',
+      subtitle: 'PIN dipakai untuk masuk akun member',
+      children: [
+        NfUnderlineField(
+          controller: _curPinCtrl,
+          label: 'PIN Saat Ini (6 digit)',
+          icon: Icons.lock_outline_rounded,
+          obscureText: true,
+          keyboardType: TextInputType.number,
+          inputFormatters: fmt,
+        ),
+        const SizedBox(height: 8),
+        NfUnderlineField(
+          controller: _newPinCtrl,
+          label: 'PIN Baru (6 digit)',
+          icon: Icons.password_rounded,
+          obscureText: true,
+          keyboardType: TextInputType.number,
+          inputFormatters: fmt,
+        ),
+        const SizedBox(height: 8),
+        NfUnderlineField(
+          controller: _confirmPinCtrl,
+          label: 'Konfirmasi PIN Baru',
+          icon: Icons.check_circle_outline_rounded,
+          obscureText: true,
+          keyboardType: TextInputType.number,
+          inputFormatters: fmt,
+        ),
+      ],
+    );
+  }
+
+  Future<void> _openFormSheet({
+    required String title,
+    required String subtitle,
+    required List<Widget> children,
+  }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return NfMotion.showSmoothSheet<void>(
+      context: context,
+      builder: (sheetCtx) => StatefulBuilder(
+        builder: (ctx, setSheet) => Padding(
+          padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(18, 14, 18, 22),
+            decoration: BoxDecoration(
+              color: isDark ? NfColors.surfaceDark : const Color(0xFFF6F8F5),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 42,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: (isDark ? Colors.white : Colors.black).withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(title, style: Theme.of(ctx).textTheme.titleLarge),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: isDark ? NfColors.mutedDark : NfColors.mutedLight,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  ...children,
+                  const SizedBox(height: 18),
+                  NfPrimaryButton(
+                    label: 'Simpan Perubahan',
+                    accentColor: widget.mood.accent,
+                    isLoading: _savingProfile,
+                    onPressed: () async {
+                      setSheet(() {});
+                      final ok = await _saveProfile();
+                      if (ok && sheetCtx.mounted) Navigator.of(sheetCtx).pop();
+                      if (sheetCtx.mounted) setSheet(() {});
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
+    );
+  }
+
+  Widget _buildHeroCard(ShopViewModel vm, MemberAccount member, Color solidAccent) {
+    final worthRp = member.points * vm.settings.pointValueRp;
+    final ledger = vm.pointLedger.take(_showAllLedger ? 50 : 6).toList();
+    return Container(
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF0F4A35), Color(0xFF0B2A24), Color(0xFF0A1A2E)],
+        ),
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.20),
+            blurRadius: 20,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (member.email.isNotEmpty) ...[
-            Text(
-              'Email Pemulihan: ${member.email}',
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w600,
-                color: isDark ? NfColors.mutedDark : NfColors.mutedLight,
-              ),
-            ),
-            const SizedBox(height: 10),
-          ],
-          NfUnderlineField(
-            controller: _nameCtrl,
-            label: 'Nama Lengkap',
-            icon: Icons.person_outline_rounded,
-          ),
-          const SizedBox(height: 10),
-          NfUnderlineField(
-            controller: _addrCtrl,
-            label: 'Alamat Utama',
-            icon: Icons.location_on_outlined,
-          ),
-          const SizedBox(height: 10),
-          NfUnderlineField(
-            controller: _noteCtrl,
-            label: 'Patokan / Catatan Alamat',
-            icon: Icons.signpost_outlined,
-          ),
-          const Divider(height: 26),
           Row(
             children: [
-              const Expanded(
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFBBF24),
+                  borderRadius: BorderRadius.circular(99),
+                ),
                 child: Text(
-                  'Ubah PIN 6 Digit (Opsional)',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+                  '${member.tier.toUpperCase()} MEMBER',
+                  style: const TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFF3B2A00),
+                  ),
                 ),
               ),
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                tooltip: _showPin ? 'Sembunyikan PIN' : 'Lihat PIN',
-                onPressed: () => setState(() => _showPin = !_showPin),
-                icon: Icon(
-                  _showPin
-                      ? Icons.visibility_off_outlined
-                      : Icons.visibility_outlined,
-                  size: 19,
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  member.phone,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Color(0xFFA7F3D0),
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              InkWell(
+                borderRadius: BorderRadius.circular(99),
+                onTap: () async {
+                  NfMotion.tap();
+                  final synced = await vm.syncMemberPortal(phone: member.phone);
+                  if (synced != null) widget.onMemberUpdated(synced);
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.sync_rounded, size: 15, color: Colors.white),
+                      SizedBox(width: 5),
+                      Text('Segarkan',
+                          style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
+                    ],
+                  ),
                 ),
               ),
             ],
           ),
-          NfUnderlineField(
-            controller: _curPinCtrl,
-            label: 'PIN Saat Ini (6 digit)',
-            icon: Icons.lock_outline_rounded,
-            obscureText: !_showPin,
-            keyboardType: TextInputType.number,
-            inputFormatters: [
-              FilteringTextInputFormatter.digitsOnly,
-              LengthLimitingTextInputFormatter(6),
-            ],
+          const SizedBox(height: 10),
+          Text(
+            member.name,
+            style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w800),
           ),
-          const SizedBox(height: 8),
-          NfUnderlineField(
-            controller: _newPinCtrl,
-            label: 'PIN Baru (6 digit)',
-            icon: Icons.password_rounded,
-            obscureText: !_showPin,
-            keyboardType: TextInputType.number,
-            inputFormatters: [
-              FilteringTextInputFormatter.digitsOnly,
-              LengthLimitingTextInputFormatter(6),
-            ],
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
+            ),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('SALDO POIN AKTIF',
+                              style: TextStyle(color: Color(0xFFA7F3D0), fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.6)),
+                          const SizedBox(height: 4),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text('${member.points}',
+                                  style: const TextStyle(color: Color(0xFFFDE047), fontSize: 34, fontWeight: FontWeight.w900, height: 1.0)),
+                              const SizedBox(width: 6),
+                              const Padding(
+                                padding: EdgeInsets.only(bottom: 4),
+                                child: Text('Poin', style: TextStyle(color: Color(0xFFFDE047), fontSize: 14, fontWeight: FontWeight.w800)),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text('Voucher Aktif',
+                            style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 11.5)),
+                        Text('${vm.vouchers.length}',
+                            style: const TextStyle(color: Color(0xFFBEF264), fontSize: 24, fontWeight: FontWeight.w900)),
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        worthRp > 0
+                            ? 'Bisa langsung dipakai potong ${formatRupiah(worthRp)} di kasir'
+                            : 'Kumpulkan poin tiap belanja',
+                        style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 11.5, height: 1.3),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFFFBBF24),
+                        foregroundColor: const Color(0xFF3B2A00),
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        minimumSize: Size.zero,
+                      ),
+                      onPressed: () => setState(() => _subTab = 'rewards'),
+                      child: const Text('Tukar Poin \u2192',
+                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900)),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 8),
-          NfUnderlineField(
-            controller: _confirmPinCtrl,
-            label: 'Konfirmasi PIN Baru',
-            icon: Icons.check_circle_outline_rounded,
-            obscureText: !_showPin,
-            keyboardType: TextInputType.number,
-            inputFormatters: [
-              FilteringTextInputFormatter.digitsOnly,
-              LengthLimitingTextInputFormatter(6),
-            ],
+          const SizedBox(height: 10),
+          InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: () {
+              NfMotion.tap();
+              setState(() => _ledgerOpen = !_ledgerOpen);
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.07),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.history_rounded, size: 18, color: Color(0xFFA7F3D0)),
+                  const SizedBox(width: 8),
+                  const Text('Riwayat Poin Terbaru',
+                      style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w800)),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                    child: Text('${vm.pointLedger.length} mutasi',
+                        style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w800)),
+                  ),
+                  const Spacer(),
+                  AnimatedRotation(
+                    turns: _ledgerOpen ? 0.5 : 0,
+                    duration: NfMotion.d(const Duration(milliseconds: 280)),
+                    curve: NfMotion.glide,
+                    child: const Icon(Icons.expand_more_rounded, color: Colors.white),
+                  ),
+                ],
+              ),
+            ),
           ),
-          const SizedBox(height: 16),
-          NfPrimaryButton(
-            label: 'Simpan Perubahan',
-            accentColor: solidAccent,
-            isLoading: _savingProfile,
-            onPressed: _saveProfile,
+          AnimatedSize(
+            duration: NfMotion.d(const Duration(milliseconds: 340)),
+            curve: NfMotion.glide,
+            alignment: Alignment.topCenter,
+            child: !_ledgerOpen
+                ? const SizedBox(width: double.infinity)
+                : Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: vm.pointLedger.isEmpty
+                        ? Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Text('Belum ada riwayat poin.',
+                                style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 12)),
+                          )
+                        : Column(
+                            children: [
+                              for (final l in ledger)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+                                  decoration: BoxDecoration(
+                                    border: Border(
+                                      bottom: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(l.reason,
+                                                maxLines: 2,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w700)),
+                                            if (l.createdAt.isNotEmpty)
+                                              Text(_fmtDateShort(l.createdAt),
+                                                  style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 10.5)),
+                                          ],
+                                        ),
+                                      ),
+                                      Text(
+                                        '${l.delta >= 0 ? '+' : ''}${l.delta}',
+                                        style: TextStyle(
+                                          color: l.delta >= 0 ? const Color(0xFFBEF264) : const Color(0xFFFCA5A5),
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w900,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              if (vm.pointLedger.length > 6)
+                                TextButton(
+                                  onPressed: () => setState(() => _showAllLedger = !_showAllLedger),
+                                  child: Text(
+                                    _showAllLedger ? 'Ringkas' : 'Lihat semua (${vm.pointLedger.length})',
+                                    style: const TextStyle(color: Color(0xFFA7F3D0)),
+                                  ),
+                                ),
+                            ],
+                          ),
+                  ),
           ),
         ],
       ),

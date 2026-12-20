@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/motion/nf_motion.dart';
@@ -83,6 +85,18 @@ class _ShopShellViewState extends State<ShopShellView> {
     _updateObralCountdown();
     _bootData();
     _startAmbientTimers();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _askNotifOnce());
+  }
+
+  /// Izin notifikasi hanya diminta 1x saat pertama membuka aplikasi.
+  /// Izin lokasi / kamera / galeri diminta otomatis saat fitur tersebut dipakai.
+  Future<void> _askNotifOnce() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool('nf_notif_asked') == true) return;
+      await prefs.setBool('nf_notif_asked', true);
+      await Permission.notification.request();
+    } catch (_) {}
   }
 
   void _handleHomeScroll() {
@@ -603,81 +617,51 @@ class _ShopShellViewState extends State<ShopShellView> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          // Baris 1 (ala Alfagift / Web): Pemilih Gerai aktif & Jam Buka selalu terlihat di depan!
-                          NfGlassSurface(
-                            borderRadius: BorderRadius.circular(14),
-                            blur: 18,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 5,
-                            ),
-                            tintColor: isDark
-                                ? NfColors.surfaceDark.withValues(alpha: 0.84)
-                                : Colors.white.withValues(alpha: 0.88),
-                            shadowOpacity: 0.04,
-                            child: GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: () => BranchPickerSheet.show(context, vm),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    Icons.storefront_rounded,
-                                    size: 14,
-                                    color: isDark ? NfColors.mint : mood.accent,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Expanded(
+                          // Baris atas: Gerai + Alamat kirim (hilang halus saat katalog di-scroll)
+                          AnimatedSize(
+                            duration: NfMotion.d(const Duration(milliseconds: 300)),
+                            curve: NfMotion.glide,
+                            alignment: Alignment.topCenter,
+                            child: (_tabIndex == 0 && _scrolledPastHero)
+                                ? const SizedBox(width: double.infinity)
+                                : Padding(
+                                    padding: const EdgeInsets.only(bottom: 6),
                                     child: Row(
-                                      mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        Flexible(
-                                          child: Text(
-                                            vm.activeBranch.name,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              fontSize: 11.2,
-                                              fontWeight: FontWeight.w800,
-                                              color: isDark
-                                                  ? NfColors.inkDark
-                                                  : NfColors.forest,
-                                            ),
+                                        Expanded(
+                                          child: _buildTopPill(
+                                            isDark: isDark,
+                                            mood: mood,
+                                            icon: Icons.storefront_rounded,
+                                            label: vm.activeBranch.name,
+                                            onTap: () => BranchPickerSheet.show(context, vm),
                                           ),
                                         ),
-                                        Icon(
-                                          Icons.keyboard_arrow_down_rounded,
-                                          size: 15,
-                                          color: isDark
-                                              ? NfColors.mint
-                                              : mood.accent,
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: _buildTopPill(
+                                            isDark: isDark,
+                                            mood: mood,
+                                            icon: Icons.location_on_rounded,
+                                            label: vm.selectedAddress != null
+                                                ? 'Kirim ke ${vm.selectedAddress!.label}'
+                                                : 'Atur alamat kirim',
+                                            badge: vm.selectedAddress == null
+                                                ? null
+                                                : (vm.selectedAddress!.hasPin ? 'Pin ✓' : 'Atur Pin'),
+                                            badgeOk: vm.selectedAddress?.hasPin ?? false,
+                                            onTap: () => AddressBookSheet.show(
+                                              context,
+                                              shopVm: vm,
+                                              memberPhone: member?.phone ?? '',
+                                              onRequestRelogin: _reloginNow,
+                                            ),
+                                          ),
                                         ),
                                       ],
                                     ),
                                   ),
-                                  const SizedBox(width: 6),
-                                  Icon(
-                                    Icons.schedule_rounded,
-                                    size: 12,
-                                    color: isDark
-                                        ? NfColors.mint
-                                        : NfColors.leaf,
-                                  ),
-                                  const SizedBox(width: 3),
-                                  Text(
-                                    vm.settings.shopHours,
-                                    style: TextStyle(
-                                      fontSize: 10.2,
-                                      fontWeight: FontWeight.w700,
-                                      color: isDark
-                                          ? NfColors.mutedDark
-                                          : NfColors.mutedLight,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
                           ),
-                          const SizedBox(height: 6),
                           NfGlassSurface(
                             borderRadius: BorderRadius.circular(24),
                             blur: 22,
@@ -711,7 +695,10 @@ class _ShopShellViewState extends State<ShopShellView> {
                                 ),
                                 const SizedBox(width: 10),
                                 Expanded(
-                                  child: Column(
+                                  child: GestureDetector(
+                                    behavior: HitTestBehavior.opaque,
+                                    onTap: () => member != null ? _selectTab(3) : _reloginNow(),
+                                    child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     mainAxisSize: MainAxisSize.min,
@@ -743,6 +730,7 @@ class _ShopShellViewState extends State<ShopShellView> {
                                         ),
                                       ),
                                     ],
+                                  ),
                                   ),
                                 ),
                                 Stack(
@@ -938,6 +926,21 @@ class _ShopShellViewState extends State<ShopShellView> {
                                 ],
                               ),
                             ),
+                            AnimatedSize(
+                              duration: NfMotion.d(const Duration(milliseconds: 300)),
+                              curve: NfMotion.glide,
+                              alignment: Alignment.topCenter,
+                              child: (_scrolledPastHero && vm.searchQuery.trim().isEmpty)
+                                  ? Padding(
+                                      padding: const EdgeInsets.only(top: 8),
+                                      child: _buildCategoryChips(
+                                        vm,
+                                        NfCategoryMood.listForCatalog(hasDurian: vm.hasDurianInStock),
+                                        isDark,
+                                      ),
+                                    )
+                                  : const SizedBox(width: double.infinity),
+                            ),
                           ],
                         ],
                       ),
@@ -971,9 +974,7 @@ class _ShopShellViewState extends State<ShopShellView> {
     final promos = vm.promoProducts;
     final isSearching = vm.searchQuery.trim().isNotEmpty;
     final cats = NfCategoryMood.listForCatalog(hasDurian: vm.hasDurianInStock);
-    final member = widget.authViewModel.member;
-    final selAddr = vm.selectedAddress;
-    final hasActivePill = vm.cartItemCount > 0 ||
+        final hasActivePill = vm.cartItemCount > 0 ||
         vm.orders.any((o) => !o.isCancelled && !o.isCompleted);
 
     return NfFruitPullRefresh(
@@ -992,398 +993,10 @@ class _ShopShellViewState extends State<ShopShellView> {
             SliverToBoxAdapter(
               child: _buildFullBleedBanner(vm, mood, headerH),
             ),
-            // Kartu Gabungan Sapaan Member + Poin + Alamat Aktif (modern ala web!)
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: isDark ? NfColors.surfaceDark : Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: isDark
-                          ? NfColors.hairlineDark
-                          : NfColors.hairlineLight,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.04),
-                        blurRadius: 14,
-                        offset: const Offset(0, 6),
-                      ),
-                    ],
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: Column(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 13,
-                          vertical: 10,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isDark
-                              ? NfColors.forest.withValues(alpha: 0.35)
-                              : const Color(0xFFFFFBEB),
-                        ),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 28,
-                              height: 28,
-                              decoration: const BoxDecoration(
-                                color: Color(0xFFF59E0B),
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
-                                member != null
-                                    ? Icons.workspace_premium_rounded
-                                    : Icons.person_outline_rounded,
-                                size: 16,
-                                color: Colors.white,
-                              ),
-                            ),
-                            const SizedBox(width: 9),
-                            Expanded(
-                              child: Text(
-                                member != null
-                                    ? 'Halo, ${member.name} • ${member.points} Poin'
-                                    : 'Masuk member untuk poin & voucher',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 12.2,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ),
-                            InkWell(
-                              onTap: () => member != null
-                                  ? _selectTab(3)
-                                  : _reloginNow(),
-                              child: Text(
-                                member != null ? 'Profil ›' : 'Masuk ›',
-                                style: TextStyle(
-                                  fontSize: 11.8,
-                                  fontWeight: FontWeight.w800,
-                                  color: isDark
-                                      ? NfColors.mint
-                                      : const Color(0xFFB45309),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      InkWell(
-                        onTap: () => AddressBookSheet.show(
-                          context,
-                          shopVm: vm,
-                          memberPhone: member?.phone ?? '',
-                          onRequestRelogin: _reloginNow,
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 13,
-                            vertical: 10,
-                          ),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 32,
-                                height: 32,
-                                decoration: BoxDecoration(
-                                  color: NfColors.leaf.withValues(alpha: 0.14),
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: Icon(
-                                  Icons.location_on_rounded,
-                                  size: 17,
-                                  color: isDark ? NfColors.mint : NfColors.forest,
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Flexible(
-                                          child: Text(
-                                            selAddr != null
-                                                ? 'KIRIM KE ${selAddr.label}'
-                                                : 'ALAMAT PENGIRIMAN',
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              fontSize: 11.5,
-                                              fontWeight: FontWeight.w800,
-                                            ),
-                                          ),
-                                        ),
-                                        if (selAddr != null) ...[
-                                          const SizedBox(width: 6),
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 6.5,
-                                              vertical: 1.5,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: selAddr.hasPin
-                                                  ? NfColors.leaf
-                                                      .withValues(alpha: 0.16)
-                                                  : NfColors.amber
-                                                      .withValues(alpha: 0.18),
-                                              borderRadius:
-                                                  BorderRadius.circular(99),
-                                            ),
-                                            child: Text(
-                                              selAddr.hasPin
-                                                  ? 'Pin ✓'
-                                                  : 'Atur Pin',
-                                              style: TextStyle(
-                                                fontSize: 9.5,
-                                                fontWeight: FontWeight.w800,
-                                                color: selAddr.hasPin
-                                                    ? (isDark
-                                                        ? NfColors.mint
-                                                        : NfColors.forest)
-                                                    : const Color(0xFFB45309),
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ],
-                                    ),
-                                    const SizedBox(height: 1),
-                                    Text(
-                                      selAddr?.address ??
-                                          'Ketuk untuk atur alamat & pin peta',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 11.2,
-                                        color: isDark
-                                            ? NfColors.mutedDark
-                                            : NfColors.mutedLight,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const Icon(Icons.chevron_right_rounded, size: 18),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            // Teaser Banner Pesan Parsel & Paket Custom (modern amber-tinted card)
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                child: NfPressScale(
-                  onTap: () => _selectTab(1),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 13,
-                      vertical: 12,
-                    ),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: isDark
-                            ? [
-                                const Color(0xFF2B2214),
-                                const Color(0xFF1A2820),
-                              ]
-                            : [
-                                const Color(0xFFFFFFFF),
-                                const Color(0xFFFFF8EC),
-                              ],
-                      ),
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(
-                        color: isDark
-                            ? NfColors.hairlineDark
-                            : const Color(0xFFF3E2C1),
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.035),
-                          blurRadius: 12,
-                          offset: const Offset(0, 5),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: isDark
-                                ? const Color(0xFF423216)
-                                : const Color(0xFFFEF3C7),
-                            borderRadius: BorderRadius.circular(13),
-                          ),
-                          child: Icon(
-                            Icons.card_giftcard_rounded,
-                            color: isDark
-                                ? const Color(0xFFFCD34D)
-                                : const Color(0xFFB45309),
-                            size: 21,
-                          ),
-                        ),
-                        const SizedBox(width: 11),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Pesan Parsel & Paket Custom',
-                                style: TextStyle(
-                                  fontSize: 12.8,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              const SizedBox(height: 1),
-                              Text(
-                                'Piringan 50rb • Keranjang 100rb • Buket 200rb',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 10.8,
-                                  color: isDark
-                                      ? NfColors.mutedDark
-                                      : NfColors.mutedLight,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: isDark ? NfColors.mint : NfColors.forest,
-                            borderRadius: BorderRadius.circular(99),
-                          ),
-                          child: Text(
-                            'Pesan →',
-                            style: TextStyle(
-                              fontSize: 10.8,
-                              fontWeight: FontWeight.w800,
-                              color: isDark ? NfColors.obsidian : Colors.white,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.only(top: 12),
-                child: SizedBox(
-                  height: 42,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    itemCount: cats.length,
-                    separatorBuilder: (_, __) => const SizedBox(width: 8),
-                    itemBuilder: (context, i) {
-                      final cat = cats[i];
-                      final active = vm.activeCategoryKey == cat.key;
-                      final cnt = vm.countByMood(cat.key);
-                      return NfPressScale(
-                        onTap: () {
-                          vm.selectCategory(cat.key);
-                          if (cat.key != 'all') {
-                            setState(() => _ambientMoodIdx = i);
-                          }
-                        },
-                        child: AnimatedContainer(
-                          duration: NfMotion.d(const Duration(milliseconds: 320)),
-                          curve: NfMotion.spring,
-                          padding: const EdgeInsets.symmetric(horizontal: 13),
-                          decoration: BoxDecoration(
-                            color: active
-                                ? cat.accent
-                                : (isDark
-                                    ? Colors.white.withValues(alpha: 0.08)
-                                    : Colors.white.withValues(alpha: 0.90)),
-                            borderRadius: BorderRadius.circular(99),
-                            border: Border.all(
-                              color: active
-                                  ? cat.accent
-                                  : (isDark
-                                      ? NfColors.hairlineDark
-                                      : NfColors.hairlineLight),
-                            ),
-                            boxShadow: active
-                                ? [
-                                    BoxShadow(
-                                      color: cat.accent.withValues(alpha: 0.28),
-                                      blurRadius: 10,
-                                      offset: const Offset(0, 4),
-                                    ),
-                                  ]
-                                : null,
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                cat.icon,
-                                size: 15,
-                                color: active
-                                    ? Colors.white
-                                    : (isDark ? NfColors.inkDark : cat.accent),
-                              ),
-                              const SizedBox(width: 5),
-                              Text(
-                                cat.label,
-                                style: TextStyle(
-                                  fontSize: 12.2,
-                                  fontWeight: FontWeight.w700,
-                                  color: active
-                                      ? Colors.white
-                                      : (isDark
-                                          ? NfColors.inkDark
-                                          : NfColors.inkLight),
-                                ),
-                              ),
-                              if (cnt > 0 && cat.key != 'all') ...[
-                                const SizedBox(width: 4),
-                                Text(
-                                  '$cnt',
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w800,
-                                    color: active
-                                        ? Colors.white70
-                                        : (isDark
-                                            ? NfColors.mutedDark
-                                            : NfColors.mutedLight),
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
+                child: _buildCategoryChips(vm, cats, isDark),
               ),
             ),
             if (promos.isNotEmpty &&
@@ -1601,6 +1214,158 @@ class _ShopShellViewState extends State<ShopShellView> {
         ],
       ),
     );
+  }
+
+  Widget _buildTopPill({
+    required bool isDark,
+    required NfCategoryMood mood,
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+    String? badge,
+    bool badgeOk = true,
+  }) {
+    final fg = isDark ? NfColors.inkDark : NfColors.forest;
+    return NfGlassSurface(
+      borderRadius: BorderRadius.circular(14),
+      blur: 18,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      tintColor: isDark
+          ? NfColors.surfaceDark.withValues(alpha: 0.84)
+          : Colors.white.withValues(alpha: 0.90),
+      shadowOpacity: 0.04,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          NfMotion.tap();
+          onTap();
+        },
+        child: Row(
+          children: [
+            Icon(icon, size: 14, color: isDark ? NfColors.mint : mood.accent),
+            const SizedBox(width: 5),
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: fg),
+              ),
+            ),
+            if (badge != null) ...[
+              const SizedBox(width: 4),
+              Text(
+                badge,
+                style: TextStyle(
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w900,
+                  color: badgeOk ? NfColors.leaf : const Color(0xFFB45309),
+                ),
+              ),
+            ],
+            Icon(Icons.keyboard_arrow_down_rounded, size: 15, color: isDark ? NfColors.mint : mood.accent),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCategoryChips(
+    ShopViewModel vm,
+    List<NfCategoryMood> cats,
+    bool isDark,
+  ) {
+    return SizedBox(
+                  height: 42,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    itemCount: cats.length,
+                    separatorBuilder: (_, __) => const SizedBox(width: 8),
+                    itemBuilder: (context, i) {
+                      final cat = cats[i];
+                      final active = vm.activeCategoryKey == cat.key;
+                      final cnt = vm.countByMood(cat.key);
+                      return NfPressScale(
+                        onTap: () {
+                          vm.selectCategory(cat.key);
+                          if (cat.key != 'all') {
+                            setState(() => _ambientMoodIdx = i);
+                          }
+                        },
+                        child: AnimatedContainer(
+                          duration: NfMotion.d(const Duration(milliseconds: 320)),
+                          curve: NfMotion.spring,
+                          padding: const EdgeInsets.symmetric(horizontal: 13),
+                          decoration: BoxDecoration(
+                            color: active
+                                ? cat.accent
+                                : (isDark
+                                    ? Colors.white.withValues(alpha: 0.08)
+                                    : Colors.white.withValues(alpha: 0.90)),
+                            borderRadius: BorderRadius.circular(99),
+                            border: Border.all(
+                              color: active
+                                  ? cat.accent
+                                  : (isDark
+                                      ? NfColors.hairlineDark
+                                      : NfColors.hairlineLight),
+                            ),
+                            boxShadow: active
+                                ? [
+                                    BoxShadow(
+                                      color: cat.accent.withValues(alpha: 0.28),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 4),
+                                    ),
+                                  ]
+                                : null,
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                cat.icon,
+                                size: 15,
+                                color: active
+                                    ? Colors.white
+                                    : (isDark ? NfColors.inkDark : cat.accent),
+                              ),
+                              const SizedBox(width: 5),
+                              Text(
+                                cat.label,
+                                style: TextStyle(
+                                  fontSize: 12.2,
+                                  fontWeight: FontWeight.w700,
+                                  color: active
+                                      ? Colors.white
+                                      : (isDark
+                                          ? NfColors.inkDark
+                                          : NfColors.inkLight),
+                                ),
+                              ),
+                              if (cnt > 0 && cat.key != 'all') ...[
+                                const SizedBox(width: 4),
+                                Text(
+                                  '$cnt',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w800,
+                                    color: active
+                                        ? Colors.white70
+                                        : (isDark
+                                            ? NfColors.mutedDark
+                                            : NfColors.mutedLight),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                );
   }
 
   Widget _buildEmptySearchWithBranches(
@@ -1886,11 +1651,24 @@ class _ShopShellViewState extends State<ShopShellView> {
                       ] else if (hasImg) ...[
                         // Foto latar menyatu mulus dari y=0 tanpa pita putih horizontal & tanpa sambungan kaku!
                         Positioned(
-                          top: 0,
-                          bottom: 0,
+                          top: headerH - 16,
+                          bottom: 14,
                           right: 0,
-                          width: MediaQuery.sizeOf(context).width * 0.68,
+                          width: MediaQuery.sizeOf(context).width * 0.50,
                           child: ShaderMask(
+                            blendMode: BlendMode.dstIn,
+                            shaderCallback: (rect) => const LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              stops: [0.0, 0.16, 0.84, 1.0],
+                              colors: [
+                                Colors.transparent,
+                                Colors.black,
+                                Colors.black,
+                                Colors.transparent,
+                              ],
+                            ).createShader(rect),
+                            child: ShaderMask(
                             blendMode: BlendMode.dstIn,
                             shaderCallback: (rect) => const LinearGradient(
                               begin: Alignment.centerLeft,
@@ -1916,6 +1694,7 @@ class _ShopShellViewState extends State<ShopShellView> {
                                 hidePlaceholderOnError: true,
                               ),
                             ),
+                          ),
                           ),
                         ),
                         Positioned.fill(
@@ -1961,7 +1740,7 @@ class _ShopShellViewState extends State<ShopShellView> {
                         padding: EdgeInsets.fromLTRB(
                           20,
                           headerH + 14,
-                          hasImg ? MediaQuery.sizeOf(context).width * 0.34 : 20,
+                          hasImg ? MediaQuery.sizeOf(context).width * 0.40 : 20,
                           24,
                         ),
                         child: Column(
