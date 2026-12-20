@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -9,10 +10,40 @@ import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/widgets/nf_fruit_loader.dart';
 
-/// Controller ringan untuk menggerakkan peta Google Maps di dalam WebView.
+/// Hasil saran lokasi langsung dari Google Places SDK (identik dengan web!).
+class GooglePlacePrediction {
+  const GooglePlacePrediction({
+    required this.placeId,
+    required this.text,
+    this.distanceMeters = 0,
+    this.lat,
+    this.lng,
+    this.shortName = '',
+  });
+
+  final String placeId;
+  final String text;
+  final double distanceMeters;
+  final double? lat;
+  final double? lng;
+  final String shortName;
+
+  String get distanceLabel {
+    if (distanceMeters <= 0) return '';
+    return distanceMeters < 1000
+        ? '${distanceMeters.round()} m'
+        : '${(distanceMeters / 1000).toStringAsFixed(1)} km';
+  }
+}
+
+/// Controller ringan untuk menggerakkan peta Google Maps & Places Autocomplete di dalam WebView.
 class NfGoogleMapController {
   WebViewController? _web;
   bool _ready = false;
+  bool get isReady => _ready && _web != null;
+  int _seq = 0;
+  final Map<int, Completer<List<GooglePlacePrediction>>> _pendingSearch = {};
+  final Map<int, Completer<Map<String, dynamic>?>> _pendingPick = {};
 
   void _attach(WebViewController controller) {
     _web = controller;
@@ -23,8 +54,77 @@ class NfGoogleMapController {
   }
 
   void _detach() {
+    for (final c in _pendingSearch.values) {
+      if (!c.isCompleted) c.complete(const []);
+    }
+    _pendingSearch.clear();
+    for (final c in _pendingPick.values) {
+      if (!c.isCompleted) c.complete(null);
+    }
+    _pendingPick.clear();
     _web = null;
     _ready = false;
+  }
+
+  void _completeSearch(int id, List<GooglePlacePrediction> hits) {
+    final c = _pendingSearch.remove(id);
+    if (c != null && !c.isCompleted) c.complete(hits);
+  }
+
+  void _completePick(int id, Map<String, dynamic>? data) {
+    final c = _pendingPick.remove(id);
+    if (c != null && !c.isCompleted) c.complete(data);
+  }
+
+  /// Pencarian saran alamat real-time lewat Google Places JS (sama persis dengan `web/index.html`!).
+  Future<List<GooglePlacePrediction>> searchPlaces(
+    String query, {
+    required double biasLat,
+    required double biasLng,
+  }) async {
+    if (!isReady || query.trim().length < 2) return const [];
+    final id = ++_seq;
+    final completer = Completer<List<GooglePlacePrediction>>();
+    _pendingSearch[id] = completer;
+    final safeQ = jsonEncode(query.trim());
+    try {
+      await _web!.runJavaScript(
+        'window.__nfSearchPlaces && window.__nfSearchPlaces($id, $safeQ, $biasLat, $biasLng);',
+      );
+      return await completer.future.timeout(
+        const Duration(seconds: 6),
+        onTimeout: () {
+          _pendingSearch.remove(id);
+          return const [];
+        },
+      );
+    } catch (_) {
+      _pendingSearch.remove(id);
+      return const [];
+    }
+  }
+
+  Future<Map<String, dynamic>?> pickPlace(String placeId) async {
+    if (!isReady || placeId.trim().isEmpty) return null;
+    final id = ++_seq;
+    final completer = Completer<Map<String, dynamic>?>();
+    _pendingPick[id] = completer;
+    final safeId = jsonEncode(placeId.trim());
+    try {
+      await _web!.runJavaScript(
+        'window.__nfPickPlace && window.__nfPickPlace($id, $safeId);',
+      );
+      return await completer.future.timeout(
+        const Duration(seconds: 6),
+        onTimeout: () {
+          _pendingPick.remove(id);
+          return null;
+        },
+      );
+    } catch (_) {
+      _pendingPick.remove(id);
+      return null;
+    }
   }
 
   Future<void> moveTo(double lat, double lng, {double zoom = 17}) async {
@@ -164,6 +264,31 @@ class _NfGoogleMapViewState extends State<NfGoogleMapView> {
         if (lat != null && lng != null && (name.isNotEmpty || addr.isNotEmpty)) {
           widget.onPoiDetected(name, addr, lat, lng);
         }
+      } else if (type == 'searchResults') {
+        final reqId = (raw['reqId'] as num?)?.toInt() ?? 0;
+        final list = <GooglePlacePrediction>[];
+        if (raw['items'] is List) {
+          for (final item in (raw['items'] as List).whereType<Map>()) {
+            list.add(
+              GooglePlacePrediction(
+                placeId: '${item['placeId'] ?? ''}',
+                text: '${item['text'] ?? ''}',
+                shortName: '${item['shortName'] ?? ''}',
+                distanceMeters: (item['distM'] as num?)?.toDouble() ?? 0,
+                lat: (item['lat'] as num?)?.toDouble(),
+                lng: (item['lng'] as num?)?.toDouble(),
+              ),
+            );
+          }
+        }
+        widget.controller._completeSearch(reqId, list);
+      } else if (type == 'pickResult') {
+        final reqId = (raw['reqId'] as num?)?.toInt() ?? 0;
+        final ok = raw['ok'] == true;
+        widget.controller._completePick(
+          reqId,
+          ok ? Map<String, dynamic>.from(raw) : null,
+        );
       } else if (type == 'error') {
         _triggerFallback();
       }
@@ -295,6 +420,127 @@ class _NfGoogleMapViewState extends State<NfGoogleMapView> {
       mapTypeId: name==='satelit' ? 'hybrid' : 'roadmap',
       styles: getStyles(name)
     });
+  };
+  var __acToken = null;
+  var __predMap = {};
+  window.__nfSearchPlaces = async function(reqId, q, bLat, bLng){
+    try{
+      var g = window.google && window.google.maps;
+      if(!g){ post({type:'searchResults', reqId:reqId, items:[]}); return; }
+      var placesLib = g.importLibrary ? await g.importLibrary('places').catch(function(){ return g.places; }) : g.places;
+      // 1. Google Autocomplete (New) — sama persis dengan web!
+      if(placesLib && placesLib.AutocompleteSuggestion && placesLib.AutocompleteSuggestion.fetchAutocompleteSuggestions){
+        try{
+          if(!__acToken && placesLib.AutocompleteSessionToken){
+            __acToken = new placesLib.AutocompleteSessionToken();
+          }
+          var req = {
+            input: q,
+            includedRegionCodes: ['id'],
+            origin: {lat: bLat, lng: bLng},
+            locationBias: {center: {lat: bLat, lng: bLng}, radius: 30000}
+          };
+          if(__acToken) req.sessionToken = __acToken;
+          var res = await placesLib.AutocompleteSuggestion.fetchAutocompleteSuggestions(req);
+          var preds = (res && res.suggestions || []).filter(function(s){ return s && s.placePrediction; }).slice(0, 6);
+          if(preds.length > 0){
+            __predMap = {};
+            var items = preds.map(function(s, i){
+              var pp = s.placePrediction;
+              var pid = String(pp.placeId || ('ac_' + reqId + '_' + i));
+              __predMap[pid] = pp;
+              var txt = String((pp.text && (pp.text.toString ? pp.text.toString() : pp.text.text)) || '');
+              return { placeId: pid, text: txt, shortName: txt.split(',')[0] || '', distM: Number(pp.distanceMeters) || 0 };
+            });
+            post({type:'searchResults', reqId:reqId, items:items});
+            return;
+          }
+        }catch(_){}
+      }
+      // 2. Fallback Place.searchByText
+      if(placesLib && placesLib.Place && placesLib.Place.searchByText){
+        try{
+          var r2 = await placesLib.Place.searchByText({
+            textQuery: q,
+            fields: ['displayName','formattedAddress','location'],
+            locationBias: {center:{lat:bLat, lng:bLng}, radius:30000},
+            region: 'id',
+            language: 'id',
+            maxResultCount: 6
+          });
+          var hits = (r2 && r2.places || []).map(function(pl, idx){
+            var la = pl.location && (typeof pl.location.lat === 'function' ? pl.location.lat() : Number(pl.location.lat));
+            var lo = pl.location && (typeof pl.location.lng === 'function' ? pl.location.lng() : Number(pl.location.lng));
+            var disp = String((pl.displayName && (pl.displayName.text || pl.displayName)) || '').trim();
+            var fa = String(pl.formattedAddress || '').replace(/,\s*Indonesia\$/i,'').trim();
+            return { placeId: 'st_' + idx, text: [disp, fa].filter(Boolean).join(' — '), shortName: disp, lat: la, lng: lo, distM: 0 };
+          }).filter(function(h){ return h.lat && h.lng; });
+          if(hits.length > 0){ post({type:'searchResults', reqId:reqId, items:hits}); return; }
+        }catch(_){}
+      }
+      // 3. Fallback Legacy PlacesService.textSearch
+      if(places && places.textSearch){
+        places.textSearch({query:q, location:{lat:bLat, lng:bLng}, radius:25000}, function(results, status){
+          if(status !== 'OK' || !Array.isArray(results)){
+            post({type:'searchResults', reqId:reqId, items:[]});
+            return;
+          }
+          var hits3 = results.slice(0,6).map(function(r){
+            var disp = String(r.name || '').trim();
+            var fa = String(r.formatted_address || '').replace(/,\s*Indonesia\$/i,'').trim();
+            return {
+              placeId: r.place_id || '',
+              text: [disp, fa].filter(Boolean).join(' — '),
+              shortName: disp,
+              lat: r.geometry && r.geometry.location ? r.geometry.location.lat() : null,
+              lng: r.geometry && r.geometry.location ? r.geometry.location.lng() : null,
+              distM: 0
+            };
+          }).filter(function(h){ return h.lat && h.lng; });
+          post({type:'searchResults', reqId:reqId, items:hits3});
+        });
+        return;
+      }
+      post({type:'searchResults', reqId:reqId, items:[]});
+    }catch(_){
+      post({type:'searchResults', reqId:reqId, items:[]});
+    }
+  };
+  window.__nfPickPlace = async function(reqId, placeId){
+    try{
+      var pp = __predMap[placeId];
+      if(pp && typeof pp.toPlace === 'function'){
+        var pl = pp.toPlace();
+        await pl.fetchFields({fields:['displayName','formattedAddress','location']});
+        __acToken = null;
+        var la = pl.location && (typeof pl.location.lat === 'function' ? pl.location.lat() : Number(pl.location.lat));
+        var lo = pl.location && (typeof pl.location.lng === 'function' ? pl.location.lng() : Number(pl.location.lng));
+        var disp = String((pl.displayName && (pl.displayName.text || pl.displayName)) || '').trim();
+        var fa = String(pl.formattedAddress || '').replace(/,\s*Indonesia\$/i,'').trim();
+        var full = [disp, fa].filter(Boolean).join(' — ');
+        post({type:'pickResult', reqId:reqId, ok:true, lat:la, lng:lo, name:disp, address:full || fa});
+        return;
+      }
+      if(places && places.getDetails && placeId){
+        places.getDetails({placeId:placeId, fields:['name','formatted_address','geometry']}, function(p, st){
+          if(st !== 'OK' || !p || !p.geometry || !p.geometry.location){
+            post({type:'pickResult', reqId:reqId, ok:false});
+            return;
+          }
+          var disp = String(p.name || '').trim();
+          var fa = String(p.formatted_address || '').replace(/,\s*Indonesia\$/i,'').trim();
+          post({
+            type:'pickResult', reqId:reqId, ok:true,
+            lat:p.geometry.location.lat(), lng:p.geometry.location.lng(),
+            name:disp, address:[disp, fa].filter(Boolean).join(' — ')
+          });
+        });
+        return;
+      }
+      post({type:'pickResult', reqId:reqId, ok:false});
+    }catch(_){
+      post({type:'pickResult', reqId:reqId, ok:false});
+    }
   };
   setTimeout(function(){ if(!map) post({type:'error', reason:'timeout'}); }, 9000);
 </script>

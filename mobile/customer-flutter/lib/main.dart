@@ -50,11 +50,8 @@ Future<void> main() async {
   final shopViewModel = ShopViewModel(repository: shopRepository);
 
   final savedTheme = await repository.readThemeMode();
-  final initialTheme = switch (savedTheme) {
-    'dark' => ThemeMode.dark,
-    'light' => ThemeMode.light,
-    _ => ThemeMode.system,
-  };
+  // Default tema utama adalah Natural (Light) agar konsisten dengan identitas NutriFresh.
+  final initialTheme = savedTheme == 'dark' ? ThemeMode.dark : ThemeMode.light;
   NfMotion.reducedMotion = await storage.readReducedMotion();
 
   runApp(

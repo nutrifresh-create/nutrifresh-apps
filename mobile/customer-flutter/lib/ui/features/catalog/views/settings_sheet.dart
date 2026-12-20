@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -9,13 +7,10 @@ import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/widgets/nf_glass.dart';
 import '../view_models/shop_view_model.dart';
 import 'address_book_sheet.dart';
+import 'notification_inbox_sheet.dart';
 
-/// Modal Pengaturan & Perizinan Aplikasi (bisa diakses Tamu maupun Member — selaras `#catalogSettingsModal` web).
-/// Mencakup:
-/// - Pilihan Tema (`Natural` / `Gelap`), toggle **Kurangi Gerakan**.
-/// - Alamat Utama cepat + Cabang Aktif.
-/// - **Pusat Perizinan Aplikasi** (`Notifikasi`, `Lokasi GPS`, `Kamera`, `Galeri Foto`) menggunakan `permission_handler`.
-/// - Segarkan katalog, Chat CS WhatsApp, & Lokasi Toko di Google Maps.
+/// Pengaturan Aplikasi rapi ala web NutriFresh (`Natural | Dark`, `Kurangi Gerakan`,
+/// Alamat Utama dropdown + `Kelola`, Inbox Notifikasi, Sub-halaman Perizinan, & Cek Update APK).
 class CatalogSettingsSheet extends StatefulWidget {
   const CatalogSettingsSheet({
     super.key,
@@ -23,12 +18,14 @@ class CatalogSettingsSheet extends StatefulWidget {
     required this.onToggleTheme,
     required this.memberPhone,
     this.onRequestRelogin,
+    this.onOpenOrderCode,
   });
 
   final ShopViewModel shopVm;
   final VoidCallback onToggleTheme;
   final String memberPhone;
   final VoidCallback? onRequestRelogin;
+  final ValueChanged<String>? onOpenOrderCode;
 
   static Future<void> show(
     BuildContext context, {
@@ -36,6 +33,7 @@ class CatalogSettingsSheet extends StatefulWidget {
     required VoidCallback onToggleTheme,
     String memberPhone = '',
     VoidCallback? onRequestRelogin,
+    ValueChanged<String>? onOpenOrderCode,
   }) {
     return NfMotion.showSmoothSheet<void>(
       context: context,
@@ -44,6 +42,7 @@ class CatalogSettingsSheet extends StatefulWidget {
         onToggleTheme: onToggleTheme,
         memberPhone: memberPhone,
         onRequestRelogin: onRequestRelogin,
+        onOpenOrderCode: onOpenOrderCode,
       ),
     );
   }
@@ -54,6 +53,7 @@ class CatalogSettingsSheet extends StatefulWidget {
 
 class _CatalogSettingsSheetState extends State<CatalogSettingsSheet> {
   Map<Permission, PermissionStatus> _statuses = {};
+  bool _showPermissionsPage = false;
   bool _refreshing = false;
 
   static const _tracked = <Permission>[
@@ -95,7 +95,7 @@ class _CatalogSettingsSheetState extends State<CatalogSettingsSheet> {
   String _permLabel(PermissionStatus? st) {
     if (st == null) return 'Cek...';
     if (st.isGranted || st.isLimited) return 'Aktif';
-    if (st.isPermanentlyDenied) return 'Buka Pengaturan';
+    if (st.isPermanentlyDenied) return 'Pengaturan HP';
     return 'Izinkan';
   }
 
@@ -104,6 +104,10 @@ class _CatalogSettingsSheetState extends State<CatalogSettingsSheet> {
     return NfColors.amber;
   }
 
+  int get _grantedCount => _statuses.values
+      .where((st) => st.isGranted || st.isLimited)
+      .length;
+
   Future<void> _openWa() async {
     final uri = Uri.parse(
       'https://wa.me/${widget.shopVm.settings.cleanWaDigits}?text=${Uri.encodeComponent('Halo NutriFresh, saya butuh bantuan dari aplikasi.')}',
@@ -111,299 +115,658 @@ class _CatalogSettingsSheetState extends State<CatalogSettingsSheet> {
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
-  Future<void> _openMaps() async {
-    final br = widget.shopVm.activeBranch;
-    final rawUrl = widget.shopVm.settings.gmapsUrl.trim();
-    final uri = rawUrl.startsWith('http')
-        ? Uri.parse(rawUrl)
-        : Uri.parse(
-            'https://www.google.com/maps/search/?api=1&query=${br.lat},${br.lng}',
-          );
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  void _showUpdateInfo() {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        title: const Text(
+          'Pembaruan Aplikasi (APK)',
+          style: TextStyle(fontWeight: FontWeight.w800),
+        ),
+        content: const Text(
+          'Versi terpasang: NutriFresh Customer v2.1.0 (build 9).\n\n'
+          'Pastikan rilis berikutnya ditandatangani dengan kunci keystore permanen yang sama agar dapat langsung dipasang (update) tanpa menghapus aplikasi lama atau kehilangan data.',
+          style: TextStyle(fontSize: 12.8, height: 1.4),
+        ),
+        actions: [
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: NfColors.forest),
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Mengerti'),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final sheetBg = isDark ? NfColors.surfaceDark : Colors.white;
-    final cardBg = isDark ? NfColors.elevatedDark : NfColors.ivory;
-    final accent = isDark ? NfColors.mint : widget.shopVm.activeMood.accent;
+    final sheetBg = isDark ? NfColors.surfaceDark : const Color(0xFFF6F8F5);
+    final cardBg = isDark ? NfColors.elevatedDark : Colors.white;
+    final hairline = isDark ? NfColors.hairlineDark : NfColors.hairlineLight;
+    final accent = isDark ? NfColors.mint : NfColors.forest;
 
-    return Padding(
-      padding: EdgeInsets.only(top: 24, bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: Container(
-        decoration: BoxDecoration(
-          color: sheetBg,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+    return PopScope(
+      canPop: !_showPermissionsPage,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _showPermissionsPage) {
+          NfMotion.tap();
+          setState(() => _showPermissionsPage = false);
+        }
+      },
+      child: Padding(
+        padding: EdgeInsets.only(
+          top: 24,
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
         ),
-        child: DraggableScrollableSheet(
-          expand: false,
-          initialChildSize: 0.78,
-          minChildSize: 0.5,
-          maxChildSize: 0.94,
-          builder: (_, scrollCtrl) => ListenableBuilder(
-            listenable: widget.shopVm,
-            builder: (context, _) {
-              final vm = widget.shopVm;
-              final addr = vm.selectedAddress;
-              return Column(
-                children: [
-                  const SizedBox(height: 10),
-                  Container(
-                    width: 42,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: (isDark ? Colors.white : Colors.black)
-                          .withValues(alpha: 0.18),
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(18, 10, 10, 8),
-                    child: Row(
-                      children: [
-                        Icon(Icons.tune_rounded, color: accent),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'Pengaturan & Perizinan',
-                            style: Theme.of(context).textTheme.titleLarge,
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: () => Navigator.of(context).pop(),
-                          icon: const Icon(Icons.close_rounded),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Divider(height: 1),
-                  Expanded(
-                    child: ListView(
-                      controller: scrollCtrl,
-                      physics: const BouncingScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(18, 14, 18, 28),
-                      children: [
-                        const _SectionTitle('Tampilan & Animasi'),
-                        const SizedBox(height: 8),
-                        Container(
-                          decoration: BoxDecoration(
-                            color: cardBg,
-                            borderRadius: BorderRadius.circular(18),
-                          ),
-                          child: Column(
-                            children: [
-                              SwitchListTile.adaptive(
-                                value: isDark,
-                                onChanged: (_) {
-                                  NfMotion.tap();
-                                  widget.onToggleTheme();
-                                },
-                                secondary: Icon(
-                                  isDark
-                                      ? Icons.dark_mode_rounded
-                                      : Icons.light_mode_rounded,
-                                  color: accent,
-                                ),
-                                title: const Text(
-                                  'Mode Gelap',
-                                  style: TextStyle(fontWeight: FontWeight.w700),
-                                ),
-                                subtitle: const Text(
-                                  'Nyaman di mata saat malam hari',
-                                  style: TextStyle(fontSize: 11.5),
-                                ),
-                              ),
-                              const Divider(height: 1),
-                              SwitchListTile.adaptive(
-                                value: NfMotion.reducedMotion,
-                                onChanged: (v) {
-                                  NfMotion.tap();
-                                  vm.setReducedMotion(v);
-                                },
-                                secondary: Icon(
-                                  Icons.animation_rounded,
-                                  color: accent,
-                                ),
-                                title: const Text(
-                                  'Kurangi Gerakan',
-                                  style: TextStyle(fontWeight: FontWeight.w700),
-                                ),
-                                subtitle: const Text(
-                                  'Sederhanakan transisi untuk hemat baterai',
-                                  style: TextStyle(fontSize: 11.5),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+        child: Container(
+          decoration: BoxDecoration(
+            color: sheetBg,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          ),
+          child: DraggableScrollableSheet(
+            expand: false,
+            initialChildSize: 0.84,
+            minChildSize: 0.52,
+            maxChildSize: 0.95,
+            builder: (_, scrollCtrl) => ListenableBuilder(
+              listenable: widget.shopVm,
+              builder: (context, _) {
+                final vm = widget.shopVm;
+                final addrs = vm.addresses;
+                final selAddr = vm.selectedAddress;
+                final unread = vm.unreadNotificationCount;
 
-                        const SizedBox(height: 18),
-                        const _SectionTitle('Alamat & Gerai'),
-                        const SizedBox(height: 8),
-                        Container(
-                          decoration: BoxDecoration(
-                            color: cardBg,
-                            borderRadius: BorderRadius.circular(18),
-                          ),
-                          child: Column(
-                            children: [
-                              ListTile(
-                                leading: Icon(
-                                  Icons.location_on_outlined,
-                                  color: accent,
-                                ),
-                                title: const Text(
-                                  'Alamat Utama Pengiriman',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 13.5,
-                                  ),
-                                ),
-                                subtitle: Text(
-                                  addr != null
-                                      ? '${addr.label}: ${addr.address}'
-                                      : 'Belum diatur',
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontSize: 11.5),
-                                ),
-                                trailing: const Icon(Icons.chevron_right_rounded),
-                                onTap: () => AddressBookSheet.show(
-                                  context,
-                                  shopVm: vm,
-                                  memberPhone: widget.memberPhone,
-                                  onRequestRelogin: widget.onRequestRelogin,
-                                ),
-                              ),
-                              const Divider(height: 1),
-                              ListTile(
-                                leading: Icon(
-                                  Icons.storefront_rounded,
-                                  color: accent,
-                                ),
-                                title: Text(
-                                  vm.activeBranch.name,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 13.5,
-                                  ),
-                                ),
-                                subtitle: Text(
-                                  vm.settings.shopHours,
-                                  style: const TextStyle(fontSize: 11.5),
-                                ),
-                                trailing: const Icon(Icons.map_outlined, size: 19),
-                                onTap: _openMaps,
-                              ),
-                            ],
-                          ),
+                return Column(
+                  children: [
+                    // Header lembut natural
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(14, 10, 10, 12),
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? NfColors.elevatedDark
+                            : const Color(0xFFEDF7EF),
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(28),
                         ),
-
-                        const SizedBox(height: 18),
-                        const _SectionTitle('Perizinan Aplikasi'),
-                        const SizedBox(height: 8),
-                        Container(
-                          decoration: BoxDecoration(
-                            color: cardBg,
-                            borderRadius: BorderRadius.circular(18),
-                          ),
-                          child: Column(
-                            children: [
-                              _PermRow(
-                                icon: Icons.notifications_active_outlined,
-                                title: 'Notifikasi Pesanan',
-                                subtitle: 'Info saat buah ditimbang, siap, & diantar',
-                                badge: _permLabel(_statuses[Permission.notification]),
-                                color: _permColor(_statuses[Permission.notification]),
-                                onTap: () => _requestPermission(Permission.notification),
-                              ),
-                              const Divider(height: 1),
-                              _PermRow(
-                                icon: Icons.my_location_rounded,
-                                title: 'Lokasi GPS',
-                                subtitle: 'Deteksi alamat rumah & estimasi ongkir',
-                                badge: _permLabel(_statuses[Permission.locationWhenInUse]),
-                                color: _permColor(_statuses[Permission.locationWhenInUse]),
-                                onTap: () => _requestPermission(Permission.locationWhenInUse),
-                              ),
-                              const Divider(height: 1),
-                              _PermRow(
-                                icon: Icons.camera_alt_outlined,
-                                title: 'Kamera',
-                                subtitle: 'Foto bukti transfer & chat kasir',
-                                badge: _permLabel(_statuses[Permission.camera]),
-                                color: _permColor(_statuses[Permission.camera]),
-                                onTap: () => _requestPermission(Permission.camera),
-                              ),
-                              const Divider(height: 1),
-                              _PermRow(
-                                icon: Icons.photo_library_outlined,
-                                title: 'Galeri Foto',
-                                subtitle: 'Pilih tangkapan layar bukti bayar QRIS',
-                                badge: _permLabel(_statuses[Permission.photos]),
-                                color: _permColor(_statuses[Permission.photos]),
-                                onTap: () => _requestPermission(Permission.photos),
-                              ),
-                            ],
-                          ),
-                        ),
-
-                        const SizedBox(height: 18),
-                        const _SectionTitle('Bantuan & Data'),
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: OutlinedButton.icon(
-                                onPressed: _openWa,
-                                icon: const Icon(Icons.chat_rounded, size: 17),
-                                label: const Text('Chat WA Toko'),
-                              ),
+                      ),
+                      child: Column(
+                        children: [
+                          Container(
+                            width: 42,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: (isDark ? Colors.white : Colors.black)
+                                  .withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(99),
                             ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: NfPrimaryButton(
-                                label: 'Segarkan Data',
-                                height: 42,
-                                accentColor: vm.activeMood.accent,
-                                isLoading: _refreshing,
-                                onPressed: () async {
-                                  final messenger = ScaffoldMessenger.of(context);
-                                  setState(() => _refreshing = true);
-                                  await vm.refreshCatalog();
-                                  if (mounted) {
-                                    setState(() => _refreshing = false);
-                                    messenger.showSnackBar(
-                                      const SnackBar(
-                                        content: Text('Katalog berhasil disegarkan.'),
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              if (_showPermissionsPage)
+                                IconButton(
+                                  onPressed: () => setState(
+                                    () => _showPermissionsPage = false,
+                                  ),
+                                  icon: const Icon(Icons.arrow_back_rounded),
+                                )
+                              else
+                                const SizedBox(width: 6),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      _showPermissionsPage
+                                          ? 'Perizinan & Notifikasi'
+                                          : 'Pengaturan Aplikasi',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleLarge,
+                                    ),
+                                    Text(
+                                      _showPermissionsPage
+                                          ? 'Aktifkan agar GPS, kamera & notif berjalan lancar'
+                                          : 'Tema tampilan, alamat utama & perangkat',
+                                      style: TextStyle(
+                                        fontSize: 11.2,
+                                        color: isDark
+                                            ? NfColors.mutedDark
+                                            : NfColors.mutedLight,
                                       ),
-                                    );
-                                  }
-                                },
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 14),
-                        Center(
-                          child: Text(
-                            'NutriFresh Customer • v2.0.0',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: isDark
-                                  ? NfColors.mutedDark
-                                  : NfColors.mutedLight,
-                            ),
+                              IconButton(
+                                onPressed: () => Navigator.of(context).pop(),
+                                icon: const Icon(Icons.close_rounded),
+                              ),
+                            ],
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                ],
-              );
-            },
+                    const Divider(height: 1),
+                    Expanded(
+                      child: AnimatedSwitcher(
+                        duration: NfMotion.d(const Duration(milliseconds: 260)),
+                        switchInCurve: NfMotion.glide,
+                        switchOutCurve: NfMotion.exit,
+                        child: _showPermissionsPage
+                            ? ListView(
+                                key: const ValueKey('settings_perms'),
+                                controller: scrollCtrl,
+                                physics: const BouncingScrollPhysics(),
+                                padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+                                children: [
+                                  Container(
+                                    decoration: BoxDecoration(
+                                      color: cardBg,
+                                      borderRadius: BorderRadius.circular(20),
+                                      border: Border.all(color: hairline),
+                                    ),
+                                    child: Column(
+                                      children: [
+                                        _PermRow(
+                                          icon: Icons.notifications_active_outlined,
+                                          title: 'Notifikasi Pesanan',
+                                          subtitle:
+                                              'Info saat buah ditimbang, siap & diantar',
+                                          badge: _permLabel(
+                                            _statuses[Permission.notification],
+                                          ),
+                                          color: _permColor(
+                                            _statuses[Permission.notification],
+                                          ),
+                                          onTap: () => _requestPermission(
+                                            Permission.notification,
+                                          ),
+                                        ),
+                                        const Divider(height: 1),
+                                        _PermRow(
+                                          icon: Icons.my_location_rounded,
+                                          title: 'Lokasi GPS',
+                                          subtitle:
+                                              'Titik antar akurat & estimasi ongkir',
+                                          badge: _permLabel(
+                                            _statuses[Permission.locationWhenInUse],
+                                          ),
+                                          color: _permColor(
+                                            _statuses[Permission.locationWhenInUse],
+                                          ),
+                                          onTap: () => _requestPermission(
+                                            Permission.locationWhenInUse,
+                                          ),
+                                        ),
+                                        const Divider(height: 1),
+                                        _PermRow(
+                                          icon: Icons.camera_alt_outlined,
+                                          title: 'Kamera',
+                                          subtitle:
+                                              'Foto bukti transfer & kirim di chat kasir',
+                                          badge: _permLabel(
+                                            _statuses[Permission.camera],
+                                          ),
+                                          color: _permColor(
+                                            _statuses[Permission.camera],
+                                          ),
+                                          onTap: () => _requestPermission(
+                                            Permission.camera,
+                                          ),
+                                        ),
+                                        const Divider(height: 1),
+                                        _PermRow(
+                                          icon: Icons.photo_library_outlined,
+                                          title: 'Galeri Foto',
+                                          subtitle:
+                                              'Pilih tangkapan layar bukti bayar QRIS',
+                                          badge: _permLabel(
+                                            _statuses[Permission.photos],
+                                          ),
+                                          color: _permColor(
+                                            _statuses[Permission.photos],
+                                          ),
+                                          onTap: () => _requestPermission(
+                                            Permission.photos,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  TextButton.icon(
+                                    onPressed: openAppSettings,
+                                    icon: const Icon(Icons.settings_outlined, size: 17),
+                                    label: const Text('Buka Pengaturan Sistem HP'),
+                                  ),
+                                ],
+                              )
+                            : ListView(
+                                key: const ValueKey('settings_main'),
+                                controller: scrollCtrl,
+                                physics: const BouncingScrollPhysics(),
+                                padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+                                children: [
+                                  const _SectionTitle('TAMPILAN & TEMA'),
+                                  const SizedBox(height: 8),
+                                  Container(
+                                    padding: const EdgeInsets.all(14),
+                                    decoration: BoxDecoration(
+                                      color: cardBg,
+                                      borderRadius: BorderRadius.circular(20),
+                                      border: Border.all(color: hairline),
+                                    ),
+                                    child: Column(
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: _ThemeChoiceCard(
+                                                title: 'Natural',
+                                                subtitle: 'Terang & segar',
+                                                icon: Icons.eco_rounded,
+                                                selected: !isDark,
+                                                isDark: isDark,
+                                                onTap: () {
+                                                  if (isDark) {
+                                                    NfMotion.tap();
+                                                    widget.onToggleTheme();
+                                                  }
+                                                },
+                                              ),
+                                            ),
+                                            const SizedBox(width: 10),
+                                            Expanded(
+                                              child: _ThemeChoiceCard(
+                                                title: 'Dark',
+                                                subtitle: 'Gelap nyaman malam',
+                                                icon: Icons.dark_mode_rounded,
+                                                selected: isDark,
+                                                isDark: isDark,
+                                                onTap: () {
+                                                  if (!isDark) {
+                                                    NfMotion.tap();
+                                                    widget.onToggleTheme();
+                                                  }
+                                                },
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const Divider(height: 22),
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  const Text(
+                                                    'Kurangi Gerakan',
+                                                    style: TextStyle(
+                                                      fontSize: 13.5,
+                                                      fontWeight: FontWeight.w800,
+                                                    ),
+                                                  ),
+                                                  Text(
+                                                    NfMotion.reducedMotion
+                                                        ? 'Aktif (Gerakan minimalis)'
+                                                        : 'Nonaktif (Animasi penuh halus)',
+                                                    style: TextStyle(
+                                                      fontSize: 11.2,
+                                                      color: isDark
+                                                          ? NfColors.mutedDark
+                                                          : NfColors.mutedLight,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            Switch.adaptive(
+                                              value: NfMotion.reducedMotion,
+                                              activeTrackColor: NfColors.leaf,
+                                              onChanged: (v) {
+                                                NfMotion.tap();
+                                                vm.setReducedMotion(v);
+                                              },
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 18),
+                                  const _SectionTitle('ALAMAT UTAMA PENGIRIMAN'),
+                                  const SizedBox(height: 8),
+                                  Container(
+                                    padding: const EdgeInsets.all(14),
+                                    decoration: BoxDecoration(
+                                      color: cardBg,
+                                      borderRadius: BorderRadius.circular(20),
+                                      border: Border.all(color: hairline),
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Container(
+                                              width: 36,
+                                              height: 36,
+                                              decoration: BoxDecoration(
+                                                color: NfColors.leaf
+                                                    .withValues(alpha: 0.14),
+                                                shape: BoxShape.circle,
+                                              ),
+                                              child: Icon(
+                                                Icons.star_rounded,
+                                                size: 19,
+                                                color: isDark
+                                                    ? NfColors.mint
+                                                    : NfColors.forest,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 10),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    selAddr != null
+                                                        ? '${selAddr.label}${selAddr.hasPin ? ' • Pin Aktif' : ''}'
+                                                        : 'Belum ada alamat utama',
+                                                    style: const TextStyle(
+                                                      fontSize: 13.2,
+                                                      fontWeight: FontWeight.w800,
+                                                    ),
+                                                  ),
+                                                  Text(
+                                                    selAddr?.address ??
+                                                        'Ketuk Kelola untuk tambah alamat ber-pin.',
+                                                    maxLines: 2,
+                                                    overflow: TextOverflow.ellipsis,
+                                                    style: TextStyle(
+                                                      fontSize: 11.4,
+                                                      color: isDark
+                                                          ? NfColors.mutedDark
+                                                          : NfColors.mutedLight,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            const SizedBox(width: 8),
+                                            FilledButton.tonal(
+                                              style: FilledButton.styleFrom(
+                                                padding: const EdgeInsets.symmetric(
+                                                  horizontal: 12,
+                                                  vertical: 6,
+                                                ),
+                                                minimumSize: Size.zero,
+                                              ),
+                                              onPressed: () =>
+                                                  AddressBookSheet.show(
+                                                context,
+                                                shopVm: vm,
+                                                memberPhone: widget.memberPhone,
+                                                onRequestRelogin:
+                                                    widget.onRequestRelogin,
+                                              ),
+                                              child: const Text(
+                                                'Kelola',
+                                                style: TextStyle(
+                                                  fontSize: 11.5,
+                                                  fontWeight: FontWeight.w800,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        if (addrs.length > 1) ...[
+                                          const SizedBox(height: 12),
+                                          Text(
+                                            'Pilih Alamat Utama Default:',
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w700,
+                                              color: isDark
+                                                  ? NfColors.mutedDark
+                                                  : NfColors.mutedLight,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 6),
+                                          DropdownButtonFormField<String>(
+                                            value: selAddr?.id,
+                                            isExpanded: true,
+                                            decoration: InputDecoration(
+                                              isDense: true,
+                                              contentPadding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 12,
+                                                vertical: 10,
+                                              ),
+                                              border: OutlineInputBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(12),
+                                              ),
+                                            ),
+                                            items: [
+                                              for (final a in addrs)
+                                                DropdownMenuItem(
+                                                  value: a.id,
+                                                  child: Text(
+                                                    '${a.label} — ${a.address}',
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: const TextStyle(
+                                                      fontSize: 12.2,
+                                                    ),
+                                                  ),
+                                                ),
+                                            ],
+                                            onChanged: (val) {
+                                              if (val != null) {
+                                                NfMotion.tap();
+                                                vm.setPrimaryAddress(
+                                                  val,
+                                                  phone: widget.memberPhone,
+                                                );
+                                              }
+                                            },
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 18),
+                                  const _SectionTitle('NOTIFIKASI & PERANGKAT'),
+                                  const SizedBox(height: 8),
+                                  Container(
+                                    decoration: BoxDecoration(
+                                      color: cardBg,
+                                      borderRadius: BorderRadius.circular(20),
+                                      border: Border.all(color: hairline),
+                                    ),
+                                    child: Column(
+                                      children: [
+                                        ListTile(
+                                          leading: _IconPill(
+                                            icon: Icons.notifications_rounded,
+                                            color: NfColors.forest,
+                                          ),
+                                          title: const Text(
+                                            'Inbox Notifikasi',
+                                            style: TextStyle(
+                                              fontSize: 13.5,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                          subtitle: Text(
+                                            unread > 0
+                                                ? '$unread pembaruan belum dibaca'
+                                                : 'Riwayat status pesanan & promo toko',
+                                            style: const TextStyle(fontSize: 11.4),
+                                          ),
+                                          trailing: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              if (unread > 0)
+                                                Container(
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                    horizontal: 7,
+                                                    vertical: 2,
+                                                  ),
+                                                  decoration: BoxDecoration(
+                                                    color: NfColors.danger,
+                                                    borderRadius:
+                                                        BorderRadius.circular(99),
+                                                  ),
+                                                  child: Text(
+                                                    '$unread',
+                                                    style: const TextStyle(
+                                                      color: Colors.white,
+                                                      fontSize: 10.5,
+                                                      fontWeight: FontWeight.w800,
+                                                    ),
+                                                  ),
+                                                ),
+                                              const Icon(
+                                                Icons.chevron_right_rounded,
+                                              ),
+                                            ],
+                                          ),
+                                          onTap: () => NotificationInboxSheet.show(
+                                            context,
+                                            shopVm: vm,
+                                            onTapOrder: widget.onOpenOrderCode,
+                                          ),
+                                        ),
+                                        const Divider(height: 1),
+                                        ListTile(
+                                          leading: const _IconPill(
+                                            icon: Icons.verified_user_outlined,
+                                            color: Color(0xFF2563EB),
+                                          ),
+                                          title: const Text(
+                                            'Perizinan & Notifikasi',
+                                            style: TextStyle(
+                                              fontSize: 13.5,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                          subtitle: Text(
+                                            '$_grantedCount/4 izin aktif • GPS, Kamera, Galeri & Notif',
+                                            style: const TextStyle(fontSize: 11.4),
+                                          ),
+                                          trailing:
+                                              const Icon(Icons.chevron_right_rounded),
+                                          onTap: () {
+                                            NfMotion.tap();
+                                            setState(
+                                              () => _showPermissionsPage = true,
+                                            );
+                                          },
+                                        ),
+                                        const Divider(height: 1),
+                                        ListTile(
+                                          leading: const _IconPill(
+                                            icon: Icons.cloud_download_outlined,
+                                            color: NfColors.leaf,
+                                          ),
+                                          title: const Text(
+                                            'Update Aplikasi (APK)',
+                                            style: TextStyle(
+                                              fontSize: 13.5,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                          subtitle: const Text(
+                                            'Versi saat ini v2.1.0 (build 9)',
+                                            style: TextStyle(fontSize: 11.4),
+                                          ),
+                                          trailing:
+                                              const Icon(Icons.chevron_right_rounded),
+                                          onTap: _showUpdateInfo,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 16),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: OutlinedButton.icon(
+                                          style: OutlinedButton.styleFrom(
+                                            minimumSize:
+                                                const Size.fromHeight(42),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(14),
+                                            ),
+                                          ),
+                                          onPressed: _openWa,
+                                          icon: const Icon(
+                                            Icons.chat_rounded,
+                                            size: 17,
+                                          ),
+                                          label: const Text('Chat CS WA'),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: NfPrimaryButton(
+                                          label: 'Segarkan Data',
+                                          height: 42,
+                                          accentColor: NfColors.forest,
+                                          isLoading: _refreshing,
+                                          onPressed: () async {
+                                            final messenger =
+                                                ScaffoldMessenger.of(context);
+                                            setState(() => _refreshing = true);
+                                            await vm.refreshCatalog();
+                                            if (mounted) {
+                                              setState(() => _refreshing = false);
+                                              messenger.showSnackBar(
+                                                const SnackBar(
+                                                  content: Text(
+                                                    'Katalog berhasil disegarkan.',
+                                                  ),
+                                                ),
+                                              );
+                                            }
+                                          },
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 14),
+                                  Center(
+                                    child: Text(
+                                      'NutriFresh Customer • v2.1.0',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                        color: isDark
+                                            ? NfColors.mutedDark
+                                            : NfColors.mutedLight,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
           ),
         ),
       ),
@@ -417,9 +780,122 @@ class _SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Text(
       text,
-      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
+      style: TextStyle(
+        fontSize: 11,
+        fontWeight: FontWeight.w800,
+        letterSpacing: 0.6,
+        color: isDark ? NfColors.mutedDark : NfColors.mutedLight,
+      ),
+    );
+  }
+}
+
+class _ThemeChoiceCard extends StatelessWidget {
+  const _ThemeChoiceCard({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.selected,
+    required this.isDark,
+    required this.onTap,
+  });
+
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final bool selected;
+  final bool isDark;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return NfPressScale(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: NfMotion.fast,
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: selected
+              ? (isDark
+                  ? NfColors.forest.withValues(alpha: 0.45)
+                  : const Color(0xFFF1F9F2))
+              : (isDark ? NfColors.surfaceDark : const Color(0xFFF8FAFC)),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            width: selected ? 1.8 : 1,
+            color: selected
+                ? (isDark ? NfColors.mint : NfColors.forest)
+                : (isDark ? NfColors.hairlineDark : NfColors.hairlineLight),
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: title == 'Natural'
+                        ? NfColors.leaf.withValues(alpha: 0.16)
+                        : const Color(0xFF0F172A),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(
+                    icon,
+                    size: 17,
+                    color: title == 'Natural'
+                        ? NfColors.forest
+                        : const Color(0xFFFACC15),
+                  ),
+                ),
+                if (selected)
+                  Icon(
+                    Icons.check_circle_rounded,
+                    size: 18,
+                    color: isDark ? NfColors.mint : NfColors.forest,
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              title,
+              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
+            ),
+            Text(
+              subtitle,
+              style: TextStyle(
+                fontSize: 10.8,
+                color: isDark ? NfColors.mutedDark : NfColors.mutedLight,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _IconPill extends StatelessWidget {
+  const _IconPill({required this.icon, required this.color});
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 36,
+      height: 36,
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.13),
+        borderRadius: BorderRadius.circular(11),
+      ),
+      child: Icon(icon, size: 19, color: color),
     );
   }
 }
@@ -447,11 +923,11 @@ class _PermRow extends StatelessWidget {
       leading: Icon(icon, color: color),
       title: Text(
         title,
-        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
+        style: const TextStyle(fontSize: 13.2, fontWeight: FontWeight.w700),
       ),
       subtitle: Text(subtitle, style: const TextStyle(fontSize: 11.2)),
       trailing: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.14),
           borderRadius: BorderRadius.circular(99),
@@ -459,9 +935,9 @@ class _PermRow extends StatelessWidget {
         child: Text(
           badge,
           style: TextStyle(
-            color: color,
             fontSize: 10.5,
             fontWeight: FontWeight.w800,
+            color: color,
           ),
         ),
       ),

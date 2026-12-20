@@ -96,6 +96,16 @@ class ShopViewModel extends ChangeNotifier {
   List<PointLedgerEntry> _pointLedger = const [];
   List<PointLedgerEntry> get pointLedger => _pointLedger;
 
+  List<AppNotificationItem> _notifications = const [];
+  List<AppNotificationItem> get notifications => _notifications;
+  int get unreadNotificationCount =>
+      _notifications.where((n) => !n.read).length;
+
+  List<OrderReview> _reviews = const [];
+  List<OrderReview> get reviews => _reviews;
+
+  final Map<String, String> _lastOrderStatuses = {};
+
   MemberVoucher? _selectedVoucher;
   MemberVoucher? get selectedVoucher => _selectedVoucher;
 
@@ -230,6 +240,8 @@ class ShopViewModel extends ChangeNotifier {
     _cart = await _repository.loadCart();
     _addresses = await _repository.loadAddresses(member: member);
     _selectedAddressId = await _repository.loadSelectedAddressId();
+    _notifications = await _repository.readNotifications();
+    _reviews = await _repository.readReviews();
     final savedBranch = await _repository.readActiveBranchId();
     if (savedBranch != null && savedBranch.isNotEmpty) {
       _activeBranchId = savedBranch;
@@ -360,6 +372,23 @@ class ShopViewModel extends ChangeNotifier {
         phone: phone,
         sessionToken: _sessionToken,
       );
+      final hadPrev = _lastOrderStatuses.isNotEmpty;
+      for (final ord in res.orders) {
+        final prevStatus = _lastOrderStatuses[ord.orderCode];
+        if (hadPrev && prevStatus != null && prevStatus != ord.status) {
+          _pushNotification(
+            AppNotificationItem(
+              id: 'ord_${ord.orderCode}_${DateTime.now().millisecondsSinceEpoch}',
+              title: 'Pesanan #${ord.orderCode}',
+              body: 'Status berubah: $prevStatus → ${ord.status}',
+              createdAt: DateTime.now().toIso8601String(),
+              type: 'order',
+              refCode: ord.orderCode,
+            ),
+          );
+        }
+        _lastOrderStatuses[ord.orderCode] = ord.status;
+      }
       _orders = res.orders;
       if (res.paymentInfo.isNotEmpty) {
         _settings = _settings.mergePaymentInfo(res.paymentInfo);
@@ -831,6 +860,196 @@ class ShopViewModel extends ChangeNotifier {
 
   Future<String> readSeenBroadcastTitle() =>
       _repository.readSeenBroadcastTitle();
+
+  Future<void> _pushNotification(AppNotificationItem item) async {
+    if (_notifications.any((n) => n.id == item.id)) return;
+    _notifications = [item, ..._notifications].take(50).toList(growable: false);
+    notifyListeners();
+    await _repository.saveNotifications(_notifications);
+  }
+
+  Future<void> recordBroadcastNotification(BroadcastPromo bc) async {
+    await _pushNotification(
+      AppNotificationItem(
+        id: 'promo_${bc.title.hashCode}',
+        title: bc.title,
+        body: bc.body,
+        createdAt: DateTime.now().toIso8601String(),
+        type: 'promo',
+      ),
+    );
+  }
+
+  Future<void> markAllNotificationsRead() async {
+    _notifications = _notifications
+        .map((n) => n.read ? n : n.copyWith(read: true))
+        .toList(growable: false);
+    notifyListeners();
+    await _repository.saveNotifications(_notifications);
+  }
+
+  Future<void> markNotificationRead(String id) async {
+    _notifications = _notifications
+        .map((n) => n.id == id ? n.copyWith(read: true) : n)
+        .toList(growable: false);
+    notifyListeners();
+    await _repository.saveNotifications(_notifications);
+  }
+
+  Future<void> clearNotifications() async {
+    _notifications = const [];
+    notifyListeners();
+    await _repository.saveNotifications(_notifications);
+  }
+
+  Future<void> saveParcelDraft(Map<String, dynamic> draft) =>
+      _repository.saveParcelDraft(draft);
+
+  Future<Map<String, dynamic>> readParcelDraft() =>
+      _repository.readParcelDraft();
+
+  Future<void> clearParcelDraft() => _repository.clearParcelDraft();
+
+  /// Validasi & pakai kode voucher manual (cek voucher milik member dulu, lalu server).
+  Future<String?> applyManualVoucherCode(String rawCode, {String phone = ''}) async {
+    final code = rawCode.trim().toUpperCase();
+    if (code.isEmpty) return 'Masukkan kode voucher dulu.';
+    for (final v in _vouchers) {
+      if (v.voucherCode.toUpperCase() == code) {
+        if (v.minSpend > 0 && cartSubtotal < v.minSpend) {
+          return 'Minimal belanja voucher ini ${v.minSpend}.';
+        }
+        selectVoucher(v);
+        return null;
+      }
+    }
+    final res = await _repository.validateManualVoucherCode(
+      code: code,
+      subtotal: cartSubtotal,
+      phone: phone,
+    );
+    if (res['ok'] == true) {
+      final disc = res['discount_rp'] is num
+          ? (res['discount_rp'] as num).round()
+          : int.tryParse('${res['discountRp'] ?? 0}') ?? 0;
+      final minSp = res['min_spend'] is num
+          ? (res['min_spend'] as num).round()
+          : int.tryParse('${res['minSpend'] ?? 0}') ?? 0;
+      final v = MemberVoucher(
+        voucherCode: code,
+        title: '${res['title'] ?? 'Kode Promo $code'}',
+        discountRp: disc,
+        minSpend: minSp,
+      );
+      selectVoucher(v);
+      return null;
+    }
+    return '${res['error'] ?? 'Kode voucher tidak ditemukan.'}';
+  }
+
+  /// Batalkan pesanan mandiri selama status masih Menunggu Timbang.
+  Future<bool> cancelOrderSelf(
+    OnlineOrderSummary order, {
+    required String reason,
+    String phone = '',
+  }) async {
+    final targetId = order.orderId.isNotEmpty ? order.orderId : order.orderCode;
+    final ok = await _repository.cancelCustomerOrder(
+      orderId: targetId,
+      token: order.receiptToken,
+      reason: reason,
+    );
+    if (ok) {
+      await _pushNotification(
+        AppNotificationItem(
+          id: 'cancel_${order.orderCode}',
+          title: 'Pesanan #${order.orderCode} Dibatalkan',
+          body: 'Alasan: $reason',
+          createdAt: DateTime.now().toIso8601String(),
+          type: 'order',
+          refCode: order.orderCode,
+        ),
+      );
+      await refreshOrders(phone: phone, silent: true);
+      return true;
+    }
+    // Fallback aman bila RPC cancel belum terpasang: kirim pesan pembatalan ke chat kasir!
+    try {
+      await sendOrderChat(
+        order: order,
+        message: 'Mohon batalkan pesanan ini. Alasan: $reason',
+      );
+    } catch (_) {}
+    await _pushNotification(
+      AppNotificationItem(
+        id: 'cancel_req_${order.orderCode}_${DateTime.now().millisecondsSinceEpoch}',
+        title: 'Permintaan Batal #${order.orderCode}',
+        body: 'Pesan batal dikirim ke kasir ($reason).',
+        createdAt: DateTime.now().toIso8601String(),
+        type: 'order',
+        refCode: order.orderCode,
+      ),
+    );
+    return false;
+  }
+
+  OrderReview? reviewForOrder(String orderCode) {
+    for (final r in _reviews) {
+      if (r.orderCode == orderCode) return r;
+    }
+    return null;
+  }
+
+  List<OrderReview> reviewsForProduct(String productName) {
+    final target = productName.trim().toLowerCase();
+    if (target.isEmpty) return const [];
+    return _reviews
+        .where(
+          (r) => r.productNames.any((n) => n.toLowerCase().contains(target)),
+        )
+        .toList(growable: false);
+  }
+
+  double averageRatingForProduct(String productName) {
+    final list = reviewsForProduct(productName);
+    if (list.isEmpty) return 0;
+    final sum = list.fold<int>(0, (s, r) => s + r.rating);
+    return sum / list.length;
+  }
+
+  Future<void> submitOrderReview({
+    required OnlineOrderSummary order,
+    required int rating,
+    required List<String> tags,
+    required String comment,
+    String reviewerName = 'Pelanggan',
+  }) async {
+    final prodNames = order.lineItems.map((e) => e.name).toList(growable: false);
+    final entry = OrderReview(
+      orderCode: order.orderCode,
+      rating: rating.clamp(1, 5),
+      tags: tags,
+      comment: comment.trim(),
+      productNames: prodNames,
+      reviewerName: reviewerName.trim().isEmpty ? 'Pelanggan' : reviewerName.trim(),
+      createdAt: DateTime.now().toIso8601String(),
+    );
+    _reviews = [
+      entry,
+      ..._reviews.where((r) => r.orderCode != order.orderCode),
+    ].take(100).toList(growable: false);
+    notifyListeners();
+    await _repository.saveReviews(_reviews);
+    await _repository.submitOrderReviewRemote(
+      orderCode: order.orderCode,
+      rating: entry.rating,
+      tags: entry.tags,
+      comment: entry.comment,
+      productNames: entry.productNames,
+      reviewerName: entry.reviewerName,
+      token: order.receiptToken,
+    );
+  }
 
   Future<Map<String, String>> submitCheckout({
     required String customerName,

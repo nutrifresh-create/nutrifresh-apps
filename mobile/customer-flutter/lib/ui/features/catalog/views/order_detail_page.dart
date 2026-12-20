@@ -264,6 +264,244 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
+  Future<void> _showCancelSheet(OnlineOrderSummary ord) async {
+    const reasons = [
+      'Salah pilih buah / berat',
+      'Ingin ubah alamat pengiriman',
+      'Tidak jadi memesan',
+      'Mau pesan ulang nanti',
+    ];
+    String chosen = reasons.first;
+    final noteCtrl = TextEditingController();
+    final confirm = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setS) {
+          final isDark = Theme.of(ctx).brightness == Brightness.dark;
+          return Padding(
+            padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(18, 14, 18, 20),
+              decoration: BoxDecoration(
+                color: isDark ? NfColors.surfaceDark : Colors.white,
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(26)),
+              ),
+              child: SafeArea(
+                top: false,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Text(
+                      'Batalkan Pesanan?',
+                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Pilih alasan pembatalan pesanan #${ord.orderCode}:',
+                      style: const TextStyle(fontSize: 12.2),
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 7,
+                      runSpacing: 7,
+                      children: [
+                        for (final r in reasons)
+                          ChoiceChip(
+                            label: Text(r, style: const TextStyle(fontSize: 11.5)),
+                            selected: chosen == r,
+                            onSelected: (_) => setS(() => chosen = r),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: noteCtrl,
+                      decoration: InputDecoration(
+                        isDense: true,
+                        hintText: 'Catatan tambahan (opsional)...',
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () => Navigator.of(ctx).pop(false),
+                            child: const Text('Kembali'),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: FilledButton(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: NfColors.danger,
+                            ),
+                            onPressed: () => Navigator.of(ctx).pop(true),
+                            child: const Text('Batalkan'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    final finalReason = noteCtrl.text.trim().isNotEmpty
+        ? '$chosen (${noteCtrl.text.trim()})'
+        : chosen;
+    noteCtrl.dispose();
+    if (confirm != true || !mounted) return;
+    final ok = await widget.shopVm.cancelOrderSelf(
+      ord,
+      reason: finalReason,
+      phone: widget.memberPhone,
+    );
+    if (!mounted) return;
+    NfMotion.light();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          ok
+              ? 'Pesanan #${ord.orderCode} berhasil dibatalkan.'
+              : 'Permintaan pembatalan telah dikirim ke chat kasir.',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showReviewSheet(OnlineOrderSummary ord) async {
+    const tags = ['Manis', 'Segar', 'Timbangan pas', 'Pengiriman cepat', 'Rapi'];
+    int stars = 5;
+    final selectedTags = <String>{'Segar'};
+    final commentCtrl = TextEditingController();
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setS) {
+          final isDark = Theme.of(ctx).brightness == Brightness.dark;
+          return Padding(
+            padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(18, 14, 18, 20),
+              decoration: BoxDecoration(
+                color: isDark ? NfColors.surfaceDark : Colors.white,
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(26)),
+              ),
+              child: SafeArea(
+                top: false,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Text(
+                      'Beri Rating & Ulasan Buah',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Bagaimana kesegaran buah di pesanan #${ord.orderCode}?',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        for (var i = 1; i <= 5; i++)
+                          IconButton(
+                            onPressed: () {
+                              NfMotion.tap();
+                              setS(() => stars = i);
+                            },
+                            icon: Icon(
+                              i <= stars
+                                  ? Icons.star_rounded
+                                  : Icons.star_outline_rounded,
+                              size: 36,
+                              color: NfColors.amber,
+                            ),
+                          ),
+                      ],
+                    ),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: 7,
+                      runSpacing: 7,
+                      children: [
+                        for (final t in tags)
+                          FilterChip(
+                            label: Text(t, style: const TextStyle(fontSize: 11.5)),
+                            selected: selectedTags.contains(t),
+                            onSelected: (v) => setS(() {
+                              if (v) {
+                                selectedTags.add(t);
+                              } else {
+                                selectedTags.remove(t);
+                              }
+                            }),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: commentCtrl,
+                      maxLines: 2,
+                      decoration: InputDecoration(
+                        isDense: true,
+                        hintText: 'Tulis ulasan singkat Anda (opsional)...',
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    NfPrimaryButton(
+                      label: 'Kirim Ulasan',
+                      accentColor: NfColors.forest,
+                      onPressed: () => Navigator.of(ctx).pop(true),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    final comment = commentCtrl.text.trim();
+    commentCtrl.dispose();
+    if (saved != true || !mounted) return;
+    await widget.shopVm.submitOrderReview(
+      order: ord,
+      rating: stars,
+      tags: selectedTags.toList(),
+      comment: comment,
+      reviewerName: widget.senderName.isNotEmpty ? widget.senderName : 'Pelanggan',
+    );
+    if (!mounted) return;
+    NfMotion.success();
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Terima kasih atas ulasan Anda! Rating tersimpan di produk.'),
+      ),
+    );
+  }
+
   void _openLightbox(String url, String title) {
     NfMotion.light();
     showDialog<void>(
@@ -734,6 +972,119 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                           ),
                         ],
                       ),
+
+                      if (ord.isWaitingWeigh && !ord.isCancelled) ...[
+                        const SizedBox(height: 8),
+                        OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: NfColors.danger,
+                            side: const BorderSide(color: NfColors.danger),
+                            minimumSize: const Size.fromHeight(42),
+                          ),
+                          onPressed: () => _showCancelSheet(ord),
+                          icon: const Icon(Icons.cancel_outlined, size: 17),
+                          label: const Text('Batalkan Pesanan'),
+                        ),
+                      ],
+
+                      if (ord.isCompleted) ...[
+                        const SizedBox(height: 12),
+                        Builder(
+                          builder: (_) {
+                            final rev = widget.shopVm.reviewForOrder(ord.orderCode);
+                            return Container(
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: cardBg,
+                                borderRadius: BorderRadius.circular(18),
+                                border: Border.all(
+                                  color: NfColors.amber.withValues(alpha: 0.45),
+                                ),
+                              ),
+                              child: rev != null
+                                  ? Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            const Icon(
+                                              Icons.star_rounded,
+                                              color: NfColors.amber,
+                                              size: 20,
+                                            ),
+                                            const SizedBox(width: 6),
+                                            Text(
+                                              'Ulasan Anda: ${'★' * rev.rating} (${rev.rating}/5)',
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.w800,
+                                                fontSize: 13,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        if (rev.tags.isNotEmpty) ...[
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            rev.tags.join(' • '),
+                                            style: TextStyle(
+                                              fontSize: 11.2,
+                                              color: accent,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ],
+                                        if (rev.comment.isNotEmpty) ...[
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            rev.comment,
+                                            style: const TextStyle(fontSize: 12),
+                                          ),
+                                        ],
+                                      ],
+                                    )
+                                  : Row(
+                                      children: [
+                                        const Icon(
+                                          Icons.rate_review_outlined,
+                                          color: NfColors.amber,
+                                        ),
+                                        const SizedBox(width: 10),
+                                        const Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                'Puas dengan buahnya?',
+                                                style: TextStyle(
+                                                  fontSize: 13,
+                                                  fontWeight: FontWeight.w800,
+                                                ),
+                                              ),
+                                              Text(
+                                                'Beri rating agar tampil di halaman buah',
+                                                style: TextStyle(fontSize: 11.2),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        FilledButton(
+                                          style: FilledButton.styleFrom(
+                                            backgroundColor: NfColors.amber,
+                                            foregroundColor: Colors.white,
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 12,
+                                            ),
+                                          ),
+                                          onPressed: () => _showReviewSheet(ord),
+                                          child: const Text('Nilai'),
+                                        ),
+                                      ],
+                                    ),
+                            );
+                          },
+                        ),
+                      ],
 
                       // 2. Foto Timbangan & Bukti
                       if (photos.isNotEmpty) ...[

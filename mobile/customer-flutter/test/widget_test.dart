@@ -182,6 +182,43 @@ class _FakeCatalogService extends CatalogService {
     Map<String, dynamic> body,
   ) async =>
       const {'ok': true};
+
+  @override
+  Future<Map<String, dynamic>> validateManualVoucherCode({
+    required String code,
+    required int subtotal,
+    String phone = '',
+  }) async {
+    if (code.trim().toUpperCase() == 'SEGAR10') {
+      return {
+        'ok': true,
+        'title': 'Promo Segar 10rb',
+        'discount_rp': 10000,
+        'min_spend': 0,
+      };
+    }
+    return {'ok': false, 'error': 'Kode tidak ditemukan.'};
+  }
+
+  @override
+  Future<bool> cancelCustomerOrder({
+    required String orderId,
+    required String token,
+    required String reason,
+  }) async =>
+      true;
+
+  @override
+  Future<bool> submitOrderReviewRemote({
+    required String orderCode,
+    required int rating,
+    required List<String> tags,
+    required String comment,
+    required List<String> productNames,
+    required String reviewerName,
+    String token = '',
+  }) async =>
+      true;
 }
 
 class _FakeStorage extends SessionStorageService {
@@ -296,6 +333,39 @@ class _FakeStorage extends SessionStorageService {
 
   @override
   Future<String> readSeenBroadcastTitle() async => _seenBroadcast;
+
+  Map<String, dynamic> _parcelDraft = const {};
+  List<AppNotificationItem> _notifs = const [];
+  List<OrderReview> _reviews = const [];
+
+  @override
+  Future<void> saveParcelDraft(Map<String, dynamic> draft) async {
+    _parcelDraft = Map<String, dynamic>.from(draft);
+  }
+
+  @override
+  Future<Map<String, dynamic>> readParcelDraft() async => _parcelDraft;
+
+  @override
+  Future<void> clearParcelDraft() async {
+    _parcelDraft = const {};
+  }
+
+  @override
+  Future<void> saveNotifications(List<AppNotificationItem> items) async {
+    _notifs = List<AppNotificationItem>.from(items);
+  }
+
+  @override
+  Future<List<AppNotificationItem>> readNotifications() async => _notifs;
+
+  @override
+  Future<void> saveReviews(List<OrderReview> reviews) async {
+    _reviews = List<OrderReview>.from(reviews);
+  }
+
+  @override
+  Future<List<OrderReview>> readReviews() async => _reviews;
 }
 
 void main() {
@@ -1060,6 +1130,94 @@ void main() {
       );
       expect(find.text('Katalog'), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('v2.1.0+9 pin merge, manual voucher, notifications & reviews', () {
+    test('loadAddresses prefers pinned copy over stale pinless duplicate', () async {
+      final storage = _FakeStorage();
+      await storage.saveAddresses(const [
+        SavedAddress(
+          id: 'ADDR-MEM-DEFAULT',
+          label: 'Rumah',
+          address: 'Jl. Merapi No. 356 Cilacap',
+          isDefault: true,
+        ),
+      ]);
+      final repo = ShopRepository(
+        catalogService: _FakeCatalogService(),
+        storage: storage,
+      );
+      const mem = MemberAccount(
+        id: 'm1',
+        phone: '08123456789',
+        name: 'Sandi',
+        savedAddresses: [
+          SavedAddress(
+            id: 'ADDR-WEB-1',
+            label: 'Rumah',
+            address: 'Jl. Merapi No. 356 Cilacap',
+            lat: -7.705,
+            lng: 109.015,
+            isDefault: true,
+          ),
+        ],
+      );
+      final merged = await repo.loadAddresses(member: mem);
+      expect(merged.length, 1);
+      expect(merged.first.hasPin, isTrue);
+      expect(merged.first.lat, -7.705);
+    });
+
+    test('naturalAmbient stays green without jarring blue moods', () {
+      expect(NfCategoryMood.naturalAmbient.length, greaterThanOrEqualTo(3));
+      for (final m in NfCategoryMood.naturalAmbient) {
+        final c = m.accent;
+        // Pastikan komponen hijau (g) lebih dominan daripada biru (b).
+        expect(c.g >= c.b, isTrue);
+      }
+    });
+
+    test('manual voucher, reviews & notifications work end-to-end', () async {
+      final vm = ShopViewModel(
+        repository: ShopRepository(
+          catalogService: _FakeCatalogService(),
+          storage: _FakeStorage(),
+        ),
+      );
+      await vm.initialize();
+      await vm.quickAdd(vm.allProducts.first);
+
+      final badErr = await vm.applyManualVoucherCode('SALAH');
+      expect(badErr, isNotNull);
+
+      final okErr = await vm.applyManualVoucherCode('segar10');
+      expect(okErr, isNull);
+      expect(vm.voucherDiscount, 10000);
+
+      final ord = OnlineOrderSummary.fromMap({
+        'orderCode': 'NF-REV-1',
+        'orderStatus': 'Selesai',
+        'items': [
+          {'name': 'Alpukat Mentega', 'qty': 1000, 'unit': 'Gram', 'price': 36000},
+        ],
+      });
+      await vm.submitOrderReview(
+        order: ord,
+        rating: 5,
+        tags: const ['Manis', 'Segar'],
+        comment: 'Mantap sekali!',
+        reviewerName: 'Ibu Sari',
+      );
+      expect(vm.reviewForOrder('NF-REV-1')?.rating, 5);
+      expect(vm.averageRatingForProduct('Alpukat'), 5.0);
+
+      await vm.recordBroadcastNotification(
+        const BroadcastPromo(title: 'Promo Akhir Pekan', body: 'Diskon 20%!'),
+      );
+      expect(vm.unreadNotificationCount, 1);
+      await vm.markAllNotificationsRead();
+      expect(vm.unreadNotificationCount, 0);
     });
   });
 }

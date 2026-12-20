@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
@@ -60,6 +61,8 @@ class ProductDetailPage extends StatefulWidget {
     this.heroTag,
     this.existingItem,
     this.relatedProducts = const [],
+    this.reviews = const [],
+    this.averageRating = 0,
     this.cartCount = 0,
     this.onOpenCart,
     this.onOpenParcel,
@@ -74,6 +77,8 @@ class ProductDetailPage extends StatefulWidget {
   final String? heroTag;
   final CartItem? existingItem;
   final List<CatalogProduct> relatedProducts;
+  final List<OrderReview> reviews;
+  final double averageRating;
   final int cartCount;
   final VoidCallback? onOpenCart;
   final VoidCallback? onOpenParcel;
@@ -430,6 +435,87 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                       ),
                     ],
 
+                    if (widget.reviews.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: cardBg,
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(
+                            color: isDark
+                                ? NfColors.hairlineDark
+                                : NfColors.hairlineLight,
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                const Icon(
+                                  Icons.star_rounded,
+                                  size: 20,
+                                  color: NfColors.amber,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  '${widget.averageRating.toStringAsFixed(1)} • ${widget.reviews.length} Ulasan Pelanggan',
+                                  style: const TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            for (final r in widget.reviews.take(3)) ...[
+                              const Divider(height: 12),
+                              Row(
+                                children: [
+                                  Text(
+                                    r.reviewerName,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    '★' * r.rating,
+                                    style: const TextStyle(
+                                      fontSize: 11.5,
+                                      color: NfColors.amber,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              if (r.tags.isNotEmpty)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 3),
+                                  child: Text(
+                                    r.tags.join(' • '),
+                                    style: TextStyle(
+                                      fontSize: 10.8,
+                                      color: isDark ? NfColors.mint : accent,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              if (r.comment.isNotEmpty)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 2),
+                                  child: Text(
+                                    r.comment,
+                                    style: const TextStyle(fontSize: 12),
+                                  ),
+                                ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+
                     if (widget.relatedProducts.isNotEmpty) ...[
                       const SizedBox(height: 22),
                       Text(
@@ -546,43 +632,65 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                       onTap: () => Navigator.of(context).pop(),
                       child: const Icon(Icons.arrow_back_rounded, size: 20),
                     ),
-                    if (widget.onOpenCart != null)
-                      NfGlassIconButton(
-                        size: 42,
-                        tintColor: isDark
-                            ? NfColors.obsidian.withValues(alpha: 0.65)
-                            : Colors.white.withValues(alpha: 0.88),
-                        onTap: widget.onOpenCart,
-                        child: Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            const Icon(Icons.shopping_bag_outlined, size: 20),
-                            if (widget.cartCount > 0)
-                              Positioned(
-                                right: -6,
-                                top: -6,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 4.5,
-                                    vertical: 1,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: accent,
-                                    borderRadius: BorderRadius.circular(99),
-                                  ),
-                                  child: Text(
-                                    '${widget.cartCount}',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 9,
-                                      fontWeight: FontWeight.w800,
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        NfGlassIconButton(
+                          size: 42,
+                          tintColor: isDark
+                              ? NfColors.obsidian.withValues(alpha: 0.65)
+                              : Colors.white.withValues(alpha: 0.88),
+                          onTap: () {
+                            NfMotion.tap();
+                            final q = Uri.encodeQueryComponent(p.cleanName);
+                            Share.share(
+                              'Cek ${p.cleanName} segar di NutriFresh (${formatRupiah(p.price)}/${p.displayPriceUnit})!\nhttps://nutrifresh.my.id/?cari=$q',
+                              subject: '${p.cleanName} — NutriFresh',
+                            );
+                          },
+                          child: const Icon(Icons.share_rounded, size: 19),
+                        ),
+                        if (widget.onOpenCart != null) ...[
+                          const SizedBox(width: 8),
+                          NfGlassIconButton(
+                            size: 42,
+                            tintColor: isDark
+                                ? NfColors.obsidian.withValues(alpha: 0.65)
+                                : Colors.white.withValues(alpha: 0.88),
+                            onTap: widget.onOpenCart,
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                const Icon(Icons.shopping_bag_outlined, size: 20),
+                                if (widget.cartCount > 0)
+                                  Positioned(
+                                    right: -6,
+                                    top: -6,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 4.5,
+                                        vertical: 1,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: accent,
+                                        borderRadius: BorderRadius.circular(99),
+                                      ),
+                                      child: Text(
+                                        '${widget.cartCount}',
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 9,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
                                     ),
                                   ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
                   ],
                 ),
               ),

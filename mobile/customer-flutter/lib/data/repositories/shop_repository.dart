@@ -62,10 +62,38 @@ class ShopRepository {
   Future<List<SavedAddress>> loadAddresses({MemberAccount? member}) async {
     final local = await _storage.readAddresses();
     final memList = member?.savedAddresses ?? const <SavedAddress>[];
+    final hasRealMem = memList.any((a) => a.id != 'ADDR-MEM-DEFAULT');
+
+    // Gabung berdasarkan ID DAN teks alamat agar entri lama tanpa koordinat pin
+    // tidak menimpa entri dari web yang sudah memiliki Pin Aktif!
     final byId = <String, SavedAddress>{};
+    final byNormAddr = <String, String>{};
+    String norm(String s) =>
+        s.toLowerCase().replaceAll(RegExp(r'\s+'), ' ').trim();
+
     for (final a in [...memList, ...local]) {
       if (a.address.trim().isEmpty) continue;
-      byId.putIfAbsent(a.id, () => a);
+      if (hasRealMem && a.id == 'ADDR-MEM-DEFAULT') continue;
+      final addrKey = norm(a.address);
+      final existingKey = byId.containsKey(a.id) ? a.id : byNormAddr[addrKey];
+      if (existingKey == null) {
+        byId[a.id] = a;
+        byNormAddr[addrKey] = a.id;
+      } else {
+        final cur = byId[existingKey]!;
+        // Selalu utamakan salinan yang memiliki Pin Aktif (lat/lng), atau isDefault terbaru.
+        final pickNew = (!cur.hasPin && a.hasPin) ||
+            (cur.hasPin == a.hasPin && !cur.isDefault && a.isDefault);
+        if (pickNew) {
+          byId[existingKey] = a.copyWith(
+            id: cur.id,
+            isDefault: cur.isDefault || a.isDefault,
+            note: a.note.isNotEmpty ? a.note : cur.note,
+          );
+        } else if (!cur.isDefault && a.isDefault) {
+          byId[existingKey] = cur.copyWith(isDefault: true);
+        }
+      }
     }
     return byId.values.toList(growable: false);
   }
@@ -344,6 +372,73 @@ class ShopRepository {
       _storage.saveSeenBroadcastTitle(title);
 
   Future<String> readSeenBroadcastTitle() => _storage.readSeenBroadcastTitle();
+
+  Future<void> saveParcelDraft(Map<String, dynamic> draft) =>
+      _storage.saveParcelDraft(draft);
+
+  Future<Map<String, dynamic>> readParcelDraft() => _storage.readParcelDraft();
+
+  Future<void> clearParcelDraft() => _storage.clearParcelDraft();
+
+  Future<void> saveNotifications(List<AppNotificationItem> items) =>
+      _storage.saveNotifications(items);
+
+  Future<List<AppNotificationItem>> readNotifications() =>
+      _storage.readNotifications();
+
+  Future<void> saveReviews(List<OrderReview> reviews) =>
+      _storage.saveReviews(reviews);
+
+  Future<List<OrderReview>> readReviews() => _storage.readReviews();
+
+  Future<Map<String, dynamic>> validateManualVoucherCode({
+    required String code,
+    required int subtotal,
+    String phone = '',
+  }) =>
+      _catalog.validateManualVoucherCode(
+        code: code,
+        subtotal: subtotal,
+        phone: phone,
+      );
+
+  Future<bool> cancelCustomerOrder({
+    required String orderId,
+    required String token,
+    required String reason,
+  }) async {
+    final ok = await _catalog.cancelCustomerOrder(
+      orderId: orderId,
+      token: token,
+      reason: reason,
+    );
+    _catalog.callSendPushEdge({
+      'action': 'dispatch_order_push',
+      'event': 'customer_cancelled',
+      'order_id': orderId,
+      'reason': reason,
+    });
+    return ok;
+  }
+
+  Future<bool> submitOrderReviewRemote({
+    required String orderCode,
+    required int rating,
+    required List<String> tags,
+    required String comment,
+    required List<String> productNames,
+    required String reviewerName,
+    String token = '',
+  }) =>
+      _catalog.submitOrderReviewRemote(
+        orderCode: orderCode,
+        rating: rating,
+        tags: tags,
+        comment: comment,
+        productNames: productNames,
+        reviewerName: reviewerName,
+        token: token,
+      );
 
   Future<Map<String, dynamic>> redeemReward({
     required String phone,

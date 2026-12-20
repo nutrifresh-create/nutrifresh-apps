@@ -102,6 +102,29 @@ class NfCategoryMood {
     parsel,
   ];
 
+  /// Variasi lembut bernuansa Natural botanical saat di tab "Semua"
+  /// (tanpa melompat ke biru/ungu mencolok yang mengubah karakter alami NutriFresh).
+  static const List<NfCategoryMood> naturalAmbient = [
+    all,
+    lokal,
+    NfCategoryMood(
+      key: 'natural_sage',
+      label: 'Segar',
+      icon: Icons.eco_rounded,
+      accent: Color(0xFF235D43),
+      lightBg: Color(0xFFECF6EE),
+      darkBg: Color(0xFF0D1E16),
+    ),
+    NfCategoryMood(
+      key: 'natural_leaf',
+      label: 'Daun',
+      icon: Icons.spa_rounded,
+      accent: Color(0xFF2F6F4E),
+      lightBg: Color(0xFFEEF7F0),
+      darkBg: Color(0xFF0E2118),
+    ),
+  ];
+
   static List<NfCategoryMood> listForCatalog({required bool hasDurian}) =>
       hasDurian
           ? list

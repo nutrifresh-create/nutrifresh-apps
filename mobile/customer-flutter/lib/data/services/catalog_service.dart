@@ -695,6 +695,94 @@ class CatalogService {
     return res is Map ? Map<String, dynamic>.from(res) : const {};
   }
 
+  Future<Map<String, dynamic>> validateManualVoucherCode({
+    required String code,
+    required int subtotal,
+    String phone = '',
+  }) async {
+    final clean = code.trim().toUpperCase();
+    if (clean.isEmpty) {
+      return {'ok': false, 'error': 'Masukkan kode voucher terlebih dahulu.'};
+    }
+    try {
+      final res = await _client.rpc(
+        'nf_validate_voucher_code',
+        params: {
+          'p_code': clean,
+          'p_subtotal': subtotal,
+          'p_phone': phone.replaceAll(RegExp(r'\D'), ''),
+          'p_tenant_id': SupabaseConfig.tenantId,
+        },
+      );
+      if (res is Map && res['ok'] == true) {
+        return Map<String, dynamic>.from(res);
+      }
+      final err = res is Map ? '${res['error'] ?? ''}' : '';
+      return {
+        'ok': false,
+        'error': err.isNotEmpty ? err : 'Kode voucher tidak valid atau sudah habis.',
+      };
+    } catch (_) {
+      return {
+        'ok': false,
+        'error':
+            'Kode "$clean" belum ditemukan. Untuk kode promo event, aktifkan menu voucher di Office/POS atau pakai voucher member.',
+      };
+    }
+  }
+
+  Future<bool> cancelCustomerOrder({
+    required String orderId,
+    required String token,
+    required String reason,
+  }) async {
+    try {
+      final res = await _client.rpc(
+        'nf_customer_cancel_order',
+        params: {
+          'p_order_id': orderId.trim(),
+          'p_receipt_token': token.trim().toUpperCase(),
+          'p_reason': reason.trim(),
+          'p_tenant_id': SupabaseConfig.tenantId,
+        },
+      );
+      if (res is Map) return res['ok'] != false;
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> submitOrderReviewRemote({
+    required String orderCode,
+    required int rating,
+    required List<String> tags,
+    required String comment,
+    required List<String> productNames,
+    required String reviewerName,
+    String token = '',
+  }) async {
+    try {
+      final res = await _client.rpc(
+        'nf_submit_order_review',
+        params: {
+          'p_order_code': orderCode.trim(),
+          'p_receipt_token': token.trim().toUpperCase(),
+          'p_rating': rating.clamp(1, 5),
+          'p_tags': tags,
+          'p_comment': comment.trim(),
+          'p_product_names': productNames,
+          'p_reviewer_name': reviewerName.trim(),
+          'p_tenant_id': SupabaseConfig.tenantId,
+        },
+      );
+      if (res is Map) return res['ok'] != false;
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   String _makeIdemKey(String prefix) {
     final rnd = Random.secure();
     final bytes = List<int>.generate(6, (_) => rnd.nextInt(36));

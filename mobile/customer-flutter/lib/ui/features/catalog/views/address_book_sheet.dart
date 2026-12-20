@@ -82,6 +82,9 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
   bool _saving = false;
   bool _skipNextReverse = false;
   List<PlaceSuggestion> _suggestions = const [];
+  List<GooglePlacePrediction> _googlePreds = const [];
+  SavedAddress? _lastDeletedAddr;
+  Timer? _undoAddrTimer;
 
   static const _labelPresets = ['Rumah', 'Kantor', 'Orang Tua', 'Lainnya'];
 
@@ -98,6 +101,7 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
   void dispose() {
     _searchDebounce?.cancel();
     _revDebounce?.cancel();
+    _undoAddrTimer?.cancel();
     _searchCtrl.dispose();
     _addrCtrl.dispose();
     _noteCtrl.dispose();
@@ -143,28 +147,99 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
     });
   }
 
-  void _onSearchChanged(String val) {
+  void _onSearchChanged(String val, {bool immediate = false}) {
     _searchDebounce?.cancel();
-    if (val.trim().length < 2) {
+    final q = val.trim();
+    if (q.length < 2) {
       setState(() {
         _suggestions = const [];
+        _googlePreds = const [];
         _searching = false;
       });
       return;
     }
     setState(() => _searching = true);
-    _searchDebounce = Timer(const Duration(milliseconds: 320), () async {
+    Future<void> runSearch() async {
+      final br = widget.shopVm.activeBranch;
+      final biasLat = _lat != 0 ? _lat : br.lat;
+      final biasLng = _lng != 0 ? _lng : br.lng;
+      // 1. Prioritas Google Places Autocomplete JS SDK (identik 100% dengan web!)
+      if (_useGoogleMaps && _gmapCtrl.isReady) {
+        final gHits = await _gmapCtrl.searchPlaces(
+          q,
+          biasLat: biasLat,
+          biasLng: biasLng,
+        );
+        if (!mounted) return;
+        if (gHits.isNotEmpty) {
+          setState(() {
+            _googlePreds = gHits;
+            _suggestions = const [];
+            _searching = false;
+          });
+          return;
+        }
+      }
+      // 2. Fallback Photon + Nominatim Indonesia terikat sekitar gerai aktif
       final hits = await widget.shopVm.searchPlaces(
-        val,
-        biasLat: _lat,
-        biasLng: _lng,
+        q,
+        biasLat: biasLat,
+        biasLng: biasLng,
       );
       if (!mounted) return;
       setState(() {
+        _googlePreds = const [];
         _suggestions = hits;
         _searching = false;
       });
+    }
+
+    if (immediate) {
+      runSearch();
+    } else {
+      _searchDebounce = Timer(const Duration(milliseconds: 280), runSearch);
+    }
+  }
+
+  Future<void> _pickGooglePred(GooglePlacePrediction p) async {
+    NfMotion.tap();
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _searching = true;
+      _googlePreds = const [];
     });
+    double? lat = p.lat;
+    double? lng = p.lng;
+    String fullAddr = p.text;
+    String shortN = p.shortName;
+    if (lat == null || lng == null) {
+      final details = await _gmapCtrl.pickPlace(p.placeId);
+      if (details != null) {
+        lat = (details['lat'] as num?)?.toDouble();
+        lng = (details['lng'] as num?)?.toDouble();
+        final a = '${details['address'] ?? ''}'.trim();
+        final n = '${details['name'] ?? ''}'.trim();
+        if (a.isNotEmpty) fullAddr = a;
+        if (n.isNotEmpty) shortN = n;
+      }
+    }
+    if (!mounted) return;
+    setState(() => _searching = false);
+    if (lat != null && lng != null) {
+      setState(() {
+        _lat = lat!;
+        _lng = lng!;
+        _addrCtrl.text = fullAddr;
+        _searchCtrl.text = shortN;
+        _manualAddrDirty = true;
+        _detectedPoiName = null;
+        _detectedPoiAddr = null;
+        _skipNextReverse = true;
+      });
+      _moveActiveMap(lat, lng, zoom: 17.0);
+    } else {
+      _onSearchChanged(p.text, immediate: true);
+    }
   }
 
   void _pickSuggestion(PlaceSuggestion s) {
@@ -175,7 +250,9 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
       _lng = s.lng;
       _addrCtrl.text = s.name;
       _suggestions = const [];
+      _googlePreds = const [];
       _searchCtrl.text = s.shortName.isNotEmpty ? s.shortName : '';
+      _manualAddrDirty = true;
       _detectedPoiName = null;
       _detectedPoiAddr = null;
       _skipNextReverse = true;
@@ -316,7 +393,16 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
     final sheetBg = isDark ? NfColors.surfaceDark : Colors.white;
     final accent = widget.shopVm.activeMood.accent;
 
-    return Padding(
+    final canPopDirectly = !(_isFormMode && widget.shopVm.addresses.isNotEmpty);
+    return PopScope(
+      canPop: canPopDirectly,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _isFormMode && widget.shopVm.addresses.isNotEmpty) {
+          NfMotion.tap();
+          setState(() => _isFormMode = false);
+        }
+      },
+      child: Padding(
       padding: EdgeInsets.only(top: 16, bottom: bottomInset),
       child: Container(
         decoration: BoxDecoration(
@@ -413,6 +499,7 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
           },
         ),
       ),
+    ),
     );
   }
 
@@ -553,8 +640,8 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
                                 color: NfColors.leaf,
                               ),
                               const SizedBox(width: 3),
-                              Text(
-                                'Pin Aktif • ${const Distance().as(LengthUnit.Kilometer, _defaultCenter, LatLng(a.lat!, a.lng!)).toStringAsFixed(1)} km',
+                                Text(
+                                'Pin Aktif • ${const Distance().as(LengthUnit.Kilometer, LatLng(widget.shopVm.activeBranch.lat, widget.shopVm.activeBranch.lng), LatLng(a.lat!, a.lng!)).toStringAsFixed(1)} km',
                                 style: const TextStyle(
                                   fontSize: 9.5,
                                   fontWeight: FontWeight.w800,
@@ -582,18 +669,11 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
                             phone: widget.memberPhone,
                           );
                           if (!mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('Alamat "${removed.label}" dihapus.'),
-                              action: SnackBarAction(
-                                label: 'Urungkan',
-                                onPressed: () => widget.shopVm.saveAddress(
-                                  removed,
-                                  phone: widget.memberPhone,
-                                ),
-                              ),
-                            ),
-                          );
+                          _undoAddrTimer?.cancel();
+                          setState(() => _lastDeletedAddr = removed);
+                          _undoAddrTimer = Timer(const Duration(seconds: 5), () {
+                            if (mounted) setState(() => _lastDeletedAddr = null);
+                          });
                         },
                         icon: const Icon(
                           Icons.delete_outline_rounded,
@@ -645,6 +725,47 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
             ),
           ),
         ],
+        if (_lastDeletedAddr != null)
+          Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: NfColors.forest,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Alamat "${_lastDeletedAddr!.label}" dihapus.',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12.2,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () async {
+                    final restore = _lastDeletedAddr!;
+                    _undoAddrTimer?.cancel();
+                    setState(() => _lastDeletedAddr = null);
+                    await widget.shopVm.saveAddress(
+                      restore,
+                      phone: widget.memberPhone,
+                    );
+                  },
+                  child: const Text(
+                    'Urungkan',
+                    style: TextStyle(
+                      color: NfColors.mint,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         const SizedBox(height: 8),
         NfPrimaryButton(
           label: '+ Tambah Alamat Baru',
@@ -688,11 +809,11 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
                 child: TextField(
                   controller: _searchCtrl,
                   textInputAction: TextInputAction.search,
-                  onChanged: _onSearchChanged,
-                  onSubmitted: _onSearchChanged,
+                  onChanged: (v) => _onSearchChanged(v),
+                  onSubmitted: (v) => _onSearchChanged(v, immediate: true),
                   decoration: const InputDecoration(
                     border: InputBorder.none,
-                    hintText: 'Cari jalan, kelurahan, atau nama tempat...',
+                    hintText: 'Cari jalan, perumahan, atau nama tempat...',
                   ),
                 ),
               ),
@@ -702,7 +823,10 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
                 IconButton(
                   onPressed: () {
                     _searchCtrl.clear();
-                    setState(() => _suggestions = const []);
+                    setState(() {
+                      _suggestions = const [];
+                      _googlePreds = const [];
+                    });
                   },
                   icon: const Icon(Icons.close_rounded, size: 17),
                 ),
@@ -712,7 +836,7 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
         AnimatedSize(
           duration: NfMotion.medium,
           curve: NfMotion.glide,
-          child: _suggestions.isEmpty
+          child: (_googlePreds.isEmpty && _suggestions.isEmpty)
               ? const SizedBox.shrink()
               : Container(
                   margin: const EdgeInsets.only(top: 6),
@@ -726,41 +850,83 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
                     ),
                   ),
                   child: Column(
-                    children: [
-                      for (var i = 0; i < _suggestions.length; i++) ...[
-                        if (i > 0) const Divider(height: 1),
-                        ListTile(
-                          dense: true,
-                          leading: Icon(
-                            _suggestions[i].isPoi
-                                ? Icons.store_rounded
-                                : Icons.location_on_rounded,
-                            size: 18,
-                            color: accent,
-                          ),
-                          title: Text(
-                            _suggestions[i].name,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 12.2,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          trailing: _suggestions[i].distanceLabel.isNotEmpty
-                              ? Text(
-                                  _suggestions[i].distanceLabel,
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w800,
-                                    color: isDark ? NfColors.mint : accent,
+                    children: _googlePreds.isNotEmpty
+                        ? [
+                            for (var i = 0; i < _googlePreds.length; i++) ...[
+                              if (i > 0) const Divider(height: 1),
+                              ListTile(
+                                dense: true,
+                                leading: Icon(
+                                  Icons.location_on_rounded,
+                                  size: 18,
+                                  color: accent,
+                                ),
+                                title: Text(
+                                  _googlePreds[i].text,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 12.2,
+                                    fontWeight: FontWeight.w600,
                                   ),
-                                )
-                              : null,
-                          onTap: () => _pickSuggestion(_suggestions[i]),
-                        ),
-                      ],
-                    ],
+                                ),
+                                trailing: _googlePreds[i]
+                                        .distanceLabel
+                                        .isNotEmpty
+                                    ? Text(
+                                        _googlePreds[i].distanceLabel,
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w800,
+                                          color: isDark
+                                              ? NfColors.mint
+                                              : accent,
+                                        ),
+                                      )
+                                    : null,
+                                onTap: () => _pickGooglePred(_googlePreds[i]),
+                              ),
+                            ],
+                          ]
+                        : [
+                            for (var i = 0; i < _suggestions.length; i++) ...[
+                              if (i > 0) const Divider(height: 1),
+                              ListTile(
+                                dense: true,
+                                leading: Icon(
+                                  _suggestions[i].isPoi
+                                      ? Icons.store_rounded
+                                      : Icons.location_on_rounded,
+                                  size: 18,
+                                  color: accent,
+                                ),
+                                title: Text(
+                                  _suggestions[i].name,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 12.2,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                trailing: _suggestions[i]
+                                        .distanceLabel
+                                        .isNotEmpty
+                                    ? Text(
+                                        _suggestions[i].distanceLabel,
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w800,
+                                          color: isDark
+                                              ? NfColors.mint
+                                              : accent,
+                                        ),
+                                      )
+                                    : null,
+                                onTap: () => _pickSuggestion(_suggestions[i]),
+                              ),
+                            ],
+                          ],
                   ),
                 ),
         ),

@@ -58,8 +58,8 @@ class SavedAddress {
           : (map['label'] ?? 'Rumah').toString().trim(),
       address: (map['address'] ?? '').toString().trim(),
       note: (map['note'] ?? map['addressNote'] ?? '').toString().trim(),
-      lat: toOptD(map['lat']),
-      lng: toOptD(map['lng']),
+      lat: toOptD(map['lat'] ?? map['latitude'] ?? map['pinLat'] ?? map['pin_lat']),
+      lng: toOptD(map['lng'] ?? map['longitude'] ?? map['pinLng'] ?? map['pin_lng']),
       isDefault: map['isDefault'] == true || map['is_default'] == true,
     );
   }

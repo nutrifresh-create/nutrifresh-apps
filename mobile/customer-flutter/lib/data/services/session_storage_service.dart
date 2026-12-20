@@ -19,6 +19,9 @@ class SessionStorageService {
   static const String _keyActiveBranch = 'nf_flutter_active_branch_v1';
   static const String _keyGuestDraft = 'nf_flutter_guest_draft_v1';
   static const String _keySeenBroadcast = 'nf_flutter_seen_broadcast_v1';
+  static const String _keyParcelDraft = 'nf_flutter_parcel_draft_v1';
+  static const String _keyNotifications = 'nf_flutter_notifications_v1';
+  static const String _keyReviews = 'nf_flutter_reviews_v1';
 
   Future<void> saveMember(MemberAccount member) async {
     final prefs = await SharedPreferences.getInstance();
@@ -231,5 +234,72 @@ class SessionStorageService {
   Future<String> readSeenBroadcastTitle() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString(_keySeenBroadcast) ?? '';
+  }
+
+  Future<void> saveParcelDraft(Map<String, dynamic> draft) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_keyParcelDraft, jsonEncode(draft));
+  }
+
+  Future<Map<String, dynamic>> readParcelDraft() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_keyParcelDraft);
+    if (raw == null || raw.isEmpty) return const {};
+    try {
+      final d = jsonDecode(raw);
+      if (d is Map) return Map<String, dynamic>.from(d);
+    } catch (_) {}
+    return const {};
+  }
+
+  Future<void> clearParcelDraft() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_keyParcelDraft);
+  }
+
+  Future<void> saveNotifications(List<AppNotificationItem> items) async {
+    final prefs = await SharedPreferences.getInstance();
+    final capped = items.take(50).map((e) => e.toMap()).toList();
+    await prefs.setString(_keyNotifications, jsonEncode(capped));
+  }
+
+  Future<List<AppNotificationItem>> readNotifications() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_keyNotifications);
+    if (raw == null || raw.isEmpty) return const [];
+    try {
+      final d = jsonDecode(raw);
+      if (d is List) {
+        return d
+            .whereType<Map>()
+            .map((e) => AppNotificationItem.fromMap(Map<String, dynamic>.from(e)))
+            .toList();
+      }
+    } catch (_) {}
+    return const [];
+  }
+
+  Future<void> saveReviews(List<OrderReview> reviews) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _keyReviews,
+      jsonEncode(reviews.take(100).map((e) => e.toMap()).toList()),
+    );
+  }
+
+  Future<List<OrderReview>> readReviews() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_keyReviews);
+    if (raw == null || raw.isEmpty) return const [];
+    try {
+      final d = jsonDecode(raw);
+      if (d is List) {
+        return d
+            .whereType<Map>()
+            .map((e) => OrderReview.fromMap(Map<String, dynamic>.from(e)))
+            .toList();
+      }
+    } catch (_) {}
+    return const [];
   }
 }

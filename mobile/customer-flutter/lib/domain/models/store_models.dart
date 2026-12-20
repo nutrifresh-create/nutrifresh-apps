@@ -1072,3 +1072,97 @@ class MemberVoucher {
     );
   }
 }
+
+/// Riwayat notifikasi dalam aplikasi (perubahan status pesanan, promo broadcast, & info toko).
+class AppNotificationItem {
+  const AppNotificationItem({
+    required this.id,
+    required this.title,
+    required this.body,
+    required this.createdAt,
+    this.type = 'order', // 'order' | 'promo' | 'info'
+    this.refCode = '',
+    this.read = false,
+  });
+
+  final String id;
+  final String title;
+  final String body;
+  final String createdAt;
+  final String type;
+  final String refCode;
+  final bool read;
+
+  AppNotificationItem copyWith({bool? read}) => AppNotificationItem(
+        id: id,
+        title: title,
+        body: body,
+        createdAt: createdAt,
+        type: type,
+        refCode: refCode,
+        read: read ?? this.read,
+      );
+
+  Map<String, dynamic> toMap() => {
+        'id': id,
+        'title': title,
+        'body': body,
+        'createdAt': createdAt,
+        'type': type,
+        'refCode': refCode,
+        'read': read,
+      };
+
+  factory AppNotificationItem.fromMap(Map<String, dynamic> map) =>
+      AppNotificationItem(
+        id: (map['id'] ?? '').toString(),
+        title: (map['title'] ?? '').toString(),
+        body: (map['body'] ?? '').toString(),
+        createdAt: (map['createdAt'] ?? '').toString(),
+        type: (map['type'] ?? 'order').toString(),
+        refCode: (map['refCode'] ?? '').toString(),
+        read: map['read'] == true,
+      );
+}
+
+/// Rating & ulasan buah per pesanan selesai (sinkron server bila RPC tersedia + tersimpan lokal).
+class OrderReview {
+  const OrderReview({
+    required this.orderCode,
+    required this.rating,
+    this.tags = const [],
+    this.comment = '',
+    this.productNames = const [],
+    this.reviewerName = 'Pelanggan',
+    required this.createdAt,
+  });
+
+  final String orderCode;
+  final int rating; // 1..5
+  final List<String> tags;
+  final String comment;
+  final List<String> productNames;
+  final String reviewerName;
+  final String createdAt;
+
+  Map<String, dynamic> toMap() => {
+        'orderCode': orderCode,
+        'rating': rating,
+        'tags': tags,
+        'comment': comment,
+        'productNames': productNames,
+        'reviewerName': reviewerName,
+        'createdAt': createdAt,
+      };
+
+  factory OrderReview.fromMap(Map<String, dynamic> map) => OrderReview(
+        orderCode: (map['orderCode'] ?? map['order_code'] ?? '').toString(),
+        rating: (map['rating'] is num) ? (map['rating'] as num).round().clamp(1, 5) : 5,
+        tags: (map['tags'] as List? ?? const []).map((e) => '$e').toList(),
+        comment: (map['comment'] ?? '').toString(),
+        productNames:
+            (map['productNames'] as List? ?? const []).map((e) => '$e').toList(),
+        reviewerName: (map['reviewerName'] ?? 'Pelanggan').toString(),
+        createdAt: (map['createdAt'] ?? map['created_at'] ?? '').toString(),
+      );
+}
