@@ -14,6 +14,7 @@ import '../../../../domain/models/store_models.dart';
 import '../view_models/shop_view_model.dart';
 import 'address_book_sheet.dart';
 import 'settings_sheet.dart';
+import 'store_info_card.dart';
 
 /// Portal Member lengkap v2.0 (selaras `web/index.html`):
 /// - `NfFruitPullRefresh` (tanpa spinner lingkaran biasa).
@@ -330,6 +331,8 @@ class _MemberPortalViewState extends State<MemberPortalView> {
               ],
             ),
           ),
+          const SizedBox(height: 16),
+          NfStoreInfoCard(shopVm: vm),
         ],
       );
     }
@@ -761,6 +764,8 @@ class _MemberPortalViewState extends State<MemberPortalView> {
             ),
           ),
         ],
+        const SizedBox(height: 14),
+        NfStoreInfoCard(shopVm: vm),
         const SizedBox(height: 14),
         NfPrimaryButton(
           label: 'Keluar Akun',

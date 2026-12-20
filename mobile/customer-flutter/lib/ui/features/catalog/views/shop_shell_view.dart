@@ -1683,168 +1683,52 @@ class _ShopShellViewState extends State<ShopShellView> {
     bool isDark,
     double bottomPad,
   ) {
-    final br = vm.activeBranch;
-    final mapsUrl = vm.settings.gmapsUrl.isNotEmpty
-        ? vm.settings.gmapsUrl
-        : 'https://www.google.com/maps/search/?api=1&query=${br.lat},${br.lng}';
-    final addrText =
-        br.address.isNotEmpty ? br.address : vm.settings.shopAddress;
+    final muted = isDark ? NfColors.mutedDark : NfColors.mutedLight;
     final accent = isDark ? NfColors.mint : NfColors.forest;
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(16, 14, 16, bottomPad),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-        decoration: BoxDecoration(
-          color: isDark ? NfColors.surfaceDark : Colors.white,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(
-            color: isDark ? NfColors.hairlineDark : NfColors.hairlineLight,
+      padding: EdgeInsets.fromLTRB(16, 18, 16, bottomPad),
+      child: Center(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(99),
+          onTap: () {
+            NfMotion.tap();
+            CatalogSettingsSheet.show(
+              context,
+              shopVm: vm,
+              onToggleTheme: widget.onToggleTheme,
+              memberPhone: widget.authViewModel.member?.phone ?? '',
+              onRequestRelogin: _reloginNow,
+              onOpenOrderCode: _openOrderByCode,
+            );
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'NutriFresh • Segar setiap hari',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 11.4,
+                    fontWeight: FontWeight.w700,
+                    color: muted,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Profil toko, lokasi & sosmed  ›',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: accent.withValues(alpha: 0.88),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-        child: Column(
-          children: [
-            Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: NfColors.hairlineLight),
-              ),
-              padding: const EdgeInsets.all(6),
-              child: Image.asset('assets/images/logo.png', fit: BoxFit.contain),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              'Menyediakan buah-buahan segar, bersih, jus alami dan berkualitas grade premium setiap hari untuk kesehatan keluarga Anda.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 12,
-                height: 1.45,
-                color: isDark ? NfColors.mutedDark : NfColors.mutedLight,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 10,
-              runSpacing: 6,
-              children: [
-                ActionChip(
-                  avatar: const Icon(
-                    Icons.camera_alt_outlined,
-                    size: 15,
-                    color: Color(0xFFE1306C),
-                  ),
-                  label: const Text(
-                    '@nutrifresh.id',
-                    style: TextStyle(fontSize: 11.2, fontWeight: FontWeight.w800),
-                  ),
-                  onPressed: () => launchUrl(
-                    Uri.parse('https://instagram.com/nutrifresh.id'),
-                    mode: LaunchMode.externalApplication,
-                  ),
-                ),
-                ActionChip(
-                  avatar: Icon(Icons.music_note_rounded, size: 15, color: accent),
-                  label: const Text(
-                    '@nutri.fresh.id',
-                    style: TextStyle(fontSize: 11.2, fontWeight: FontWeight.w800),
-                  ),
-                  onPressed: () => launchUrl(
-                    Uri.parse('https://www.tiktok.com/@nutri.fresh.id'),
-                    mode: LaunchMode.externalApplication,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.location_on_rounded, size: 16, color: accent),
-                const SizedBox(width: 4),
-                const Text(
-                  'Lokasi Toko Fisik',
-                  style: TextStyle(fontSize: 12.2, fontWeight: FontWeight.w800),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Text(
-              addrText,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 11.6,
-                height: 1.38,
-                color: isDark ? NfColors.mutedDark : NfColors.mutedLight,
-              ),
-            ),
-            const SizedBox(height: 10),
-            FilledButton.tonalIcon(
-              style: FilledButton.styleFrom(
-                backgroundColor: isDark
-                    ? NfColors.forest.withValues(alpha: 0.48)
-                    : const Color(0xFFDCFCE7),
-                foregroundColor: isDark ? NfColors.mint : NfColors.forest,
-              ),
-              onPressed: () => launchUrl(
-                Uri.parse(mapsUrl),
-                mode: LaunchMode.externalApplication,
-              ),
-              icon: const Icon(Icons.map_rounded, size: 16),
-              label: const Text(
-                'Buka Petunjuk Arah Google Maps',
-                style: TextStyle(fontSize: 11.8, fontWeight: FontWeight.w800),
-              ),
-            ),
-            const SizedBox(height: 14),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.schedule_rounded, size: 15, color: accent),
-                const SizedBox(width: 4),
-                const Text(
-                  'Jam Buka Operasional',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
-                ),
-              ],
-            ),
-            const SizedBox(height: 2),
-            Text(
-              vm.settings.shopHours,
-              style: TextStyle(
-                fontSize: 11.6,
-                color: isDark ? NfColors.mutedDark : NfColors.mutedLight,
-              ),
-            ),
-            const Divider(height: 26),
-            Text(
-              'Gaya Tampilan Aplikasi:',
-              style: TextStyle(
-                fontSize: 11.2,
-                fontWeight: FontWeight.w700,
-                color: isDark ? NfColors.mutedDark : NfColors.mutedLight,
-              ),
-            ),
-            const SizedBox(height: 8),
-            SizedBox(
-              width: 210,
-              child: NfSlidingSegment(
-                options: const ['natural', 'dark'],
-                labels: const ['Natural', 'Dark'],
-                selected: isDark ? 'dark' : 'natural',
-                height: 36,
-                accentColor: NfColors.forest,
-                onSelect: (v) {
-                  if ((v == 'dark') != isDark) {
-                    widget.onToggleTheme();
-                  }
-                },
-              ),
-            ),
-          ],
         ),
       ),
     );
