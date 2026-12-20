@@ -27,12 +27,8 @@ class OrderPaymentSheet extends StatefulWidget {
     required OnlineOrderSummary order,
     required StoreSettings settings,
   }) {
-    NfMotion.light();
-    return showModalBottomSheet<void>(
+    return NfMotion.showSmoothSheet<void>(
       context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Colors.transparent,
       barrierColor: Colors.black.withValues(alpha: 0.50),
       builder: (_) => OrderPaymentSheet(order: order, settings: settings),
     );

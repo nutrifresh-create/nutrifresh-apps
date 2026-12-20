@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/utils/qris_engine.dart';
+import '../../../../core/widgets/nf_fruit_image.dart';
 import '../../../../core/widgets/nf_glass.dart';
 import '../../../../core/widgets/nf_underline_field.dart';
 import '../../../../domain/models/member_account.dart';
@@ -38,12 +39,8 @@ class CartCheckoutSheet extends StatefulWidget {
     VoidCallback? onOpenOrdersTab,
     VoidCallback? onRequestRelogin,
   }) {
-    NfMotion.light();
-    return showModalBottomSheet<void>(
+    return NfMotion.showSmoothSheet<void>(
       context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Colors.transparent,
       barrierColor: Colors.black.withValues(alpha: 0.52),
       builder: (_) => CartCheckoutSheet(
         shopVm: shopVm,
@@ -373,29 +370,19 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
                                                 ClipRRect(
                                                   borderRadius:
                                                       BorderRadius.circular(13),
-                                                  child: Container(
+                                                  child: SizedBox(
                                                     width: 58,
                                                     height: 58,
-                                                    color: isDark
-                                                        ? NfColors.surfaceDark
-                                                        : Colors.white,
-                                                    child: item.imgUrl
-                                                            .startsWith('http')
-                                                        ? Image.network(
-                                                            item.imgUrl,
-                                                            fit: BoxFit.cover,
-                                                            errorBuilder: (_,
-                                                                    __, ___) =>
-                                                                const Icon(
-                                                              Icons.eco_rounded,
-                                                              color:
-                                                                  NfColors.sage,
-                                                            ),
-                                                          )
-                                                        : const Icon(
-                                                            Icons.eco_rounded,
-                                                            color: NfColors.sage,
-                                                          ),
+                                                    child: NfFruitImage(
+                                                      url: item.imgUrl,
+                                                      fit: BoxFit.cover,
+                                                      placeholderColor: isDark
+                                                          ? NfColors.surfaceDark
+                                                          : Colors.white,
+                                                      accentColor: NfColors.sage,
+                                                      loaderSize: 20,
+                                                      fallbackIconSize: 24,
+                                                    ),
                                                   ),
                                                 ),
                                                 const SizedBox(width: 11),

@@ -23,11 +23,9 @@ class ForgotPinSheet extends StatefulWidget {
     required AuthViewModel viewModel,
     String initialPhone = '',
   }) {
-    NfMotion.light();
-    return showModalBottomSheet<void>(
+    return NfMotion.showSmoothSheet<void>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      useSafeArea: false,
       barrierColor: Colors.black.withValues(alpha: 0.42),
       builder: (_) => ForgotPinSheet(
         viewModel: viewModel,

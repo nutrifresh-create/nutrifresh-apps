@@ -41,6 +41,90 @@ abstract final class NfMotion {
       },
     );
   }
+
+  /// Bottom sheet dengan animasi pegas masuk & keluar halus + drag-to-dismiss native.
+  static Future<T?> showSmoothSheet<T>({
+    required BuildContext context,
+    required WidgetBuilder builder,
+    bool isScrollControlled = true,
+    bool useSafeArea = true,
+    Color? barrierColor,
+  }) {
+    light();
+    return showModalBottomSheet<T>(
+      context: context,
+      isScrollControlled: isScrollControlled,
+      useSafeArea: useSafeArea,
+      backgroundColor: Colors.transparent,
+      barrierColor: barrierColor ?? Colors.black.withValues(alpha: 0.48),
+      sheetAnimationStyle: const AnimationStyle(
+        duration: Duration(milliseconds: 420),
+        reverseDuration: Duration(milliseconds: 300),
+        curve: glide,
+        reverseCurve: exit,
+      ),
+      builder: builder,
+    );
+  }
+}
+
+/// Pembungkus animasi masuk halus (fade + slide ringan + scale) agar elemen tidak muncul mendadak.
+class NfReveal extends StatefulWidget {
+  const NfReveal({
+    super.key,
+    required this.child,
+    this.delay = Duration.zero,
+    this.duration = const Duration(milliseconds: 360),
+    this.offsetY = 14.0,
+    this.beginScale = 0.985,
+  });
+
+  final Widget child;
+  final Duration delay;
+  final Duration duration;
+  final double offsetY;
+  final double beginScale;
+
+  @override
+  State<NfReveal> createState() => _NfRevealState();
+}
+
+class _NfRevealState extends State<NfReveal> {
+  bool _shown = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.delay == Duration.zero) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() => _shown = true);
+      });
+    } else {
+      Future<void>.delayed(widget.delay, () {
+        if (mounted) setState(() => _shown = true);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedOpacity(
+      opacity: _shown ? 1.0 : 0.0,
+      duration: widget.duration,
+      curve: NfMotion.glide,
+      child: AnimatedSlide(
+        offset: _shown ? Offset.zero : Offset(0, widget.offsetY / 100.0),
+        duration: widget.duration,
+        curve: NfMotion.glide,
+        child: AnimatedScale(
+          scale: _shown ? 1.0 : widget.beginScale,
+          duration: widget.duration,
+          curve: NfMotion.glide,
+          child: widget.child,
+        ),
+      ),
+    );
+  }
 }
 
 /// Tombol taktil berbasis skala pegas agar setiap sentuhan terasa hidup seperti aplikasi native iOS/Android.

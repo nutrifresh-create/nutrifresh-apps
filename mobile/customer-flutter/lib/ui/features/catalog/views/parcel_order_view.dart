@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/utils/qris_engine.dart';
+import '../../../../core/widgets/nf_fruit_image.dart';
 import '../../../../core/widgets/nf_glass.dart';
 import '../../../../domain/models/member_account.dart';
 import '../view_models/shop_view_model.dart';
@@ -345,6 +346,8 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
         .toList(growable: false);
 
     final selAddr = widget.shopVm.selectedAddress;
+    final bodyBottomPad = MediaQuery.paddingOf(context).bottom;
+    final kbOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
 
     return Stack(
       fit: StackFit.expand,
@@ -353,7 +356,12 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
           physics: const BouncingScrollPhysics(
             parent: AlwaysScrollableScrollPhysics(),
           ),
-          padding: EdgeInsets.fromLTRB(16, widget.topPad + 10, 16, 178),
+          padding: EdgeInsets.fromLTRB(
+            16,
+            widget.topPad + 12,
+            16,
+            bodyBottomPad + 98,
+          ),
           children: [
             Text(
               'Pesan Parsel & Paket',
@@ -615,38 +623,67 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
                     fontSize: 11.2,
                     onSelect: (v) => setState(() => _fruitMode = v),
                   ),
-                  if (_fruitMode == 'pick_stock') ...[
-                    const SizedBox(height: 10),
-                    TextField(
-                      controller: _fruitSearchCtrl,
-                      onChanged: (v) => setState(() => _fruitSearch = v),
-                      decoration: InputDecoration(
-                        isDense: true,
-                        prefixIcon: const Icon(Icons.search_rounded, size: 18),
-                        hintText:
-                            'Cari buah (${_selectedFruits.length}/5 dipilih)',
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        for (final p in availableFruits.take(24))
-                          FilterChip(
-                            label: Text(
-                              p.cleanName,
-                              style: const TextStyle(fontSize: 11.5),
+                  AnimatedSize(
+                    duration: NfMotion.medium,
+                    curve: NfMotion.glide,
+                    alignment: Alignment.topCenter,
+                    child: _fruitMode != 'pick_stock'
+                        ? const SizedBox.shrink()
+                        : Padding(
+                            padding: const EdgeInsets.only(top: 10),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                TextField(
+                                  controller: _fruitSearchCtrl,
+                                  onChanged: (v) =>
+                                      setState(() => _fruitSearch = v),
+                                  decoration: InputDecoration(
+                                    isDense: true,
+                                    prefixIcon: const Icon(
+                                      Icons.search_rounded,
+                                      size: 18,
+                                    ),
+                                    hintText:
+                                        'Cari buah (${_selectedFruits.length}/5 dipilih)',
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 6,
+                                  children: [
+                                    for (final p in availableFruits.take(24))
+                                      FilterChip(
+                                        avatar: ClipOval(
+                                          child: SizedBox(
+                                            width: 22,
+                                            height: 22,
+                                            child: NfFruitImage(
+                                              url: p.imgUrl,
+                                              loaderSize: 12,
+                                              fallbackIconSize: 13,
+                                            ),
+                                          ),
+                                        ),
+                                        label: Text(
+                                          p.cleanName,
+                                          style: const TextStyle(fontSize: 11.5),
+                                        ),
+                                        selected: _selectedFruits
+                                            .contains(p.cleanName),
+                                        onSelected: (_) =>
+                                            _toggleFruit(p.cleanName),
+                                      ),
+                                  ],
+                                ),
+                              ],
                             ),
-                            selected: _selectedFruits.contains(p.cleanName),
-                            onSelected: (_) => _toggleFruit(p.cleanName),
                           ),
-                      ],
-                    ),
-                  ],
+                  ),
                   const SizedBox(height: 12),
                   Wrap(
                     spacing: 10,
@@ -945,57 +982,82 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
           ],
         ),
 
-        // Sticky bar Total Estimasi + Pesan Parsel (di atas floating dock)
+        // Sticky bar Total Estimasi + Pesan Parsel: tepat di atas floating dock (tanpa double SafeArea!)
+        // Otomatis turun & memudar halus saat keyboard sedang terbuka agar tidak menutupi kolom isian.
         Positioned(
           left: 16,
           right: 16,
-          bottom: 84,
-          child: SafeArea(
-            top: false,
-            child: NfGlassSurface(
-              borderRadius: BorderRadius.circular(22),
-              blur: 20,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              tintColor: isDark
-                  ? NfColors.surfaceDark.withValues(alpha: 0.92)
-                  : Colors.white.withValues(alpha: 0.94),
-              child: Row(
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
+          bottom: bodyBottomPad + 8,
+          child: IgnorePointer(
+            ignoring: kbOpen,
+            child: AnimatedSlide(
+              duration: const Duration(milliseconds: 260),
+              curve: NfMotion.glide,
+              offset: kbOpen ? const Offset(0, 0.5) : Offset.zero,
+              child: AnimatedOpacity(
+                duration: const Duration(milliseconds: 220),
+                opacity: kbOpen ? 0.0 : 1.0,
+                child: NfGlassSurface(
+                  borderRadius: BorderRadius.circular(22),
+                  blur: 20,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  tintColor: isDark
+                      ? NfColors.surfaceDark.withValues(alpha: 0.94)
+                      : Colors.white.withValues(alpha: 0.96),
+                  child: Row(
                     children: [
-                      Text(
-                        'Total Estimasi',
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w600,
-                          color: isDark
-                              ? NfColors.mutedDark
-                              : NfColors.mutedLight,
-                        ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Total Estimasi',
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w600,
+                              color: isDark
+                                  ? NfColors.mutedDark
+                                  : NfColors.mutedLight,
+                            ),
+                          ),
+                          AnimatedSwitcher(
+                            duration: NfMotion.fast,
+                            transitionBuilder: (child, anim) => FadeTransition(
+                              opacity: anim,
+                              child: ScaleTransition(
+                                scale: Tween<double>(begin: 0.92, end: 1.0)
+                                    .animate(anim),
+                                child: child,
+                              ),
+                            ),
+                            child: Text(
+                              formatRupiah(_totalEstimated),
+                              key: ValueKey('tot_$_totalEstimated'),
+                              style: TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w800,
+                                color: accent,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      Text(
-                        formatRupiah(_totalEstimated),
-                        style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w800,
-                          color: accent,
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: NfPrimaryButton(
+                          label: 'Pesan Parsel',
+                          height: 44,
+                          accentColor: solidAccent,
+                          isLoading: widget.shopVm.isSubmittingOrder,
+                          onPressed: _submit,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: NfPrimaryButton(
-                      label: 'Pesan Parsel',
-                      height: 44,
-                      accentColor: solidAccent,
-                      isLoading: widget.shopVm.isSubmittingOrder,
-                      onPressed: _submit,
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),

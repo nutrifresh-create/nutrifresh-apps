@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/utils/qris_engine.dart';
+import '../../../../core/widgets/nf_fruit_image.dart';
 import '../../../../core/widgets/nf_glass.dart';
 import '../../../../domain/models/member_account.dart';
 import '../../../../domain/models/store_models.dart';
@@ -86,12 +87,8 @@ class ProductDetailPage extends StatefulWidget {
     required ValueChanged<CartItem> onSaveToCart,
     VoidCallback? onRemoveFromCart,
   }) {
-    NfMotion.light();
-    return showModalBottomSheet<void>(
+    return NfMotion.showSmoothSheet<void>(
       context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Colors.transparent,
       barrierColor: Colors.black.withValues(alpha: 0.48),
       builder: (_) => _ProductQuickSheet(
         product: product,
@@ -194,23 +191,14 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                   width: double.infinity,
                   child: Hero(
                     tag: widget.heroTag ?? 'prod_img_${p.id}',
-                    child: Container(
-                      color: isDark ? NfColors.elevatedDark : Colors.white,
-                      child: p.imgUrl.startsWith('http')
-                          ? Image.network(
-                              p.imgUrl,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => Icon(
-                                Icons.eco_rounded,
-                                size: 64,
-                                color: accent.withValues(alpha: 0.55),
-                              ),
-                            )
-                          : Icon(
-                              Icons.eco_rounded,
-                              size: 64,
-                              color: accent.withValues(alpha: 0.55),
-                            ),
+                    child: NfFruitImage(
+                      url: p.imgUrl,
+                      fit: BoxFit.cover,
+                      placeholderColor:
+                          isDark ? NfColors.elevatedDark : Colors.white,
+                      accentColor: accent,
+                      loaderSize: 42,
+                      fallbackIconSize: 60,
                     ),
                   ),
                 ),
@@ -410,19 +398,18 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Expanded(
-                                      child: Container(
+                                      child: SizedBox(
                                         width: double.infinity,
-                                        color: isDark
-                                            ? NfColors.elevatedDark
-                                            : NfColors.ivory,
-                                        child: rp.imgUrl.startsWith('http')
-                                            ? Image.network(
-                                                rp.imgUrl,
-                                                fit: BoxFit.cover,
-                                                errorBuilder: (_, __, ___) =>
-                                                    const Icon(Icons.eco_rounded),
-                                              )
-                                            : const Icon(Icons.eco_rounded),
+                                        child: NfFruitImage(
+                                          url: rp.imgUrl,
+                                          fit: BoxFit.cover,
+                                          placeholderColor: isDark
+                                              ? NfColors.elevatedDark
+                                              : NfColors.ivory,
+                                          accentColor: accent,
+                                          loaderSize: 22,
+                                          fallbackIconSize: 24,
+                                        ),
                                       ),
                                     ),
                                     Padding(
@@ -785,18 +772,18 @@ class _ProductQuickSheetState extends State<_ProductQuickSheet> {
                     children: [
                       ClipRRect(
                         borderRadius: BorderRadius.circular(14),
-                        child: Container(
+                        child: SizedBox(
                           width: 64,
                           height: 64,
-                          color: isDark ? NfColors.surfaceDark : Colors.white,
-                          child: p.imgUrl.startsWith('http')
-                              ? Image.network(
-                                  p.imgUrl,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) =>
-                                      Icon(Icons.eco_rounded, color: accent),
-                                )
-                              : Icon(Icons.eco_rounded, color: accent),
+                          child: NfFruitImage(
+                            url: p.imgUrl,
+                            fit: BoxFit.cover,
+                            placeholderColor:
+                                isDark ? NfColors.surfaceDark : Colors.white,
+                            accentColor: accent,
+                            loaderSize: 22,
+                            fallbackIconSize: 26,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 12),

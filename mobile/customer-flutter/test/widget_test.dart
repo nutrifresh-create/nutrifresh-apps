@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nutrifresh_customer/core/theme/nutrifresh_theme.dart';
 import 'package:nutrifresh_customer/core/utils/qris_engine.dart';
+import 'package:nutrifresh_customer/core/widgets/nf_fruit_image.dart';
 import 'package:nutrifresh_customer/core/widgets/nf_fruit_loader.dart';
 import 'package:nutrifresh_customer/core/widgets/nf_glass.dart';
+import 'package:nutrifresh_customer/ui/features/catalog/views/nf_floating_pill.dart';
 import 'package:nutrifresh_customer/data/repositories/member_repository.dart';
 import 'package:nutrifresh_customer/data/repositories/shop_repository.dart';
 import 'package:nutrifresh_customer/data/services/catalog_service.dart';
@@ -706,6 +708,86 @@ void main() {
       expect(find.text('Simpel'), findsOneWidget);
       expect(find.text('Bersih'), findsOneWidget);
       expect(find.text('Satelit'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('v1.5.0 floating pill & smooth fruit image', () {
+    testWidgets('NfFloatingStatusPill morphs from Cart Pill to Live Order Pill', (
+      tester,
+    ) async {
+      final order = OnlineOrderSummary.fromMap({
+        'order_code': 'NF-9901',
+        'order_status': 'Diantar Kurir',
+        'final_total': 78000,
+        'payment_method': 'QRIS',
+        'delivery_mode': 'Kirim ke Rumah',
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: NfTheme.light(),
+          home: Scaffold(
+            body: Center(
+              child: NfFloatingStatusPill(
+                cartItemCount: 2,
+                cartSubtotal: 50000,
+                freeShippingMinOrder: 100000,
+                activeOrders: const [],
+                accentColor: NfColors.forest,
+                onTapCart: () {},
+                onTapOrders: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Keranjang Belanja'), findsOneWidget);
+      expect(find.text('2'), findsOneWidget);
+      expect(find.text('Rp 50.000'), findsOneWidget);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: NfTheme.light(),
+          home: Scaffold(
+            body: Center(
+              child: NfFloatingStatusPill(
+                cartItemCount: 0,
+                cartSubtotal: 0,
+                freeShippingMinOrder: 100000,
+                activeOrders: [order],
+                accentColor: NfColors.forest,
+                onTapCart: () {},
+                onTapOrders: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 450));
+      expect(find.text('Keranjang Belanja'), findsNothing);
+      expect(find.text('Pesanan #NF-9901'), findsOneWidget);
+      expect(find.text('Pantau →'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('NfFruitImage renders fallback gracefully on empty URL', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: NfTheme.light(),
+          home: const Scaffold(
+            body: SizedBox(
+              width: 80,
+              height: 80,
+              child: NfFruitImage(url: ''),
+            ),
+          ),
+        ),
+      );
+      expect(find.byIcon(Icons.eco_rounded), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

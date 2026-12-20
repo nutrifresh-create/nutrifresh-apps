@@ -12,6 +12,7 @@ import '../../../../core/widgets/nf_underline_field.dart';
 import '../../../../data/services/catalog_service.dart';
 import '../../../../domain/models/member_account.dart';
 import '../view_models/shop_view_model.dart';
+import 'nf_google_map_view.dart';
 
 /// Buku Alamat Tersimpan dengan **Peta Interaktif** (OpenStreetMap via `flutter_map`, tanpa API key),
 /// pin tengah yang bisa digeser + reverse geocoding otomatis Indonesia, pencarian urut jarak terdekat,
@@ -34,12 +35,8 @@ class AddressBookSheet extends StatefulWidget {
     String memberPhone = '',
     VoidCallback? onRequestRelogin,
   }) {
-    NfMotion.light();
-    return showModalBottomSheet<SavedAddress>(
+    return NfMotion.showSmoothSheet<SavedAddress>(
       context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Colors.transparent,
       barrierColor: Colors.black.withValues(alpha: 0.50),
       builder: (_) => AddressBookSheet(
         shopVm: shopVm,
@@ -58,14 +55,18 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
 
   bool _isFormMode = false;
   bool _mapExpanded = false;
+  bool _gmapFailed = false;
   String _mapStyle = 'simpel'; // 'simpel' | 'bersih' | 'satelit'
   String? _editingId;
   String _label = 'Rumah';
   bool _isDefault = false;
   double _lat = _defaultCenter.latitude;
   double _lng = _defaultCenter.longitude;
+  String? _detectedPoiName;
+  String? _detectedPoiAddr;
 
   final _mapCtrl = MapController();
+  final _gmapCtrl = NfGoogleMapController();
   final _searchCtrl = TextEditingController();
   final _addrCtrl = TextEditingController();
   final _noteCtrl = TextEditingController();
@@ -99,6 +100,19 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
     super.dispose();
   }
 
+  bool get _useGoogleMaps =>
+      widget.shopVm.settings.googleMapsApiKey.trim().isNotEmpty && !_gmapFailed;
+
+  void _moveActiveMap(double lat, double lng, {double zoom = 17.0}) {
+    if (_useGoogleMaps) {
+      _gmapCtrl.moveTo(lat, lng, zoom: zoom);
+    } else {
+      try {
+        _mapCtrl.move(LatLng(lat, lng), zoom);
+      } catch (_) {}
+    }
+  }
+
   void _openForm({SavedAddress? edit}) {
     setState(() {
       _isFormMode = true;
@@ -111,14 +125,12 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
       _lng = edit?.lng ?? _defaultCenter.longitude;
       _isDefault = edit?.isDefault ?? widget.shopVm.addresses.isEmpty;
       _suggestions = const [];
+      _detectedPoiName = null;
+      _detectedPoiAddr = null;
       _skipNextReverse = edit != null && edit.address.isNotEmpty;
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        try {
-          _mapCtrl.move(LatLng(_lat, _lng), 16.0);
-        } catch (_) {}
-      }
+      if (mounted) _moveActiveMap(_lat, _lng, zoom: 16.0);
     });
   }
 
@@ -155,17 +167,16 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
       _addrCtrl.text = s.name;
       _suggestions = const [];
       _searchCtrl.text = s.shortName.isNotEmpty ? s.shortName : '';
+      _detectedPoiName = null;
+      _detectedPoiAddr = null;
       _skipNextReverse = true;
     });
-    try {
-      _mapCtrl.move(LatLng(s.lat, s.lng), 17.0);
-    } catch (_) {}
+    _moveActiveMap(s.lat, s.lng, zoom: 17.0);
   }
 
-  void _onMapPositionChanged(MapCamera camera, bool hasGesture) {
-    if (!hasGesture) return;
-    _lat = camera.center.latitude;
-    _lng = camera.center.longitude;
+  void _triggerReverseGeocode(double lat, double lng) {
+    _lat = lat;
+    _lng = lng;
     _revDebounce?.cancel();
     _revDebounce = Timer(const Duration(milliseconds: 520), () async {
       if (_skipNextReverse) {
@@ -185,18 +196,25 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
     });
   }
 
+  void _onMapPositionChanged(MapCamera camera, bool hasGesture) {
+    if (!hasGesture) return;
+    _triggerReverseGeocode(camera.center.latitude, camera.center.longitude);
+  }
+
   void _zoomBy(double delta) {
-    try {
-      final nextZoom = (_mapCtrl.camera.zoom + delta).clamp(5.0, 19.0);
-      _mapCtrl.move(_mapCtrl.camera.center, nextZoom);
-    } catch (_) {}
+    if (_useGoogleMaps) {
+      _gmapCtrl.zoomBy(delta);
+    } else {
+      try {
+        final nextZoom = (_mapCtrl.camera.zoom + delta).clamp(5.0, 19.0);
+        _mapCtrl.move(_mapCtrl.camera.center, nextZoom);
+      } catch (_) {}
+    }
   }
 
   void _recenterToStore() {
     NfMotion.tap();
-    try {
-      _mapCtrl.move(_defaultCenter, 15.0);
-    } catch (_) {}
+    _moveActiveMap(_defaultCenter.latitude, _defaultCenter.longitude, zoom: 16.0);
     setState(() {
       _lat = _defaultCenter.latitude;
       _lng = _defaultCenter.longitude;
@@ -301,9 +319,30 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
                     ),
                     const Divider(height: 1),
                     Expanded(
-                      child: _isFormMode
-                          ? _buildForm(scrollCtrl, isDark, accent)
-                          : _buildList(scrollCtrl, isDark, accent),
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 340),
+                        switchInCurve: NfMotion.glide,
+                        switchOutCurve: NfMotion.exit,
+                        transitionBuilder: (child, anim) => FadeTransition(
+                          opacity: anim,
+                          child: SlideTransition(
+                            position: Tween<Offset>(
+                              begin: const Offset(0.03, 0),
+                              end: Offset.zero,
+                            ).animate(anim),
+                            child: child,
+                          ),
+                        ),
+                        child: _isFormMode
+                            ? KeyedSubtree(
+                                key: const ValueKey('addr_form'),
+                                child: _buildForm(scrollCtrl, isDark, accent),
+                              )
+                            : KeyedSubtree(
+                                key: const ValueKey('addr_list'),
+                                child: _buildList(scrollCtrl, isDark, accent),
+                              ),
+                      ),
                     ),
                   ],
                 );
@@ -592,100 +631,141 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
             ],
           ),
         ),
-        if (_suggestions.isNotEmpty)
-          Container(
-            margin: const EdgeInsets.only(top: 6),
-            decoration: BoxDecoration(
-              color: isDark ? NfColors.elevatedDark : Colors.white,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: isDark ? NfColors.hairlineDark : NfColors.hairlineLight,
-              ),
-            ),
-            child: Column(
-              children: [
-                for (var i = 0; i < _suggestions.length; i++) ...[
-                  if (i > 0) const Divider(height: 1),
-                  ListTile(
-                    dense: true,
-                    leading: Icon(
-                      _suggestions[i].isPoi
-                          ? Icons.store_rounded
-                          : Icons.location_on_rounded,
-                      size: 18,
-                      color: accent,
+        AnimatedSize(
+          duration: NfMotion.medium,
+          curve: NfMotion.glide,
+          child: _suggestions.isEmpty
+              ? const SizedBox.shrink()
+              : Container(
+                  margin: const EdgeInsets.only(top: 6),
+                  decoration: BoxDecoration(
+                    color: isDark ? NfColors.elevatedDark : Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: isDark
+                          ? NfColors.hairlineDark
+                          : NfColors.hairlineLight,
                     ),
-                    title: Text(
-                      _suggestions[i].name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 12.2,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    trailing: _suggestions[i].distanceLabel.isNotEmpty
-                        ? Text(
-                            _suggestions[i].distanceLabel,
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
-                              color: isDark ? NfColors.mint : accent,
-                            ),
-                          )
-                        : null,
-                    onTap: () => _pickSuggestion(_suggestions[i]),
                   ),
-                ],
-              ],
-            ),
-          ),
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < _suggestions.length; i++) ...[
+                        if (i > 0) const Divider(height: 1),
+                        ListTile(
+                          dense: true,
+                          leading: Icon(
+                            _suggestions[i].isPoi
+                                ? Icons.store_rounded
+                                : Icons.location_on_rounded,
+                            size: 18,
+                            color: accent,
+                          ),
+                          title: Text(
+                            _suggestions[i].name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12.2,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          trailing: _suggestions[i].distanceLabel.isNotEmpty
+                              ? Text(
+                                  _suggestions[i].distanceLabel,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                    color: isDark ? NfColors.mint : accent,
+                                  ),
+                                )
+                              : null,
+                          onTap: () => _pickSuggestion(_suggestions[i]),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+        ),
         const SizedBox(height: 12),
 
-        // 2. Peta Interaktif (`Simpel | Bersih | Satelit`, `Perbesar`, Pin Tengah, & Google/OSM reverse geocoding!)
+        // 2. Peta Interaktif: **Google Maps asli** (bila `googleMapsApiKey` POS aktif) + fallback OSM/Esri mulus
         ClipRRect(
           borderRadius: BorderRadius.circular(20),
           child: AnimatedContainer(
             duration: NfMotion.medium,
             curve: NfMotion.glide,
-            height: _mapExpanded ? 400 : 250,
+            height: _mapExpanded ? 400 : 256,
             child: Stack(
               fit: StackFit.expand,
               children: [
-                FlutterMap(
-                  mapController: _mapCtrl,
-                  options: MapOptions(
-                    initialCenter: LatLng(_lat, _lng),
-                    initialZoom: 15.5,
-                    maxZoom: 19.0,
-                    minZoom: 5.0,
-                    onPositionChanged: _onMapPositionChanged,
-                  ),
-                  children: [
-                    if (_mapStyle == 'satelit') ...[
-                      TileLayer(
-                        urlTemplate:
-                            'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-                        userAgentPackageName: 'id.my.nutrifresh.customer',
-                      ),
-                      TileLayer(
-                        urlTemplate:
-                            'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
-                        userAgentPackageName: 'id.my.nutrifresh.customer',
-                      ),
-                    ] else if (_mapStyle == 'bersih')
-                      TileLayer(
-                        urlTemplate:
-                            'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
-                        userAgentPackageName: 'id.my.nutrifresh.customer',
-                      )
-                    else
-                      TileLayer(
-                        urlTemplate:
-                            'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                        userAgentPackageName: 'id.my.nutrifresh.customer',
-                      ),
-                  ],
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 380),
+                  child: _useGoogleMaps
+                      ? NfGoogleMapView(
+                          key: const ValueKey('map_gmaps'),
+                          apiKey: widget.shopVm.settings.googleMapsApiKey,
+                          initialLat: _lat,
+                          initialLng: _lng,
+                          mapStyle: _mapStyle,
+                          controller: _gmapCtrl,
+                          onCameraIdle: _triggerReverseGeocode,
+                          onPoiDetected: (name, addr, lat, lng) {
+                            if (!mounted) return;
+                            NfMotion.tap();
+                            setState(() {
+                              _lat = lat;
+                              _lng = lng;
+                              _detectedPoiName = name;
+                              _detectedPoiAddr =
+                                  [if (name.isNotEmpty) name, if (addr.isNotEmpty) addr]
+                                      .join(', ');
+                            });
+                          },
+                          onAuthFailure: () {
+                            if (!mounted) return;
+                            setState(() => _gmapFailed = true);
+                          },
+                        )
+                      : FlutterMap(
+                          key: const ValueKey('map_osm'),
+                          mapController: _mapCtrl,
+                          options: MapOptions(
+                            initialCenter: LatLng(_lat, _lng),
+                            initialZoom: 15.5,
+                            maxZoom: 19.0,
+                            minZoom: 5.0,
+                            onPositionChanged: _onMapPositionChanged,
+                          ),
+                          children: [
+                            if (_mapStyle == 'satelit') ...[
+                              TileLayer(
+                                urlTemplate:
+                                    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+                                userAgentPackageName:
+                                    'id.my.nutrifresh.customer',
+                              ),
+                              TileLayer(
+                                urlTemplate:
+                                    'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
+                                userAgentPackageName:
+                                    'id.my.nutrifresh.customer',
+                              ),
+                            ] else if (_mapStyle == 'bersih')
+                              TileLayer(
+                                urlTemplate:
+                                    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+                                userAgentPackageName:
+                                    'id.my.nutrifresh.customer',
+                              )
+                            else
+                              TileLayer(
+                                urlTemplate:
+                                    'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                                userAgentPackageName:
+                                    'id.my.nutrifresh.customer',
+                              ),
+                          ],
+                        ),
                 ),
                 // Pin tengah tetap
                 IgnorePointer(
@@ -764,9 +844,9 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
                     ),
                   ),
                 ),
-                // Status reverse geocoding
+                // Status reverse geocoding (di atas logo Google Maps agar tidak bertabrakan)
                 Positioned(
-                  bottom: 10,
+                  bottom: _useGoogleMaps ? 30 : 10,
                   left: 10,
                   child: Container(
                     padding: const EdgeInsets.symmetric(
@@ -838,7 +918,75 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
             ),
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
+        AnimatedSize(
+          duration: NfMotion.medium,
+          curve: NfMotion.glide,
+          child: (_detectedPoiAddr == null || _detectedPoiAddr!.isEmpty)
+              ? const SizedBox.shrink()
+              : Container(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 9,
+                  ),
+                  decoration: BoxDecoration(
+                    color: NfColors.leaf.withValues(alpha: isDark ? 0.22 : 0.11),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: NfColors.leaf.withValues(alpha: 0.35),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.storefront_rounded,
+                        size: 18,
+                        color: NfColors.forest,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Terdaftar: ${_detectedPoiName?.isNotEmpty == true ? _detectedPoiName! : _detectedPoiAddr!}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: NfColors.forest,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        onPressed: () {
+                          NfMotion.tap();
+                          setState(() {
+                            _addrCtrl.text = _detectedPoiAddr!;
+                            _detectedPoiName = null;
+                            _detectedPoiAddr = null;
+                          });
+                        },
+                        child: const Text(
+                          'Isi Alamat',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+        ),
 
         // 3. Label, Alamat Lengkap, Patokan, & Alamat Utama
         Wrap(

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/utils/qris_engine.dart';
+import '../../../../core/widgets/nf_fruit_image.dart';
 import '../../../../core/widgets/nf_fruit_loader.dart';
 import '../../../../core/widgets/nf_glass.dart';
 import '../../../../core/widgets/nf_wave_painter.dart';
@@ -15,6 +16,7 @@ import '../../auth/view_models/auth_view_model.dart';
 import '../view_models/shop_view_model.dart';
 import 'address_book_sheet.dart';
 import 'cart_checkout_sheet.dart';
+import 'nf_floating_pill.dart';
 import 'order_payment_sheet.dart';
 import 'parcel_order_view.dart';
 import 'product_detail_page.dart';
@@ -260,22 +262,22 @@ class _ShopShellViewState extends State<ShopShellView> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final member = widget.authViewModel.member;
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
-      child: ListenableBuilder(
-        listenable: widget.shopViewModel,
-        builder: (context, _) {
-          final vm = widget.shopViewModel;
-          final mood = _displayMood(vm);
-          final bgBase = isDark ? mood.darkBg : mood.lightBg;
-          final bgAlt = isDark ? NfColors.obsidian : NfColors.ivory;
-          final dir = _tabIndex >= _prevTabIndex ? 1.0 : -1.0;
+    return ListenableBuilder(
+      listenable: widget.shopViewModel,
+      builder: (context, _) {
+        final vm = widget.shopViewModel;
+        final mood = _displayMood(vm);
+        final bgBase = isDark ? mood.darkBg : mood.lightBg;
+        final bgAlt = isDark ? NfColors.obsidian : NfColors.ivory;
+        final dir = _tabIndex >= _prevTabIndex ? 1.0 : -1.0;
 
-          final activeOrdCount = vm.orders
-              .where((o) => !o.isCancelled && !o.isCompleted)
-              .length;
+        final activeOrders = vm.orders
+            .where((o) => !o.isCancelled && !o.isCompleted)
+            .toList(growable: false);
+        final activeOrdCount = activeOrders.length;
+        final isHomeHeroTop = _tabIndex == 0 && vm.searchQuery.trim().isEmpty;
 
-          final dockItems = [
+        final dockItems = [
             const NfDockItem(
               icon: Icons.home_outlined,
               activeIcon: Icons.home_rounded,
@@ -302,11 +304,18 @@ class _ShopShellViewState extends State<ShopShellView> {
           final topInset = MediaQuery.paddingOf(context).top;
           final stickyHeaderH = topInset + (_tabIndex == 0 ? 124 : 74);
 
-          return Scaffold(
+          return AnnotatedRegion<SystemUiOverlayStyle>(
+            value: (isDark || isHomeHeroTop)
+                ? SystemUiOverlayStyle.light
+                : SystemUiOverlayStyle.dark,
+            child: Scaffold(
             extendBody: true,
-            body: Stack(
-              fit: StackFit.expand,
-              children: [
+            body: Builder(
+              builder: (bodyCtx) {
+                final dockBottomPad = MediaQuery.paddingOf(bodyCtx).bottom;
+                return Stack(
+                  fit: StackFit.expand,
+                  children: [
                 // Latar dinamis bertransisi sangat halus (950ms) mengikuti mood warna otomatis / kategori
                 AnimatedContainer(
                   duration: const Duration(milliseconds: 950),
@@ -381,6 +390,23 @@ class _ShopShellViewState extends State<ShopShellView> {
                     },
                   ),
                 ),
+
+                // Pil Keranjang Belanja <-> Pil Status Pesanan Aktif (selalu terpasang di Tab 0 agar animasi keluar-masuk tidak terpotong!)
+                if (_tabIndex == 0)
+                  Positioned(
+                    left: 14,
+                    right: 14,
+                    bottom: dockBottomPad + 8,
+                    child: NfFloatingStatusPill(
+                      cartItemCount: vm.cartItemCount,
+                      cartSubtotal: vm.cartSubtotal,
+                      freeShippingMinOrder: vm.settings.freeShippingMinOrder,
+                      activeOrders: activeOrders,
+                      accentColor: mood.accent,
+                      onTapCart: _openCartSheet,
+                      onTapOrders: () => _selectTab(2),
+                    ),
+                  ),
 
                 // Header kaca melayang + Search bar sticky
                 Positioned(
@@ -596,6 +622,8 @@ class _ShopShellViewState extends State<ShopShellView> {
                   ),
                 ),
               ],
+            );
+              },
             ),
             bottomNavigationBar: NfGlassBottomDock(
               items: dockItems,
@@ -603,9 +631,9 @@ class _ShopShellViewState extends State<ShopShellView> {
               accentColor: mood.accent,
               onSelect: _selectTab,
             ),
-          );
-        },
-      ),
+          ),
+        );
+      },
     );
   }
 
@@ -618,6 +646,8 @@ class _ShopShellViewState extends State<ShopShellView> {
     final items = vm.filteredProducts;
     final promos = vm.promoProducts;
     final isSearching = vm.searchQuery.trim().isNotEmpty;
+    final hasActivePill = vm.cartItemCount > 0 ||
+        vm.orders.any((o) => !o.isCancelled && !o.isCompleted);
 
     return RefreshIndicator(
       color: mood.accent,
@@ -633,12 +663,9 @@ class _ShopShellViewState extends State<ShopShellView> {
             // Saat mencari, langsung rapat di bawah sticky search bar!
             SliverToBoxAdapter(child: SizedBox(height: headerH + 6))
           else ...[
-            // Banner promo full-width BERSIH DI BAWAH search bar (mengikuti bannerSize POS & foto pas di kanan!)
+            // Banner promo edge-to-edge SAMPAI UJUNG ATAS (y = 0), tapi teks & badge tetap aman DI BAWAH search bar!
             SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.only(top: headerH + 8),
-                child: _buildFullBleedBanner(vm, mood),
-              ),
+              child: _buildFullBleedBanner(vm, mood, headerH),
             ),
             SliverToBoxAdapter(
               child: Padding(
@@ -844,7 +871,12 @@ class _ShopShellViewState extends State<ShopShellView> {
             )
           else
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 118),
+              padding: EdgeInsets.fromLTRB(
+                16,
+                0,
+                16,
+                hasActivePill ? 186 : 118,
+              ),
               sliver: SliverGrid(
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 2,
@@ -892,17 +924,23 @@ class _ShopShellViewState extends State<ShopShellView> {
     );
   }
 
-  /// Banner promo full-width bersih tepat DI BAWAH search bar:
-  /// - Tinggi otomatis mengikuti setting **`bannerSize`** di POS (`compact: 134`, `normal: 174`, `large: 226`).
-  /// - Foto banner diposisikan rapi di sisi **kanan** sejajar tulisan (tidak pernah tertutup pencarian!).
-  Widget _buildFullBleedBanner(ShopViewModel vm, NfCategoryMood mood) {
+  /// Banner promo full-bleed **sampai ke ujung atas layar (`y = 0`)**:
+  /// - Warna gradasi & foto latar mengalir di belakang status bar, header kaca, dan search bar.
+  /// - Semua isi banner (badge, judul, deskripsi, tombol CTA, promoChip) tetap aman **di bawah** `headerH`.
+  /// - Tinggi area isi banner otomatis mengikuti setting **`bannerSize`** di POS (`compact: 134`, `normal: 174`, `large: 226`).
+  Widget _buildFullBleedBanner(
+    ShopViewModel vm,
+    NfCategoryMood mood,
+    double headerH,
+  ) {
     final slides = _effectiveSlides(vm);
     final bannerH = vm.settings.bannerHeight;
+    final totalH = headerH + 8 + bannerH;
 
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 350),
+      duration: const Duration(milliseconds: 380),
       curve: NfMotion.glide,
-      height: bannerH,
+      height: totalH,
       width: double.infinity,
       child: Stack(
         fit: StackFit.expand,
@@ -916,7 +954,7 @@ class _ShopShellViewState extends State<ShopShellView> {
               final hasImg = s.imageUrl.startsWith('http');
               final isPoster = hasImg && s.visualMode == 'poster' && s.hideTextOverlay;
               final gradStart = mood.accent;
-              final gradEnd = Color.lerp(mood.accent, NfColors.obsidian, 0.28)!;
+              final gradEnd = Color.lerp(mood.accent, NfColors.obsidian, 0.30)!;
               final alignX = ((s.bgPosX / 50.0) - 1.0).clamp(-1.0, 1.0);
               final alignY = ((s.bgPosY / 50.0) - 1.0).clamp(-1.0, 1.0);
 
@@ -934,28 +972,33 @@ class _ShopShellViewState extends State<ShopShellView> {
                   fit: StackFit.expand,
                   children: [
                     if (isPoster)
-                      Image.network(
-                        s.imageUrl,
+                      NfFruitImage(
+                        url: s.imageUrl,
                         fit: BoxFit.cover,
                         alignment: Alignment(alignX, alignY),
-                        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                        placeholderColor: gradStart,
+                        accentColor: Colors.white,
+                        loaderSize: 34,
+                        hidePlaceholderOnError: true,
                       )
                     else if (hasImg) ...[
-                      // Foto berada di sisi kanan sejajar dengan tulisan & menyatu lembut lewat gradasi kiri->kanan
+                      // Foto mengalir ke atas di sisi kanan & menyatu halus lewat gradasi kiri->kanan
                       Positioned(
                         top: 0,
                         bottom: 0,
                         right: 0,
-                        width: MediaQuery.sizeOf(context).width * 0.58,
+                        width: MediaQuery.sizeOf(context).width * 0.62,
                         child: Transform.scale(
                           scale: s.bgZoom / 100.0,
                           alignment: Alignment(alignX, alignY),
-                          child: Image.network(
-                            s.imageUrl,
+                          child: NfFruitImage(
+                            url: s.imageUrl,
                             fit: BoxFit.cover,
                             alignment: Alignment(alignX, alignY),
-                            errorBuilder: (_, __, ___) =>
-                                const SizedBox.shrink(),
+                            placeholderColor: gradEnd,
+                            accentColor: Colors.white,
+                            loaderSize: 30,
+                            hidePlaceholderOnError: true,
                           ),
                         ),
                       ),
@@ -964,20 +1007,39 @@ class _ShopShellViewState extends State<ShopShellView> {
                           gradient: LinearGradient(
                             begin: Alignment.centerLeft,
                             end: Alignment.centerRight,
-                            stops: const [0.0, 0.44, 0.72, 1.0],
+                            stops: const [0.0, 0.42, 0.72, 1.0],
                             colors: [
                               gradStart,
-                              gradStart.withValues(alpha: 0.96),
-                              gradStart.withValues(alpha: 0.32),
+                              gradStart.withValues(alpha: 0.94),
+                              gradStart.withValues(alpha: 0.28),
                               Colors.transparent,
                             ],
+                          ),
+                        ),
+                      ),
+                      // Scrim lembut di bagian paling atas agar ikon status bar selalu terbaca tajam
+                      Positioned(
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        height: headerH * 0.68,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                Colors.black.withValues(alpha: 0.28),
+                                Colors.transparent,
+                              ],
+                            ),
                           ),
                         ),
                       ),
                     ] else ...[
                       Positioned(
                         right: -36,
-                        top: -24,
+                        top: headerH * 0.4,
                         width: 190,
                         height: 190,
                         child: DecoratedBox(
@@ -1000,7 +1062,7 @@ class _ShopShellViewState extends State<ShopShellView> {
                       Padding(
                         padding: EdgeInsets.fromLTRB(
                           20,
-                          16,
+                          headerH + 14,
                           hasImg ? MediaQuery.sizeOf(context).width * 0.34 : 20,
                           24,
                         ),
@@ -1080,8 +1142,8 @@ class _ShopShellViewState extends State<ShopShellView> {
                       ),
                     if (s.promoChip.isNotEmpty)
                       Positioned(
-                        top: 10,
-                        right: 12,
+                        top: headerH + 10,
+                        right: 14,
                         child: Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 8,
@@ -1595,23 +1657,14 @@ class _ProductGridCard extends StatelessWidget {
                 children: [
                   Hero(
                     tag: heroTag,
-                    child: Container(
-                      color: isDark ? NfColors.elevatedDark : NfColors.ivory,
-                      child: product.imgUrl.startsWith('http')
-                          ? Image.network(
-                              product.imgUrl,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => const Icon(
-                                Icons.eco_rounded,
-                                size: 36,
-                                color: NfColors.sage,
-                              ),
-                            )
-                          : const Icon(
-                              Icons.eco_rounded,
-                              size: 36,
-                              color: NfColors.sage,
-                            ),
+                    child: NfFruitImage(
+                      url: product.imgUrl,
+                      fit: BoxFit.cover,
+                      placeholderColor:
+                          isDark ? NfColors.elevatedDark : NfColors.ivory,
+                      accentColor: accent,
+                      loaderSize: 28,
+                      fallbackIconSize: 34,
                     ),
                   ),
                   if (product.isPromo && product.discountPercent > 0)
