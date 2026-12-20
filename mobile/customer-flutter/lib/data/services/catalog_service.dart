@@ -212,10 +212,35 @@ class CatalogService {
     return r * c;
   }
 
-  /// Reverse geocoding (koordinat pin peta -> nama jalan, kelurahan, kecamatan).
-  Future<String?> reverseGeocodeIndonesia(double lat, double lng) async {
+  /// Reverse geocoding (prioritas Google Geocoding bila `googleApiKey` diatur di POS, lalu fallback Nominatim Indonesia).
+  Future<String?> reverseGeocodeIndonesia(
+    double lat,
+    double lng, {
+    String googleApiKey = '',
+  }) async {
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 6);
     try {
+      final gKey = googleApiKey.trim();
+      if (gKey.isNotEmpty) {
+        final gUrl =
+            'https://maps.googleapis.com/maps/api/geocode/json?latlng=$lat,$lng&language=id&key=${Uri.encodeQueryComponent(gKey)}';
+        final gReq = await client.getUrl(Uri.parse(gUrl));
+        final gRes = await gReq.close();
+        if (gRes.statusCode >= 200 && gRes.statusCode < 300) {
+          final gBody = await gRes.transform(utf8.decoder).join();
+          final gDecoded = jsonDecode(gBody);
+          if (gDecoded is Map && gDecoded['results'] is List) {
+            final results = gDecoded['results'] as List;
+            if (results.isNotEmpty && results.first is Map) {
+              final fmt = '${(results.first as Map)['formatted_address'] ?? ''}'
+                  .replaceAll(RegExp(r',\s*Indonesia$', caseSensitive: false), '')
+                  .trim();
+              if (fmt.isNotEmpty) return fmt;
+            }
+          }
+        }
+      }
+
       final url =
           'https://nominatim.openstreetmap.org/reverse?format=json&zoom=18&addressdetails=1&accept-language=id&lat=$lat&lon=$lng';
       final req = await client.getUrl(Uri.parse(url));
@@ -251,11 +276,14 @@ class CatalogService {
     }
   }
 
-  /// Pencarian alamat Indonesia sekitar toko Cilacap (Photon + Nominatim, gratis tanpa API key, urut jarak terdekat!).
+  /// Pencarian alamat Indonesia sekitar toko Cilacap:
+  /// 1. Google Geocoding/Places bila `googleApiKey` diatur di POS (sama seperti web).
+  /// 2. Fallback Photon + Nominatim Indonesia urut jarak terdekat.
   Future<List<PlaceSuggestion>> searchIndonesiaPlaces(
     String query, {
     double biasLat = -7.705366,
     double biasLng = 109.014959,
+    String googleApiKey = '',
   }) async {
     final q = query.trim();
     if (q.length < 2) return const [];
@@ -271,7 +299,7 @@ class CatalogService {
 
     Future<dynamic> getJson(String url) async {
       final req = await client.getUrl(Uri.parse(url));
-      req.headers.set('User-Agent', 'NutriFreshCustomerApp/1.3');
+      req.headers.set('User-Agent', 'NutriFreshCustomerApp/1.4');
       req.headers.set('Accept', 'application/json');
       final res = await req.close();
       if (res.statusCode < 200 || res.statusCode >= 300) return null;
@@ -280,43 +308,119 @@ class CatalogService {
     }
 
     try {
-      final photonUrl =
-          'https://photon.komoot.io/api/?q=$encoded&limit=6&lat=$biasLat&lon=$biasLng&bbox=$minLon,$minLat,$maxLon,$maxLat';
-      final pJson = await getJson(photonUrl);
-      if (pJson is Map && pJson['features'] is List) {
-        for (final raw in pJson['features'] as List) {
-          if (raw is! Map) continue;
-          final props = raw['properties'] is Map ? raw['properties'] as Map : const {};
-          if (props['countrycode'] != null &&
-              '${props['countrycode']}'.toUpperCase() != 'ID') {
-            continue;
+      final gKey = googleApiKey.trim();
+      if (gKey.isNotEmpty) {
+        try {
+          final pReq = await client.postUrl(
+            Uri.parse('https://places.googleapis.com/v1/places:searchText'),
+          );
+          pReq.headers.set('Content-Type', 'application/json');
+          pReq.headers.set('X-Goog-Api-Key', gKey);
+          pReq.headers.set(
+            'X-Goog-FieldMask',
+            'places.displayName,places.formattedAddress,places.location',
+          );
+          pReq.write(jsonEncode({
+            'textQuery': q,
+            'regionCode': 'ID',
+            'languageCode': 'id',
+            'maxResultCount': 6,
+            'locationBias': {
+              'circle': {
+                'center': {'latitude': biasLat, 'longitude': biasLng},
+                'radius': 30000.0,
+              },
+            },
+          }));
+          final pRes = await pReq.close();
+          if (pRes.statusCode >= 200 && pRes.statusCode < 300) {
+            final pBody = await pRes.transform(utf8.decoder).join();
+            final pJson = jsonDecode(pBody);
+            if (pJson is Map && pJson['places'] is List) {
+              for (final raw in pJson['places'] as List) {
+                if (raw is! Map) continue;
+                final loc = raw['location'] is Map ? raw['location'] as Map : const {};
+                final lat = (loc['latitude'] is num) ? (loc['latitude'] as num).toDouble() : null;
+                final lng = (loc['longitude'] is num) ? (loc['longitude'] as num).toDouble() : null;
+                if (lat == null || lng == null) continue;
+                final disp = raw['displayName'] is Map
+                    ? '${(raw['displayName'] as Map)['text'] ?? ''}'.trim()
+                    : '';
+                final fAddr = '${raw['formattedAddress'] ?? ''}'
+                    .replaceAll(RegExp(r',\s*Indonesia$', caseSensitive: false), '')
+                    .trim();
+                final combined = [
+                  if (disp.isNotEmpty) disp,
+                  if (fAddr.isNotEmpty && !fAddr.startsWith(disp)) fAddr,
+                ].join(' — ');
+                if (combined.isEmpty || seen.contains(combined.toLowerCase())) continue;
+                seen.add(combined.toLowerCase());
+                out.add(PlaceSuggestion(
+                  name: combined,
+                  shortName: disp,
+                  lat: lat,
+                  lng: lng,
+                  isPoi: disp.isNotEmpty,
+                  distKm: _haversineKm(biasLat, biasLng, lat, lng),
+                ));
+              }
+            }
           }
-          final geom = raw['geometry'] is Map ? raw['geometry'] as Map : const {};
-          final coords = geom['coordinates'] is List ? geom['coordinates'] as List : const [];
-          if (coords.length < 2) continue;
-          final lng = (coords[0] is num) ? (coords[0] as num).toDouble() : null;
-          final lat = (coords[1] is num) ? (coords[1] as num).toDouble() : null;
-          if (lat == null || lng == null) continue;
-          final parts = <String>[
-            for (final k in ['name', 'street', 'district', 'suburb', 'city', 'county', 'state'])
-              if (props[k] != null && '${props[k]}'.trim().isNotEmpty) '${props[k]}'.trim(),
-          ];
-          final uniq = parts.toSet().join(', ');
-          if (uniq.isEmpty || seen.contains(uniq.toLowerCase())) continue;
-          seen.add(uniq.toLowerCase());
-          out.add(PlaceSuggestion(
-            name: uniq,
-            shortName: '${props['name'] ?? ''}'.trim(),
-            lat: lat,
-            lng: lng,
-            distKm: _haversineKm(biasLat, biasLng, lat, lng),
-            isPoi: props['osm_key'] != null &&
-                props['osm_key'] != 'highway' &&
-                props['osm_key'] != 'place',
-          ));
+        } catch (_) {
+          // Fallback ke Photon / Nominatim di bawah.
         }
       }
 
+      if (out.length < 3) {
+        final photonUrl =
+            'https://photon.komoot.io/api/?q=$encoded&limit=6&lat=$biasLat&lon=$biasLng&bbox=$minLon,$minLat,$maxLon,$maxLat';
+        final pJson = await getJson(photonUrl);
+        if (pJson is Map && pJson['features'] is List) {
+          for (final raw in pJson['features'] as List) {
+            if (raw is! Map) continue;
+            final props =
+                raw['properties'] is Map ? raw['properties'] as Map : const {};
+            if (props['countrycode'] != null &&
+                '${props['countrycode']}'.toUpperCase() != 'ID') {
+              continue;
+            }
+            final geom =
+                raw['geometry'] is Map ? raw['geometry'] as Map : const {};
+            final coords =
+                geom['coordinates'] is List ? geom['coordinates'] as List : const [];
+            if (coords.length < 2) continue;
+            final lng = (coords[0] is num) ? (coords[0] as num).toDouble() : null;
+            final lat = (coords[1] is num) ? (coords[1] as num).toDouble() : null;
+            if (lat == null || lng == null) continue;
+            final parts = <String>[
+              for (final k in [
+                'name',
+                'street',
+                'district',
+                'suburb',
+                'city',
+                'county',
+                'state',
+              ])
+                if (props[k] != null && '${props[k]}'.trim().isNotEmpty)
+                  '${props[k]}'.trim(),
+            ];
+            final uniq = parts.toSet().join(', ');
+            if (uniq.isEmpty || seen.contains(uniq.toLowerCase())) continue;
+            seen.add(uniq.toLowerCase());
+            out.add(PlaceSuggestion(
+              name: uniq,
+              shortName: '${props['name'] ?? ''}'.trim(),
+              lat: lat,
+              lng: lng,
+              distKm: _haversineKm(biasLat, biasLng, lat, lng),
+              isPoi: props['osm_key'] != null &&
+                  props['osm_key'] != 'highway' &&
+                  props['osm_key'] != 'place',
+            ));
+          }
+        }
+      }
       if (out.length < 4) {
         final nomUrl =
             'https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=id&viewbox=$minLon,$maxLat,$maxLon,$minLat&bounded=1&accept-language=id&q=$encoded';

@@ -276,7 +276,7 @@ class ShopViewModel extends ChangeNotifier {
         imgUrl: product.imgUrl,
         bundleQty: product.bundleQty,
         bundlePrice: product.bundlePrice,
-        weightPref: existing?.weightPref ?? 'Boleh lebih sedikit',
+        weightPref: existing?.weightPref ?? 'Boleh lebih dikit',
         itemNote: existing?.itemNote ?? '',
       ),
     );
@@ -301,10 +301,26 @@ class ShopViewModel extends ChangeNotifier {
     double biasLat = -7.705366,
     double biasLng = 109.014959,
   }) =>
-      _repository.searchPlaces(query, biasLat: biasLat, biasLng: biasLng);
+      _repository.searchPlaces(
+        query,
+        biasLat: biasLat,
+        biasLng: biasLng,
+        googleApiKey: _settings.googleMapsApiKey,
+      );
 
   Future<String?> reverseGeocode(double lat, double lng) =>
-      _repository.reverseGeocode(lat, lng);
+      _repository.reverseGeocode(
+        lat,
+        lng,
+        googleApiKey: _settings.googleMapsApiKey,
+      );
+
+  List<CatalogProduct> relatedProducts(CatalogProduct product, {int max = 6}) {
+    return _products
+        .where((p) => p.id != product.id && p.category == product.category)
+        .take(max)
+        .toList(growable: false);
+  }
 
   Future<String> submitParcelOrder({
     required String customerName,

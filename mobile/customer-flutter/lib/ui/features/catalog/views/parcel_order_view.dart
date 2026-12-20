@@ -5,13 +5,16 @@ import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/utils/qris_engine.dart';
 import '../../../../core/widgets/nf_glass.dart';
-import '../../../../core/widgets/nf_underline_field.dart';
 import '../../../../domain/models/member_account.dart';
 import '../view_models/shop_view_model.dart';
 import 'address_book_sheet.dart';
 
-/// Menu **Pesan Parsel (Pre-Order)** pengganti tab `Kategori`.
-/// Terhubung langsung ke RPC produksi `nf_submit_parcel_order` (sama dengan `web/index.html`).
+/// Menu **Pesan Parsel & Paket** 3-langkah persis seperti `web/index.html`:
+/// 1. **Pilih Bentuk & Budget** (6 model visual, preset `100rb–500rb`, input Harga Satuan custom, Jumlah Parsel).
+/// 2. **Isi Buah & Kartu Ucapan** (`Pilihan Toko` vs `Pilih Sendiri maks 5`, checkbox `Tambah Pita` & `Kartu Ucapan`).
+/// 3. **Jadwal & Pengantaran** (`Diantar Kurir` vs `Ambil di Toko`, Tanggal+Jam+5 quick chips termasuk `Ba'da Maghrib`,
+///    Alamat Tersimpan, Nama/WA/Instansi, 3 rencana bayar `Konfirmasi WA | Transfer / QRIS | Bayar di Tempat`).
+/// Mendukung **+ Tambah Parsel Lain** (multi-item PO) -> langsung submit ke `nf_submit_parcel_order`.
 class ParcelOrderView extends StatefulWidget {
   const ParcelOrderView({
     super.key,
@@ -35,26 +38,35 @@ class ParcelOrderView extends StatefulWidget {
 }
 
 class _ParcelOrderViewState extends State<ParcelOrderView> {
-  static const _parcelTypes = [
-    'Parcel Keranjang',
-    'Box Eksklusif',
-    'Hampers Premium',
-    'Parcel Besar',
+  static const _shapes = <(String, String, IconData)>[
+    ('Parcel Keranjang', 'Keranjang', Icons.shopping_basket_rounded),
+    ('Parcel Piringan', 'Piringan', Icons.rice_bowl_rounded),
+    ('Parcel Box', 'Box', Icons.inventory_2_rounded),
+    ('Buket Buah', 'Buket Buah', Icons.local_florist_rounded),
+    ('Paket Acara', 'Paket Acara', Icons.celebration_rounded),
+    ('Parcel Custom', 'Custom', Icons.tune_rounded),
   ];
 
-  static const _budgetPresets = [150000, 250000, 350000, 500000, 750000, 1000000];
+  static const _budgetPresets = [100000, 150000, 200000, 250000, 300000, 500000];
+  static const _timeChips = ['08:00', '09:00', '11:00', '13:00', "Ba'da Maghrib"];
+  static const _payPlans = ['Konfirmasi WA', 'Transfer / QRIS', 'Bayar di Tempat'];
 
   String _parcelType = 'Parcel Keranjang';
-  int _unitPrice = 250000;
+  int _unitPrice = 100000;
   int _qty = 1;
-  String _fruitMode = 'store_pick'; // 'store_pick' | 'pick_stock'
-  String _deliveryMode = 'Diantar'; // 'Diantar' | 'Ambil di Toko'
+  String _fruitMode = 'store_pick';
+  bool _addRibbon = false;
+  bool _addCard = false;
+  String _deliveryMode = 'Diantar';
+  String _deliveryTime = '08:00';
   String _paymentPlan = 'Konfirmasi WA';
   DateTime _deliveryDate = DateTime.now().add(const Duration(days: 1));
   final List<String> _selectedFruits = [];
   String _fruitSearch = '';
+  final List<Map<String, dynamic>> _draftItems = [];
   String? _createdPoCode;
 
+  late final TextEditingController _priceCtrl;
   late final TextEditingController _nameCtrl;
   late final TextEditingController _phoneCtrl;
   final _instCtrl = TextEditingController();
@@ -64,12 +76,14 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
   @override
   void initState() {
     super.initState();
+    _priceCtrl = TextEditingController(text: '$_unitPrice');
     _nameCtrl = TextEditingController(text: widget.member?.name ?? '');
     _phoneCtrl = TextEditingController(text: widget.member?.phone ?? '');
   }
 
   @override
   void dispose() {
+    _priceCtrl.dispose();
     _nameCtrl.dispose();
     _phoneCtrl.dispose();
     _instCtrl.dispose();
@@ -85,6 +99,23 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
     return '$y-$m-$day';
   }
 
+  String _fmtDateShort(DateTime d) {
+    final y = d.year.toString().padLeft(4, '0');
+    final m = d.month.toString().padLeft(2, '0');
+    final day = d.day.toString().padLeft(2, '0');
+    return '$day/$m/$y';
+  }
+
+  int get _currentItemSubtotal => _unitPrice * _qty;
+
+  int get _totalEstimated {
+    final draftSum = _draftItems.fold<int>(
+      0,
+      (s, it) => s + ((it['subtotal'] as num?)?.round() ?? 0),
+    );
+    return _draftItems.isEmpty ? _currentItemSubtotal : draftSum;
+  }
+
   Future<void> _pickDate() async {
     final now = DateTime.now();
     final picked = await showDatePicker(
@@ -93,9 +124,7 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
       firstDate: now,
       lastDate: now.add(const Duration(days: 90)),
     );
-    if (picked != null) {
-      setState(() => _deliveryDate = picked);
-    }
+    if (picked != null) setState(() => _deliveryDate = picked);
   }
 
   void _toggleFruit(String name) {
@@ -115,6 +144,79 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
     });
   }
 
+  Future<Map<String, dynamic>?> _buildCurrentDraftItem() async {
+    if (_unitPrice < 25000) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Harga satuan parsel minimal Rp 25.000.')),
+      );
+      return null;
+    }
+    String destAddr = 'Diambil di Toko NutriFresh';
+    if (_deliveryMode == 'Diantar') {
+      final sel = widget.shopVm.selectedAddress;
+      if (sel == null) {
+        await AddressBookSheet.show(
+          context,
+          shopVm: widget.shopVm,
+          memberPhone: _phoneCtrl.text.trim(),
+          onRequestRelogin: widget.onRequestRelogin,
+        );
+        if (!mounted || widget.shopVm.selectedAddress == null) return null;
+      }
+      destAddr = widget.shopVm.selectedAddress!.fullFormatted;
+    }
+
+    final addons = <String>[
+      if (_addRibbon) 'Tambah Pita',
+      if (_addCard) 'Kartu Ucapan',
+    ];
+
+    return {
+      'itemId': 'POI-${DateTime.now().millisecondsSinceEpoch}',
+      'parcelType': _parcelType,
+      'unitPrice': _unitPrice,
+      'qty': _qty,
+      'subtotal': _unitPrice * _qty,
+      'addons': addons,
+      'fruitChoiceMode':
+          _fruitMode == 'pick_stock' && _selectedFruits.isNotEmpty
+              ? 'pick_stock'
+              : 'store_pick',
+      'selectedFruits': _fruitMode == 'pick_stock'
+          ? List<String>.from(_selectedFruits)
+          : const <String>[],
+      'allowAutoReplace': true,
+      'note': _noteCtrl.text.trim(),
+      'deliveryDate': _fmtDate(_deliveryDate),
+      'deliveryTime': _deliveryTime,
+      'deliveryMode': _deliveryMode,
+      'destinations': [
+        {'address': destAddr, 'qty': _qty, 'delivered': false},
+      ],
+    };
+  }
+
+  Future<void> _addAnotherParcel() async {
+    final built = await _buildCurrentDraftItem();
+    if (built == null || !mounted) return;
+    NfMotion.success();
+    setState(() {
+      _draftItems.add(built);
+      _qty = 1;
+      _selectedFruits.clear();
+      _noteCtrl.clear();
+      _addRibbon = false;
+      _addCard = false;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          '${built['qty']}× ${built['parcelType']} masuk daftar PO (${_draftItems.length} item).',
+        ),
+      ),
+    );
+  }
+
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
     final name = _nameCtrl.text.trim();
@@ -132,56 +234,28 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
       return;
     }
 
-    String destAddr = 'Diambil di Toko NutriFresh';
-    if (_deliveryMode == 'Diantar') {
-      final sel = widget.shopVm.selectedAddress;
-      if (sel == null) {
-        await AddressBookSheet.show(
-          context,
-          shopVm: widget.shopVm,
-          memberPhone: phone,
-          onRequestRelogin: widget.onRequestRelogin,
-        );
-        if (!mounted || widget.shopVm.selectedAddress == null) return;
-      }
-      destAddr = widget.shopVm.selectedAddress!.fullFormatted;
+    final itemsToSend = List<Map<String, dynamic>>.from(_draftItems);
+    if (itemsToSend.isEmpty) {
+      final built = await _buildCurrentDraftItem();
+      if (built == null || !mounted) return;
+      itemsToSend.add(built);
     }
-
-    final item = <String, dynamic>{
-      'itemId': 'POI-${DateTime.now().millisecondsSinceEpoch}',
-      'parcelType': _parcelType,
-      'unitPrice': _unitPrice,
-      'qty': _qty,
-      'subtotal': _unitPrice * _qty,
-      'addons': const <String>[],
-      'fruitChoiceMode':
-          _fruitMode == 'pick_stock' && _selectedFruits.isNotEmpty
-              ? 'pick_stock'
-              : 'store_pick',
-      'selectedFruits':
-          _fruitMode == 'pick_stock' ? List<String>.from(_selectedFruits) : const <String>[],
-      'allowAutoReplace': true,
-      'note': _noteCtrl.text.trim(),
-      'deliveryDate': _fmtDate(_deliveryDate),
-      'deliveryTime': '09:00',
-      'deliveryMode': _deliveryMode,
-      'destinations': [
-        {'address': destAddr, 'qty': _qty, 'delivered': false},
-      ],
-    };
 
     try {
       final code = await widget.shopVm.submitParcelOrder(
         customerName: name,
         customerPhone: phone,
-        items: [item],
+        items: itemsToSend,
         institution: _instCtrl.text.trim(),
         note: _noteCtrl.text.trim(),
         paymentPlan: _paymentPlan,
       );
       if (!mounted) return;
       NfMotion.success();
-      setState(() => _createdPoCode = code);
+      setState(() {
+        _createdPoCode = code;
+        _draftItems.clear();
+      });
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -198,12 +272,13 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardBg = isDark ? NfColors.surfaceDark : Colors.white;
-    final accent = widget.mood.accent;
+    final accent = isDark ? NfColors.mint : widget.mood.accent;
+    final solidAccent = widget.mood.accent;
 
     if (_createdPoCode != null) {
       return ListView(
         physics: const BouncingScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(20, widget.topPad + 28, 20, 120),
+        padding: EdgeInsets.fromLTRB(20, widget.topPad + 28, 20, 130),
         children: [
           Container(
             padding: const EdgeInsets.all(24),
@@ -216,11 +291,7 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
             ),
             child: Column(
               children: [
-                Icon(
-                  Icons.card_giftcard_rounded,
-                  size: 56,
-                  color: isDark ? NfColors.mint : accent,
-                ),
+                Icon(Icons.card_giftcard_rounded, size: 56, color: accent),
                 const SizedBox(height: 12),
                 Text(
                   'Pre-Order Parsel Terkirim',
@@ -233,12 +304,12 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
-                    color: isDark ? NfColors.mint : accent,
+                    color: accent,
                   ),
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  'Tim toko akan menyiapkan $_qty× $_parcelType (${formatRupiah(_unitPrice * _qty)}) sesuai jadwal ${_fmtDate(_deliveryDate)}.',
+                  'Pesanan parsel Anda sudah masuk antrean toko. Status & pembayaran bisa dipantau di tab Pesanan.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 13,
@@ -248,7 +319,7 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
                 const SizedBox(height: 20),
                 NfPrimaryButton(
                   label: 'Pantau di Tab Pesanan',
-                  accentColor: accent,
+                  accentColor: solidAccent,
                   onPressed: widget.onOrderSubmitted,
                 ),
                 const SizedBox(height: 8),
@@ -275,337 +346,825 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
 
     final selAddr = widget.shopVm.selectedAddress;
 
-    return ListView(
-      physics: const BouncingScrollPhysics(
-        parent: AlwaysScrollableScrollPhysics(),
-      ),
-      padding: EdgeInsets.fromLTRB(16, widget.topPad + 10, 16, 128),
+    return Stack(
+      fit: StackFit.expand,
       children: [
-        // Hero card editorial Parsel
-        Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                const Color(0xFF255F6E),
-                Color.lerp(const Color(0xFF255F6E), NfColors.forest, 0.55)!,
-              ],
+        ListView(
+          physics: const BouncingScrollPhysics(
+            parent: AlwaysScrollableScrollPhysics(),
+          ),
+          padding: EdgeInsets.fromLTRB(16, widget.topPad + 10, 16, 178),
+          children: [
+            Text(
+              'Pesan Parsel & Paket',
+              style: Theme.of(context).textTheme.headlineMedium,
             ),
-          ),
-          child: const Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.card_giftcard_rounded, color: Colors.white, size: 22),
-                  SizedBox(width: 8),
-                  Text(
-                    'PRE-ORDER PARSEL & HAMPERS',
-                    style: TextStyle(
-                      color: Colors.white70,
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.9,
-                    ),
-                  ),
-                ],
+            const SizedBox(height: 2),
+            Text(
+              'Pilih bentuk, budget & jadwal antar — praktis dalam 1 menit',
+              style: TextStyle(
+                fontSize: 12.5,
+                color: isDark ? NfColors.mutedDark : NfColors.mutedLight,
               ),
-              SizedBox(height: 8),
-              Text(
-                'Dirakit Segar Sesuai Budget Anda',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 21,
-                  height: 1.15,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.5,
-                ),
-              ),
-              SizedBox(height: 4),
-              Text(
-                'Cocok untuk bingkisan, acara kantor, atau menjenguk kerabat.',
-                style: TextStyle(color: Colors.white70, fontSize: 12.5),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 14),
+            ),
+            const SizedBox(height: 14),
 
-        // 1. Model Kemasan & Budget
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: cardBg,
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(
-              color: isDark ? NfColors.hairlineDark : NfColors.hairlineLight,
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Model Kemasan',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
+            // STEP 1: Pilih Bentuk & Budget
+            _StepCard(
+              step: '1',
+              title: 'Pilih Bentuk & Budget',
+              cardBg: cardBg,
+              isDark: isDark,
+              accent: solidAccent,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (final t in _parcelTypes)
-                    ChoiceChip(
-                      label: Text(t),
-                      selected: _parcelType == t,
-                      onSelected: (_) {
-                        NfMotion.tap();
-                        setState(() => _parcelType = t);
-                      },
-                    ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Budget per Parsel',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final b in _budgetPresets)
-                    ChoiceChip(
-                      label: Text(
-                        b >= 1000000
-                            ? 'Rp ${(b / 1000000).toStringAsFixed(0)} Jt'
-                            : 'Rp ${(b / 1000).round()}K',
-                      ),
-                      selected: _unitPrice == b,
-                      onSelected: (_) {
-                        NfMotion.tap();
-                        setState(() => _unitPrice = b);
-                      },
-                    ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Jumlah Parsel',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  Row(
+                  GridView.count(
+                    crossAxisCount: 3,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    mainAxisSpacing: 8,
+                    crossAxisSpacing: 8,
+                    childAspectRatio: 1.25,
                     children: [
-                      NfGlassIconButton(
-                        size: 36,
-                        onTap: _qty > 1 ? () => setState(() => _qty--) : null,
-                        child: const Icon(Icons.remove_rounded, size: 18),
+                      for (final sh in _shapes)
+                        NfPressScale(
+                          onTap: () {
+                            NfMotion.tap();
+                            setState(() => _parcelType = sh.$1);
+                          },
+                          child: AnimatedContainer(
+                            duration: NfMotion.fast,
+                            decoration: BoxDecoration(
+                              color: _parcelType == sh.$1
+                                  ? const Color(0xFFB45309)
+                                  : (isDark
+                                      ? NfColors.elevatedDark
+                                      : const Color(0xFFF8FAFC)),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: _parcelType == sh.$1
+                                    ? const Color(0xFFB45309)
+                                    : (isDark
+                                        ? NfColors.hairlineDark
+                                        : NfColors.hairlineLight),
+                              ),
+                            ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  sh.$3,
+                                  size: 20,
+                                  color: _parcelType == sh.$1
+                                      ? Colors.white
+                                      : const Color(0xFFB45309),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  sh.$2,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: _parcelType == sh.$1
+                                        ? Colors.white
+                                        : (isDark
+                                            ? NfColors.inkDark
+                                            : NfColors.inkLight),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Pilih Budget per Parsel',
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
                       ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: solidAccent.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(99),
+                        ),
                         child: Text(
-                          '$_qty',
-                          style: const TextStyle(
-                            fontSize: 17,
+                          'Min. Rp 100.000',
+                          style: TextStyle(
+                            fontSize: 10.5,
                             fontWeight: FontWeight.w800,
+                            color: accent,
                           ),
                         ),
                       ),
-                      NfGlassIconButton(
-                        size: 36,
-                        onTap: () => setState(() => _qty++),
-                        child: const Icon(Icons.add_rounded, size: 18),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final b in _budgetPresets)
+                        ChoiceChip(
+                          label: Text('${(b / 1000).round()}rb'),
+                          selected: _unitPrice == b,
+                          onSelected: (_) {
+                            NfMotion.tap();
+                            setState(() {
+                              _unitPrice = b;
+                              _priceCtrl.text = '$b';
+                            });
+                          },
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Harga Satuan (Rp)',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: isDark
+                                    ? NfColors.mutedDark
+                                    : NfColors.mutedLight,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Container(
+                              height: 44,
+                              padding: const EdgeInsets.symmetric(horizontal: 12),
+                              decoration: BoxDecoration(
+                                color: isDark
+                                    ? NfColors.elevatedDark
+                                    : const Color(0xFFF8FAFC),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: isDark
+                                      ? NfColors.hairlineDark
+                                      : NfColors.hairlineLight,
+                                ),
+                              ),
+                              alignment: Alignment.centerLeft,
+                              child: TextField(
+                                controller: _priceCtrl,
+                                keyboardType: TextInputType.number,
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.digitsOnly,
+                                ],
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 15,
+                                ),
+                                decoration: const InputDecoration(
+                                  border: InputBorder.none,
+                                  isDense: true,
+                                ),
+                                onChanged: (v) {
+                                  final parsed = int.tryParse(v);
+                                  if (parsed != null && parsed >= 0) {
+                                    setState(() => _unitPrice = parsed);
+                                  }
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Jumlah Parsel',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: isDark
+                                  ? NfColors.mutedDark
+                                  : NfColors.mutedLight,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Row(
+                            children: [
+                              _MiniBtn(
+                                icon: Icons.remove_rounded,
+                                isDark: isDark,
+                                onTap: _qty > 1
+                                    ? () => setState(() => _qty--)
+                                    : null,
+                              ),
+                              SizedBox(
+                                width: 38,
+                                child: Text(
+                                  '$_qty',
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                              _MiniBtn(
+                                icon: Icons.add_rounded,
+                                isDark: isDark,
+                                onTap: () => setState(() => _qty++),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
                     ],
                   ),
                 ],
               ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-
-        // 2. Pilihan Isi Buah
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: cardBg,
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(
-              color: isDark ? NfColors.hairlineDark : NfColors.hairlineLight,
             ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Isi Buah Parsel',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 10),
-              NfSlidingSegment(
-                options: const ['store_pick', 'pick_stock'],
-                labels: const ['Dipilihkan Toko', 'Pilih Buah (maks 5)'],
-                selected: _fruitMode,
-                accentColor: accent,
-                onSelect: (v) => setState(() => _fruitMode = v),
-              ),
-              if (_fruitMode == 'pick_stock') ...[
-                const SizedBox(height: 12),
-                NfUnderlineField(
-                  controller: _fruitSearchCtrl,
-                  label: 'Cari buah (${_selectedFruits.length}/5 dipilih)',
-                  icon: Icons.search_rounded,
-                  onChanged: (v) => setState(() => _fruitSearch = v),
-                ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    for (final p in availableFruits.take(24))
-                      FilterChip(
-                        label: Text(
-                          p.cleanName,
-                          style: const TextStyle(fontSize: 11.5),
-                        ),
-                        selected: _selectedFruits.contains(p.cleanName),
-                        onSelected: (_) => _toggleFruit(p.cleanName),
-                      ),
-                  ],
-                ),
-              ],
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
+            const SizedBox(height: 12),
 
-        // 3. Pengiriman, Jadwal & Pemesan
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: cardBg,
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(
-              color: isDark ? NfColors.hairlineDark : NfColors.hairlineLight,
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              NfSlidingSegment(
-                options: const ['Diantar', 'Ambil di Toko'],
-                selected: _deliveryMode,
-                accentColor: accent,
-                onSelect: (v) => setState(() => _deliveryMode = v),
-              ),
-              const SizedBox(height: 12),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(Icons.calendar_today_rounded, color: accent),
-                title: const Text(
-                  'Tanggal Kirim / Ambil',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-                ),
-                subtitle: Text(_fmtDate(_deliveryDate)),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: _pickDate,
-              ),
-              if (_deliveryMode == 'Diantar')
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(Icons.location_on_outlined, color: accent),
-                  title: Text(
-                    selAddr != null
-                        ? selAddr.label
-                        : 'Pilih Alamat Pengiriman',
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  subtitle: Text(
-                    selAddr?.address ?? 'Ketuk untuk memilih dari peta / buku alamat',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12),
-                  ),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => AddressBookSheet.show(
-                    context,
-                    shopVm: widget.shopVm,
-                    memberPhone: _phoneCtrl.text.trim(),
-                    onRequestRelogin: widget.onRequestRelogin,
-                  ),
-                ),
-              const SizedBox(height: 8),
-              NfUnderlineField(
-                controller: _nameCtrl,
-                label: 'Nama Pemesan',
-                icon: Icons.person_outline_rounded,
-              ),
-              const SizedBox(height: 10),
-              NfUnderlineField(
-                controller: _phoneCtrl,
-                label: 'Nomor WhatsApp Aktif',
-                icon: Icons.phone_android_rounded,
-                keyboardType: TextInputType.phone,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              ),
-              const SizedBox(height: 10),
-              NfUnderlineField(
-                controller: _instCtrl,
-                label: 'Instansi / Perusahaan (Opsional)',
-                icon: Icons.business_outlined,
-              ),
-              const SizedBox(height: 10),
-              NfUnderlineField(
-                controller: _noteCtrl,
-                label: 'Ucapan Kartu / Permintaan Khusus',
-                icon: Icons.edit_note_rounded,
-              ),
-              const SizedBox(height: 14),
-              NfSlidingSegment(
-                options: const ['Konfirmasi WA', 'Transfer / QRIS'],
-                selected: _paymentPlan,
-                accentColor: accent,
-                onSelect: (v) => setState(() => _paymentPlan = v),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            // STEP 2: Isi Buah & Kartu Ucapan
+            _StepCard(
+              step: '2',
+              title: 'Isi Buah & Kartu Ucapan',
+              cardBg: cardBg,
+              isDark: isDark,
+              accent: solidAccent,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Estimasi Total PO',
-                    style: TextStyle(fontWeight: FontWeight.w700),
+                  NfSlidingSegment(
+                    options: const ['store_pick', 'pick_stock'],
+                    labels: const ['Pilihan Toko', 'Pilih Sendiri (maks 5)'],
+                    selected: _fruitMode,
+                    accentColor: solidAccent,
+                    fontSize: 11.2,
+                    onSelect: (v) => setState(() => _fruitMode = v),
                   ),
-                  Text(
-                    formatRupiah(_unitPrice * _qty),
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      color: isDark ? NfColors.mint : accent,
+                  if (_fruitMode == 'pick_stock') ...[
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: _fruitSearchCtrl,
+                      onChanged: (v) => setState(() => _fruitSearch = v),
+                      decoration: InputDecoration(
+                        isDense: true,
+                        prefixIcon: const Icon(Icons.search_rounded, size: 18),
+                        hintText:
+                            'Cari buah (${_selectedFruits.length}/5 dipilih)',
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final p in availableFruits.take(24))
+                          FilterChip(
+                            label: Text(
+                              p.cleanName,
+                              style: const TextStyle(fontSize: 11.5),
+                            ),
+                            selected: _selectedFruits.contains(p.cleanName),
+                            onSelected: (_) => _toggleFruit(p.cleanName),
+                          ),
+                      ],
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 6,
+                    children: [
+                      FilterChip(
+                        avatar: const Icon(Icons.loyalty_rounded, size: 15),
+                        label: const Text('Tambah Pita'),
+                        selected: _addRibbon,
+                        onSelected: (v) => setState(() => _addRibbon = v),
+                      ),
+                      FilterChip(
+                        avatar: const Icon(Icons.mail_outline_rounded, size: 15),
+                        label: const Text('Kartu Ucapan'),
+                        selected: _addCard,
+                        onSelected: (v) => setState(() => _addCard = v),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? NfColors.elevatedDark
+                          : const Color(0xFFF8FAFC),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: isDark
+                            ? NfColors.hairlineDark
+                            : NfColors.hairlineLight,
+                      ),
+                    ),
+                    child: TextField(
+                      controller: _noteCtrl,
+                      maxLines: 2,
+                      decoration: const InputDecoration(
+                        border: InputBorder.none,
+                        hintText:
+                            'Opsional: Tulis kalimat kartu ucapan, warna pita, atau pantangan buah...',
+                      ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
-              NfPrimaryButton(
-                label: 'Kirim Pre-Order Parsel',
-                accentColor: accent,
-                isLoading: widget.shopVm.isSubmittingOrder,
-                onPressed: _submit,
+            ),
+            const SizedBox(height: 12),
+
+            // STEP 3: Jadwal & Pengantaran
+            _StepCard(
+              step: '3',
+              title: 'Jadwal & Pengantaran',
+              trailingBadge: widget.member != null
+                  ? 'Akun Member terisi'
+                  : null,
+              cardBg: cardBg,
+              isDark: isDark,
+              accent: solidAccent,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  NfSlidingSegment(
+                    options: const ['Diantar', 'Ambil di Toko'],
+                    labels: const ['Diantar Kurir', 'Ambil di Toko'],
+                    selected: _deliveryMode,
+                    accentColor: solidAccent,
+                    onSelect: (v) => setState(() => _deliveryMode = v),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: InkWell(
+                          onTap: _pickDate,
+                          borderRadius: BorderRadius.circular(12),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 11,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isDark
+                                  ? NfColors.elevatedDark
+                                  : const Color(0xFFF8FAFC),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: isDark
+                                    ? NfColors.hairlineDark
+                                    : NfColors.hairlineLight,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  _fmtDateShort(_deliveryDate),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                                const Icon(Icons.calendar_today_outlined, size: 16),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 11,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? NfColors.elevatedDark
+                              : const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: isDark
+                                ? NfColors.hairlineDark
+                                : NfColors.hairlineLight,
+                          ),
+                        ),
+                        child: Text(
+                          _deliveryTime,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final tc in _timeChips)
+                        ChoiceChip(
+                          label: Text(tc, style: const TextStyle(fontSize: 11.5)),
+                          selected: _deliveryTime == tc,
+                          onSelected: (_) {
+                            NfMotion.tap();
+                            setState(() => _deliveryTime = tc);
+                          },
+                        ),
+                    ],
+                  ),
+                  if (_deliveryMode == 'Diantar') ...[
+                    const SizedBox(height: 12),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(Icons.location_on_outlined, color: accent),
+                      title: Text(
+                        selAddr != null
+                            ? '${selAddr.label}${selAddr.isDefault ? ' (Utama)' : ''}'
+                            : 'Pilih Alamat Pengantaran',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      subtitle: Text(
+                        selAddr?.address ??
+                            'Ketuk untuk memilih dari peta / buku alamat',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => AddressBookSheet.show(
+                        context,
+                        shopVm: widget.shopVm,
+                        memberPhone: _phoneCtrl.text.trim(),
+                        onRequestRelogin: widget.onRequestRelogin,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 6),
+                  _BoxField(
+                    controller: _nameCtrl,
+                    label: 'Nama Pemesan *',
+                    isDark: isDark,
+                  ),
+                  const SizedBox(height: 8),
+                  _BoxField(
+                    controller: _phoneCtrl,
+                    label: 'Nomor WhatsApp *',
+                    isDark: isDark,
+                    keyboardType: TextInputType.phone,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  ),
+                  const SizedBox(height: 8),
+                  _BoxField(
+                    controller: _instCtrl,
+                    label: 'Opsional: Nama instansi / acara',
+                    isDark: isDark,
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Rencana Pembayaran',
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 8),
+                  NfSlidingSegment(
+                    options: _payPlans,
+                    selected: _paymentPlan,
+                    accentColor: solidAccent,
+                    fontSize: 10.5,
+                    onSelect: (v) => setState(() => _paymentPlan = v),
+                  ),
+                ],
               ),
-            ],
+            ),
+            const SizedBox(height: 12),
+
+            // Multi-item PO bar (+ Tambah Parsel Lain)
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: cardBg,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: isDark ? NfColors.hairlineDark : NfColors.hairlineLight,
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Mau pesan lebih dari 1 jenis parsel?',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            Text(
+                              'Subtotal item ini: ${formatRupiah(_currentItemSubtotal)}',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w800,
+                                color: accent,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: _addAnotherParcel,
+                        icon: const Icon(Icons.add_rounded, size: 16),
+                        label: const Text('Tambah'),
+                      ),
+                    ],
+                  ),
+                  if (_draftItems.isNotEmpty) ...[
+                    const Divider(height: 16),
+                    for (var i = 0; i < _draftItems.length; i++)
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '${_draftItems[i]['qty']}× ${_draftItems[i]['parcelType']} (${formatRupiah(_draftItems[i]['subtotal'] as num)})',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            visualDensity: VisualDensity.compact,
+                            icon: const Icon(
+                              Icons.delete_outline_rounded,
+                              size: 18,
+                              color: NfColors.danger,
+                            ),
+                            onPressed: () =>
+                                setState(() => _draftItems.removeAt(i)),
+                          ),
+                        ],
+                      ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+
+        // Sticky bar Total Estimasi + Pesan Parsel (di atas floating dock)
+        Positioned(
+          left: 16,
+          right: 16,
+          bottom: 84,
+          child: SafeArea(
+            top: false,
+            child: NfGlassSurface(
+              borderRadius: BorderRadius.circular(22),
+              blur: 20,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              tintColor: isDark
+                  ? NfColors.surfaceDark.withValues(alpha: 0.92)
+                  : Colors.white.withValues(alpha: 0.94),
+              child: Row(
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Total Estimasi',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                          color: isDark
+                              ? NfColors.mutedDark
+                              : NfColors.mutedLight,
+                        ),
+                      ),
+                      Text(
+                        formatRupiah(_totalEstimated),
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                          color: accent,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: NfPrimaryButton(
+                      label: 'Pesan Parsel',
+                      height: 44,
+                      accentColor: solidAccent,
+                      isLoading: widget.shopVm.isSubmittingOrder,
+                      onPressed: _submit,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ],
+    );
+  }
+}
+
+class _StepCard extends StatelessWidget {
+  const _StepCard({
+    required this.step,
+    required this.title,
+    this.trailingBadge,
+    required this.cardBg,
+    required this.isDark,
+    required this.accent,
+    required this.child,
+  });
+
+  final String step;
+  final String title;
+  final String? trailingBadge;
+  final Color cardBg;
+  final bool isDark;
+  final Color accent;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: cardBg,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: isDark ? NfColors.hairlineDark : NfColors.hairlineLight,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 24,
+                height: 24,
+                decoration: BoxDecoration(
+                  color: accent,
+                  borderRadius: BorderRadius.circular(99),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  step,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              if (trailingBadge != null)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  child: Text(
+                    trailingBadge!,
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      color: isDark ? NfColors.mint : accent,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+class _BoxField extends StatelessWidget {
+  const _BoxField({
+    required this.controller,
+    required this.label,
+    required this.isDark,
+    this.keyboardType,
+    this.inputFormatters,
+  });
+
+  final TextEditingController controller;
+  final String label;
+  final bool isDark;
+  final TextInputType? keyboardType;
+  final List<TextInputFormatter>? inputFormatters;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+        color: isDark ? NfColors.elevatedDark : const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: isDark ? NfColors.hairlineDark : NfColors.hairlineLight,
+        ),
+      ),
+      child: TextField(
+        controller: controller,
+        keyboardType: keyboardType,
+        inputFormatters: inputFormatters,
+        decoration: InputDecoration(
+          border: InputBorder.none,
+          hintText: label,
+          isDense: true,
+          contentPadding: const EdgeInsets.symmetric(vertical: 11),
+        ),
+      ),
+    );
+  }
+}
+
+class _MiniBtn extends StatelessWidget {
+  const _MiniBtn({
+    required this.icon,
+    required this.isDark,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final bool isDark;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return NfPressScale(
+      onTap: onTap,
+      scale: 0.90,
+      child: Container(
+        width: 38,
+        height: 44,
+        decoration: BoxDecoration(
+          color: isDark ? NfColors.elevatedDark : const Color(0xFFF8FAFC),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: isDark ? NfColors.hairlineDark : NfColors.hairlineLight,
+          ),
+        ),
+        child: Icon(icon, size: 18),
+      ),
     );
   }
 }

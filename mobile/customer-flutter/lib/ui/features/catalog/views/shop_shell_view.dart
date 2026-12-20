@@ -231,6 +231,10 @@ class _ShopShellViewState extends State<ShopShellView> {
           mood: NfCategoryMood.fromKey(product.moodKey),
           heroTag: heroTag,
           existingItem: widget.shopViewModel.findInCart(product.id),
+          relatedProducts: widget.shopViewModel.relatedProducts(product),
+          cartCount: widget.shopViewModel.cartItemCount,
+          onOpenCart: _openCartSheet,
+          onSelectRelated: (rp) => _openProductDetail(rp, heroPrefix: 'rel'),
           onSaveToCart: (item) {
             widget.shopViewModel.upsertCartItem(item);
             ScaffoldMessenger.of(context)
@@ -257,11 +261,7 @@ class _ShopShellViewState extends State<ShopShellView> {
     final member = widget.authViewModel.member;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: isDark
-          ? SystemUiOverlayStyle.light
-          : (_tabIndex == 0 && widget.shopViewModel.searchQuery.trim().isEmpty
-              ? SystemUiOverlayStyle.light
-              : SystemUiOverlayStyle.dark),
+      value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: ListenableBuilder(
         listenable: widget.shopViewModel,
         builder: (context, _) {
@@ -633,9 +633,12 @@ class _ShopShellViewState extends State<ShopShellView> {
             // Saat mencari, langsung rapat di bawah sticky search bar!
             SliverToBoxAdapter(child: SizedBox(height: headerH + 6))
           else ...[
-            // FULL-BLEED modern hero promo banner mulai dari tepi atas layar (tanpa border kotak!)
+            // Banner promo full-width BERSIH DI BAWAH search bar (mengikuti bannerSize POS & foto pas di kanan!)
             SliverToBoxAdapter(
-              child: _buildFullBleedBanner(vm, mood, headerH),
+              child: Padding(
+                padding: EdgeInsets.only(top: headerH + 8),
+                child: _buildFullBleedBanner(vm, mood),
+              ),
             ),
             SliverToBoxAdapter(
               child: Padding(
@@ -889,170 +892,245 @@ class _ShopShellViewState extends State<ShopShellView> {
     );
   }
 
-  /// Banner promo FULL-BLEED edge-to-edge modern tanpa border kotak.
-  /// Mengalir langsung dari bagian paling atas layar di belakang header kaca & search bar.
-  Widget _buildFullBleedBanner(
-    ShopViewModel vm,
-    NfCategoryMood mood,
-    double headerH,
-  ) {
+  /// Banner promo full-width bersih tepat DI BAWAH search bar:
+  /// - Tinggi otomatis mengikuti setting **`bannerSize`** di POS (`compact: 134`, `normal: 174`, `large: 226`).
+  /// - Foto banner diposisikan rapi di sisi **kanan** sejajar tulisan (tidak pernah tertutup pencarian!).
+  Widget _buildFullBleedBanner(ShopViewModel vm, NfCategoryMood mood) {
     final slides = _effectiveSlides(vm);
-    final totalH = headerH + 178;
+    final bannerH = vm.settings.bannerHeight;
 
-    return SizedBox(
-      height: totalH,
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 350),
+      curve: NfMotion.glide,
+      height: bannerH,
       width: double.infinity,
-      child: ClipRRect(
-        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(30)),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            PageView.builder(
-              controller: _bannerCtrl,
-              itemCount: slides.length,
-              onPageChanged: (idx) => setState(() => _bannerPage = idx),
-              itemBuilder: (_, idx) {
-                final s = slides[idx];
-                return AnimatedContainer(
-                  duration: const Duration(milliseconds: 950),
-                  curve: Curves.easeInOutCubic,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        mood.accent,
-                        Color.lerp(mood.accent, NfColors.obsidian, 0.25)!,
-                      ],
-                    ),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          PageView.builder(
+            controller: _bannerCtrl,
+            itemCount: slides.length,
+            onPageChanged: (idx) => setState(() => _bannerPage = idx),
+            itemBuilder: (_, idx) {
+              final s = slides[idx];
+              final hasImg = s.imageUrl.startsWith('http');
+              final isPoster = hasImg && s.visualMode == 'poster' && s.hideTextOverlay;
+              final gradStart = mood.accent;
+              final gradEnd = Color.lerp(mood.accent, NfColors.obsidian, 0.28)!;
+              final alignX = ((s.bgPosX / 50.0) - 1.0).clamp(-1.0, 1.0);
+              final alignY = ((s.bgPosY / 50.0) - 1.0).clamp(-1.0, 1.0);
+
+              return AnimatedContainer(
+                duration: const Duration(milliseconds: 950),
+                curve: Curves.easeInOutCubic,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [gradStart, gradEnd],
                   ),
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      if (s.imageUrl.startsWith('http')) ...[
-                        Image.network(
-                          s.imageUrl,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                ),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (isPoster)
+                      Image.network(
+                        s.imageUrl,
+                        fit: BoxFit.cover,
+                        alignment: Alignment(alignX, alignY),
+                        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                      )
+                    else if (hasImg) ...[
+                      // Foto berada di sisi kanan sejajar dengan tulisan & menyatu lembut lewat gradasi kiri->kanan
+                      Positioned(
+                        top: 0,
+                        bottom: 0,
+                        right: 0,
+                        width: MediaQuery.sizeOf(context).width * 0.58,
+                        child: Transform.scale(
+                          scale: s.bgZoom / 100.0,
+                          alignment: Alignment(alignX, alignY),
+                          child: Image.network(
+                            s.imageUrl,
+                            fit: BoxFit.cover,
+                            alignment: Alignment(alignX, alignY),
+                            errorBuilder: (_, __, ___) =>
+                                const SizedBox.shrink(),
+                          ),
                         ),
-                        DecoratedBox(
+                      ),
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.centerLeft,
+                            end: Alignment.centerRight,
+                            stops: const [0.0, 0.44, 0.72, 1.0],
+                            colors: [
+                              gradStart,
+                              gradStart.withValues(alpha: 0.96),
+                              gradStart.withValues(alpha: 0.32),
+                              Colors.transparent,
+                            ],
+                          ),
+                        ),
+                      ),
+                    ] else ...[
+                      Positioned(
+                        right: -36,
+                        top: -24,
+                        width: 190,
+                        height: 190,
+                        child: DecoratedBox(
                           decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
+                            shape: BoxShape.circle,
+                            gradient: RadialGradient(
                               colors: [
-                                Colors.black.withValues(alpha: 0.42),
-                                Colors.black.withValues(alpha: 0.68),
+                                Colors.white.withValues(alpha: 0.22),
+                                Colors.white.withValues(alpha: 0.0),
                               ],
                             ),
                           ),
                         ),
-                      ] else ...[
-                        // Aksen orb cahaya modern lembut (tanpa kotak / border)
-                        Positioned(
-                          right: -46,
-                          top: headerH - 42,
-                          width: 210,
-                          height: 210,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: RadialGradient(
-                                colors: [
-                                  Colors.white.withValues(alpha: 0.20),
-                                  Colors.white.withValues(alpha: 0.0),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                        const CustomPaint(
-                          painter: NfBotanicalLineArtPainter(opacity: 0.16),
-                        ),
-                      ],
+                      ),
+                      const CustomPaint(
+                        painter: NfBotanicalLineArtPainter(opacity: 0.16),
+                      ),
+                    ],
+                    if (!isPoster)
                       Padding(
-                        padding: EdgeInsets.fromLTRB(22, headerH + 14, 22, 32),
+                        padding: EdgeInsets.fromLTRB(
+                          20,
+                          16,
+                          hasImg ? MediaQuery.sizeOf(context).width * 0.34 : 20,
+                          24,
+                        ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.20),
-                                borderRadius: BorderRadius.circular(99),
-                              ),
-                              child: Text(
-                                s.badge,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 9.5,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 0.9,
+                            if (s.badge.isNotEmpty)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 9,
+                                  vertical: 3.5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.20),
+                                  borderRadius: BorderRadius.circular(99),
+                                ),
+                                child: Text(
+                                  s.badge,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 0.8,
+                                  ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(height: 10),
+                            const SizedBox(height: 8),
                             Text(
                               s.title,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: Colors.white,
-                                fontSize: 24,
+                                fontSize: bannerH < 150 ? 18 : 21,
                                 height: 1.12,
                                 fontWeight: FontWeight.w800,
-                                letterSpacing: -0.7,
+                                letterSpacing: -0.5,
                               ),
                             ),
-                            const SizedBox(height: 6),
-                            Text(
-                              s.subtitle,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.88),
-                                fontSize: 12.5,
-                                height: 1.35,
+                            if (s.subtitle.isNotEmpty && bannerH >= 150) ...[
+                              const SizedBox(height: 5),
+                              Text(
+                                s.subtitle,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: Colors.white.withValues(alpha: 0.88),
+                                  fontSize: 11.8,
+                                  height: 1.32,
+                                ),
                               ),
-                            ),
+                            ],
+                            if (s.ctaText.isNotEmpty && bannerH >= 170) ...[
+                              const SizedBox(height: 10),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 11,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(99),
+                                ),
+                                child: Text(
+                                  '${s.ctaText} →',
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: mood.accent,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ),
-                    ],
-                  ),
-                );
-              },
-            ),
-            if (slides.length > 1)
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 14,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    for (var i = 0; i < slides.length; i++)
-                      AnimatedContainer(
-                        duration: NfMotion.fast,
-                        margin: const EdgeInsets.symmetric(horizontal: 3),
-                        width: _bannerPage == i ? 22 : 6,
-                        height: 6,
-                        decoration: BoxDecoration(
-                          color: _bannerPage == i
-                              ? Colors.white
-                              : Colors.white.withValues(alpha: 0.42),
-                          borderRadius: BorderRadius.circular(99),
+                    if (s.promoChip.isNotEmpty)
+                      Positioned(
+                        top: 10,
+                        right: 12,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3.5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFACC15),
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                          child: Text(
+                            s.promoChip,
+                            style: const TextStyle(
+                              color: Color(0xFF1F2937),
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
                         ),
                       ),
                   ],
                 ),
+              );
+            },
+          ),
+          if (slides.length > 1)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 10,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (var i = 0; i < slides.length; i++)
+                    AnimatedContainer(
+                      duration: NfMotion.fast,
+                      margin: const EdgeInsets.symmetric(horizontal: 3),
+                      width: _bannerPage == i ? 20 : 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: _bannerPage == i
+                            ? Colors.white
+                            : Colors.white.withValues(alpha: 0.44),
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                    ),
+                ],
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }

@@ -90,15 +90,25 @@ class ShopRepository {
     String query, {
     double biasLat = -7.705366,
     double biasLng = 109.014959,
+    String googleApiKey = '',
   }) =>
       _catalog.searchIndonesiaPlaces(
         query,
         biasLat: biasLat,
         biasLng: biasLng,
+        googleApiKey: googleApiKey,
       );
 
-  Future<String?> reverseGeocode(double lat, double lng) =>
-      _catalog.reverseGeocodeIndonesia(lat, lng);
+  Future<String?> reverseGeocode(
+    double lat,
+    double lng, {
+    String googleApiKey = '',
+  }) =>
+      _catalog.reverseGeocodeIndonesia(
+        lat,
+        lng,
+        googleApiKey: googleApiKey,
+      );
 
   Future<String> submitParcelOrder({
     required String customerName,

@@ -14,6 +14,7 @@ import 'package:nutrifresh_customer/domain/models/store_models.dart';
 import 'package:nutrifresh_customer/ui/features/auth/view_models/auth_view_model.dart';
 import 'package:nutrifresh_customer/ui/features/auth/views/auth_shell_view.dart';
 import 'package:nutrifresh_customer/ui/features/catalog/view_models/shop_view_model.dart';
+import 'package:nutrifresh_customer/ui/features/catalog/views/product_detail_page.dart';
 import 'package:nutrifresh_customer/ui/features/splash/views/splash_view.dart';
 
 class _FakeAuthService extends SupabaseAuthService {
@@ -583,5 +584,129 @@ void main() {
 
     expect(find.text('Mulai\nBelanja Segar'), findsOneWidget);
     expect(find.text('Buat Akun Member'), findsOneWidget);
+  });
+
+  group('v1.4.0 web parity models & helpers', () {
+    test('StoreSettings parses bannerSize heights and googleMapsApiKey', () {
+      final compact = StoreSettings.fromMap({'bannerSize': 'compact'});
+      final normal = StoreSettings.fromMap({'bannerSize': 'normal'});
+      final large = StoreSettings.fromMap({
+        'bannerSize': 'large',
+        'googleMapsApiKey': 'demo-key-placeholder',
+      });
+      final unknown = StoreSettings.fromMap({'bannerSize': 'xxl'});
+
+      expect(compact.bannerHeight, 134.0);
+      expect(normal.bannerHeight, 174.0);
+      expect(large.bannerHeight, 226.0);
+      expect(unknown.bannerSize, 'normal');
+      expect(unknown.bannerHeight, 174.0);
+      expect(large.googleMapsApiKey, 'demo-key-placeholder');
+      expect(
+        large.mergePaymentInfo({'qrisActiveBank': 'bri'}).googleMapsApiKey,
+        'demo-key-placeholder',
+      );
+    });
+
+    test('PromoBannerSlide parses visualMode, chips, ctaText, and focal crop', () {
+      final slide = PromoBannerSlide.fromMap({
+        'title': 'Obral Mangga',
+        'desc': 'Diskon hingga 30%',
+        'imgData': 'https://example.com/mangga.png',
+        'badge': 'FLASH SALE',
+        'theme': 'orange',
+        'visualMode': 'poster',
+        'ctaText': 'Cek Obral',
+        'promoChip': 'Hemat 30%',
+        'actionType': 'promo',
+        'hideTextOverlay': true,
+        'bgPosX': 75,
+        'bgPosY': 40,
+        'bgZoom': 125,
+      });
+
+      expect(slide.theme, 'orange');
+      expect(slide.visualMode, 'poster');
+      expect(slide.ctaText, 'Cek Obral');
+      expect(slide.promoChip, 'Hemat 30%');
+      expect(slide.actionType, 'promo');
+      expect(slide.hideTextOverlay, isTrue);
+      expect(slide.bgPosX, 75.0);
+      expect(slide.bgPosY, 40.0);
+      expect(slide.bgZoom, 125.0);
+    });
+
+    test('quickNoteChipsForProduct adapts for Jus, Potong, and Buah', () {
+      final buah = CatalogProduct.fromMap({
+        'id': 'b1',
+        'name': 'Mangga Harum Manis',
+        'category': 'Buah Lokal',
+        'unit': 'Gram',
+        'price': 28000,
+        'stock': 4000,
+      });
+      final jus = CatalogProduct.fromMap({
+        'id': 'j1',
+        'name': 'Jus Alpukat',
+        'category': 'Jus Segar',
+        'unit': 'Cup',
+        'price': 15000,
+        'stock': 0,
+      });
+      final potong = CatalogProduct.fromMap({
+        'id': 'pt1',
+        'name': 'Buah Potong Mix',
+        'category': 'Buah Potong',
+        'unit': 'Box',
+        'price': 20000,
+        'stock': 10,
+      });
+
+      expect(quickNoteChipsForProduct(buah), contains('Siap makan hari ini'));
+      expect(quickNoteChipsForProduct(jus), contains('Tanpa gula'));
+      expect(quickNoteChipsForProduct(potong), contains('Siap santap dingin'));
+    });
+
+    test('ShopViewModel.relatedProducts excludes current product', () async {
+      final vm = ShopViewModel(
+        repository: ShopRepository(
+          catalogService: _FakeCatalogService(),
+          storage: _FakeStorage(),
+        ),
+      );
+      await vm.initialize();
+      final first = vm.filteredProducts.first;
+      final related = vm.relatedProducts(first, max: 6);
+      expect(related.any((p) => p.id == first.id), isFalse);
+      expect(related, isNotEmpty);
+    });
+
+    testWidgets('NfSlidingSegment supports custom fontSize and empty selection', (
+      tester,
+    ) async {
+      String current = '';
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: NfTheme.light(),
+          home: Scaffold(
+            body: SizedBox(
+              width: 196,
+              child: NfSlidingSegment(
+                options: const ['simpel', 'bersih', 'satelit'],
+                labels: const ['Simpel', 'Bersih', 'Satelit'],
+                selected: current,
+                height: 30,
+                fontSize: 10.5,
+                onSelect: (v) => current = v,
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('Simpel'), findsOneWidget);
+      expect(find.text('Bersih'), findsOneWidget);
+      expect(find.text('Satelit'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 }

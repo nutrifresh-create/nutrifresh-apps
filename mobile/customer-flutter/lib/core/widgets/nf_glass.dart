@@ -229,6 +229,7 @@ class NfSlidingSegment extends StatelessWidget {
     this.labels,
     this.accentColor,
     this.height = 42,
+    this.fontSize = 12.5,
   });
 
   final List<String> options;
@@ -237,13 +238,15 @@ class NfSlidingSegment extends StatelessWidget {
   final ValueChanged<String> onSelect;
   final Color? accentColor;
   final double height;
+  final double fontSize;
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final accent = accentColor ?? (isDark ? NfColors.mint : NfColors.forest);
     final rawIdx = options.indexOf(selected);
-    final activeIdx = rawIdx < 0 ? 0 : rawIdx;
+    final hasSelection = rawIdx >= 0;
+    final activeIdx = hasSelection ? rawIdx : 0;
 
     return Container(
       height: height,
@@ -266,19 +269,24 @@ class NfSlidingSegment extends StatelessWidget {
                 top: 0,
                 bottom: 0,
                 width: segW,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: isDark ? accent.withValues(alpha: 0.85) : Colors.white,
-                    borderRadius: BorderRadius.circular(10),
-                    boxShadow: isDark
-                        ? null
-                        : [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.09),
-                              blurRadius: 8,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
+                child: AnimatedOpacity(
+                  duration: NfMotion.fast,
+                  opacity: hasSelection ? 1.0 : 0.0,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color:
+                          isDark ? accent.withValues(alpha: 0.85) : Colors.white,
+                      borderRadius: BorderRadius.circular(10),
+                      boxShadow: isDark
+                          ? null
+                          : [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.09),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                    ),
                   ),
                 ),
               ),
@@ -295,23 +303,26 @@ class NfSlidingSegment extends StatelessWidget {
                           }
                         },
                         child: Center(
-                          child: AnimatedDefaultTextStyle(
-                            duration: NfMotion.fast,
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: i == activeIdx
-                                  ? FontWeight.w800
-                                  : FontWeight.w600,
-                              color: i == activeIdx
-                                  ? (isDark ? NfColors.obsidian : accent)
-                                  : (isDark
-                                      ? NfColors.mutedDark
-                                      : NfColors.mutedLight),
-                            ),
-                            child: Text(
-                              labels != null ? labels![i] : options[i],
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 3),
+                            child: AnimatedDefaultTextStyle(
+                              duration: NfMotion.fast,
+                              style: TextStyle(
+                                fontSize: fontSize,
+                                fontWeight: (hasSelection && i == activeIdx)
+                                    ? FontWeight.w800
+                                    : FontWeight.w600,
+                                color: (hasSelection && i == activeIdx)
+                                    ? (isDark ? NfColors.obsidian : accent)
+                                    : (isDark
+                                        ? NfColors.mutedDark
+                                        : NfColors.mutedLight),
+                              ),
+                              child: Text(
+                                labels != null ? labels![i] : options[i],
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
                           ),
                         ),

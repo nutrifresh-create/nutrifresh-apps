@@ -7,19 +7,52 @@ class PromoBannerSlide {
     required this.subtitle,
     this.imageUrl = '',
     this.badge = 'PROMO SEGAR',
+    this.theme = 'green',
+    this.visualMode = 'cutout',
+    this.ctaText = '',
+    this.promoChip = '',
+    this.actionType = '',
+    this.hideTextOverlay = false,
+    this.bgPosX = 50.0,
+    this.bgPosY = 50.0,
+    this.bgZoom = 100.0,
   });
 
   final String title;
   final String subtitle;
   final String imageUrl;
   final String badge;
+  final String theme;
+  final String visualMode;
+  final String ctaText;
+  final String promoChip;
+  final String actionType;
+  final bool hideTextOverlay;
+  final double bgPosX;
+  final double bgPosY;
+  final double bgZoom;
 
   factory PromoBannerSlide.fromMap(Map<String, dynamic> map) {
+    double toD(dynamic v, double fallback) =>
+        v is num ? v.toDouble() : double.tryParse('$v') ?? fallback;
     return PromoBannerSlide(
       title: (map['title'] ?? 'Buah Segar Pilihan').toString().trim(),
-      subtitle: (map['desc'] ?? map['subtitle'] ?? 'Langsung dari gerai NutriFresh').toString().trim(),
-      imageUrl: (map['imgData'] ?? map['imgUrl'] ?? map['img'] ?? '').toString().trim(),
+      subtitle: (map['desc'] ?? map['subtitle'] ?? 'Langsung dari gerai NutriFresh')
+          .toString()
+          .trim(),
+      imageUrl: (map['imgData'] ?? map['imgUrl'] ?? map['img'] ?? '')
+          .toString()
+          .trim(),
       badge: (map['badge'] ?? 'SPESIAL').toString().trim(),
+      theme: (map['theme'] ?? 'green').toString().trim().toLowerCase(),
+      visualMode: (map['visualMode'] ?? 'cutout').toString().trim().toLowerCase(),
+      ctaText: (map['ctaText'] ?? '').toString().trim(),
+      promoChip: (map['promoChip'] ?? '').toString().trim(),
+      actionType: (map['actionType'] ?? '').toString().trim().toLowerCase(),
+      hideTextOverlay: map['hideTextOverlay'] == true,
+      bgPosX: toD(map['bgPosX'], 50.0).clamp(0.0, 100.0),
+      bgPosY: toD(map['bgPosY'], 50.0).clamp(0.0, 100.0),
+      bgZoom: toD(map['bgZoom'], 100.0).clamp(100.0, 180.0),
     );
   }
 }
@@ -65,6 +98,8 @@ class StoreSettings {
     this.qrisMandiriPayload = QrisEngine.defaultMandiriPayload,
     this.qrisBriPayload = QrisEngine.defaultBriPayload,
     this.freeShippingMinOrder = 0,
+    this.bannerSize = 'normal',
+    this.googleMapsApiKey = '',
     this.promoSlides = const [],
   });
 
@@ -76,7 +111,20 @@ class StoreSettings {
   final String qrisMandiriPayload;
   final String qrisBriPayload;
   final int freeShippingMinOrder;
+  final String bannerSize; // 'compact' | 'normal' | 'large'
+  final String googleMapsApiKey;
   final List<PromoBannerSlide> promoSlides;
+
+  double get bannerHeight {
+    switch (bannerSize) {
+      case 'compact':
+        return 134.0;
+      case 'large':
+        return 226.0;
+      default:
+        return 174.0;
+    }
+  }
 
   /// Hanya mengembalikan 1 payload QRIS yang sedang aktif di pengaturan POS.
   String get activeQrisPayload =>
@@ -116,6 +164,8 @@ class StoreSettings {
           ? pBri
           : (pPrimaryBank == 'bri' ? pPrimary : qrisBriPayload),
       freeShippingMinOrder: freeShippingMinOrder,
+      bannerSize: bannerSize,
+      googleMapsApiKey: googleMapsApiKey,
       promoSlides: promoSlides,
     );
   }
@@ -149,6 +199,11 @@ class StoreSettings {
       freeShippingMinOrder: (map['freeShippingMinOrder'] is num)
           ? (map['freeShippingMinOrder'] as num).round()
           : 0,
+      bannerSize: () {
+        final sz = (map['bannerSize'] ?? 'normal').toString().trim().toLowerCase();
+        return (sz == 'compact' || sz == 'large') ? sz : 'normal';
+      }(),
+      googleMapsApiKey: (map['googleMapsApiKey'] ?? '').toString().trim(),
       promoSlides: slides,
     );
   }
@@ -166,7 +221,7 @@ class CartItem {
     this.imgUrl = '',
     this.bundleQty = 0,
     this.bundlePrice = 0,
-    this.weightPref = 'Boleh lebih sedikit',
+    this.weightPref = 'Boleh lebih dikit',
     this.itemNote = '',
   });
 
@@ -246,7 +301,7 @@ class CartItem {
       imgUrl: (map['img'] ?? map['imgUrl'] ?? '').toString(),
       bundleQty: toI(map['bundleQty']),
       bundlePrice: toD(map['bundlePrice']),
-      weightPref: (map['weightPref'] ?? 'Boleh lebih sedikit').toString(),
+      weightPref: (map['weightPref'] ?? 'Boleh lebih dikit').toString(),
       itemNote: (map['itemNote'] ?? '').toString(),
     );
   }

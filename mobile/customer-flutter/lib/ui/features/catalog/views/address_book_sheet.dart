@@ -57,6 +57,8 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
   static const LatLng _defaultCenter = LatLng(-7.705366, 109.014959);
 
   bool _isFormMode = false;
+  bool _mapExpanded = false;
+  String _mapStyle = 'simpel'; // 'simpel' | 'bersih' | 'satelit'
   String? _editingId;
   String _label = 'Rumah';
   bool _isDefault = false;
@@ -76,7 +78,7 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
   bool _skipNextReverse = false;
   List<PlaceSuggestion> _suggestions = const [];
 
-  static const _labelPresets = ['Rumah', 'Kantor', 'Toko', 'Lainnya'];
+  static const _labelPresets = ['Rumah', 'Kantor', 'Orang Tua', 'Lainnya'];
 
   @override
   void initState() {
@@ -432,10 +434,34 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
                       ],
                       if (a.hasPin) ...[
                         const SizedBox(width: 6),
-                        Icon(
-                          Icons.pin_drop_rounded,
-                          size: 14,
-                          color: isDark ? NfColors.mint : NfColors.leaf,
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: NfColors.leaf.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.pin_drop_rounded,
+                                size: 11,
+                                color: NfColors.leaf,
+                              ),
+                              const SizedBox(width: 3),
+                              Text(
+                                'Pin Aktif • ${const Distance().as(LengthUnit.Kilometer, _defaultCenter, LatLng(a.lat!, a.lng!)).toStringAsFixed(1)} km',
+                                style: const TextStyle(
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: NfColors.forest,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                       const Spacer(),
@@ -616,11 +642,13 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
           ),
         const SizedBox(height: 12),
 
-        // 2. Peta Interaktif OpenStreetMap dengan Pin Tengah Tetap (geser peta -> alamat terisi otomatis!)
+        // 2. Peta Interaktif (`Simpel | Bersih | Satelit`, `Perbesar`, Pin Tengah, & Google/OSM reverse geocoding!)
         ClipRRect(
           borderRadius: BorderRadius.circular(20),
-          child: SizedBox(
-            height: 250,
+          child: AnimatedContainer(
+            duration: NfMotion.medium,
+            curve: NfMotion.glide,
+            height: _mapExpanded ? 400 : 250,
             child: Stack(
               fit: StackFit.expand,
               children: [
@@ -634,11 +662,29 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
                     onPositionChanged: _onMapPositionChanged,
                   ),
                   children: [
-                    TileLayer(
-                      urlTemplate:
-                          'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                      userAgentPackageName: 'id.my.nutrifresh.customer',
-                    ),
+                    if (_mapStyle == 'satelit') ...[
+                      TileLayer(
+                        urlTemplate:
+                            'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+                        userAgentPackageName: 'id.my.nutrifresh.customer',
+                      ),
+                      TileLayer(
+                        urlTemplate:
+                            'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
+                        userAgentPackageName: 'id.my.nutrifresh.customer',
+                      ),
+                    ] else if (_mapStyle == 'bersih')
+                      TileLayer(
+                        urlTemplate:
+                            'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+                        userAgentPackageName: 'id.my.nutrifresh.customer',
+                      )
+                    else
+                      TileLayer(
+                        urlTemplate:
+                            'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                        userAgentPackageName: 'id.my.nutrifresh.customer',
+                      ),
                   ],
                 ),
                 // Pin tengah tetap
@@ -661,9 +707,66 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
                     ),
                   ),
                 ),
+                // Tombol Perbesar/Perkecil + Mode Peta (Simpel | Bersih | Satelit)
+                Positioned(
+                  top: 8,
+                  left: 8,
+                  child: Material(
+                    color: Colors.white.withValues(alpha: 0.94),
+                    borderRadius: BorderRadius.circular(99),
+                    elevation: 2,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(99),
+                      onTap: () =>
+                          setState(() => _mapExpanded = !_mapExpanded),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              _mapExpanded
+                                  ? Icons.close_fullscreen_rounded
+                                  : Icons.open_in_full_rounded,
+                              size: 12,
+                              color: NfColors.inkLight,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              _mapExpanded ? 'Perkecil' : 'Perbesar',
+                              style: const TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                                color: NfColors.inkLight,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: SizedBox(
+                    width: 196,
+                    child: NfSlidingSegment(
+                      options: const ['simpel', 'bersih', 'satelit'],
+                      labels: const ['Simpel', 'Bersih', 'Satelit'],
+                      selected: _mapStyle,
+                      height: 30,
+                      fontSize: 10.5,
+                      onSelect: (v) => setState(() => _mapStyle = v),
+                    ),
+                  ),
+                ),
                 // Status reverse geocoding
                 Positioned(
-                  top: 10,
+                  bottom: 10,
                   left: 10,
                   child: Container(
                     padding: const EdgeInsets.symmetric(
