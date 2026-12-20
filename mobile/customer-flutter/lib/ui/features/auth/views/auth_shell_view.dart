@@ -331,7 +331,7 @@ class _AuthShellViewState extends State<AuthShellView>
                               ],
                             )
                           : Column(
-                              key: ValueKey('title_login'),
+                              key: const ValueKey('title_login'),
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 const Text(
