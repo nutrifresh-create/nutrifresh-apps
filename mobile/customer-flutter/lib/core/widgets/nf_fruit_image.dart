@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 
 import '../motion/nf_motion.dart';
@@ -46,6 +48,28 @@ class NfFruitImage extends StatelessWidget {
         (isDark ? NfColors.elevatedDark : NfColors.ivory);
     final accent = accentColor ?? (isDark ? NfColors.mint : NfColors.sage);
     final cleanUrl = url.trim();
+
+    if (cleanUrl.startsWith('data:image/')) {
+      final comma = cleanUrl.indexOf(',');
+      if (comma > 0) {
+        try {
+          final bytes = base64Decode(cleanUrl.substring(comma + 1));
+          return Image.memory(
+            bytes,
+            fit: fit,
+            alignment: alignment,
+            errorBuilder: (_, __, ___) => hidePlaceholderOnError
+                ? const SizedBox.shrink()
+                : _FallbackSurface(
+                    bg: bg,
+                    icon: fallbackIcon,
+                    iconSize: fallbackIconSize,
+                    color: accent,
+                  ),
+          );
+        } catch (_) {}
+      }
+    }
 
     if (!cleanUrl.startsWith('http')) {
       return hidePlaceholderOnError

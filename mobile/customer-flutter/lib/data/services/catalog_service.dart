@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -247,7 +248,7 @@ class CatalogService {
       final url =
           'https://nominatim.openstreetmap.org/reverse?format=json&zoom=18&addressdetails=1&accept-language=id&lat=$lat&lon=$lng';
       final req = await client.getUrl(Uri.parse(url));
-      req.headers.set('User-Agent', 'NutriFreshCustomerApp/1.3');
+      req.headers.set('User-Agent', 'NutriFreshCustomerApp/2.0');
       req.headers.set('Accept', 'application/json');
       final res = await req.close();
       if (res.statusCode < 200 || res.statusCode >= 300) return null;
@@ -302,7 +303,7 @@ class CatalogService {
 
     Future<dynamic> getJson(String url) async {
       final req = await client.getUrl(Uri.parse(url));
-      req.headers.set('User-Agent', 'NutriFreshCustomerApp/1.4');
+      req.headers.set('User-Agent', 'NutriFreshCustomerApp/2.0');
       req.headers.set('Accept', 'application/json');
       final res = await req.close();
       if (res.statusCode < 200 || res.statusCode >= 300) return null;
@@ -520,15 +521,17 @@ class CatalogService {
     required String token,
     required String message,
     String senderName = '',
+    String imageUrl = '',
   }) async {
     final res = await _client.rpc(
       'nf_customer_send_order_chat',
       params: {
         'p_order_id': orderId.trim(),
-        'p_token': token.trim(),
+        'p_token': token.trim().toUpperCase(),
         'p_message': message.trim(),
         'p_sender_name': senderName.trim(),
         'p_tenant_id': SupabaseConfig.tenantId,
+        'p_image_url': imageUrl.trim(),
       },
     );
     if (res is Map && res['orderChat'] is List) {
@@ -538,6 +541,98 @@ class CatalogService {
           .toList(growable: false);
     }
     return const [];
+  }
+
+  Future<Map<String, dynamic>> uploadOrderProof({
+    required String orderId,
+    required String token,
+    required String proofUrl,
+    String paymentMethod = '',
+  }) async {
+    final res = await _client.rpc(
+      'nf_customer_upload_order_proof',
+      params: {
+        'p_order_id': orderId.trim(),
+        'p_token': token.trim().toUpperCase(),
+        'p_proof_url': proofUrl.trim(),
+        'p_payment_method': paymentMethod.trim(),
+        'p_tenant_id': SupabaseConfig.tenantId,
+      },
+    );
+    return res is Map ? Map<String, dynamic>.from(res) : const {};
+  }
+
+  /// Unggah gambar (bukti bayar / foto chat) ke bucket Supabase `nutrifresh-media`.
+  /// Bila storage gagal, fallback ke `data:image/jpeg;base64,...` bila ukurannya aman (<240 KB).
+  Future<String> uploadMediaImage({
+    required Uint8List bytes,
+    required String folder, // 'proofs' | 'chat_media'
+  }) async {
+    final name =
+        '$folder/cust_${DateTime.now().millisecondsSinceEpoch}_${Random.secure().nextInt(99999)}.jpg';
+    try {
+      await _client.storage.from('nutrifresh-media').uploadBinary(
+            name,
+            bytes,
+            fileOptions: const FileOptions(
+              contentType: 'image/jpeg',
+              upsert: true,
+            ),
+          );
+      return _client.storage.from('nutrifresh-media').getPublicUrl(name);
+    } catch (_) {
+      final b64 = 'data:image/jpeg;base64,${base64Encode(bytes)}';
+      if (b64.length <= 240000) return b64;
+      throw Exception(
+        'Gagal mengunggah foto ke server. Coba pilih foto berukuran lebih kecil.',
+      );
+    }
+  }
+
+  Future<Map<String, dynamic>> fetchPublicReceipt({
+    required String refId,
+    required String token,
+  }) async {
+    final res = await _client.rpc(
+      'nf_get_public_receipt',
+      params: {
+        'p_ref_id': refId.trim(),
+        'p_token': token.trim().toUpperCase(),
+        'p_tenant_id': SupabaseConfig.tenantId,
+      },
+    );
+    return res is Map ? Map<String, dynamic>.from(res) : const {};
+  }
+
+  Future<List<Map<String, dynamic>>> fetchBranchInventory(String branchId) async {
+    try {
+      var query = _client
+          .from('nf_branch_inventory')
+          .select('branch_id, product_id, price, stock, active')
+          .eq('tenant_id', SupabaseConfig.tenantId);
+      if (branchId.trim().isNotEmpty && branchId != 'ALL') {
+        query = query.eq('branch_id', branchId.trim().toLowerCase());
+      }
+      final res = await query.limit(500);
+      return (res as List)
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList(growable: false);
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<Map<String, dynamic>> callSendPushEdge(
+    Map<String, dynamic> body,
+  ) async {
+    try {
+      final res = await _client.functions.invoke('send-push', body: body);
+      final data = res.data;
+      return data is Map ? Map<String, dynamic>.from(data) : const {'ok': true};
+    } catch (e) {
+      return {'ok': false, 'error': e.toString()};
+    }
   }
 
   Future<Map<String, dynamic>> redeemMemberReward({

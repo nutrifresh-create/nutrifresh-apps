@@ -124,6 +124,10 @@ class _NfGoogleMapViewState extends State<NfGoogleMapView> {
     if (oldWidget.mapStyle != widget.mapStyle) {
       widget.controller.setStyle(widget.mapStyle);
     }
+    if ((oldWidget.initialLat - widget.initialLat).abs() > 0.0001 ||
+        (oldWidget.initialLng - widget.initialLng).abs() > 0.0001) {
+      widget.controller.moveTo(widget.initialLat, widget.initialLng);
+    }
   }
 
   @override

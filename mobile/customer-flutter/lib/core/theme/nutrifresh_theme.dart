@@ -64,6 +64,24 @@ class NfCategoryMood {
     darkBg: Color(0xFF21160B),
   );
 
+  static const NfCategoryMood durian = NfCategoryMood(
+    key: 'durian',
+    label: 'Durian',
+    icon: Icons.workspace_premium_rounded,
+    accent: Color(0xFFB45309),
+    lightBg: Color(0xFFFEF6E7),
+    darkBg: Color(0xFF211709),
+  );
+
+  static const NfCategoryMood potong = NfCategoryMood(
+    key: 'potong',
+    label: 'Potong',
+    icon: Icons.restaurant_rounded,
+    accent: Color(0xFF0F766E),
+    lightBg: Color(0xFFE9F7F5),
+    darkBg: Color(0xFF0A1F1D),
+  );
+
   static const NfCategoryMood parsel = NfCategoryMood(
     key: 'parsel',
     label: 'Parsel',
@@ -73,7 +91,21 @@ class NfCategoryMood {
     darkBg: Color(0xFF0D1C21),
   );
 
-  static const List<NfCategoryMood> list = [all, promo, lokal, impor, jus, parsel];
+  static const List<NfCategoryMood> list = [
+    all,
+    promo,
+    durian,
+    lokal,
+    impor,
+    jus,
+    potong,
+    parsel,
+  ];
+
+  static List<NfCategoryMood> listForCatalog({required bool hasDurian}) =>
+      hasDurian
+          ? list
+          : list.where((m) => m.key != 'durian').toList(growable: false);
 
   static NfCategoryMood fromKey(String key) {
     for (final m in list) {

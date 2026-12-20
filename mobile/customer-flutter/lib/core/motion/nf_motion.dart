@@ -3,9 +3,14 @@ import 'package:flutter/services.dart';
 
 /// Kurva gerak halus & haptics terstandar untuk seluruh aplikasi NutriFresh.
 abstract final class NfMotion {
+  static bool reducedMotion = false;
+
   static const Curve glide = Cubic(0.22, 1.0, 0.36, 1.0);
   static const Curve spring = Cubic(0.32, 1.18, 0.44, 1.0);
   static const Curve exit = Cubic(0.4, 0.0, 1.0, 1.0);
+
+  static Duration d(Duration normal) =>
+      reducedMotion ? Duration.zero : normal;
 
   static const Duration fast = Duration(milliseconds: 220);
   static const Duration medium = Duration(milliseconds: 380);
@@ -108,21 +113,22 @@ class _NfRevealState extends State<NfReveal> {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedOpacity(
-      opacity: _shown ? 1.0 : 0.0,
-      duration: widget.duration,
+    final dur = NfMotion.d(widget.duration);
+    return TweenAnimationBuilder<double>(
+      duration: dur,
       curve: NfMotion.glide,
-      child: AnimatedSlide(
-        offset: _shown ? Offset.zero : Offset(0, widget.offsetY / 100.0),
-        duration: widget.duration,
-        curve: NfMotion.glide,
-        child: AnimatedScale(
-          scale: _shown ? 1.0 : widget.beginScale,
-          duration: widget.duration,
-          curve: NfMotion.glide,
-          child: widget.child,
+      tween: Tween(begin: _shown ? 0.0 : 0.0, end: _shown ? 1.0 : 0.0),
+      builder: (_, t, child) => Opacity(
+        opacity: t,
+        child: Transform.translate(
+          offset: Offset(0, (1 - t) * widget.offsetY),
+          child: Transform.scale(
+            scale: widget.beginScale + ((1 - widget.beginScale) * t),
+            child: child,
+          ),
         ),
       ),
+      child: widget.child,
     );
   }
 }

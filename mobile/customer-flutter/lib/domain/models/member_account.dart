@@ -85,6 +85,9 @@ class MemberAccount {
     this.address = '',
     this.addressNote = '',
     this.points = 0,
+    this.tier = 'Fresh',
+    this.visits = 0,
+    this.totalSpend = 0,
     this.savedAddresses = const [],
   });
 
@@ -95,11 +98,18 @@ class MemberAccount {
   final String address;
   final String addressNote;
   final int points;
+  final String tier;
+  final int visits;
+  final int totalSpend;
   final List<SavedAddress> savedAddresses;
 
   factory MemberAccount.fromMap(Map<String, dynamic> map) {
-    final rawPts = map['points'];
-    final pts = rawPts is num ? rawPts.round() : int.tryParse('$rawPts') ?? 0;
+    int toI(dynamic v) => v is num ? v.round() : int.tryParse('$v') ?? 0;
+    final pts = toI(map['points']);
+    final visits = toI(map['visits'] ?? map['visit_count']);
+    final spend = toI(map['totalSpend'] ?? map['total_spend']);
+    final tierRaw = (map['tier'] ?? 'Fresh').toString().trim();
+    final tier = tierRaw.isEmpty ? 'Fresh' : tierRaw;
     final rawAddrs = map['savedAddresses'] ?? map['saved_addresses'];
     final parsedAddrs = <SavedAddress>[];
     if (rawAddrs is List) {
@@ -132,6 +142,9 @@ class MemberAccount {
       address: singleAddr,
       addressNote: singleNote,
       points: pts,
+      tier: tier,
+      visits: visits,
+      totalSpend: spend,
       savedAddresses: parsedAddrs,
     );
   }
@@ -144,6 +157,9 @@ class MemberAccount {
         'address': address,
         'addressNote': addressNote,
         'points': points,
+        'tier': tier,
+        'visits': visits,
+        'totalSpend': totalSpend,
         'savedAddresses': savedAddresses.map((a) => a.toMap()).toList(),
       };
 }
@@ -217,6 +233,32 @@ class CatalogProduct {
   bool get isParcel =>
       category.toLowerCase().contains('parsel') ||
       category.toLowerCase().contains('parcel');
+  bool get isDurian =>
+      cleanName.toLowerCase().contains('durian') ||
+      category.toLowerCase().contains('durian');
+  bool get isCutFruit =>
+      category.toLowerCase().contains('potong') ||
+      category.toLowerCase().contains('pack');
+  bool get isMadeToOrderJuice => isJuice && stock <= 0;
+  bool get isPreOrderParcel => isParcel && stock <= 0;
+  bool get needsCatalogWatermark => imgUrl.contains('assets/catalog/');
+
+  CatalogProduct withBranchOverride({double? priceOverride, double? stockOverride}) {
+    return CatalogProduct(
+      id: id,
+      name: name,
+      category: category,
+      unit: unit,
+      price: (priceOverride != null && priceOverride > 0) ? priceOverride : price,
+      stock: stockOverride ?? stock,
+      imgUrl: imgUrl,
+      origPrice: origPrice,
+      bundleQty: bundleQty,
+      bundlePrice: bundlePrice,
+      isDynamicPrice: isDynamicPrice,
+      description: description,
+    );
+  }
 
   /// Mengecualikan data barang/bahan/kemasan internal agar TIDAK pernah masuk katalog pelanggan
   /// (selaras dengan `web/index.html` line 9584: `p.category !== '📦 Bahan & Perlengkapan'`).
@@ -255,7 +297,9 @@ class CatalogProduct {
   /// Klasifikasi mood warna kategori (Alan-inspired).
   String get moodKey {
     if (isPromo) return 'promo';
+    if (isDurian) return 'durian';
     if (isJuice) return 'jus';
+    if (isCutFruit) return 'potong';
     if (isParcel) return 'parsel';
     final low = category.toLowerCase();
     if (low.contains('impor')) return 'impor';

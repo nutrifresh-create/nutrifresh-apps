@@ -43,8 +43,9 @@ class _ForgotPinSheetState extends State<ForgotPinSheet> {
   final _otpCtrl = TextEditingController();
   final _newPinCtrl = TextEditingController();
 
-  int _step = 0; // 0 = cari email, 1 = verifikasi OTP & PIN baru
+  int _step = 0; // 0 = cari email/WA, 1 = verifikasi OTP & PIN baru
   String _recoveryEmail = '';
+  String _challengeId = '';
   String _maskedEmail = '';
   String? _statusMsg;
   bool _isError = false;
@@ -81,28 +82,48 @@ class _ForgotPinSheetState extends State<ForgotPinSheet> {
     });
 
     try {
-      String emailToUse = id.contains('@') ? id.toLowerCase() : '';
-      String masked = emailToUse;
-      if (emailToUse.isEmpty) {
-        final lookup = await widget.viewModel.lookupRecoveryEmail(id);
-        final found = lookup['found'] == true;
-        emailToUse = '${lookup['email'] ?? ''}'.trim().toLowerCase();
-        masked = '${lookup['masked_email'] ?? lookup['maskedEmail'] ?? emailToUse}'.trim();
-        if (!found || !emailToUse.contains('@')) {
+      // 1. Prioritas: OTP server-side aman (tanpa pernah membocorkan email atau membuat user Auth yatim).
+      try {
+        final srv = await widget.viewModel.sendServerResetOtp(id);
+        final cid = '${srv['challengeId'] ?? srv['challenge_id'] ?? ''}'.trim();
+        final mEmail = '${srv['maskedEmail'] ?? srv['masked_email'] ?? id}'.trim();
+        if (cid.isNotEmpty) {
           if (!mounted) return;
+          NfMotion.success();
           setState(() {
-            _isError = true;
-            _statusMsg =
-                'Email pemulihan belum terhubung ke nomor ini. Hubungi admin toko NutriFresh untuk reset cepat.';
+            _challengeId = cid;
+            _recoveryEmail = '';
+            _maskedEmail = mEmail;
+            _step = 1;
+            _isError = false;
+            _statusMsg = 'Kode OTP sudah dikirim ke $_maskedEmail.';
           });
           return;
         }
+      } catch (_) {
+        // Fallback aman ke lookupRecoveryEmail + OTP (shouldCreateUser: false).
+      }
+
+      final lookup = await widget.viewModel.lookupRecoveryEmail(id);
+      final found = lookup['found'] == true;
+      final emailToUse = '${lookup['email'] ?? ''}'.trim().toLowerCase();
+      final masked =
+          '${lookup['masked_email'] ?? lookup['maskedEmail'] ?? emailToUse}'.trim();
+      if (!found || !emailToUse.contains('@')) {
+        if (!mounted) return;
+        setState(() {
+          _isError = true;
+          _statusMsg =
+              'Email pemulihan belum terhubung ke akun ini. Hubungi admin toko NutriFresh untuk reset cepat.';
+        });
+        return;
       }
 
       await widget.viewModel.sendResetOtp(emailToUse);
       if (!mounted) return;
       NfMotion.success();
       setState(() {
+        _challengeId = '';
         _recoveryEmail = emailToUse;
         _maskedEmail = masked;
         _step = 1;
@@ -127,11 +148,19 @@ class _ForgotPinSheetState extends State<ForgotPinSheet> {
       _isError = false;
     });
     try {
-      await widget.viewModel.confirmResetOtp(
-        email: _recoveryEmail,
-        otpCode: _otpCtrl.text,
-        newPin: _newPinCtrl.text,
-      );
+      if (_challengeId.isNotEmpty) {
+        await widget.viewModel.verifyServerResetOtpAndSetPin(
+          challengeId: _challengeId,
+          otpCode: _otpCtrl.text,
+          newPin: _newPinCtrl.text,
+        );
+      } else {
+        await widget.viewModel.confirmResetOtp(
+          email: _recoveryEmail,
+          otpCode: _otpCtrl.text,
+          newPin: _newPinCtrl.text,
+        );
+      }
       if (!mounted) return;
       NfMotion.success();
       Navigator.of(context).pop();

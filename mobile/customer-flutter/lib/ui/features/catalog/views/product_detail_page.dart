@@ -62,6 +62,8 @@ class ProductDetailPage extends StatefulWidget {
     this.relatedProducts = const [],
     this.cartCount = 0,
     this.onOpenCart,
+    this.onOpenParcel,
+    this.onOpenWa,
     this.onSelectRelated,
     required this.onSaveToCart,
     this.onRemoveFromCart,
@@ -74,6 +76,8 @@ class ProductDetailPage extends StatefulWidget {
   final List<CatalogProduct> relatedProducts;
   final int cartCount;
   final VoidCallback? onOpenCart;
+  final VoidCallback? onOpenParcel;
+  final ValueChanged<CatalogProduct>? onOpenWa;
   final ValueChanged<CatalogProduct>? onSelectRelated;
   final ValueChanged<CartItem> onSaveToCart;
   final VoidCallback? onRemoveFromCart;
@@ -189,17 +193,48 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 child: SizedBox(
                   height: MediaQuery.sizeOf(context).height * 0.36,
                   width: double.infinity,
-                  child: Hero(
-                    tag: widget.heroTag ?? 'prod_img_${p.id}',
-                    child: NfFruitImage(
-                      url: p.imgUrl,
-                      fit: BoxFit.cover,
-                      placeholderColor:
-                          isDark ? NfColors.elevatedDark : Colors.white,
-                      accentColor: accent,
-                      loaderSize: 42,
-                      fallbackIconSize: 60,
-                    ),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Hero(
+                        tag: widget.heroTag ?? 'prod_img_${p.id}',
+                        child: NfFruitImage(
+                          url: p.imgUrl,
+                          fit: BoxFit.cover,
+                          placeholderColor:
+                              isDark ? NfColors.elevatedDark : Colors.white,
+                          accentColor: accent,
+                          loaderSize: 42,
+                          fallbackIconSize: 60,
+                        ),
+                      ),
+                      if (p.needsCatalogWatermark)
+                        Positioned(
+                          right: 12,
+                          bottom: 12,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.88),
+                              borderRadius: BorderRadius.circular(10),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.12),
+                                  blurRadius: 8,
+                                ),
+                              ],
+                            ),
+                            child: Image.asset(
+                              'assets/images/logo.png',
+                              height: 18,
+                              fit: BoxFit.contain,
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               ),
@@ -317,49 +352,83 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                         ),
                       ),
                     ],
-                    const SizedBox(height: 16),
-
-                    // Kartu Tentukan Berat / Jumlah (sliding pill + input editable!)
-                    _QtyEditorCard(
-                      cardBg: cardBg,
-                      isDark: isDark,
-                      accent: accent,
-                      isGram: _isGram,
-                      unit: p.unit,
-                      presets: _presets,
-                      qty: _qty,
-                      qtyCtrl: _qtyCtrl,
-                      onSelectPreset: _setQty,
-                      onStep: (delta) => _setQty(_qty + delta * _step),
-                      onTyped: (v) {
-                        final parsed = double.tryParse(v);
-                        if (parsed != null && parsed > 0) {
-                          setState(() => _qty = parsed);
-                        }
-                      },
-                    ),
-
-                    if (_isGram) ...[
+                    if (p.description.isNotEmpty) ...[
                       const SizedBox(height: 12),
-                      _WeightPrefCard(
-                        isDark: isDark,
-                        accent: accent,
-                        selected: _weightPref,
-                        onSelect: (v) => setState(() => _weightPref = v),
+                      Text(
+                        p.description,
+                        style: TextStyle(
+                          fontSize: 13,
+                          height: 1.4,
+                          color: isDark ? NfColors.mutedDark : NfColors.mutedLight,
+                        ),
                       ),
                     ],
+                    const SizedBox(height: 16),
 
-                    const SizedBox(height: 12),
-                    _NotesCard(
-                      cardBg: cardBg,
-                      isDark: isDark,
-                      accent: accent,
-                      chips: noteChips,
-                      activeNotes: activeNotes,
-                      controller: _noteCtrl,
-                      onToggleChip: _toggleQuickNote,
-                      onChanged: () => setState(() {}),
-                    ),
+                    if (p.isPreOrderParcel)
+                      _SpecialOrderInfoCard(
+                        isDark: isDark,
+                        accent: const Color(0xFFB45309),
+                        icon: Icons.card_giftcard_rounded,
+                        title: 'Pesanan Pre-Order Parsel',
+                        body:
+                            'Bentuk, budget, pilihan isi buah, pita/kartu ucapan, serta jadwal antar dapat diatur lengkap lewat formulir Pesan Parsel.',
+                      )
+                    else if (p.isDynamicPrice)
+                      _SpecialOrderInfoCard(
+                        isDark: isDark,
+                        accent: const Color(0xFFB45309),
+                        icon: Icons.chat_rounded,
+                        title: 'Harga Menyesuaikan Ukuran & Stok',
+                        body:
+                            'Harga akhir mengikuti ukuran buah dan stok segar hari ini. Konsultasikan langsung lewat WhatsApp agar tim memilihkan yang terbaik.',
+                      )
+                    else ...[
+                      // Kartu Tentukan Berat / Jumlah (sliding pill + input editable + clamp stok!)
+                      _QtyEditorCard(
+                        cardBg: cardBg,
+                        isDark: isDark,
+                        accent: accent,
+                        isGram: _isGram,
+                        unit: p.unit,
+                        presets: _presets,
+                        qty: _qty,
+                        qtyCtrl: _qtyCtrl,
+                        onSelectPreset: _setQty,
+                        onStep: (delta) => _setQty(_qty + delta * _step),
+                        onTyped: (v) {
+                          final parsed = double.tryParse(v);
+                          if (parsed != null && parsed > 0) {
+                            final maxS = (p.stock > 0 && !p.isJuice && !p.isParcel)
+                                ? p.stock
+                                : parsed;
+                            setState(() => _qty = parsed > maxS ? maxS : parsed);
+                          }
+                        },
+                      ),
+
+                      if (_isGram) ...[
+                        const SizedBox(height: 12),
+                        _WeightPrefCard(
+                          isDark: isDark,
+                          accent: accent,
+                          selected: _weightPref,
+                          onSelect: (v) => setState(() => _weightPref = v),
+                        ),
+                      ],
+
+                      const SizedBox(height: 12),
+                      _NotesCard(
+                        cardBg: cardBg,
+                        isDark: isDark,
+                        accent: accent,
+                        chips: noteChips,
+                        activeNotes: activeNotes,
+                        controller: _noteCtrl,
+                        onToggleChip: _toggleQuickNote,
+                        onChanged: () => setState(() {}),
+                      ),
+                    ],
 
                     if (widget.relatedProducts.isNotEmpty) ...[
                       const SizedBox(height: 22),
@@ -546,7 +615,11 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          'Estimasi Subtotal',
+                          p.isPreOrderParcel
+                              ? 'Mulai Dari'
+                              : (p.isDynamicPrice
+                                  ? 'Harga Mulai'
+                                  : 'Estimasi Subtotal'),
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
@@ -556,7 +629,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                           ),
                         ),
                         Text(
-                          formatRupiah(_subtotal),
+                          p.isPreOrderParcel || p.isDynamicPrice
+                              ? formatRupiah(p.price)
+                              : formatRupiah(_subtotal),
                           style: TextStyle(
                             fontSize: 19,
                             fontWeight: FontWeight.w800,
@@ -567,32 +642,53 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                     ),
                     const SizedBox(width: 14),
                     Expanded(
-                      child: NfPrimaryButton(
-                        label: widget.existingItem != null
-                            ? 'Simpan Perubahan'
-                            : '+ Keranjang',
-                        height: 48,
-                        accentColor: accent,
-                        onPressed: () {
-                          NfMotion.success();
-                          widget.onSaveToCart(
-                            CartItem(
-                              productId: p.id,
-                              name: p.cleanName,
-                              category: p.category,
-                              unit: p.unit,
-                              price: p.price,
-                              qty: _qty,
-                              imgUrl: p.imgUrl,
-                              bundleQty: p.bundleQty,
-                              bundlePrice: p.bundlePrice,
-                              weightPref: _weightPref,
-                              itemNote: _noteCtrl.text.trim(),
-                            ),
-                          );
-                          Navigator.of(context).pop();
-                        },
-                      ),
+                      child: p.isPreOrderParcel
+                          ? NfPrimaryButton(
+                              label: 'Pesan Parsel',
+                              height: 48,
+                              accentColor: const Color(0xFFB45309),
+                              onPressed: () {
+                                NfMotion.tap();
+                                Navigator.of(context).pop();
+                                widget.onOpenParcel?.call();
+                              },
+                            )
+                          : p.isDynamicPrice
+                              ? NfPrimaryButton(
+                                  label: 'Tanya & Pilih via WA',
+                                  height: 48,
+                                  accentColor: const Color(0xFFB45309),
+                                  onPressed: () {
+                                    NfMotion.tap();
+                                    widget.onOpenWa?.call(p);
+                                  },
+                                )
+                              : NfPrimaryButton(
+                                  label: widget.existingItem != null
+                                      ? 'Simpan Perubahan'
+                                      : '+ Keranjang',
+                                  height: 48,
+                                  accentColor: accent,
+                                  onPressed: () {
+                                    NfMotion.success();
+                                    widget.onSaveToCart(
+                                      CartItem(
+                                        productId: p.id,
+                                        name: p.cleanName,
+                                        category: p.category,
+                                        unit: p.unit,
+                                        price: p.price,
+                                        qty: _qty,
+                                        imgUrl: p.imgUrl,
+                                        bundleQty: p.bundleQty,
+                                        bundlePrice: p.bundlePrice,
+                                        weightPref: _weightPref,
+                                        itemNote: _noteCtrl.text.trim(),
+                                      ),
+                                    );
+                                    Navigator.of(context).pop();
+                                  },
+                                ),
                     ),
                   ],
                 ),
@@ -823,6 +919,65 @@ class _ProductQuickSheetState extends State<_ProductQuickSheet> {
                     ],
                   ),
                 ),
+                if (p.bundleQty >= 2 && p.bundlePrice > 0) ...[
+                  const SizedBox(height: 10),
+                  NfPressScale(
+                    onTap: () {
+                      NfMotion.tap();
+                      _setQty(p.bundleQty.toDouble());
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 9,
+                      ),
+                      decoration: BoxDecoration(
+                        color: accent.withValues(alpha: isDark ? 0.22 : 0.09),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: accent.withValues(alpha: 0.34),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.local_offer_rounded,
+                            size: 16,
+                            color: isDark ? NfColors.mint : accent,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Paket Hemat: ${_presetLabel(p.bundleQty.toDouble(), p.unit)} = ${formatRupiah(p.bundlePrice)}',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: accent,
+                              borderRadius: BorderRadius.circular(99),
+                            ),
+                            child: const Text(
+                              'Ambil Paket',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 12),
                 _QtyEditorCard(
                   cardBg: cardBg,
@@ -838,7 +993,10 @@ class _ProductQuickSheetState extends State<_ProductQuickSheet> {
                   onTyped: (v) {
                     final parsed = double.tryParse(v);
                     if (parsed != null && parsed > 0) {
-                      setState(() => _qty = parsed);
+                      final maxS = (p.stock > 0 && !p.isJuice && !p.isParcel)
+                          ? p.stock
+                          : parsed;
+                      setState(() => _qty = parsed > maxS ? maxS : parsed);
                     }
                   },
                 ),
@@ -1309,6 +1467,64 @@ class _NotesCard extends StatelessWidget {
                 border: InputBorder.none,
                 hintText: 'Atau ketik catatan lain...',
               ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SpecialOrderInfoCard extends StatelessWidget {
+  const _SpecialOrderInfoCard({
+    required this.isDark,
+    required this.accent,
+    required this.icon,
+    required this.title,
+    required this.body,
+  });
+
+  final bool isDark;
+  final Color accent;
+  final IconData icon;
+  final String title;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: accent.withValues(alpha: isDark ? 0.20 : 0.09),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: accent.withValues(alpha: 0.30)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 22, color: isDark ? const Color(0xFFFDE68A) : accent),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  body,
+                  style: TextStyle(
+                    fontSize: 12.2,
+                    height: 1.4,
+                    color: isDark ? NfColors.mutedDark : NfColors.mutedLight,
+                  ),
+                ),
+              ],
             ),
           ),
         ],

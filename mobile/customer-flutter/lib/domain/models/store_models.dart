@@ -1,4 +1,231 @@
+import 'dart:math';
+
 import '../../core/utils/qris_engine.dart';
+
+/// Cabang gerai NutriFresh dari `store_settings.branches`.
+class StoreBranch {
+  const StoreBranch({
+    required this.id,
+    required this.name,
+    this.address = '',
+    this.lat = -7.705366,
+    this.lng = 109.014959,
+    this.waNumber = '',
+    this.deliveryChannel = 'staff',
+    this.shippingBaseFee = 5000,
+    this.shippingBaseKm = 2.0,
+    this.shippingPerKmFee = 2000,
+    this.maxDeliveryKm = 15.0,
+    this.freeShippingMinOrder = 0,
+    this.freeShippingMaxKm = 5.0,
+    this.active = true,
+  });
+
+  final String id;
+  final String name;
+  final String address;
+  final double lat;
+  final double lng;
+  final String waNumber;
+  final String deliveryChannel; // 'staff' | 'ojol'
+  final int shippingBaseFee;
+  final double shippingBaseKm;
+  final int shippingPerKmFee;
+  final double maxDeliveryKm;
+  final int freeShippingMinOrder;
+  final double freeShippingMaxKm;
+  final bool active;
+
+  String get shortName => name
+      .replaceAll(RegExp(r'^NutriFresh\s*[-–|]?\s*', caseSensitive: false), '')
+      .trim()
+      .isEmpty
+      ? name
+      : name
+          .replaceAll(RegExp(r'^NutriFresh\s*[-–|]?\s*', caseSensitive: false), '')
+          .trim();
+
+  double distanceKmFrom(double targetLat, double targetLng) {
+    const r = 6371.0;
+    final dLat = (targetLat - lat) * pi / 180.0;
+    final dLon = (targetLng - lng) * pi / 180.0;
+    final a = sin(dLat / 2) * sin(dLat / 2) +
+        cos(lat * pi / 180.0) *
+            cos(targetLat * pi / 180.0) *
+            sin(dLon / 2) *
+            sin(dLon / 2);
+    return r * 2 * atan2(sqrt(a), sqrt(1 - a));
+  }
+
+  /// Estimasi ongkir jalan raya (Haversine × 1.28) selaras dengan `web/index.html`.
+  ShippingQuote estimateShipping(double roadKm, int orderSubtotal) {
+    if (deliveryChannel == 'ojol') {
+      return ShippingQuote(
+        fee: 0,
+        distanceKm: roadKm,
+        isOutOfRange: false,
+        label: 'Ongkir Maxim / Ojol dibayar ke driver',
+        isOjol: true,
+      );
+    }
+    if (maxDeliveryKm > 0 && roadKm > maxDeliveryKm) {
+      return ShippingQuote(
+        fee: 0,
+        distanceKm: roadKm,
+        isOutOfRange: true,
+        label: 'Di luar jangkauan kurir toko (${roadKm.toStringAsFixed(1)} km)',
+        isOjol: false,
+      );
+    }
+    if (freeShippingMinOrder > 0 &&
+        orderSubtotal >= freeShippingMinOrder &&
+        (freeShippingMaxKm <= 0 || roadKm <= freeShippingMaxKm)) {
+      return ShippingQuote(
+        fee: 0,
+        distanceKm: roadKm,
+        isOutOfRange: false,
+        label: 'Gratis Ongkir (${roadKm.toStringAsFixed(1)} km)',
+        isOjol: false,
+      );
+    }
+    final extraKm = roadKm > shippingBaseKm ? (roadKm - shippingBaseKm).ceil() : 0;
+    final fee = shippingBaseFee + (extraKm * shippingPerKmFee);
+    return ShippingQuote(
+      fee: fee,
+      distanceKm: roadKm,
+      isOutOfRange: false,
+      label: 'Ongkir Toko ± ${formatRupiah(fee)} (${roadKm.toStringAsFixed(1)} km)',
+      isOjol: false,
+    );
+  }
+
+  factory StoreBranch.fromMap(Map<String, dynamic> map) {
+    double toD(dynamic v, double fb) =>
+        v is num ? v.toDouble() : double.tryParse('$v') ?? fb;
+    int toI(dynamic v, int fb) =>
+        v is num ? v.round() : int.tryParse('$v') ?? fb;
+    return StoreBranch(
+      id: (map['id'] ?? 'cabang-1').toString().trim(),
+      name: (map['name'] ?? 'NutriFresh Cilacap').toString().trim(),
+      address: (map['address'] ?? '').toString().trim(),
+      lat: toD(map['lat'], -7.705366),
+      lng: toD(map['lng'], 109.014959),
+      waNumber: (map['waNumber'] ?? map['wa_number'] ?? '').toString().trim(),
+      deliveryChannel:
+          (map['deliveryChannel'] ?? 'staff').toString().trim().toLowerCase(),
+      shippingBaseFee: toI(map['shippingBaseFee'], 5000),
+      shippingBaseKm: toD(map['shippingBaseKm'], 2.0),
+      shippingPerKmFee: toI(map['shippingPerKmFee'], 2000),
+      maxDeliveryKm: toD(map['maxDeliveryKm'], 15.0),
+      freeShippingMinOrder: toI(map['freeShippingMinOrder'], 0),
+      freeShippingMaxKm: toD(map['freeShippingMaxKm'], 5.0),
+      active: map['active'] != false,
+    );
+  }
+}
+
+class ShippingQuote {
+  const ShippingQuote({
+    required this.fee,
+    required this.distanceKm,
+    required this.isOutOfRange,
+    required this.label,
+    required this.isOjol,
+  });
+
+  final int fee;
+  final double distanceKm;
+  final bool isOutOfRange;
+  final String label;
+  final bool isOjol;
+}
+
+class BroadcastPromo {
+  const BroadcastPromo({
+    required this.title,
+    required this.body,
+    this.imageUrl = '',
+  });
+
+  final String title;
+  final String body;
+  final String imageUrl;
+
+  factory BroadcastPromo.fromMap(Map<String, dynamic> map) => BroadcastPromo(
+        title: (map['title'] ?? '').toString().trim(),
+        body: (map['body'] ?? '').toString().trim(),
+        imageUrl: (map['imageUrl'] ?? map['imgUrl'] ?? '').toString().trim(),
+      );
+}
+
+/// Konfigurasi min budget & preset per jenis parsel (selaras `web/index.html:15004`).
+class ParcelTypeConfig {
+  const ParcelTypeConfig({
+    required this.typeKey,
+    required this.label,
+    required this.minBudget,
+    required this.defaultBudget,
+    required this.presets,
+  });
+
+  final String typeKey;
+  final String label;
+  final int minBudget;
+  final int defaultBudget;
+  final List<int> presets;
+
+  static const List<ParcelTypeConfig> all = [
+    ParcelTypeConfig(
+      typeKey: 'Parcel Keranjang',
+      label: 'Keranjang',
+      minBudget: 100000,
+      defaultBudget: 100000,
+      presets: [100000, 150000, 200000, 250000, 300000, 500000],
+    ),
+    ParcelTypeConfig(
+      typeKey: 'Parcel Piringan',
+      label: 'Piringan',
+      minBudget: 50000,
+      defaultBudget: 75000,
+      presets: [50000, 75000, 100000, 150000, 200000, 250000],
+    ),
+    ParcelTypeConfig(
+      typeKey: 'Parcel Box',
+      label: 'Box',
+      minBudget: 100000,
+      defaultBudget: 150000,
+      presets: [100000, 150000, 200000, 250000, 300000],
+    ),
+    ParcelTypeConfig(
+      typeKey: 'Buket Buah',
+      label: 'Buket Buah',
+      minBudget: 200000,
+      defaultBudget: 200000,
+      presets: [200000, 250000, 300000, 350000, 500000],
+    ),
+    ParcelTypeConfig(
+      typeKey: 'Paket Buah Acara',
+      label: 'Paket Acara',
+      minBudget: 50000,
+      defaultBudget: 75000,
+      presets: [50000, 75000, 100000, 150000, 200000],
+    ),
+    ParcelTypeConfig(
+      typeKey: 'Custom',
+      label: 'Custom',
+      minBudget: 50000,
+      defaultBudget: 100000,
+      presets: [50000, 100000, 150000, 200000, 250000],
+    ),
+  ];
+
+  static ParcelTypeConfig forKey(String key) {
+    for (final c in all) {
+      if (c.typeKey == key) return c;
+    }
+    return all.first;
+  }
+}
 
 /// Slide banner promo dari `nf_settings/store_settings.promoSlides`.
 class PromoBannerSlide {
@@ -12,10 +239,18 @@ class PromoBannerSlide {
     this.ctaText = '',
     this.promoChip = '',
     this.actionType = '',
+    this.actionTarget = '',
+    this.kind = 'promo',
+    this.active = true,
+    this.autoOnlyWhenObral = false,
+    this.startDate = '',
+    this.endDate = '',
     this.hideTextOverlay = false,
     this.bgPosX = 50.0,
     this.bgPosY = 50.0,
     this.bgZoom = 100.0,
+    this.cutoutScale = 108.0,
+    this.cutoutOffsetY = 0.0,
   });
 
   final String title;
@@ -27,32 +262,74 @@ class PromoBannerSlide {
   final String ctaText;
   final String promoChip;
   final String actionType;
+  final String actionTarget;
+  final String kind;
+  final bool active;
+  final bool autoOnlyWhenObral;
+  final String startDate;
+  final String endDate;
   final bool hideTextOverlay;
   final double bgPosX;
   final double bgPosY;
   final double bgZoom;
+  final double cutoutScale;
+  final double cutoutOffsetY;
+
+  bool isVisibleNow({required bool hasObralStock, DateTime? now}) {
+    if (!active) return false;
+    if (autoOnlyWhenObral && !hasObralStock) return false;
+    final ref = now ?? DateTime.now();
+    if (startDate.isNotEmpty) {
+      final sd = DateTime.tryParse(startDate);
+      if (sd != null && ref.isBefore(sd)) return false;
+    }
+    if (endDate.isNotEmpty) {
+      final ed = DateTime.tryParse(endDate);
+      if (ed != null && ref.isAfter(ed.add(const Duration(days: 1)))) return false;
+    }
+    return true;
+  }
 
   factory PromoBannerSlide.fromMap(Map<String, dynamic> map) {
     double toD(dynamic v, double fallback) =>
         v is num ? v.toDouble() : double.tryParse('$v') ?? fallback;
+    final rawImg = (map['imgData'] ?? map['imgUrl'] ?? map['img'] ?? '')
+        .toString()
+        .trim();
+    var mode = (map['visualMode'] ?? '').toString().trim().toLowerCase();
+    if (mode != 'cutout' && mode != 'poster' && mode != 'bg_overlay') {
+      if (rawImg.isNotEmpty && map['hideTextOverlay'] == true) {
+        mode = 'poster';
+      } else if (rawImg.isNotEmpty) {
+        mode = 'bg_overlay';
+      } else {
+        mode = 'cutout';
+      }
+    }
     return PromoBannerSlide(
       title: (map['title'] ?? 'Buah Segar Pilihan').toString().trim(),
       subtitle: (map['desc'] ?? map['subtitle'] ?? 'Langsung dari gerai NutriFresh')
           .toString()
           .trim(),
-      imageUrl: (map['imgData'] ?? map['imgUrl'] ?? map['img'] ?? '')
-          .toString()
-          .trim(),
+      imageUrl: rawImg,
       badge: (map['badge'] ?? 'SPESIAL').toString().trim(),
       theme: (map['theme'] ?? 'green').toString().trim().toLowerCase(),
-      visualMode: (map['visualMode'] ?? 'cutout').toString().trim().toLowerCase(),
+      visualMode: mode,
       ctaText: (map['ctaText'] ?? '').toString().trim(),
       promoChip: (map['promoChip'] ?? '').toString().trim(),
       actionType: (map['actionType'] ?? '').toString().trim().toLowerCase(),
-      hideTextOverlay: map['hideTextOverlay'] == true,
+      actionTarget: (map['actionTarget'] ?? '').toString().trim(),
+      kind: (map['kind'] ?? 'promo').toString().trim().toLowerCase(),
+      active: map['active'] != false,
+      autoOnlyWhenObral: map['autoOnlyWhenObral'] == true,
+      startDate: (map['startDate'] ?? '').toString().trim(),
+      endDate: (map['endDate'] ?? '').toString().trim(),
+      hideTextOverlay: mode == 'poster' || map['hideTextOverlay'] == true,
       bgPosX: toD(map['bgPosX'], 50.0).clamp(0.0, 100.0),
       bgPosY: toD(map['bgPosY'], 50.0).clamp(0.0, 100.0),
       bgZoom: toD(map['bgZoom'], 100.0).clamp(100.0, 180.0),
+      cutoutScale: toD(map['cutoutScale'], 108.0).clamp(55.0, 165.0),
+      cutoutOffsetY: toD(map['cutoutOffsetY'], 0.0).clamp(-30.0, 30.0),
     );
   }
 }
@@ -98,10 +375,21 @@ class StoreSettings {
     this.qrisMandiriPayload = QrisEngine.defaultMandiriPayload,
     this.qrisBriPayload = QrisEngine.defaultBriPayload,
     this.freeShippingMinOrder = 0,
+    this.promoActive = true,
+    this.showFlashSaleCard = true,
+    this.bannerAutoplaySec = 5,
     this.showPointRewardsCatalog = true,
+    this.pointsEnabled = true,
+    this.pointsRpPerPoint = 10000,
+    this.defaultDeliveryChannel = 'ojol',
+    this.gmapsUrl = '',
+    this.storeLat = -7.705366,
+    this.storeLng = 109.014959,
     this.bannerSize = 'normal',
     this.googleMapsApiKey = '',
     this.promoSlides = const [],
+    this.branches = const [],
+    this.latestBroadcastPromo,
   });
 
   final String waNumber;
@@ -112,10 +400,21 @@ class StoreSettings {
   final String qrisMandiriPayload;
   final String qrisBriPayload;
   final int freeShippingMinOrder;
+  final bool promoActive;
+  final bool showFlashSaleCard;
+  final int bannerAutoplaySec;
   final bool showPointRewardsCatalog;
+  final bool pointsEnabled;
+  final int pointsRpPerPoint;
+  final String defaultDeliveryChannel;
+  final String gmapsUrl;
+  final double storeLat;
+  final double storeLng;
   final String bannerSize; // 'compact' | 'normal' | 'large'
   final String googleMapsApiKey;
   final List<PromoBannerSlide> promoSlides;
+  final List<StoreBranch> branches;
+  final BroadcastPromo? latestBroadcastPromo;
 
   double get bannerHeight {
     switch (bannerSize) {
@@ -126,6 +425,32 @@ class StoreSettings {
       default:
         return 174.0;
     }
+  }
+
+  /// Nilai rupiah per poin berdasarkan `pointsRpPerPoint` (fallback standar 1 pt = Rp 100).
+  int get pointValueRp => 100;
+
+  String get cleanWaDigits {
+    final d = waNumber.replaceAll(RegExp(r'\D'), '');
+    if (d.isEmpty) return '6289508011241';
+    return d.startsWith('0') ? '62${d.substring(1)}' : d;
+  }
+
+  List<StoreBranch> get effectiveBranches {
+    final act = branches.where((b) => b.active).toList(growable: false);
+    if (act.isNotEmpty) return act;
+    return [
+      StoreBranch(
+        id: 'cabang-1',
+        name: 'NutriFresh Cilacap',
+        address: shopAddress,
+        lat: storeLat,
+        lng: storeLng,
+        waNumber: waNumber,
+        deliveryChannel: defaultDeliveryChannel,
+        freeShippingMinOrder: freeShippingMinOrder,
+      ),
+    ];
   }
 
   /// Hanya mengembalikan 1 payload QRIS yang sedang aktif di pengaturan POS.
@@ -166,10 +491,21 @@ class StoreSettings {
           ? pBri
           : (pPrimaryBank == 'bri' ? pPrimary : qrisBriPayload),
       freeShippingMinOrder: freeShippingMinOrder,
+      promoActive: promoActive,
+      showFlashSaleCard: showFlashSaleCard,
+      bannerAutoplaySec: bannerAutoplaySec,
       showPointRewardsCatalog: showPointRewardsCatalog,
+      pointsEnabled: pointsEnabled,
+      pointsRpPerPoint: pointsRpPerPoint,
+      defaultDeliveryChannel: defaultDeliveryChannel,
+      gmapsUrl: gmapsUrl,
+      storeLat: storeLat,
+      storeLng: storeLng,
       bannerSize: bannerSize,
       googleMapsApiKey: googleMapsApiKey,
       promoSlides: promoSlides,
+      branches: branches,
+      latestBroadcastPromo: latestBroadcastPromo,
     );
   }
 
@@ -183,6 +519,26 @@ class StoreSettings {
         }
       }
     }
+    final brRaw = map['branches'];
+    final brList = <StoreBranch>[];
+    if (brRaw is List) {
+      for (final item in brRaw) {
+        if (item is Map) {
+          brList.add(StoreBranch.fromMap(Map<String, dynamic>.from(item)));
+        }
+      }
+    }
+    BroadcastPromo? bc;
+    if (map['latestBroadcastPromo'] is Map) {
+      final parsed = BroadcastPromo.fromMap(
+        Map<String, dynamic>.from(map['latestBroadcastPromo'] as Map),
+      );
+      if (parsed.title.isNotEmpty || parsed.body.isNotEmpty) bc = parsed;
+    }
+    double toD(dynamic v, double fb) =>
+        v is num ? v.toDouble() : double.tryParse('$v') ?? fb;
+    int toI(dynamic v, int fb) =>
+        v is num ? v.round() : int.tryParse('$v') ?? fb;
     final primaryQris = (map['qrisPayload'] ?? '').toString().trim();
     final primaryBank = primaryQris.isNotEmpty ? QrisEngine.detectBankKey(primaryQris) : '';
     final mandiri = (map['qrisMandiriPayload'] ?? (primaryBank == 'mandiri' ? primaryQris : '')).toString().trim();
@@ -193,22 +549,31 @@ class StoreSettings {
 
     return StoreSettings(
       waNumber: (map['waNumber'] ?? '').toString().trim(),
-      shopAddress: (map['shopAddress'] ?? 'Gerai NutriFresh Cilacap').toString().trim(),
+      shopAddress: (map['shopAddress'] ?? map['storeAddress'] ?? 'Gerai NutriFresh Cilacap').toString().trim(),
       shopHours: (map['shopHours'] ?? '07.00 - 21.00 WIB').toString().trim(),
       bankTransferInfo: (map['bankTransferInfo'] ?? '').toString().trim(),
       qrisActiveBank: activeBank,
       qrisMandiriPayload: mandiri.isNotEmpty ? mandiri : QrisEngine.defaultMandiriPayload,
       qrisBriPayload: bri.isNotEmpty ? bri : QrisEngine.defaultBriPayload,
-      freeShippingMinOrder: (map['freeShippingMinOrder'] is num)
-          ? (map['freeShippingMinOrder'] as num).round()
-          : 0,
+      freeShippingMinOrder: toI(map['freeShippingMinOrder'], 0),
+      promoActive: map['promoActive'] != false,
+      showFlashSaleCard: map['showFlashSaleCard'] != false,
+      bannerAutoplaySec: toI(map['bannerAutoplaySec'], 5).clamp(2, 20),
       showPointRewardsCatalog: map['showPointRewardsCatalog'] != false,
+      pointsEnabled: map['pointsEnabled'] != false,
+      pointsRpPerPoint: toI(map['pointsRpPerPoint'], 10000),
+      defaultDeliveryChannel: (map['defaultDeliveryChannel'] ?? 'ojol').toString().trim().toLowerCase(),
+      gmapsUrl: (map['gmapsUrl'] ?? '').toString().trim(),
+      storeLat: toD(map['storeLat'], -7.705366),
+      storeLng: toD(map['storeLng'], 109.014959),
       bannerSize: () {
         final sz = (map['bannerSize'] ?? 'normal').toString().trim().toLowerCase();
         return (sz == 'compact' || sz == 'large') ? sz : 'normal';
       }(),
       googleMapsApiKey: (map['googleMapsApiKey'] ?? '').toString().trim(),
       promoSlides: slides,
+      branches: brList,
+      latestBroadcastPromo: bc,
     );
   }
 }
@@ -417,6 +782,15 @@ class OnlineOrderSummary {
     this.paymentProofUrl = '',
     this.deliveryProofUrl = '',
     this.courierName = '',
+    this.courierLat,
+    this.courierLng,
+    this.courierUpdatedAt = '',
+    this.customerLat,
+    this.customerLng,
+    this.trackingUrl = '',
+    this.voidReason = '',
+    this.voucherCode = '',
+    this.discountRp = 0,
     this.statusUpdatedAt = '',
   });
 
@@ -439,9 +813,25 @@ class OnlineOrderSummary {
   final String paymentProofUrl;
   final String deliveryProofUrl;
   final String courierName;
+  final double? courierLat;
+  final double? courierLng;
+  final String courierUpdatedAt;
+  final double? customerLat;
+  final double? customerLng;
+  final String trackingUrl;
+  final String voidReason;
+  final String voucherCode;
+  final int discountRp;
   final String statusUpdatedAt;
 
   int get grandTotal => total + shippingFee;
+
+  bool get isOjolDelivery => status.toLowerCase().contains('ojol');
+  bool get isCourierDelivery => status.toLowerCase().contains('diantar kurir');
+  bool get isParcelPo =>
+      orderCode.toUpperCase().startsWith('PO-') ||
+      lineItems.any((e) => e.name.toLowerCase().contains('parcel'));
+  bool get isDoneOrCancelled => isCompleted || isCancelled;
 
   bool get isCod {
     final m = paymentMethod.toLowerCase();
@@ -544,10 +934,34 @@ class OnlineOrderSummary {
       itemSummaries: summaries,
       lineItems: lines,
       orderChat: chats,
-      weighPhotoUrl: (map['weighPhotoUrl'] ?? map['weigh_photo_url'] ?? nested['weighPhotoUrl'] ?? '').toString().trim(),
+      weighPhotoUrl: (map['parcelPhotoUrl'] ?? map['weighPhotoUrl'] ?? map['weigh_photo_url'] ?? nested['parcelPhotoUrl'] ?? nested['weighPhotoUrl'] ?? '').toString().trim(),
       paymentProofUrl: (map['paymentProofUrl'] ?? map['payment_proof_url'] ?? nested['paymentProofUrl'] ?? '').toString().trim(),
       deliveryProofUrl: (map['deliveryProofUrl'] ?? map['delivery_proof_url'] ?? nested['deliveryProofUrl'] ?? '').toString().trim(),
       courierName: (map['courierName'] ?? map['courier_name'] ?? nested['courierName'] ?? '').toString().trim(),
+      courierLat: () {
+        final v = map['courierLat'] ?? map['courier_lat'] ?? nested['courierLat'];
+        return v is num ? v.toDouble() : double.tryParse('$v');
+      }(),
+      courierLng: () {
+        final v = map['courierLng'] ?? map['courier_lng'] ?? nested['courierLng'];
+        return v is num ? v.toDouble() : double.tryParse('$v');
+      }(),
+      courierUpdatedAt: (map['courierUpdatedAt'] ?? map['courier_updated_at'] ?? nested['courierUpdatedAt'] ?? '').toString(),
+      customerLat: () {
+        final v = map['customerLat'] ?? map['customer_lat'] ?? nested['customerLat'] ?? nested['lat'];
+        return v is num ? v.toDouble() : double.tryParse('$v');
+      }(),
+      customerLng: () {
+        final v = map['customerLng'] ?? map['customer_lng'] ?? nested['customerLng'] ?? nested['lng'];
+        return v is num ? v.toDouble() : double.tryParse('$v');
+      }(),
+      trackingUrl: (map['trackingUrl'] ?? map['tracking_url'] ?? nested['trackingUrl'] ?? '').toString().trim(),
+      voidReason: (map['voidReason'] ?? map['void_reason'] ?? nested['voidReason'] ?? '').toString().trim(),
+      voucherCode: (map['voucherCode'] ?? map['voucher_code'] ?? nested['voucherCode'] ?? '').toString().trim(),
+      discountRp: () {
+        final v = map['discountRp'] ?? map['discount_rp'] ?? nested['discountRp'] ?? 0;
+        return v is num ? v.round() : int.tryParse('$v') ?? 0;
+      }(),
       statusUpdatedAt: (map['statusUpdatedAt'] ?? map['status_updated_at'] ?? '').toString(),
     );
   }

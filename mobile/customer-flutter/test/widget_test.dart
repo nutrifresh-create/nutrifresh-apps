@@ -5,6 +5,7 @@ import 'package:nutrifresh_customer/core/utils/qris_engine.dart';
 import 'package:nutrifresh_customer/core/widgets/nf_fruit_image.dart';
 import 'package:nutrifresh_customer/core/widgets/nf_fruit_loader.dart';
 import 'package:nutrifresh_customer/core/widgets/nf_glass.dart';
+import 'package:nutrifresh_customer/core/widgets/nf_pull_refresh.dart';
 import 'package:nutrifresh_customer/ui/features/catalog/views/nf_floating_pill.dart';
 import 'package:nutrifresh_customer/data/repositories/member_repository.dart';
 import 'package:nutrifresh_customer/data/repositories/shop_repository.dart';
@@ -169,6 +170,18 @@ class _FakeCatalogService extends CatalogService {
     String? idempotencyKey,
   }) async =>
       const {'orderCode': 'PO-261220-ABCD', 'receiptToken': 'TOKEN1'};
+
+  @override
+  Future<List<Map<String, dynamic>>> fetchBranchInventory(
+    String branchId,
+  ) async =>
+      const [];
+
+  @override
+  Future<Map<String, dynamic>> callSendPushEdge(
+    Map<String, dynamic> body,
+  ) async =>
+      const {'ok': true};
 }
 
 class _FakeStorage extends SessionStorageService {
@@ -243,6 +256,46 @@ class _FakeStorage extends SessionStorageService {
 
   @override
   Future<List<Map<String, String>>> readOrderRefs() async => _refs;
+
+  String? _activeBranch;
+  bool _reducedMotion = false;
+  Map<String, String> _guestDraft = const {};
+  String _seenBroadcast = '';
+
+  @override
+  Future<void> saveActiveBranchId(String id) async {
+    _activeBranch = id.trim();
+  }
+
+  @override
+  Future<String?> readActiveBranchId() async => _activeBranch;
+
+  @override
+  Future<void> saveReducedMotion(bool enabled) async {
+    _reducedMotion = enabled;
+  }
+
+  @override
+  Future<bool> readReducedMotion() async => _reducedMotion;
+
+  @override
+  Future<void> saveGuestDraft({
+    required String name,
+    required String phone,
+  }) async {
+    _guestDraft = {'name': name.trim(), 'phone': phone.trim()};
+  }
+
+  @override
+  Future<Map<String, String>> readGuestDraft() async => _guestDraft;
+
+  @override
+  Future<void> saveSeenBroadcastTitle(String title) async {
+    _seenBroadcast = title.trim();
+  }
+
+  @override
+  Future<String> readSeenBroadcastTitle() async => _seenBroadcast;
 }
 
 void main() {
@@ -857,6 +910,156 @@ void main() {
       expect(vm.rewards.first.pointsCost, 50);
       expect(vm.pointLedger.length, 1);
       expect(vm.pointLedger.first.delta, 25);
+    });
+  });
+
+  group('v2.0.0 multi-branch, parcel config, voucher & smooth pull refresh', () {
+    test('StoreBranch.estimateShipping handles normal, free, out-of-range, and ojol', () {
+      const staff = StoreBranch(
+        id: 'cabang-1',
+        name: 'NutriFresh Pusat',
+        deliveryChannel: 'staff',
+        shippingBaseFee: 5000,
+        shippingBaseKm: 2.0,
+        shippingPerKmFee: 2000,
+        maxDeliveryKm: 10.0,
+        freeShippingMinOrder: 100000,
+        freeShippingMaxKm: 5.0,
+      );
+      expect(staff.estimateShipping(1.5, 50000).fee, 5000);
+      expect(staff.estimateShipping(3.2, 50000).fee, 9000);
+      expect(staff.estimateShipping(4.0, 120000).fee, 0);
+      expect(staff.estimateShipping(12.0, 120000).isOutOfRange, isTrue);
+
+      const ojol = StoreBranch(
+        id: 'cabang-2',
+        name: 'NutriFresh Barat',
+        deliveryChannel: 'ojol',
+      );
+      final qOjol = ojol.estimateShipping(4.0, 50000);
+      expect(qOjol.isOjol, isTrue);
+      expect(qOjol.fee, 0);
+    });
+
+    test('ParcelTypeConfig matches per-type minimum budgets', () {
+      expect(ParcelTypeConfig.forKey('Parcel Piringan').minBudget, 50000);
+      expect(ParcelTypeConfig.forKey('Parcel Keranjang').minBudget, 100000);
+      expect(ParcelTypeConfig.forKey('Buket Buah').minBudget, 200000);
+      expect(ParcelTypeConfig.forKey('Custom').minBudget, 50000);
+    });
+
+    test('MemberVoucher.minSpend is enforced in ShopViewModel', () async {
+      final vm = ShopViewModel(
+        repository: ShopRepository(
+          catalogService: _FakeCatalogService(),
+          storage: _FakeStorage(),
+        ),
+      );
+      await vm.initialize();
+      final alpukat = vm.allProducts.first; // Rp 36.000/kg -> 500gr = Rp 18.000
+      await vm.quickAdd(alpukat);
+
+      vm.selectVoucher(
+        const MemberVoucher(
+          voucherCode: 'MIN50K',
+          title: 'Diskon 10rb min 50rb',
+          discountRp: 10000,
+          minSpend: 50000,
+        ),
+      );
+      expect(vm.isSelectedVoucherEligible, isFalse);
+      expect(vm.voucherDiscount, 0);
+
+      await vm.stepCartItem(alpukat.id, 4); // 1.500gr = Rp 54.000
+      expect(vm.cartSubtotal >= 50000, isTrue);
+      expect(vm.isSelectedVoucherEligible, isTrue);
+      expect(vm.voucherDiscount, 10000);
+    });
+
+    test('PromoBannerSlide.isVisibleNow respects active, obral, and schedule', () {
+      const inactive = PromoBannerSlide(title: 'Off', subtitle: '', active: false);
+      expect(inactive.isVisibleNow(hasObralStock: true), isFalse);
+
+      const obralOnly = PromoBannerSlide(
+        title: 'Obral',
+        subtitle: '',
+        autoOnlyWhenObral: true,
+      );
+      expect(obralOnly.isVisibleNow(hasObralStock: false), isFalse);
+      expect(obralOnly.isVisibleNow(hasObralStock: true), isTrue);
+
+      const expired = PromoBannerSlide(
+        title: 'Old',
+        subtitle: '',
+        endDate: '2020-01-01',
+      );
+      expect(expired.isVisibleNow(hasObralStock: true), isFalse);
+    });
+
+    test('MemberAccount, CatalogProduct & OnlineOrderSummary parse v2 fields', () {
+      final m = MemberAccount.fromMap({
+        'id': 'm-9',
+        'phone': '08123456789',
+        'name': 'Rina',
+        'points': 200,
+        'tier': 'Gold',
+        'visits': 12,
+        'totalSpend': 1450000,
+      });
+      expect(m.tier, 'Gold');
+      expect(m.visits, 12);
+      expect(m.totalSpend, 1450000);
+
+      final durian = CatalogProduct.fromMap({
+        'id': 'd1',
+        'name': 'Durian Bawor',
+        'category': 'Buah Lokal',
+        'unit': 'Gram',
+        'price': 110000,
+        'stock': 2000,
+      });
+      expect(durian.isDurian, isTrue);
+      final overridden = durian.withBranchOverride(priceOverride: 95000, stockOverride: 0);
+      expect(overridden.price, 95000);
+      expect(overridden.stock, 0);
+
+      final o = OnlineOrderSummary.fromMap({
+        'orderCode': 'PO-261220-01',
+        'orderStatus': 'Dibatalkan',
+        'deliveryMode': 'Ojol Maxim',
+        'voidReason': 'Stok habis',
+        'discountRp': 15000,
+        'courierLat': -7.705,
+        'courierLng': 109.015,
+      });
+      expect(o.isParcelPo, isTrue);
+      expect(o.isOjolDelivery, isTrue);
+      expect(o.isDoneOrCancelled, isTrue);
+      expect(o.voidReason, 'Stok habis');
+      expect(o.discountRp, 15000);
+      expect(o.courierLat, -7.705);
+    });
+
+    testWidgets('NfFruitPullRefresh wraps child cleanly without errors', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: NfTheme.light(),
+          home: Scaffold(
+            body: NfFruitPullRefresh(
+              onRefresh: () async {},
+              child: ListView(
+                children: const [
+                  SizedBox(height: 120, child: Center(child: Text('Katalog'))),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('Katalog'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 }

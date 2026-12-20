@@ -168,6 +168,7 @@ class AuthViewModel extends ChangeNotifier {
       final result = await _repository.signInWithGoogle();
       if (result.member != null) {
         _member = result.member;
+        _sessionToken = await _repository.readSessionToken();
         _isGuest = false;
       }
       return result;
@@ -175,6 +176,48 @@ class AuthViewModel extends ChangeNotifier {
       _isGoogleLoading = false;
       notifyListeners();
     }
+  }
+
+  Future<bool> linkGooglePhone({required String phone, String name = ''}) async {
+    final cleanPhone = phone.replaceAll(RegExp(r'\D'), '');
+    if (cleanPhone.length < 9) {
+      _setError('Masukkan nomor WhatsApp aktif yang valid.');
+      return false;
+    }
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+    try {
+      _member = await _repository.linkGoogleMemberPhone(
+        phone: cleanPhone,
+        name: name,
+      );
+      _sessionToken = await _repository.readSessionToken();
+      _isGuest = false;
+      return true;
+    } catch (e) {
+      _errorMessage = _formatUnexpected(e);
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<Map<String, dynamic>> sendServerResetOtp(String identifier) {
+    return _repository.sendServerResetOtp(identifier);
+  }
+
+  Future<void> verifyServerResetOtpAndSetPin({
+    required String challengeId,
+    required String otpCode,
+    required String newPin,
+  }) {
+    return _repository.verifyServerResetOtpAndSetPin(
+      challengeId: challengeId,
+      otpCode: otpCode,
+      newPin: newPin,
+    );
   }
 
   Future<void> logout() async {

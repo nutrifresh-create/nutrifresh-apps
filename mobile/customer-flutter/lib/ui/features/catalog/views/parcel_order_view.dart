@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
@@ -7,6 +8,7 @@ import '../../../../core/utils/qris_engine.dart';
 import '../../../../core/widgets/nf_fruit_image.dart';
 import '../../../../core/widgets/nf_glass.dart';
 import '../../../../domain/models/member_account.dart';
+import '../../../../domain/models/store_models.dart';
 import '../view_models/shop_view_model.dart';
 import 'address_book_sheet.dart';
 
@@ -44,19 +46,21 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
     ('Parcel Piringan', 'Piringan', Icons.rice_bowl_rounded),
     ('Parcel Box', 'Box', Icons.inventory_2_rounded),
     ('Buket Buah', 'Buket Buah', Icons.local_florist_rounded),
-    ('Paket Acara', 'Paket Acara', Icons.celebration_rounded),
-    ('Parcel Custom', 'Custom', Icons.tune_rounded),
+    ('Paket Buah Acara', 'Paket Acara', Icons.celebration_rounded),
+    ('Custom', 'Custom', Icons.tune_rounded),
   ];
 
-  static const _budgetPresets = [100000, 150000, 200000, 250000, 300000, 500000];
   static const _timeChips = ['08:00', '09:00', '11:00', '13:00', "Ba'da Maghrib"];
   static const _payPlans = ['Konfirmasi WA', 'Transfer / QRIS', 'Bayar di Tempat'];
+
+  ParcelTypeConfig get _activeCfg => ParcelTypeConfig.forKey(_parcelType);
 
   String _parcelType = 'Parcel Keranjang';
   final _customTypeCtrl = TextEditingController();
   int _unitPrice = 100000;
   int _qty = 1;
   String _fruitMode = 'store_pick';
+  bool _allowAutoReplace = true;
   bool _addRibbon = false;
   bool _addCard = false;
   String _deliveryMode = 'Diantar';
@@ -66,7 +70,9 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
   final List<String> _selectedFruits = [];
   String _fruitSearch = '';
   final List<Map<String, dynamic>> _draftItems = [];
+  final List<Map<String, dynamic>> _extraDestinations = [];
   String? _createdPoCode;
+  String _lastPoSummary = '';
 
   late final TextEditingController _priceCtrl;
   late final TextEditingController _nameCtrl;
@@ -81,6 +87,17 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
     _priceCtrl = TextEditingController(text: '$_unitPrice');
     _nameCtrl = TextEditingController(text: widget.member?.name ?? '');
     _phoneCtrl = TextEditingController(text: widget.member?.phone ?? '');
+  }
+
+  @override
+  void didUpdateWidget(covariant ParcelOrderView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_nameCtrl.text.isEmpty && (widget.member?.name.isNotEmpty ?? false)) {
+      _nameCtrl.text = widget.member!.name;
+    }
+    if (_phoneCtrl.text.isEmpty && (widget.member?.phone.isNotEmpty ?? false)) {
+      _phoneCtrl.text = widget.member!.phone;
+    }
   }
 
   @override
@@ -116,7 +133,19 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
       0,
       (s, it) => s + ((it['subtotal'] as num?)?.round() ?? 0),
     );
-    return _draftItems.isEmpty ? _currentItemSubtotal : draftSum;
+    return draftSum + _currentItemSubtotal;
+  }
+
+  Future<void> _pickTime() async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: const TimeOfDay(hour: 8, minute: 0),
+    );
+    if (picked != null) {
+      final hh = picked.hour.toString().padLeft(2, '0');
+      final mm = picked.minute.toString().padLeft(2, '0');
+      setState(() => _deliveryTime = '$hh:$mm');
+    }
   }
 
   Future<void> _pickDate() async {
@@ -148,9 +177,14 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
   }
 
   Future<Map<String, dynamic>?> _buildCurrentDraftItem() async {
-    if (_unitPrice < 25000) {
+    final minB = _activeCfg.minBudget;
+    if (_unitPrice < minB) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Harga satuan parsel minimal Rp 25.000.')),
+        SnackBar(
+          content: Text(
+            'Minimal budget untuk $_parcelType adalah ${formatRupiah(minB)}.',
+          ),
+        ),
       );
       return null;
     }
@@ -170,17 +204,17 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
     }
 
     final addons = <String>[
-      if (_addRibbon) 'Tambah Pita',
-      if (_addCard) 'Kartu Ucapan',
+      if (_addRibbon) 'Pita',
+      if (_addCard) 'Amplop/Kartu',
     ];
 
-    final effectiveType = _parcelType == 'Parcel Custom'
+    final effectiveType = _parcelType == 'Custom'
         ? (_customTypeCtrl.text.trim().isNotEmpty
             ? _customTypeCtrl.text.trim()
             : 'Parcel Custom')
         : _parcelType;
 
-    if (_parcelType == 'Parcel Custom' && _customTypeCtrl.text.trim().length < 3) {
+    if (_parcelType == 'Custom' && _customTypeCtrl.text.trim().length < 3) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Isi nama atau bentuk parsel custom terlebih dahulu.'),
@@ -189,8 +223,29 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
       return null;
     }
 
+    final destinations = <Map<String, dynamic>>[];
+    if (_deliveryMode == 'Diantar' && _qty > 1 && _extraDestinations.isNotEmpty) {
+      var used = 0;
+      for (final d in _extraDestinations) {
+        final dq = (d['qty'] as int? ?? 1).clamp(1, _qty);
+        final dAddr = '${d['address'] ?? ''}'.trim();
+        if (dAddr.isNotEmpty && used < _qty) {
+          final take = (used + dq > _qty) ? (_qty - used) : dq;
+          destinations.add({'address': dAddr, 'qty': take, 'delivered': false});
+          used += take;
+        }
+      }
+      final rem = _qty - used;
+      if (rem > 0) {
+        destinations.insert(0, {'address': destAddr, 'qty': rem, 'delivered': false});
+      }
+    } else {
+      destinations.add({'address': destAddr, 'qty': _qty, 'delivered': false});
+    }
+
     return {
-      'itemId': 'POI-${DateTime.now().millisecondsSinceEpoch}',
+      'itemId':
+          'POI-${DateTime.now().millisecondsSinceEpoch}-${(_draftItems.length + 1)}',
       'parcelType': effectiveType,
       'unitPrice': _unitPrice,
       'qty': _qty,
@@ -203,15 +258,136 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
       'selectedFruits': _fruitMode == 'pick_stock'
           ? List<String>.from(_selectedFruits)
           : const <String>[],
-      'allowAutoReplace': true,
+      'allowAutoReplace': _allowAutoReplace,
       'note': _noteCtrl.text.trim(),
       'deliveryDate': _fmtDate(_deliveryDate),
       'deliveryTime': _deliveryTime,
       'deliveryMode': _deliveryMode,
-      'destinations': [
-        {'address': destAddr, 'qty': _qty, 'delivered': false},
-      ],
+      'destinations': destinations,
     };
+  }
+
+  void _copyPrevSchedule() {
+    if (_draftItems.isEmpty) return;
+    final last = _draftItems.last;
+    NfMotion.tap();
+    setState(() {
+      final parsedDate = DateTime.tryParse('${last['deliveryDate'] ?? ''}');
+      if (parsedDate != null) _deliveryDate = parsedDate;
+      _deliveryTime = '${last['deliveryTime'] ?? '08:00'}';
+      _deliveryMode = '${last['deliveryMode'] ?? 'Diantar'}';
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Jadwal & mode antar disamakan.')),
+    );
+  }
+
+  void _duplicateNextDay(int idx) {
+    final src = Map<String, dynamic>.from(_draftItems[idx]);
+    final d = DateTime.tryParse('${src['deliveryDate'] ?? ''}') ??
+        DateTime.now().add(const Duration(days: 1));
+    src['deliveryDate'] = _fmtDate(d.add(const Duration(days: 1)));
+    src['itemId'] = 'POI-${DateTime.now().millisecondsSinceEpoch}-D';
+    NfMotion.tap();
+    setState(() => _draftItems.add(src));
+  }
+
+  void _editDraftItem(int idx) {
+    final src = _draftItems[idx];
+    NfMotion.tap();
+    final rawType = '${src['parcelType'] ?? 'Parcel Keranjang'}';
+    final isKnown = _shapes.any((s) => s.$1 == rawType);
+    setState(() {
+      _draftItems.removeAt(idx);
+      _parcelType = isKnown ? rawType : 'Custom';
+      _customTypeCtrl.text = isKnown ? '' : rawType;
+      _unitPrice = (src['unitPrice'] as num?)?.round() ?? 100000;
+      _priceCtrl.text = '$_unitPrice';
+      _qty = (src['qty'] as num?)?.round() ?? 1;
+      _fruitMode = '${src['fruitChoiceMode'] ?? 'store_pick'}';
+      _selectedFruits
+        ..clear()
+        ..addAll((src['selectedFruits'] as List? ?? const []).map((e) => '$e'));
+      _allowAutoReplace = src['allowAutoReplace'] != false;
+      final addons = (src['addons'] as List? ?? const []).map((e) => '$e').toSet();
+      _addRibbon = addons.contains('Pita');
+      _addCard = addons.contains('Amplop/Kartu');
+      _noteCtrl.text = '${src['note'] ?? ''}';
+      final parsedDate = DateTime.tryParse('${src['deliveryDate'] ?? ''}');
+      if (parsedDate != null) _deliveryDate = parsedDate;
+      _deliveryTime = '${src['deliveryTime'] ?? '08:00'}';
+      _deliveryMode = '${src['deliveryMode'] ?? 'Diantar'}';
+      _extraDestinations.clear();
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Item dimuat kembali ke formulir untuk diedit.')),
+    );
+  }
+
+  Future<void> _addExtraDestination() async {
+    final ctrl = TextEditingController();
+    final addr = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text(
+          'Tambah Alamat Tujuan Lain',
+          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (widget.shopVm.addresses.isNotEmpty) ...[
+              const Text(
+                'Pilih dari buku alamat:',
+                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final a in widget.shopVm.addresses.take(4))
+                    ActionChip(
+                      label: Text(a.label, style: const TextStyle(fontSize: 11)),
+                      onPressed: () => Navigator.of(ctx).pop(a.fullFormatted),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 10),
+            ],
+            TextField(
+              controller: ctrl,
+              maxLines: 2,
+              decoration: InputDecoration(
+                isDense: true,
+                hintText: 'Atau ketik alamat lengkap tujuan tambahan...',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(ctrl.text.trim()),
+            child: const Text('Tambah'),
+          ),
+        ],
+      ),
+    );
+    ctrl.dispose();
+    if (addr == null || addr.isEmpty || !mounted) return;
+    NfMotion.tap();
+    setState(() {
+      _extraDestinations.add({'address': addr, 'qty': 1});
+    });
   }
 
   Future<void> _addAnotherParcel() async {
@@ -222,6 +398,7 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
       _draftItems.add(built);
       _qty = 1;
       _selectedFruits.clear();
+      _extraDestinations.clear();
       _noteCtrl.clear();
       _customTypeCtrl.clear();
       _addRibbon = false;
@@ -254,11 +431,20 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
     }
 
     final itemsToSend = List<Map<String, dynamic>>.from(_draftItems);
-    if (itemsToSend.isEmpty) {
-      final built = await _buildCurrentDraftItem();
-      if (built == null || !mounted) return;
+    // Sertakan juga isian form saat ini bila valid sehingga editan terakhir tidak pernah terabaikan!
+    final built = await _buildCurrentDraftItem();
+    if (built != null) {
       itemsToSend.add(built);
+    } else if (itemsToSend.isEmpty) {
+      return;
     }
+
+    final summary = itemsToSend
+        .map(
+          (e) =>
+              '• ${e['qty']}× ${e['parcelType']} @ ${formatRupiah(e['unitPrice'] as num)} (${e['deliveryDate']} ${e['deliveryTime']})',
+        )
+        .join('\n');
 
     try {
       final code = await widget.shopVm.submitParcelOrder(
@@ -273,6 +459,8 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
       NfMotion.success();
       setState(() {
         _createdPoCode = code;
+        _lastPoSummary =
+            'Halo NutriFresh, saya baru PO Parsel #$code ($name):\n$summary\nRencana bayar: $_paymentPlan';
         _draftItems.clear();
       });
     } catch (e) {
@@ -341,7 +529,33 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
                   accentColor: solidAccent,
                   onPressed: widget.onOrderSubmitted,
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(42),
+                  ),
+                  onPressed: () => launchUrl(
+                    Uri.parse(
+                      'https://wa.me/${widget.shopVm.settings.cleanWaDigits}?text=${Uri.encodeComponent(_lastPoSummary)}',
+                    ),
+                    mode: LaunchMode.externalApplication,
+                  ),
+                  icon: const Icon(Icons.chat_rounded, size: 17),
+                  label: const Text('Buka WhatsApp Konfirmasi'),
+                ),
+                const SizedBox(height: 6),
+                TextButton.icon(
+                  onPressed: () {
+                    Clipboard.setData(ClipboardData(text: _lastPoSummary));
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Ringkasan PO disalin.'),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.copy_rounded, size: 16),
+                  label: const Text('Salin Ringkasan Pesanan'),
+                ),
                 TextButton(
                   onPressed: () => setState(() => _createdPoCode = null),
                   child: const Text('Buat Pesanan Parsel Lain'),
@@ -417,7 +631,14 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
                         NfPressScale(
                           onTap: () {
                             NfMotion.tap();
-                            setState(() => _parcelType = sh.$1);
+                            final cfg = ParcelTypeConfig.forKey(sh.$1);
+                            setState(() {
+                              _parcelType = sh.$1;
+                              if (_unitPrice < cfg.minBudget) {
+                                _unitPrice = cfg.defaultBudget;
+                                _priceCtrl.text = '${cfg.defaultBudget}';
+                              }
+                            });
                           },
                           child: AnimatedContainer(
                             duration: NfMotion.fast,
@@ -471,7 +692,7 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
                     duration: NfMotion.medium,
                     curve: NfMotion.glide,
                     alignment: Alignment.topCenter,
-                    child: _parcelType != 'Parcel Custom'
+                    child: _parcelType != 'Custom'
                         ? const SizedBox.shrink()
                         : Padding(
                             padding: const EdgeInsets.only(top: 12),
@@ -501,7 +722,7 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
                           borderRadius: BorderRadius.circular(99),
                         ),
                         child: Text(
-                          'Min. Rp 100.000',
+                          'Min. ${formatRupiah(_activeCfg.minBudget)}',
                           style: TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w800,
@@ -516,7 +737,7 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      for (final b in _budgetPresets)
+                      for (final b in _activeCfg.presets)
                         ChoiceChip(
                           label: Text('${(b / 1000).round()}rb'),
                           selected: _unitPrice == b,
@@ -686,32 +907,60 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
                                   ),
                                 ),
                                 const SizedBox(height: 8),
-                                Wrap(
-                                  spacing: 6,
-                                  runSpacing: 6,
-                                  children: [
-                                    for (final p in availableFruits.take(24))
-                                      FilterChip(
-                                        avatar: ClipOval(
-                                          child: SizedBox(
-                                            width: 22,
-                                            height: 22,
-                                            child: NfFruitImage(
-                                              url: p.imgUrl,
-                                              loaderSize: 12,
-                                              fallbackIconSize: 13,
+                                ConstrainedBox(
+                                  constraints: const BoxConstraints(maxHeight: 204),
+                                  child: SingleChildScrollView(
+                                    physics: const BouncingScrollPhysics(),
+                                    child: Wrap(
+                                      spacing: 6,
+                                      runSpacing: 6,
+                                      children: [
+                                        for (final p in availableFruits)
+                                          FilterChip(
+                                            avatar: ClipOval(
+                                              child: SizedBox(
+                                                width: 22,
+                                                height: 22,
+                                                child: NfFruitImage(
+                                                  url: p.imgUrl,
+                                                  loaderSize: 12,
+                                                  fallbackIconSize: 13,
+                                                ),
+                                              ),
                                             ),
+                                            label: Text(
+                                              p.cleanName,
+                                              style: const TextStyle(fontSize: 11.5),
+                                            ),
+                                            selected: _selectedFruits
+                                                .contains(p.cleanName),
+                                            onSelected: (_) =>
+                                                _toggleFruit(p.cleanName),
                                           ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Row(
+                                  children: [
+                                    SizedBox(
+                                      width: 22,
+                                      height: 22,
+                                      child: Checkbox(
+                                        value: _allowAutoReplace,
+                                        onChanged: (v) => setState(
+                                          () => _allowAutoReplace = v ?? true,
                                         ),
-                                        label: Text(
-                                          p.cleanName,
-                                          style: const TextStyle(fontSize: 11.5),
-                                        ),
-                                        selected: _selectedFruits
-                                            .contains(p.cleanName),
-                                        onSelected: (_) =>
-                                            _toggleFruit(p.cleanName),
                                       ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    const Expanded(
+                                      child: Text(
+                                        'Boleh ganti buah setara bila stok pilihan kosong',
+                                        style: TextStyle(fontSize: 11.5),
+                                      ),
+                                    ),
                                   ],
                                 ),
                               ],
@@ -829,27 +1078,38 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
                         ),
                       ),
                       const SizedBox(width: 10),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 11,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isDark
-                              ? NfColors.elevatedDark
-                              : const Color(0xFFF8FAFC),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: isDark
-                                ? NfColors.hairlineDark
-                                : NfColors.hairlineLight,
+                      InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: _pickTime,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 11,
                           ),
-                        ),
-                        child: Text(
-                          _deliveryTime,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 13,
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? NfColors.elevatedDark
+                                : const Color(0xFFF8FAFC),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: isDark
+                                  ? NfColors.hairlineDark
+                                  : NfColors.hairlineLight,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                _deliveryTime,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              const Icon(Icons.access_time_rounded, size: 15),
+                            ],
                           ),
                         ),
                       ),
@@ -900,6 +1160,96 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
                         onRequestRelogin: widget.onRequestRelogin,
                       ),
                     ),
+                    if (_qty > 1) ...[
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          onPressed: _addExtraDestination,
+                          icon: const Icon(Icons.alt_route_rounded, size: 16),
+                          label: Text(
+                            _extraDestinations.isEmpty
+                                ? '+ Pecah ke Alamat Lain'
+                                : '+ Tambah Alamat Tujuan (${_extraDestinations.length})',
+                            style: const TextStyle(fontSize: 11.5),
+                          ),
+                        ),
+                      ),
+                      for (var dIdx = 0; dIdx < _extraDestinations.length; dIdx++)
+                        Container(
+                          margin: const EdgeInsets.only(bottom: 6),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? NfColors.elevatedDark
+                                : const Color(0xFFF8FAFC),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: isDark
+                                  ? NfColors.hairlineDark
+                                  : NfColors.hairlineLight,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  '${_extraDestinations[dIdx]['address']}',
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 11.5),
+                                ),
+                              ),
+                              IconButton(
+                                visualDensity: VisualDensity.compact,
+                                icon: const Icon(Icons.remove_circle_outline, size: 16),
+                                onPressed: () => setState(() {
+                                  final cur =
+                                      (_extraDestinations[dIdx]['qty'] as int? ?? 1);
+                                  if (cur > 1) {
+                                    _extraDestinations[dIdx]['qty'] = cur - 1;
+                                  }
+                                }),
+                              ),
+                              Text(
+                                '${_extraDestinations[dIdx]['qty']}×',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 12,
+                                ),
+                              ),
+                              IconButton(
+                                visualDensity: VisualDensity.compact,
+                                icon: const Icon(Icons.add_circle_outline, size: 16),
+                                onPressed: () => setState(() {
+                                  final cur =
+                                      (_extraDestinations[dIdx]['qty'] as int? ?? 1);
+                                  if (cur < _qty - 1) {
+                                    _extraDestinations[dIdx]['qty'] = cur + 1;
+                                  }
+                                }),
+                              ),
+                              IconButton(
+                                visualDensity: VisualDensity.compact,
+                                icon: const Icon(
+                                  Icons.close_rounded,
+                                  size: 16,
+                                  color: NfColors.danger,
+                                ),
+                                onPressed: () => setState(
+                                  () => _extraDestinations.removeAt(dIdx),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
                   ],
                   const SizedBox(height: 6),
                   _BoxField(
@@ -985,16 +1335,45 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
                   ),
                   if (_draftItems.isNotEmpty) ...[
                     const Divider(height: 16),
+                    TextButton.icon(
+                      onPressed: _copyPrevSchedule,
+                      icon: const Icon(Icons.event_repeat_rounded, size: 16),
+                      label: const Text('Samakan jadwal sebelumnya'),
+                    ),
                     for (var i = 0; i < _draftItems.length; i++)
                       Row(
                         children: [
                           Expanded(
                             child: Text(
-                              '${_draftItems[i]['qty']}× ${_draftItems[i]['parcelType']} (${formatRupiah(_draftItems[i]['subtotal'] as num)})',
+                              '${_draftItems[i]['qty']}× ${_draftItems[i]['parcelType']} (${formatRupiah(_draftItems[i]['subtotal'] as num)}) • ${_draftItems[i]['deliveryDate']}',
                               style: const TextStyle(
-                                fontSize: 12,
+                                fontSize: 11.8,
                                 fontWeight: FontWeight.w700,
                               ),
+                            ),
+                          ),
+                          TextButton(
+                            style: TextButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(horizontal: 6),
+                              minimumSize: Size.zero,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            onPressed: () => _editDraftItem(i),
+                            child: const Text(
+                              'Edit',
+                              style: TextStyle(fontSize: 11),
+                            ),
+                          ),
+                          TextButton(
+                            style: TextButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(horizontal: 6),
+                              minimumSize: Size.zero,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            onPressed: () => _duplicateNextDay(i),
+                            child: const Text(
+                              '+1 Hari',
+                              style: TextStyle(fontSize: 11),
                             ),
                           ),
                           IconButton(

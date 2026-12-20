@@ -139,10 +139,91 @@ class _AuthShellViewState extends State<AuthShellView>
       widget.onAuthenticated();
       return;
     }
+    if (result.needsPhoneLink) {
+      await _showLinkGooglePhoneDialog();
+      return;
+    }
     if (result.fallbackNotice != null && result.fallbackNotice!.isNotEmpty) {
       NfMotion.light();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(result.fallbackNotice!)),
+      );
+    }
+  }
+
+  Future<void> _showLinkGooglePhoneDialog() async {
+    final phoneCtrl = TextEditingController();
+    final nameCtrl = TextEditingController();
+    final linked = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: const Text(
+          'Hubungkan Nomor WhatsApp',
+          style: TextStyle(fontWeight: FontWeight.w800),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Akun Google sudah terhubung. Lengkapi nomor WhatsApp agar poin, alamat, & pesanan tersinkron otomatis.',
+              style: TextStyle(fontSize: 12.5),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: nameCtrl,
+              decoration: InputDecoration(
+                isDense: true,
+                labelText: 'Nama Panggilan (opsional)',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: phoneCtrl,
+              keyboardType: TextInputType.phone,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              decoration: InputDecoration(
+                isDense: true,
+                labelText: 'Nomor WhatsApp Aktif *',
+                hintText: '0812xxxxxxxx',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Simpan & Masuk'),
+          ),
+        ],
+      ),
+    );
+    final phone = phoneCtrl.text.trim();
+    final name = nameCtrl.text.trim();
+    phoneCtrl.dispose();
+    nameCtrl.dispose();
+    if (linked != true || !mounted) return;
+    final ok = await widget.viewModel.linkGooglePhone(phone: phone, name: name);
+    if (!mounted) return;
+    if (ok) {
+      NfMotion.success();
+      widget.onAuthenticated();
+    } else if (widget.viewModel.errorMessage != null) {
+      NfMotion.light();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(widget.viewModel.errorMessage!)),
       );
     }
   }

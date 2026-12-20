@@ -15,6 +15,10 @@ class SessionStorageService {
   static const String _keyOrderRefs = 'nf_flutter_order_refs_v2';
   static const String _keyAddresses = 'nf_flutter_addresses_v1';
   static const String _keySelectedAddrId = 'nf_flutter_selected_addr_v1';
+  static const String _keyReducedMotion = 'nf_flutter_reduced_motion_v1';
+  static const String _keyActiveBranch = 'nf_flutter_active_branch_v1';
+  static const String _keyGuestDraft = 'nf_flutter_guest_draft_v1';
+  static const String _keySeenBroadcast = 'nf_flutter_seen_broadcast_v1';
 
   Future<void> saveMember(MemberAccount member) async {
     final prefs = await SharedPreferences.getInstance();
@@ -170,5 +174,62 @@ class SessionStorageService {
   Future<String?> readSelectedAddressId() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString(_keySelectedAddrId);
+  }
+
+  Future<void> saveReducedMotion(bool enabled) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_keyReducedMotion, enabled);
+  }
+
+  Future<bool> readReducedMotion() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_keyReducedMotion) ?? false;
+  }
+
+  Future<void> saveActiveBranchId(String id) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_keyActiveBranch, id.trim());
+  }
+
+  Future<String?> readActiveBranchId() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_keyActiveBranch);
+  }
+
+  Future<void> saveGuestDraft({
+    required String name,
+    required String phone,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _keyGuestDraft,
+      jsonEncode({'name': name.trim(), 'phone': phone.trim()}),
+    );
+  }
+
+  Future<Map<String, String>> readGuestDraft() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_keyGuestDraft);
+    if (raw == null || raw.isEmpty) return const {};
+    try {
+      final d = jsonDecode(raw);
+      if (d is Map) {
+        return {
+          'name': '${d['name'] ?? ''}'.trim(),
+          'phone': '${d['phone'] ?? ''}'.trim(),
+        };
+      }
+    } catch (_) {}
+    return const {};
+  }
+
+  Future<void> saveSeenBroadcastTitle(String title) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_keySeenBroadcast, title.trim());
+  }
+
+  Future<String> readSeenBroadcastTitle() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_keySeenBroadcast) ?? '';
   }
 }

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
@@ -6,15 +8,19 @@ import '../../../../core/utils/qris_engine.dart';
 import '../../../../core/widgets/nf_fruit_image.dart';
 import '../../../../core/widgets/nf_fruit_loader.dart';
 import '../../../../core/widgets/nf_glass.dart';
+import '../../../../core/widgets/nf_pull_refresh.dart';
 import '../../../../domain/models/store_models.dart';
 import '../view_models/shop_view_model.dart';
+import 'live_courier_map_sheet.dart';
 import 'order_payment_sheet.dart';
+import 'receipt_sheet.dart';
 
-/// Halaman Detail & Lacak Pesanan lengkap (Tahap 3 — selaras `web/index.html`):
-/// - Progress stepper 5 langkah (`Diterima → Ditimbang → Konfirmasi → Diantar/Siap → Selesai`).
-/// - Foto hasil timbangan, bukti bayar, & bukti pengantaran dengan lightbox zoom.
-/// - Rincian lengkap item, ongkir, catatan kasir, & nama kurir.
-/// - **Live Chat Pesanan** terhubung langsung ke RPC `nf_customer_send_order_chat`.
+/// Halaman Detail & Lacak Pesanan lengkap (v2.0):
+/// - `NfFruitPullRefresh` (tanpa spinner lingkaran biasa).
+/// - Stepper 5 langkah sejajar presisi, kurir, void reason, catatan toko.
+/// - **Upload Bukti Transfer / QRIS** dari Kamera/Galeri (`image_picker` + Supabase Storage).
+/// - **Lacak Posisi Kurir Live**, **Konfirmasi Terima Ojol**, **Resi Digital PNG**, **WA Toko**, & **Pesan Ulang**.
+/// - **Live Chat 2 Arah** teks + kirim/tampilkan foto + auto-scroll ke bawah.
 class OrderDetailPage extends StatefulWidget {
   const OrderDetailPage({
     super.key,
@@ -23,6 +29,7 @@ class OrderDetailPage extends StatefulWidget {
     required this.mood,
     this.memberPhone = '',
     this.senderName = '',
+    this.onReordered,
   });
 
   final String orderCode;
@@ -30,6 +37,7 @@ class OrderDetailPage extends StatefulWidget {
   final NfCategoryMood mood;
   final String memberPhone;
   final String senderName;
+  final VoidCallback? onReordered;
 
   @override
   State<OrderDetailPage> createState() => _OrderDetailPageState();
@@ -37,12 +45,17 @@ class OrderDetailPage extends StatefulWidget {
 
 class _OrderDetailPageState extends State<OrderDetailPage> {
   final _chatCtrl = TextEditingController();
+  final _scrollCtrl = ScrollController();
+  final _picker = ImagePicker();
   bool _sending = false;
   bool _approving = false;
+  bool _uploadingProof = false;
+  bool _confirmingOjol = false;
 
   @override
   void dispose() {
     _chatCtrl.dispose();
+    _scrollCtrl.dispose();
     super.dispose();
   }
 
@@ -51,6 +64,129 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
       if (o.orderCode == widget.orderCode) return o;
     }
     return null;
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollCtrl.hasClients) {
+        _scrollCtrl.animateTo(
+          _scrollCtrl.position.maxScrollExtent,
+          duration: NfMotion.medium,
+          curve: NfMotion.glide,
+        );
+      }
+    });
+  }
+
+  Future<ImageSource?> _pickSource() async {
+    return showModalBottomSheet<ImageSource>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        final isDark = Theme.of(ctx).brightness == Brightness.dark;
+        return Container(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
+          decoration: BoxDecoration(
+            color: isDark ? NfColors.surfaceDark : Colors.white,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Pilih Sumber Foto',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 10),
+                ListTile(
+                  leading: const Icon(Icons.camera_alt_rounded),
+                  title: const Text('Ambil dari Kamera'),
+                  onTap: () => Navigator.of(ctx).pop(ImageSource.camera),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.photo_library_rounded),
+                  title: const Text('Pilih dari Galeri'),
+                  onTap: () => Navigator.of(ctx).pop(ImageSource.gallery),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _uploadProof(OnlineOrderSummary ord) async {
+    final src = await _pickSource();
+    if (src == null || !mounted) return;
+    setState(() => _uploadingProof = true);
+    try {
+      final file = await _picker.pickImage(
+        source: src,
+        maxWidth: 900,
+        maxHeight: 900,
+        imageQuality: 65,
+      );
+      if (file == null) return;
+      final bytes = await file.readAsBytes();
+      await widget.shopVm.uploadOrderProof(
+        order: ord,
+        bytes: bytes,
+        phone: widget.memberPhone,
+      );
+      if (!mounted) return;
+      NfMotion.success();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Bukti bayar terkirim! Toko segera memverifikasi.'),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal mengunggah bukti: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _uploadingProof = false);
+    }
+  }
+
+  Future<void> _sendChatImage(OnlineOrderSummary ord) async {
+    final src = await _pickSource();
+    if (src == null || !mounted) return;
+    setState(() => _sending = true);
+    try {
+      final file = await _picker.pickImage(
+        source: src,
+        maxWidth: 800,
+        maxHeight: 800,
+        imageQuality: 62,
+      );
+      if (file == null) return;
+      final bytes = await file.readAsBytes();
+      final url = await widget.shopVm.uploadMediaImage(
+        bytes: bytes,
+        folder: 'chat_media',
+      );
+      await widget.shopVm.sendOrderChat(
+        order: ord,
+        message: '📷 Mengirim foto',
+        senderName: widget.senderName,
+        imageUrl: url,
+      );
+      if (!mounted) return;
+      NfMotion.tap();
+      _scrollToBottom();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal mengirim foto: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
   }
 
   Future<void> _sendChat(OnlineOrderSummary ord) async {
@@ -66,6 +202,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
       if (!mounted) return;
       _chatCtrl.clear();
       NfMotion.tap();
+      _scrollToBottom();
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -97,21 +234,52 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
     }
   }
 
+  Future<void> _confirmOjol(OnlineOrderSummary ord) async {
+    setState(() => _confirmingOjol = true);
+    try {
+      final ok = await widget.shopVm.confirmOjolReceived(
+        ord,
+        phone: widget.memberPhone,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            ok
+                ? 'Terima kasih! Konfirmasi diterima — kasir segera menerbitkan resi.'
+                : 'Gagal mengonfirmasi penerimaan.',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _confirmingOjol = false);
+    }
+  }
+
+  Future<void> _openWaHelp(OnlineOrderSummary ord) async {
+    final msg = 'Halo NutriFresh, saya ingin menanyakan pesanan #${ord.orderCode} (${ord.status}).';
+    final uri = Uri.parse(
+      'https://wa.me/${widget.shopVm.settings.cleanWaDigits}?text=${Uri.encodeComponent(msg)}',
+    );
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
   void _openLightbox(String url, String title) {
     NfMotion.light();
     showDialog<void>(
       context: context,
-      barrierColor: Colors.black.withValues(alpha: 0.88),
-      builder: (ctx) => GestureDetector(
-        onTap: () => Navigator.of(ctx).pop(),
-        child: Scaffold(
+      barrierColor: Colors.black.withValues(alpha: 0.90),
+      builder: (ctx) => Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
           backgroundColor: Colors.transparent,
-          appBar: AppBar(
-            backgroundColor: Colors.transparent,
-            foregroundColor: Colors.white,
-            title: Text(title, style: const TextStyle(fontSize: 15)),
-          ),
-          body: Center(
+          foregroundColor: Colors.white,
+          title: Text(title, style: const TextStyle(fontSize: 15)),
+        ),
+        body: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => Navigator.of(ctx).pop(),
+          child: Center(
             child: InteractiveViewer(
               maxScale: 4.0,
               child: NfFruitImage(
@@ -152,12 +320,9 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
         final activeStep = ord.isCancelled ? -1 : ord.progressStepIndex;
 
         final photos = <(String, String)>[
-          if (ord.weighPhotoUrl.startsWith('http'))
-            ('Foto Timbangan', ord.weighPhotoUrl),
-          if (ord.paymentProofUrl.startsWith('http'))
-            ('Bukti Bayar', ord.paymentProofUrl),
-          if (ord.deliveryProofUrl.startsWith('http'))
-            ('Bukti Pengantaran', ord.deliveryProofUrl),
+          if (ord.weighPhotoUrl.isNotEmpty) ('Foto Timbangan', ord.weighPhotoUrl),
+          if (ord.paymentProofUrl.isNotEmpty) ('Bukti Bayar', ord.paymentProofUrl),
+          if (ord.deliveryProofUrl.isNotEmpty) ('Bukti Pengantaran', ord.deliveryProofUrl),
         ];
 
         return Scaffold(
@@ -166,27 +331,38 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
             title: Text('Pesanan #${ord.orderCode}'),
             actions: [
               IconButton(
-                tooltip: 'Segarkan',
-                onPressed: () =>
-                    widget.shopVm.refreshOrders(phone: widget.memberPhone),
-                icon: const Icon(Icons.refresh_rounded),
+                tooltip: 'Resi Digital',
+                onPressed: () => DigitalReceiptSheet.show(
+                  context,
+                  order: ord,
+                  settings: widget.shopVm.settings,
+                ),
+                icon: const Icon(Icons.receipt_long_rounded),
+              ),
+              IconButton(
+                tooltip: 'WA Toko',
+                onPressed: () => _openWaHelp(ord),
+                icon: const Icon(Icons.chat_outlined),
               ),
             ],
           ),
           body: Column(
             children: [
               Expanded(
-                child: RefreshIndicator(
+                child: NfFruitPullRefresh(
                   color: solidAccent,
-                  onRefresh: () =>
-                      widget.shopVm.refreshOrders(phone: widget.memberPhone),
+                  onRefresh: () => widget.shopVm.refreshOrders(
+                    phone: widget.memberPhone,
+                    silent: true,
+                  ),
                   child: ListView(
+                    controller: _scrollCtrl,
                     physics: const BouncingScrollPhysics(
                       parent: AlwaysScrollableScrollPhysics(),
                     ),
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
                     children: [
-                      // 1. Kartu status + stepper progres 5 langkah
+                      // 1. Kartu status + stepper presisi
                       Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
@@ -237,73 +413,131 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                                 ),
                               ],
                             ),
+                            if (ord.createdAt.isNotEmpty) ...[
+                              const SizedBox(height: 3),
+                              Text(
+                                ord.createdAt.replaceFirst('T', ' ').substring(
+                                      0,
+                                      ord.createdAt.length >= 16
+                                          ? 16
+                                          : ord.createdAt.length,
+                                    ),
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: isDark
+                                      ? NfColors.mutedDark
+                                      : NfColors.mutedLight,
+                                ),
+                              ),
+                            ],
+                            if (ord.isCancelled && ord.voidReason.isNotEmpty) ...[
+                              const SizedBox(height: 10),
+                              Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: NfColors.danger.withValues(alpha: 0.10),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  'Alasan dibatalkan: ${ord.voidReason}',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: NfColors.danger,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
                             if (!ord.isCancelled) ...[
                               const SizedBox(height: 16),
                               Row(
-                                children: [
-                                  for (var i = 0; i < steps.length; i++) ...[
-                                    if (i > 0)
-                                      Expanded(
-                                        child: AnimatedContainer(
-                                          duration: NfMotion.medium,
-                                          height: 3,
-                                          color: i <= activeStep
-                                              ? solidAccent
-                                              : (isDark
-                                                  ? Colors.white.withValues(
-                                                      alpha: 0.12,
-                                                    )
-                                                  : Colors.black.withValues(
-                                                      alpha: 0.10,
-                                                    )),
-                                        ),
-                                      ),
-                                    Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        AnimatedContainer(
-                                          duration: NfMotion.medium,
-                                          width: 18,
-                                          height: 18,
-                                          decoration: BoxDecoration(
-                                            shape: BoxShape.circle,
-                                            color: i <= activeStep
-                                                ? solidAccent
-                                                : (isDark
-                                                    ? NfColors.elevatedDark
-                                                    : const Color(0xFFE5E7EB)),
-                                          ),
-                                          child: i <= activeStep
-                                              ? const Icon(
-                                                  Icons.check_rounded,
-                                                  size: 11,
-                                                  color: Colors.white,
-                                                )
-                                              : null,
-                                        ),
-                                      ],
-                                    ),
-                                  ],
-                                ],
-                              ),
-                              const SizedBox(height: 6),
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   for (var i = 0; i < steps.length; i++)
-                                    Text(
-                                      steps[i],
-                                      style: TextStyle(
-                                        fontSize: 9.5,
-                                        fontWeight: i <= activeStep
-                                            ? FontWeight.w800
-                                            : FontWeight.w500,
-                                        color: i <= activeStep
-                                            ? accent
-                                            : (isDark
-                                                ? NfColors.mutedDark
-                                                : NfColors.mutedLight),
+                                    Expanded(
+                                      child: Column(
+                                        children: [
+                                          Row(
+                                            children: [
+                                              Expanded(
+                                                child: Container(
+                                                  height: 3,
+                                                  color: i == 0
+                                                      ? Colors.transparent
+                                                      : (i <= activeStep
+                                                          ? solidAccent
+                                                          : (isDark
+                                                              ? Colors.white
+                                                                  .withValues(
+                                                                  alpha: 0.12,
+                                                                )
+                                                              : Colors.black
+                                                                  .withValues(
+                                                                  alpha: 0.10,
+                                                                ))),
+                                                ),
+                                              ),
+                                              AnimatedContainer(
+                                                duration: NfMotion.d(
+                                                  NfMotion.medium,
+                                                ),
+                                                width: 18,
+                                                height: 18,
+                                                decoration: BoxDecoration(
+                                                  shape: BoxShape.circle,
+                                                  color: i <= activeStep
+                                                      ? solidAccent
+                                                      : (isDark
+                                                          ? NfColors.elevatedDark
+                                                          : const Color(
+                                                              0xFFE5E7EB,
+                                                            )),
+                                                ),
+                                                child: i <= activeStep
+                                                    ? const Icon(
+                                                        Icons.check_rounded,
+                                                        size: 11,
+                                                        color: Colors.white,
+                                                      )
+                                                    : null,
+                                              ),
+                                              Expanded(
+                                                child: Container(
+                                                  height: 3,
+                                                  color: i == steps.length - 1
+                                                      ? Colors.transparent
+                                                      : (i < activeStep
+                                                          ? solidAccent
+                                                          : (isDark
+                                                              ? Colors.white
+                                                                  .withValues(
+                                                                  alpha: 0.12,
+                                                                )
+                                                              : Colors.black
+                                                                  .withValues(
+                                                                  alpha: 0.10,
+                                                                ))),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 5),
+                                          Text(
+                                            steps[i],
+                                            textAlign: TextAlign.center,
+                                            style: TextStyle(
+                                              fontSize: 9.5,
+                                              fontWeight: i <= activeStep
+                                                  ? FontWeight.w800
+                                                  : FontWeight.w500,
+                                              color: i <= activeStep
+                                                  ? accent
+                                                  : (isDark
+                                                      ? NfColors.mutedDark
+                                                      : NfColors.mutedLight),
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
                                 ],
@@ -373,26 +607,132 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                             ],
                             if (ord.needsPayment) ...[
                               const SizedBox(height: 14),
+                              if (ord.isCod)
+                                NfPrimaryButton(
+                                  label:
+                                      'Setuju & ${ord.deliveryMode == 'Ambil di Toko' ? 'Siapkan di Toko' : 'Kirim (COD)'}',
+                                  height: 46,
+                                  accentColor: solidAccent,
+                                  isLoading: _approving,
+                                  onPressed: () => _approveCod(ord),
+                                )
+                              else ...[
+                                NfPrimaryButton(
+                                  label:
+                                      'Bayar Sekarang (${formatRupiah(ord.grandTotal)})',
+                                  height: 46,
+                                  accentColor: const Color(0xFFB45309),
+                                  onPressed: () => OrderPaymentSheet.show(
+                                    context,
+                                    order: ord,
+                                    settings: widget.shopVm.settings,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                OutlinedButton.icon(
+                                  style: OutlinedButton.styleFrom(
+                                    minimumSize: const Size.fromHeight(42),
+                                  ),
+                                  onPressed: _uploadingProof
+                                      ? null
+                                      : () => _uploadProof(ord),
+                                  icon: _uploadingProof
+                                      ? const NfFruitMorphLoader(
+                                          size: 16,
+                                          strokeWidth: 1.6,
+                                        )
+                                      : const Icon(
+                                          Icons.upload_file_rounded,
+                                          size: 18,
+                                        ),
+                                  label: const Text(
+                                    'Upload Bukti Transfer / QRIS',
+                                  ),
+                                ),
+                              ],
+                            ],
+                            if (ord.isCourierDelivery) ...[
+                              const SizedBox(height: 12),
                               NfPrimaryButton(
-                                label: ord.isCod
-                                    ? 'Setuju & ${ord.deliveryMode == 'Ambil di Toko' ? 'Siapkan di Toko' : 'Kirim (COD)'}'
-                                    : 'Bayar Sekarang (${formatRupiah(ord.grandTotal)})',
-                                height: 46,
-                                accentColor: ord.isCod
-                                    ? solidAccent
-                                    : const Color(0xFFB45309),
-                                isLoading: _approving,
-                                onPressed: () => ord.isCod
-                                    ? _approveCod(ord)
-                                    : OrderPaymentSheet.show(
-                                        context,
-                                        order: ord,
-                                        settings: widget.shopVm.settings,
-                                      ),
+                                label: 'Lacak Posisi Kurir Live',
+                                height: 44,
+                                accentColor: const Color(0xFF0284C7),
+                                onPressed: () => LiveCourierMapSheet.show(
+                                  context,
+                                  orderCode: ord.orderCode,
+                                  shopVm: widget.shopVm,
+                                  memberPhone: widget.memberPhone,
+                                ),
+                              ),
+                            ],
+                            if (ord.isOjolDelivery) ...[
+                              const SizedBox(height: 12),
+                              if (ord.trackingUrl.startsWith('http'))
+                                OutlinedButton.icon(
+                                  style: OutlinedButton.styleFrom(
+                                    minimumSize: const Size.fromHeight(40),
+                                  ),
+                                  onPressed: () => launchUrl(
+                                    Uri.parse(ord.trackingUrl),
+                                    mode: LaunchMode.externalApplication,
+                                  ),
+                                  icon: const Icon(Icons.open_in_new_rounded, size: 17),
+                                  label: const Text('Buka Tautan Lacak Ojol'),
+                                ),
+                              const SizedBox(height: 8),
+                              NfPrimaryButton(
+                                label: 'Pesanan Sudah Saya Terima',
+                                height: 44,
+                                accentColor: NfColors.leaf,
+                                isLoading: _confirmingOjol,
+                                onPressed: () => _confirmOjol(ord),
                               ),
                             ],
                           ],
                         ),
+                      ),
+
+                      // Tombol aksi cepat Resi & Pesan Ulang
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: () => DigitalReceiptSheet.show(
+                                context,
+                                order: ord,
+                                settings: widget.shopVm.settings,
+                              ),
+                              icon: const Icon(Icons.receipt_long_rounded, size: 17),
+                              label: const Text('Resi Digital'),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: () async {
+                                final (added, skipped) = await widget.shopVm
+                                    .reorderRegularItems(ord);
+                                if (!mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      added > 0
+                                          ? '$added item ditambahkan ke keranjang${skipped > 0 ? ' ($skipped habis)' : ''}.'
+                                          : 'Produk pesanan ini sedang tidak tersedia.',
+                                    ),
+                                  ),
+                                );
+                                if (added > 0) {
+                                  widget.onReordered?.call();
+                                  Navigator.of(context).pop();
+                                }
+                              },
+                              icon: const Icon(Icons.replay_rounded, size: 17),
+                              label: const Text('Pesan Ulang'),
+                            ),
+                          ),
+                        ],
                       ),
 
                       // 2. Foto Timbangan & Bukti
@@ -529,6 +869,14 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                               value: formatRupiah(ord.total),
                               isDark: isDark,
                             ),
+                            if (ord.discountRp > 0) ...[
+                              const SizedBox(height: 4),
+                              _TotalRow(
+                                label: 'Diskon Voucher ${ord.voucherCode}',
+                                value: '-${formatRupiah(ord.discountRp)}',
+                                isDark: isDark,
+                              ),
+                            ],
                             if (ord.shippingFee > 0) ...[
                               const SizedBox(height: 4),
                               _TotalRow(
@@ -564,7 +912,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                         ),
                       ),
 
-                      // 4. Live Chat Toko / Kasir
+                      // 4. Live Chat Toko / Kasir (teks + foto!)
                       const SizedBox(height: 14),
                       Container(
                         padding: const EdgeInsets.all(16),
@@ -587,7 +935,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                             const SizedBox(height: 8),
                             if (ord.orderChat.isEmpty)
                               Text(
-                                'Ada pertanyaan soal timbangan, kematangan buah, atau pengantaran? Kirim pesan langsung ke kasir.',
+                                'Ada pertanyaan soal timbangan, kematangan buah, atau pengantaran? Kirim pesan atau foto langsung ke kasir.',
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: isDark
@@ -602,7 +950,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                                       ? Alignment.centerRight
                                       : Alignment.centerLeft,
                                   child: Container(
-                                    margin: const EdgeInsets.only(bottom: 7),
+                                    margin: const EdgeInsets.only(bottom: 8),
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 12,
                                       vertical: 8,
@@ -610,7 +958,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                                     constraints: BoxConstraints(
                                       maxWidth:
                                           MediaQuery.sizeOf(context).width *
-                                              0.70,
+                                              0.72,
                                     ),
                                     decoration: BoxDecoration(
                                       color: m.isCustomer
@@ -633,6 +981,33 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                                               color: accent,
                                             ),
                                           ),
+                                        if (m.imageUrl.isNotEmpty) ...[
+                                          GestureDetector(
+                                            onTap: () => _openLightbox(
+                                              m.imageUrl,
+                                              'Foto Chat',
+                                            ),
+                                            child: Padding(
+                                              padding: const EdgeInsets.only(
+                                                bottom: 6,
+                                                top: 2,
+                                              ),
+                                              child: ClipRRect(
+                                                borderRadius:
+                                                    BorderRadius.circular(10),
+                                                child: SizedBox(
+                                                  width: 170,
+                                                  height: 130,
+                                                  child: NfFruitImage(
+                                                    url: m.imageUrl,
+                                                    fit: BoxFit.cover,
+                                                    loaderSize: 22,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
                                         Text(
                                           m.text,
                                           style: TextStyle(
@@ -644,6 +1019,21 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                                                     : NfColors.inkLight),
                                           ),
                                         ),
+                                        if (m.at.length >= 16)
+                                          Padding(
+                                            padding: const EdgeInsets.only(top: 3),
+                                            child: Text(
+                                              m.at.substring(11, 16),
+                                              style: TextStyle(
+                                                fontSize: 9.5,
+                                                color: m.isCustomer
+                                                    ? Colors.white70
+                                                    : (isDark
+                                                        ? NfColors.mutedDark
+                                                        : NfColors.mutedLight),
+                                              ),
+                                            ),
+                                          ),
                                       ],
                                     ),
                                   ),
@@ -655,11 +1045,10 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                   ),
                 ),
               ),
-              // Input kirim chat pesanan
               SafeArea(
                 top: false,
                 child: Container(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
                   decoration: BoxDecoration(
                     color: cardBg,
                     border: Border(
@@ -672,6 +1061,11 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                   ),
                   child: Row(
                     children: [
+                      IconButton(
+                        tooltip: 'Kirim Foto',
+                        onPressed: _sending ? null : () => _sendChatImage(ord),
+                        icon: const Icon(Icons.photo_camera_outlined),
+                      ),
                       Expanded(
                         child: TextField(
                           controller: _chatCtrl,

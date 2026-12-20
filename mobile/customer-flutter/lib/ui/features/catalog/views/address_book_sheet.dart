@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../../../core/motion/nf_motion.dart';
@@ -56,6 +57,8 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
   bool _isFormMode = false;
   bool _mapExpanded = false;
   bool _gmapFailed = false;
+  bool _locatingGps = false;
+  bool _manualAddrDirty = false;
   String _mapStyle = 'simpel'; // 'simpel' | 'bersih' | 'satelit'
   String? _editingId;
   String _label = 'Rumah';
@@ -70,6 +73,7 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
   final _searchCtrl = TextEditingController();
   final _addrCtrl = TextEditingController();
   final _noteCtrl = TextEditingController();
+  final _customLabelCtrl = TextEditingController();
 
   Timer? _searchDebounce;
   Timer? _revDebounce;
@@ -97,6 +101,7 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
     _searchCtrl.dispose();
     _addrCtrl.dispose();
     _noteCtrl.dispose();
+    _customLabelCtrl.dispose();
     super.dispose();
   }
 
@@ -114,10 +119,13 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
   }
 
   void _openForm({SavedAddress? edit}) {
+    final editLabel = edit?.label ?? 'Rumah';
+    final isPreset = _labelPresets.contains(editLabel);
     setState(() {
       _isFormMode = true;
       _editingId = edit?.id;
-      _label = edit?.label ?? 'Rumah';
+      _label = isPreset ? editLabel : 'Lainnya';
+      _customLabelCtrl.text = isPreset ? '' : editLabel;
       _addrCtrl.text = edit?.address ?? '';
       _noteCtrl.text = edit?.note ?? '';
       _searchCtrl.clear();
@@ -127,6 +135,7 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
       _suggestions = const [];
       _detectedPoiName = null;
       _detectedPoiAddr = null;
+      _manualAddrDirty = false;
       _skipNextReverse = edit != null && edit.address.isNotEmpty;
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -190,7 +199,12 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
       setState(() {
         _resolvingPin = false;
         if (resolved != null && resolved.isNotEmpty) {
-          _addrCtrl.text = resolved;
+          if (!_manualAddrDirty) {
+            _addrCtrl.text = resolved;
+          } else {
+            _detectedPoiName = 'Lokasi Pin Baru';
+            _detectedPoiAddr = resolved;
+          }
         }
       });
     });
@@ -212,13 +226,57 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
     }
   }
 
+  Future<void> _locateMyGps() async {
+    NfMotion.tap();
+    setState(() => _locatingGps = true);
+    try {
+      var perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) {
+        perm = await Geolocator.requestPermission();
+      }
+      if (perm == LocationPermission.denied ||
+          perm == LocationPermission.deniedForever) {
+        throw Exception('Izin lokasi belum diaktifkan. Anda tetap bisa geser pin manual.');
+      }
+      final pos = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+        ),
+      );
+      if (!mounted) return;
+      _lat = pos.latitude;
+      _lng = pos.longitude;
+      _manualAddrDirty = false;
+      _skipNextReverse = false;
+      _moveActiveMap(_lat, _lng, zoom: 17.0);
+      _triggerReverseGeocode(_lat, _lng);
+      NfMotion.success();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            e.toString().replaceFirst(RegExp(r'^Exception:\s*'), ''),
+          ),
+        ),
+      );
+      _recenterToStore();
+    } finally {
+      if (mounted) setState(() => _locatingGps = false);
+    }
+  }
+
   void _recenterToStore() {
     NfMotion.tap();
-    _moveActiveMap(_defaultCenter.latitude, _defaultCenter.longitude, zoom: 16.0);
+    final br = widget.shopVm.activeBranch;
+    _moveActiveMap(br.lat, br.lng, zoom: 16.0);
     setState(() {
-      _lat = _defaultCenter.latitude;
-      _lng = _defaultCenter.longitude;
+      _lat = br.lat;
+      _lng = br.lng;
+      _manualAddrDirty = false;
+      _skipNextReverse = false;
     });
+    _triggerReverseGeocode(br.lat, br.lng);
   }
 
   Future<void> _saveEntry() async {
@@ -232,9 +290,12 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
       return;
     }
     setState(() => _saving = true);
+    final finalLabel = _label == 'Lainnya' && _customLabelCtrl.text.trim().isNotEmpty
+        ? _customLabelCtrl.text.trim()
+        : _label;
     final entry = SavedAddress(
       id: _editingId ?? 'ADDR-${DateTime.now().millisecondsSinceEpoch}',
-      label: _label,
+      label: finalLabel,
       address: addr,
       note: _noteCtrl.text.trim(),
       lat: _lat,
@@ -269,9 +330,10 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
             ),
           ],
         ),
-        child: DraggableScrollableSheet(
+                        child: DraggableScrollableSheet(
+          key: ValueKey('addr_sheet_$_isFormMode'),
           expand: false,
-          initialChildSize: _isFormMode ? 0.92 : 0.72,
+          initialChildSize: _isFormMode ? 0.92 : 0.74,
           minChildSize: 0.50,
           maxChildSize: 0.96,
           builder: (context, scrollCtrl) {
@@ -513,10 +575,26 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
                       IconButton(
                         visualDensity: VisualDensity.compact,
                         tooltip: 'Hapus',
-                        onPressed: () => widget.shopVm.deleteAddress(
-                          a.id,
-                          phone: widget.memberPhone,
-                        ),
+                        onPressed: () async {
+                          final removed = a;
+                          await widget.shopVm.deleteAddress(
+                            a.id,
+                            phone: widget.memberPhone,
+                          );
+                          if (!mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('Alamat "${removed.label}" dihapus.'),
+                              action: SnackBarAction(
+                                label: 'Urungkan',
+                                onPressed: () => widget.shopVm.saveAddress(
+                                  removed,
+                                  phone: widget.memberPhone,
+                                ),
+                              ),
+                            ),
+                          );
+                        },
                         icon: const Icon(
                           Icons.delete_outline_rounded,
                           size: 18,
@@ -908,8 +986,15 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
                       ),
                       const SizedBox(height: 6),
                       _MapBtn(
-                        icon: Icons.my_location_rounded,
+                        icon: Icons.storefront_rounded,
                         onTap: _recenterToStore,
+                      ),
+                      const SizedBox(height: 6),
+                      _MapBtn(
+                        icon: _locatingGps
+                            ? Icons.gps_fixed_rounded
+                            : Icons.my_location_rounded,
+                        onTap: _locateMyGps,
                       ),
                     ],
                   ),
@@ -1000,11 +1085,46 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
               ),
           ],
         ),
+        AnimatedSize(
+          duration: NfMotion.fast,
+          curve: NfMotion.glide,
+          child: _label == 'Lainnya'
+              ? Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: NfUnderlineField(
+                    controller: _customLabelCtrl,
+                    label: 'Tulis label alamat (mis. Kontrakan / Toko Ibu)',
+                    icon: Icons.label_outline_rounded,
+                  ),
+                )
+              : const SizedBox.shrink(),
+        ),
         const SizedBox(height: 12),
+        if (widget.shopVm.settings.googleMapsApiKey.trim().isNotEmpty && _gmapFailed)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              children: [
+                const Icon(Icons.info_outline_rounded, size: 15, color: NfColors.amber),
+                const SizedBox(width: 6),
+                const Expanded(
+                  child: Text(
+                    'Google Maps sedang dialihkan ke peta cadangan.',
+                    style: TextStyle(fontSize: 11.2, color: NfColors.amber),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => setState(() => _gmapFailed = false),
+                  child: const Text('Coba lagi', style: TextStyle(fontSize: 11)),
+                ),
+              ],
+            ),
+          ),
         NfUnderlineField(
           controller: _addrCtrl,
           label: 'Alamat Lengkap (terisi otomatis dari pin)',
           icon: Icons.location_on_outlined,
+          onChanged: (_) => _manualAddrDirty = true,
         ),
         const SizedBox(height: 10),
         NfUnderlineField(

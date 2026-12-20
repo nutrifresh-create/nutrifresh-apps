@@ -55,6 +55,7 @@ Future<void> main() async {
     'light' => ThemeMode.light,
     _ => ThemeMode.system,
   };
+  NfMotion.reducedMotion = await storage.readReducedMotion();
 
   runApp(
     NutriFreshApp(
@@ -89,9 +90,13 @@ class _NutriFreshAppState extends State<NutriFreshApp> {
   late ThemeMode _themeMode = widget.initialThemeMode;
 
   void _toggleTheme() {
+    final sysDark =
+        WidgetsBinding.instance.platformDispatcher.platformBrightness ==
+            Brightness.dark;
+    final currentlyDark = _themeMode == ThemeMode.dark ||
+        (_themeMode == ThemeMode.system && sysDark);
     setState(() {
-      _themeMode =
-          _themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
+      _themeMode = currentlyDark ? ThemeMode.light : ThemeMode.dark;
     });
     widget.repository
         .saveThemeMode(_themeMode == ThemeMode.dark ? 'dark' : 'light');

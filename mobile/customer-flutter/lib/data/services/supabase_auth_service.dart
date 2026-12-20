@@ -130,7 +130,68 @@ class SupabaseAuthService {
     }
     await _client.auth.signInWithOtp(
       email: clean,
-      shouldCreateUser: true,
+      // Jangan pernah membuat akun Auth yatim bila email belum terdaftar.
+      shouldCreateUser: false,
+    );
+  }
+
+  Future<Map<String, dynamic>> sendServerResetOtp(String identifier) async {
+    final res = await _client.functions.invoke(
+      'send-push',
+      body: {
+        'action': 'member_send_reset_otp',
+        'identifier': identifier.trim(),
+      },
+    );
+    final data = res.data;
+    if (data is Map && data['ok'] == true) {
+      return Map<String, dynamic>.from(data);
+    }
+    final err = data is Map ? '${data['error'] ?? ''}' : '';
+    throw AuthFriendlyException(
+      err.isNotEmpty ? err : 'Gagal mengirim kode OTP pemulihan.',
+    );
+  }
+
+  Future<void> verifyServerResetOtpAndSetPin({
+    required String challengeId,
+    required String otpCode,
+    required String newPin,
+  }) async {
+    final cleanOtp = otpCode.replaceAll(RegExp(r'\D'), '').trim();
+    final cleanPin = newPin.trim();
+    if (cleanOtp.length < 6 || cleanOtp.length > 8) {
+      throw const AuthFriendlyException('Masukkan kode OTP 6–8 digit.');
+    }
+    if (!RegExp(r'^[0-9]{6}$').hasMatch(cleanPin)) {
+      throw const AuthFriendlyException('PIN baru harus tepat 6 digit angka.');
+    }
+    final res = await _client.functions.invoke(
+      'send-push',
+      body: {
+        'action': 'member_verify_reset_otp',
+        'challenge_id': challengeId.trim(),
+        'otp_code': cleanOtp,
+      },
+    );
+    final data = res.data;
+    if (data is! Map || data['ok'] != true) {
+      final err = data is Map ? '${data['error'] ?? ''}' : '';
+      throw AuthFriendlyException(
+        err.isNotEmpty ? err : 'Kode OTP salah atau kedaluwarsa.',
+      );
+    }
+    final refresh = '${data['refresh_token'] ?? ''}'.trim();
+    if (refresh.isEmpty) {
+      throw const AuthFriendlyException('Sesi pemulihan tidak lengkap.');
+    }
+    await _client.auth.setSession(refresh);
+    await _client.rpc(
+      'nf_member_reset_pin_via_email_otp',
+      params: {
+        'p_new_pin': cleanPin,
+        'p_tenant_id': SupabaseConfig.tenantId,
+      },
     );
   }
 

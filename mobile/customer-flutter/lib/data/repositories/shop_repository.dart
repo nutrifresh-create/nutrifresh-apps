@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../../domain/models/member_account.dart';
 import '../../domain/models/store_models.dart';
 import '../services/catalog_service.dart';
@@ -123,6 +125,8 @@ class ShopRepository {
     String institution = '',
     String note = '',
     String paymentPlan = 'Konfirmasi WA',
+    String branchId = 'cabang-1',
+    String? idempotencyKey,
   }) async {
     final res = await _catalog.submitParcelOrder(
       customerName: customerName,
@@ -131,6 +135,8 @@ class ShopRepository {
       institution: institution,
       note: note,
       paymentPlan: paymentPlan,
+      branchId: branchId,
+      idempotencyKey: idempotencyKey,
     );
     final code = (res['orderCode'] ?? res['order_code'] ?? '').toString().trim();
     final token = (res['receiptToken'] ?? res['receipt_token'] ?? '').toString().trim();
@@ -138,10 +144,17 @@ class ShopRepository {
       throw Exception('Server belum mengembalikan kode PO Parsel.');
     }
     await _storage.addOrderRef(code, token: token);
+    _catalog.callSendPushEdge({
+      'action': 'dispatch_order_push',
+      'event': 'new_parcel',
+      'order_id': code,
+      'customer_name': customerName.trim(),
+      'branch_id': branchId,
+    });
     return code;
   }
 
-  Future<String> submitOrder({
+  Future<Map<String, String>> submitOrder({
     required String customerName,
     required String customerPhone,
     required List<CartItem> items,
@@ -151,6 +164,14 @@ class ShopRepository {
     required int estimatedTotal,
     String voucherCode = '',
     String voucherTitle = '',
+    String branchId = 'cabang-1',
+    String branchName = '',
+    String addressLabel = '',
+    double? lat,
+    double? lng,
+    int shippingFee = 0,
+    double distanceKm = 0,
+    String? idempotencyKey,
   }) async {
     final res = await _catalog.submitOnlineOrder(
       customerName: customerName,
@@ -162,6 +183,8 @@ class ShopRepository {
       estimatedTotal: estimatedTotal,
       voucherCode: voucherCode,
       voucherTitle: voucherTitle,
+      branchId: branchId,
+      idempotencyKey: idempotencyKey,
     );
     final code = (res['orderCode'] ?? res['order_code'] ?? '').toString().trim();
     final token = (res['receiptToken'] ?? res['receipt_token'] ?? '').toString().trim();
@@ -169,7 +192,27 @@ class ShopRepository {
       throw Exception('Server belum mengembalikan kode pesanan.');
     }
     await _storage.addOrderRef(code, token: token);
-    return code;
+    if (lat != null && lng != null) {
+      _catalog.callSendPushEdge({
+        'action': 'customer_save_location',
+        'order_id': code,
+        'receipt_token': token,
+        'lat': lat,
+        'lng': lng,
+        'shipping_fee': shippingFee,
+        'distance_km': distanceKm,
+        'address_label': addressLabel,
+        'branch_name': branchName.isNotEmpty ? branchName : branchId,
+      });
+    }
+    _catalog.callSendPushEdge({
+      'action': 'dispatch_order_push',
+      'event': 'new_order',
+      'order_id': code,
+      'customer_name': customerName.trim(),
+      'branch_id': branchId,
+    });
+    return {'code': code, 'token': token};
   }
 
   Future<OrdersFetchResult> loadMyOrders({
@@ -207,15 +250,100 @@ class ShopRepository {
     required String token,
     required String message,
     String senderName = '',
+    String imageUrl = '',
   }) async {
     final rows = await _catalog.sendOrderChat(
       orderId: orderId,
       token: token,
       message: message,
       senderName: senderName,
+      imageUrl: imageUrl,
     );
     return rows.map(OrderChatMessage.fromMap).toList(growable: false);
   }
+
+  Future<String> uploadMediaImage({
+    required Uint8List bytes,
+    required String folder,
+  }) =>
+      _catalog.uploadMediaImage(bytes: bytes, folder: folder);
+
+  Future<Map<String, dynamic>> uploadOrderProof({
+    required String orderId,
+    required String token,
+    required String proofUrl,
+    String paymentMethod = '',
+  }) async {
+    final res = await _catalog.uploadOrderProof(
+      orderId: orderId,
+      token: token,
+      proofUrl: proofUrl,
+      paymentMethod: paymentMethod,
+    );
+    _catalog.callSendPushEdge({
+      'action': 'dispatch_order_push',
+      'event': 'payment_proof',
+      'order_id': orderId,
+    });
+    return res;
+  }
+
+  Future<bool> confirmCustomerReceived({
+    required String orderId,
+    required String token,
+  }) async {
+    final res = await _catalog.callSendPushEdge({
+      'action': 'customer_confirm_received',
+      'order_id': orderId,
+      'receipt_token': token,
+    });
+    return res['ok'] == true;
+  }
+
+  Future<bool> saveOrderCustomerLocation({
+    required String orderId,
+    required String token,
+    required double lat,
+    required double lng,
+  }) async {
+    final res = await _catalog.callSendPushEdge({
+      'action': 'customer_save_location',
+      'order_id': orderId,
+      'receipt_token': token,
+      'lat': lat,
+      'lng': lng,
+    });
+    return res['ok'] == true;
+  }
+
+  Future<Map<String, dynamic>> fetchPublicReceipt({
+    required String refId,
+    required String token,
+  }) =>
+      _catalog.fetchPublicReceipt(refId: refId, token: token);
+
+  Future<List<Map<String, dynamic>>> fetchBranchInventory(String branchId) =>
+      _catalog.fetchBranchInventory(branchId);
+
+  Future<void> saveReducedMotion(bool enabled) =>
+      _storage.saveReducedMotion(enabled);
+
+  Future<bool> readReducedMotion() => _storage.readReducedMotion();
+
+  Future<void> saveActiveBranchId(String id) =>
+      _storage.saveActiveBranchId(id);
+
+  Future<String?> readActiveBranchId() => _storage.readActiveBranchId();
+
+  Future<void> saveGuestDraft({required String name, required String phone}) =>
+      _storage.saveGuestDraft(name: name, phone: phone);
+
+  Future<Map<String, String>> readGuestDraft() => _storage.readGuestDraft();
+
+  Future<void> saveSeenBroadcastTitle(String title) =>
+      _storage.saveSeenBroadcastTitle(title);
+
+  Future<String> readSeenBroadcastTitle() => _storage.readSeenBroadcastTitle();
 
   Future<Map<String, dynamic>> redeemReward({
     required String phone,
@@ -247,12 +375,12 @@ class ShopRepository {
         sessionToken: sessionToken,
       );
 
-  Future<PortalSyncResult> syncMemberPortal({
+  Future<PortalSyncResult?> syncMemberPortal({
     required String phone,
     String sessionToken = '',
   }) async {
     if (phone.trim().isEmpty || sessionToken.trim().isEmpty) {
-      return const PortalSyncResult();
+      return null;
     }
     try {
       final data = await _catalog.fetchMemberPortal(
@@ -298,7 +426,8 @@ class ShopRepository {
         pointLedger: ledger,
       );
     } catch (_) {
-      return const PortalSyncResult();
+      // Jangan hapus data voucher/reward yang sudah ada saat sinyal terputus.
+      return null;
     }
   }
 }
