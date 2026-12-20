@@ -1,0 +1,171 @@
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../core/config/supabase_config.dart';
+
+/// Service stateless yang memanggil RPC Supabase yang sudah aktif di produksi.
+class SupabaseAuthService {
+  SupabaseAuthService({SupabaseClient? client}) : _overrideClient = client;
+
+  final SupabaseClient? _overrideClient;
+
+  SupabaseClient get _client => _overrideClient ?? Supabase.instance.client;
+
+  Future<Map<String, dynamic>> loginMemberPin({
+    required String phone,
+    required String pin,
+  }) async {
+    final res = await _client.rpc(
+      'nf_member_login_pin',
+      params: {
+        'p_phone': phone.trim(),
+        'p_pin': pin.trim(),
+        'p_tenant_id': SupabaseConfig.tenantId,
+        'p_soft_error': true,
+      },
+    );
+    final map = res is Map
+        ? Map<String, dynamic>.from(res)
+        : <String, dynamic>{};
+    if (map['ok'] == false) {
+      throw AuthFriendlyException(
+        _cleanError('${map['error'] ?? 'PIN 6 digit salah.'}'),
+      );
+    }
+    return map;
+  }
+
+  Future<Map<String, dynamic>> registerMemberPin({
+    required String phone,
+    required String name,
+    required String pin,
+    String address = '',
+    String addressNote = '',
+    String email = '',
+  }) async {
+    final res = await _client.rpc(
+      'nf_member_register_pin',
+      params: {
+        'p_phone': phone.trim(),
+        'p_name': name.trim(),
+        'p_pin': pin.trim(),
+        'p_address': address.trim(),
+        'p_address_note': addressNote.trim(),
+        'p_email': email.trim().toLowerCase(),
+        'p_tenant_id': SupabaseConfig.tenantId,
+      },
+    );
+    return res is Map
+        ? Map<String, dynamic>.from(res)
+        : <String, dynamic>{};
+  }
+
+  Future<Map<String, dynamic>> lookupRecoveryEmail(String identifier) async {
+    final res = await _client.rpc(
+      'nf_member_lookup_recovery_email',
+      params: {
+        'p_identifier': identifier.trim(),
+        'p_tenant_id': SupabaseConfig.tenantId,
+      },
+    );
+    return res is Map
+        ? Map<String, dynamic>.from(res)
+        : <String, dynamic>{'found': false};
+  }
+
+  Future<void> sendResetPinOtpEmail(String email) async {
+    final clean = email.trim().toLowerCase();
+    if (!clean.contains('@')) {
+      throw const AuthFriendlyException('Alamat email tidak valid.');
+    }
+    await _client.auth.signInWithOtp(
+      email: clean,
+      shouldCreateUser: true,
+    );
+  }
+
+  Future<void> verifyOtpAndResetPin({
+    required String email,
+    required String otpCode,
+    required String newPin,
+  }) async {
+    final cleanEmail = email.trim().toLowerCase();
+    final cleanOtp = otpCode.replaceAll(RegExp(r'\D'), '').trim();
+    final cleanPin = newPin.trim();
+    if (cleanOtp.length < 6 || cleanOtp.length > 8) {
+      throw const AuthFriendlyException(
+        'Masukkan kode OTP 6–8 digit dari email Anda.',
+      );
+    }
+    if (!RegExp(r'^[0-9]{6}$').hasMatch(cleanPin)) {
+      throw const AuthFriendlyException('PIN baru harus tepat 6 digit angka.');
+    }
+
+    try {
+      await _client.auth.verifyOTP(
+        email: cleanEmail,
+        token: cleanOtp,
+        type: OtpType.email,
+      );
+    } catch (_) {
+      await _client.auth.verifyOTP(
+        email: cleanEmail,
+        token: cleanOtp,
+        type: OtpType.magiclink,
+      );
+    }
+
+    await _client.rpc(
+      'nf_member_reset_pin_via_email_otp',
+      params: {
+        'p_new_pin': cleanPin,
+        'p_tenant_id': SupabaseConfig.tenantId,
+      },
+    );
+  }
+
+  Future<bool> signInWithGoogleOAuth() {
+    return _client.auth.signInWithOAuth(
+      OAuthProvider.google,
+      redirectTo: SupabaseConfig.oauthRedirectUrl,
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> fetchPublicProducts({int limit = 24}) async {
+    // Sengaja tidak memilih kolom internal `cost`.
+    final res = await _client
+        .from('nf_inventory')
+        .select('id, name, category, unit, price, stock, active, img_url, data')
+        .eq('tenant_id', SupabaseConfig.tenantId)
+        .eq('active', true)
+        .order('name', ascending: true)
+        .limit(limit);
+    return (res as List)
+        .whereType<Map>()
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList(growable: false);
+  }
+
+  static String _cleanError(String raw) {
+    final msg = raw.trim();
+    if (msg.contains('NO_PIN_SET')) {
+      return 'Nomor ini belum punya PIN. Silakan pilih tab Daftar Baru dengan nomor WA yang sama agar poin lama terbawa.';
+    }
+    if (msg.contains('WRONG_PIN')) {
+      return 'PIN 6 digit yang Anda masukkan salah.';
+    }
+    if (msg.contains('NOT_FOUND')) {
+      return 'Nomor WhatsApp belum terdaftar. Silakan daftar baru.';
+    }
+    return msg
+        .replaceFirst(RegExp(r'^[A-Z_]+:\s*'), '')
+        .replaceFirst(RegExp(r'^PostgrestException\(message:\s*'), '');
+  }
+}
+
+class AuthFriendlyException implements Exception {
+  const AuthFriendlyException(this.message);
+  final String message;
+
+  @override
+  String toString() => message;
+}

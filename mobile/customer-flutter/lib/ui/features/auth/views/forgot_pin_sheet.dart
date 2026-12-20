@@ -1,0 +1,274 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../../../core/motion/nf_motion.dart';
+import '../../../../core/theme/nutrifresh_theme.dart';
+import '../../../../core/widgets/nf_glass.dart';
+import '../../../../core/widgets/nf_underline_field.dart';
+import '../view_models/auth_view_model.dart';
+
+/// Bottom sheet kaca nyata untuk reset PIN 6 digit via Email OTP Supabase.
+class ForgotPinSheet extends StatefulWidget {
+  const ForgotPinSheet({
+    super.key,
+    required this.viewModel,
+    this.initialPhone = '',
+  });
+
+  final AuthViewModel viewModel;
+  final String initialPhone;
+
+  static Future<void> show(
+    BuildContext context, {
+    required AuthViewModel viewModel,
+    String initialPhone = '',
+  }) {
+    NfMotion.light();
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: 0.42),
+      builder: (_) => ForgotPinSheet(
+        viewModel: viewModel,
+        initialPhone: initialPhone,
+      ),
+    );
+  }
+
+  @override
+  State<ForgotPinSheet> createState() => _ForgotPinSheetState();
+}
+
+class _ForgotPinSheetState extends State<ForgotPinSheet> {
+  final _identifierCtrl = TextEditingController();
+  final _otpCtrl = TextEditingController();
+  final _newPinCtrl = TextEditingController();
+
+  int _step = 0; // 0 = cari email, 1 = verifikasi OTP & PIN baru
+  String _recoveryEmail = '';
+  String _maskedEmail = '';
+  String? _statusMsg;
+  bool _isError = false;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _identifierCtrl.text = widget.initialPhone;
+  }
+
+  @override
+  void dispose() {
+    _identifierCtrl.dispose();
+    _otpCtrl.dispose();
+    _newPinCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _lookupAndSend() async {
+    final id = _identifierCtrl.text.trim();
+    if (id.isEmpty) {
+      setState(() {
+        _isError = true;
+        _statusMsg = 'Masukkan nomor WhatsApp atau email terdaftar.';
+      });
+      return;
+    }
+
+    setState(() {
+      _busy = true;
+      _statusMsg = null;
+      _isError = false;
+    });
+
+    try {
+      String emailToUse = id.contains('@') ? id.toLowerCase() : '';
+      String masked = emailToUse;
+      if (emailToUse.isEmpty) {
+        final lookup = await widget.viewModel.lookupRecoveryEmail(id);
+        final found = lookup['found'] == true;
+        emailToUse = '${lookup['email'] ?? ''}'.trim().toLowerCase();
+        masked = '${lookup['masked_email'] ?? lookup['maskedEmail'] ?? emailToUse}'.trim();
+        if (!found || !emailToUse.contains('@')) {
+          if (!mounted) return;
+          setState(() {
+            _isError = true;
+            _statusMsg =
+                'Email pemulihan belum terhubung ke nomor ini. Hubungi admin toko NutriFresh untuk reset cepat.';
+          });
+          return;
+        }
+      }
+
+      await widget.viewModel.sendResetOtp(emailToUse);
+      if (!mounted) return;
+      NfMotion.success();
+      setState(() {
+        _recoveryEmail = emailToUse;
+        _maskedEmail = masked;
+        _step = 1;
+        _isError = false;
+        _statusMsg = 'Kode OTP sudah dikirim ke $_maskedEmail.';
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isError = true;
+        _statusMsg = e.toString().replaceFirst(RegExp(r'^Exception:\s*'), '');
+      });
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _verifyAndSave() async {
+    setState(() {
+      _busy = true;
+      _statusMsg = null;
+      _isError = false;
+    });
+    try {
+      await widget.viewModel.confirmResetOtp(
+        email: _recoveryEmail,
+        otpCode: _otpCtrl.text,
+        newPin: _newPinCtrl.text,
+      );
+      if (!mounted) return;
+      NfMotion.success();
+      Navigator.of(context).pop();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('PIN baru berhasil disimpan. Silakan masuk sekarang.'),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isError = true;
+        _statusMsg = e.toString().replaceFirst(RegExp(r'^Exception:\s*'), '');
+      });
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(12, 0, 12, 12 + bottomInset),
+      child: NfGlassSurface(
+        blur: 28,
+        borderRadius: BorderRadius.circular(30),
+        padding: const EdgeInsets.fromLTRB(22, 14, 22, 24),
+        tintColor: isDark
+            ? NfColors.surfaceDark.withValues(alpha: 0.88)
+            : Colors.white.withValues(alpha: 0.88),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: (isDark ? Colors.white : Colors.black)
+                      .withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(99),
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+            Text(
+              _step == 0 ? 'Lupa PIN 6 Digit?' : 'Verifikasi OTP & PIN Baru',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              _step == 0
+                  ? 'Kami akan mengirim kode OTP ke email pemulihan member Anda.'
+                  : 'Masukkan kode OTP dari $_maskedEmail dan buat PIN baru.',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: isDark ? NfColors.mutedDark : NfColors.mutedLight,
+                    fontSize: 13.5,
+                  ),
+            ),
+            const SizedBox(height: 18),
+            if (_step == 0)
+              NfUnderlineField(
+                controller: _identifierCtrl,
+                label: 'Nomor WhatsApp atau Email',
+                icon: Icons.mail_outline_rounded,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => _lookupAndSend(),
+              )
+            else ...[
+              NfUnderlineField(
+                controller: _otpCtrl,
+                label: 'Kode OTP dari Email',
+                icon: Icons.verified_user_outlined,
+                keyboardType: TextInputType.number,
+                maxLength: 8,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              ),
+              const SizedBox(height: 14),
+              NfUnderlineField(
+                controller: _newPinCtrl,
+                label: 'PIN Baru (6 Digit Angka)',
+                icon: Icons.lock_reset_rounded,
+                keyboardType: TextInputType.number,
+                obscureText: true,
+                maxLength: 6,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => _verifyAndSave(),
+              ),
+            ],
+            if (_statusMsg != null) ...[
+              const SizedBox(height: 14),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: (_isError ? NfColors.danger : NfColors.leaf)
+                      .withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  _statusMsg!,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: _isError
+                        ? (isDark ? const Color(0xFFFF9B9B) : NfColors.danger)
+                        : (isDark ? NfColors.mint : NfColors.forest),
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(height: 20),
+            NfPrimaryButton(
+              label: _step == 0 ? 'Kirim Kode OTP' : 'Simpan PIN Baru',
+              isLoading: _busy,
+              onPressed: _step == 0 ? _lookupAndSend : _verifyAndSave,
+            ),
+            if (_step == 1) ...[
+              const SizedBox(height: 8),
+              Center(
+                child: TextButton(
+                  onPressed: _busy ? null : () => setState(() => _step = 0),
+                  child: const Text('Ganti nomor / kirim ulang OTP'),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}

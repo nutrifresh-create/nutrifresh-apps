@@ -1,0 +1,138 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'core/config/supabase_config.dart';
+import 'core/motion/nf_motion.dart';
+import 'core/theme/nutrifresh_theme.dart';
+import 'data/repositories/member_repository.dart';
+import 'data/services/session_storage_service.dart';
+import 'data/services/supabase_auth_service.dart';
+import 'ui/features/auth/view_models/auth_view_model.dart';
+import 'ui/features/auth/views/auth_shell_view.dart';
+import 'ui/features/home/views/home_preview_view.dart';
+import 'ui/features/splash/views/splash_view.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Edge-to-edge penuh agar gelombang & kaca menyatu sampai status bar / gesture bar.
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      systemNavigationBarColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.light,
+      systemNavigationBarIconBrightness: Brightness.light,
+    ),
+  );
+
+  await Supabase.initialize(
+    url: SupabaseConfig.url,
+    anonKey: SupabaseConfig.anonKey,
+  );
+
+  final storage = SessionStorageService();
+  final authService = SupabaseAuthService();
+  final repository = MemberRepository(
+    authService: authService,
+    storage: storage,
+  );
+  final authViewModel = AuthViewModel(repository: repository);
+
+  final savedTheme = await repository.readThemeMode();
+  final initialTheme = switch (savedTheme) {
+    'dark' => ThemeMode.dark,
+    'light' => ThemeMode.light,
+    _ => ThemeMode.system,
+  };
+
+  runApp(
+    NutriFreshApp(
+      repository: repository,
+      authViewModel: authViewModel,
+      initialThemeMode: initialTheme,
+    ),
+  );
+}
+
+class NutriFreshApp extends StatefulWidget {
+  const NutriFreshApp({
+    super.key,
+    required this.repository,
+    required this.authViewModel,
+    required this.initialThemeMode,
+  });
+
+  final MemberRepository repository;
+  final AuthViewModel authViewModel;
+  final ThemeMode initialThemeMode;
+
+  @override
+  State<NutriFreshApp> createState() => _NutriFreshAppState();
+}
+
+class _NutriFreshAppState extends State<NutriFreshApp> {
+  final GlobalKey<NavigatorState> _navKey = GlobalKey<NavigatorState>();
+  late ThemeMode _themeMode = widget.initialThemeMode;
+
+  void _toggleTheme() {
+    setState(() {
+      _themeMode =
+          _themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
+    });
+    widget.repository
+        .saveThemeMode(_themeMode == ThemeMode.dark ? 'dark' : 'light');
+  }
+
+  void _openHome() {
+    _navKey.currentState?.pushAndRemoveUntil(
+      NfMotion.glideRoute<void>(
+        HomePreviewView(
+          authViewModel: widget.authViewModel,
+          repository: widget.repository,
+          onLogoutToAuth: _openAuth,
+          onToggleTheme: _toggleTheme,
+          themeMode: _themeMode,
+        ),
+      ),
+      (_) => false,
+    );
+  }
+
+  void _openAuth() {
+    _navKey.currentState?.pushAndRemoveUntil(
+      NfMotion.glideRoute<void>(
+        AuthShellView(
+          viewModel: widget.authViewModel,
+          onAuthenticated: _openHome,
+          onToggleTheme: _toggleTheme,
+          themeMode: _themeMode,
+        ),
+      ),
+      (_) => false,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'NutriFresh',
+      debugShowCheckedModeBanner: false,
+      navigatorKey: _navKey,
+      theme: NfTheme.light(),
+      darkTheme: NfTheme.dark(),
+      themeMode: _themeMode,
+      home: SplashView(
+        authViewModel: widget.authViewModel,
+        onFinished: () {
+          if (widget.authViewModel.isAuthenticatedOrGuest) {
+            _openHome();
+          } else {
+            _openAuth();
+          }
+        },
+      ),
+    );
+  }
+}

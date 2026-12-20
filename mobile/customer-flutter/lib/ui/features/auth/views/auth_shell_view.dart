@@ -1,0 +1,745 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../../../core/motion/nf_motion.dart';
+import '../../../../core/theme/nutrifresh_theme.dart';
+import '../../../../core/widgets/nf_glass.dart';
+import '../../../../core/widgets/nf_underline_field.dart';
+import '../../../../core/widgets/nf_wave_painter.dart';
+import '../view_models/auth_view_model.dart';
+import 'forgot_pin_sheet.dart';
+
+/// Layar Masuk & Daftar NutriFresh bergaya `Duet`:
+/// - Gelombang organik GPU berlapis yang bermorfing mulus antara mode Masuk & Daftar.
+/// - Input underline minimalis, tombol aksi tunggal tegas, kaca nyata GPU pada aksi cepat.
+/// - Mendukung login WA+PIN produksi, daftar baru, reset PIN OTP, Google OAuth, dan Tamu.
+class AuthShellView extends StatefulWidget {
+  const AuthShellView({
+    super.key,
+    required this.viewModel,
+    required this.onAuthenticated,
+    required this.onToggleTheme,
+    required this.themeMode,
+  });
+
+  final AuthViewModel viewModel;
+  final VoidCallback onAuthenticated;
+  final VoidCallback onToggleTheme;
+  final ThemeMode themeMode;
+
+  @override
+  State<AuthShellView> createState() => _AuthShellViewState();
+}
+
+class _AuthShellViewState extends State<AuthShellView>
+    with TickerProviderStateMixin {
+  late final AnimationController _ambientWave;
+  late final AnimationController _modeAnim;
+  late final AnimationController _entryAnim;
+
+  final _loginPhoneCtrl = TextEditingController();
+  final _loginPinCtrl = TextEditingController();
+
+  final _regNameCtrl = TextEditingController();
+  final _regPhoneCtrl = TextEditingController();
+  final _regEmailCtrl = TextEditingController();
+  final _regPinCtrl = TextEditingController();
+  final _regPinConfirmCtrl = TextEditingController();
+
+  bool _hideLoginPin = true;
+  bool _hideRegPin = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _ambientWave = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 9),
+    )..repeat();
+
+    _modeAnim = AnimationController(
+      vsync: this,
+      duration: NfMotion.waveMorph,
+      value: widget.viewModel.mode == AuthMode.register ? 1.0 : 0.0,
+    );
+
+    _entryAnim = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 780),
+    )..forward();
+  }
+
+  @override
+  void dispose() {
+    _ambientWave.dispose();
+    _modeAnim.dispose();
+    _entryAnim.dispose();
+    _loginPhoneCtrl.dispose();
+    _loginPinCtrl.dispose();
+    _regNameCtrl.dispose();
+    _regPhoneCtrl.dispose();
+    _regEmailCtrl.dispose();
+    _regPinCtrl.dispose();
+    _regPinConfirmCtrl.dispose();
+    super.dispose();
+  }
+
+  void _switchMode(AuthMode target) {
+    NfMotion.tap();
+    widget.viewModel.setMode(target);
+    if (target == AuthMode.register) {
+      _modeAnim.animateTo(1.0, curve: NfMotion.glide);
+    } else {
+      _modeAnim.animateTo(0.0, curve: NfMotion.glide);
+    }
+  }
+
+  Future<void> _submitLogin() async {
+    FocusScope.of(context).unfocus();
+    final ok = await widget.viewModel.login(
+      phone: _loginPhoneCtrl.text,
+      pin: _loginPinCtrl.text,
+    );
+    if (!mounted) return;
+    if (ok) {
+      NfMotion.success();
+      widget.onAuthenticated();
+    } else {
+      NfMotion.light();
+    }
+  }
+
+  Future<void> _submitRegister() async {
+    FocusScope.of(context).unfocus();
+    final ok = await widget.viewModel.register(
+      name: _regNameCtrl.text,
+      phone: _regPhoneCtrl.text,
+      pin: _regPinCtrl.text,
+      confirmPin: _regPinConfirmCtrl.text,
+      email: _regEmailCtrl.text,
+    );
+    if (!mounted) return;
+    if (ok) {
+      NfMotion.success();
+      widget.onAuthenticated();
+    } else {
+      NfMotion.light();
+    }
+  }
+
+  Future<void> _handleGoogle() async {
+    final msg = await widget.viewModel.startGoogleSignIn();
+    if (!mounted || msg == null) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+  }
+
+  Future<void> _handleGuest() async {
+    NfMotion.tap();
+    await widget.viewModel.continueAsGuest();
+    if (!mounted) return;
+    widget.onAuthenticated();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final size = MediaQuery.sizeOf(context);
+    final surface = isDark ? NfColors.surfaceDark : NfColors.surfaceLight;
+
+    return Scaffold(
+      backgroundColor: isDark ? NfColors.obsidian : NfColors.forest,
+      resizeToAvoidBottomInset: true,
+      body: ListenableBuilder(
+        listenable: Listenable.merge([
+          widget.viewModel,
+          _ambientWave,
+          _modeAnim,
+          _entryAnim,
+        ]),
+        builder: (context, _) {
+          final m = _modeAnim.value;
+          final entry = CurvedAnimation(parent: _entryAnim, curve: NfMotion.glide).value;
+          final isRegister = widget.viewModel.mode == AuthMode.register;
+
+          // Tinggi area hero gelombang menyesuaikan mode (lebih ringkas saat daftar agar form lega)
+          final heroHeight = (size.height * (0.43 - 0.11 * m)).clamp(235.0, 390.0);
+
+          return Stack(
+            children: [
+              // 1. Latar gelombang organik berlapis ala `Duet`
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: heroHeight + 68,
+                child: CustomPaint(
+                  painter: NfOrganicWavePainter(
+                    phase: _ambientWave.value,
+                    modeProgress: m,
+                    isDark: isDark,
+                  ),
+                ),
+              ),
+
+              // 2. Bar atas kaca (logo NutriFresh + tombol kembali + toggle tema)
+              SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                  child: Row(
+                    children: [
+                      AnimatedSwitcher(
+                        duration: NfMotion.medium,
+                        transitionBuilder: (child, anim) => FadeTransition(
+                          opacity: anim,
+                          child: SlideTransition(
+                            position: Tween<Offset>(
+                              begin: const Offset(-0.15, 0),
+                              end: Offset.zero,
+                            ).animate(anim),
+                            child: child,
+                          ),
+                        ),
+                        child: isRegister
+                            ? NfPressScale(
+                                key: const ValueKey('back_btn'),
+                                onTap: () => _switchMode(AuthMode.login),
+                                child: NfGlassSurface(
+                                  blur: 14,
+                                  borderRadius: BorderRadius.circular(99),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 8,
+                                  ),
+                                  tintColor: Colors.white.withValues(alpha: 0.16),
+                                  borderColor: Colors.white.withValues(alpha: 0.28),
+                                  shadowOpacity: 0,
+                                  child: const Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.arrow_back_rounded,
+                                        color: Colors.white,
+                                        size: 16,
+                                      ),
+                                      SizedBox(width: 6),
+                                      Text(
+                                        'Kembali',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              )
+                            : Row(
+                                key: const ValueKey('brand_badge'),
+                                children: [
+                                  Container(
+                                    width: 34,
+                                    height: 34,
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(11),
+                                    ),
+                                    padding: const EdgeInsets.all(4),
+                                    child: Image.asset(
+                                      'assets/images/logo.png',
+                                      fit: BoxFit.contain,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  const Text(
+                                    'NutriFresh',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: -0.4,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                      ),
+                      const Spacer(),
+                      NfPressScale(
+                        onTap: () {
+                          NfMotion.tap();
+                          widget.onToggleTheme();
+                        },
+                        child: NfGlassSurface(
+                          blur: 14,
+                          borderRadius: BorderRadius.circular(99),
+                          padding: const EdgeInsets.all(9),
+                          tintColor: Colors.white.withValues(alpha: 0.16),
+                          borderColor: Colors.white.withValues(alpha: 0.28),
+                          shadowOpacity: 0,
+                          child: Icon(
+                            isDark
+                                ? Icons.light_mode_rounded
+                                : Icons.dark_mode_rounded,
+                            color: Colors.white,
+                            size: 18,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              // 3. Judul hero editorial di atas gelombang
+              Positioned(
+                top: (heroHeight * (0.48 - 0.10 * m)).clamp(94.0, 198.0),
+                left: 26,
+                right: 26,
+                child: Opacity(
+                  opacity: entry,
+                  child: Transform.translate(
+                    offset: Offset(0, (1 - entry) * 20),
+                    child: AnimatedSwitcher(
+                      duration: NfMotion.medium,
+                      switchInCurve: NfMotion.glide,
+                      switchOutCurve: NfMotion.exit,
+                      transitionBuilder: (child, anim) => FadeTransition(
+                        opacity: anim,
+                        child: SlideTransition(
+                          position: Tween<Offset>(
+                            begin: const Offset(0, 0.14),
+                            end: Offset.zero,
+                          ).animate(anim),
+                          child: child,
+                        ),
+                      ),
+                      child: isRegister
+                          ? const Column(
+                              key: ValueKey('title_reg'),
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Mulai\nBelanja Segar',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 34,
+                                    fontWeight: FontWeight.w700,
+                                    height: 1.05,
+                                    letterSpacing: -1.0,
+                                  ),
+                                ),
+                              ],
+                            )
+                          : Column(
+                              key: ValueKey('title_login'),
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Selamat Datang',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 34,
+                                    fontWeight: FontWeight.w700,
+                                    height: 1.08,
+                                    letterSpacing: -0.9,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  'Buah pilihan segar langsung dari gerai NutriFresh',
+                                  style: TextStyle(
+                                    color: Colors.white.withValues(alpha: 0.80),
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
+                            ),
+                    ),
+                  ),
+                ),
+              ),
+
+              // 4. Kartu form putih/gelap bertepi lengkung lembut (naik halus dari bawah)
+              Positioned.fill(
+                top: heroHeight - 24,
+                child: Transform.translate(
+                  offset: Offset(0, (1 - entry) * 70),
+                  child: ClipPath(
+                    clipper: NfSheetWaveClipper(tilt: m),
+                    child: Container(
+                      color: surface,
+                      child: SafeArea(
+                        top: false,
+                        child: SingleChildScrollView(
+                          physics: const BouncingScrollPhysics(),
+                          padding: const EdgeInsets.fromLTRB(26, 48, 26, 28),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              AnimatedSwitcher(
+                                duration: NfMotion.medium,
+                                switchInCurve: NfMotion.glide,
+                                switchOutCurve: NfMotion.exit,
+                                transitionBuilder: (child, anim) => FadeTransition(
+                                  opacity: anim,
+                                  child: SlideTransition(
+                                    position: Tween<Offset>(
+                                      begin: const Offset(0, 0.05),
+                                      end: Offset.zero,
+                                    ).animate(anim),
+                                    child: child,
+                                  ),
+                                ),
+                                child: isRegister
+                                    ? _buildRegisterForm(isDark)
+                                    : _buildLoginForm(isDark),
+                              ),
+
+                              if (widget.viewModel.errorMessage != null) ...[
+                                const SizedBox(height: 14),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 11,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: NfColors.danger.withValues(alpha: 0.10),
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  child: Text(
+                                    widget.viewModel.errorMessage!,
+                                    style: TextStyle(
+                                      color: isDark
+                                          ? const Color(0xFFFF9E9E)
+                                          : NfColors.danger,
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ],
+
+                              const SizedBox(height: 22),
+                              NfPrimaryButton(
+                                label: isRegister ? 'Buat Akun Member' : 'Masuk',
+                                isLoading: widget.viewModel.isLoading,
+                                onPressed:
+                                    isRegister ? _submitRegister : _submitLogin,
+                              ),
+
+                              const SizedBox(height: 22),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Divider(
+                                      color: isDark
+                                          ? NfColors.hairlineDark
+                                          : NfColors.hairlineLight,
+                                    ),
+                                  ),
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                    ),
+                                    child: Text(
+                                      'atau lanjut dengan',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: isDark
+                                            ? NfColors.mutedDark
+                                            : NfColors.mutedLight,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: Divider(
+                                      color: isDark
+                                          ? NfColors.hairlineDark
+                                          : NfColors.hairlineLight,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 16),
+
+                              // Aksi cepat berlapis kaca: Google & Jelajahi sebagai Tamu
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: NfPressScale(
+                                      onTap: widget.viewModel.isGoogleLoading
+                                          ? null
+                                          : _handleGoogle,
+                                      child: NfGlassSurface(
+                                        blur: 14,
+                                        borderRadius: BorderRadius.circular(16),
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 13,
+                                        ),
+                                        tintColor: isDark
+                                            ? Colors.white.withValues(alpha: 0.06)
+                                            : NfColors.ivory.withValues(alpha: 0.85),
+                                        borderColor: isDark
+                                            ? NfColors.hairlineDark
+                                            : NfColors.hairlineLight,
+                                        shadowOpacity: 0.03,
+                                        child: Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            const Icon(
+                                              Icons.g_mobiledata_rounded,
+                                              size: 24,
+                                              color: Color(0xFFEA4335),
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              widget.viewModel.isGoogleLoading
+                                                  ? 'Membuka...'
+                                                  : 'Google',
+                                              style: const TextStyle(
+                                                fontSize: 13.5,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: NfPressScale(
+                                      onTap: _handleGuest,
+                                      child: NfGlassSurface(
+                                        blur: 14,
+                                        borderRadius: BorderRadius.circular(16),
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 14,
+                                        ),
+                                        tintColor: isDark
+                                            ? Colors.white.withValues(alpha: 0.06)
+                                            : NfColors.limeMist
+                                                .withValues(alpha: 0.45),
+                                        borderColor: isDark
+                                            ? NfColors.hairlineDark
+                                            : NfColors.mint
+                                                .withValues(alpha: 0.65),
+                                        shadowOpacity: 0.03,
+                                        child: Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            Icon(
+                                              Icons.storefront_rounded,
+                                              size: 18,
+                                              color: isDark
+                                                  ? NfColors.mint
+                                                  : NfColors.forest,
+                                            ),
+                                            const SizedBox(width: 7),
+                                            Text(
+                                              'Lihat Katalog',
+                                              style: TextStyle(
+                                                fontSize: 13.5,
+                                                fontWeight: FontWeight.w700,
+                                                color: isDark
+                                                    ? NfColors.mint
+                                                    : NfColors.forest,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+
+                              const SizedBox(height: 22),
+                              Center(
+                                child: Wrap(
+                                  alignment: WrapAlignment.center,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: [
+                                    Text(
+                                      isRegister
+                                          ? 'Sudah punya akun? '
+                                          : 'Belum jadi member? ',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        color: isDark
+                                            ? NfColors.mutedDark
+                                            : NfColors.mutedLight,
+                                      ),
+                                    ),
+                                    GestureDetector(
+                                      onTap: () => _switchMode(
+                                        isRegister
+                                            ? AuthMode.login
+                                            : AuthMode.register,
+                                      ),
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 4,
+                                          horizontal: 2,
+                                        ),
+                                        child: Text(
+                                          isRegister ? 'Masuk' : 'Daftar baru',
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w800,
+                                            color: isDark
+                                                ? NfColors.mint
+                                                : NfColors.pine,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildLoginForm(bool isDark) {
+    return Column(
+      key: const ValueKey('form_login'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        NfUnderlineField(
+          controller: _loginPhoneCtrl,
+          label: 'Nomor WhatsApp',
+          icon: Icons.phone_android_rounded,
+          keyboardType: TextInputType.phone,
+          textInputAction: TextInputAction.next,
+          autofillHints: const [AutofillHints.telephoneNumber],
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        ),
+        const SizedBox(height: 16),
+        NfUnderlineField(
+          controller: _loginPinCtrl,
+          label: 'PIN 6 Digit',
+          icon: Icons.lock_outline_rounded,
+          keyboardType: TextInputType.number,
+          obscureText: _hideLoginPin,
+          maxLength: 6,
+          textInputAction: TextInputAction.done,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          onSubmitted: (_) => _submitLogin(),
+          suffix: IconButton(
+            onPressed: () => setState(() => _hideLoginPin = !_hideLoginPin),
+            icon: Icon(
+              _hideLoginPin
+                  ? Icons.visibility_outlined
+                  : Icons.visibility_off_outlined,
+              size: 19,
+              color: isDark ? NfColors.mutedDark : NfColors.mutedLight,
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton(
+            onPressed: () => ForgotPinSheet.show(
+              context,
+              viewModel: widget.viewModel,
+              initialPhone: _loginPhoneCtrl.text.trim(),
+            ),
+            style: TextButton.styleFrom(
+              foregroundColor: isDark ? NfColors.mint : NfColors.pine,
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: const Text(
+              'Lupa PIN?',
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildRegisterForm(bool isDark) {
+    return Column(
+      key: const ValueKey('form_register'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        NfUnderlineField(
+          controller: _regNameCtrl,
+          label: 'Nama Lengkap / Panggilan',
+          icon: Icons.person_outline_rounded,
+          textInputAction: TextInputAction.next,
+          autofillHints: const [AutofillHints.name],
+        ),
+        const SizedBox(height: 14),
+        NfUnderlineField(
+          controller: _regPhoneCtrl,
+          label: 'Nomor WhatsApp Aktif',
+          icon: Icons.phone_android_rounded,
+          keyboardType: TextInputType.phone,
+          textInputAction: TextInputAction.next,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        ),
+        const SizedBox(height: 14),
+        NfUnderlineField(
+          controller: _regEmailCtrl,
+          label: 'Email Pemulihan (Opsional)',
+          icon: Icons.mail_outline_rounded,
+          keyboardType: TextInputType.emailAddress,
+          textInputAction: TextInputAction.next,
+        ),
+        const SizedBox(height: 14),
+        NfUnderlineField(
+          controller: _regPinCtrl,
+          label: 'Buat PIN 6 Digit',
+          icon: Icons.lock_outline_rounded,
+          keyboardType: TextInputType.number,
+          obscureText: _hideRegPin,
+          maxLength: 6,
+          textInputAction: TextInputAction.next,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          suffix: IconButton(
+            onPressed: () => setState(() => _hideRegPin = !_hideRegPin),
+            icon: Icon(
+              _hideRegPin
+                  ? Icons.visibility_outlined
+                  : Icons.visibility_off_outlined,
+              size: 19,
+              color: isDark ? NfColors.mutedDark : NfColors.mutedLight,
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        NfUnderlineField(
+          controller: _regPinConfirmCtrl,
+          label: 'Ulangi PIN 6 Digit',
+          icon: Icons.verified_user_outlined,
+          keyboardType: TextInputType.number,
+          obscureText: _hideRegPin,
+          maxLength: 6,
+          textInputAction: TextInputAction.done,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          onSubmitted: (_) => _submitRegister(),
+        ),
+      ],
+    );
+  }
+}
