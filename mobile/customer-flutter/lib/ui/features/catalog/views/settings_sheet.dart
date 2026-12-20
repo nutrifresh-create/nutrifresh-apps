@@ -184,7 +184,7 @@ class _CatalogSettingsSheetState extends State<CatalogSettingsSheet> {
                       physics: const BouncingScrollPhysics(),
                       padding: const EdgeInsets.fromLTRB(18, 14, 18, 28),
                       children: [
-                        _SectionTitle('Tampilan & Animasi'),
+                        const _SectionTitle('Tampilan & Animasi'),
                         const SizedBox(height: 8),
                         Container(
                           decoration: BoxDecoration(
@@ -239,7 +239,7 @@ class _CatalogSettingsSheetState extends State<CatalogSettingsSheet> {
                         ),
 
                         const SizedBox(height: 18),
-                        _SectionTitle('Alamat & Gerai'),
+                        const _SectionTitle('Alamat & Gerai'),
                         const SizedBox(height: 8),
                         Container(
                           decoration: BoxDecoration(
@@ -301,7 +301,7 @@ class _CatalogSettingsSheetState extends State<CatalogSettingsSheet> {
                         ),
 
                         const SizedBox(height: 18),
-                        _SectionTitle('Perizinan Aplikasi'),
+                        const _SectionTitle('Perizinan Aplikasi'),
                         const SizedBox(height: 8),
                         Container(
                           decoration: BoxDecoration(
@@ -350,7 +350,7 @@ class _CatalogSettingsSheetState extends State<CatalogSettingsSheet> {
                         ),
 
                         const SizedBox(height: 18),
-                        _SectionTitle('Bantuan & Data'),
+                        const _SectionTitle('Bantuan & Data'),
                         const SizedBox(height: 8),
                         Row(
                           children: [
@@ -369,11 +369,12 @@ class _CatalogSettingsSheetState extends State<CatalogSettingsSheet> {
                                 accentColor: vm.activeMood.accent,
                                 isLoading: _refreshing,
                                 onPressed: () async {
+                                  final messenger = ScaffoldMessenger.of(context);
                                   setState(() => _refreshing = true);
                                   await vm.refreshCatalog();
                                   if (mounted) {
                                     setState(() => _refreshing = false);
-                                    ScaffoldMessenger.of(context).showSnackBar(
+                                    messenger.showSnackBar(
                                       const SnackBar(
                                         content: Text('Katalog berhasil disegarkan.'),
                                       ),

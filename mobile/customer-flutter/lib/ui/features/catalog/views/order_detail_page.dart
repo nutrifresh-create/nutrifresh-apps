@@ -665,7 +665,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                                 ),
                               ),
                             ],
-                            if (ord.isOjolDelivery) ...[
+                            if (ord.isOjolDelivery && !ord.isDoneOrCancelled) ...[
                               const SizedBox(height: 12),
                               if (ord.trackingUrl.startsWith('http'))
                                 OutlinedButton.icon(

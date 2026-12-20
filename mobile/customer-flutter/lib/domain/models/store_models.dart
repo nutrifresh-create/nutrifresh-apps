@@ -826,7 +826,11 @@ class OnlineOrderSummary {
 
   int get grandTotal => total + shippingFee;
 
-  bool get isOjolDelivery => status.toLowerCase().contains('ojol');
+  bool get isOjolDelivery {
+    final s = status.toLowerCase();
+    final d = deliveryMode.toLowerCase();
+    return s.contains('ojol') || d.contains('ojol') || d.contains('maxim');
+  }
   bool get isCourierDelivery => status.toLowerCase().contains('diantar kurir');
   bool get isParcelPo =>
       orderCode.toUpperCase().startsWith('PO-') ||

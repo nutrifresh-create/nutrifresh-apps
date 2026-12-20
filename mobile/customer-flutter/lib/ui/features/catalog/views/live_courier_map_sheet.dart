@@ -265,7 +265,7 @@ class _LiveCourierMapSheetState extends State<LiveCourierMapSheet> {
                                       point: storePt,
                                       width: 38,
                                       height: 38,
-                                      child: _MapPin(
+                                      child: const _MapPin(
                                         icon: Icons.storefront_rounded,
                                         color: NfColors.forest,
                                       ),
@@ -275,7 +275,7 @@ class _LiveCourierMapSheetState extends State<LiveCourierMapSheet> {
                                         point: custPt,
                                         width: 40,
                                         height: 40,
-                                        child: _MapPin(
+                                        child: const _MapPin(
                                           icon: Icons.home_rounded,
                                           color: NfColors.danger,
                                         ),
@@ -285,9 +285,9 @@ class _LiveCourierMapSheetState extends State<LiveCourierMapSheet> {
                                         point: courPt,
                                         width: 44,
                                         height: 44,
-                                        child: _MapPin(
+                                        child: const _MapPin(
                                           icon: Icons.delivery_dining_rounded,
-                                          color: const Color(0xFF0284C7),
+                                          color: Color(0xFF0284C7),
                                         ),
                                       ),
                                   ],
