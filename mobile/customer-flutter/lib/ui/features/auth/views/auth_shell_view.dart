@@ -369,11 +369,12 @@ class _AuthShellViewState extends State<AuthShellView>
                     clipper: NfSheetWaveClipper(tilt: m),
                     child: Container(
                       color: surface,
+                      padding: const EdgeInsets.only(top: 38),
                       child: SafeArea(
                         top: false,
                         child: SingleChildScrollView(
                           physics: const BouncingScrollPhysics(),
-                          padding: const EdgeInsets.fromLTRB(26, 48, 26, 28),
+                          padding: const EdgeInsets.fromLTRB(26, 14, 26, 28),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
@@ -477,6 +478,7 @@ class _AuthShellViewState extends State<AuthShellView>
                                         borderRadius: BorderRadius.circular(16),
                                         padding: const EdgeInsets.symmetric(
                                           vertical: 13,
+                                          horizontal: 10,
                                         ),
                                         tintColor: isDark
                                             ? Colors.white.withValues(alpha: 0.06)
@@ -495,13 +497,17 @@ class _AuthShellViewState extends State<AuthShellView>
                                               color: Color(0xFFEA4335),
                                             ),
                                             const SizedBox(width: 4),
-                                            Text(
-                                              widget.viewModel.isGoogleLoading
-                                                  ? 'Membuka...'
-                                                  : 'Google',
-                                              style: const TextStyle(
-                                                fontSize: 13.5,
-                                                fontWeight: FontWeight.w700,
+                                            Flexible(
+                                              child: Text(
+                                                widget.viewModel.isGoogleLoading
+                                                    ? 'Membuka...'
+                                                    : 'Google',
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  fontSize: 13.5,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
                                               ),
                                             ),
                                           ],
@@ -518,6 +524,7 @@ class _AuthShellViewState extends State<AuthShellView>
                                         borderRadius: BorderRadius.circular(16),
                                         padding: const EdgeInsets.symmetric(
                                           vertical: 14,
+                                          horizontal: 10,
                                         ),
                                         tintColor: isDark
                                             ? Colors.white.withValues(alpha: 0.06)
@@ -539,15 +546,19 @@ class _AuthShellViewState extends State<AuthShellView>
                                                   ? NfColors.mint
                                                   : NfColors.forest,
                                             ),
-                                            const SizedBox(width: 7),
-                                            Text(
-                                              'Lihat Katalog',
-                                              style: TextStyle(
-                                                fontSize: 13.5,
-                                                fontWeight: FontWeight.w700,
-                                                color: isDark
-                                                    ? NfColors.mint
-                                                    : NfColors.forest,
+                                            const SizedBox(width: 6),
+                                            Flexible(
+                                              child: Text(
+                                                'Lihat Katalog',
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(
+                                                  fontSize: 13,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: isDark
+                                                      ? NfColors.mint
+                                                      : NfColors.forest,
+                                                ),
                                               ),
                                             ),
                                           ],
