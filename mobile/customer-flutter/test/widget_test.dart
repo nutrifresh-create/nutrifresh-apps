@@ -149,16 +149,19 @@ void main() {
       ),
     );
 
-    // Tunggu animasi masuk (entryAnim 780ms) selesai sebelum interaksi.
+    // Daftarkan frame awal ticker lalu selesaikan animasi masuk (780ms).
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 900));
+    await tester.pump(const Duration(milliseconds: 50));
 
     expect(find.text('Selamat Datang'), findsOneWidget);
     expect(find.text('Masuk'), findsOneWidget);
 
     await tester.ensureVisible(find.text('Daftar baru'));
+    await tester.pump();
     await tester.tap(find.text('Daftar baru'));
-    await tester.pump(const Duration(milliseconds: 450));
-    await tester.pump(const Duration(milliseconds: 450));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 850));
 
     expect(find.text('Mulai\nBelanja Segar'), findsOneWidget);
     expect(find.text('Buat Akun Member'), findsOneWidget);

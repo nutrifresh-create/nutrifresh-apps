@@ -36,6 +36,7 @@ class _AuthShellViewState extends State<AuthShellView>
   late final AnimationController _ambientWave;
   late final AnimationController _modeAnim;
   late final AnimationController _entryAnim;
+  late final CurvedAnimation _entryCurve;
 
   final _loginPhoneCtrl = TextEditingController();
   final _loginPinCtrl = TextEditingController();
@@ -67,10 +68,12 @@ class _AuthShellViewState extends State<AuthShellView>
       vsync: this,
       duration: const Duration(milliseconds: 780),
     )..forward();
+    _entryCurve = CurvedAnimation(parent: _entryAnim, curve: NfMotion.glide);
   }
 
   @override
   void dispose() {
+    _entryCurve.dispose();
     _ambientWave.dispose();
     _modeAnim.dispose();
     _entryAnim.dispose();
@@ -158,7 +161,7 @@ class _AuthShellViewState extends State<AuthShellView>
         ]),
         builder: (context, _) {
           final m = _modeAnim.value;
-          final entry = CurvedAnimation(parent: _entryAnim, curve: NfMotion.glide).value;
+          final entry = _entryCurve.value;
           final isRegister = widget.viewModel.mode == AuthMode.register;
 
           // Tinggi area hero gelombang menyesuaikan mode (lebih ringkas saat daftar agar form lega)
@@ -587,6 +590,7 @@ class _AuthShellViewState extends State<AuthShellView>
                                       ),
                                     ),
                                     GestureDetector(
+                                      behavior: HitTestBehavior.opaque,
                                       onTap: () => _switchMode(
                                         isRegister
                                             ? AuthMode.login
