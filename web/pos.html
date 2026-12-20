@@ -4919,6 +4919,39 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                                     </table>
                                 </div>
                             </div>
+
+                            <div class="pt-2 border-t border-dashed border-gray-200 space-y-3">
+                                <div class="bg-amber-50/80 border border-amber-200 p-3.5 rounded-2xl flex flex-wrap items-center justify-between gap-2">
+                                    <div>
+                                        <h4 class="font-extrabold text-gray-900 flex items-center gap-1.5"><i class="fa-solid fa-ticket text-amber-600"></i><span>Kode Voucher Promo (Manual)</span></h4>
+                                        <p class="text-[11px] text-gray-600 mt-0.5">Buat kode event musiman / promo WA (misal <strong>DURIAN10</strong>, <strong>HEMAT15K</strong>) yang bisa diketik pelanggan di checkout aplikasi.</p>
+                                    </div>
+                                    <div class="flex items-center gap-1.5">
+                                        <button type="button" onclick="app.loadPromoCodes(true)" class="bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold px-2.5 py-2 rounded-xl shadow-sm transition" title="Muat ulang daftar kode voucher"><i class="fa-solid fa-rotate"></i></button>
+                                        <button type="button" onclick="app.openPromoCodeCrudModal()" class="bg-amber-600 hover:bg-amber-700 text-white font-extrabold px-3.5 py-2 rounded-xl shadow-sm transition">+ Buat Kode Voucher</button>
+                                    </div>
+                                </div>
+
+                                <div id="promoCodesCardsList" class="space-y-2.5 md:hidden"></div>
+                                <div class="hidden md:block border border-gray-200 rounded-2xl overflow-hidden">
+                                    <div class="overflow-x-auto">
+                                        <table class="w-full text-left border-collapse">
+                                            <thead>
+                                                <tr class="bg-gray-100 text-gray-600 text-xs uppercase tracking-wider">
+                                                    <th class="p-3 font-bold">Kode</th>
+                                                    <th class="p-3 font-bold">Nama Promo</th>
+                                                    <th class="p-3 font-bold">Diskon &amp; Min. Belanja</th>
+                                                    <th class="p-3 font-bold text-center">Kuota Terpakai</th>
+                                                    <th class="p-3 font-bold text-center">Berlaku Sampai</th>
+                                                    <th class="p-3 font-bold text-center">Aktif</th>
+                                                    <th class="p-3 font-bold text-center">Aksi</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="promoCodesTableBody" class="divide-y divide-gray-100 text-xs"></tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
 
                         <!-- SUB-TAB 3: DAFTAR RESELLER TERDAFTAR -->
@@ -6900,6 +6933,56 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
         </div>
     </div>
 
+    <!-- MODAL BUAT / EDIT KODE VOUCHER PROMO (MANUAL) -->
+    <div id="promoCodeCrudModal" class="fixed inset-0 bg-black/60 z-[88] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden border border-amber-200">
+            <div class="p-4 border-b bg-gradient-to-r from-amber-600 to-orange-600 text-white flex justify-between items-center">
+                <h3 class="text-sm font-extrabold" id="promoCodeModalTitle">Buat Kode Voucher Promo</h3>
+                <button type="button" onclick="document.getElementById('promoCodeCrudModal').classList.add('hidden')" class="text-white/80 hover:text-white p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="p-5 space-y-3 text-xs">
+                <input type="hidden" id="prmEditId">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold text-gray-700 mb-1">Kode Voucher *</label>
+                        <input type="text" id="prmCodeInput" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9_-]/g,'')" maxlength="32" class="w-full px-3 py-2 border-2 border-amber-300 rounded-xl font-black tracking-wider uppercase outline-none" placeholder="DURIAN10">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-gray-700 mb-1">Potongan (Rp) *</label>
+                        <input type="number" min="1000" step="1000" id="prmDiscountRpInput" class="w-full px-3 py-2 border rounded-xl font-black text-emerald-700 outline-none nf-num" placeholder="10000">
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-bold text-gray-700 mb-1">Nama / Judul Promo *</label>
+                    <input type="text" id="prmTitleInput" class="w-full px-3.5 py-2 border rounded-xl font-bold outline-none" placeholder="Misal: Diskon Musim Durian Rp 10rb">
+                </div>
+                <div>
+                    <label class="block font-bold text-gray-700 mb-1">Catatan Singkat (Opsional)</label>
+                    <input type="text" id="prmDescInput" class="w-full px-3.5 py-2 border rounded-xl outline-none" placeholder="Khusus pembelian via aplikasi / WA">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold text-gray-700 mb-1">Min. Belanja (Rp)</label>
+                        <input type="number" min="0" step="5000" id="prmMinSpendInput" class="w-full px-3 py-2 border rounded-xl font-bold outline-none nf-num" value="0">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-gray-700 mb-1">Kuota Pakai (0 = Bebas)</label>
+                        <input type="number" min="0" step="1" id="prmMaxUsesInput" class="w-full px-3 py-2 border rounded-xl font-bold outline-none nf-num" value="0">
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-bold text-gray-700 mb-1">Berlaku Sampai (Kosong = Tanpa Batas)</label>
+                    <input type="date" id="prmExpiresInput" class="w-full px-3.5 py-2 border rounded-xl font-bold outline-none bg-white">
+                </div>
+                <label class="inline-flex items-center cursor-pointer font-bold text-gray-700">
+                    <input type="checkbox" id="prmActiveInput" checked class="w-4 h-4 text-amber-600 rounded mr-2">
+                    <span>Aktif (Bisa langsung dipakai pelanggan)</span>
+                </label>
+                <button type="button" id="btnSavePromoCodeCrud" onclick="app.savePromoCodeCrud()" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-extrabold py-3 rounded-xl shadow">Simpan Kode Voucher</button>
+            </div>
+        </div>
+    </div>
+
     <!-- MODAL TAMBAH / EDIT RESELLER TERDAFTAR -->
     <div id="resellerCrudModal" class="fixed inset-0 bg-black/60 z-[88] hidden flex items-center justify-center fade-in backdrop-blur-sm p-4">
         <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-auto overflow-hidden border border-purple-200">
@@ -7370,8 +7453,10 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             callSendPushEdge, escapeJsAttr, sanitizeSafeUrl,
             subscribeBranchInventory, upsertBranchInventoryRow,
             createStockTransferRpc, dispatchRequestedTransferRpc,
-            receiveStockTransferRpc, cancelStockTransferRpc
-        } from "./supabase-adapter.js?v=164.0";
+            receiveStockTransferRpc, cancelStockTransferRpc,
+            adminListPromoCodesRpc, adminUpsertPromoCodeRpc,
+            adminTogglePromoCodeRpc, adminDeletePromoCodeRpc
+        } from "./supabase-adapter.js?v=165.0";
         import {
             initPosOpsSuite,
             computeTxPaymentBreakdown,
@@ -7475,6 +7560,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 expenses: [],
                 crmMembers: [],
                 pointRewards: [],
+                promoCodes: [],
                 resellers: [],
                 parcelOrders: [],
                 poBoardFilter: 'active',
@@ -18154,7 +18240,10 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                         : 'px-3 py-1.5 rounded-xl text-xs font-semibold text-gray-600 transition';
                 });
                 if (sub === 'broadcast') this.renderBroadcastQueue();
-                else if (sub === 'rewards') this.renderPointRewardsTable();
+                else if (sub === 'rewards') {
+                    this.renderPointRewardsTable();
+                    this.loadPromoCodes();
+                }
                 else if (sub === 'resellers') this.renderResellersTable();
             },
             getBroadcastSentSet() {
@@ -18840,6 +18929,189 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
                         this.renderPointRewardsTable();
                     } catch (err) {
                         this.showAlert('Gagal menghapus promo poin: ' + (err?.message || err));
+                    }
+                });
+            },
+
+            async loadPromoCodes(showFeedback = false) {
+                if (!this.hasStoreManagementAccess()) {
+                    this.renderPromoCodesTable('Khusus Owner atau Kepala Toko.');
+                    return;
+                }
+                try {
+                    const res = await adminListPromoCodesRpc();
+                    this.state.promoCodes = Array.isArray(res?.rows) ? res.rows : [];
+                    this.renderPromoCodesTable();
+                    if (showFeedback) this.showToast?.('Daftar kode voucher diperbarui');
+                } catch (err) {
+                    const msg = String(err?.message || err || '');
+                    if (/could not find the function|nf_admin_list_promo_codes|PGRST202/i.test(msg)) {
+                        this.renderPromoCodesTable('Jalankan file sql/migration_v165_0_voucher_cancel_review.sql di Supabase SQL Editor untuk mengaktifkan kode voucher promo.');
+                    } else {
+                        this.renderPromoCodesTable('Gagal memuat kode voucher: ' + msg);
+                    }
+                }
+            },
+
+            renderPromoCodesTable(errorMsg = '') {
+                const tb = document.getElementById('promoCodesTableBody');
+                const cardsBox = document.getElementById('promoCodesCardsList');
+                if (errorMsg) {
+                    const safe = this.escapeHtml(errorMsg);
+                    if (tb) tb.innerHTML = `<tr><td colspan="7" class="p-5 text-center text-amber-800 bg-amber-50/70 font-semibold">${safe}</td></tr>`;
+                    if (cardsBox) cardsBox.innerHTML = `<div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-center text-amber-900 font-semibold">${safe}</div>`;
+                    return;
+                }
+                const list = [...(this.state.promoCodes || [])];
+                const fmtDate = (iso) => {
+                    if (!iso) return 'Tanpa Batas';
+                    const d = new Date(iso);
+                    if (Number.isNaN(d.getTime())) return 'Tanpa Batas';
+                    return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+                };
+                if (tb) {
+                    if (list.length === 0) {
+                        tb.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-gray-400">Belum ada kode voucher promo manual. Klik "+ Buat Kode Voucher".</td></tr>';
+                    } else {
+                        tb.innerHTML = list.map(p => {
+                            const isActive = p.active !== false;
+                            const quotaTxt = Number(p.maxUses || 0) > 0
+                                ? `${Number(p.usedCount || 0)} / ${Number(p.maxUses)}`
+                                : `${Number(p.usedCount || 0)} / ∞`;
+                            const expired = p.expiresAt && new Date(p.expiresAt).getTime() < Date.now();
+                            return `<tr class="hover:bg-gray-50 ${isActive && !expired ? '' : 'opacity-65'}">
+                                <td class="p-3"><span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 font-black tracking-wider text-[11px] font-mono">${this.escapeHtml(p.code)}</span></td>
+                                <td class="p-3"><div class="font-bold text-gray-900">${this.escapeHtml(p.title)}</div><div class="text-[10.5px] text-gray-500">${this.escapeHtml(p.description || '-')}</div></td>
+                                <td class="p-3 nf-num"><div class="font-extrabold text-emerald-700">${this.formatCurrency(p.discountRp || 0)}</div><div class="text-[10.5px] text-gray-500">Min. ${this.formatCurrency(p.minSpend || 0)}</div></td>
+                                <td class="p-3 text-center nf-num font-bold">${quotaTxt}</td>
+                                <td class="p-3 text-center ${expired ? 'text-red-600 font-bold' : 'text-gray-700'}">${fmtDate(p.expiresAt)}${expired ? ' (Habis)' : ''}</td>
+                                <td class="p-3 text-center">
+                                    <button type="button" onclick="app.togglePromoCodeActive('${this.escapeJs(p.id)}')" class="px-2.5 py-1 rounded-full text-[10.5px] font-extrabold transition ${isActive ? 'bg-green-100 text-nutri-dark border border-green-300' : 'bg-gray-200 text-gray-600 border border-gray-300'}">${isActive ? 'Aktif' : 'Non-Aktif'}</button>
+                                </td>
+                                <td class="p-3 text-center whitespace-nowrap space-x-1">
+                                    <button type="button" onclick="app.openPromoCodeCrudModal('${this.escapeJs(p.id)}')" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-[11px]">Edit</button>
+                                    <button type="button" onclick="app.deletePromoCodeCrud('${this.escapeJs(p.id)}')" class="px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 font-bold text-[11px]"><i class="fa-solid fa-trash-can"></i></button>
+                                </td>
+                            </tr>`;
+                        }).join('');
+                    }
+                }
+                if (cardsBox) {
+                    if (list.length === 0) {
+                        cardsBox.innerHTML = '<div class="bg-white border border-gray-200 rounded-2xl p-6 text-center text-gray-400">Belum ada kode voucher promo. Klik "+ Buat Kode Voucher".</div>';
+                    } else {
+                        cardsBox.innerHTML = list.map(p => {
+                            const isActive = p.active !== false;
+                            const quotaTxt = Number(p.maxUses || 0) > 0
+                                ? `${Number(p.usedCount || 0)}/${Number(p.maxUses)}`
+                                : `${Number(p.usedCount || 0)}/∞`;
+                            return `<div class="bg-white border border-gray-200 ${isActive ? '' : 'opacity-70'} rounded-2xl p-3.5 space-y-2 shadow-sm">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div class="min-w-0">
+                                        <span class="inline-block px-2 py-0.5 rounded-lg bg-amber-100 text-amber-900 font-black font-mono text-[11px] tracking-wider mb-1">${this.escapeHtml(p.code)}</span>
+                                        <div class="font-extrabold text-gray-900 text-xs">${this.escapeHtml(p.title)}</div>
+                                        <div class="text-[10.5px] text-gray-500 mt-0.5">Min. ${this.formatCurrency(p.minSpend || 0)} • Kuota ${quotaTxt} • ${fmtDate(p.expiresAt)}</div>
+                                    </div>
+                                    <span class="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 font-black text-[10.5px] flex-shrink-0 nf-num">-${this.formatCurrency(p.discountRp || 0)}</span>
+                                </div>
+                                <div class="flex items-center justify-end gap-1.5 pt-2 border-t border-gray-100">
+                                    <button type="button" onclick="app.togglePromoCodeActive('${this.escapeJs(p.id)}')" class="px-2.5 py-1 rounded-full text-[10.5px] font-extrabold ${isActive ? 'bg-green-100 text-nutri-dark border border-green-300' : 'bg-gray-200 text-gray-700 border border-gray-300'}">${isActive ? 'Aktif ✓' : 'Non-Aktif'}</button>
+                                    <button type="button" onclick="app.openPromoCodeCrudModal('${this.escapeJs(p.id)}')" class="px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 font-bold text-[10.5px]">Edit</button>
+                                    <button type="button" onclick="app.deletePromoCodeCrud('${this.escapeJs(p.id)}')" class="px-2.5 py-1 rounded-full bg-red-50 text-red-600 font-bold text-[10.5px]"><i class="fa-solid fa-trash-can"></i></button>
+                                </div>
+                            </div>`;
+                        }).join('');
+                    }
+                }
+            },
+
+            openPromoCodeCrudModal(id = null) {
+                if (!this.hasStoreManagementAccess()) return this.showAlert("Khusus Owner atau Kepala Toko.");
+                const p = id ? (this.state.promoCodes || []).find(x => x.id === id) : null;
+                document.getElementById('prmEditId').value = p?.id || '';
+                document.getElementById('prmCodeInput').value = p?.code || '';
+                document.getElementById('prmTitleInput').value = p?.title || '';
+                document.getElementById('prmDescInput').value = p?.description || '';
+                document.getElementById('prmDiscountRpInput').value = p?.discountRp || 10000;
+                document.getElementById('prmMinSpendInput').value = p?.minSpend || 0;
+                document.getElementById('prmMaxUsesInput').value = p?.maxUses || 0;
+                const expEl = document.getElementById('prmExpiresInput');
+                if (expEl) {
+                    if (p?.expiresAt) {
+                        const d = new Date(p.expiresAt);
+                        expEl.value = Number.isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 10);
+                    } else {
+                        expEl.value = '';
+                    }
+                }
+                document.getElementById('prmActiveInput').checked = p ? (p.active !== false) : true;
+                document.getElementById('promoCodeModalTitle').textContent = p ? 'Edit Kode Voucher Promo' : 'Buat Kode Voucher Promo';
+                document.getElementById('promoCodeCrudModal').classList.remove('hidden');
+            },
+
+            async savePromoCodeCrud() {
+                if (!this.hasStoreManagementAccess()) return this.showAlert("Khusus Owner atau Kepala Toko.");
+                const id = document.getElementById('prmEditId').value.trim();
+                const code = document.getElementById('prmCodeInput').value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+                const title = document.getElementById('prmTitleInput').value.trim();
+                const description = document.getElementById('prmDescInput').value.trim();
+                const discountRp = Math.max(0, parseInt(document.getElementById('prmDiscountRpInput').value, 10) || 0);
+                const minSpend = Math.max(0, parseInt(document.getElementById('prmMinSpendInput').value, 10) || 0);
+                const maxUses = Math.max(0, parseInt(document.getElementById('prmMaxUsesInput').value, 10) || 0);
+                const expDateRaw = document.getElementById('prmExpiresInput').value.trim();
+                const expiresAt = expDateRaw ? `${expDateRaw}T23:59:59+07:00` : null;
+                const active = !!document.getElementById('prmActiveInput').checked;
+                if (code.length < 3 || !title || discountRp <= 0) {
+                    return this.showAlert("Kode minimal 3 karakter, judul promo, dan nominal potongan wajib diisi.");
+                }
+                const btn = document.getElementById('btnSavePromoCodeCrud');
+                if (btn) btn.disabled = true;
+                try {
+                    const res = await adminUpsertPromoCodeRpc({
+                        id, code, title, description, discountRp, minSpend, maxUses, expiresAt, active
+                    });
+                    const saved = res?.row;
+                    if (saved) {
+                        const arr = this.state.promoCodes || [];
+                        const idx = arr.findIndex(x => x.id === saved.id);
+                        if (idx > -1) arr[idx] = saved;
+                        else arr.unshift(saved);
+                        this.state.promoCodes = arr;
+                    }
+                    this.renderPromoCodesTable();
+                    document.getElementById('promoCodeCrudModal').classList.add('hidden');
+                    this.showToast?.(`Kode voucher "${code}" berhasil disimpan!`);
+                } catch (err) {
+                    this.showAlert('Gagal menyimpan kode voucher:\n' + (err?.message || err));
+                } finally {
+                    if (btn) btn.disabled = false;
+                }
+            },
+
+            async togglePromoCodeActive(id) {
+                if (!this.hasStoreManagementAccess()) return this.showAlert("Khusus Owner atau Kepala Toko.");
+                const target = (this.state.promoCodes || []).find(x => x.id === id);
+                if (!target) return;
+                const nextActive = !(target.active !== false);
+                try {
+                    await adminTogglePromoCodeRpc({ id, active: nextActive });
+                    target.active = nextActive;
+                    this.renderPromoCodesTable();
+                    this.showToast?.(nextActive ? `Kode "${target.code}" diaktifkan` : `Kode "${target.code}" dinonaktifkan`);
+                } catch (err) {
+                    this.showAlert('Gagal mengubah status kode voucher: ' + (err?.message || err));
+                }
+            },
+
+            async deletePromoCodeCrud(id) {
+                if (!this.hasStoreManagementAccess()) return this.showAlert("Khusus Owner atau Kepala Toko.");
+                this.showConfirm("Hapus kode voucher promo ini?", async () => {
+                    try {
+                        await adminDeletePromoCodeRpc({ id });
+                        this.state.promoCodes = (this.state.promoCodes || []).filter(x => x.id !== id);
+                        this.renderPromoCodesTable();
+                    } catch (err) {
+                        this.showAlert('Gagal menghapus kode voucher: ' + (err?.message || err));
                     }
                 });
             },
@@ -22446,6 +22718,7 @@ window.openOfficeWithDarkLoader = function(ev) {
                     saveProfileSettings: { loadingText: 'Menyimpan profil...', successText: 'Profil tersimpan', errorText: 'Gagal simpan', shouldMorph: (silent) => !silent },
                     saveSecuritySettings: { loadingText: 'Menyimpan...', successText: 'Keamanan disimpan', errorText: 'Gagal simpan' },
                     savePointRewardCrud: { loadingText: 'Menyimpan hadiah...', successText: 'Hadiah tersimpan', errorText: 'Gagal simpan' },
+                    savePromoCodeCrud: { loadingText: 'Menyimpan voucher...', successText: 'Voucher tersimpan', errorText: 'Gagal simpan' },
                     saveResellerCrud: { loadingText: 'Menyimpan...', successText: 'Reseller tersimpan', errorText: 'Gagal simpan' },
                     sendBroadcastApkPush: { loadingText: 'Mengirim push...', successText: 'Push terkirim', errorText: 'Gagal kirim push', pill: true, alwaysShowResultPill: true },
                     enqueueBroadcastToAutoSender: { loadingText: 'Mengantre WA...', successText: 'Masuk antrean WA', errorText: 'Gagal antre WA', pill: true, alwaysShowResultPill: true },

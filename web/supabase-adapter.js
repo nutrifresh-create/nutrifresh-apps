@@ -3933,3 +3933,61 @@ export async function cancelStockTransferRpc({ transferId, reason = "Dibatalkan"
     if (error) throw error;
     return data;
 }
+
+export async function adminListPromoCodesRpc() {
+    if (!supabase) throw new Error("Koneksi Supabase belum aktif.");
+    const { data, error } = await supabase.rpc("nf_admin_list_promo_codes", {
+        p_tenant_id: TENANT_ID
+    });
+    if (error) throw error;
+    return data;
+}
+
+export async function adminUpsertPromoCodeRpc({
+    id = "",
+    code = "",
+    title = "",
+    description = "",
+    discountRp = 0,
+    minSpend = 0,
+    maxUses = 0,
+    expiresAt = null,
+    active = true
+}) {
+    if (!supabase) throw new Error("Koneksi Supabase belum aktif.");
+    const { data, error } = await supabase.rpc("nf_admin_upsert_promo_code", {
+        p_id: String(id || "").trim(),
+        p_code: String(code || "").trim().toUpperCase(),
+        p_title: String(title || "").trim(),
+        p_description: String(description || "").trim(),
+        p_discount_rp: Math.max(0, Number(discountRp) || 0),
+        p_min_spend: Math.max(0, Number(minSpend) || 0),
+        p_max_uses: Math.max(0, Math.floor(Number(maxUses) || 0)),
+        p_expires_at: expiresAt || null,
+        p_active: !!active,
+        p_tenant_id: TENANT_ID
+    });
+    if (error) throw error;
+    return data;
+}
+
+export async function adminTogglePromoCodeRpc({ id, active }) {
+    if (!supabase) throw new Error("Koneksi Supabase belum aktif.");
+    const { data, error } = await supabase.rpc("nf_admin_toggle_promo_code", {
+        p_id: String(id || "").trim(),
+        p_active: !!active,
+        p_tenant_id: TENANT_ID
+    });
+    if (error) throw error;
+    return data;
+}
+
+export async function adminDeletePromoCodeRpc({ id }) {
+    if (!supabase) throw new Error("Koneksi Supabase belum aktif.");
+    const { data, error } = await supabase.rpc("nf_admin_delete_promo_code", {
+        p_id: String(id || "").trim(),
+        p_tenant_id: TENANT_ID
+    });
+    if (error) throw error;
+    return data;
+}
