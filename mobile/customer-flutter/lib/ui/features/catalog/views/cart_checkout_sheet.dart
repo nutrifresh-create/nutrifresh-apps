@@ -23,17 +23,20 @@ class CartCheckoutSheet extends StatefulWidget {
     required this.shopVm,
     this.member,
     this.onOpenOrdersTab,
+    this.onRequestRelogin,
   });
 
   final ShopViewModel shopVm;
   final MemberAccount? member;
   final VoidCallback? onOpenOrdersTab;
+  final VoidCallback? onRequestRelogin;
 
   static Future<void> show(
     BuildContext context, {
     required ShopViewModel shopVm,
     MemberAccount? member,
     VoidCallback? onOpenOrdersTab,
+    VoidCallback? onRequestRelogin,
   }) {
     NfMotion.light();
     return showModalBottomSheet<void>(
@@ -46,6 +49,7 @@ class CartCheckoutSheet extends StatefulWidget {
         shopVm: shopVm,
         member: member,
         onOpenOrdersTab: onOpenOrdersTab,
+        onRequestRelogin: onRequestRelogin,
       ),
     );
   }
@@ -124,6 +128,7 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
       memberPhone: _phoneCtrl.text.trim().isNotEmpty
           ? _phoneCtrl.text.trim()
           : (widget.member?.phone ?? ''),
+      onRequestRelogin: widget.onRequestRelogin,
     );
   }
 
@@ -939,57 +944,11 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
     required Color accent,
     required ValueChanged<String> onSelect,
   }) {
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: isDark
-            ? Colors.white.withValues(alpha: 0.08)
-            : Colors.black.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        children: [
-          for (final opt in options)
-            Expanded(
-              child: NfPressScale(
-                onTap: () => onSelect(opt),
-                child: AnimatedContainer(
-                  duration: NfMotion.fast,
-                  padding: const EdgeInsets.symmetric(vertical: 9),
-                  decoration: BoxDecoration(
-                    color: selected == opt
-                        ? (isDark ? accent : Colors.white)
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(10),
-                    boxShadow: selected == opt && !isDark
-                        ? [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.06),
-                              blurRadius: 6,
-                              offset: const Offset(0, 2),
-                            ),
-                          ]
-                        : null,
-                  ),
-                  child: Text(
-                    opt,
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight:
-                          selected == opt ? FontWeight.w800 : FontWeight.w600,
-                      color: selected == opt
-                          ? (isDark ? Colors.white : accent)
-                          : (isDark ? NfColors.mutedDark : NfColors.mutedLight),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
+    return NfSlidingSegment(
+      options: options,
+      selected: selected,
+      accentColor: accent,
+      onSelect: onSelect,
     );
   }
 }

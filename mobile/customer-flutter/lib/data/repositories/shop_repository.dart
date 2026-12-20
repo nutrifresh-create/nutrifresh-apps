@@ -3,6 +3,16 @@ import '../../domain/models/store_models.dart';
 import '../services/catalog_service.dart';
 import '../services/session_storage_service.dart';
 
+class PortalSyncResult {
+  const PortalSyncResult({
+    this.member,
+    this.vouchers = const [],
+  });
+
+  final MemberAccount? member;
+  final List<MemberVoucher> vouchers;
+}
+
 class OrdersFetchResult {
   const OrdersFetchResult({
     this.orders = const [],
@@ -55,13 +65,15 @@ class ShopRepository {
   Future<void> saveAddresses({
     required List<SavedAddress> addresses,
     String phone = '',
+    String sessionToken = '',
   }) async {
     await _storage.saveAddresses(addresses);
-    if (phone.trim().isNotEmpty) {
+    if (phone.trim().isNotEmpty && sessionToken.trim().isNotEmpty) {
       try {
         await _catalog.saveMemberAddresses(
           phone: phone,
           addresses: addresses.map((a) => a.toMap()).toList(),
+          sessionToken: sessionToken,
         );
       } catch (_) {
         // Tetap aman tersimpan lokal bila jaringan sementara gagal.
@@ -74,8 +86,44 @@ class ShopRepository {
   Future<void> saveSelectedAddressId(String id) =>
       _storage.saveSelectedAddressId(id);
 
-  Future<List<PlaceSuggestion>> searchPlaces(String query) =>
-      _catalog.searchIndonesiaPlaces(query);
+  Future<List<PlaceSuggestion>> searchPlaces(
+    String query, {
+    double biasLat = -7.705366,
+    double biasLng = 109.014959,
+  }) =>
+      _catalog.searchIndonesiaPlaces(
+        query,
+        biasLat: biasLat,
+        biasLng: biasLng,
+      );
+
+  Future<String?> reverseGeocode(double lat, double lng) =>
+      _catalog.reverseGeocodeIndonesia(lat, lng);
+
+  Future<String> submitParcelOrder({
+    required String customerName,
+    required String customerPhone,
+    required List<Map<String, dynamic>> items,
+    String institution = '',
+    String note = '',
+    String paymentPlan = 'Konfirmasi WA',
+  }) async {
+    final res = await _catalog.submitParcelOrder(
+      customerName: customerName,
+      customerPhone: customerPhone,
+      items: items,
+      institution: institution,
+      note: note,
+      paymentPlan: paymentPlan,
+    );
+    final code = (res['orderCode'] ?? res['order_code'] ?? '').toString().trim();
+    final token = (res['receiptToken'] ?? res['receipt_token'] ?? '').toString().trim();
+    if (code.isEmpty) {
+      throw Exception('Server belum mengembalikan kode PO Parsel.');
+    }
+    await _storage.addOrderRef(code, token: token);
+    return code;
+  }
 
   Future<String> submitOrder({
     required String customerName,
@@ -134,20 +182,37 @@ class ShopRepository {
   }) =>
       _catalog.approveCustomerOrder(orderId: orderId, token: token);
 
-  Future<List<MemberVoucher>> loadMemberVouchers(String phone) async {
-    if (phone.trim().isEmpty) return const [];
+  Future<PortalSyncResult> syncMemberPortal({
+    required String phone,
+    String sessionToken = '',
+  }) async {
+    if (phone.trim().isEmpty || sessionToken.trim().isEmpty) {
+      return const PortalSyncResult();
+    }
     try {
-      final data = await _catalog.fetchMemberPortal(phone: phone);
-      final raw = data['vouchers'];
-      if (raw is List) {
-        return raw
-            .whereType<Map>()
-            .map((e) => MemberVoucher.fromMap(Map<String, dynamic>.from(e)))
-            .where((v) =>
-                v.status.toLowerCase() == 'active' && v.voucherCode.isNotEmpty)
-            .toList(growable: false);
+      final data = await _catalog.fetchMemberPortal(
+        phone: phone,
+        sessionToken: sessionToken,
+      );
+      MemberAccount? member;
+      if (data['member'] is Map) {
+        member = MemberAccount.fromMap(
+          Map<String, dynamic>.from(data['member'] as Map),
+        );
       }
-    } catch (_) {}
-    return const [];
+      final raw = data['vouchers'];
+      final vouchers = raw is List
+          ? raw
+              .whereType<Map>()
+              .map((e) => MemberVoucher.fromMap(Map<String, dynamic>.from(e)))
+              .where((v) =>
+                  v.status.toLowerCase() == 'active' &&
+                  v.voucherCode.isNotEmpty)
+              .toList(growable: false)
+          : const <MemberVoucher>[];
+      return PortalSyncResult(member: member, vouchers: vouchers);
+    } catch (_) {
+      return const PortalSyncResult();
+    }
   }
 }

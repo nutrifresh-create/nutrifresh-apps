@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -14,13 +16,16 @@ import '../view_models/shop_view_model.dart';
 import 'address_book_sheet.dart';
 import 'cart_checkout_sheet.dart';
 import 'order_payment_sheet.dart';
+import 'parcel_order_view.dart';
 import 'product_detail_page.dart';
 
-/// Aplikasi Belanja Pelanggan Tahap 2 (diselaraskan dengan alur produksi `web/index.html`):
-/// - **Search bar sticky** yang tidak pernah hilang saat di-scroll; hasil pencarian langsung muncul tepat di bawahnya.
-/// - **Tombol `+` identik web**: membuka Quick-Add sheet, dan berubah menjadi stepper `− | qty | +` saat sudah di keranjang.
-/// - **Banner Promo full-width** editorial modern tanpa gambar buah cutout.
-/// - **Alur Tunggu Timbang**: QRIS (1 QR aktif POS) / 2 rekening bank hanya muncul saat menekan **Bayar Sekarang** di tab Pesanan.
+/// Aplikasi Belanja Pelanggan v1.3:
+/// - **Full-bleed modern promo banner** mengalir dari tepi atas layar tanpa kotak sempit (auto-slide 6 dtk).
+/// - **Mood warna adaptif otomatis** berubah halus tiap 7 detik saat di `Semua` (terkunci saat kategori dipilih).
+/// - **Search bar sticky** yang otomatis menggulir katalog ke atas saat disentuh/diketik.
+/// - **Tab `Parsel` (Pesan Parsel PO)** menggantikan tab `Kategori`.
+/// - **Border kartu terpilih crisp** di atas foto (`foregroundDecoration`).
+/// - **Sinkronisasi alamat tersimpan web** lewat `sessionToken` member + peta interaktif.
 class ShopShellView extends StatefulWidget {
   const ShopShellView({
     super.key,
@@ -42,28 +47,129 @@ class ShopShellView extends StatefulWidget {
 class _ShopShellViewState extends State<ShopShellView> {
   int _tabIndex = 0;
   int _prevTabIndex = 0;
-  final _searchCtrl = TextEditingController();
-  final _bannerCtrl = PageController(viewportFraction: 1.0);
   int _bannerPage = 0;
+  int _ambientMoodIdx = 0;
+
+  final _searchCtrl = TextEditingController();
+  final _searchFocus = FocusNode();
+  final _homeScrollCtrl = ScrollController();
+  final _bannerCtrl = PageController(viewportFraction: 1.0);
+
+  Timer? _moodTimer;
+  Timer? _bannerTimer;
 
   @override
   void initState() {
     super.initState();
-    widget.shopViewModel.initialize(
-      member: widget.authViewModel.member,
+    _searchFocus.addListener(_handleSearchFocus);
+    _bootData();
+    _startAmbientTimers();
+  }
+
+  Future<void> _bootData() async {
+    final member = widget.authViewModel.member;
+    final tok = widget.authViewModel.sessionToken;
+    await widget.shopViewModel.initialize(
+      member: member,
+      sessionToken: tok,
     );
+    if (!mounted) return;
+    if (member != null && tok.isNotEmpty) {
+      final synced = await widget.shopViewModel.syncMemberPortal(
+        phone: member.phone,
+        sessionToken: tok,
+      );
+      if (mounted && synced != null) {
+        await widget.authViewModel.updateMemberFromPortal(synced);
+      }
+    }
+  }
+
+  void _startAmbientTimers() {
+    _moodTimer?.cancel();
+    _moodTimer = Timer.periodic(const Duration(seconds: 7), (_) {
+      if (!mounted) return;
+      if (widget.shopViewModel.activeCategoryKey == 'all' && _tabIndex == 0) {
+        setState(() {
+          _ambientMoodIdx =
+              (_ambientMoodIdx + 1) % NfCategoryMood.list.length;
+        });
+      }
+    });
+
+    _bannerTimer?.cancel();
+    _bannerTimer = Timer.periodic(const Duration(seconds: 6), (_) {
+      if (!mounted || _tabIndex != 0) return;
+      if (widget.shopViewModel.searchQuery.trim().isNotEmpty) return;
+      if (!_bannerCtrl.hasClients) return;
+      final count = _effectiveSlides(widget.shopViewModel).length;
+      if (count <= 1) return;
+      final next = (_bannerPage + 1) % count;
+      _bannerCtrl.animateToPage(
+        next,
+        duration: const Duration(milliseconds: 580),
+        curve: NfMotion.glide,
+      );
+    });
+  }
+
+  void _handleSearchFocus() {
+    if (_searchFocus.hasFocus) {
+      _scrollHomeToTop(instant: false);
+    }
+  }
+
+  void _scrollHomeToTop({bool instant = true}) {
+    if (!_homeScrollCtrl.hasClients) return;
+    if (_homeScrollCtrl.offset <= 2) return;
+    if (instant) {
+      _homeScrollCtrl.jumpTo(0);
+    } else {
+      _homeScrollCtrl.animateTo(
+        0,
+        duration: const Duration(milliseconds: 280),
+        curve: NfMotion.glide,
+      );
+    }
   }
 
   @override
   void dispose() {
+    _moodTimer?.cancel();
+    _bannerTimer?.cancel();
+    _searchFocus.removeListener(_handleSearchFocus);
+    _searchFocus.dispose();
     _searchCtrl.dispose();
+    _homeScrollCtrl.dispose();
     _bannerCtrl.dispose();
     super.dispose();
+  }
+
+  List<PromoBannerSlide> _effectiveSlides(ShopViewModel vm) {
+    if (vm.settings.promoSlides.isNotEmpty) return vm.settings.promoSlides;
+    return const [
+      PromoBannerSlide(
+        badge: 'PANEN HARI INI',
+        title: 'Buah Segar Pilihan,\nDitimbang Jujur',
+        subtitle: 'Pesan dulu, bayar QRIS / Transfer / COD setelah ditimbang.',
+      ),
+      PromoBannerSlide(
+        badge: 'MEMBER SETIA',
+        title: 'Setiap Belanja\nKumpulkan Poin',
+        subtitle: 'Tukarkan poin menjadi voucher potongan harga langsung.',
+      ),
+    ];
+  }
+
+  NfCategoryMood _displayMood(ShopViewModel vm) {
+    if (vm.activeCategoryKey != 'all') return vm.activeMood;
+    return NfCategoryMood.list[_ambientMoodIdx % NfCategoryMood.list.length];
   }
 
   void _selectTab(int next) {
     if (next == _tabIndex) return;
     NfMotion.tap();
+    FocusScope.of(context).unfocus();
     setState(() {
       _prevTabIndex = _tabIndex;
       _tabIndex = next;
@@ -75,12 +181,19 @@ class _ShopShellViewState extends State<ShopShellView> {
     }
   }
 
+  Future<void> _reloginNow() async {
+    await widget.authViewModel.logout();
+    if (!mounted) return;
+    widget.onLogoutToAuth();
+  }
+
   void _openCartSheet() {
     CartCheckoutSheet.show(
       context,
       shopVm: widget.shopViewModel,
       member: widget.authViewModel.member,
       onOpenOrdersTab: () => _selectTab(2),
+      onRequestRelogin: _reloginNow,
     );
   }
 
@@ -89,7 +202,7 @@ class _ShopShellViewState extends State<ShopShellView> {
     ProductDetailPage.showQuickSheet(
       context,
       product: product,
-      mood: NfCategoryMood.fromKey(product.moodKey),
+      mood: _displayMood(vm),
       existingItem: vm.findInCart(product.id),
       onSaveToCart: (item) {
         vm.upsertCartItem(item);
@@ -98,7 +211,7 @@ class _ShopShellViewState extends State<ShopShellView> {
           ..showSnackBar(
             SnackBar(
               content: Text('${item.name} (${item.displayQty}) disimpan.'),
-              duration: const Duration(milliseconds: 1600),
+              duration: const Duration(milliseconds: 1500),
             ),
           );
       },
@@ -125,7 +238,7 @@ class _ShopShellViewState extends State<ShopShellView> {
               ..showSnackBar(
                 SnackBar(
                   content: Text('${item.name} (${item.displayQty}) ditambahkan.'),
-                  duration: const Duration(milliseconds: 1600),
+                  duration: const Duration(milliseconds: 1500),
                 ),
               );
           },
@@ -144,12 +257,16 @@ class _ShopShellViewState extends State<ShopShellView> {
     final member = widget.authViewModel.member;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      value: isDark
+          ? SystemUiOverlayStyle.light
+          : (_tabIndex == 0 && widget.shopViewModel.searchQuery.trim().isEmpty
+              ? SystemUiOverlayStyle.light
+              : SystemUiOverlayStyle.dark),
       child: ListenableBuilder(
         listenable: widget.shopViewModel,
         builder: (context, _) {
           final vm = widget.shopViewModel;
-          final mood = vm.activeMood;
+          final mood = _displayMood(vm);
           final bgBase = isDark ? mood.darkBg : mood.lightBg;
           final bgAlt = isDark ? NfColors.obsidian : NfColors.ivory;
           final dir = _tabIndex >= _prevTabIndex ? 1.0 : -1.0;
@@ -165,9 +282,9 @@ class _ShopShellViewState extends State<ShopShellView> {
               label: 'Beranda',
             ),
             const NfDockItem(
-              icon: Icons.grid_view_outlined,
-              activeIcon: Icons.grid_view_rounded,
-              label: 'Kategori',
+              icon: Icons.card_giftcard_outlined,
+              activeIcon: Icons.card_giftcard_rounded,
+              label: 'Parsel',
             ),
             NfDockItem(
               icon: Icons.receipt_long_outlined,
@@ -183,17 +300,17 @@ class _ShopShellViewState extends State<ShopShellView> {
           ];
 
           final topInset = MediaQuery.paddingOf(context).top;
-          final headerTotalHeight = topInset + (_tabIndex == 0 ? 128 : 74);
+          final stickyHeaderH = topInset + (_tabIndex == 0 ? 124 : 74);
 
           return Scaffold(
             extendBody: true,
             body: Stack(
               fit: StackFit.expand,
               children: [
-                // Latar dinamis mengikuti mood kategori aktif (halus 500ms)
+                // Latar dinamis bertransisi sangat halus (950ms) mengikuti mood warna otomatis / kategori
                 AnimatedContainer(
-                  duration: const Duration(milliseconds: 520),
-                  curve: NfMotion.glide,
+                  duration: const Duration(milliseconds: 950),
+                  curve: Curves.easeInOutCubic,
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topLeft,
@@ -238,15 +355,34 @@ class _ShopShellViewState extends State<ShopShellView> {
                   child: KeyedSubtree(
                     key: ValueKey('tab_$_tabIndex'),
                     child: switch (_tabIndex) {
-                      0 => _buildHomeTab(vm, mood, isDark, headerTotalHeight),
-                      1 => _buildCategoryTab(vm, mood, isDark, headerTotalHeight),
-                      2 => _buildOrdersTab(vm, mood, member, isDark, headerTotalHeight),
-                      _ => _buildMemberTab(vm, mood, member, isDark, headerTotalHeight),
+                      0 => _buildHomeTab(vm, mood, isDark, stickyHeaderH),
+                      1 => ParcelOrderView(
+                          shopVm: vm,
+                          mood: mood,
+                          topPad: stickyHeaderH,
+                          member: member,
+                          onOrderSubmitted: () => _selectTab(2),
+                          onRequestRelogin: _reloginNow,
+                        ),
+                      2 => _buildOrdersTab(
+                          vm,
+                          mood,
+                          member,
+                          isDark,
+                          stickyHeaderH,
+                        ),
+                      _ => _buildMemberTab(
+                          vm,
+                          mood,
+                          member,
+                          isDark,
+                          stickyHeaderH,
+                        ),
                     },
                   ),
                 ),
 
-                // Header kaca melayang + SEARCH BAR STICKY (selalu terlihat saat scroll di Beranda!)
+                // Header kaca melayang + Search bar sticky
                 Positioned(
                   top: 0,
                   left: 0,
@@ -254,7 +390,7 @@ class _ShopShellViewState extends State<ShopShellView> {
                   child: SafeArea(
                     bottom: false,
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                      padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -266,7 +402,11 @@ class _ShopShellViewState extends State<ShopShellView> {
                               vertical: 8,
                             ),
                             tintColor: isDark
-                                ? Color.lerp(NfColors.surfaceDark, mood.accent, 0.24)!
+                                ? Color.lerp(
+                                    NfColors.surfaceDark,
+                                    mood.accent,
+                                    0.24,
+                                  )!
                                     .withValues(alpha: 0.80)
                                 : Color.lerp(Colors.white, mood.accent, 0.08)!
                                     .withValues(alpha: 0.84),
@@ -288,7 +428,8 @@ class _ShopShellViewState extends State<ShopShellView> {
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Text(
@@ -389,8 +530,8 @@ class _ShopShellViewState extends State<ShopShellView> {
                                 vertical: 1,
                               ),
                               tintColor: isDark
-                                  ? NfColors.surfaceDark.withValues(alpha: 0.86)
-                                  : Colors.white.withValues(alpha: 0.90),
+                                  ? NfColors.surfaceDark.withValues(alpha: 0.88)
+                                  : Colors.white.withValues(alpha: 0.92),
                               shadowOpacity: 0.06,
                               child: Row(
                                 children: [
@@ -405,7 +546,13 @@ class _ShopShellViewState extends State<ShopShellView> {
                                   Expanded(
                                     child: TextField(
                                       controller: _searchCtrl,
-                                      onChanged: vm.setSearchQuery,
+                                      focusNode: _searchFocus,
+                                      onTap: () =>
+                                          _scrollHomeToTop(instant: false),
+                                      onChanged: (q) {
+                                        vm.setSearchQuery(q);
+                                        _scrollHomeToTop(instant: true);
+                                      },
                                       textInputAction: TextInputAction.search,
                                       decoration: InputDecoration(
                                         isDense: true,
@@ -431,6 +578,7 @@ class _ShopShellViewState extends State<ShopShellView> {
                                       onPressed: () {
                                         _searchCtrl.clear();
                                         vm.setSearchQuery('');
+                                        _scrollHomeToTop(instant: true);
                                         FocusScope.of(context).unfocus();
                                       },
                                       icon: const Icon(
@@ -465,7 +613,7 @@ class _ShopShellViewState extends State<ShopShellView> {
     ShopViewModel vm,
     NfCategoryMood mood,
     bool isDark,
-    double topPad,
+    double headerH,
   ) {
     final items = vm.filteredProducts;
     final promos = vm.promoProducts;
@@ -473,83 +621,99 @@ class _ShopShellViewState extends State<ShopShellView> {
 
     return RefreshIndicator(
       color: mood.accent,
-      edgeOffset: topPad,
+      edgeOffset: headerH,
       onRefresh: vm.refreshCatalog,
       child: CustomScrollView(
+        controller: _homeScrollCtrl,
         physics: const BouncingScrollPhysics(
           parent: AlwaysScrollableScrollPhysics(),
         ),
         slivers: [
-          SliverToBoxAdapter(child: SizedBox(height: topPad + 4)),
-
-          // Saat sedang mengetik pencarian, banner & obral disembunyikan agar hasil langsung tampil tepat di bawah search bar!
-          if (!isSearching) ...[
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-              sliver: SliverToBoxAdapter(
-                child: _buildFullWidthBanner(vm, mood),
-              ),
+          if (isSearching)
+            // Saat mencari, langsung rapat di bawah sticky search bar!
+            SliverToBoxAdapter(child: SizedBox(height: headerH + 6))
+          else ...[
+            // FULL-BLEED modern hero promo banner mulai dari tepi atas layar (tanpa border kotak!)
+            SliverToBoxAdapter(
+              child: _buildFullBleedBanner(vm, mood, headerH),
             ),
             SliverToBoxAdapter(
-              child: SizedBox(
-                height: 42,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  itemCount: NfCategoryMood.list.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 8),
-                  itemBuilder: (context, i) {
-                    final cat = NfCategoryMood.list[i];
-                    final active = vm.activeCategoryKey == cat.key;
-                    return NfPressScale(
-                      onTap: () => vm.selectCategory(cat.key),
-                      child: AnimatedContainer(
-                        duration: NfMotion.medium,
-                        curve: NfMotion.glide,
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
-                        decoration: BoxDecoration(
-                          color: active
-                              ? cat.accent
-                              : (isDark
-                                  ? Colors.white.withValues(alpha: 0.08)
-                                  : Colors.white.withValues(alpha: 0.90)),
-                          borderRadius: BorderRadius.circular(99),
-                          border: Border.all(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 14),
+                child: SizedBox(
+                  height: 42,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    itemCount: NfCategoryMood.list.length,
+                    separatorBuilder: (_, __) => const SizedBox(width: 8),
+                    itemBuilder: (context, i) {
+                      final cat = NfCategoryMood.list[i];
+                      final active = vm.activeCategoryKey == cat.key;
+                      return NfPressScale(
+                        onTap: () {
+                          vm.selectCategory(cat.key);
+                          if (cat.key != 'all') {
+                            setState(() => _ambientMoodIdx = i);
+                          }
+                        },
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 320),
+                          curve: NfMotion.spring,
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          decoration: BoxDecoration(
                             color: active
                                 ? cat.accent
                                 : (isDark
-                                    ? NfColors.hairlineDark
-                                    : NfColors.hairlineLight),
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              cat.icon,
-                              size: 15,
+                                    ? Colors.white.withValues(alpha: 0.08)
+                                    : Colors.white.withValues(alpha: 0.90)),
+                            borderRadius: BorderRadius.circular(99),
+                            border: Border.all(
                               color: active
-                                  ? Colors.white
-                                  : (isDark ? NfColors.inkDark : cat.accent),
+                                  ? cat.accent
+                                  : (isDark
+                                      ? NfColors.hairlineDark
+                                      : NfColors.hairlineLight),
                             ),
-                            const SizedBox(width: 6),
-                            Text(
-                              cat.label,
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
+                            boxShadow: active
+                                ? [
+                                    BoxShadow(
+                                      color: cat.accent.withValues(alpha: 0.28),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 4),
+                                    ),
+                                  ]
+                                : null,
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                cat.icon,
+                                size: 15,
                                 color: active
                                     ? Colors.white
-                                    : (isDark
-                                        ? NfColors.inkDark
-                                        : NfColors.inkLight),
+                                    : (isDark ? NfColors.inkDark : cat.accent),
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: 6),
+                              Text(
+                                cat.label,
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: active
+                                      ? Colors.white
+                                      : (isDark
+                                          ? NfColors.inkDark
+                                          : NfColors.inkLight),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                    );
-                  },
+                      );
+                    },
+                  ),
                 ),
               ),
             ),
@@ -616,9 +780,9 @@ class _ShopShellViewState extends State<ShopShellView> {
                     child: Text(
                       isSearching
                           ? 'Hasil "${vm.searchQuery.trim()}" (${items.length})'
-                          : (mood.key == 'all'
+                          : (vm.activeCategoryKey == 'all'
                               ? 'Katalog Buah Segar'
-                              : 'Pilihan ${mood.label}'),
+                              : 'Pilihan ${vm.activeMood.label}'),
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                   ),
@@ -628,6 +792,7 @@ class _ShopShellViewState extends State<ShopShellView> {
                         _searchCtrl.clear();
                         vm.setSearchQuery('');
                         vm.selectCategory('all');
+                        _scrollHomeToTop(instant: true);
                       },
                       child: const Text('Reset'),
                     ),
@@ -689,14 +854,14 @@ class _ShopShellViewState extends State<ShopShellView> {
                     final p = items[index];
                     return TweenAnimationBuilder<double>(
                       duration: Duration(
-                        milliseconds: 260 + (index.clamp(0, 6) * 40),
+                        milliseconds: 240 + (index.clamp(0, 6) * 35),
                       ),
                       curve: NfMotion.glide,
                       tween: Tween(begin: 0.0, end: 1.0),
                       builder: (context, t, child) => Opacity(
                         opacity: t,
                         child: Transform.translate(
-                          offset: Offset(0, (1 - t) * 16),
+                          offset: Offset(0, (1 - t) * 14),
                           child: child,
                         ),
                       ),
@@ -724,78 +889,89 @@ class _ShopShellViewState extends State<ShopShellView> {
     );
   }
 
-  /// Banner promo full-width editorial modern (tanpa potongan PNG buah ramai).
-  Widget _buildFullWidthBanner(ShopViewModel vm, NfCategoryMood mood) {
-    final slides = vm.settings.promoSlides.isNotEmpty
-        ? vm.settings.promoSlides
-        : const [
-            PromoBannerSlide(
-              badge: 'PANEN HARI INI',
-              title: 'Buah Segar Pilihan,\nDitimbang Jujur',
-              subtitle:
-                  'Pesan dulu, bayar QRIS / Transfer / COD setelah ditimbang.',
-            ),
-            PromoBannerSlide(
-              badge: 'MEMBER SETIA',
-              title: 'Setiap Belanja\nKumpulkan Poin',
-              subtitle: 'Tukarkan poin menjadi voucher potongan harga langsung.',
-            ),
-          ];
+  /// Banner promo FULL-BLEED edge-to-edge modern tanpa border kotak.
+  /// Mengalir langsung dari bagian paling atas layar di belakang header kaca & search bar.
+  Widget _buildFullBleedBanner(
+    ShopViewModel vm,
+    NfCategoryMood mood,
+    double headerH,
+  ) {
+    final slides = _effectiveSlides(vm);
+    final totalH = headerH + 178;
 
-    return Column(
-      children: [
-        AspectRatio(
-          aspectRatio: 2.15,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(24),
-            child: PageView.builder(
+    return SizedBox(
+      height: totalH,
+      width: double.infinity,
+      child: ClipRRect(
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(30)),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            PageView.builder(
               controller: _bannerCtrl,
               itemCount: slides.length,
               onPageChanged: (idx) => setState(() => _bannerPage = idx),
               itemBuilder: (_, idx) {
                 final s = slides[idx];
                 return AnimatedContainer(
-                  duration: NfMotion.medium,
+                  duration: const Duration(milliseconds: 950),
+                  curve: Curves.easeInOutCubic,
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                       colors: [
                         mood.accent,
-                        Color.lerp(mood.accent, NfColors.leaf, 0.48)!,
+                        Color.lerp(mood.accent, NfColors.obsidian, 0.25)!,
                       ],
                     ),
                   ),
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
-                      if (s.imageUrl.startsWith('http'))
+                      if (s.imageUrl.startsWith('http')) ...[
                         Image.network(
                           s.imageUrl,
                           fit: BoxFit.cover,
                           errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                         ),
-                      if (s.imageUrl.startsWith('http'))
                         DecoratedBox(
                           decoration: BoxDecoration(
                             gradient: LinearGradient(
-                              begin: Alignment.centerLeft,
-                              end: Alignment.centerRight,
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
                               colors: [
-                                Colors.black.withValues(alpha: 0.72),
-                                Colors.black.withValues(alpha: 0.18),
+                                Colors.black.withValues(alpha: 0.42),
+                                Colors.black.withValues(alpha: 0.68),
                               ],
                             ),
                           ),
-                        )
-                      else
-                        const CustomPaint(
-                          painter: NfBotanicalLineArtPainter(
-                            opacity: 0.18,
+                        ),
+                      ] else ...[
+                        // Aksen orb cahaya modern lembut (tanpa kotak / border)
+                        Positioned(
+                          right: -46,
+                          top: headerH - 42,
+                          width: 210,
+                          height: 210,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: RadialGradient(
+                                colors: [
+                                  Colors.white.withValues(alpha: 0.20),
+                                  Colors.white.withValues(alpha: 0.0),
+                                ],
+                              ),
+                            ),
                           ),
                         ),
+                        const CustomPaint(
+                          painter: NfBotanicalLineArtPainter(opacity: 0.16),
+                        ),
+                      ],
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
+                        padding: EdgeInsets.fromLTRB(22, headerH + 14, 22, 32),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -815,7 +991,7 @@ class _ShopShellViewState extends State<ShopShellView> {
                                   color: Colors.white,
                                   fontSize: 9.5,
                                   fontWeight: FontWeight.w800,
-                                  letterSpacing: 0.8,
+                                  letterSpacing: 0.9,
                                 ),
                               ),
                             ),
@@ -826,21 +1002,21 @@ class _ShopShellViewState extends State<ShopShellView> {
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 21,
+                                fontSize: 24,
                                 height: 1.12,
                                 fontWeight: FontWeight.w800,
-                                letterSpacing: -0.6,
+                                letterSpacing: -0.7,
                               ),
                             ),
-                            const SizedBox(height: 5),
+                            const SizedBox(height: 6),
                             Text(
                               s.subtitle,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 color: Colors.white.withValues(alpha: 0.88),
-                                fontSize: 12,
-                                height: 1.32,
+                                fontSize: 12.5,
+                                height: 1.35,
                               ),
                             ),
                           ],
@@ -851,110 +1027,33 @@ class _ShopShellViewState extends State<ShopShellView> {
                 );
               },
             ),
-          ),
-        ),
-        if (slides.length > 1) ...[
-          const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              for (var i = 0; i < slides.length; i++)
-                AnimatedContainer(
-                  duration: NfMotion.fast,
-                  margin: const EdgeInsets.symmetric(horizontal: 3),
-                  width: _bannerPage == i ? 20 : 6,
-                  height: 6,
-                  decoration: BoxDecoration(
-                    color: _bannerPage == i
-                        ? mood.accent
-                        : mood.accent.withValues(alpha: 0.25),
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                ),
-            ],
-          ),
-        ],
-      ],
-    );
-  }
-
-  Widget _buildCategoryTab(
-    ShopViewModel vm,
-    NfCategoryMood mood,
-    bool isDark,
-    double topPad,
-  ) {
-    return ListView(
-      physics: const BouncingScrollPhysics(
-        parent: AlwaysScrollableScrollPhysics(),
-      ),
-      padding: EdgeInsets.fromLTRB(16, topPad + 12, 16, 120),
-      children: [
-        Text(
-          'Jelajahi Kategori',
-          style: Theme.of(context).textTheme.headlineMedium,
-        ),
-        const SizedBox(height: 14),
-        GridView.count(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          crossAxisCount: 2,
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
-          childAspectRatio: 1.38,
-          children: [
-            for (final cat in NfCategoryMood.list)
-              NfPressScale(
-                onTap: () {
-                  vm.selectCategory(cat.key);
-                  _selectTab(0);
-                },
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(22),
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        cat.accent,
-                        Color.lerp(cat.accent, Colors.black, 0.22)!,
-                      ],
-                    ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Icon(cat.icon, color: Colors.white, size: 24),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            cat.label,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          Text(
-                            '${vm.countByMood(cat.key)} item',
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.80),
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
+            if (slides.length > 1)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 14,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    for (var i = 0; i < slides.length; i++)
+                      AnimatedContainer(
+                        duration: NfMotion.fast,
+                        margin: const EdgeInsets.symmetric(horizontal: 3),
+                        width: _bannerPage == i ? 22 : 6,
+                        height: 6,
+                        decoration: BoxDecoration(
+                          color: _bannerPage == i
+                              ? Colors.white
+                              : Colors.white.withValues(alpha: 0.42),
+                          borderRadius: BorderRadius.circular(99),
+                        ),
                       ),
-                    ],
-                  ),
+                  ],
                 ),
               ),
           ],
         ),
-      ],
+      ),
     );
   }
 
@@ -1015,7 +1114,7 @@ class _ShopShellViewState extends State<ShopShellView> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Pesanan Anda akan muncul di sini beserta status timbang & tombol bayar.',
+                    'Pesanan buah & PO parsel Anda akan muncul di sini beserta status timbang dan tombol bayar.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 12.5,
@@ -1292,13 +1391,15 @@ class _ShopShellViewState extends State<ShopShellView> {
                 contentPadding: EdgeInsets.zero,
                 leading: Icon(Icons.location_on_outlined, color: mood.accent),
                 title: const Text(
-                  'Buku Alamat & Alamat Utama',
+                  'Buku Alamat & Peta',
                   style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
                 ),
                 subtitle: Text(
                   selAddr != null
                       ? '${selAddr.label}: ${selAddr.address}'
-                      : 'Belum ada alamat tersimpan',
+                      : (member != null && !vm.hasCloudSession
+                          ? 'Ketuk Masuk Ulang 1× untuk sinkron alamat dari web'
+                          : 'Belum ada alamat tersimpan'),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 12),
@@ -1308,6 +1409,7 @@ class _ShopShellViewState extends State<ShopShellView> {
                   context,
                   shopVm: vm,
                   memberPhone: member?.phone ?? '',
+                  onRequestRelogin: _reloginNow,
                 ),
               ),
               if (vm.vouchers.isNotEmpty) ...[
@@ -1345,11 +1447,7 @@ class _ShopShellViewState extends State<ShopShellView> {
               NfPrimaryButton(
                 label: member != null ? 'Keluar Akun' : 'Masuk / Daftar Member',
                 accentColor: mood.accent,
-                onPressed: () async {
-                  await widget.authViewModel.logout();
-                  if (!mounted) return;
-                  widget.onLogoutToAuth();
-                },
+                onPressed: _reloginNow,
               ),
             ],
           ),
@@ -1383,18 +1481,14 @@ class _ProductGridCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final inCart = cartItem != null;
+    final radius = BorderRadius.circular(22);
+
     return NfPressScale(
       onTap: onTap,
       child: Container(
         decoration: BoxDecoration(
           color: isDark ? NfColors.surfaceDark : Colors.white,
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(
-            width: inCart ? 1.6 : 1,
-            color: inCart
-                ? accent
-                : (isDark ? NfColors.hairlineDark : NfColors.hairlineLight),
-          ),
+          borderRadius: radius,
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.05),
@@ -1402,6 +1496,16 @@ class _ProductGridCard extends StatelessWidget {
               offset: const Offset(0, 8),
             ),
           ],
+        ),
+        // Border digambar lewat foregroundDecoration agar SELALU mulus di atas foto (tidak terpotong/hilang sisi)!
+        foregroundDecoration: BoxDecoration(
+          borderRadius: radius,
+          border: Border.all(
+            width: inCart ? 2.0 : 1.0,
+            color: inCart
+                ? (isDark ? NfColors.mint : accent)
+                : (isDark ? NfColors.hairlineDark : NfColors.hairlineLight),
+          ),
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(

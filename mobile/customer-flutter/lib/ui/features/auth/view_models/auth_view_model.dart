@@ -28,6 +28,9 @@ class AuthViewModel extends ChangeNotifier {
   MemberAccount? _member;
   MemberAccount? get member => _member;
 
+  String _sessionToken = '';
+  String get sessionToken => _sessionToken;
+
   bool _isGuest = false;
   bool get isGuest => _isGuest;
 
@@ -48,7 +51,14 @@ class AuthViewModel extends ChangeNotifier {
 
   Future<void> restoreSession() async {
     _member = await _repository.restoreSession();
+    _sessionToken = _member != null ? await _repository.readSessionToken() : '';
     _isGuest = _member == null && await _repository.isGuestMode();
+    notifyListeners();
+  }
+
+  Future<void> updateMemberFromPortal(MemberAccount synced) async {
+    _member = synced;
+    await _repository.saveMemberCache(synced);
     notifyListeners();
   }
 
@@ -69,6 +79,7 @@ class AuthViewModel extends ChangeNotifier {
     notifyListeners();
     try {
       _member = await _repository.loginWithPin(phone: cleanPhone, pin: cleanPin);
+      _sessionToken = await _repository.readSessionToken();
       _isGuest = false;
       return true;
     } on AuthFriendlyException catch (e) {
@@ -126,6 +137,7 @@ class AuthViewModel extends ChangeNotifier {
         pin: cleanPin,
         email: cleanEmail,
       );
+      _sessionToken = await _repository.readSessionToken();
       _isGuest = false;
       return true;
     } on AuthFriendlyException catch (e) {
@@ -168,6 +180,7 @@ class AuthViewModel extends ChangeNotifier {
   Future<void> logout() async {
     await _repository.logout();
     _member = null;
+    _sessionToken = '';
     _isGuest = false;
     _mode = AuthMode.login;
     _errorMessage = null;

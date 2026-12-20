@@ -38,6 +38,9 @@ class ShopViewModel extends ChangeNotifier {
   List<CartItem> _cart = const [];
   List<CartItem> get cart => _cart;
 
+  String _sessionToken = '';
+  bool get hasCloudSession => _sessionToken.isNotEmpty;
+
   List<SavedAddress> _addresses = const [];
   List<SavedAddress> get addresses => _addresses;
 
@@ -114,8 +117,13 @@ class ShopViewModel extends ChangeNotifier {
     return _products.where((p) => p.moodKey == key).length;
   }
 
-  Future<void> initialize({MemberAccount? member, String memberPhone = ''}) async {
+  Future<void> initialize({
+    MemberAccount? member,
+    String memberPhone = '',
+    String sessionToken = '',
+  }) async {
     final effPhone = member?.phone ?? memberPhone;
+    _sessionToken = sessionToken.trim();
     _cart = await _repository.loadCart();
     _addresses = await _repository.loadAddresses(member: member);
     _selectedAddressId = await _repository.loadSelectedAddressId();
@@ -127,8 +135,33 @@ class ShopViewModel extends ChangeNotifier {
     await Future.wait([
       refreshCatalog(),
       refreshOrders(phone: effPhone),
-      if (effPhone.isNotEmpty) refreshVouchers(effPhone),
+      if (effPhone.isNotEmpty && _sessionToken.isNotEmpty)
+        syncMemberPortal(phone: effPhone, sessionToken: _sessionToken),
     ]);
+  }
+
+  Future<MemberAccount?> syncMemberPortal({
+    required String phone,
+    String sessionToken = '',
+  }) async {
+    final tok = sessionToken.isNotEmpty ? sessionToken : _sessionToken;
+    final res = await _repository.syncMemberPortal(
+      phone: phone,
+      sessionToken: tok,
+    );
+    _vouchers = res.vouchers;
+    if (_selectedVoucher != null &&
+        !_vouchers.any((v) => v.voucherCode == _selectedVoucher!.voucherCode)) {
+      _selectedVoucher = null;
+    }
+    if (res.member != null) {
+      _addresses = await _repository.loadAddresses(member: res.member);
+      if (_addresses.isNotEmpty) {
+        await _repository.saveAddresses(addresses: _addresses);
+      }
+    }
+    notifyListeners();
+    return res.member;
   }
 
   Future<void> refreshCatalog() async {
@@ -171,12 +204,7 @@ class ShopViewModel extends ChangeNotifier {
   }
 
   Future<void> refreshVouchers(String phone) async {
-    _vouchers = await _repository.loadMemberVouchers(phone);
-    if (_selectedVoucher != null &&
-        !_vouchers.any((v) => v.voucherCode == _selectedVoucher!.voucherCode)) {
-      _selectedVoucher = null;
-    }
-    notifyListeners();
+    await syncMemberPortal(phone: phone, sessionToken: _sessionToken);
   }
 
   void selectCategory(String key) {
@@ -268,8 +296,42 @@ class ShopViewModel extends ChangeNotifier {
     await _repository.saveCart(_cart);
   }
 
-  Future<List<PlaceSuggestion>> searchPlaces(String query) =>
-      _repository.searchPlaces(query);
+  Future<List<PlaceSuggestion>> searchPlaces(
+    String query, {
+    double biasLat = -7.705366,
+    double biasLng = 109.014959,
+  }) =>
+      _repository.searchPlaces(query, biasLat: biasLat, biasLng: biasLng);
+
+  Future<String?> reverseGeocode(double lat, double lng) =>
+      _repository.reverseGeocode(lat, lng);
+
+  Future<String> submitParcelOrder({
+    required String customerName,
+    required String customerPhone,
+    required List<Map<String, dynamic>> items,
+    String institution = '',
+    String note = '',
+    String paymentPlan = 'Konfirmasi WA',
+  }) async {
+    _isSubmittingOrder = true;
+    notifyListeners();
+    try {
+      final code = await _repository.submitParcelOrder(
+        customerName: customerName,
+        customerPhone: customerPhone,
+        items: items,
+        institution: institution,
+        note: note,
+        paymentPlan: paymentPlan,
+      );
+      await refreshOrders(phone: customerPhone);
+      return code;
+    } finally {
+      _isSubmittingOrder = false;
+      notifyListeners();
+    }
+  }
 
   Future<void> selectAddress(String id) async {
     _selectedAddressId = id;
@@ -300,7 +362,11 @@ class ShopViewModel extends ChangeNotifier {
     _selectedAddressId = normalized.id;
     notifyListeners();
     await Future.wait([
-      _repository.saveAddresses(addresses: _addresses, phone: phone),
+      _repository.saveAddresses(
+        addresses: _addresses,
+        phone: phone,
+        sessionToken: _sessionToken,
+      ),
       _repository.saveSelectedAddressId(normalized.id),
     ]);
   }
@@ -313,7 +379,11 @@ class ShopViewModel extends ChangeNotifier {
     _selectedAddressId = id;
     notifyListeners();
     await Future.wait([
-      _repository.saveAddresses(addresses: _addresses, phone: phone),
+      _repository.saveAddresses(
+        addresses: _addresses,
+        phone: phone,
+        sessionToken: _sessionToken,
+      ),
       _repository.saveSelectedAddressId(id),
     ]);
   }
@@ -328,7 +398,11 @@ class ShopViewModel extends ChangeNotifier {
       _selectedAddressId = next.isNotEmpty ? next.first.id : null;
     }
     notifyListeners();
-    await _repository.saveAddresses(addresses: _addresses, phone: phone);
+    await _repository.saveAddresses(
+      addresses: _addresses,
+      phone: phone,
+      sessionToken: _sessionToken,
+    );
   }
 
   Future<void> approveCodOrder(

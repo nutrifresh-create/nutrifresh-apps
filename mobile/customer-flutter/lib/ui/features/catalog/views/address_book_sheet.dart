@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
@@ -11,22 +13,26 @@ import '../../../../data/services/catalog_service.dart';
 import '../../../../domain/models/member_account.dart';
 import '../view_models/shop_view_model.dart';
 
-/// Buku Alamat Tersimpan dengan pencarian lokasi otomatis (Photon/Nominatim Indonesia),
-/// label cepat (`Rumah`, `Kantor`, `Toko`), patokan, dan penanda **Alamat Utama**.
+/// Buku Alamat Tersimpan dengan **Peta Interaktif** (OpenStreetMap via `flutter_map`, tanpa API key),
+/// pin tengah yang bisa digeser + reverse geocoding otomatis Indonesia, pencarian urut jarak terdekat,
+/// penanda **Alamat Utama**, dan sinkronisasi penuh ke akun web (`nf_member_save_addresses`).
 class AddressBookSheet extends StatefulWidget {
   const AddressBookSheet({
     super.key,
     required this.shopVm,
     this.memberPhone = '',
+    this.onRequestRelogin,
   });
 
   final ShopViewModel shopVm;
   final String memberPhone;
+  final VoidCallback? onRequestRelogin;
 
   static Future<SavedAddress?> show(
     BuildContext context, {
     required ShopViewModel shopVm,
     String memberPhone = '',
+    VoidCallback? onRequestRelogin,
   }) {
     NfMotion.light();
     return showModalBottomSheet<SavedAddress>(
@@ -34,10 +40,11 @@ class AddressBookSheet extends StatefulWidget {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
-      barrierColor: Colors.black.withValues(alpha: 0.48),
+      barrierColor: Colors.black.withValues(alpha: 0.50),
       builder: (_) => AddressBookSheet(
         shopVm: shopVm,
         memberPhone: memberPhone,
+        onRequestRelogin: onRequestRelogin,
       ),
     );
   }
@@ -47,20 +54,26 @@ class AddressBookSheet extends StatefulWidget {
 }
 
 class _AddressBookSheetState extends State<AddressBookSheet> {
+  static const LatLng _defaultCenter = LatLng(-7.705366, 109.014959);
+
   bool _isFormMode = false;
   String? _editingId;
   String _label = 'Rumah';
   bool _isDefault = false;
-  double? _lat;
-  double? _lng;
+  double _lat = _defaultCenter.latitude;
+  double _lng = _defaultCenter.longitude;
 
+  final _mapCtrl = MapController();
   final _searchCtrl = TextEditingController();
   final _addrCtrl = TextEditingController();
   final _noteCtrl = TextEditingController();
 
-  Timer? _debounce;
+  Timer? _searchDebounce;
+  Timer? _revDebounce;
   bool _searching = false;
+  bool _resolvingPin = false;
   bool _saving = false;
+  bool _skipNextReverse = false;
   List<PlaceSuggestion> _suggestions = const [];
 
   static const _labelPresets = ['Rumah', 'Kantor', 'Toko', 'Lainnya'];
@@ -76,7 +89,8 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
 
   @override
   void dispose() {
-    _debounce?.cancel();
+    _searchDebounce?.cancel();
+    _revDebounce?.cancel();
     _searchCtrl.dispose();
     _addrCtrl.dispose();
     _noteCtrl.dispose();
@@ -91,15 +105,23 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
       _addrCtrl.text = edit?.address ?? '';
       _noteCtrl.text = edit?.note ?? '';
       _searchCtrl.clear();
-      _lat = edit?.lat;
-      _lng = edit?.lng;
+      _lat = edit?.lat ?? _defaultCenter.latitude;
+      _lng = edit?.lng ?? _defaultCenter.longitude;
       _isDefault = edit?.isDefault ?? widget.shopVm.addresses.isEmpty;
       _suggestions = const [];
+      _skipNextReverse = edit != null && edit.address.isNotEmpty;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        try {
+          _mapCtrl.move(LatLng(_lat, _lng), 16.0);
+        } catch (_) {}
+      }
     });
   }
 
   void _onSearchChanged(String val) {
-    _debounce?.cancel();
+    _searchDebounce?.cancel();
     if (val.trim().length < 2) {
       setState(() {
         _suggestions = const [];
@@ -108,8 +130,12 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
       return;
     }
     setState(() => _searching = true);
-    _debounce = Timer(const Duration(milliseconds: 350), () async {
-      final hits = await widget.shopVm.searchPlaces(val);
+    _searchDebounce = Timer(const Duration(milliseconds: 320), () async {
+      final hits = await widget.shopVm.searchPlaces(
+        val,
+        biasLat: _lat,
+        biasLng: _lng,
+      );
       if (!mounted) return;
       setState(() {
         _suggestions = hits;
@@ -120,21 +146,68 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
 
   void _pickSuggestion(PlaceSuggestion s) {
     NfMotion.tap();
+    FocusScope.of(context).unfocus();
     setState(() {
-      _addrCtrl.text = s.name;
       _lat = s.lat;
       _lng = s.lng;
+      _addrCtrl.text = s.name;
       _suggestions = const [];
       _searchCtrl.text = s.shortName.isNotEmpty ? s.shortName : '';
+      _skipNextReverse = true;
     });
-    FocusScope.of(context).unfocus();
+    try {
+      _mapCtrl.move(LatLng(s.lat, s.lng), 17.0);
+    } catch (_) {}
+  }
+
+  void _onMapPositionChanged(MapCamera camera, bool hasGesture) {
+    if (!hasGesture) return;
+    _lat = camera.center.latitude;
+    _lng = camera.center.longitude;
+    _revDebounce?.cancel();
+    _revDebounce = Timer(const Duration(milliseconds: 520), () async {
+      if (_skipNextReverse) {
+        _skipNextReverse = false;
+        return;
+      }
+      if (!mounted) return;
+      setState(() => _resolvingPin = true);
+      final resolved = await widget.shopVm.reverseGeocode(_lat, _lng);
+      if (!mounted) return;
+      setState(() {
+        _resolvingPin = false;
+        if (resolved != null && resolved.isNotEmpty) {
+          _addrCtrl.text = resolved;
+        }
+      });
+    });
+  }
+
+  void _zoomBy(double delta) {
+    try {
+      final nextZoom = (_mapCtrl.camera.zoom + delta).clamp(5.0, 19.0);
+      _mapCtrl.move(_mapCtrl.camera.center, nextZoom);
+    } catch (_) {}
+  }
+
+  void _recenterToStore() {
+    NfMotion.tap();
+    try {
+      _mapCtrl.move(_defaultCenter, 15.0);
+    } catch (_) {}
+    setState(() {
+      _lat = _defaultCenter.latitude;
+      _lng = _defaultCenter.longitude;
+    });
   }
 
   Future<void> _saveEntry() async {
     final addr = _addrCtrl.text.trim();
     if (addr.length < 5) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Pilih atau tulis alamat lengkap dulu.')),
+        const SnackBar(
+          content: Text('Geser pin peta atau cari alamat lengkap dulu.'),
+        ),
       );
       return;
     }
@@ -163,14 +236,14 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
     final accent = widget.shopVm.activeMood.accent;
 
     return Padding(
-      padding: EdgeInsets.only(top: 24, bottom: bottomInset),
+      padding: EdgeInsets.only(top: 16, bottom: bottomInset),
       child: Container(
         decoration: BoxDecoration(
           color: sheetBg,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.22),
+              color: Colors.black.withValues(alpha: 0.25),
               blurRadius: 28,
               offset: const Offset(0, -6),
             ),
@@ -178,9 +251,9 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
         ),
         child: DraggableScrollableSheet(
           expand: false,
-          initialChildSize: _isFormMode ? 0.86 : 0.68,
-          minChildSize: 0.45,
-          maxChildSize: 0.94,
+          initialChildSize: _isFormMode ? 0.92 : 0.72,
+          minChildSize: 0.50,
+          maxChildSize: 0.96,
           builder: (context, scrollCtrl) {
             return ListenableBuilder(
               listenable: widget.shopVm,
@@ -198,19 +271,20 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
                       ),
                     ),
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 12, 12, 10),
+                      padding: const EdgeInsets.fromLTRB(18, 10, 10, 8),
                       child: Row(
                         children: [
                           if (_isFormMode && widget.shopVm.addresses.isNotEmpty)
                             IconButton(
-                              onPressed: () => setState(() => _isFormMode = false),
+                              onPressed: () =>
+                                  setState(() => _isFormMode = false),
                               icon: const Icon(Icons.arrow_back_rounded),
                             ),
                           Expanded(
                             child: Text(
                               _isFormMode
                                   ? (_editingId != null
-                                      ? 'Ubah Alamat'
+                                      ? 'Ubah Alamat & Pin'
                                       : 'Tambah Alamat Baru')
                                   : 'Pilih Alamat Pengiriman',
                               style: Theme.of(context).textTheme.titleLarge,
@@ -246,12 +320,46 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
   ) {
     final list = widget.shopVm.addresses;
     final selectedId = widget.shopVm.selectedAddress?.id;
+    final needsRelogin = widget.memberPhone.isNotEmpty &&
+        !widget.shopVm.hasCloudSession &&
+        widget.onRequestRelogin != null;
 
     return ListView(
       controller: scrollCtrl,
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
+      padding: const EdgeInsets.fromLTRB(18, 14, 18, 24),
       children: [
+        if (needsRelogin)
+          Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: NfColors.amber.withValues(alpha: isDark ? 0.16 : 0.10),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: NfColors.amber.withValues(alpha: 0.35),
+              ),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.sync_rounded, color: NfColors.amber, size: 20),
+                const SizedBox(width: 10),
+                const Expanded(
+                  child: Text(
+                    'Masuk ulang 1× agar alamat tersimpan dari web ikut tersinkron otomatis.',
+                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    widget.onRequestRelogin!();
+                  },
+                  child: const Text('Masuk Ulang'),
+                ),
+              ],
+            ),
+          ),
         for (final a in list) ...[
           NfPressScale(
             onTap: () async {
@@ -269,10 +377,12 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
                     : (isDark ? NfColors.elevatedDark : NfColors.ivory),
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(
-                  width: a.id == selectedId ? 1.5 : 1,
+                  width: a.id == selectedId ? 1.6 : 1,
                   color: a.id == selectedId
                       ? accent
-                      : (isDark ? NfColors.hairlineDark : NfColors.hairlineLight),
+                      : (isDark
+                          ? NfColors.hairlineDark
+                          : NfColors.hairlineLight),
                 ),
               ),
               child: Column(
@@ -287,7 +397,9 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
                         size: 18,
                         color: a.id == selectedId
                             ? (isDark ? NfColors.mint : accent)
-                            : (isDark ? NfColors.mutedDark : NfColors.mutedLight),
+                            : (isDark
+                                ? NfColors.mutedDark
+                                : NfColors.mutedLight),
                       ),
                       const SizedBox(width: 8),
                       Text(
@@ -316,6 +428,14 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
                               fontWeight: FontWeight.w800,
                             ),
                           ),
+                        ),
+                      ],
+                      if (a.hasPin) ...[
+                        const SizedBox(width: 6),
+                        Icon(
+                          Icons.pin_drop_rounded,
+                          size: 14,
+                          color: isDark ? NfColors.mint : NfColors.leaf,
                         ),
                       ],
                       const Spacer(),
@@ -351,7 +471,8 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
                       'Patokan: ${a.note}',
                       style: TextStyle(
                         fontSize: 11.5,
-                        color: isDark ? NfColors.mutedDark : NfColors.mutedLight,
+                        color:
+                            isDark ? NfColors.mutedDark : NfColors.mutedLight,
                       ),
                     ),
                   ],
@@ -400,15 +521,9 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
     return ListView(
       controller: scrollCtrl,
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+      padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
       children: [
-        Text(
-          'Cari Alamat / Jalan Terdekat',
-          style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w800,
-              ),
-        ),
-        const SizedBox(height: 8),
+        // 1. Kotak pencarian lokasi Indonesia (Photon + Nominatim urut jarak!)
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
@@ -434,7 +549,7 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
                   onSubmitted: _onSearchChanged,
                   decoration: const InputDecoration(
                     border: InputBorder.none,
-                    hintText: 'Ketik jalan, kelurahan, atau nama tempat...',
+                    hintText: 'Cari jalan, kelurahan, atau nama tempat...',
                   ),
                 ),
               ),
@@ -479,17 +594,150 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 12.5,
+                        fontSize: 12.2,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
+                    trailing: _suggestions[i].distanceLabel.isNotEmpty
+                        ? Text(
+                            _suggestions[i].distanceLabel,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              color: isDark ? NfColors.mint : accent,
+                            ),
+                          )
+                        : null,
                     onTap: () => _pickSuggestion(_suggestions[i]),
                   ),
                 ],
               ],
             ),
           ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
+
+        // 2. Peta Interaktif OpenStreetMap dengan Pin Tengah Tetap (geser peta -> alamat terisi otomatis!)
+        ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: SizedBox(
+            height: 250,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                FlutterMap(
+                  mapController: _mapCtrl,
+                  options: MapOptions(
+                    initialCenter: LatLng(_lat, _lng),
+                    initialZoom: 15.5,
+                    maxZoom: 19.0,
+                    minZoom: 5.0,
+                    onPositionChanged: _onMapPositionChanged,
+                  ),
+                  children: [
+                    TileLayer(
+                      urlTemplate:
+                          'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                      userAgentPackageName: 'id.my.nutrifresh.customer',
+                    ),
+                  ],
+                ),
+                // Pin tengah tetap
+                IgnorePointer(
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 34),
+                      child: Icon(
+                        Icons.location_pin,
+                        size: 42,
+                        color: NfColors.danger,
+                        shadows: [
+                          Shadow(
+                            color: Colors.black.withValues(alpha: 0.35),
+                            blurRadius: 8,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                // Status reverse geocoding
+                Positioned(
+                  top: 10,
+                  left: 10,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.92),
+                      borderRadius: BorderRadius.circular(99),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.12),
+                          blurRadius: 8,
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (_resolvingPin)
+                          const NfFruitMorphLoader(
+                            size: 14,
+                            strokeWidth: 1.6,
+                            color: NfColors.forest,
+                          )
+                        else
+                          const Icon(
+                            Icons.pan_tool_alt_rounded,
+                            size: 13,
+                            color: NfColors.forest,
+                          ),
+                        const SizedBox(width: 5),
+                        Text(
+                          _resolvingPin
+                              ? 'Membaca jalan...'
+                              : 'Geser peta ke titik rumah',
+                          style: const TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: NfColors.inkLight,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                // Tombol zoom +/- & kembali ke area toko
+                Positioned(
+                  right: 10,
+                  bottom: 10,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _MapBtn(icon: Icons.add_rounded, onTap: () => _zoomBy(1)),
+                      const SizedBox(height: 6),
+                      _MapBtn(
+                        icon: Icons.remove_rounded,
+                        onTap: () => _zoomBy(-1),
+                      ),
+                      const SizedBox(height: 6),
+                      _MapBtn(
+                        icon: Icons.my_location_rounded,
+                        onTap: _recenterToStore,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        // 3. Label, Alamat Lengkap, Patokan, & Alamat Utama
         Wrap(
           spacing: 8,
           children: [
@@ -501,19 +749,19 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
               ),
           ],
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
         NfUnderlineField(
           controller: _addrCtrl,
-          label: 'Alamat Lengkap',
+          label: 'Alamat Lengkap (terisi otomatis dari pin)',
           icon: Icons.location_on_outlined,
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         NfUnderlineField(
           controller: _noteCtrl,
           label: 'Patokan / Nomor Rumah / Pagar',
           icon: Icons.signpost_outlined,
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         SwitchListTile.adaptive(
           contentPadding: EdgeInsets.zero,
           value: _isDefault,
@@ -527,7 +775,7 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
             style: TextStyle(fontSize: 11.5),
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 14),
         NfPrimaryButton(
           label: 'Simpan & Pakai Alamat',
           accentColor: accent,
@@ -535,6 +783,31 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
           onPressed: _saveEntry,
         ),
       ],
+    );
+  }
+}
+
+class _MapBtn extends StatelessWidget {
+  const _MapBtn({required this.icon, required this.onTap});
+
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white.withValues(alpha: 0.94),
+      elevation: 3,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: SizedBox(
+          width: 34,
+          height: 34,
+          child: Icon(icon, size: 18, color: NfColors.inkLight),
+        ),
+      ),
     );
   }
 }

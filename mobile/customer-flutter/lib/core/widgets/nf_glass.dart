@@ -219,6 +219,114 @@ class NfDockItem {
   final int badgeCount;
 }
 
+/// Tombol segmen kapsul geser (sliding pill) dengan pegas GPU halus tanpa kedipan warna.
+class NfSlidingSegment extends StatelessWidget {
+  const NfSlidingSegment({
+    super.key,
+    required this.options,
+    required this.selected,
+    required this.onSelect,
+    this.labels,
+    this.accentColor,
+    this.height = 42,
+  });
+
+  final List<String> options;
+  final List<String>? labels;
+  final String selected;
+  final ValueChanged<String> onSelect;
+  final Color? accentColor;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accent = accentColor ?? (isDark ? NfColors.mint : NfColors.forest);
+    final rawIdx = options.indexOf(selected);
+    final activeIdx = rawIdx < 0 ? 0 : rawIdx;
+
+    return Container(
+      height: height,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: isDark
+            ? Colors.white.withValues(alpha: 0.08)
+            : Colors.black.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final segW = constraints.maxWidth / options.length;
+          return Stack(
+            children: [
+              AnimatedPositioned(
+                duration: const Duration(milliseconds: 340),
+                curve: NfMotion.spring,
+                left: segW * activeIdx,
+                top: 0,
+                bottom: 0,
+                width: segW,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: isDark ? accent.withValues(alpha: 0.85) : Colors.white,
+                    borderRadius: BorderRadius.circular(10),
+                    boxShadow: isDark
+                        ? null
+                        : [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.09),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                  ),
+                ),
+              ),
+              Row(
+                children: [
+                  for (var i = 0; i < options.length; i++)
+                    Expanded(
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () {
+                          if (options[i] != selected) {
+                            NfMotion.tap();
+                            onSelect(options[i]);
+                          }
+                        },
+                        child: Center(
+                          child: AnimatedDefaultTextStyle(
+                            duration: NfMotion.fast,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: i == activeIdx
+                                  ? FontWeight.w800
+                                  : FontWeight.w600,
+                              color: i == activeIdx
+                                  ? (isDark ? NfColors.obsidian : accent)
+                                  : (isDark
+                                      ? NfColors.mutedDark
+                                      : NfColors.mutedLight),
+                            ),
+                            child: Text(
+                              labels != null ? labels![i] : options[i],
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
 /// Floating Bottom Dock dengan kapsul kaca meluncur & pewarnaan adaptif sesuai mood kategori.
 class NfGlassBottomDock extends StatelessWidget {
   const NfGlassBottomDock({

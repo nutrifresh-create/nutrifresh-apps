@@ -28,6 +28,11 @@ class MemberRepository {
 
   Future<MemberAccount?> restoreSession() => _storage.readMember();
 
+  Future<String> readSessionToken() => _storage.readSessionToken();
+
+  Future<void> saveMemberCache(MemberAccount member) =>
+      _storage.saveMember(member);
+
   Future<bool> isGuestMode() => _storage.isGuestMode();
 
   Future<void> enterGuestMode() => _storage.setGuestMode(true);
@@ -47,6 +52,10 @@ class MemberRepository {
     }
     final member = MemberAccount.fromMap(Map<String, dynamic>.from(rawMember));
     await _storage.saveMember(member);
+    final tok = '${payload['sessionToken'] ?? ''}'.trim();
+    if (tok.isNotEmpty) {
+      await _storage.saveSessionToken(tok);
+    }
     return member;
   }
 
@@ -70,6 +79,10 @@ class MemberRepository {
     }
     final member = MemberAccount.fromMap(Map<String, dynamic>.from(rawMember));
     await _storage.saveMember(member);
+    final tok = '${payload['sessionToken'] ?? ''}'.trim();
+    if (tok.isNotEmpty) {
+      await _storage.saveSessionToken(tok);
+    }
     return member;
   }
 

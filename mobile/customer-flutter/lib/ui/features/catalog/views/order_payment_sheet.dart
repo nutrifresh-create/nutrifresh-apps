@@ -167,53 +167,12 @@ class _OrderPaymentSheetState extends State<OrderPaymentSheet> {
                 ),
               ),
               const SizedBox(height: 14),
-              // Pilih tampilan QRIS (sesuai setting POS) atau Transfer Rekening
-              Container(
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.08)
-                      : Colors.black.withValues(alpha: 0.06),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Row(
-                  children: [
-                    for (final entry in const [
-                      ('qris', 'QRIS Dinamis'),
-                      ('transfer', 'Transfer Bank'),
-                    ])
-                      Expanded(
-                        child: NfPressScale(
-                          onTap: () => setState(() => _tab = entry.$1),
-                          child: AnimatedContainer(
-                            duration: NfMotion.fast,
-                            padding: const EdgeInsets.symmetric(vertical: 10),
-                            decoration: BoxDecoration(
-                              color: _tab == entry.$1
-                                  ? (isDark ? NfColors.forest : Colors.white)
-                                  : Colors.transparent,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Text(
-                              entry.$2,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: _tab == entry.$1
-                                    ? FontWeight.w800
-                                    : FontWeight.w600,
-                                color: _tab == entry.$1
-                                    ? (isDark ? Colors.white : NfColors.forest)
-                                    : (isDark
-                                        ? NfColors.mutedDark
-                                        : NfColors.mutedLight),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
+              // Pilih tampilan QRIS (sesuai setting POS) atau Transfer Rekening dengan sliding pill halus
+              NfSlidingSegment(
+                options: const ['qris', 'transfer'],
+                labels: const ['QRIS Dinamis', 'Transfer Bank'],
+                selected: _tab,
+                onSelect: (v) => setState(() => _tab = v),
               ),
               const SizedBox(height: 16),
               if (_tab == 'qris') ...[

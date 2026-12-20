@@ -8,6 +8,7 @@ import '../../domain/models/store_models.dart';
 /// Penyimpanan sesi lokal ringan (profil member, keranjang, riwayat kode pesanan, tema).
 class SessionStorageService {
   static const String _keyMember = 'nf_flutter_member_v1';
+  static const String _keyMemberSession = 'nf_flutter_member_session_v1';
   static const String _keyGuest = 'nf_flutter_guest_v1';
   static const String _keyTheme = 'nf_flutter_theme_v1';
   static const String _keyCart = 'nf_flutter_cart_v1';
@@ -36,9 +37,25 @@ class SessionStorageService {
     return null;
   }
 
+  Future<void> saveSessionToken(String token) async {
+    final prefs = await SharedPreferences.getInstance();
+    final clean = token.trim();
+    if (clean.isEmpty) {
+      await prefs.remove(_keyMemberSession);
+    } else {
+      await prefs.setString(_keyMemberSession, clean);
+    }
+  }
+
+  Future<String> readSessionToken() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_keyMemberSession) ?? '';
+  }
+
   Future<void> clearSession() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_keyMember);
+    await prefs.remove(_keyMemberSession);
     await prefs.setBool(_keyGuest, false);
   }
 

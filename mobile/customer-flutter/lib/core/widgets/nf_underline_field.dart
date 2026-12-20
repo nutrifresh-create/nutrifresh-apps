@@ -17,6 +17,7 @@ class NfUnderlineField extends StatefulWidget {
     this.maxLength,
     this.inputFormatters,
     this.suffix,
+    this.onChanged,
     this.onSubmitted,
     this.autofillHints,
   });
@@ -30,6 +31,7 @@ class NfUnderlineField extends StatefulWidget {
   final int? maxLength;
   final List<TextInputFormatter>? inputFormatters;
   final Widget? suffix;
+  final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
   final Iterable<String>? autofillHints;
 
@@ -93,6 +95,7 @@ class _NfUnderlineFieldState extends State<NfUnderlineField> {
                 maxLength: widget.maxLength,
                 inputFormatters: widget.inputFormatters,
                 autofillHints: widget.autofillHints,
+                onChanged: widget.onChanged,
                 onSubmitted: widget.onSubmitted,
                 cursorColor: activeColor,
                 style: Theme.of(context).textTheme.bodyLarge?.copyWith(

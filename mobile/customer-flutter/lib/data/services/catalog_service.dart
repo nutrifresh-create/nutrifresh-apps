@@ -14,6 +14,7 @@ class PlaceSuggestion {
     required this.lng,
     this.shortName = '',
     this.isPoi = false,
+    this.distKm = 9999,
   });
 
   final String name;
@@ -21,6 +22,14 @@ class PlaceSuggestion {
   final double lat;
   final double lng;
   final bool isPoi;
+  final double distKm;
+
+  String get distanceLabel {
+    if (distKm >= 999) return '';
+    return distKm < 1
+        ? '${(distKm * 1000).round()} m'
+        : '${distKm.toStringAsFixed(1)} km';
+  }
 }
 
 /// Service data belanja live NutriFresh (katalog, pengaturan toko, checkout online, pesanan, voucher).
@@ -120,16 +129,57 @@ class CatalogService {
     return res is Map ? Map<String, dynamic>.from(res) : const {};
   }
 
+  Future<Map<String, dynamic>> submitParcelOrder({
+    required String customerName,
+    required String customerPhone,
+    required List<Map<String, dynamic>> items,
+    String institution = '',
+    String note = '',
+    String paymentPlan = 'Konfirmasi WA',
+    String branchId = SupabaseConfig.defaultBranchId,
+    String? idempotencyKey,
+  }) async {
+    final idem = idempotencyKey ?? _makeIdemKey('PO');
+    final params = <String, dynamic>{
+      'p_customer_name': customerName.trim(),
+      'p_customer_phone': customerPhone.trim(),
+      'p_items': items,
+      'p_institution': institution.trim(),
+      'p_note': note.trim(),
+      'p_payment_plan': paymentPlan.trim(),
+      'p_branch_id': branchId.trim(),
+      'p_tenant_id': SupabaseConfig.tenantId,
+    };
+    try {
+      final res = await _client.rpc(
+        'nf_submit_parcel_order',
+        params: {...params, 'p_idempotency_key': idem},
+      );
+      return res is Map ? Map<String, dynamic>.from(res) : <String, dynamic>{};
+    } catch (e) {
+      if ('$e'.contains('p_idempotency_key')) {
+        final res = await _client.rpc('nf_submit_parcel_order', params: params);
+        return res is Map ? Map<String, dynamic>.from(res) : <String, dynamic>{};
+      }
+      rethrow;
+    }
+  }
+
   Future<void> saveMemberAddresses({
     required String phone,
     required List<Map<String, dynamic>> addresses,
+    String sessionToken = '',
   }) async {
+    final cleanTok = sessionToken.trim();
+    final authTok = cleanTok.isEmpty
+        ? ''
+        : (cleanTok.startsWith('SES:') ? cleanTok : 'SES:$cleanTok');
     await _client.rpc(
       'nf_member_save_addresses',
       params: {
         'p_phone': phone.replaceAll(RegExp(r'\D'), ''),
         'p_addresses': addresses,
-        'p_current_pin': '',
+        'p_current_pin': authTok,
         'p_tenant_id': SupabaseConfig.tenantId,
       },
     );
@@ -149,7 +199,59 @@ class CatalogService {
     );
   }
 
-  /// Pencarian alamat Indonesia sekitar toko Cilacap (Photon + Nominatim, gratis tanpa API key).
+  double _haversineKm(double lat1, double lon1, double lat2, double lon2) {
+    const r = 6371.0;
+    final dLat = (lat2 - lat1) * pi / 180.0;
+    final dLon = (lon2 - lon1) * pi / 180.0;
+    final a = sin(dLat / 2) * sin(dLat / 2) +
+        cos(lat1 * pi / 180.0) *
+            cos(lat2 * pi / 180.0) *
+            sin(dLon / 2) *
+            sin(dLon / 2);
+    final c = 2 * atan2(sqrt(a), sqrt(1 - a));
+    return r * c;
+  }
+
+  /// Reverse geocoding (koordinat pin peta -> nama jalan, kelurahan, kecamatan).
+  Future<String?> reverseGeocodeIndonesia(double lat, double lng) async {
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 6);
+    try {
+      final url =
+          'https://nominatim.openstreetmap.org/reverse?format=json&zoom=18&addressdetails=1&accept-language=id&lat=$lat&lon=$lng';
+      final req = await client.getUrl(Uri.parse(url));
+      req.headers.set('User-Agent', 'NutriFreshCustomerApp/1.3');
+      req.headers.set('Accept', 'application/json');
+      final res = await req.close();
+      if (res.statusCode < 200 || res.statusCode >= 300) return null;
+      final body = await res.transform(utf8.decoder).join();
+      final decoded = jsonDecode(body);
+      if (decoded is! Map) return null;
+      final addr = decoded['address'] is Map ? decoded['address'] as Map : const {};
+      final road = '${addr['road'] ?? addr['pedestrian'] ?? addr['residential'] ?? ''}'.trim();
+      final house = '${addr['house_number'] ?? ''}'.trim();
+      final street = [road, if (house.isNotEmpty) 'No. $house'].where((s) => s.isNotEmpty).join(' ');
+      final kel = '${addr['village'] ?? addr['suburb'] ?? addr['neighbourhood'] ?? addr['quarter'] ?? ''}'.trim();
+      final kec = '${addr['city_district'] ?? addr['district'] ?? addr['municipality'] ?? addr['county'] ?? ''}'.trim();
+      final city = '${addr['city'] ?? addr['town'] ?? addr['regency'] ?? ''}'.trim();
+      final parts = <String>{
+        if (street.isNotEmpty) street,
+        if (kel.isNotEmpty) kel,
+        if (kec.isNotEmpty) kec,
+        if (city.isNotEmpty) city,
+      }.toList();
+      if (parts.isNotEmpty) return parts.join(', ');
+      final disp = '${decoded['display_name'] ?? ''}'
+          .replaceAll(RegExp(r',\s*Indonesia$', caseSensitive: false), '')
+          .trim();
+      return disp.isNotEmpty ? disp : null;
+    } catch (_) {
+      return null;
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  /// Pencarian alamat Indonesia sekitar toko Cilacap (Photon + Nominatim, gratis tanpa API key, urut jarak terdekat!).
   Future<List<PlaceSuggestion>> searchIndonesiaPlaces(
     String query, {
     double biasLat = -7.705366,
@@ -169,7 +271,7 @@ class CatalogService {
 
     Future<dynamic> getJson(String url) async {
       final req = await client.getUrl(Uri.parse(url));
-      req.headers.set('User-Agent', 'NutriFreshCustomerApp/1.2');
+      req.headers.set('User-Agent', 'NutriFreshCustomerApp/1.3');
       req.headers.set('Accept', 'application/json');
       final res = await req.close();
       if (res.statusCode < 200 || res.statusCode >= 300) return null;
@@ -207,6 +309,7 @@ class CatalogService {
             shortName: '${props['name'] ?? ''}'.trim(),
             lat: lat,
             lng: lng,
+            distKm: _haversineKm(biasLat, biasLng, lat, lng),
             isPoi: props['osm_key'] != null &&
                 props['osm_key'] != 'highway' &&
                 props['osm_key'] != 'place',
@@ -214,7 +317,7 @@ class CatalogService {
         }
       }
 
-      if (out.length < 3) {
+      if (out.length < 4) {
         final nomUrl =
             'https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=id&viewbox=$minLon,$maxLat,$maxLon,$minLat&bounded=1&accept-language=id&q=$encoded';
         final nJson = await getJson(nomUrl);
@@ -235,9 +338,36 @@ class CatalogService {
               shortName: '${raw['name'] ?? disp.split(',').first}'.trim(),
               lat: lat,
               lng: lng,
+              distKm: _haversineKm(biasLat, biasLng, lat, lng),
               isPoi: raw['class'] != null &&
                   raw['class'] != 'highway' &&
                   raw['class'] != 'place',
+            ));
+          }
+        }
+      }
+      if (out.isEmpty) {
+        final fallbackUrl =
+            'https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=id&accept-language=id&q=$encoded';
+        final fJson = await getJson(fallbackUrl);
+        if (fJson is List) {
+          for (final raw in fJson) {
+            if (raw is! Map) continue;
+            final disp = '${raw['display_name'] ?? ''}'
+                .replaceAll(RegExp(r',\s*Indonesia$', caseSensitive: false), '')
+                .trim();
+            final lat = double.tryParse('${raw['lat'] ?? ''}');
+            final lng = double.tryParse('${raw['lon'] ?? ''}');
+            if (disp.isEmpty || lat == null || lng == null || seen.contains(disp.toLowerCase())) {
+              continue;
+            }
+            seen.add(disp.toLowerCase());
+            out.add(PlaceSuggestion(
+              name: disp,
+              shortName: '${raw['name'] ?? disp.split(',').first}'.trim(),
+              lat: lat,
+              lng: lng,
+              distKm: _haversineKm(biasLat, biasLng, lat, lng),
             ));
           }
         }
@@ -247,19 +377,32 @@ class CatalogService {
     } finally {
       client.close(force: true);
     }
+
+    final tokens = q.toLowerCase().split(RegExp(r'\s+')).where((w) => w.length >= 3).toList();
+    out.sort((a, b) {
+      final aMatch = tokens.where((t) => a.name.toLowerCase().contains(t)).length;
+      final bMatch = tokens.where((t) => b.name.toLowerCase().contains(t)).length;
+      if (a.distKm <= 50 && b.distKm <= 50 && aMatch != bMatch) {
+        return bMatch.compareTo(aMatch);
+      }
+      return a.distKm.compareTo(b.distKm);
+    });
     return out;
   }
 
   Future<Map<String, dynamic>> fetchMemberPortal({
     required String phone,
     String pin = '',
+    String sessionToken = '',
   }) async {
+    final cleanTok = sessionToken.trim().replaceFirst(RegExp(r'^SES:'), '');
     final res = await _client.rpc(
       'nf_member_get_portal',
       params: {
-        'p_phone': phone.trim(),
+        'p_phone': phone.replaceAll(RegExp(r'\D'), ''),
         'p_pin': pin.trim(),
         'p_tenant_id': SupabaseConfig.tenantId,
+        'p_session_token': cleanTok,
       },
     );
     return res is Map ? Map<String, dynamic>.from(res) : const {};

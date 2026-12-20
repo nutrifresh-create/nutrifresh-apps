@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nutrifresh_customer/core/theme/nutrifresh_theme.dart';
 import 'package:nutrifresh_customer/core/utils/qris_engine.dart';
 import 'package:nutrifresh_customer/core/widgets/nf_fruit_loader.dart';
+import 'package:nutrifresh_customer/core/widgets/nf_glass.dart';
 import 'package:nutrifresh_customer/data/repositories/member_repository.dart';
 import 'package:nutrifresh_customer/data/repositories/shop_repository.dart';
 import 'package:nutrifresh_customer/data/services/catalog_service.dart';
@@ -113,8 +114,41 @@ class _FakeCatalogService extends CatalogService {
   Future<Map<String, dynamic>> fetchMemberPortal({
     required String phone,
     String pin = '',
+    String sessionToken = '',
   }) async =>
-      const {'vouchers': []};
+      const {
+        'member': {
+          'id': 'm-1',
+          'phone': '081234567890',
+          'name': 'Ibu Sari',
+          'points': 125,
+          'savedAddresses': [
+            {
+              'id': 'web-addr-1',
+              'label': 'Rumah Web',
+              'address': 'Jl. Gatot Subroto No. 12 Cilacap',
+              'note': 'Pagar hijau',
+              'lat': -7.705,
+              'lng': 109.015,
+              'isDefault': true,
+            },
+          ],
+        },
+        'vouchers': [],
+      };
+
+  @override
+  Future<Map<String, dynamic>> submitParcelOrder({
+    required String customerName,
+    required String customerPhone,
+    required List<Map<String, dynamic>> items,
+    String institution = '',
+    String note = '',
+    String paymentPlan = 'Konfirmasi WA',
+    String branchId = 'cabang-1',
+    String? idempotencyKey,
+  }) async =>
+      const {'orderCode': 'PO-261220-ABCD', 'receiptToken': 'TOKEN1'};
 }
 
 class _FakeStorage extends SessionStorageService {
@@ -396,9 +430,56 @@ void main() {
         ),
       );
       expect(vm.selectedAddress?.label, 'Rumah');
+
+      // Sinkron alamat dari web via sessionToken
+      await vm.syncMemberPortal(phone: '081234567890', sessionToken: 'abc123');
+      expect(vm.addresses.any((a) => a.label == 'Rumah Web'), isTrue);
+
+      // Submit PO Parsel langsung ke RPC
+      final poCode = await vm.submitParcelOrder(
+        customerName: 'Ibu Sari',
+        customerPhone: '081234567890',
+        items: const [
+          {
+            'parcelType': 'Parcel Keranjang',
+            'qty': 1,
+            'unitPrice': 250000,
+          },
+        ],
+      );
+      expect(poCode, 'PO-261220-ABCD');
+
       await vm.clearCart();
       expect(vm.cartItemCount, 0);
     });
+  });
+
+  testWidgets('NfSlidingSegment slides smoothly between options', (
+    tester,
+  ) async {
+    var selected = 'QRIS';
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: NfTheme.light(),
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (context, setState) => Padding(
+              padding: const EdgeInsets.all(16),
+              child: NfSlidingSegment(
+                options: const ['QRIS', 'Transfer', 'COD'],
+                selected: selected,
+                onSelect: (v) => setState(() => selected = v),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Transfer'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(selected, 'Transfer');
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('NfFruitMorphLoader animates fruit morph smoothly', (
