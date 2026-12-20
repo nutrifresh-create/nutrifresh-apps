@@ -472,7 +472,7 @@ class _NfGoogleMapViewState extends State<NfGoogleMapView> {
             var la = pl.location && (typeof pl.location.lat === 'function' ? pl.location.lat() : Number(pl.location.lat));
             var lo = pl.location && (typeof pl.location.lng === 'function' ? pl.location.lng() : Number(pl.location.lng));
             var disp = String((pl.displayName && (pl.displayName.text || pl.displayName)) || '').trim();
-            var fa = String(pl.formattedAddress || '').replace(/,\s*Indonesia\$/i,'').trim();
+            var fa = String(pl.formattedAddress || '').replace(/,\\s*Indonesia\$/i,'').trim();
             return { placeId: 'st_' + idx, text: [disp, fa].filter(Boolean).join(' — '), shortName: disp, lat: la, lng: lo, distM: 0 };
           }).filter(function(h){ return h.lat && h.lng; });
           if(hits.length > 0){ post({type:'searchResults', reqId:reqId, items:hits}); return; }
@@ -487,7 +487,7 @@ class _NfGoogleMapViewState extends State<NfGoogleMapView> {
           }
           var hits3 = results.slice(0,6).map(function(r){
             var disp = String(r.name || '').trim();
-            var fa = String(r.formatted_address || '').replace(/,\s*Indonesia\$/i,'').trim();
+            var fa = String(r.formatted_address || '').replace(/,\\s*Indonesia\$/i,'').trim();
             return {
               placeId: r.place_id || '',
               text: [disp, fa].filter(Boolean).join(' — '),
@@ -516,7 +516,7 @@ class _NfGoogleMapViewState extends State<NfGoogleMapView> {
         var la = pl.location && (typeof pl.location.lat === 'function' ? pl.location.lat() : Number(pl.location.lat));
         var lo = pl.location && (typeof pl.location.lng === 'function' ? pl.location.lng() : Number(pl.location.lng));
         var disp = String((pl.displayName && (pl.displayName.text || pl.displayName)) || '').trim();
-        var fa = String(pl.formattedAddress || '').replace(/,\s*Indonesia\$/i,'').trim();
+        var fa = String(pl.formattedAddress || '').replace(/,\\s*Indonesia\$/i,'').trim();
         var full = [disp, fa].filter(Boolean).join(' — ');
         post({type:'pickResult', reqId:reqId, ok:true, lat:la, lng:lo, name:disp, address:full || fa});
         return;
@@ -528,7 +528,7 @@ class _NfGoogleMapViewState extends State<NfGoogleMapView> {
             return;
           }
           var disp = String(p.name || '').trim();
-          var fa = String(p.formatted_address || '').replace(/,\s*Indonesia\$/i,'').trim();
+          var fa = String(p.formatted_address || '').replace(/,\\s*Indonesia\$/i,'').trim();
           post({
             type:'pickResult', reqId:reqId, ok:true,
             lat:p.geometry.location.lat(), lng:p.geometry.location.lng(),

@@ -146,7 +146,6 @@ class _CatalogSettingsSheetState extends State<CatalogSettingsSheet> {
     final sheetBg = isDark ? NfColors.surfaceDark : const Color(0xFFF6F8F5);
     final cardBg = isDark ? NfColors.elevatedDark : Colors.white;
     final hairline = isDark ? NfColors.hairlineDark : NfColors.hairlineLight;
-    final accent = isDark ? NfColors.mint : NfColors.forest;
 
     return PopScope(
       canPop: !_showPermissionsPage,
@@ -541,7 +540,7 @@ class _CatalogSettingsSheetState extends State<CatalogSettingsSheet> {
                                           ),
                                           const SizedBox(height: 6),
                                           DropdownButtonFormField<String>(
-                                            value: selAddr?.id,
+                                            initialValue: selAddr?.id,
                                             isExpanded: true,
                                             decoration: InputDecoration(
                                               isDense: true,
@@ -596,7 +595,7 @@ class _CatalogSettingsSheetState extends State<CatalogSettingsSheet> {
                                     child: Column(
                                       children: [
                                         ListTile(
-                                          leading: _IconPill(
+                                          leading: const _IconPill(
                                             icon: Icons.notifications_rounded,
                                             color: NfColors.forest,
                                           ),
