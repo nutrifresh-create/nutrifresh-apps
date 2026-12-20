@@ -77,16 +77,24 @@ jobs:
               gradle_path.write_text(txt, encoding="utf-8")
               print("Updated:", gradle_path)
 
-          # 2. AndroidManifest.xml (app label, INTERNET, usesCleartextTraffic=false, OAuth deep link)
+          # 2. AndroidManifest.xml (app label, permissions, usesCleartextTraffic=false, OAuth deep link)
           manifest_path = Path("android/app/src/main/AndroidManifest.xml")
           m = manifest_path.read_text(encoding="utf-8")
           m = re.sub(r'android:label="[^"]*"', 'android:label="NutriFresh"', m, count=1)
-          if 'android.permission.INTERNET' not in m:
-              m = m.replace(
-                  '<application',
-                  '<uses-permission android:name="android.permission.INTERNET"/>\n    <application',
-                  1,
-              )
+          perms = [
+              '<uses-permission android:name="android.permission.INTERNET"/>',
+              '<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>',
+              '<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>',
+              '<uses-permission android:name="android.permission.CAMERA"/>',
+              '<uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>',
+              '<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>',
+              '<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>',
+              '<uses-feature android:name="android.hardware.camera" android:required="false"/>',
+          ]
+          for tag in perms:
+              key = tag.split('android:name="')[1].split('"')[0]
+              if key not in m:
+                  m = m.replace('<application', f'{tag}\n    <application', 1)
           if 'android:usesCleartextTraffic=' not in m:
               m = m.replace(
                   '<application',
@@ -105,7 +113,7 @@ jobs:
           manifest_path.write_text(m, encoding="utf-8")
           print("Updated:", manifest_path)
 
-          # 3. iOS Info.plist display name & URL scheme
+          # 3. iOS Info.plist display name, URL scheme & permissions
           plist_path = Path("ios/Runner/Info.plist")
           if plist_path.exists():
               p = plist_path.read_text(encoding="utf-8")
@@ -132,6 +140,18 @@ jobs:
                   idx = p.rfind('</dict>')
                   if idx != -1:
                       p = p[:idx] + url_types + p[idx + 7:]
+              ios_keys = (
+                  "\t<key>NSLocationWhenInUseUsageDescription</key>\n"
+                  "\t<string>Digunakan untuk mendeteksi titik alamat pengiriman dan menghitung estimasi ongkir.</string>\n"
+                  "\t<key>NSCameraUsageDescription</key>\n"
+                  "\t<string>Digunakan untuk mengambil foto bukti pembayaran atau pesan ke kasir.</string>\n"
+                  "\t<key>NSPhotoLibraryUsageDescription</key>\n"
+                  "\t<string>Digunakan untuk memilih bukti transfer QRIS atau foto dari galeri.</string>\n"
+              )
+              if 'NSLocationWhenInUseUsageDescription' not in p:
+                  idx = p.rfind('</dict>')
+                  if idx != -1:
+                      p = p[:idx] + ios_keys + p[idx:]
               plist_path.write_text(p, encoding="utf-8")
               print("Updated:", plist_path)
           PYEOF
