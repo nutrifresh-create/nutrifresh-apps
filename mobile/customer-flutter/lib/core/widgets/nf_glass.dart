@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../motion/nf_motion.dart';
 import '../theme/nutrifresh_theme.dart';
+import 'nf_fruit_loader.dart';
 
 /// Wadah kaca nyata berbasis GPU (`BackdropFilter`) — setara visual `UIVisualEffectView` / X.
 class NfGlassSurface extends StatelessWidget {
@@ -45,8 +46,9 @@ class NfGlassSurface extends StatelessWidget {
             ? null
             : [
                 BoxShadow(
-                  color: Colors.black
-                      .withValues(alpha: isDark ? shadowOpacity * 3.2 : shadowOpacity),
+                  color: Colors.black.withValues(
+                    alpha: isDark ? shadowOpacity * 3.2 : shadowOpacity,
+                  ),
                   blurRadius: 28,
                   offset: const Offset(0, 12),
                 ),
@@ -56,7 +58,9 @@ class NfGlassSurface extends StatelessWidget {
         borderRadius: borderRadius,
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-          child: Container(
+          child: AnimatedContainer(
+            duration: NfMotion.medium,
+            curve: NfMotion.glide,
             padding: padding,
             decoration: BoxDecoration(
               color: fill,
@@ -66,7 +70,7 @@ class NfGlassSurface extends StatelessWidget {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                  Colors.white.withValues(alpha: isDark ? 0.12 : 0.45),
+                  Colors.white.withValues(alpha: isDark ? 0.12 : 0.44),
                   Colors.white.withValues(alpha: isDark ? 0.02 : 0.08),
                 ],
               ),
@@ -79,7 +83,7 @@ class NfGlassSurface extends StatelessWidget {
   }
 }
 
-/// Tombol aksi utama penuh dengan kilau halus & indikator loading terpadu.
+/// Tombol aksi utama penuh dengan loader siluet buah morphing (tanpa spinner lingkaran biasa!).
 class NfPrimaryButton extends StatelessWidget {
   const NfPrimaryButton({
     super.key,
@@ -87,18 +91,22 @@ class NfPrimaryButton extends StatelessWidget {
     required this.onPressed,
     this.isLoading = false,
     this.height = 54,
+    this.accentColor,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final bool isLoading;
   final double height;
+  final Color? accentColor;
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgTop = isDark ? NfColors.sage : NfColors.pine;
-    final bgBottom = isDark ? NfColors.leaf : NfColors.forest;
+    final base = accentColor ?? (isDark ? NfColors.leaf : NfColors.forest);
+    final bgTop = isDark
+        ? Color.lerp(base, NfColors.mint, 0.35)!
+        : Color.lerp(base, Colors.white, 0.12)!;
     final fg = isDark ? NfColors.obsidian : Colors.white;
     final enabled = onPressed != null && !isLoading;
 
@@ -107,7 +115,8 @@ class NfPrimaryButton extends StatelessWidget {
       child: AnimatedOpacity(
         duration: NfMotion.fast,
         opacity: enabled || isLoading ? 1.0 : 0.55,
-        child: Container(
+        child: AnimatedContainer(
+          duration: NfMotion.medium,
           height: height,
           width: double.infinity,
           decoration: BoxDecoration(
@@ -115,11 +124,11 @@ class NfPrimaryButton extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [bgTop, bgBottom],
+              colors: [bgTop, base],
             ),
             boxShadow: [
               BoxShadow(
-                color: NfColors.forest.withValues(alpha: isDark ? 0.45 : 0.28),
+                color: base.withValues(alpha: isDark ? 0.42 : 0.28),
                 blurRadius: 20,
                 offset: const Offset(0, 10),
               ),
@@ -129,18 +138,17 @@ class NfPrimaryButton extends StatelessWidget {
           child: AnimatedSwitcher(
             duration: NfMotion.fast,
             child: isLoading
-                ? SizedBox(
+                ? NfFruitMorphLoader(
                     key: const ValueKey('loading'),
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.4,
-                      valueColor: AlwaysStoppedAnimation<Color>(fg),
-                    ),
+                    size: 26,
+                    strokeWidth: 2.1,
+                    color: fg,
                   )
                 : Text(
                     label,
                     key: ValueKey(label),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.labelLarge?.copyWith(
                           color: fg,
                           fontSize: 15,
@@ -154,20 +162,22 @@ class NfPrimaryButton extends StatelessWidget {
   }
 }
 
-/// Tombol ikon melingkar berlapis kaca untuk aksi cepat / sosial login.
+/// Tombol ikon melingkar berlapis kaca untuk aksi cepat.
 class NfGlassIconButton extends StatelessWidget {
   const NfGlassIconButton({
     super.key,
     required this.child,
     required this.onTap,
-    this.size = 50,
+    this.size = 46,
     this.tooltip,
+    this.tintColor,
   });
 
   final Widget child;
   final VoidCallback? onTap;
   final double size;
   final String? tooltip;
+  final Color? tintColor;
 
   @override
   Widget build(BuildContext context) {
@@ -178,8 +188,9 @@ class NfGlassIconButton extends StatelessWidget {
         width: size,
         height: size,
         child: NfGlassSurface(
-          borderRadius: BorderRadius.circular(16),
-          blur: 14,
+          borderRadius: BorderRadius.circular(99),
+          blur: 16,
+          tintColor: tintColor,
           shadowOpacity: 0.05,
           child: Center(child: child),
         ),
@@ -190,54 +201,61 @@ class NfGlassIconButton extends StatelessWidget {
   }
 }
 
-/// Item konfigurasi Floating Bottom Dock ala kaca iOS 26 / X.
+/// Item konfigurasi Floating Bottom Dock ala kaca iOS 26 / Alan.
 class NfDockItem {
   const NfDockItem({
     required this.icon,
     required this.activeIcon,
     required this.label,
+    this.badgeCount = 0,
   });
 
   final IconData icon;
   final IconData activeIcon;
   final String label;
+  final int badgeCount;
 }
 
-/// Floating Bottom Dock dengan kapsul aktif yang meluncur mulus (GPU `AnimatedPositioned`).
+/// Floating Bottom Dock dengan kapsul kaca meluncur & pewarnaan adaptif sesuai mood kategori.
 class NfGlassBottomDock extends StatelessWidget {
   const NfGlassBottomDock({
     super.key,
     required this.items,
     required this.currentIndex,
     required this.onSelect,
+    this.accentColor,
   });
 
   final List<NfDockItem> items;
   final int currentIndex;
   final ValueChanged<int> onSelect;
+  final Color? accentColor;
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final activeFg = isDark ? NfColors.mint : NfColors.forest;
+    final mood = accentColor ?? NfColors.forest;
+    final activeFg = isDark ? Color.lerp(mood, Colors.white, 0.58)! : mood;
     final idleFg = isDark
-        ? NfColors.inkDark.withValues(alpha: 0.62)
-        : NfColors.inkLight.withValues(alpha: 0.54);
-    final pillColor = isDark
-        ? NfColors.mint.withValues(alpha: 0.18)
-        : NfColors.forest.withValues(alpha: 0.11);
+        ? NfColors.inkDark.withValues(alpha: 0.60)
+        : NfColors.inkLight.withValues(alpha: 0.52);
+    final pillColor = mood.withValues(alpha: isDark ? 0.28 : 0.13);
+    final dockTint = isDark
+        ? Color.lerp(NfColors.surfaceDark, mood, 0.20)!.withValues(alpha: 0.72)
+        : Color.lerp(Colors.white, mood, 0.08)!.withValues(alpha: 0.72);
 
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(18, 0, 18, 14),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
         child: NfGlassSurface(
           borderRadius: BorderRadius.circular(32),
           blur: 24,
           padding: const EdgeInsets.all(6),
-          tintColor: isDark
-              ? NfColors.surfaceDark.withValues(alpha: 0.72)
-              : Colors.white.withValues(alpha: 0.70),
+          tintColor: dockTint,
+          borderColor: isDark
+              ? mood.withValues(alpha: 0.32)
+              : Colors.white.withValues(alpha: 0.88),
           shadowOpacity: 0.12,
           child: SizedBox(
             height: 58,
@@ -247,20 +265,21 @@ class NfGlassBottomDock extends StatelessWidget {
                 return Stack(
                   children: [
                     AnimatedPositioned(
-                      duration: const Duration(milliseconds: 380),
+                      duration: const Duration(milliseconds: 400),
                       curve: NfMotion.spring,
                       left: segW * currentIndex,
                       top: 0,
                       bottom: 0,
                       width: segW,
-                      child: DecoratedBox(
+                      child: AnimatedContainer(
+                        duration: NfMotion.medium,
                         decoration: BoxDecoration(
                           color: pillColor,
                           borderRadius: BorderRadius.circular(26),
                           border: Border.all(
                             color: isDark
-                                ? NfColors.mint.withValues(alpha: 0.25)
-                                : Colors.white.withValues(alpha: 0.85),
+                                ? mood.withValues(alpha: 0.42)
+                                : Colors.white.withValues(alpha: 0.90),
                             width: 1,
                           ),
                         ),
@@ -271,19 +290,57 @@ class NfGlassBottomDock extends StatelessWidget {
                         for (var i = 0; i < items.length; i++)
                           Expanded(
                             child: NfPressScale(
-                              scale: 0.94,
+                              scale: 0.93,
                               onTap: () => onSelect(i),
                               child: Center(
                                 child: Column(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(
-                                      i == currentIndex
-                                          ? items[i].activeIcon
-                                          : items[i].icon,
-                                      size: 21,
-                                      color:
-                                          i == currentIndex ? activeFg : idleFg,
+                                    Stack(
+                                      clipBehavior: Clip.none,
+                                      children: [
+                                        AnimatedSwitcher(
+                                          duration: NfMotion.fast,
+                                          child: Icon(
+                                            i == currentIndex
+                                                ? items[i].activeIcon
+                                                : items[i].icon,
+                                            key: ValueKey(
+                                              '${i}_${i == currentIndex}',
+                                            ),
+                                            size: 21,
+                                            color: i == currentIndex
+                                                ? activeFg
+                                                : idleFg,
+                                          ),
+                                        ),
+                                        if (items[i].badgeCount > 0)
+                                          Positioned(
+                                            right: -8,
+                                            top: -4,
+                                            child: Container(
+                                              padding: const EdgeInsets.symmetric(
+                                                horizontal: 5,
+                                                vertical: 1.5,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: mood,
+                                                borderRadius:
+                                                    BorderRadius.circular(99),
+                                              ),
+                                              child: Text(
+                                                items[i].badgeCount > 9
+                                                    ? '9+'
+                                                    : '${items[i].badgeCount}',
+                                                style: const TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 9,
+                                                  fontWeight: FontWeight.w800,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                      ],
                                     ),
                                     const SizedBox(height: 2),
                                     Text(

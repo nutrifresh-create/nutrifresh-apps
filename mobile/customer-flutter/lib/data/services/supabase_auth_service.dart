@@ -1,8 +1,9 @@
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/config/supabase_config.dart';
 
-/// Service stateless yang memanggil RPC Supabase yang sudah aktif di produksi.
+/// Service autentikasi Member NutriFresh (WA+PIN, Email OTP, dan Google Sign-In Native!).
 class SupabaseAuthService {
   SupabaseAuthService({SupabaseClient? client}) : _overrideClient = client;
 
@@ -23,9 +24,8 @@ class SupabaseAuthService {
         'p_soft_error': true,
       },
     );
-    final map = res is Map
-        ? Map<String, dynamic>.from(res)
-        : <String, dynamic>{};
+    final map =
+        res is Map ? Map<String, dynamic>.from(res) : <String, dynamic>{};
     if (map['ok'] == false) {
       throw AuthFriendlyException(
         _cleanError('${map['error'] ?? 'PIN 6 digit salah.'}'),
@@ -54,9 +54,60 @@ class SupabaseAuthService {
         'p_tenant_id': SupabaseConfig.tenantId,
       },
     );
-    return res is Map
-        ? Map<String, dynamic>.from(res)
-        : <String, dynamic>{};
+    return res is Map ? Map<String, dynamic>.from(res) : <String, dynamic>{};
+  }
+
+  Future<Map<String, dynamic>> syncGoogleMember({
+    String phone = '',
+    String name = '',
+  }) async {
+    final res = await _client.rpc(
+      'nf_member_google_sync',
+      params: {
+        'p_phone': phone.trim(),
+        'p_name': name.trim(),
+        'p_address': '',
+        'p_address_note': '',
+        'p_tenant_id': SupabaseConfig.tenantId,
+      },
+    );
+    return res is Map ? Map<String, dynamic>.from(res) : <String, dynamic>{};
+  }
+
+  /// Native Google Sign-In tanpa membuka Chrome (via Android Credential Manager / Google Play Services).
+  /// Menggunakan `googleWebClientId` yang sama dengan APK Capacitor lama (`id.my.nutrifresh.app`),
+  /// sehingga otomatis berjalan begitu dipindahkan ke package ID resmi + SHA-1 release keystore!
+  Future<Map<String, dynamic>?> signInWithGoogleNative() async {
+    final googleSignIn = GoogleSignIn(
+      scopes: const ['email', 'profile'],
+      serverClientId: SupabaseConfig.googleWebClientId,
+    );
+
+    final account = await googleSignIn.signIn();
+    if (account == null) return null; // Dibatalkan user.
+
+    final auth = await account.authentication;
+    final idToken = auth.idToken;
+    if (idToken == null || idToken.isEmpty) {
+      throw const AuthFriendlyException(
+        'Token Google tidak ditemukan. Pastikan package ID & SHA-1 sudah terdaftar di Google Cloud Console.',
+      );
+    }
+
+    await _client.auth.signInWithIdToken(
+      provider: OAuthProvider.google,
+      idToken: idToken,
+      accessToken: auth.accessToken,
+    );
+
+    return syncGoogleMember(name: account.displayName ?? '');
+  }
+
+  Future<bool> signInWithGoogleBrowserFallback() {
+    return _client.auth.signInWithOAuth(
+      OAuthProvider.google,
+      redirectTo: SupabaseConfig.oauthRedirectUrl,
+    );
   }
 
   Future<Map<String, dynamic>> lookupRecoveryEmail(String identifier) async {
@@ -123,14 +174,7 @@ class SupabaseAuthService {
     );
   }
 
-  Future<bool> signInWithGoogleOAuth() {
-    return _client.auth.signInWithOAuth(
-      OAuthProvider.google,
-      redirectTo: SupabaseConfig.oauthRedirectUrl,
-    );
-  }
-
-  Future<List<Map<String, dynamic>>> fetchPublicProducts({int limit = 24}) async {
+  Future<List<Map<String, dynamic>>> fetchPublicProducts({int limit = 120}) async {
     // Sengaja tidak memilih kolom internal `cost`.
     final res = await _client
         .from('nf_inventory')

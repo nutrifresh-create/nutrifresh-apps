@@ -6,7 +6,7 @@ import '../../../../domain/models/member_account.dart';
 
 enum AuthMode { login, register }
 
-/// ViewModel untuk Splash restore sesi, Login/Daftar WA+PIN, Google OAuth, dan Lupa PIN.
+/// ViewModel untuk Splash restore sesi, Login/Daftar WA+PIN, Google Sign-In native, dan Lupa PIN.
 class AuthViewModel extends ChangeNotifier {
   AuthViewModel({required MemberRepository repository})
       : _repository = repository;
@@ -148,18 +148,17 @@ class AuthViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<String?> startGoogleSignIn() async {
+  Future<GoogleAuthResult> startGoogleSignIn() async {
     _isGoogleLoading = true;
     _errorMessage = null;
     notifyListeners();
     try {
-      final launched = await _repository.signInWithGoogle();
-      if (!launched) {
-        return 'Login Google belum bisa dibuka di perangkat ini. Anda tetap bisa masuk dengan WhatsApp & PIN.';
+      final result = await _repository.signInWithGoogle();
+      if (result.member != null) {
+        _member = result.member;
+        _isGuest = false;
       }
-      return null;
-    } catch (e) {
-      return 'Login Google native sedang disiapkan (redirect URL Supabase). Gunakan WhatsApp & PIN untuk saat ini.';
+      return result;
     } finally {
       _isGoogleLoading = false;
       notifyListeners();

@@ -6,11 +6,14 @@ import 'core/config/supabase_config.dart';
 import 'core/motion/nf_motion.dart';
 import 'core/theme/nutrifresh_theme.dart';
 import 'data/repositories/member_repository.dart';
+import 'data/repositories/shop_repository.dart';
+import 'data/services/catalog_service.dart';
 import 'data/services/session_storage_service.dart';
 import 'data/services/supabase_auth_service.dart';
 import 'ui/features/auth/view_models/auth_view_model.dart';
 import 'ui/features/auth/views/auth_shell_view.dart';
-import 'ui/features/home/views/home_preview_view.dart';
+import 'ui/features/catalog/view_models/shop_view_model.dart';
+import 'ui/features/catalog/views/shop_shell_view.dart';
 import 'ui/features/splash/views/splash_view.dart';
 
 Future<void> main() async {
@@ -34,11 +37,17 @@ Future<void> main() async {
 
   final storage = SessionStorageService();
   final authService = SupabaseAuthService();
+  final catalogService = CatalogService();
   final repository = MemberRepository(
     authService: authService,
     storage: storage,
   );
+  final shopRepository = ShopRepository(
+    catalogService: catalogService,
+    storage: storage,
+  );
   final authViewModel = AuthViewModel(repository: repository);
+  final shopViewModel = ShopViewModel(repository: shopRepository);
 
   final savedTheme = await repository.readThemeMode();
   final initialTheme = switch (savedTheme) {
@@ -51,6 +60,7 @@ Future<void> main() async {
     NutriFreshApp(
       repository: repository,
       authViewModel: authViewModel,
+      shopViewModel: shopViewModel,
       initialThemeMode: initialTheme,
     ),
   );
@@ -61,11 +71,13 @@ class NutriFreshApp extends StatefulWidget {
     super.key,
     required this.repository,
     required this.authViewModel,
+    required this.shopViewModel,
     required this.initialThemeMode,
   });
 
   final MemberRepository repository;
   final AuthViewModel authViewModel;
+  final ShopViewModel shopViewModel;
   final ThemeMode initialThemeMode;
 
   @override
@@ -88,12 +100,11 @@ class _NutriFreshAppState extends State<NutriFreshApp> {
   void _openHome() {
     _navKey.currentState?.pushAndRemoveUntil(
       NfMotion.glideRoute<void>(
-        HomePreviewView(
+        ShopShellView(
           authViewModel: widget.authViewModel,
-          repository: widget.repository,
+          shopViewModel: widget.shopViewModel,
           onLogoutToAuth: _openAuth,
           onToggleTheme: _toggleTheme,
-          themeMode: _themeMode,
         ),
       ),
       (_) => false,

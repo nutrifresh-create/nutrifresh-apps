@@ -1,9 +1,90 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+/// Palet mood kategori agar warna header & dock ikut berubah lembut seperti aplikasi Alan.
+class NfCategoryMood {
+  const NfCategoryMood({
+    required this.key,
+    required this.label,
+    required this.icon,
+    required this.accent,
+    required this.lightBg,
+    required this.darkBg,
+  });
+
+  final String key;
+  final String label;
+  final IconData icon;
+  final Color accent;
+  final Color lightBg;
+  final Color darkBg;
+
+  static const NfCategoryMood all = NfCategoryMood(
+    key: 'all',
+    label: 'Semua',
+    icon: Icons.grid_view_rounded,
+    accent: Color(0xFF1B4332),
+    lightBg: Color(0xFFEAF4EC),
+    darkBg: Color(0xFF0D1D16),
+  );
+
+  static const NfCategoryMood promo = NfCategoryMood(
+    key: 'promo',
+    label: 'Obral',
+    icon: Icons.local_offer_rounded,
+    accent: Color(0xFFB4322B),
+    lightBg: Color(0xFFFDF0ED),
+    darkBg: Color(0xFF211010),
+  );
+
+  static const NfCategoryMood lokal = NfCategoryMood(
+    key: 'lokal',
+    label: 'Lokal',
+    icon: Icons.eco_rounded,
+    accent: Color(0xFF2D6A4F),
+    lightBg: Color(0xFFE8F5ED),
+    darkBg: Color(0xFF0C1E17),
+  );
+
+  static const NfCategoryMood impor = NfCategoryMood(
+    key: 'impor',
+    label: 'Impor',
+    icon: Icons.public_rounded,
+    accent: Color(0xFF5B3A7D),
+    lightBg: Color(0xFFF3EEFA),
+    darkBg: Color(0xFF181123),
+  );
+
+  static const NfCategoryMood jus = NfCategoryMood(
+    key: 'jus',
+    label: 'Jus Segar',
+    icon: Icons.local_drink_rounded,
+    accent: Color(0xFFC2640E),
+    lightBg: Color(0xFFFFF4E8),
+    darkBg: Color(0xFF21160B),
+  );
+
+  static const NfCategoryMood parsel = NfCategoryMood(
+    key: 'parsel',
+    label: 'Parsel',
+    icon: Icons.card_giftcard_rounded,
+    accent: Color(0xFF255F6E),
+    lightBg: Color(0xFFEAF5F8),
+    darkBg: Color(0xFF0D1C21),
+  );
+
+  static const List<NfCategoryMood> list = [all, promo, lokal, impor, jus, parsel];
+
+  static NfCategoryMood fromKey(String key) {
+    for (final m in list) {
+      if (m.key == key) return m;
+    }
+    return all;
+  }
+}
+
 /// Token desain NutriFresh Botanical Modern (Light & Dark mode).
 abstract final class NfColors {
-  // Hijau botani modern — tenang, segar, tidak ramai.
   static const Color forest = Color(0xFF1B4332);
   static const Color pine = Color(0xFF2D6A4F);
   static const Color leaf = Color(0xFF40916C);
@@ -20,7 +101,7 @@ abstract final class NfColors {
   static const Color mutedLight = Color(0xFF5F7167);
   static const Color hairlineLight = Color(0xFFDDE5DF);
 
-  // Netral Dark (true rich botanical obsidian, bukan abu-abu pudar)
+  // Netral Dark
   static const Color obsidian = Color(0xFF0A1410);
   static const Color surfaceDark = Color(0xFF12211B);
   static const Color elevatedDark = Color(0xFF192E25);

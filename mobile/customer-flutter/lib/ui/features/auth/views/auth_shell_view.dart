@@ -1,8 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
+import '../../../../core/widgets/nf_fruit_loader.dart';
 import '../../../../core/widgets/nf_glass.dart';
 import '../../../../core/widgets/nf_underline_field.dart';
 import '../../../../core/widgets/nf_wave_painter.dart';
@@ -131,9 +134,19 @@ class _AuthShellViewState extends State<AuthShellView>
   }
 
   Future<void> _handleGoogle() async {
-    final msg = await widget.viewModel.startGoogleSignIn();
-    if (!mounted || msg == null) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+    final result = await widget.viewModel.startGoogleSignIn();
+    if (!mounted || result.cancelled) return;
+    if (result.member != null) {
+      NfMotion.success();
+      widget.onAuthenticated();
+      return;
+    }
+    if (result.fallbackNotice != null && result.fallbackNotice!.isNotEmpty) {
+      NfMotion.light();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(result.fallbackNotice!)),
+      );
+    }
   }
 
   Future<void> _handleGuest() async {
@@ -149,41 +162,73 @@ class _AuthShellViewState extends State<AuthShellView>
     final size = MediaQuery.sizeOf(context);
     final surface = isDark ? NfColors.surfaceDark : NfColors.surfaceLight;
 
-    return Scaffold(
-      backgroundColor: isDark ? NfColors.obsidian : NfColors.forest,
-      resizeToAvoidBottomInset: true,
-      body: ListenableBuilder(
-        listenable: Listenable.merge([
-          widget.viewModel,
-          _ambientWave,
-          _modeAnim,
-          _entryAnim,
-        ]),
-        builder: (context, _) {
-          final m = _modeAnim.value;
-          final entry = _entryCurve.value;
-          final isRegister = widget.viewModel.mode == AuthMode.register;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: isDark ? NfColors.obsidian : NfColors.forest,
+        resizeToAvoidBottomInset: true,
+        body: ListenableBuilder(
+          listenable: Listenable.merge([
+            widget.viewModel,
+            _ambientWave,
+            _modeAnim,
+            _entryAnim,
+          ]),
+          builder: (context, _) {
+            final m = _modeAnim.value;
+            final entry = _entryCurve.value;
+            final isRegister = widget.viewModel.mode == AuthMode.register;
 
-          // Tinggi area hero gelombang menyesuaikan mode (lebih ringkas saat daftar agar form lega)
-          final heroHeight = (size.height * (0.43 - 0.11 * m)).clamp(235.0, 390.0);
+            // Tinggi area hero gelombang menyesuaikan mode (lebih ringkas saat daftar agar form lega)
+            final heroHeight = (size.height * (0.43 - 0.11 * m)).clamp(235.0, 390.0);
+            final bobY = math.sin(_ambientWave.value * 2 * math.pi) * 6.0;
+            final fruitSize = (size.width * 0.42).clamp(132.0, 178.0);
+            final fruitScale = 1.0 - (0.16 * m);
+            final fruitOpacity = (entry * (1.0 - 0.30 * m)).clamp(0.0, 1.0);
 
-          return Stack(
-            fit: StackFit.expand,
-            children: [
-              // 1. Latar gelombang organik berlapis ala `Duet`
-              Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                height: heroHeight + 68,
-                child: CustomPaint(
-                  painter: NfOrganicWavePainter(
-                    phase: _ambientWave.value,
-                    modeProgress: m,
-                    isDark: isDark,
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                // 1. Latar gelombang organik berlapis ala `Duet`
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: heroHeight + 68,
+                  child: CustomPaint(
+                    painter: NfOrganicWavePainter(
+                      phase: _ambientWave.value,
+                      modeProgress: m,
+                      isDark: isDark,
+                    ),
                   ),
                 ),
-              ),
+
+                // 1b. Aset buah 3D botani melayang halus (parallax saat pindah Masuk <-> Daftar)
+                Positioned(
+                  top: (heroHeight * (0.28 - 0.10 * m)).clamp(58.0, 126.0) +
+                      bobY +
+                      ((1 - entry) * 24),
+                  right: -14 + (m * 20),
+                  width: fruitSize,
+                  height: fruitSize,
+                  child: IgnorePointer(
+                    child: Opacity(
+                      opacity: fruitOpacity,
+                      child: Transform.scale(
+                        scale: (0.86 + 0.14 * entry) * fruitScale,
+                        child: Transform.rotate(
+                          angle: -0.06 + (0.09 * m) + (bobY * 0.004),
+                          child: Image.asset(
+                            'assets/images/hero_fruits_3d.png',
+                            fit: BoxFit.contain,
+                            filterQuality: FilterQuality.medium,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
 
               // 2. Bar atas kaca (logo NutriFresh + tombol kembali + toggle tema)
               Positioned(
@@ -300,11 +345,11 @@ class _AuthShellViewState extends State<AuthShellView>
                 ),
               ),
 
-              // 3. Judul hero editorial di atas gelombang
+              // 3. Judul hero editorial di atas gelombang (beri ruang aman di kanan untuk buah 3D)
               Positioned(
-                top: (heroHeight * (0.48 - 0.10 * m)).clamp(94.0, 198.0),
-                left: 26,
-                right: 26,
+                top: (heroHeight * (0.46 - 0.09 * m)).clamp(96.0, 194.0),
+                left: 24,
+                right: (fruitSize * 0.84).clamp(112.0, 152.0),
                 child: Opacity(
                   opacity: entry,
                   child: Transform.translate(
@@ -501,12 +546,19 @@ class _AuthShellViewState extends State<AuthShellView>
                                           mainAxisAlignment:
                                               MainAxisAlignment.center,
                                           children: [
-                                            const Icon(
-                                              Icons.g_mobiledata_rounded,
-                                              size: 24,
-                                              color: Color(0xFFEA4335),
-                                            ),
-                                            const SizedBox(width: 4),
+                                            if (widget.viewModel.isGoogleLoading)
+                                              const NfFruitMorphLoader(
+                                                size: 18,
+                                                strokeWidth: 1.9,
+                                                color: Color(0xFFEA4335),
+                                              )
+                                            else
+                                              const Icon(
+                                                Icons.g_mobiledata_rounded,
+                                                size: 24,
+                                                color: Color(0xFFEA4335),
+                                              ),
+                                            const SizedBox(width: 6),
                                             Flexible(
                                               child: Text(
                                                 widget.viewModel.isGoogleLoading
@@ -634,6 +686,7 @@ class _AuthShellViewState extends State<AuthShellView>
             ],
           );
         },
+      ),
       ),
     );
   }
