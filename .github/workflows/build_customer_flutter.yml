@@ -115,18 +115,20 @@ jobs:
                   p,
               )
               if 'id.my.nutrifresh.customer' not in p:
-                  url_types = """\t<key>CFBundleURLTypes</key>
-\t<array>
-\t\t<dict>
-\t\t\t<key>CFBundleTypeRole</key>
-\t\t\t<string>Editor</string>
-\t\t\t<key>CFBundleURLSchemes</key>
-\t\t\t<array>
-\t\t\t\t<string>id.my.nutrifresh.customer</string>
-\t\t\t</array>
-\t\t</dict>
-\t</array>
-</dict>"""
+                  url_types = (
+                      "\t<key>CFBundleURLTypes</key>\n"
+                      "\t<array>\n"
+                      "\t\t<dict>\n"
+                      "\t\t\t<key>CFBundleTypeRole</key>\n"
+                      "\t\t\t<string>Editor</string>\n"
+                      "\t\t\t<key>CFBundleURLSchemes</key>\n"
+                      "\t\t\t<array>\n"
+                      "\t\t\t\t<string>id.my.nutrifresh.customer</string>\n"
+                      "\t\t\t</array>\n"
+                      "\t\t</dict>\n"
+                      "\t</array>\n"
+                      "</dict>"
+                  )
                   idx = p.rfind('</dict>')
                   if idx != -1:
                       p = p[:idx] + url_types + p[idx + 7:]
