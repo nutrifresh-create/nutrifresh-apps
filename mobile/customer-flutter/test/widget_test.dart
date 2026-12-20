@@ -111,6 +111,7 @@ class _FakeCatalogService extends CatalogService {
   Future<Map<String, dynamic>> fetchCustomerOrdersPayload({
     required List<Map<String, String>> refs,
     String phone = '',
+    String sessionToken = '',
   }) async =>
       const {'orders': [], 'paymentInfo': {}};
 
@@ -139,6 +140,21 @@ class _FakeCatalogService extends CatalogService {
           ],
         },
         'vouchers': [],
+        'rewards': [
+          {
+            'id': 'rew-1',
+            'title': 'Potongan Rp 10.000',
+            'description': 'Berlaku semua buah segar',
+            'pointsCost': 50,
+            'rewardType': 'discount_rp',
+            'minSpend': 50000,
+            'validDays': 30,
+            'active': true,
+          },
+        ],
+        'ledger': [
+          {'id': 'l-1', 'delta': 25, 'reason': 'Belanja Buah #NF-1001'},
+        ],
       };
 
   @override
@@ -789,6 +805,58 @@ void main() {
       );
       expect(find.byIcon(Icons.eco_rounded), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('Tahap 3 models (order detail, rewards, ledger)', () {
+    test('OnlineOrderSummary parses photos, courier, chat, and progress step', () {
+      final ord = OnlineOrderSummary.fromMap({
+        'id': 'o-1',
+        'orderCode': 'NF-888',
+        'orderStatus': 'Diantar Kurir',
+        'finalTotal': 120000,
+        'shippingFee': 12000,
+        'courierName': 'Mas Budi',
+        'weighPhotoUrl': 'https://example.com/weigh.jpg',
+        'paymentProofUrl': 'https://example.com/pay.jpg',
+        'deliveryProofUrl': 'https://example.com/deliv.jpg',
+        'items': [
+          {
+            'name': 'Mangga Harum Manis',
+            'qty': 1000,
+            'unit': 'Gram',
+            'price': 30000,
+          },
+        ],
+        'orderChat': [
+          {'id': 'm1', 'sender': 'customer', 'name': 'Sari', 'text': 'Pilih manis ya'},
+          {'id': 'm2', 'sender': 'staff', 'name': 'Kasir', 'text': 'Siap bu!'},
+        ],
+      });
+
+      expect(ord.grandTotal, 132000);
+      expect(ord.courierName, 'Mas Budi');
+      expect(ord.progressStepIndex, 3);
+      expect(ord.lineItems.single.qtyLabel, '1 Kg');
+      expect(ord.lineItems.single.subtotal, 30000);
+      expect(ord.orderChat.length, 2);
+      expect(ord.orderChat.first.isCustomer, isTrue);
+      expect(ord.orderChat.last.isCustomer, isFalse);
+      expect(ord.weighPhotoUrl, 'https://example.com/weigh.jpg');
+    });
+
+    test('PointReward & PointLedgerEntry parse portal sync payload', () async {
+      final vm = ShopViewModel(
+        repository: ShopRepository(
+          catalogService: _FakeCatalogService(),
+          storage: _FakeStorage(),
+        ),
+      );
+      await vm.initialize(memberPhone: '081234567890', sessionToken: 'tok-1');
+      expect(vm.rewards.length, 1);
+      expect(vm.rewards.first.pointsCost, 50);
+      expect(vm.pointLedger.length, 1);
+      expect(vm.pointLedger.first.delta, 25);
     });
   });
 }

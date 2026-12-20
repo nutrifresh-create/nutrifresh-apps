@@ -68,6 +68,15 @@ class ShopViewModel extends ChangeNotifier {
   List<MemberVoucher> _vouchers = const [];
   List<MemberVoucher> get vouchers => _vouchers;
 
+  List<MemberVoucher> _allVouchers = const [];
+  List<MemberVoucher> get allVouchers => _allVouchers;
+
+  List<PointReward> _rewards = const [];
+  List<PointReward> get rewards => _rewards;
+
+  List<PointLedgerEntry> _pointLedger = const [];
+  List<PointLedgerEntry> get pointLedger => _pointLedger;
+
   MemberVoucher? _selectedVoucher;
   MemberVoucher? get selectedVoucher => _selectedVoucher;
 
@@ -129,6 +138,9 @@ class ShopViewModel extends ChangeNotifier {
     _selectedAddressId = await _repository.loadSelectedAddressId();
     if (effPhone.isEmpty) {
       _vouchers = const [];
+      _allVouchers = const [];
+      _rewards = const [];
+      _pointLedger = const [];
       _selectedVoucher = null;
     }
     notifyListeners();
@@ -150,6 +162,9 @@ class ShopViewModel extends ChangeNotifier {
       sessionToken: tok,
     );
     _vouchers = res.vouchers;
+    _allVouchers = res.allVouchers;
+    _rewards = res.rewards;
+    _pointLedger = res.pointLedger;
     if (_selectedVoucher != null &&
         !_vouchers.any((v) => v.voucherCode == _selectedVoucher!.voucherCode)) {
       _selectedVoucher = null;
@@ -190,7 +205,10 @@ class ShopViewModel extends ChangeNotifier {
     _isLoadingOrders = true;
     notifyListeners();
     try {
-      final res = await _repository.loadMyOrders(phone: phone);
+      final res = await _repository.loadMyOrders(
+        phone: phone,
+        sessionToken: _sessionToken,
+      );
       _orders = res.orders;
       if (res.paymentInfo.isNotEmpty) {
         _settings = _settings.mergePaymentInfo(res.paymentInfo);
@@ -430,6 +448,81 @@ class ShopViewModel extends ChangeNotifier {
       token: ord.receiptToken,
     );
     await refreshOrders(phone: phone);
+  }
+
+  Future<List<OrderChatMessage>> sendOrderChat({
+    required OnlineOrderSummary order,
+    required String message,
+    String senderName = '',
+  }) async {
+    final oid = order.orderId.isNotEmpty ? order.orderId : order.orderCode;
+    final updated = await _repository.sendOrderChat(
+      orderId: oid,
+      token: order.receiptToken,
+      message: message,
+      senderName: senderName,
+    );
+    if (updated.isNotEmpty) {
+      _orders = _orders.map((o) {
+        if (o.orderCode != order.orderCode) return o;
+        return OnlineOrderSummary(
+          orderId: o.orderId,
+          orderCode: o.orderCode,
+          receiptToken: o.receiptToken,
+          status: o.status,
+          total: o.total,
+          shippingFee: o.shippingFee,
+          paymentMethod: o.paymentMethod,
+          deliveryMode: o.deliveryMode,
+          createdAt: o.createdAt,
+          cashierNote: o.cashierNote,
+          itemCount: o.itemCount,
+          address: o.address,
+          itemSummaries: o.itemSummaries,
+          lineItems: o.lineItems,
+          orderChat: updated,
+          weighPhotoUrl: o.weighPhotoUrl,
+          paymentProofUrl: o.paymentProofUrl,
+          deliveryProofUrl: o.deliveryProofUrl,
+          courierName: o.courierName,
+          statusUpdatedAt: o.statusUpdatedAt,
+        );
+      }).toList(growable: false);
+      notifyListeners();
+    }
+    return updated;
+  }
+
+  Future<MemberAccount?> redeemReward({
+    required String phone,
+    required String rewardId,
+  }) async {
+    await _repository.redeemReward(
+      phone: phone,
+      rewardId: rewardId,
+      sessionToken: _sessionToken,
+    );
+    return syncMemberPortal(phone: phone, sessionToken: _sessionToken);
+  }
+
+  Future<MemberAccount?> updateMemberProfile({
+    required String phone,
+    required String name,
+    String address = '',
+    String addressNote = '',
+    String currentPin = '',
+    String newPin = '',
+  }) async {
+    await _repository.updateMemberProfile(
+      phone: phone,
+      name: name,
+      address: address,
+      addressNote: addressNote,
+      currentPin: currentPin,
+      newPin: newPin,
+      sessionToken: _sessionToken,
+    );
+    return syncMemberPortal(phone: phone, sessionToken: _sessionToken);
   }
 
   Future<String> submitCheckout({

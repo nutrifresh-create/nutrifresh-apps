@@ -53,6 +53,7 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
   static const _payPlans = ['Konfirmasi WA', 'Transfer / QRIS', 'Bayar di Tempat'];
 
   String _parcelType = 'Parcel Keranjang';
+  final _customTypeCtrl = TextEditingController();
   int _unitPrice = 100000;
   int _qty = 1;
   String _fruitMode = 'store_pick';
@@ -90,6 +91,7 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
     _instCtrl.dispose();
     _noteCtrl.dispose();
     _fruitSearchCtrl.dispose();
+    _customTypeCtrl.dispose();
     super.dispose();
   }
 
@@ -172,9 +174,24 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
       if (_addCard) 'Kartu Ucapan',
     ];
 
+    final effectiveType = _parcelType == 'Parcel Custom'
+        ? (_customTypeCtrl.text.trim().isNotEmpty
+            ? _customTypeCtrl.text.trim()
+            : 'Parcel Custom')
+        : _parcelType;
+
+    if (_parcelType == 'Parcel Custom' && _customTypeCtrl.text.trim().length < 3) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Isi nama atau bentuk parsel custom terlebih dahulu.'),
+        ),
+      );
+      return null;
+    }
+
     return {
       'itemId': 'POI-${DateTime.now().millisecondsSinceEpoch}',
-      'parcelType': _parcelType,
+      'parcelType': effectiveType,
       'unitPrice': _unitPrice,
       'qty': _qty,
       'subtotal': _unitPrice * _qty,
@@ -206,6 +223,7 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
       _qty = 1;
       _selectedFruits.clear();
       _noteCtrl.clear();
+      _customTypeCtrl.clear();
       _addRibbon = false;
       _addCard = false;
     });
@@ -448,6 +466,22 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
                           ),
                         ),
                     ],
+                  ),
+                  AnimatedSize(
+                    duration: NfMotion.medium,
+                    curve: NfMotion.glide,
+                    alignment: Alignment.topCenter,
+                    child: _parcelType != 'Parcel Custom'
+                        ? const SizedBox.shrink()
+                        : Padding(
+                            padding: const EdgeInsets.only(top: 12),
+                            child: _BoxField(
+                              controller: _customTypeCtrl,
+                              label:
+                                  'Tulis bentuk / konsep parsel custom (mis. Hantaran Lamaran, Buah + Madu)...',
+                              isDark: isDark,
+                            ),
+                          ),
                   ),
                   const SizedBox(height: 14),
                   Row(

@@ -7,10 +7,16 @@ class PortalSyncResult {
   const PortalSyncResult({
     this.member,
     this.vouchers = const [],
+    this.allVouchers = const [],
+    this.rewards = const [],
+    this.pointLedger = const [],
   });
 
   final MemberAccount? member;
   final List<MemberVoucher> vouchers;
+  final List<MemberVoucher> allVouchers;
+  final List<PointReward> rewards;
+  final List<PointLedgerEntry> pointLedger;
 }
 
 class OrdersFetchResult {
@@ -166,12 +172,16 @@ class ShopRepository {
     return code;
   }
 
-  Future<OrdersFetchResult> loadMyOrders({String phone = ''}) async {
+  Future<OrdersFetchResult> loadMyOrders({
+    String phone = '',
+    String sessionToken = '',
+  }) async {
     final refs = await _storage.readOrderRefs();
     if (refs.isEmpty && phone.trim().isEmpty) return const OrdersFetchResult();
     final payload = await _catalog.fetchCustomerOrdersPayload(
       refs: refs,
       phone: phone,
+      sessionToken: sessionToken,
     );
     final rawOrders = payload['orders'];
     final orders = rawOrders is List
@@ -192,6 +202,51 @@ class ShopRepository {
   }) =>
       _catalog.approveCustomerOrder(orderId: orderId, token: token);
 
+  Future<List<OrderChatMessage>> sendOrderChat({
+    required String orderId,
+    required String token,
+    required String message,
+    String senderName = '',
+  }) async {
+    final rows = await _catalog.sendOrderChat(
+      orderId: orderId,
+      token: token,
+      message: message,
+      senderName: senderName,
+    );
+    return rows.map(OrderChatMessage.fromMap).toList(growable: false);
+  }
+
+  Future<Map<String, dynamic>> redeemReward({
+    required String phone,
+    required String rewardId,
+    String sessionToken = '',
+  }) =>
+      _catalog.redeemMemberReward(
+        phone: phone,
+        rewardId: rewardId,
+        sessionToken: sessionToken,
+      );
+
+  Future<Map<String, dynamic>> updateMemberProfile({
+    required String phone,
+    required String name,
+    String address = '',
+    String addressNote = '',
+    String currentPin = '',
+    String newPin = '',
+    String sessionToken = '',
+  }) =>
+      _catalog.updateMemberProfile(
+        phone: phone,
+        name: name,
+        address: address,
+        addressNote: addressNote,
+        currentPin: currentPin,
+        newPin: newPin,
+        sessionToken: sessionToken,
+      );
+
   Future<PortalSyncResult> syncMemberPortal({
     required String phone,
     String sessionToken = '',
@@ -211,16 +266,37 @@ class ShopRepository {
         );
       }
       final raw = data['vouchers'];
-      final vouchers = raw is List
+      final allVouchers = raw is List
           ? raw
               .whereType<Map>()
               .map((e) => MemberVoucher.fromMap(Map<String, dynamic>.from(e)))
-              .where((v) =>
-                  v.status.toLowerCase() == 'active' &&
-                  v.voucherCode.isNotEmpty)
+              .where((v) => v.voucherCode.isNotEmpty)
               .toList(growable: false)
           : const <MemberVoucher>[];
-      return PortalSyncResult(member: member, vouchers: vouchers);
+      final activeVouchers =
+          allVouchers.where((v) => v.isActive).toList(growable: false);
+      final rawRewards = data['rewards'];
+      final rewards = rawRewards is List
+          ? rawRewards
+              .whereType<Map>()
+              .map((e) => PointReward.fromMap(Map<String, dynamic>.from(e)))
+              .where((r) => r.active && r.id.isNotEmpty)
+              .toList(growable: false)
+          : const <PointReward>[];
+      final rawLedger = data['ledger'];
+      final ledger = rawLedger is List
+          ? rawLedger
+              .whereType<Map>()
+              .map((e) => PointLedgerEntry.fromMap(Map<String, dynamic>.from(e)))
+              .toList(growable: false)
+          : const <PointLedgerEntry>[];
+      return PortalSyncResult(
+        member: member,
+        vouchers: activeVouchers,
+        allVouchers: allVouchers,
+        rewards: rewards,
+        pointLedger: ledger,
+      );
     } catch (_) {
       return const PortalSyncResult();
     }

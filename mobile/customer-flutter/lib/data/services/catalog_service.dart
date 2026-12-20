@@ -113,17 +113,20 @@ class CatalogService {
   Future<Map<String, dynamic>> fetchCustomerOrdersPayload({
     required List<Map<String, String>> refs,
     String phone = '',
+    String sessionToken = '',
   }) async {
     final cleanRefs = refs
         .where((r) => (r['id'] ?? '').isNotEmpty && (r['token'] ?? '').isNotEmpty)
         .take(30)
         .toList();
+    final cleanTok = sessionToken.trim().replaceFirst(RegExp(r'^SES:'), '');
     final res = await _client.rpc(
       'nf_customer_get_orders',
       params: {
         'p_refs': cleanRefs,
         'p_phone': phone.replaceAll(RegExp(r'\D'), ''),
         'p_tenant_id': SupabaseConfig.tenantId,
+        'p_session_token': cleanTok,
       },
     );
     return res is Map ? Map<String, dynamic>.from(res) : const {};
@@ -507,6 +510,91 @@ class CatalogService {
         'p_pin': pin.trim(),
         'p_tenant_id': SupabaseConfig.tenantId,
         'p_session_token': cleanTok,
+      },
+    );
+    return res is Map ? Map<String, dynamic>.from(res) : const {};
+  }
+
+  Future<List<Map<String, dynamic>>> sendOrderChat({
+    required String orderId,
+    required String token,
+    required String message,
+    String senderName = '',
+  }) async {
+    final res = await _client.rpc(
+      'nf_customer_send_order_chat',
+      params: {
+        'p_order_id': orderId.trim(),
+        'p_token': token.trim(),
+        'p_message': message.trim(),
+        'p_sender_name': senderName.trim(),
+        'p_tenant_id': SupabaseConfig.tenantId,
+      },
+    );
+    if (res is Map && res['orderChat'] is List) {
+      return (res['orderChat'] as List)
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList(growable: false);
+    }
+    return const [];
+  }
+
+  Future<Map<String, dynamic>> redeemMemberReward({
+    required String phone,
+    required String rewardId,
+    String sessionToken = '',
+    String? idempotencyKey,
+  }) async {
+    final idem = idempotencyKey ?? _makeIdemKey('RDM');
+    final cleanTok = sessionToken.trim().replaceFirst(RegExp(r'^SES:'), '');
+    final params = <String, dynamic>{
+      'p_phone': phone.replaceAll(RegExp(r'\D'), ''),
+      'p_reward_id': rewardId.trim(),
+      'p_pin': '',
+      'p_tenant_id': SupabaseConfig.tenantId,
+      'p_session_token': cleanTok,
+    };
+    try {
+      final res = await _client.rpc(
+        'nf_member_redeem_reward',
+        params: {...params, 'p_idempotency_key': idem},
+      );
+      return res is Map ? Map<String, dynamic>.from(res) : const {};
+    } catch (e) {
+      if ('$e'.contains('p_idempotency_key')) {
+        final res = await _client.rpc('nf_member_redeem_reward', params: params);
+        return res is Map ? Map<String, dynamic>.from(res) : const {};
+      }
+      rethrow;
+    }
+  }
+
+  Future<Map<String, dynamic>> updateMemberProfile({
+    required String phone,
+    required String name,
+    String address = '',
+    String addressNote = '',
+    String currentPin = '',
+    String newPin = '',
+    String sessionToken = '',
+  }) async {
+    final cleanTok = sessionToken.trim().replaceFirst(RegExp(r'^SES:'), '');
+    final authTok = newPin.trim().isNotEmpty
+        ? currentPin.trim()
+        : (currentPin.trim().isNotEmpty
+            ? currentPin.trim()
+            : (cleanTok.isNotEmpty ? 'SES:$cleanTok' : ''));
+    final res = await _client.rpc(
+      'nf_member_update_profile',
+      params: {
+        'p_phone': phone.replaceAll(RegExp(r'\D'), ''),
+        'p_name': name.trim(),
+        'p_address': address.trim(),
+        'p_address_note': addressNote.trim(),
+        'p_current_pin': authTok,
+        'p_new_pin': newPin.trim(),
+        'p_tenant_id': SupabaseConfig.tenantId,
       },
     );
     return res is Map ? Map<String, dynamic>.from(res) : const {};

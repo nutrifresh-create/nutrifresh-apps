@@ -14,9 +14,10 @@ import '../../../../domain/models/member_account.dart';
 import '../../../../domain/models/store_models.dart';
 import '../../auth/view_models/auth_view_model.dart';
 import '../view_models/shop_view_model.dart';
-import 'address_book_sheet.dart';
 import 'cart_checkout_sheet.dart';
+import 'member_portal_view.dart';
 import 'nf_floating_pill.dart';
+import 'order_detail_page.dart';
 import 'order_payment_sheet.dart';
 import 'parcel_order_view.dart';
 import 'product_detail_page.dart';
@@ -924,10 +925,25 @@ class _ShopShellViewState extends State<ShopShellView> {
     );
   }
 
+  void _handleBannerTap(PromoBannerSlide slide, ShopViewModel vm) {
+    NfMotion.tap();
+    final act = slide.actionType.toLowerCase();
+    if (act == 'promo' || act == 'obral') {
+      vm.selectCategory('promo');
+    } else if (act == 'parcel' || act == 'parsel') {
+      _selectTab(1);
+    } else if (act == 'member_rewards' || act == 'rewards' || act == 'member') {
+      _selectTab(3);
+    } else if (vm.promoProducts.isNotEmpty) {
+      vm.selectCategory('promo');
+    }
+  }
+
   /// Banner promo full-bleed **sampai ke ujung atas layar (`y = 0`)**:
-  /// - Warna gradasi & foto latar mengalir di belakang status bar, header kaca, dan search bar.
-  /// - Semua isi banner (badge, judul, deskripsi, tombol CTA, promoChip) tetap aman **di bawah** `headerH`.
-  /// - Tinggi area isi banner otomatis mengikuti setting **`bannerSize`** di POS (`compact: 134`, `normal: 174`, `large: 226`).
+  /// - Warna gradasi mengalir penuh di belakang status bar, header kaca, dan search bar.
+  /// - Foto banner ditempatkan tepat di bawah search bar (`top: headerH - 6`) dengan feather mask **2-sumbu**
+  ///   (kiri + atas) menggunakan `ShaderMask` agar **tidak ada garis sambungan kaku & bagian atas buah tidak terpotong**.
+  /// - Semua isi banner (badge, judul, deskripsi, tombol CTA, promoChip) tetap aman di bawah `headerH`.
   Widget _buildFullBleedBanner(
     ShopViewModel vm,
     NfCategoryMood mood,
@@ -958,85 +974,123 @@ class _ShopShellViewState extends State<ShopShellView> {
               final alignX = ((s.bgPosX / 50.0) - 1.0).clamp(-1.0, 1.0);
               final alignY = ((s.bgPosY / 50.0) - 1.0).clamp(-1.0, 1.0);
 
-              return AnimatedContainer(
-                duration: const Duration(milliseconds: 950),
-                curve: Curves.easeInOutCubic,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [gradStart, gradEnd],
+              return GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => _handleBannerTap(s, vm),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 950),
+                  curve: Curves.easeInOutCubic,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [gradStart, gradEnd],
+                    ),
                   ),
-                ),
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    if (isPoster)
-                      NfFruitImage(
-                        url: s.imageUrl,
-                        fit: BoxFit.cover,
-                        alignment: Alignment(alignX, alignY),
-                        placeholderColor: gradStart,
-                        accentColor: Colors.white,
-                        loaderSize: 34,
-                        hidePlaceholderOnError: true,
-                      )
-                    else if (hasImg) ...[
-                      // Foto mengalir ke atas di sisi kanan & menyatu halus lewat gradasi kiri->kanan
-                      Positioned(
-                        top: 0,
-                        bottom: 0,
-                        right: 0,
-                        width: MediaQuery.sizeOf(context).width * 0.62,
-                        child: Transform.scale(
-                          scale: s.bgZoom / 100.0,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (isPoster)
+                        NfFruitImage(
+                          url: s.imageUrl,
+                          fit: BoxFit.cover,
                           alignment: Alignment(alignX, alignY),
-                          child: NfFruitImage(
-                            url: s.imageUrl,
-                            fit: BoxFit.cover,
-                            alignment: Alignment(alignX, alignY),
-                            placeholderColor: gradEnd,
-                            accentColor: Colors.white,
-                            loaderSize: 30,
-                            hidePlaceholderOnError: true,
-                          ),
-                        ),
-                      ),
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.centerLeft,
-                            end: Alignment.centerRight,
-                            stops: const [0.0, 0.42, 0.72, 1.0],
-                            colors: [
-                              gradStart,
-                              gradStart.withValues(alpha: 0.94),
-                              gradStart.withValues(alpha: 0.28),
-                              Colors.transparent,
-                            ],
-                          ),
-                        ),
-                      ),
-                      // Scrim lembut di bagian paling atas agar ikon status bar selalu terbaca tajam
-                      Positioned(
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        height: headerH * 0.68,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
+                          placeholderColor: gradStart,
+                          accentColor: Colors.white,
+                          loaderSize: 34,
+                          hidePlaceholderOnError: true,
+                        )
+                      else if (hasImg) ...[
+                        // Foto berada tepat di bawah search bar & diblend lembut pada sisi kiri + atas (ShaderMask dstIn)
+                        Positioned(
+                          top: (headerH - 8).clamp(0.0, totalH),
+                          bottom: 0,
+                          right: 0,
+                          width: MediaQuery.sizeOf(context).width * 0.72,
+                          child: ShaderMask(
+                            blendMode: BlendMode.dstIn,
+                            shaderCallback: (rect) => const LinearGradient(
+                              begin: Alignment.centerLeft,
+                              end: Alignment.centerRight,
+                              stops: [0.0, 0.30, 0.62, 1.0],
                               colors: [
-                                Colors.black.withValues(alpha: 0.28),
                                 Colors.transparent,
+                                Color(0x88000000),
+                                Color(0xF5000000),
+                                Colors.black,
                               ],
+                            ).createShader(rect),
+                            child: ShaderMask(
+                              blendMode: BlendMode.dstIn,
+                              shaderCallback: (rect) => const LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                stops: [0.0, 0.22, 1.0],
+                                colors: [
+                                  Colors.transparent,
+                                  Colors.black,
+                                  Colors.black,
+                                ],
+                              ).createShader(rect),
+                              child: ColorFiltered(
+                                colorFilter: ColorFilter.mode(
+                                  gradStart.withValues(alpha: 0.20),
+                                  BlendMode.srcATop,
+                                ),
+                                child: Transform.scale(
+                                  scale: (s.bgZoom / 100.0).clamp(1.0, 1.6),
+                                  alignment: Alignment(alignX, alignY),
+                                  child: NfFruitImage(
+                                    url: s.imageUrl,
+                                    fit: BoxFit.cover,
+                                    alignment: Alignment(alignX, alignY),
+                                    placeholderColor: Colors.transparent,
+                                    accentColor: Colors.white,
+                                    loaderSize: 28,
+                                    hidePlaceholderOnError: true,
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ] else ...[
+                        // Vignette lembut di sisi kanan & bawah agar area putih studio makin menyatu dengan warna tema
+                        Positioned.fill(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.centerLeft,
+                                end: Alignment.centerRight,
+                                stops: const [0.0, 0.45, 0.85, 1.0],
+                                colors: [
+                                  gradStart.withValues(alpha: 0.85),
+                                  gradStart.withValues(alpha: 0.22),
+                                  Colors.transparent,
+                                  gradEnd.withValues(alpha: 0.28),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          top: 0,
+                          left: 0,
+                          right: 0,
+                          height: headerH * 0.72,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  Colors.black.withValues(alpha: 0.22),
+                                  Colors.transparent,
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ] else ...[
                       Positioned(
                         right: -36,
                         top: headerH * 0.4,
@@ -1163,7 +1217,8 @@ class _ShopShellViewState extends State<ShopShellView> {
                           ),
                         ),
                       ),
-                  ],
+                    ],
+                  ),
                 ),
               );
             },
@@ -1266,7 +1321,20 @@ class _ShopShellViewState extends State<ShopShellView> {
             )
           else
             for (final ord in vm.orders)
-              Container(
+              NfPressScale(
+                scale: 0.985,
+                onTap: () => Navigator.of(context).push(
+                  NfMotion.glideRoute<void>(
+                    OrderDetailPage(
+                      orderCode: ord.orderCode,
+                      shopVm: vm,
+                      mood: mood,
+                      memberPhone: member?.phone ?? '',
+                      senderName: member?.name ?? '',
+                    ),
+                  ),
+                ),
+                child: Container(
                 margin: const EdgeInsets.only(bottom: 12),
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
@@ -1430,6 +1498,7 @@ class _ShopShellViewState extends State<ShopShellView> {
                   ],
                 ),
               ),
+              ),
         ],
       ),
     );
@@ -1442,157 +1511,34 @@ class _ShopShellViewState extends State<ShopShellView> {
     bool isDark,
     double topPad,
   ) {
-    final selAddr = vm.selectedAddress;
-
-    return ListView(
-      physics: const BouncingScrollPhysics(
-        parent: AlwaysScrollableScrollPhysics(),
-      ),
-      padding: EdgeInsets.fromLTRB(16, topPad + 12, 16, 120),
-      children: [
-        Container(
-          padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(
-            color: isDark ? NfColors.surfaceDark : Colors.white,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(
-              color: isDark ? NfColors.hairlineDark : NfColors.hairlineLight,
+    return MemberPortalView(
+      shopVm: vm,
+      mood: mood,
+      topPad: topPad,
+      member: member,
+      onToggleTheme: widget.onToggleTheme,
+      onLogoutToAuth: _reloginNow,
+      onRequestRelogin: _reloginNow,
+      onUseVoucherInCart: (voucher) {
+        vm.selectVoucher(voucher);
+        _selectTab(0);
+        if (vm.cartItemCount > 0) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _openCartSheet();
+          });
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Voucher ${voucher.voucherCode} dipilih! Tambahkan buah ke keranjang untuk memakainya.',
+              ),
             ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          member?.name ?? 'Mode Tamu',
-                          style: Theme.of(context).textTheme.headlineMedium,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          member != null
-                              ? 'WA: ${member.phone}'
-                              : 'Masuk untuk mengumpulkan poin & memakai voucher.',
-                          style: TextStyle(
-                            color: isDark
-                                ? NfColors.mutedDark
-                                : NfColors.mutedLight,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  NfGlassIconButton(
-                    size: 42,
-                    onTap: widget.onToggleTheme,
-                    child: Icon(
-                      isDark
-                          ? Icons.light_mode_rounded
-                          : Icons.dark_mode_rounded,
-                      size: 19,
-                    ),
-                  ),
-                ],
-              ),
-              if (member != null) ...[
-                const SizedBox(height: 18),
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: mood.accent.withValues(alpha: isDark ? 0.25 : 0.09),
-                    borderRadius: BorderRadius.circular(18),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'Saldo Poin Member',
-                        style: TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      Text(
-                        '${member.points} pt',
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
-                          color: isDark ? NfColors.mint : mood.accent,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-              const SizedBox(height: 16),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(Icons.location_on_outlined, color: mood.accent),
-                title: const Text(
-                  'Buku Alamat & Peta',
-                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
-                ),
-                subtitle: Text(
-                  selAddr != null
-                      ? '${selAddr.label}: ${selAddr.address}'
-                      : (member != null && !vm.hasCloudSession
-                          ? 'Ketuk Masuk Ulang 1× untuk sinkron alamat dari web'
-                          : 'Belum ada alamat tersimpan'),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12),
-                ),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => AddressBookSheet.show(
-                  context,
-                  shopVm: vm,
-                  memberPhone: member?.phone ?? '',
-                  onRequestRelogin: _reloginNow,
-                ),
-              ),
-              if (vm.vouchers.isNotEmpty) ...[
-                const Divider(),
-                const SizedBox(height: 6),
-                Text(
-                  'Voucher Aktif (${vm.vouchers.length})',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 8),
-                for (final v in vm.vouchers)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            v.title,
-                            style: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                        ),
-                        Text(
-                          '-${formatRupiah(v.discountRp)}',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            color: isDark ? NfColors.mint : mood.accent,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-              const SizedBox(height: 20),
-              NfPrimaryButton(
-                label: member != null ? 'Keluar Akun' : 'Masuk / Daftar Member',
-                accentColor: mood.accent,
-                onPressed: _reloginNow,
-              ),
-            ],
-          ),
-        ),
-      ],
+          );
+        }
+      },
+      onMemberUpdated: (synced) {
+        widget.authViewModel.updateMemberFromPortal(synced);
+      },
     );
   }
 }

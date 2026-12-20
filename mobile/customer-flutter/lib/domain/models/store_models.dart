@@ -98,6 +98,7 @@ class StoreSettings {
     this.qrisMandiriPayload = QrisEngine.defaultMandiriPayload,
     this.qrisBriPayload = QrisEngine.defaultBriPayload,
     this.freeShippingMinOrder = 0,
+    this.showPointRewardsCatalog = true,
     this.bannerSize = 'normal',
     this.googleMapsApiKey = '',
     this.promoSlides = const [],
@@ -111,6 +112,7 @@ class StoreSettings {
   final String qrisMandiriPayload;
   final String qrisBriPayload;
   final int freeShippingMinOrder;
+  final bool showPointRewardsCatalog;
   final String bannerSize; // 'compact' | 'normal' | 'large'
   final String googleMapsApiKey;
   final List<PromoBannerSlide> promoSlides;
@@ -164,6 +166,7 @@ class StoreSettings {
           ? pBri
           : (pPrimaryBank == 'bri' ? pPrimary : qrisBriPayload),
       freeShippingMinOrder: freeShippingMinOrder,
+      showPointRewardsCatalog: showPointRewardsCatalog,
       bannerSize: bannerSize,
       googleMapsApiKey: googleMapsApiKey,
       promoSlides: promoSlides,
@@ -199,6 +202,7 @@ class StoreSettings {
       freeShippingMinOrder: (map['freeShippingMinOrder'] is num)
           ? (map['freeShippingMinOrder'] as num).round()
           : 0,
+      showPointRewardsCatalog: map['showPointRewardsCatalog'] != false,
       bannerSize: () {
         final sz = (map['bannerSize'] ?? 'normal').toString().trim().toLowerCase();
         return (sz == 'compact' || sz == 'large') ? sz : 'normal';
@@ -307,6 +311,90 @@ class CartItem {
   }
 }
 
+/// Baris item di dalam detail pesanan.
+class OrderLineItem {
+  const OrderLineItem({
+    required this.name,
+    required this.qty,
+    required this.unit,
+    required this.price,
+    required this.subtotal,
+    this.note = '',
+    this.imgUrl = '',
+  });
+
+  final String name;
+  final double qty;
+  final String unit;
+  final int price;
+  final int subtotal;
+  final String note;
+  final String imgUrl;
+
+  String get qtyLabel => unit.toLowerCase() == 'gram'
+      ? (qty >= 1000
+          ? '${(qty / 1000).toStringAsFixed(1).replaceAll('.0', '').replaceAll('.', ',')} Kg'
+          : '${qty.round()} gr')
+      : '${qty.round()} $unit';
+
+  factory OrderLineItem.fromMap(Map<String, dynamic> map) {
+    final q = map['qty'] is num
+        ? (map['qty'] as num).toDouble()
+        : double.tryParse('${map['qty'] ?? 0}') ?? 0.0;
+    final pr = map['price'] is num
+        ? (map['price'] as num).round()
+        : int.tryParse('${map['price'] ?? 0}') ?? 0;
+    final sub = map['subtotal'] is num
+        ? (map['subtotal'] as num).round()
+        : int.tryParse('${map['subtotal'] ?? 0}') ?? 0;
+    final u = (map['unit'] ?? 'Gram').toString();
+    final computed = sub > 0
+        ? sub
+        : (u.toLowerCase() == 'gram' ? ((pr * q) / 1000).round() : (pr * q).round());
+    return OrderLineItem(
+      name: (map['name'] ?? map['parcelType'] ?? 'Buah').toString().trim(),
+      qty: q,
+      unit: u,
+      price: pr,
+      subtotal: computed,
+      note: (map['itemNote'] ?? map['note'] ?? '').toString().trim(),
+      imgUrl: (map['img'] ?? map['imgUrl'] ?? map['img_url'] ?? '').toString().trim(),
+    );
+  }
+}
+
+/// Pesan chat pesanan antara pelanggan dan toko/kasir (`nf_online_orders.order_chat`).
+class OrderChatMessage {
+  const OrderChatMessage({
+    required this.id,
+    required this.sender,
+    required this.name,
+    required this.text,
+    this.imageUrl = '',
+    this.at = '',
+  });
+
+  final String id;
+  final String sender; // 'customer' | 'staff' | ...
+  final String name;
+  final String text;
+  final String imageUrl;
+  final String at;
+
+  bool get isCustomer => sender.toLowerCase() == 'customer';
+
+  factory OrderChatMessage.fromMap(Map<String, dynamic> map) {
+    return OrderChatMessage(
+      id: (map['id'] ?? '').toString(),
+      sender: (map['sender'] ?? 'staff').toString(),
+      name: (map['name'] ?? 'Toko').toString(),
+      text: (map['text'] ?? '').toString(),
+      imageUrl: (map['imageUrl'] ?? map['image_url'] ?? '').toString().trim(),
+      at: (map['at'] ?? '').toString(),
+    );
+  }
+}
+
 /// Pesanan pelanggan dari RPC `nf_customer_get_orders`.
 class OnlineOrderSummary {
   const OnlineOrderSummary({
@@ -323,6 +411,13 @@ class OnlineOrderSummary {
     this.itemCount = 0,
     this.address = '',
     this.itemSummaries = const [],
+    this.lineItems = const [],
+    this.orderChat = const [],
+    this.weighPhotoUrl = '',
+    this.paymentProofUrl = '',
+    this.deliveryProofUrl = '',
+    this.courierName = '',
+    this.statusUpdatedAt = '',
   });
 
   final String orderCode;
@@ -338,6 +433,13 @@ class OnlineOrderSummary {
   final int itemCount;
   final String address;
   final List<String> itemSummaries;
+  final List<OrderLineItem> lineItems;
+  final List<OrderChatMessage> orderChat;
+  final String weighPhotoUrl;
+  final String paymentProofUrl;
+  final String deliveryProofUrl;
+  final String courierName;
+  final String statusUpdatedAt;
 
   int get grandTotal => total + shippingFee;
 
@@ -359,6 +461,20 @@ class OnlineOrderSummary {
       !isCancelled &&
       (status == 'Menunggu Pembayaran' || status == 'Menunggu Konfirmasi');
 
+  /// Langkah progres pesanan 0..4 untuk stepper visual di Detail Pesanan.
+  int get progressStepIndex {
+    final s = status.toLowerCase();
+    if (s.contains('selesai') || s.contains('terkirim')) return 4;
+    if (s.contains('diantar') || s.contains('siap diambil')) return 3;
+    if (s.contains('disetujui') || s.contains('siap kirim') || s.contains('verifikasi')) {
+      return 2;
+    }
+    if (s.contains('pembayaran') || s.contains('konfirmasi') || s.contains('sedang ditimbang')) {
+      return 1;
+    }
+    return 0;
+  }
+
   factory OnlineOrderSummary.fromMap(Map<String, dynamic> map) {
     final nested = map['data'] is Map
         ? Map<String, dynamic>.from(map['data'] as Map)
@@ -367,37 +483,42 @@ class OnlineOrderSummary {
     final itemsRaw = (weighedRaw is List && weighedRaw.isNotEmpty)
         ? weighedRaw
         : (map['items'] ?? nested['items']);
-    final rawTotal = map['final_total'] ??
+    final rawTotal = map['finalTotal'] ??
+        map['final_total'] ??
         nested['finalTotal'] ??
+        map['estimatedTotal'] ??
         map['estimated_total'] ??
         nested['estimatedTotal'] ??
         0;
-    final rawShip = map['shipping_fee'] ?? nested['shippingFee'] ?? 0;
+    final rawShip = map['shippingFee'] ?? map['shipping_fee'] ?? nested['shippingFee'] ?? 0;
     final summaries = <String>[];
+    final lines = <OrderLineItem>[];
     if (itemsRaw is List) {
       for (final raw in itemsRaw.whereType<Map>()) {
-        final nm = (raw['name'] ?? 'Buah').toString().trim();
-        final q = raw['qty'] is num ? (raw['qty'] as num).toDouble() : 0.0;
-        final u = (raw['unit'] ?? 'Gram').toString();
-        final qtyLbl = u.toLowerCase() == 'gram'
-            ? (q >= 1000
-                ? '${(q / 1000).toStringAsFixed(1).replaceAll('.0', '').replaceAll('.', ',')} Kg'
-                : '${q.round()} gr')
-            : '${q.round()} $u';
-        summaries.add('$qtyLbl × $nm');
+        final item = OrderLineItem.fromMap(Map<String, dynamic>.from(raw));
+        lines.add(item);
+        summaries.add('${item.qtyLabel} × ${item.name}');
       }
     }
-    final oid = (map['id'] ?? map['order_code'] ?? nested['orderCode'] ?? '')
+    final chatRaw = map['orderChat'] ?? map['order_chat'] ?? nested['orderChat'];
+    final chats = chatRaw is List
+        ? chatRaw
+            .whereType<Map>()
+            .map((e) => OrderChatMessage.fromMap(Map<String, dynamic>.from(e)))
+            .toList(growable: false)
+        : const <OrderChatMessage>[];
+    final oid = (map['id'] ?? map['order_code'] ?? map['orderCode'] ?? nested['orderCode'] ?? '')
         .toString();
     final ocode =
-        (map['order_code'] ?? nested['orderCode'] ?? map['id'] ?? '')
+        (map['orderCode'] ?? map['order_code'] ?? nested['orderCode'] ?? map['id'] ?? '')
             .toString();
     return OnlineOrderSummary(
       orderId: oid,
       orderCode: ocode,
       receiptToken:
-          (map['receipt_token'] ?? nested['receiptToken'] ?? '').toString(),
-      status: (map['order_status'] ??
+          (map['receiptToken'] ?? map['receipt_token'] ?? nested['receiptToken'] ?? '').toString(),
+      status: (map['orderStatus'] ??
+              map['order_status'] ??
               map['status'] ??
               nested['orderStatus'] ??
               nested['status'] ??
@@ -408,43 +529,128 @@ class OnlineOrderSummary {
       shippingFee:
           rawShip is num ? rawShip.round() : int.tryParse('$rawShip') ?? 0,
       paymentMethod:
-          (map['payment_method'] ?? nested['paymentMethod'] ?? 'QRIS')
+          (map['paymentMethod'] ?? map['payment_method'] ?? nested['paymentMethod'] ?? 'QRIS')
               .toString(),
-      deliveryMode: (map['delivery_mode'] ??
+      deliveryMode: (map['deliveryMode'] ??
+              map['delivery_mode'] ??
               nested['deliveryMode'] ??
               'Kirim ke Rumah')
           .toString(),
-      createdAt: (map['created_at'] ?? nested['createdAt'] ?? '').toString(),
+      createdAt: (map['createdAt'] ?? map['created_at'] ?? nested['createdAt'] ?? '').toString(),
       cashierNote:
-          (map['cashier_note'] ?? nested['cashierNote'] ?? '').toString(),
-      itemCount: itemsRaw is List ? itemsRaw.length : 0,
+          (map['cashierNote'] ?? map['cashier_note'] ?? nested['cashierNote'] ?? '').toString(),
+      itemCount: lines.length,
       address: (map['address'] ?? nested['address'] ?? '').toString(),
       itemSummaries: summaries,
+      lineItems: lines,
+      orderChat: chats,
+      weighPhotoUrl: (map['weighPhotoUrl'] ?? map['weigh_photo_url'] ?? nested['weighPhotoUrl'] ?? '').toString().trim(),
+      paymentProofUrl: (map['paymentProofUrl'] ?? map['payment_proof_url'] ?? nested['paymentProofUrl'] ?? '').toString().trim(),
+      deliveryProofUrl: (map['deliveryProofUrl'] ?? map['delivery_proof_url'] ?? nested['deliveryProofUrl'] ?? '').toString().trim(),
+      courierName: (map['courierName'] ?? map['courier_name'] ?? nested['courierName'] ?? '').toString().trim(),
+      statusUpdatedAt: (map['statusUpdatedAt'] ?? map['status_updated_at'] ?? '').toString(),
     );
   }
 }
 
-/// Voucher aktif milik Member dari `nf_member_get_portal`.
+/// Katalog hadiah penukaran poin dari `nf_member_get_portal.rewards`.
+class PointReward {
+  const PointReward({
+    required this.id,
+    required this.title,
+    required this.pointsCost,
+    this.description = '',
+    this.rewardType = 'discount_rp',
+    this.minSpend = 0,
+    this.validDays = 30,
+    this.active = true,
+  });
+
+  final String id;
+  final String title;
+  final int pointsCost;
+  final String description;
+  final String rewardType;
+  final int minSpend;
+  final int validDays;
+  final bool active;
+
+  bool get isFreeProduct => rewardType == 'free_product';
+
+  factory PointReward.fromMap(Map<String, dynamic> map) {
+    int toI(dynamic v, int fb) =>
+        v is num ? v.round() : int.tryParse('$v') ?? fb;
+    return PointReward(
+      id: (map['id'] ?? '').toString(),
+      title: (map['title'] ?? 'Promo Poin').toString().trim(),
+      description: (map['description'] ?? '').toString().trim(),
+      pointsCost: toI(map['pointsCost'] ?? map['points_cost'], 0),
+      rewardType: (map['rewardType'] ?? map['reward_type'] ?? 'discount_rp').toString(),
+      minSpend: toI(map['minSpend'] ?? map['min_spend'], 0),
+      validDays: toI(map['validDays'] ?? map['valid_days'], 30),
+      active: map['active'] != false,
+    );
+  }
+}
+
+/// Mutasi riwayat poin member dari `nf_member_get_portal.ledger`.
+class PointLedgerEntry {
+  const PointLedgerEntry({
+    required this.id,
+    required this.delta,
+    required this.reason,
+    this.createdAt = '',
+  });
+
+  final String id;
+  final int delta;
+  final String reason;
+  final String createdAt;
+
+  factory PointLedgerEntry.fromMap(Map<String, dynamic> map) {
+    final rawDelta = map['delta'] ?? map['points'] ?? map['change'] ?? 0;
+    return PointLedgerEntry(
+      id: (map['id'] ?? '').toString(),
+      delta: rawDelta is num ? rawDelta.round() : int.tryParse('$rawDelta') ?? 0,
+      reason: (map['reason'] ?? map['note'] ?? map['title'] ?? 'Transaksi Poin').toString(),
+      createdAt: (map['createdAt'] ?? map['created_at'] ?? '').toString(),
+    );
+  }
+}
+
+/// Voucher milik Member dari `nf_member_get_portal`.
 class MemberVoucher {
   const MemberVoucher({
     required this.voucherCode,
     required this.title,
     required this.discountRp,
+    this.id = '',
     this.status = 'active',
+    this.minSpend = 0,
+    this.expiresAt = '',
   });
 
+  final String id;
   final String voucherCode;
   final String title;
   final int discountRp;
   final String status;
+  final int minSpend;
+  final String expiresAt;
+
+  bool get isActive => status.toLowerCase() == 'active';
 
   factory MemberVoucher.fromMap(Map<String, dynamic> map) {
     final disc = map['discount_rp'] ?? map['discountRp'] ?? 0;
+    final ms = map['min_spend'] ?? map['minSpend'] ?? 0;
     return MemberVoucher(
+      id: (map['id'] ?? '').toString(),
       voucherCode: (map['voucher_code'] ?? map['voucherCode'] ?? '').toString(),
       title: (map['title'] ?? 'Voucher Belanja').toString(),
       discountRp: disc is num ? disc.round() : int.tryParse('$disc') ?? 0,
       status: (map['status'] ?? 'active').toString(),
+      minSpend: ms is num ? ms.round() : int.tryParse('$ms') ?? 0,
+      expiresAt: (map['expires_at'] ?? map['expiresAt'] ?? '').toString(),
     );
   }
 }
