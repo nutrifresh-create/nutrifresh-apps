@@ -24,6 +24,7 @@ class _FakeAuthService extends SupabaseAuthService {
   }) async {
     return {
       'ok': true,
+      'sessionToken': 'fake-session-tok',
       'member': {
         'id': 'm-1',
         'phone': phone,
@@ -153,6 +154,7 @@ class _FakeCatalogService extends CatalogService {
 
 class _FakeStorage extends SessionStorageService {
   MemberAccount? _saved;
+  String _tok = '';
   bool _guest = false;
   List<CartItem> _cart = const [];
   List<SavedAddress> _addrs = const [];
@@ -169,8 +171,17 @@ class _FakeStorage extends SessionStorageService {
   Future<MemberAccount?> readMember() async => _saved;
 
   @override
+  Future<void> saveSessionToken(String token) async {
+    _tok = token;
+  }
+
+  @override
+  Future<String> readSessionToken() async => _tok;
+
+  @override
   Future<void> clearSession() async {
     _saved = null;
+    _tok = '';
     _guest = false;
   }
 
@@ -372,6 +383,7 @@ void main() {
       expect(ok, isTrue);
       expect(vm.member?.name, 'Ibu Sari');
       expect(vm.member?.points, 125);
+      expect(vm.sessionToken, 'fake-session-tok');
     });
   });
 

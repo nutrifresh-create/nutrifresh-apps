@@ -226,7 +226,7 @@ class _FruitMorphPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final shapes = _FruitShape.sequence;
+    const shapes = _FruitShape.sequence;
     final scaled = progress * shapes.length;
     final fromIdx = scaled.floor() % shapes.length;
     final toIdx = (fromIdx + 1) % shapes.length;
