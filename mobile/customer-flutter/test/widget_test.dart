@@ -125,6 +125,11 @@ void main() {
   testWidgets('AuthShellView switches smoothly between Masuk and Daftar', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.6;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     final vm = AuthViewModel(
       repository: MemberRepository(
         authService: _FakeAuthService(),
@@ -144,13 +149,16 @@ void main() {
       ),
     );
 
+    // Tunggu animasi masuk (entryAnim 780ms) selesai sebelum interaksi.
+    await tester.pump(const Duration(milliseconds: 900));
+
     expect(find.text('Selamat Datang'), findsOneWidget);
     expect(find.text('Masuk'), findsOneWidget);
 
     await tester.ensureVisible(find.text('Daftar baru'));
     await tester.tap(find.text('Daftar baru'));
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 450));
+    await tester.pump(const Duration(milliseconds: 450));
 
     expect(find.text('Mulai\nBelanja Segar'), findsOneWidget);
     expect(find.text('Buat Akun Member'), findsOneWidget);
