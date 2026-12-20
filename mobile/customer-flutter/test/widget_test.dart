@@ -159,12 +159,6 @@ void main() {
 
     await tester.ensureVisible(find.text('Daftar baru'));
     await tester.pump();
-    final targetRect = tester.getRect(find.text('Daftar baru'));
-    final clipRect = tester.getRect(find.byType(ClipPath).first);
-    final scrollRect = tester.getRect(find.byType(SingleChildScrollView).first);
-    final hit = tester.hitTestOnBinding(targetRect.center);
-    // ignore: avoid_print
-    print('DIAG target=$targetRect clip=$clipRect scroll=$scrollRect hit=${hit.path.take(6).map((e) => e.target.runtimeType).toList()}');
     await tester.tap(find.text('Daftar baru'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 850));

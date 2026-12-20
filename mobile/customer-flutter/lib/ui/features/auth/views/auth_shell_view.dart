@@ -168,6 +168,7 @@ class _AuthShellViewState extends State<AuthShellView>
           final heroHeight = (size.height * (0.43 - 0.11 * m)).clamp(235.0, 390.0);
 
           return Stack(
+            fit: StackFit.expand,
             children: [
               // 1. Latar gelombang organik berlapis ala `Duet`
               Positioned(
@@ -185,110 +186,116 @@ class _AuthShellViewState extends State<AuthShellView>
               ),
 
               // 2. Bar atas kaca (logo NutriFresh + tombol kembali + toggle tema)
-              SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-                  child: Row(
-                    children: [
-                      AnimatedSwitcher(
-                        duration: NfMotion.medium,
-                        transitionBuilder: (child, anim) => FadeTransition(
-                          opacity: anim,
-                          child: SlideTransition(
-                            position: Tween<Offset>(
-                              begin: const Offset(-0.15, 0),
-                              end: Offset.zero,
-                            ).animate(anim),
-                            child: child,
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: SafeArea(
+                  bottom: false,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                    child: Row(
+                      children: [
+                        AnimatedSwitcher(
+                          duration: NfMotion.medium,
+                          transitionBuilder: (child, anim) => FadeTransition(
+                            opacity: anim,
+                            child: SlideTransition(
+                              position: Tween<Offset>(
+                                begin: const Offset(-0.15, 0),
+                                end: Offset.zero,
+                              ).animate(anim),
+                              child: child,
+                            ),
                           ),
-                        ),
-                        child: isRegister
-                            ? NfPressScale(
-                                key: const ValueKey('back_btn'),
-                                onTap: () => _switchMode(AuthMode.login),
-                                child: NfGlassSurface(
-                                  blur: 14,
-                                  borderRadius: BorderRadius.circular(99),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                    vertical: 8,
-                                  ),
-                                  tintColor: Colors.white.withValues(alpha: 0.16),
-                                  borderColor: Colors.white.withValues(alpha: 0.28),
-                                  shadowOpacity: 0,
-                                  child: const Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        Icons.arrow_back_rounded,
-                                        color: Colors.white,
-                                        size: 16,
-                                      ),
-                                      SizedBox(width: 6),
-                                      Text(
-                                        'Kembali',
-                                        style: TextStyle(
+                          child: isRegister
+                              ? NfPressScale(
+                                  key: const ValueKey('back_btn'),
+                                  onTap: () => _switchMode(AuthMode.login),
+                                  child: NfGlassSurface(
+                                    blur: 14,
+                                    borderRadius: BorderRadius.circular(99),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 8,
+                                    ),
+                                    tintColor: Colors.white.withValues(alpha: 0.16),
+                                    borderColor: Colors.white.withValues(alpha: 0.28),
+                                    shadowOpacity: 0,
+                                    child: const Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.arrow_back_rounded,
                                           color: Colors.white,
-                                          fontWeight: FontWeight.w700,
-                                          fontSize: 13,
+                                          size: 16,
                                         ),
+                                        SizedBox(width: 6),
+                                        Text(
+                                          'Kembali',
+                                          style: TextStyle(
+                                            color: Colors.white,
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: 13,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                )
+                              : Row(
+                                  key: const ValueKey('brand_badge'),
+                                  children: [
+                                    Container(
+                                      width: 34,
+                                      height: 34,
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.circular(11),
                                       ),
-                                    ],
-                                  ),
+                                      padding: const EdgeInsets.all(4),
+                                      child: Image.asset(
+                                        'assets/images/logo.png',
+                                        fit: BoxFit.contain,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    const Text(
+                                      'NutriFresh',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: -0.4,
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                              )
-                            : Row(
-                                key: const ValueKey('brand_badge'),
-                                children: [
-                                  Container(
-                                    width: 34,
-                                    height: 34,
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.circular(11),
-                                    ),
-                                    padding: const EdgeInsets.all(4),
-                                    child: Image.asset(
-                                      'assets/images/logo.png',
-                                      fit: BoxFit.contain,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  const Text(
-                                    'NutriFresh',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: -0.4,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                      ),
-                      const Spacer(),
-                      NfPressScale(
-                        onTap: () {
-                          NfMotion.tap();
-                          widget.onToggleTheme();
-                        },
-                        child: NfGlassSurface(
-                          blur: 14,
-                          borderRadius: BorderRadius.circular(99),
-                          padding: const EdgeInsets.all(9),
-                          tintColor: Colors.white.withValues(alpha: 0.16),
-                          borderColor: Colors.white.withValues(alpha: 0.28),
-                          shadowOpacity: 0,
-                          child: Icon(
-                            isDark
-                                ? Icons.light_mode_rounded
-                                : Icons.dark_mode_rounded,
-                            color: Colors.white,
-                            size: 18,
+                        ),
+                        const Spacer(),
+                        NfPressScale(
+                          onTap: () {
+                            NfMotion.tap();
+                            widget.onToggleTheme();
+                          },
+                          child: NfGlassSurface(
+                            blur: 14,
+                            borderRadius: BorderRadius.circular(99),
+                            padding: const EdgeInsets.all(9),
+                            tintColor: Colors.white.withValues(alpha: 0.16),
+                            borderColor: Colors.white.withValues(alpha: 0.28),
+                            shadowOpacity: 0,
+                            child: Icon(
+                              isDark
+                                  ? Icons.light_mode_rounded
+                                  : Icons.dark_mode_rounded,
+                              color: Colors.white,
+                              size: 18,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),

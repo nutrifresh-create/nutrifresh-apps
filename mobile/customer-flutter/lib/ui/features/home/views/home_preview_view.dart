@@ -87,6 +87,7 @@ class _HomePreviewViewState extends State<HomePreviewView> {
     return Scaffold(
       extendBody: true,
       body: Stack(
+        fit: StackFit.expand,
         children: [
           // Latar lembut agar efek kaca nyata saat scroll terlihat elegan
           Positioned.fill(
