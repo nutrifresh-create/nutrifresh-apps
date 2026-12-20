@@ -236,3 +236,110 @@ class NfSheetWaveClipper extends CustomClipper<Path> {
     return oldClipper.tilt != tilt;
   }
 }
+
+/// Ilustrasi garis botani & siluet buah super halus (Opsi C) di atas gelombang Splash/Login.
+/// Memberi nuansa toko buah segar yang tetap bersih & editorial tanpa foto/PNG ramai.
+class NfBotanicalLineArtPainter extends CustomPainter {
+  const NfBotanicalLineArtPainter({
+    this.phase = 0.0,
+    this.opacity = 0.16,
+    this.color = Colors.white,
+  });
+
+  final double phase;
+  final double opacity;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final drift = math.sin(phase * math.pi * 2) * 5.0;
+
+    final line = Paint()
+      ..color = color.withValues(alpha: opacity)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    final softLine = Paint()
+      ..color = color.withValues(alpha: opacity * 0.62)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.15
+      ..strokeCap = StrokeCap.round;
+
+    // 1. Daun botani memanjang di sudut kanan atas
+    canvas.save();
+    canvas.translate(w * 0.86, h * 0.24 + drift * 0.6);
+    canvas.rotate(-0.48 + (drift * 0.008));
+    final leaf1 = Path()
+      ..moveTo(-58, 0)
+      ..quadraticBezierTo(-10, -40, 62, -6)
+      ..quadraticBezierTo(6, 36, -58, 0);
+    canvas.drawPath(leaf1, line);
+    final midrib1 = Path()
+      ..moveTo(-54, 0)
+      ..quadraticBezierTo(2, -4, 52, -5);
+    canvas.drawPath(midrib1, softLine);
+    // Tulang daun halus
+    for (final t in [-24.0, -4.0, 16.0, 34.0]) {
+      canvas.drawLine(Offset(t, -2), Offset(t + 12, -16), softLine);
+      canvas.drawLine(Offset(t, -1), Offset(t + 11, 13), softLine);
+    }
+    canvas.restore();
+
+    // 2. Siluet irisan jeruk / buah bulat halus di kanan tengah
+    canvas.save();
+    canvas.translate(w * 0.78, h * 0.56 - drift * 0.5);
+    canvas.rotate(drift * 0.006);
+    canvas.drawCircle(Offset.zero, 44, line);
+    canvas.drawCircle(Offset.zero, 36, softLine);
+    for (var i = 0; i < 6; i++) {
+      final a = (i * math.pi / 3) + 0.2;
+      canvas.drawLine(
+        Offset(math.cos(a) * 8, math.sin(a) * 8),
+        Offset(math.cos(a) * 34, math.sin(a) * 34),
+        softLine,
+      );
+    }
+    canvas.drawCircle(Offset.zero, 4.5, softLine);
+    canvas.restore();
+
+    // 3. Siluet alpukat / pir tipis di sisi kiri atas
+    canvas.save();
+    canvas.translate(w * 0.14, h * 0.72 + drift * 0.4);
+    canvas.rotate(0.32);
+    final pear = Path()
+      ..moveTo(0, -34)
+      ..cubicTo(12, -26, 22, -4, 24, 14)
+      ..cubicTo(25, 30, 13, 38, 0, 38)
+      ..cubicTo(-13, 38, -25, 30, -24, 14)
+      ..cubicTo(-22, -4, -12, -26, 0, -34);
+    canvas.drawPath(pear, softLine);
+    canvas.drawOval(
+      Rect.fromCenter(center: const Offset(0, 14), width: 18, height: 22),
+      softLine,
+    );
+    canvas.restore();
+
+    // 4. Ranting daun mini di sebelah tengah bawah kanan
+    canvas.save();
+    canvas.translate(w * 0.94, h * 0.70 + drift * 0.35);
+    canvas.rotate(-2.4);
+    final leaf2 = Path()
+      ..moveTo(-34, 0)
+      ..quadraticBezierTo(0, -22, 34, 0)
+      ..quadraticBezierTo(0, 22, -34, 0);
+    canvas.drawPath(leaf2, softLine);
+    canvas.drawLine(const Offset(-30, 0), const Offset(28, 0), softLine);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant NfBotanicalLineArtPainter oldDelegate) {
+    return oldDelegate.phase != phase ||
+        oldDelegate.opacity != opacity ||
+        oldDelegate.color != color;
+  }
+}

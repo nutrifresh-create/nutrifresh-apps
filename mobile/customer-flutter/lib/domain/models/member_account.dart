@@ -1,3 +1,80 @@
+/// Alamat tersimpan milik pelanggan/member (sinkron dengan `nf_member_save_addresses`).
+class SavedAddress {
+  const SavedAddress({
+    required this.id,
+    required this.label,
+    required this.address,
+    this.note = '',
+    this.lat,
+    this.lng,
+    this.isDefault = false,
+  });
+
+  final String id;
+  final String label;
+  final String address;
+  final String note;
+  final double? lat;
+  final double? lng;
+  final bool isDefault;
+
+  bool get hasPin => lat != null && lng != null;
+
+  String get fullFormatted =>
+      note.trim().isNotEmpty ? '$address (Patokan: ${note.trim()})' : address;
+
+  SavedAddress copyWith({
+    String? id,
+    String? label,
+    String? address,
+    String? note,
+    double? lat,
+    double? lng,
+    bool? isDefault,
+  }) {
+    return SavedAddress(
+      id: id ?? this.id,
+      label: label ?? this.label,
+      address: address ?? this.address,
+      note: note ?? this.note,
+      lat: lat ?? this.lat,
+      lng: lng ?? this.lng,
+      isDefault: isDefault ?? this.isDefault,
+    );
+  }
+
+  factory SavedAddress.fromMap(Map<String, dynamic> map) {
+    double? toOptD(dynamic v) {
+      if (v is num) return v.toDouble();
+      if (v == null) return null;
+      return double.tryParse('$v');
+    }
+
+    return SavedAddress(
+      id: (map['id'] ?? 'ADDR-${DateTime.now().millisecondsSinceEpoch}')
+          .toString(),
+      label: (map['label'] ?? 'Rumah').toString().trim().isEmpty
+          ? 'Rumah'
+          : (map['label'] ?? 'Rumah').toString().trim(),
+      address: (map['address'] ?? '').toString().trim(),
+      note: (map['note'] ?? map['addressNote'] ?? '').toString().trim(),
+      lat: toOptD(map['lat']),
+      lng: toOptD(map['lng']),
+      isDefault: map['isDefault'] == true || map['is_default'] == true,
+    );
+  }
+
+  Map<String, dynamic> toMap() => {
+        'id': id,
+        'label': label,
+        'address': address,
+        'note': note,
+        if (lat != null) 'lat': lat,
+        if (lng != null) 'lng': lng,
+        'isDefault': isDefault,
+      };
+}
+
 /// Model akun Member NutriFresh yang dipetakan dari RPC Supabase.
 class MemberAccount {
   const MemberAccount({
@@ -8,6 +85,7 @@ class MemberAccount {
     this.address = '',
     this.addressNote = '',
     this.points = 0,
+    this.savedAddresses = const [],
   });
 
   final String id;
@@ -17,18 +95,44 @@ class MemberAccount {
   final String address;
   final String addressNote;
   final int points;
+  final List<SavedAddress> savedAddresses;
 
   factory MemberAccount.fromMap(Map<String, dynamic> map) {
     final rawPts = map['points'];
     final pts = rawPts is num ? rawPts.round() : int.tryParse('$rawPts') ?? 0;
+    final rawAddrs = map['savedAddresses'] ?? map['saved_addresses'];
+    final parsedAddrs = <SavedAddress>[];
+    if (rawAddrs is List) {
+      for (final item in rawAddrs) {
+        if (item is Map) {
+          final a = SavedAddress.fromMap(Map<String, dynamic>.from(item));
+          if (a.address.isNotEmpty) parsedAddrs.add(a);
+        }
+      }
+    }
+    final singleAddr = (map['address'] ?? '').toString().trim();
+    final singleNote =
+        (map['addressNote'] ?? map['address_note'] ?? '').toString().trim();
+    if (parsedAddrs.isEmpty && singleAddr.isNotEmpty) {
+      parsedAddrs.add(
+        SavedAddress(
+          id: 'ADDR-MEM-DEFAULT',
+          label: 'Rumah',
+          address: singleAddr,
+          note: singleNote,
+          isDefault: true,
+        ),
+      );
+    }
     return MemberAccount(
       id: (map['id'] ?? map['phone'] ?? '').toString(),
       phone: (map['phone'] ?? '').toString(),
       name: (map['name'] ?? 'Member NutriFresh').toString(),
       email: (map['email'] ?? '').toString(),
-      address: (map['address'] ?? '').toString(),
-      addressNote: (map['addressNote'] ?? map['address_note'] ?? '').toString(),
+      address: singleAddr,
+      addressNote: singleNote,
       points: pts,
+      savedAddresses: parsedAddrs,
     );
   }
 
@@ -40,6 +144,7 @@ class MemberAccount {
         'address': address,
         'addressNote': addressNote,
         'points': points,
+        'savedAddresses': savedAddresses.map((a) => a.toMap()).toList(),
       };
 }
 
@@ -112,6 +217,40 @@ class CatalogProduct {
   bool get isParcel =>
       category.toLowerCase().contains('parsel') ||
       category.toLowerCase().contains('parcel');
+
+  /// Mengecualikan data barang/bahan/kemasan internal agar TIDAK pernah masuk katalog pelanggan
+  /// (selaras dengan `web/index.html` line 9584: `p.category !== '📦 Bahan & Perlengkapan'`).
+  bool get isSupplyOrPackaging {
+    final cat = category.toLowerCase();
+    final nm = name.toLowerCase();
+    if (cat.contains('bahan') ||
+        cat.contains('perlengkapan') ||
+        cat.contains('kemasan') ||
+        cat.contains('packaging') ||
+        cat.contains('plastik') ||
+        cat.contains('stiker') ||
+        cat.contains('kardus') ||
+        cat.contains('peralatan') ||
+        cat.contains('operasional') ||
+        cat.contains('inventaris')) {
+      return true;
+    }
+    if (cat.trim().isEmpty &&
+        (nm.contains('plastik') ||
+            nm.contains('lakban') ||
+            nm.contains('stiker') ||
+            nm.contains('nota ') ||
+            nm.contains('kardus') ||
+            nm.contains('cup ') ||
+            nm.contains('sedotan'))) {
+      return true;
+    }
+    return false;
+  }
+
+  /// Selaras dengan filter web: bukan bahan/barang, dan stok > 0 (kecuali Jus / Parsel PO).
+  bool get isVisibleInCatalog =>
+      !isSupplyOrPackaging && (stock > 0 || isParcel || isJuice);
 
   /// Klasifikasi mood warna kategori (Alan-inspired).
   String get moodKey {

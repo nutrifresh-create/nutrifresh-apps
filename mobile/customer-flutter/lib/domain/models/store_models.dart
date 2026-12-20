@@ -24,6 +24,36 @@ class PromoBannerSlide {
   }
 }
 
+/// Rekening transfer resmi NutriFresh (dari foto rekening toko).
+class BankTransferAccount {
+  const BankTransferAccount({
+    required this.bankName,
+    required this.accountNumber,
+    required this.formattedNumber,
+    required this.accountHolder,
+  });
+
+  final String bankName;
+  final String accountNumber;
+  final String formattedNumber;
+  final String accountHolder;
+
+  static const List<BankTransferAccount> defaults = [
+    BankTransferAccount(
+      bankName: 'Bank BRI',
+      accountNumber: '667001015597536',
+      formattedNumber: '6670 0101 5597 536',
+      accountHolder: 'ETIK PURWANINGSIH',
+    ),
+    BankTransferAccount(
+      bankName: 'Bank Mandiri',
+      accountNumber: '1350021037211',
+      formattedNumber: '1350 0210 3721 1',
+      accountHolder: 'BILHUDA FAUZU YUSUF',
+    ),
+  ];
+}
+
 /// Konfigurasi publik toko dari `nf_settings/store_settings`.
 class StoreSettings {
   const StoreSettings({
@@ -47,6 +77,48 @@ class StoreSettings {
   final String qrisBriPayload;
   final int freeShippingMinOrder;
   final List<PromoBannerSlide> promoSlides;
+
+  /// Hanya mengembalikan 1 payload QRIS yang sedang aktif di pengaturan POS.
+  String get activeQrisPayload =>
+      qrisActiveBank == 'bri' ? qrisBriPayload : qrisMandiriPayload;
+
+  String get activeQrisBankLabel =>
+      qrisActiveBank == 'bri' ? 'Bank BRI' : 'Bank Mandiri';
+
+  List<BankTransferAccount> get bankAccounts => BankTransferAccount.defaults;
+
+  StoreSettings mergePaymentInfo(Map<String, dynamic> payInfo) {
+    if (payInfo.isEmpty) return this;
+    final pBank = (payInfo['qrisActiveBank'] ?? '').toString().trim().toLowerCase();
+    final pMandiri = (payInfo['qrisMandiriPayload'] ?? '').toString().trim();
+    final pBri = (payInfo['qrisBriPayload'] ?? '').toString().trim();
+    final pPrimary = (payInfo['qrisPayload'] ?? '').toString().trim();
+    final pPrimaryBank = pPrimary.isNotEmpty ? QrisEngine.detectBankKey(pPrimary) : '';
+    final resolvedBank = (pBank == 'bri' || pBank == 'mandiri')
+        ? pBank
+        : (pPrimaryBank == 'bri' || pPrimaryBank == 'mandiri'
+            ? pPrimaryBank
+            : qrisActiveBank);
+    return StoreSettings(
+      waNumber: (payInfo['waNumber'] ?? '').toString().trim().isNotEmpty
+          ? (payInfo['waNumber']).toString().trim()
+          : waNumber,
+      shopAddress: shopAddress,
+      shopHours: shopHours,
+      bankTransferInfo: (payInfo['bankInfo'] ?? '').toString().trim().isNotEmpty
+          ? (payInfo['bankInfo']).toString().trim()
+          : bankTransferInfo,
+      qrisActiveBank: resolvedBank,
+      qrisMandiriPayload: pMandiri.isNotEmpty
+          ? pMandiri
+          : (pPrimaryBank == 'mandiri' ? pPrimary : qrisMandiriPayload),
+      qrisBriPayload: pBri.isNotEmpty
+          ? pBri
+          : (pPrimaryBank == 'bri' ? pPrimary : qrisBriPayload),
+      freeShippingMinOrder: freeShippingMinOrder,
+      promoSlides: promoSlides,
+    );
+  }
 
   factory StoreSettings.fromMap(Map<String, dynamic> map) {
     final slidesRaw = map['promoSlides'];
@@ -189,8 +261,13 @@ class OnlineOrderSummary {
     required this.paymentMethod,
     required this.deliveryMode,
     required this.createdAt,
+    this.orderId = '',
+    this.receiptToken = '',
+    this.shippingFee = 0,
+    this.cashierNote = '',
     this.itemCount = 0,
     this.address = '',
+    this.itemSummaries = const [],
   });
 
   final String orderCode;
@@ -199,22 +276,95 @@ class OnlineOrderSummary {
   final String paymentMethod;
   final String deliveryMode;
   final String createdAt;
+  final String orderId;
+  final String receiptToken;
+  final int shippingFee;
+  final String cashierNote;
   final int itemCount;
   final String address;
+  final List<String> itemSummaries;
+
+  int get grandTotal => total + shippingFee;
+
+  bool get isCod {
+    final m = paymentMethod.toLowerCase();
+    return m.contains('cod') || m.contains('tunai') || m.contains('cash');
+  }
+
+  bool get isCancelled {
+    final s = status.toLowerCase();
+    return s.contains('batal') || s.contains('void');
+  }
+
+  bool get isCompleted => status.toLowerCase() == 'selesai';
+
+  bool get isWaitingWeigh => status.toLowerCase().contains('timbang');
+
+  bool get needsPayment =>
+      !isCancelled &&
+      (status == 'Menunggu Pembayaran' || status == 'Menunggu Konfirmasi');
 
   factory OnlineOrderSummary.fromMap(Map<String, dynamic> map) {
-    final nested = map['data'] is Map ? Map<String, dynamic>.from(map['data'] as Map) : const <String, dynamic>{};
-    final itemsRaw = map['items'] ?? nested['items'];
-    final rawTotal = map['estimated_total'] ?? map['final_total'] ?? nested['estimatedTotal'] ?? nested['finalTotal'] ?? 0;
+    final nested = map['data'] is Map
+        ? Map<String, dynamic>.from(map['data'] as Map)
+        : const <String, dynamic>{};
+    final weighedRaw = map['weighed_items'] ?? nested['weighedItems'];
+    final itemsRaw = (weighedRaw is List && weighedRaw.isNotEmpty)
+        ? weighedRaw
+        : (map['items'] ?? nested['items']);
+    final rawTotal = map['final_total'] ??
+        nested['finalTotal'] ??
+        map['estimated_total'] ??
+        nested['estimatedTotal'] ??
+        0;
+    final rawShip = map['shipping_fee'] ?? nested['shippingFee'] ?? 0;
+    final summaries = <String>[];
+    if (itemsRaw is List) {
+      for (final raw in itemsRaw.whereType<Map>()) {
+        final nm = (raw['name'] ?? 'Buah').toString().trim();
+        final q = raw['qty'] is num ? (raw['qty'] as num).toDouble() : 0.0;
+        final u = (raw['unit'] ?? 'Gram').toString();
+        final qtyLbl = u.toLowerCase() == 'gram'
+            ? (q >= 1000
+                ? '${(q / 1000).toStringAsFixed(1).replaceAll('.0', '').replaceAll('.', ',')} Kg'
+                : '${q.round()} gr')
+            : '${q.round()} $u';
+        summaries.add('$qtyLbl × $nm');
+      }
+    }
+    final oid = (map['id'] ?? map['order_code'] ?? nested['orderCode'] ?? '')
+        .toString();
+    final ocode =
+        (map['order_code'] ?? nested['orderCode'] ?? map['id'] ?? '')
+            .toString();
     return OnlineOrderSummary(
-      orderCode: (map['order_code'] ?? map['id'] ?? nested['orderCode'] ?? '').toString(),
-      status: (map['status'] ?? nested['status'] ?? 'Menunggu').toString(),
-      total: rawTotal is num ? rawTotal.round() : int.tryParse('$rawTotal') ?? 0,
-      paymentMethod: (map['payment_method'] ?? nested['paymentMethod'] ?? 'QRIS').toString(),
-      deliveryMode: (map['delivery_mode'] ?? nested['deliveryMode'] ?? 'Kirim ke Rumah').toString(),
+      orderId: oid,
+      orderCode: ocode,
+      receiptToken:
+          (map['receipt_token'] ?? nested['receiptToken'] ?? '').toString(),
+      status: (map['order_status'] ??
+              map['status'] ??
+              nested['orderStatus'] ??
+              nested['status'] ??
+              'Menunggu Timbang')
+          .toString(),
+      total:
+          rawTotal is num ? rawTotal.round() : int.tryParse('$rawTotal') ?? 0,
+      shippingFee:
+          rawShip is num ? rawShip.round() : int.tryParse('$rawShip') ?? 0,
+      paymentMethod:
+          (map['payment_method'] ?? nested['paymentMethod'] ?? 'QRIS')
+              .toString(),
+      deliveryMode: (map['delivery_mode'] ??
+              nested['deliveryMode'] ??
+              'Kirim ke Rumah')
+          .toString(),
       createdAt: (map['created_at'] ?? nested['createdAt'] ?? '').toString(),
+      cashierNote:
+          (map['cashier_note'] ?? nested['cashierNote'] ?? '').toString(),
       itemCount: itemsRaw is List ? itemsRaw.length : 0,
       address: (map['address'] ?? nested['address'] ?? '').toString(),
+      itemSummaries: summaries,
     );
   }
 }

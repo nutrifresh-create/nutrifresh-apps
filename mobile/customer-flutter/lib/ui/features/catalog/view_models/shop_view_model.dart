@@ -2,10 +2,13 @@ import 'package:flutter/foundation.dart';
 
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../data/repositories/shop_repository.dart';
+import '../../../../data/services/catalog_service.dart';
 import '../../../../domain/models/member_account.dart';
 import '../../../../domain/models/store_models.dart';
 
-/// ViewModel utama Tahap 2: Katalog, mood kategori, pencarian, keranjang persisten, voucher, checkout, & pesanan.
+/// ViewModel utama Tahap 2: Katalog bersih (tanpa data barang/bahan), mood kategori,
+/// pencarian sticky, keranjang persisten dengan edit & undo hapus, buku alamat tersimpan,
+/// voucher, checkout Tunggu Timbang, & pesanan + pembayaran aktif POS.
 class ShopViewModel extends ChangeNotifier {
   ShopViewModel({required ShopRepository repository})
       : _repository = repository;
@@ -34,6 +37,24 @@ class ShopViewModel extends ChangeNotifier {
 
   List<CartItem> _cart = const [];
   List<CartItem> get cart => _cart;
+
+  List<SavedAddress> _addresses = const [];
+  List<SavedAddress> get addresses => _addresses;
+
+  String? _selectedAddressId;
+
+  SavedAddress? get selectedAddress {
+    if (_addresses.isEmpty) return null;
+    if (_selectedAddressId != null) {
+      for (final a in _addresses) {
+        if (a.id == _selectedAddressId) return a;
+      }
+    }
+    for (final a in _addresses) {
+      if (a.isDefault) return a;
+    }
+    return _addresses.first;
+  }
 
   List<OnlineOrderSummary> _orders = const [];
   List<OnlineOrderSummary> get orders => _orders;
@@ -72,15 +93,16 @@ class ShopViewModel extends ChangeNotifier {
   List<CatalogProduct> get filteredProducts {
     final q = _searchQuery.trim().toLowerCase();
     return _products.where((p) {
+      if (q.isNotEmpty) {
+        // Saat mencari, tampilkan semua produk yang cocok lintas kategori tepat di bawah bar pencarian!
+        final hay = '${p.cleanName} ${p.category} ${p.description}'.toLowerCase();
+        return hay.contains(q);
+      }
       if (_activeCategoryKey != 'all') {
         if (_activeCategoryKey == 'promo' && !p.isPromo) return false;
         if (_activeCategoryKey != 'promo' && p.moodKey != _activeCategoryKey) {
           return false;
         }
-      }
-      if (q.isNotEmpty) {
-        final hay = '${p.name} ${p.category} ${p.description}'.toLowerCase();
-        if (!hay.contains(q)) return false;
       }
       return true;
     }).toList(growable: false);
@@ -92,17 +114,20 @@ class ShopViewModel extends ChangeNotifier {
     return _products.where((p) => p.moodKey == key).length;
   }
 
-  Future<void> initialize({String memberPhone = ''}) async {
+  Future<void> initialize({MemberAccount? member, String memberPhone = ''}) async {
+    final effPhone = member?.phone ?? memberPhone;
     _cart = await _repository.loadCart();
-    if (memberPhone.isEmpty) {
+    _addresses = await _repository.loadAddresses(member: member);
+    _selectedAddressId = await _repository.loadSelectedAddressId();
+    if (effPhone.isEmpty) {
       _vouchers = const [];
       _selectedVoucher = null;
     }
     notifyListeners();
     await Future.wait([
       refreshCatalog(),
-      refreshOrders(phone: memberPhone),
-      if (memberPhone.isNotEmpty) refreshVouchers(memberPhone),
+      refreshOrders(phone: effPhone),
+      if (effPhone.isNotEmpty) refreshVouchers(effPhone),
     ]);
   }
 
@@ -115,9 +140,12 @@ class ShopViewModel extends ChangeNotifier {
         _repository.loadProducts(),
         _repository.loadStoreSettings().catchError((_) => const StoreSettings()),
       ]);
-      _products = results[0] as List<CatalogProduct>;
+      // Double-guard: jangan pernah tampilkan data barang/kemasan/bahan.
+      _products = (results[0] as List<CatalogProduct>)
+          .where((p) => p.isVisibleInCatalog)
+          .toList(growable: false);
       _settings = results[1] as StoreSettings;
-    } catch (e) {
+    } catch (_) {
       _catalogError = 'Belum bisa memuat katalog dari server.';
     } finally {
       _isLoadingCatalog = false;
@@ -129,7 +157,11 @@ class ShopViewModel extends ChangeNotifier {
     _isLoadingOrders = true;
     notifyListeners();
     try {
-      _orders = await _repository.loadMyOrders(phone: phone);
+      final res = await _repository.loadMyOrders(phone: phone);
+      _orders = res.orders;
+      if (res.paymentInfo.isNotEmpty) {
+        _settings = _settings.mergePaymentInfo(res.paymentInfo);
+      }
     } catch (_) {
       // Pertahankan daftar lama bila jaringan sementara putus.
     } finally {
@@ -171,6 +203,13 @@ class ShopViewModel extends ChangeNotifier {
     return null;
   }
 
+  CatalogProduct? findProduct(String productId) {
+    for (final p in _products) {
+      if (p.id == productId) return p;
+    }
+    return null;
+  }
+
   Future<void> upsertCartItem(CartItem nextItem) async {
     final next = List<CartItem>.from(_cart);
     final idx = next.indexWhere((e) => e.productId == nextItem.productId);
@@ -182,6 +221,12 @@ class ShopViewModel extends ChangeNotifier {
       next.add(nextItem);
     }
     _cart = next;
+    notifyListeners();
+    await _repository.saveCart(_cart);
+  }
+
+  Future<void> removeCartItem(String productId) async {
+    _cart = _cart.where((e) => e.productId != productId).toList(growable: false);
     notifyListeners();
     await _repository.saveCart(_cart);
   }
@@ -223,6 +268,80 @@ class ShopViewModel extends ChangeNotifier {
     await _repository.saveCart(_cart);
   }
 
+  Future<List<PlaceSuggestion>> searchPlaces(String query) =>
+      _repository.searchPlaces(query);
+
+  Future<void> selectAddress(String id) async {
+    _selectedAddressId = id;
+    notifyListeners();
+    await _repository.saveSelectedAddressId(id);
+  }
+
+  Future<void> saveAddress(SavedAddress entry, {String phone = ''}) async {
+    final next = List<SavedAddress>.from(_addresses);
+    if (entry.isDefault || next.isEmpty) {
+      for (var i = 0; i < next.length; i++) {
+        next[i] = next[i].copyWith(isDefault: false);
+      }
+    }
+    final normalized = next.isEmpty ? entry.copyWith(isDefault: true) : entry;
+    final idx = next.indexWhere((a) => a.id == normalized.id);
+    if (idx >= 0) {
+      next[idx] = normalized;
+    } else if (normalized.isDefault) {
+      next.insert(0, normalized);
+    } else {
+      next.add(normalized);
+    }
+    if (!next.any((a) => a.isDefault) && next.isNotEmpty) {
+      next[0] = next[0].copyWith(isDefault: true);
+    }
+    _addresses = next.take(12).toList(growable: false);
+    _selectedAddressId = normalized.id;
+    notifyListeners();
+    await Future.wait([
+      _repository.saveAddresses(addresses: _addresses, phone: phone),
+      _repository.saveSelectedAddressId(normalized.id),
+    ]);
+  }
+
+  Future<void> setPrimaryAddress(String id, {String phone = ''}) async {
+    final next = _addresses
+        .map((a) => a.copyWith(isDefault: a.id == id))
+        .toList(growable: false);
+    _addresses = next;
+    _selectedAddressId = id;
+    notifyListeners();
+    await Future.wait([
+      _repository.saveAddresses(addresses: _addresses, phone: phone),
+      _repository.saveSelectedAddressId(id),
+    ]);
+  }
+
+  Future<void> deleteAddress(String id, {String phone = ''}) async {
+    final next = _addresses.where((a) => a.id != id).toList(growable: false);
+    if (next.isNotEmpty && !next.any((a) => a.isDefault)) {
+      next[0] = next[0].copyWith(isDefault: true);
+    }
+    _addresses = next;
+    if (_selectedAddressId == id) {
+      _selectedAddressId = next.isNotEmpty ? next.first.id : null;
+    }
+    notifyListeners();
+    await _repository.saveAddresses(addresses: _addresses, phone: phone);
+  }
+
+  Future<void> approveCodOrder(
+    OnlineOrderSummary ord, {
+    String phone = '',
+  }) async {
+    await _repository.approveCodOrder(
+      orderId: ord.orderId.isNotEmpty ? ord.orderId : ord.orderCode,
+      token: ord.receiptToken,
+    );
+    await refreshOrders(phone: phone);
+  }
+
   Future<String> submitCheckout({
     required String customerName,
     required String customerPhone,
@@ -240,7 +359,7 @@ class ShopViewModel extends ChangeNotifier {
       throw Exception('Nomor WhatsApp wajib diisi dengan benar.');
     }
     if (deliveryMode == 'Kirim ke Rumah' && address.trim().length < 5) {
-      throw Exception('Alamat pengiriman wajib diisi lengkap.');
+      throw Exception('Pilih atau tambahkan alamat pengiriman terlebih dahulu.');
     }
 
     _isSubmittingOrder = true;

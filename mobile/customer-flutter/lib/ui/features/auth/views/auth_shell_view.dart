@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -181,10 +179,6 @@ class _AuthShellViewState extends State<AuthShellView>
 
             // Tinggi area hero gelombang menyesuaikan mode (lebih ringkas saat daftar agar form lega)
             final heroHeight = (size.height * (0.43 - 0.11 * m)).clamp(235.0, 390.0);
-            final bobY = math.sin(_ambientWave.value * 2 * math.pi) * 6.0;
-            final fruitSize = (size.width * 0.42).clamp(132.0, 178.0);
-            final fruitScale = 1.0 - (0.16 * m);
-            final fruitOpacity = (entry * (1.0 - 0.30 * m)).clamp(0.0, 1.0);
 
             return Stack(
               fit: StackFit.expand,
@@ -204,26 +198,19 @@ class _AuthShellViewState extends State<AuthShellView>
                   ),
                 ),
 
-                // 1b. Aset buah 3D botani melayang halus (parallax saat pindah Masuk <-> Daftar)
+                // 1b. Opsi C: siluet garis daun & buah super halus transparan di atas gelombang
                 Positioned(
-                  top: (heroHeight * (0.28 - 0.10 * m)).clamp(58.0, 126.0) +
-                      bobY +
-                      ((1 - entry) * 24),
-                  right: -14 + (m * 20),
-                  width: fruitSize,
-                  height: fruitSize,
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: heroHeight + 48,
                   child: IgnorePointer(
                     child: Opacity(
-                      opacity: fruitOpacity,
-                      child: Transform.scale(
-                        scale: (0.86 + 0.14 * entry) * fruitScale,
-                        child: Transform.rotate(
-                          angle: -0.06 + (0.09 * m) + (bobY * 0.004),
-                          child: Image.asset(
-                            'assets/images/hero_fruits_3d.png',
-                            fit: BoxFit.contain,
-                            filterQuality: FilterQuality.medium,
-                          ),
+                      opacity: (entry * (1.0 - 0.25 * m)).clamp(0.0, 1.0),
+                      child: CustomPaint(
+                        painter: NfBotanicalLineArtPainter(
+                          phase: _ambientWave.value,
+                          opacity: isDark ? 0.13 : 0.17,
                         ),
                       ),
                     ),
@@ -345,11 +332,11 @@ class _AuthShellViewState extends State<AuthShellView>
                 ),
               ),
 
-              // 3. Judul hero editorial di atas gelombang (beri ruang aman di kanan untuk buah 3D)
+              // 3. Judul hero editorial penuh & lapang (Opsi C)
               Positioned(
-                top: (heroHeight * (0.46 - 0.09 * m)).clamp(96.0, 194.0),
-                left: 24,
-                right: (fruitSize * 0.84).clamp(112.0, 152.0),
+                top: (heroHeight * (0.48 - 0.10 * m)).clamp(94.0, 198.0),
+                left: 26,
+                right: 26,
                 child: Opacity(
                   opacity: entry,
                   child: Transform.translate(

@@ -119,21 +119,15 @@ class _SplashViewState extends State<SplashView>
                   ),
                 ),
 
-                // Aksen buah 3D botani lembut di kanan atas (meluncur masuk)
-                Positioned(
-                  top: 38 + (1 - fruitT) * -28,
-                  right: -24 + (1 - fruitT) * 28,
-                  width: 210,
-                  height: 210,
+                // Opsi C: siluet garis daun & buah halus transparan (bersih, tanpa foto/PNG)
+                Positioned.fill(
                   child: IgnorePointer(
                     child: Opacity(
-                      opacity: (fruitT * 0.48 * (1 - sweepT * 0.6)).clamp(0.0, 1.0),
-                      child: Transform.scale(
-                        scale: 0.85 + 0.15 * fruitT,
-                        child: Image.asset(
-                          'assets/images/hero_fruits_3d.png',
-                          fit: BoxFit.contain,
-                          filterQuality: FilterQuality.medium,
+                      opacity: (fruitT * (1 - sweepT * 0.55)).clamp(0.0, 1.0),
+                      child: CustomPaint(
+                        painter: NfBotanicalLineArtPainter(
+                          phase: _ctrl.value * 0.35,
+                          opacity: isDark ? 0.14 : 0.19,
                         ),
                       ),
                     ),

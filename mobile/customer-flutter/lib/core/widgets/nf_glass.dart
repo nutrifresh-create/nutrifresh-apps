@@ -66,12 +66,15 @@ class NfGlassSurface extends StatelessWidget {
               color: fill,
               borderRadius: borderRadius,
               border: Border.all(color: stroke, width: 1.0),
+            ),
+            foregroundDecoration: BoxDecoration(
+              borderRadius: borderRadius,
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                  Colors.white.withValues(alpha: isDark ? 0.12 : 0.44),
-                  Colors.white.withValues(alpha: isDark ? 0.02 : 0.08),
+                  Colors.white.withValues(alpha: isDark ? 0.08 : 0.22),
+                  Colors.white.withValues(alpha: 0.0),
                 ],
               ),
             ),

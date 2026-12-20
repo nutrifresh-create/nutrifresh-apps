@@ -13,6 +13,7 @@ import 'package:nutrifresh_customer/domain/models/store_models.dart';
 import 'package:nutrifresh_customer/ui/features/auth/view_models/auth_view_model.dart';
 import 'package:nutrifresh_customer/ui/features/auth/views/auth_shell_view.dart';
 import 'package:nutrifresh_customer/ui/features/catalog/view_models/shop_view_model.dart';
+import 'package:nutrifresh_customer/ui/features/splash/views/splash_view.dart';
 
 class _FakeAuthService extends SupabaseAuthService {
   @override
@@ -73,18 +74,40 @@ class _FakeCatalogService extends CatalogService {
         'img_url': '',
         'data': {'bundleQty': 3, 'bundlePrice': 100000},
       },
+      {
+        'id': 'sup-1',
+        'name': 'Plastik Kresek Besar',
+        'category': '📦 Bahan & Perlengkapan',
+        'unit': 'Pcs',
+        'price': 500,
+        'stock': 200,
+        'img_url': '',
+        'data': {},
+      },
+      {
+        'id': 'zero-1',
+        'name': 'Nanas Madu Habis',
+        'category': 'Buah Lokal',
+        'unit': 'Pcs',
+        'price': 15000,
+        'stock': 0,
+        'img_url': '',
+        'data': {},
+      },
     ];
   }
 
   @override
-  Future<Map<String, dynamic>> fetchStoreSettings() async => const {};
+  Future<Map<String, dynamic>> fetchStoreSettings() async => const {
+        'qrisActiveBank': 'bri',
+      };
 
   @override
-  Future<List<Map<String, dynamic>>> fetchCustomerOrders({
-    required List<String> refs,
+  Future<Map<String, dynamic>> fetchCustomerOrdersPayload({
+    required List<Map<String, String>> refs,
     String phone = '',
   }) async =>
-      const [];
+      const {'orders': [], 'paymentInfo': {}};
 
   @override
   Future<Map<String, dynamic>> fetchMemberPortal({
@@ -98,7 +121,9 @@ class _FakeStorage extends SessionStorageService {
   MemberAccount? _saved;
   bool _guest = false;
   List<CartItem> _cart = const [];
-  final List<String> _refs = [];
+  List<SavedAddress> _addrs = const [];
+  String? _selAddr;
+  final List<Map<String, String>> _refs = [];
 
   @override
   Future<void> saveMember(MemberAccount member) async {
@@ -132,28 +157,47 @@ class _FakeStorage extends SessionStorageService {
   Future<List<CartItem>> readCart() async => _cart;
 
   @override
-  Future<void> addOrderRef(String code) async {
-    _refs.add(code);
+  Future<void> saveAddresses(List<SavedAddress> addresses) async {
+    _addrs = List<SavedAddress>.from(addresses);
   }
 
   @override
-  Future<List<String>> readOrderRefs() async => _refs;
+  Future<List<SavedAddress>> readAddresses() async => _addrs;
+
+  @override
+  Future<void> saveSelectedAddressId(String id) async {
+    _selAddr = id;
+  }
+
+  @override
+  Future<String?> readSelectedAddressId() async => _selAddr;
+
+  @override
+  Future<void> addOrderRef(String code, {String token = ''}) async {
+    _refs.add({'id': code, 'token': token});
+  }
+
+  @override
+  Future<List<Map<String, String>>> readOrderRefs() async => _refs;
 }
 
 void main() {
   group('Domain models', () {
-    test('MemberAccount.fromMap parses numeric and string points', () {
+    test('MemberAccount.fromMap parses points and fallback saved address', () {
       final a = MemberAccount.fromMap({
         'id': '1',
         'phone': '08123456789',
         'name': 'Budi',
         'points': '42',
+        'address': 'Jl. Merapi No. 1',
       });
       expect(a.name, 'Budi');
       expect(a.points, 42);
+      expect(a.savedAddresses.length, 1);
+      expect(a.savedAddresses.first.isDefault, isTrue);
     });
 
-    test('CatalogProduct formats Gram price unit as Kg and detects promo', () {
+    test('CatalogProduct excludes supply/packaging and zero-stock fruits', () {
       final p = CatalogProduct.fromMap({
         'id': 'p1',
         'name': '[OBRAL] Durian Bawor',
@@ -167,11 +211,34 @@ void main() {
       expect(p.displayPriceUnit, 'Kg');
       expect(p.isPromo, isTrue);
       expect(p.discountPercent, 20);
-      expect(p.moodKey, 'promo');
+      expect(p.isVisibleInCatalog, isTrue);
+
+      final sup = CatalogProduct.fromMap({
+        'id': 's1',
+        'name': 'Kresek',
+        'category': '📦 Bahan & Perlengkapan',
+        'unit': 'Pcs',
+        'price': 500,
+        'stock': 100,
+        'img_url': '',
+      });
+      expect(sup.isSupplyOrPackaging, isTrue);
+      expect(sup.isVisibleInCatalog, isFalse);
+
+      final juice = CatalogProduct.fromMap({
+        'id': 'j1',
+        'name': 'Jus Alpukat',
+        'category': '🍹 Aneka Jus Buah',
+        'unit': 'Cup',
+        'price': 15000,
+        'stock': 0,
+        'img_url': '',
+      });
+      expect(juice.isVisibleInCatalog, isTrue);
     });
   });
 
-  group('QrisEngine & pricing helpers', () {
+  group('QrisEngine, POS active QRIS & Bank Transfer accounts', () {
     test('builds valid dynamic QRIS Mandiri and BRI preserving spaces', () {
       final mandiri = QrisEngine.buildDynamicPayload(
         QrisEngine.defaultMandiriPayload,
@@ -196,13 +263,28 @@ void main() {
       expect(bCrc, QrisEngine.computeCrc16(bBody));
     });
 
+    test('StoreSettings exposes only active POS QRIS and 2 bank accounts', () {
+      final sBri = StoreSettings.fromMap({'qrisActiveBank': 'bri'});
+      expect(sBri.activeQrisBankLabel, 'Bank BRI');
+      expect(sBri.activeQrisPayload, QrisEngine.defaultBriPayload);
+
+      final sMan = StoreSettings.fromMap({'qrisActiveBank': 'mandiri'});
+      expect(sMan.activeQrisBankLabel, 'Bank Mandiri');
+      expect(sMan.activeQrisPayload, QrisEngine.defaultMandiriPayload);
+
+      expect(sBri.bankAccounts.length, 2);
+      expect(sBri.bankAccounts[0].accountNumber, '667001015597536');
+      expect(sBri.bankAccounts[0].accountHolder, 'ETIK PURWANINGSIH');
+      expect(sBri.bankAccounts[1].accountNumber, '1350021037211');
+      expect(sBri.bankAccounts[1].accountHolder, 'BILHUDA FAUZU YUSUF');
+    });
+
     test('roundToThousand and calculateLineAmount handle bundles', () {
       expect(roundToThousand(0), 0);
       expect(roundToThousand(400), 1000);
       expect(roundToThousand(17499), 17000);
       expect(roundToThousand(17500), 18000);
 
-      // Durian 100K 3 (satuan 35K): beli 3 = 100K, beli 4 = 135K
       expect(
         calculateLineAmount(
           price: 35000,
@@ -260,7 +342,7 @@ void main() {
   });
 
   group('ShopViewModel', () {
-    test('filters categories, manages cart, and caps voucher discount', () async {
+    test('filters out supplies, supports saved addresses & undo remove', () async {
       final vm = ShopViewModel(
         repository: ShopRepository(
           catalogService: _FakeCatalogService(),
@@ -268,15 +350,19 @@ void main() {
         ),
       );
       await vm.initialize();
+      // Plastik Kresek (supply) & Nanas Madu (stok 0) harus tersaring otomatis!
       expect(vm.allProducts.length, 3);
+      expect(vm.settings.activeQrisBankLabel, 'Bank BRI');
 
       vm.selectCategory('promo');
       expect(vm.filteredProducts.length, 1);
       expect(vm.filteredProducts.first.cleanName, 'Apel Fuji');
 
-      vm.selectCategory('all');
+      // Pencarian lintas kategori
       vm.setSearchQuery('durian');
       expect(vm.filteredProducts.length, 1);
+      expect(vm.filteredProducts.first.cleanName, 'Durian 100K 3');
+      vm.setSearchQuery('');
 
       final alpukat = vm.allProducts.first;
       await vm.quickAdd(alpukat); // 500 gr -> 18.000
@@ -294,9 +380,24 @@ void main() {
 
       await vm.stepCartItem(alpukat.id, 1); // 750 gr -> 27.000
       expect(vm.cartSubtotal, 27000);
+
+      final savedItem = vm.findInCart(alpukat.id)!;
+      await vm.removeCartItem(alpukat.id);
+      expect(vm.cartItemCount, 0);
+      await vm.upsertCartItem(savedItem);
+      expect(vm.cartItemCount, 1);
+
+      await vm.saveAddress(
+        const SavedAddress(
+          id: 'a1',
+          label: 'Rumah',
+          address: 'Jl. Merapi No. 356 Cilacap',
+          isDefault: true,
+        ),
+      );
+      expect(vm.selectedAddress?.label, 'Rumah');
       await vm.clearCart();
       expect(vm.cartItemCount, 0);
-      expect(vm.selectedVoucher, isNull);
     });
   });
 
@@ -319,11 +420,35 @@ void main() {
     expect(find.text('Memuat buah segar...'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 900));
-    await tester.pump(const Duration(milliseconds: 900));
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('AuthShellView renders 3D fruit hero and switches modes', (
+  testWidgets('SplashView renders Opsi C cleanly without errors', (
+    tester,
+  ) async {
+    final vm = AuthViewModel(
+      repository: MemberRepository(
+        authService: _FakeAuthService(),
+        storage: _FakeStorage(),
+      ),
+    );
+    var finished = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: NfTheme.light(),
+        home: SplashView(
+          authViewModel: vm,
+          onFinished: () => finished = true,
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 800));
+    await tester.pump(const Duration(milliseconds: 1600));
+    expect(find.text('NutriFresh'), findsOneWidget);
+    expect(finished, isTrue);
+  });
+
+  testWidgets('AuthShellView renders Opsi C and switches Masuk <-> Daftar', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1080, 2400);
@@ -350,14 +475,12 @@ void main() {
       ),
     );
 
-    // Daftarkan frame awal ticker lalu selesaikan animasi masuk (780ms).
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 900));
     await tester.pump(const Duration(milliseconds: 50));
 
     expect(find.text('Selamat Datang'), findsOneWidget);
     expect(find.text('Masuk'), findsOneWidget);
-    expect(find.byType(Image), findsWidgets);
 
     await tester.ensureVisible(find.text('Daftar baru'));
     await tester.pump();

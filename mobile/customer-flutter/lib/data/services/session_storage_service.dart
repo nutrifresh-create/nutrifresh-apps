@@ -11,7 +11,9 @@ class SessionStorageService {
   static const String _keyGuest = 'nf_flutter_guest_v1';
   static const String _keyTheme = 'nf_flutter_theme_v1';
   static const String _keyCart = 'nf_flutter_cart_v1';
-  static const String _keyOrderRefs = 'nf_flutter_order_refs_v1';
+  static const String _keyOrderRefs = 'nf_flutter_order_refs_v2';
+  static const String _keyAddresses = 'nf_flutter_addresses_v1';
+  static const String _keySelectedAddrId = 'nf_flutter_selected_addr_v1';
 
   Future<void> saveMember(MemberAccount member) async {
     final prefs = await SharedPreferences.getInstance();
@@ -86,17 +88,70 @@ class SessionStorageService {
     return const [];
   }
 
-  Future<void> addOrderRef(String code) async {
+  Future<void> addOrderRef(String code, {String token = ''}) async {
     final clean = code.trim();
     if (clean.isEmpty) return;
     final prefs = await SharedPreferences.getInstance();
-    final cur = prefs.getStringList(_keyOrderRefs) ?? const <String>[];
-    final next = [clean, ...cur.where((e) => e != clean)].take(30).toList();
-    await prefs.setStringList(_keyOrderRefs, next);
+    final cur = await readOrderRefs();
+    final next = <Map<String, String>>[
+      {'id': clean, 'token': token.trim()},
+      ...cur.where((e) => e['id'] != clean),
+    ].take(30).toList();
+    await prefs.setString(_keyOrderRefs, jsonEncode(next));
   }
 
-  Future<List<String>> readOrderRefs() async {
+  Future<List<Map<String, String>>> readOrderRefs() async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getStringList(_keyOrderRefs) ?? const [];
+    final raw = prefs.getString(_keyOrderRefs);
+    if (raw == null || raw.isEmpty) return const [];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is List) {
+        return decoded
+            .whereType<Map>()
+            .map((m) => {
+                  'id': '${m['id'] ?? ''}'.trim(),
+                  'token': '${m['token'] ?? ''}'.trim(),
+                })
+            .where((m) => (m['id'] ?? '').isNotEmpty)
+            .toList();
+      }
+    } catch (_) {}
+    return const [];
+  }
+
+  Future<void> saveAddresses(List<SavedAddress> addresses) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _keyAddresses,
+      jsonEncode(addresses.map((a) => a.toMap()).toList()),
+    );
+  }
+
+  Future<List<SavedAddress>> readAddresses() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_keyAddresses);
+    if (raw == null || raw.isEmpty) return const [];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is List) {
+        return decoded
+            .whereType<Map>()
+            .map((m) => SavedAddress.fromMap(Map<String, dynamic>.from(m)))
+            .where((a) => a.address.isNotEmpty)
+            .toList();
+      }
+    } catch (_) {}
+    return const [];
+  }
+
+  Future<void> saveSelectedAddressId(String id) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_keySelectedAddrId, id);
+  }
+
+  Future<String?> readSelectedAddressId() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_keySelectedAddrId);
   }
 }
