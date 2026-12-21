@@ -1592,7 +1592,7 @@ class _ShopShellViewState extends State<ShopShellView> {
     final act = slide.actionType.trim().toLowerCase();
     final tgt = slide.actionTarget.trim();
     if (act == 'product' && tgt.isNotEmpty) {
-      final match = vm.products.where((p) => p.id == tgt).toList();
+      final match = vm.allProducts.where((p) => p.id == tgt).toList();
       if (match.isNotEmpty) {
         _openProductDetail(match.first, heroPrefix: 'banner');
         return;
