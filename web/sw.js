@@ -1,5 +1,5 @@
-const SW_VERSION = 'v165.1';
-const CACHE_NAME = 'nutrifresh-v165.1';
+const SW_VERSION = 'v166.0';
+const CACHE_NAME = 'nutrifresh-v166.0';
 const CDN_CACHE_NAME = 'nutrifresh-cdn-static-v1580';
 const CACHEABLE_CDN_HOSTS = [
   'cdn.tailwindcss.com',
@@ -164,6 +164,24 @@ self.addEventListener('fetch', (event) => {
         return cached || netFetch;
       })
     );
+    return;
+  }
+
+  // Lewati cache SW untuk bundle runtime Flutter Web & iframe peta agar tidak pernah timeout / basi di iOS Safari
+  if (
+    url.pathname === '/main.dart.js' ||
+    url.pathname === '/flutter.js' ||
+    url.pathname === '/flutter_bootstrap.js' ||
+    url.pathname === '/version.json' ||
+    url.pathname === '/nf-map-frame.html' ||
+    url.pathname.startsWith('/canvaskit/') ||
+    url.pathname.startsWith('/assets/fonts/') ||
+    url.pathname.startsWith('/assets/packages/') ||
+    url.pathname.startsWith('/assets/assets/') ||
+    url.pathname.startsWith('/assets/AssetManifest') ||
+    url.pathname === '/assets/FontManifest.json' ||
+    url.pathname === '/assets/NOTICES'
+  ) {
     return;
   }
 

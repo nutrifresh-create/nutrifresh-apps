@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -6,9 +5,9 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:qr_flutter/qr_flutter.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/motion/nf_motion.dart';
+import '../../../../core/services/nf_file_share.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/utils/qris_engine.dart';
 import '../../../../core/widgets/nf_glass.dart';
@@ -85,12 +84,9 @@ class _OrderPaymentSheetState extends State<OrderPaymentSheet> {
       if (data == null) return;
       final safeCode = widget.order.orderCode
           .replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
-      final tmp = File(
-        '${Directory.systemTemp.path}/QRIS_NutriFresh_$safeCode.png',
-      );
-      await tmp.writeAsBytes(data.buffer.asUint8List(), flush: true);
-      await Share.shareXFiles(
-        [XFile(tmp.path)],
+      await nfSharePngBytes(
+        data.buffer.asUint8List(),
+        fileName: 'QRIS_NutriFresh_$safeCode.png',
         text:
             'QRIS NutriFresh #${widget.order.orderCode} • ${formatRupiah(widget.order.grandTotal)}',
       );

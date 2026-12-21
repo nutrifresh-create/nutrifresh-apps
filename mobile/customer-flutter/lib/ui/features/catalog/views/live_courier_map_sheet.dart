@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 
 import '../../../../core/motion/nf_motion.dart';
@@ -103,15 +103,14 @@ class _LiveCourierMapSheetState extends State<LiveCourierMapSheet> {
         '${orig.latitude.toStringAsFixed(3)},${orig.longitude.toStringAsFixed(3)}->${dest.latitude.toStringAsFixed(3)},${dest.longitude.toStringAsFixed(3)}';
     if (key == _lastOsmRouteKey) return;
     _lastOsmRouteKey = key;
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 6);
     try {
       final url =
           'https://router.project-osrm.org/route/v1/driving/${orig.longitude},${orig.latitude};${dest.longitude},${dest.latitude}?overview=full&geometries=geojson';
-      final req = await client.getUrl(Uri.parse(url));
-      final res = await req.close();
+      final res = await http
+          .get(Uri.parse(url))
+          .timeout(const Duration(seconds: 6));
       if (res.statusCode < 200 || res.statusCode >= 300) return;
-      final body = await res.transform(utf8.decoder).join();
-      final json = jsonDecode(body);
+      final json = jsonDecode(res.body);
       if (json is! Map || json['routes'] is! List) return;
       final routes = json['routes'] as List;
       if (routes.isEmpty || routes.first is! Map) return;
@@ -138,10 +137,7 @@ class _LiveCourierMapSheetState extends State<LiveCourierMapSheet> {
           );
         }
       });
-    } catch (_) {
-    } finally {
-      client.close(force: true);
-    }
+    } catch (_) {}
   }
 
   Future<void> _updateDestinationPin(OnlineOrderSummary ord) async {

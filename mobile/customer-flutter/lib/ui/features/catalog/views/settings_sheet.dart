@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 
@@ -94,6 +95,7 @@ class _CatalogSettingsSheetState extends State<CatalogSettingsSheet>
   }
 
   Future<void> _loadPermissions() async {
+    if (kIsWeb) return;
     final next = <Permission, PermissionStatus>{};
     for (final p in _tracked) {
       try {
@@ -104,6 +106,7 @@ class _CatalogSettingsSheetState extends State<CatalogSettingsSheet>
   }
 
   Future<void> _requestPermission(Permission p) async {
+    if (kIsWeb) return;
     NfMotion.tap();
     try {
       final res = await p.request();
@@ -892,55 +895,81 @@ class _CatalogSettingsSheetState extends State<CatalogSettingsSheet>
                                             onTapOrder: widget.onOpenOrderCode,
                                           ),
                                         ),
-                                        const Divider(height: 1, indent: 68, endIndent: 16),
-                                        ListTile(
-                                          leading: const _IconPill(
-                                            icon: Icons.verified_user_outlined,
-                                            color: Color(0xFF2563EB),
+                                        if (!kIsWeb) ...[
+                                          const Divider(height: 1, indent: 68, endIndent: 16),
+                                          ListTile(
+                                            leading: const _IconPill(
+                                              icon: Icons.verified_user_outlined,
+                                              color: Color(0xFF2563EB),
+                                            ),
+                                            title: const Text(
+                                              'Perizinan & Notifikasi',
+                                              style: TextStyle(
+                                                fontSize: 13.5,
+                                                fontWeight: FontWeight.w800,
+                                              ),
+                                            ),
+                                            subtitle: Text(
+                                              '$_grantedCount/4 izin aktif • Status Push, GPS & Kamera',
+                                              style: const TextStyle(fontSize: 11.4),
+                                            ),
+                                            trailing:
+                                                const Icon(Icons.chevron_right_rounded),
+                                            onTap: () {
+                                              NfMotion.tap();
+                                              setState(
+                                                () => _showPermissionsPage = true,
+                                              );
+                                            },
                                           ),
-                                          title: const Text(
-                                            'Perizinan & Notifikasi',
-                                            style: TextStyle(
-                                              fontSize: 13.5,
-                                              fontWeight: FontWeight.w800,
+                                          const Divider(height: 1, indent: 68, endIndent: 16),
+                                          ListTile(
+                                            leading: const _IconPill(
+                                              icon: Icons.cloud_download_outlined,
+                                              color: NfColors.leaf,
+                                            ),
+                                            title: const Text(
+                                              'Update Aplikasi (APK)',
+                                              style: TextStyle(
+                                                fontSize: 13.5,
+                                                fontWeight: FontWeight.w800,
+                                              ),
+                                            ),
+                                            subtitle: Text(
+                                              _checkingUpdate
+                                                  ? 'Memeriksa rilis terbaru...'
+                                                  : 'Versi saat ini v$_currentAppVersion (build $_currentBuildNumber)',
+                                              style: const TextStyle(fontSize: 11.4),
+                                            ),
+                                            trailing:
+                                                const Icon(Icons.chevron_right_rounded),
+                                            onTap: _showUpdateInfo,
+                                          ),
+                                        ] else ...[
+                                          const Divider(height: 1, indent: 68, endIndent: 16),
+                                          ListTile(
+                                            leading: const _IconPill(
+                                              icon: Icons.phone_iphone_rounded,
+                                              color: NfColors.leaf,
+                                            ),
+                                            title: const Text(
+                                              'Versi Web & iOS App',
+                                              style: TextStyle(
+                                                fontSize: 13.5,
+                                                fontWeight: FontWeight.w800,
+                                              ),
+                                            ),
+                                            subtitle: const Text(
+                                              'v$_currentAppVersion • Selalu terbaru otomatis',
+                                              style: TextStyle(fontSize: 11.4),
+                                            ),
+                                            trailing: const Icon(
+                                              Icons.verified_rounded,
+                                              color: NfColors.leaf,
+                                              size: 18,
                                             ),
                                           ),
-                                          subtitle: Text(
-                                            '$_grantedCount/4 izin aktif • Status Push, GPS & Kamera',
-                                            style: const TextStyle(fontSize: 11.4),
-                                          ),
-                                          trailing:
-                                              const Icon(Icons.chevron_right_rounded),
-                                          onTap: () {
-                                            NfMotion.tap();
-                                            setState(
-                                              () => _showPermissionsPage = true,
-                                            );
-                                          },
-                                        ),
-                                        const Divider(height: 1, indent: 68, endIndent: 16),
-                                        ListTile(
-                                          leading: const _IconPill(
-                                            icon: Icons.cloud_download_outlined,
-                                            color: NfColors.leaf,
-                                          ),
-                                          title: const Text(
-                                            'Update Aplikasi (APK)',
-                                            style: TextStyle(
-                                              fontSize: 13.5,
-                                              fontWeight: FontWeight.w800,
-                                            ),
-                                          ),
-                                          subtitle: Text(
-                                            _checkingUpdate
-                                                ? 'Memeriksa rilis terbaru...'
-                                                : 'Versi saat ini v$_currentAppVersion (build $_currentBuildNumber)',
-                                            style: const TextStyle(fontSize: 11.4),
-                                          ),
-                                          trailing:
-                                              const Icon(Icons.chevron_right_rounded),
-                                          onTap: _showUpdateInfo,
-                                        ),
+                                        ],
                                       ],
                                     ),
                                   ),

@@ -25,6 +25,8 @@ dependencies:
   permission_handler: ^11.3.1
   firebase_core: ^3.13.0
   firebase_messaging: ^15.2.5
+  http: ^1.2.2
+  web: ^1.1.0
 
 dev_dependencies:
   flutter_test:

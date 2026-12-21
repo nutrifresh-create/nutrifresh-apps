@@ -1,12 +1,11 @@
-import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/motion/nf_motion.dart';
+import '../../../../core/services/nf_file_share.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/utils/qris_engine.dart';
 import '../../../../core/widgets/nf_fruit_loader.dart';
@@ -92,12 +91,9 @@ class _DigitalReceiptSheetState extends State<DigitalReceiptSheet> {
       final bytes = data.buffer.asUint8List();
       final safeCode = widget.order.orderCode
           .replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
-      final tmp = File(
-        '${Directory.systemTemp.path}/Resi_NutriFresh_$safeCode.png',
-      );
-      await tmp.writeAsBytes(bytes, flush: true);
-      await Share.shareXFiles(
-        [XFile(tmp.path)],
+      await nfSharePngBytes(
+        bytes,
+        fileName: 'Resi_NutriFresh_$safeCode.png',
         text: 'Resi Digital NutriFresh #${widget.order.orderCode}',
       );
     } catch (e) {

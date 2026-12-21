@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import '../../domain/models/member_account.dart';
 import '../services/session_storage_service.dart';
 import '../services/supabase_auth_service.dart';
@@ -28,7 +30,25 @@ class MemberRepository {
   final SupabaseAuthService _authService;
   final SessionStorageService _storage;
 
-  Future<MemberAccount?> restoreSession() => _storage.readMember();
+  Future<MemberAccount?> restoreSession() async {
+    final cached = await _storage.readMember();
+    if (cached != null) return cached;
+    if (kIsWeb) {
+      final synced = await _authService.trySyncCurrentWebOAuthSession();
+      final rawMember = synced?['member'];
+      if (rawMember is Map) {
+        final member =
+            MemberAccount.fromMap(Map<String, dynamic>.from(rawMember));
+        await _storage.saveMember(member);
+        final tok = '${synced?['sessionToken'] ?? ''}'.trim();
+        if (tok.isNotEmpty) {
+          await _storage.saveSessionToken(tok);
+        }
+        return member;
+      }
+    }
+    return null;
+  }
 
   Future<String> readSessionToken() => _storage.readSessionToken();
 
@@ -97,6 +117,17 @@ class MemberRepository {
   }
 
   Future<GoogleAuthResult> signInWithGoogle() async {
+    if (kIsWeb) {
+      try {
+        await _authService.signInWithGoogleBrowserFallback();
+        return const GoogleAuthResult(cancelled: true);
+      } catch (_) {
+        return const GoogleAuthResult(
+          fallbackNotice:
+              'Gagal membuka login Google. Silakan coba lagi atau masuk dengan Nomor WA & PIN.',
+        );
+      }
+    }
     try {
       final res = await _authService.signInWithGoogleNative();
       if (res == null) return const GoogleAuthResult(cancelled: true);

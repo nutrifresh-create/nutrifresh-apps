@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ui';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -100,11 +101,69 @@ class _ShopShellViewState extends State<ShopShellView>
     _updateObralCountdown();
     _bootData();
     _startAmbientTimers();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _askNotifOnce());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _askNotifOnce();
+      _applyInitialWebDeepLink();
+    });
     _autoUpdateTimer = Timer(
       const Duration(milliseconds: 2200),
       _checkAutoAppUpdate,
     );
+  }
+
+  Future<void> _applyInitialWebDeepLink() async {
+    if (!kIsWeb || !mounted) return;
+    final qp = Uri.base.queryParameters;
+    final resi = (qp['resi'] ?? '').trim();
+    final token = (qp['k'] ?? '').trim();
+    if (resi.isNotEmpty && token.isNotEmpty) {
+      await Future<void>.delayed(const Duration(milliseconds: 350));
+      if (!mounted) return;
+      final stub = OnlineOrderSummary(
+        orderId: resi,
+        orderCode: resi,
+        receiptToken: token,
+        status: 'Lunas',
+        total: 0,
+        paymentMethod: '',
+        deliveryMode: '',
+        createdAt: '',
+      );
+      await DigitalReceiptSheet.show(
+        context,
+        order: stub,
+        settings: widget.shopViewModel.settings,
+        shopVm: widget.shopViewModel,
+      );
+      return;
+    }
+    if (qp['order'] == 'parsel' || Uri.base.fragment == 'parsel') {
+      if (mounted) setState(() => _tabIndex = 1);
+      return;
+    }
+    if (qp['member'] == '1') {
+      if (mounted) setState(() => _tabIndex = 3);
+      return;
+    }
+    final rawCat = (qp['cat'] ?? '').trim().toLowerCase();
+    if (rawCat.isNotEmpty) {
+      const alias = <String, String>{
+        'semua': 'Semua',
+        'obral': 'Obral',
+        'durian': 'Durian',
+        'duren': 'Durian',
+        'lokal': 'Buah Lokal',
+        'buah lokal': 'Buah Lokal',
+        'impor': 'Buah Impor',
+        'buah impor': 'Buah Impor',
+        'jus': '🍹 Aneka Jus Buah',
+        'aneka jus': '🍹 Aneka Jus Buah',
+        'potong': 'Buah Potong / Pack',
+        'buah potong': 'Buah Potong / Pack',
+        'parsel': 'Parsel & Gift',
+      };
+      widget.shopViewModel.selectCategory(alias[rawCat] ?? qp['cat']!.trim());
+    }
   }
 
   Future<void> _checkAutoAppUpdate() async {
@@ -276,6 +335,7 @@ class _ShopShellViewState extends State<ShopShellView>
   /// Izin notifikasi hanya diminta 1x saat pertama membuka aplikasi.
   /// Izin lokasi / kamera / galeri diminta otomatis saat fitur tersebut dipakai.
   Future<void> _askNotifOnce() async {
+    if (kIsWeb) return;
     try {
       final prefs = await SharedPreferences.getInstance();
       if (prefs.getBool('nf_notif_asked') != true) {

@@ -1,29 +1,29 @@
 {
-"id": "/",
-"scope": "/",
-"name": "NutriFresh - Fresh & Premium Fruits",
-"short_name": "NutriFresh",
-"description": "Katalog Buah Segar, Aneka Jus Alami, dan Sistem Kasir Toko NutriFresh",
-"start_url": "/",
-"display": "standalone",
-"orientation": "portrait",
-"background_color": "#ffffff",
-"theme_color": "#4f8a2b",
-"lang": "id",
-"dir": "ltr",
-"categories": ["shopping", "food", "business"],
-"icons": [
-{
-"src": "/icon.png",
-"sizes": "192x192",
-"type": "image/png",
-"purpose": "any"
-},
-{
-"src": "/icon.png",
-"sizes": "512x512",
-"type": "image/png",
-"purpose": "any"
-}
-]
+  "id": "/",
+  "scope": "/",
+  "name": "NutriFresh - Fresh & Premium Fruits",
+  "short_name": "NutriFresh",
+  "description": "Katalog Buah Segar, Aneka Jus Alami, dan Parsel Buah Custom NutriFresh",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0E3B28",
+  "theme_color": "#0D7A4B",
+  "lang": "id",
+  "dir": "ltr",
+  "categories": ["shopping", "food"],
+  "icons": [
+    {
+      "src": "/icon.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
 }

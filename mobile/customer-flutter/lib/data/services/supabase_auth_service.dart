@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -81,6 +82,7 @@ class SupabaseAuthService {
     try {
       await _client.auth.signOut();
     } catch (_) {}
+    if (kIsWeb) return;
     try {
       final googleSignIn = GoogleSignIn(
         scopes: const ['email', 'profile'],
@@ -88,6 +90,33 @@ class SupabaseAuthService {
       );
       await googleSignIn.signOut();
     } catch (_) {}
+  }
+
+  /// Sinkronkan sesi OAuth Google Web setelah browser kembali dari halaman login Google.
+  Future<Map<String, dynamic>?> trySyncCurrentWebOAuthSession() async {
+    if (!kIsWeb) return null;
+    final user = _client.auth.currentUser;
+    if (user == null) return null;
+    try {
+      final staffRes = await _client.rpc(
+        'nf_get_my_staff_profile',
+        params: {'p_tenant_id': SupabaseConfig.tenantId},
+      );
+      if (staffRes is Map &&
+          (staffRes['found'] == true ||
+              staffRes['is_staff'] == true ||
+              '${staffRes['role'] ?? ''}'.trim().isNotEmpty)) {
+        await signOutAll();
+        return null;
+      }
+    } catch (_) {}
+    try {
+      final meta = user.userMetadata ?? const <String, dynamic>{};
+      final disp = '${meta['full_name'] ?? meta['name'] ?? ''}'.trim();
+      return await syncGoogleMember(name: disp);
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Native Google Sign-In tanpa membuka Chrome (via Android Credential Manager / Google Play Services).
@@ -140,9 +169,12 @@ class SupabaseAuthService {
   }
 
   Future<bool> signInWithGoogleBrowserFallback() {
+    final redirect = kIsWeb
+        ? '${Uri.base.origin}/'
+        : SupabaseConfig.oauthRedirectUrl;
     return _client.auth.signInWithOAuth(
       OAuthProvider.google,
-      redirectTo: SupabaseConfig.oauthRedirectUrl,
+      redirectTo: redirect,
     );
   }
 

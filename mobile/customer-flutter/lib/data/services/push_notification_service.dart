@@ -132,6 +132,7 @@ class PushNotificationService {
   }
 
   Future<void> ensureAndroidChannel() async {
+    if (kIsWeb) return;
     if (defaultTargetPlatform != TargetPlatform.android) return;
     try {
       await _nativeChannel.invokeMethod<bool>('ensureChannel');
@@ -139,7 +140,7 @@ class PushNotificationService {
   }
 
   Future<bool> showForegroundNotification(NfIncomingPush push) async {
-    if (defaultTargetPlatform != TargetPlatform.android) return false;
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return false;
     try {
       final ok = await _nativeChannel.invokeMethod<bool>('showLocal', {
         'title': push.title,
@@ -170,6 +171,7 @@ class PushNotificationService {
   /// Sinkronkan state pesanan aktif ke kartu Live Order Progress Bar Android
   /// agar otomatis tampil saat pelanggan keluar dari aplikasi (seperti Grab / Gojek / Capacitor).
   Future<void> syncLiveOrderState(Map<String, dynamic> payload) async {
+    if (kIsWeb) return;
     if (defaultTargetPlatform != TargetPlatform.android) return;
     try {
       await _nativeChannel.invokeMethod<bool>(
@@ -181,7 +183,7 @@ class PushNotificationService {
 
   /// Ambil notifikasi yang sempat masuk di background/terminated agar sinkron ke Inbox in-app.
   Future<List<NfIncomingPush>> drainBackgroundInbox() async {
-    if (defaultTargetPlatform != TargetPlatform.android) return const [];
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return const [];
     try {
       final raw = await _nativeChannel.invokeMethod<String>('drainBgInbox');
       if (raw == null || raw.trim().isEmpty || raw.trim() == '[]') {
@@ -216,7 +218,7 @@ class PushNotificationService {
   }
 
   Future<NfIncomingPush?> _consumeNativeInitialTap() async {
-    if (defaultTargetPlatform != TargetPlatform.android) return null;
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return null;
     try {
       final raw = await _nativeChannel.invokeMethod<dynamic>('consumeInitialTap');
       if (raw is Map) {
@@ -250,6 +252,7 @@ class PushNotificationService {
   }
 
   Future<void> _bindNativeTapHandler() async {
+    if (kIsWeb) return;
     if (defaultTargetPlatform != TargetPlatform.android) return;
     if (!_nativeHandlerBound) {
       _nativeHandlerBound = true;
@@ -290,6 +293,8 @@ class PushNotificationService {
     _onTokenCb = onToken;
     _onForegroundCb = onForegroundMessage;
     _onMessageTapCb = onMessageTap;
+
+    if (kIsWeb) return;
 
     await _bindNativeTapHandler();
     await ensureAndroidChannel();

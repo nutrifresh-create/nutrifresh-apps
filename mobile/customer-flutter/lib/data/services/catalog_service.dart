@@ -1,9 +1,8 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:math';
-import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/config/supabase_config.dart';
@@ -269,17 +268,20 @@ class CatalogService {
     double lng, {
     String googleApiKey = '',
   }) async {
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 6);
+    final headers = <String, String>{
+      'Accept': 'application/json',
+      if (!kIsWeb) 'User-Agent': 'NutriFreshCustomerApp/2.6',
+    };
     try {
       final gKey = googleApiKey.trim();
       if (gKey.isNotEmpty) {
         final gUrl =
             'https://maps.googleapis.com/maps/api/geocode/json?latlng=$lat,$lng&language=id&key=${Uri.encodeQueryComponent(gKey)}';
-        final gReq = await client.getUrl(Uri.parse(gUrl));
-        final gRes = await gReq.close();
+        final gRes = await http
+            .get(Uri.parse(gUrl), headers: headers)
+            .timeout(const Duration(seconds: 6));
         if (gRes.statusCode >= 200 && gRes.statusCode < 300) {
-          final gBody = await gRes.transform(utf8.decoder).join();
-          final gDecoded = jsonDecode(gBody);
+          final gDecoded = jsonDecode(gRes.body);
           if (gDecoded is Map && gDecoded['results'] is List) {
             final results = gDecoded['results'] as List;
             if (results.isNotEmpty && results.first is Map) {
@@ -294,13 +296,11 @@ class CatalogService {
 
       final url =
           'https://nominatim.openstreetmap.org/reverse?format=json&zoom=18&addressdetails=1&accept-language=id&lat=$lat&lon=$lng';
-      final req = await client.getUrl(Uri.parse(url));
-      req.headers.set('User-Agent', 'NutriFreshCustomerApp/2.0');
-      req.headers.set('Accept', 'application/json');
-      final res = await req.close();
+      final res = await http
+          .get(Uri.parse(url), headers: headers)
+          .timeout(const Duration(seconds: 6));
       if (res.statusCode < 200 || res.statusCode >= 300) return null;
-      final body = await res.transform(utf8.decoder).join();
-      final decoded = jsonDecode(body);
+      final decoded = jsonDecode(res.body);
       if (decoded is! Map) return null;
       final addr = decoded['address'] is Map ? decoded['address'] as Map : const {};
       final road = '${addr['road'] ?? addr['pedestrian'] ?? addr['residential'] ?? ''}'.trim();
@@ -322,8 +322,6 @@ class CatalogService {
       return disp.isNotEmpty ? disp : null;
     } catch (_) {
       return null;
-    } finally {
-      client.close(force: true);
     }
   }
 
@@ -346,47 +344,48 @@ class CatalogService {
 
     final out = <PlaceSuggestion>[];
     final seen = <String>{};
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 7);
+    final reqHeaders = <String, String>{
+      'Accept': 'application/json',
+      if (!kIsWeb) 'User-Agent': 'NutriFreshCustomerApp/2.6',
+    };
 
     Future<dynamic> getJson(String url) async {
-      final req = await client.getUrl(Uri.parse(url));
-      req.headers.set('User-Agent', 'NutriFreshCustomerApp/2.0');
-      req.headers.set('Accept', 'application/json');
-      final res = await req.close();
+      final res = await http
+          .get(Uri.parse(url), headers: reqHeaders)
+          .timeout(const Duration(seconds: 7));
       if (res.statusCode < 200 || res.statusCode >= 300) return null;
-      final body = await res.transform(utf8.decoder).join();
-      return jsonDecode(body);
+      return jsonDecode(res.body);
     }
 
     try {
       final gKey = googleApiKey.trim();
       if (gKey.isNotEmpty) {
         try {
-          final pReq = await client.postUrl(
-            Uri.parse('https://places.googleapis.com/v1/places:searchText'),
-          );
-          pReq.headers.set('Content-Type', 'application/json');
-          pReq.headers.set('X-Goog-Api-Key', gKey);
-          pReq.headers.set(
-            'X-Goog-FieldMask',
-            'places.displayName,places.formattedAddress,places.location',
-          );
-          pReq.write(jsonEncode({
-            'textQuery': q,
-            'regionCode': 'ID',
-            'languageCode': 'id',
-            'maxResultCount': 6,
-            'locationBias': {
-              'circle': {
-                'center': {'latitude': biasLat, 'longitude': biasLng},
-                'radius': 30000.0,
-              },
-            },
-          }));
-          final pRes = await pReq.close();
+          final pRes = await http
+              .post(
+                Uri.parse('https://places.googleapis.com/v1/places:searchText'),
+                headers: {
+                  'Content-Type': 'application/json',
+                  'X-Goog-Api-Key': gKey,
+                  'X-Goog-FieldMask':
+                      'places.displayName,places.formattedAddress,places.location',
+                },
+                body: jsonEncode({
+                  'textQuery': q,
+                  'regionCode': 'ID',
+                  'languageCode': 'id',
+                  'maxResultCount': 6,
+                  'locationBias': {
+                    'circle': {
+                      'center': {'latitude': biasLat, 'longitude': biasLng},
+                      'radius': 30000.0,
+                    },
+                  },
+                }),
+              )
+              .timeout(const Duration(seconds: 7));
           if (pRes.statusCode >= 200 && pRes.statusCode < 300) {
-            final pBody = await pRes.transform(utf8.decoder).join();
-            final pJson = jsonDecode(pBody);
+            final pJson = jsonDecode(pRes.body);
             if (pJson is Map && pJson['places'] is List) {
               for (final raw in pJson['places'] as List) {
                 if (raw is! Map) continue;
@@ -529,8 +528,6 @@ class CatalogService {
       }
     } catch (_) {
       // Abaikan error jaringan pencarian alamat agar UI tetap responsif.
-    } finally {
-      client.close(force: true);
     }
 
     final tokens = q.toLowerCase().split(RegExp(r'\s+')).where((w) => w.length >= 3).toList();
@@ -812,40 +809,36 @@ class CatalogService {
 
   /// Cek rilis APK terbaru di GitHub Releases (`latest-apks/update-customer.json` resmi).
   Future<Map<String, dynamic>?> fetchLatestReleaseManifest() async {
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 7);
+    if (kIsWeb) return null;
     try {
-      // 1. Prioritas: manifest resmi auto-update pelanggan (latest-apks/update-customer.json)
-      final req = await client.getUrl(
+      final res = await http.get(
         Uri.parse(
           'https://github.com/nutrifresh-create/nutrifresh-apps/releases/download/latest-apks/update-customer.json',
         ),
-      );
-      req.headers.set('Accept', 'application/json');
-      req.headers.set('User-Agent', 'NutriFreshCustomerApp/2.6');
-      final res = await req.close();
+        headers: const {
+          'Accept': 'application/json',
+          'User-Agent': 'NutriFreshCustomerApp/2.6',
+        },
+      ).timeout(const Duration(seconds: 7));
       if (res.statusCode >= 200 && res.statusCode < 300) {
-        final body = await res.transform(utf8.decoder).join();
-        final decoded = jsonDecode(body);
+        final decoded = jsonDecode(res.body);
         if (decoded is Map) return Map<String, dynamic>.from(decoded);
       }
 
-      // 2. Fallback: GitHub Releases latest API
-      final req2 = await client.getUrl(
+      final res2 = await http.get(
         Uri.parse(
           'https://api.github.com/repos/nutrifresh-create/nutrifresh-apps/releases/latest',
         ),
-      );
-      req2.headers.set('Accept', 'application/vnd.github+json');
-      req2.headers.set('User-Agent', 'NutriFreshCustomerApp/2.6');
-      final res2 = await req2.close();
+        headers: const {
+          'Accept': 'application/vnd.github+json',
+          'User-Agent': 'NutriFreshCustomerApp/2.6',
+        },
+      ).timeout(const Duration(seconds: 7));
       if (res2.statusCode < 200 || res2.statusCode >= 300) return null;
-      final body2 = await res2.transform(utf8.decoder).join();
-      final decoded2 = jsonDecode(body2);
+      final decoded2 = jsonDecode(res2.body);
       return decoded2 is Map ? Map<String, dynamic>.from(decoded2) : null;
     } catch (_) {
       return null;
-    } finally {
-      client.close(force: true);
     }
   }
 

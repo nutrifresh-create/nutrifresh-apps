@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -148,9 +149,52 @@ class _NutriFreshAppState extends State<NutriFreshApp> {
       theme: NfTheme.light(),
       darkTheme: NfTheme.dark(),
       themeMode: _themeMode,
+      builder: (context, child) {
+        if (!kIsWeb || child == null) return child ?? const SizedBox.shrink();
+        return LayoutBuilder(
+          builder: (ctx, constraints) {
+            // Di iPhone / Android / tablet sempit tampil 100% penuh edge-to-edge.
+            if (constraints.maxWidth <= 560) return child;
+            final isDark = Theme.of(ctx).brightness == Brightness.dark;
+            return ColoredBox(
+              color: isDark ? const Color(0xFF060D0A) : const Color(0xFFE7EFEA),
+              child: Center(
+                child: Container(
+                  constraints: const BoxConstraints(maxWidth: 460),
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(
+                          alpha: isDark ? 0.55 : 0.14,
+                        ),
+                        blurRadius: 38,
+                        offset: const Offset(0, 14),
+                      ),
+                    ],
+                  ),
+                  child: child,
+                ),
+              ),
+            );
+          },
+        );
+      },
       home: SplashView(
         authViewModel: widget.authViewModel,
-        onFinished: () {
+        onFinished: () async {
+          if (kIsWeb && !widget.authViewModel.isAuthenticatedOrGuest) {
+            final qp = Uri.base.queryParameters;
+            final hasDeepLink = qp.containsKey('cat') ||
+                qp.containsKey('order') ||
+                qp.containsKey('resi') ||
+                qp.containsKey('member') ||
+                Uri.base.fragment == 'parsel';
+            if (hasDeepLink) {
+              await widget.authViewModel.continueAsGuest();
+            }
+          }
+          if (!mounted) return;
           if (widget.authViewModel.isAuthenticatedOrGuest) {
             _openHome();
           } else {
