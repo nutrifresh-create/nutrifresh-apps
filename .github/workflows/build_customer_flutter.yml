@@ -193,6 +193,44 @@ jobs:
           cp build/app/outputs/flutter-apk/app-release.apk NutriFresh-Flutter-Preview.apk
           ls -lh NutriFresh-Flutter-Preview.apk
 
+      - name: Publish Signed Customer APK & update-customer.json to GitHub Releases
+        working-directory: mobile/customer-flutter
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+        run: |
+          if [ ! -f android/key.properties ]; then
+            echo "[release] Keystore secret not set — skipping Release publish."
+            exit 0
+          fi
+          cp build/app/outputs/flutter-apk/app-release.apk NutriFresh.apk
+          python3 - << 'PYEOF'
+          import datetime, json, os, re
+          from pathlib import Path
+
+          pub = Path("pubspec.yaml").read_text(encoding="utf-8")
+          m = re.search(r"^version:\s*([0-9.]+)\+(\d+)", pub, re.M)
+          ver_name = m.group(1) if m else "2.6.3"
+          ver_code = int(m.group(2)) if m else 20000004
+          repo = os.environ["GITHUB_REPOSITORY"]
+          cmsg = (os.environ.get("COMMIT_MSG") or "").strip().splitlines()[0] if (os.environ.get("COMMIT_MSG") or "").strip() else ""
+          out = {
+              "appRole": "customer",
+              "packageId": "id.my.nutrifresh.app",
+              "versionCode": ver_code,
+              "versionName": ver_name,
+              "apkFileName": "NutriFresh.apk",
+              "apkUrl": f"https://github.com/{repo}/releases/download/latest-apks/NutriFresh.apk",
+              "notes": cmsg or f"NutriFresh v{ver_name} - Pembaruan performa, tampilan & stabilitas.",
+              "force": False,
+              "publishedAt": datetime.datetime.now(datetime.timezone.utc).isoformat()
+          }
+          Path("update-customer.json").write_text(json.dumps(out, indent=2, ensure_ascii=False), encoding="utf-8")
+          PYEOF
+          gh release view latest-apks >/dev/null 2>&1 || gh release create latest-apks --title "NutriFresh Android APKs (Auto-Update)" --notes "Rilis otomatis APK NutriFresh." || true
+          gh release upload latest-apks "NutriFresh.apk" "update-customer.json" --clobber
+          
       - name: Upload NutriFresh Flutter Preview APK
         uses: actions/upload-artifact@v4
         with:
