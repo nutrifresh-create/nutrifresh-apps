@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nutrifresh_customer/core/motion/nf_motion.dart';
 import 'package:nutrifresh_customer/core/theme/nutrifresh_theme.dart';
 import 'package:nutrifresh_customer/core/utils/qris_engine.dart';
 import 'package:nutrifresh_customer/core/widgets/nf_fruit_image.dart';
@@ -54,6 +55,7 @@ class _FakeCatalogService extends CatalogService {
   Future<bool> registerPushDevice({
     required String token,
     String customerPhone = '',
+    String userEmail = '',
     String? platform,
     String branchId = 'cabang-1',
   }) async =>
@@ -221,7 +223,7 @@ class _FakeCatalogService extends CatalogService {
       true;
 
   @override
-  Future<bool> submitOrderReviewRemote({
+  Future<Map<String, dynamic>> submitOrderReviewRemote({
     required String orderCode,
     required int rating,
     required List<String> tags,
@@ -230,7 +232,17 @@ class _FakeCatalogService extends CatalogService {
     required String reviewerName,
     String token = '',
   }) async =>
-      true;
+      const {'ok': true, 'bonus_points': 5};
+
+  @override
+  Future<Map<String, dynamic>> fetchProductReviews(
+    String productName, {
+    int limit = 20,
+  }) async =>
+      const {'avg_rating': 0, 'total_reviews': 0, 'reviews': []};
+
+  @override
+  Future<Map<String, dynamic>?> fetchLatestReleaseManifest() async => null;
 }
 
 class _FakeStorage extends SessionStorageService {
@@ -378,6 +390,36 @@ class _FakeStorage extends SessionStorageService {
 
   @override
   Future<List<OrderReview>> readReviews() async => _reviews;
+
+  List<Map<String, dynamic>> _catalogCache = const [];
+  String _dismissedTicker = '';
+
+  @override
+  Future<void> saveCatalogCache(List<Map<String, dynamic>> rows) async {
+    _catalogCache = List<Map<String, dynamic>>.from(rows);
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> readCatalogCache() async => _catalogCache;
+
+  @override
+  Future<void> saveDismissedTicker(String text) async {
+    _dismissedTicker = text.trim();
+  }
+
+  @override
+  Future<String> readDismissedTicker() async => _dismissedTicker;
+
+  @override
+  Future<void> clearAccountScopedData() async {
+    _cart = const [];
+    _addrs = const [];
+    _selAddr = null;
+    _refs.clear();
+    _parcelDraft = const {};
+    _notifs = const [];
+    _reviews = const [];
+  }
 }
 
 void main() {
@@ -717,7 +759,6 @@ void main() {
           viewModel: vm,
           onAuthenticated: () {},
           onToggleTheme: () {},
-          themeMode: ThemeMode.light,
         ),
       ),
     );
@@ -1274,6 +1315,106 @@ void main() {
       expect(vm.unreadNotificationCount, 1);
       await vm.markAllNotificationsRead();
       expect(vm.unreadNotificationCount, 0);
+    });
+  });
+
+  group('v2.5.0+18 audit fixes (QRIS ml/EMVCo, models, WIB time, logout)', () {
+    test('calculateLineAmount supports ml volume unit & QrisEngine strips tag 55-57', () {
+      expect(
+        calculateLineAmount(price: 20000, unit: 'ml', qty: 500),
+        10000,
+      );
+      final qris = QrisEngine.buildDynamicPayload(
+        QrisEngine.defaultMandiriPayload,
+        32500,
+      );
+      expect(qris.contains('010212'), isTrue);
+      expect(qris.contains('540532500'), isTrue);
+      final body = qris.substring(0, qris.length - 4);
+      final crc = qris.substring(qris.length - 4);
+      expect(crc, QrisEngine.computeCrc16(body));
+    });
+
+    test('OnlineOrderSummary parses weighedItems, voucherDiscountRp & PO fields', () {
+      final ord = OnlineOrderSummary.fromMap({
+        'orderCode': 'NF-WEIGH-1',
+        'orderStatus': 'Menunggu Pembayaran',
+        'finalTotal': 45000,
+        'voucherDiscountRp': 5000,
+        'branchId': 'cabang-2',
+        'weighedItems': [
+          {'name': 'Anggur Muscat', 'qty': 500, 'unit': 'Gram', 'price': 90000},
+        ],
+        'items': [
+          {'name': 'Anggur Muscat', 'qty': 1000, 'unit': 'Gram', 'price': 90000},
+        ],
+      });
+      expect(ord.lineItems.single.qty, 500);
+      expect(ord.discountRp, 5000);
+      expect(ord.branchId, 'cabang-2');
+      expect(ord.progressStepIndex, 2);
+    });
+
+    test('CatalogProduct detects all Durian varieties & dynamic price fallback', () {
+      final bawor = CatalogProduct.fromMap({
+        'id': 'd-bw',
+        'name': 'Bawor Banyumas',
+        'category': 'Buah Lokal',
+        'unit': 'Butir',
+        'price': 0,
+        'stock': 5,
+        'data': {'isDynamicPrice': true},
+      });
+      expect(bawor.isDurian, isTrue);
+      expect(bawor.effectiveDisplayPrice, 50000.0);
+
+      final mk = CatalogProduct.fromMap({
+        'id': 'd-mk',
+        'name': 'Musang King Pahang',
+        'category': 'Buah Impor',
+        'unit': 'Kg',
+        'price': 280000,
+        'stock': 2000,
+      });
+      expect(mk.isDurian, isTrue);
+      expect(mk.unit, 'Gram');
+    });
+
+    test('StoreSettings parses dynamic bankTransferInfo & ShopViewModel keeps promo code on sync', () async {
+      final st = StoreSettings.fromMap({
+        'bankTransferInfo': 'BCA 1234567890 a.n. NUTRIFRESH JAYA\nBNI 9876543210 a.n. ETIK P',
+      });
+      expect(st.bankAccounts.length, 2);
+      expect(st.bankAccounts.first.bankName, 'BCA');
+      expect(st.bankAccounts.first.accountNumber, '1234567890');
+
+      final vm = ShopViewModel(
+        repository: ShopRepository(
+          catalogService: _FakeCatalogService(),
+          storage: _FakeStorage(),
+        ),
+      );
+      await vm.initialize();
+      await vm.quickAdd(vm.allProducts.first);
+      final err = await vm.applyManualVoucherCode('SEGAR10');
+      expect(err, isNull);
+      expect(vm.selectedVoucher?.isPromoCode, isTrue);
+
+      await vm.syncMemberPortal(phone: '081234567890', sessionToken: 'tok-1');
+      expect(vm.selectedVoucher?.voucherCode, 'SEGAR10');
+
+      await vm.resetForLogout();
+      expect(vm.cart, isEmpty);
+      expect(vm.orders, isEmpty);
+      expect(vm.selectedVoucher, isNull);
+    });
+
+    test('NfTime formats UTC timestamps cleanly without crashing', () {
+      final dt = NfTime.formatDateTime('2026-12-21T06:55:00Z');
+      expect(dt, contains('2026'));
+      expect(dt.length, greaterThanOrEqualTo(16));
+      expect(NfTime.formatDate('2026-12-21T06:55:00Z'), contains('/2026'));
+      expect(NfTime.formatTime('2026-12-21T06:55:00Z'), contains(':'));
     });
   });
 }

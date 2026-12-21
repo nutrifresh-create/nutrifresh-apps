@@ -11,11 +11,11 @@ class StoreBranch {
     this.lat = -7.705366,
     this.lng = 109.014959,
     this.waNumber = '',
-    this.deliveryChannel = 'staff',
+    this.deliveryChannel = 'ojol',
     this.shippingBaseFee = 5000,
     this.shippingBaseKm = 2.0,
-    this.shippingPerKmFee = 2000,
-    this.maxDeliveryKm = 15.0,
+    this.shippingPerKmFee = 2500,
+    this.maxDeliveryKm = 10.0,
     this.freeShippingMinOrder = 0,
     this.freeShippingMaxKm = 5.0,
     this.active = true,
@@ -57,8 +57,12 @@ class StoreBranch {
     return r * 2 * atan2(sqrt(a), sqrt(1 - a));
   }
 
-  /// Estimasi ongkir jalan raya (Haversine × 1.28) selaras dengan `web/index.html`.
-  ShippingQuote estimateShipping(double roadKm, int orderSubtotal) {
+  /// Estimasi ongkir jalan raya (Haversine × 1.28, pembulatan kelipatan Rp 500 selaras `web/index.html`).
+  ShippingQuote estimateShipping(
+    double roadKm,
+    int orderSubtotal, {
+    int globalFreeMinOrder = 0,
+  }) {
     if (deliveryChannel == 'ojol') {
       return ShippingQuote(
         fee: 0,
@@ -77,8 +81,10 @@ class StoreBranch {
         isOjol: false,
       );
     }
-    if (freeShippingMinOrder > 0 &&
-        orderSubtotal >= freeShippingMinOrder &&
+    final effFreeMin =
+        freeShippingMinOrder > 0 ? freeShippingMinOrder : globalFreeMinOrder;
+    if (effFreeMin > 0 &&
+        orderSubtotal >= effFreeMin &&
         (freeShippingMaxKm <= 0 || roadKm <= freeShippingMaxKm)) {
       return ShippingQuote(
         fee: 0,
@@ -89,7 +95,8 @@ class StoreBranch {
       );
     }
     final extraKm = roadKm > shippingBaseKm ? (roadKm - shippingBaseKm).ceil() : 0;
-    final fee = shippingBaseFee + (extraKm * shippingPerKmFee);
+    final rawFee = shippingBaseFee + (extraKm * shippingPerKmFee);
+    final fee = rawFee <= 0 ? 0 : ((rawFee / 500.0).round() * 500);
     return ShippingQuote(
       fee: fee,
       distanceKm: roadKm,
@@ -99,11 +106,14 @@ class StoreBranch {
     );
   }
 
-  factory StoreBranch.fromMap(Map<String, dynamic> map) {
+  factory StoreBranch.fromMap(
+    Map<String, dynamic> map, {
+    String defaultChannel = 'ojol',
+  }) {
     double toD(dynamic v, double fb) =>
         v is num ? v.toDouble() : double.tryParse('$v') ?? fb;
     int toI(dynamic v, int fb) =>
-        v is num ? v.round() : int.tryParse('$v') ?? fb;
+        v is num ? v.round() : (double.tryParse('$v')?.round() ?? fb);
     return StoreBranch(
       id: (map['id'] ?? 'cabang-1').toString().trim(),
       name: (map['name'] ?? 'NutriFresh Cilacap').toString().trim(),
@@ -112,11 +122,11 @@ class StoreBranch {
       lng: toD(map['lng'], 109.014959),
       waNumber: (map['waNumber'] ?? map['wa_number'] ?? '').toString().trim(),
       deliveryChannel:
-          (map['deliveryChannel'] ?? 'staff').toString().trim().toLowerCase(),
+          (map['deliveryChannel'] ?? defaultChannel).toString().trim().toLowerCase(),
       shippingBaseFee: toI(map['shippingBaseFee'], 5000),
       shippingBaseKm: toD(map['shippingBaseKm'], 2.0),
-      shippingPerKmFee: toI(map['shippingPerKmFee'], 2000),
-      maxDeliveryKm: toD(map['maxDeliveryKm'], 15.0),
+      shippingPerKmFee: toI(map['shippingPerKmFee'], 2500),
+      maxDeliveryKm: toD(map['maxDeliveryKm'], 10.0),
       freeShippingMinOrder: toI(map['freeShippingMinOrder'], 0),
       freeShippingMaxKm: toD(map['freeShippingMaxKm'], 5.0),
       active: map['active'] != false,
@@ -374,13 +384,15 @@ class StoreSettings {
     this.qrisActiveBank = 'mandiri',
     this.qrisMandiriPayload = QrisEngine.defaultMandiriPayload,
     this.qrisBriPayload = QrisEngine.defaultBriPayload,
+    this.qrisCustomPayload = '',
+    this.catalogTicker = '',
     this.freeShippingMinOrder = 0,
     this.promoActive = true,
     this.showFlashSaleCard = true,
     this.bannerAutoplaySec = 5,
     this.showPointRewardsCatalog = true,
     this.pointsEnabled = true,
-    this.pointsRpPerPoint = 10000,
+    this.pointsRpPerPoint = 1000,
     this.pointsRedeemUnit = 50,
     this.pointsRedeemRp = 1000,
     this.defaultDeliveryChannel = 'ojol',
@@ -392,6 +404,7 @@ class StoreSettings {
     this.promoSlides = const [],
     this.branches = const [],
     this.latestBroadcastPromo,
+    this.hasPortalPointConfig = false,
   });
 
   final String waNumber;
@@ -401,6 +414,8 @@ class StoreSettings {
   final String qrisActiveBank;
   final String qrisMandiriPayload;
   final String qrisBriPayload;
+  final String qrisCustomPayload;
+  final String catalogTicker;
   final int freeShippingMinOrder;
   final bool promoActive;
   final bool showFlashSaleCard;
@@ -419,6 +434,7 @@ class StoreSettings {
   final List<PromoBannerSlide> promoSlides;
   final List<StoreBranch> branches;
   final BroadcastPromo? latestBroadcastPromo;
+  final bool hasPortalPointConfig;
 
   double get bannerHeight {
     switch (bannerSize) {
@@ -447,7 +463,9 @@ class StoreSettings {
   String get cleanWaDigits {
     final d = waNumber.replaceAll(RegExp(r'\D'), '');
     if (d.isEmpty) return '6289508011241';
-    return d.startsWith('0') ? '62${d.substring(1)}' : d;
+    if (d.startsWith('0')) return '62${d.substring(1)}';
+    if (d.startsWith('8')) return '62$d';
+    return d;
   }
 
   List<StoreBranch> get effectiveBranches {
@@ -467,14 +485,95 @@ class StoreSettings {
     ];
   }
 
-  /// Hanya mengembalikan 1 payload QRIS yang sedang aktif di pengaturan POS.
-  String get activeQrisPayload =>
-      qrisActiveBank == 'bri' ? qrisBriPayload : qrisMandiriPayload;
+  /// Mengembalikan payload QRIS yang sedang aktif di pengaturan POS (mendukung Mandiri, BRI, & Custom).
+  String get activeQrisPayload {
+    if (qrisActiveBank == 'custom' && qrisCustomPayload.isNotEmpty) {
+      return qrisCustomPayload;
+    }
+    if (qrisActiveBank == 'bri') return qrisBriPayload;
+    return qrisMandiriPayload;
+  }
 
-  String get activeQrisBankLabel =>
-      qrisActiveBank == 'bri' ? 'Bank BRI' : 'Bank Mandiri';
+  String get activeQrisBankLabel {
+    if (qrisActiveBank == 'custom' && qrisCustomPayload.isNotEmpty) {
+      return 'QRIS Toko';
+    }
+    return qrisActiveBank == 'bri' ? 'Bank BRI' : 'Bank Mandiri';
+  }
 
-  List<BankTransferAccount> get bankAccounts => BankTransferAccount.defaults;
+  /// Parsing dinamis `bankTransferInfo` dari POS (bila diatur), dengan fallback rekening resmi BRI & Mandiri.
+  List<BankTransferAccount> get bankAccounts {
+    final raw = bankTransferInfo.trim();
+    if (raw.isEmpty) return BankTransferAccount.defaults;
+    final lines = raw
+        .split(RegExp(r'[\n;|]+'))
+        .map((s) => s.trim())
+        .where((s) => s.isNotEmpty)
+        .toList();
+    final parsed = <BankTransferAccount>[];
+    final numRe = RegExp(r'(\d[\d\s-]{7,22}\d)');
+    for (final line in lines) {
+      final m = numRe.firstMatch(line);
+      if (m == null) continue;
+      final formatted = m.group(1)!.replaceAll(RegExp(r'\s+'), ' ').trim();
+      final digits = formatted.replaceAll(RegExp(r'\D'), '');
+      if (digits.length < 8) continue;
+      final before = line.substring(0, m.start).replaceAll(RegExp(r'[:\-•]+$'), '').trim();
+      final after = line.substring(m.end).replaceAll(RegExp(r'^[\s\-•:()]+'), '').trim();
+      final holder = after
+          .replaceFirst(RegExp(r'^a\.?\s*n\.?\s*', caseSensitive: false), '')
+          .replaceAll(RegExp(r'[()]+$'), '')
+          .trim();
+      parsed.add(
+        BankTransferAccount(
+          bankName: before.isNotEmpty ? before : 'Rekening Toko',
+          accountNumber: digits,
+          formattedNumber: formatted,
+          accountHolder: holder.isNotEmpty ? holder : 'NUTRIFRESH',
+        ),
+      );
+    }
+    return parsed.isNotEmpty ? parsed : BankTransferAccount.defaults;
+  }
+
+  /// Pertahankan overlay `pointConfig` & `paymentInfo` saat `refreshCatalog()` memuat ulang `store_settings`.
+  StoreSettings preserveOverlaysFrom(StoreSettings prev) {
+    return StoreSettings(
+      waNumber: waNumber.isNotEmpty ? waNumber : prev.waNumber,
+      shopAddress: shopAddress,
+      shopHours: shopHours,
+      bankTransferInfo:
+          bankTransferInfo.isNotEmpty ? bankTransferInfo : prev.bankTransferInfo,
+      qrisActiveBank: qrisActiveBank,
+      qrisMandiriPayload: qrisMandiriPayload,
+      qrisBriPayload: qrisBriPayload,
+      qrisCustomPayload:
+          qrisCustomPayload.isNotEmpty ? qrisCustomPayload : prev.qrisCustomPayload,
+      catalogTicker: catalogTicker,
+      freeShippingMinOrder: freeShippingMinOrder,
+      promoActive: promoActive,
+      showFlashSaleCard: showFlashSaleCard,
+      bannerAutoplaySec: bannerAutoplaySec,
+      showPointRewardsCatalog: showPointRewardsCatalog,
+      pointsEnabled: pointsEnabled,
+      pointsRpPerPoint:
+          prev.hasPortalPointConfig ? prev.pointsRpPerPoint : pointsRpPerPoint,
+      pointsRedeemUnit:
+          prev.hasPortalPointConfig ? prev.pointsRedeemUnit : pointsRedeemUnit,
+      pointsRedeemRp:
+          prev.hasPortalPointConfig ? prev.pointsRedeemRp : pointsRedeemRp,
+      defaultDeliveryChannel: defaultDeliveryChannel,
+      gmapsUrl: gmapsUrl,
+      storeLat: storeLat,
+      storeLng: storeLng,
+      bannerSize: bannerSize,
+      googleMapsApiKey: googleMapsApiKey,
+      promoSlides: promoSlides,
+      branches: branches,
+      latestBroadcastPromo: latestBroadcastPromo,
+      hasPortalPointConfig: prev.hasPortalPointConfig,
+    );
+  }
 
   StoreSettings mergePaymentInfo(Map<String, dynamic> payInfo) {
     if (payInfo.isEmpty) return this;
@@ -483,9 +582,9 @@ class StoreSettings {
     final pBri = (payInfo['qrisBriPayload'] ?? '').toString().trim();
     final pPrimary = (payInfo['qrisPayload'] ?? '').toString().trim();
     final pPrimaryBank = pPrimary.isNotEmpty ? QrisEngine.detectBankKey(pPrimary) : '';
-    final resolvedBank = (pBank == 'bri' || pBank == 'mandiri')
+    final resolvedBank = (pBank == 'bri' || pBank == 'mandiri' || pBank == 'custom')
         ? pBank
-        : (pPrimaryBank == 'bri' || pPrimaryBank == 'mandiri'
+        : (pPrimaryBank == 'bri' || pPrimaryBank == 'mandiri' || pPrimaryBank == 'custom'
             ? pPrimaryBank
             : qrisActiveBank);
     return StoreSettings(
@@ -504,6 +603,9 @@ class StoreSettings {
       qrisBriPayload: pBri.isNotEmpty
           ? pBri
           : (pPrimaryBank == 'bri' ? pPrimary : qrisBriPayload),
+      qrisCustomPayload:
+          pPrimaryBank == 'custom' ? pPrimary : qrisCustomPayload,
+      catalogTicker: catalogTicker,
       freeShippingMinOrder: freeShippingMinOrder,
       promoActive: promoActive,
       showFlashSaleCard: showFlashSaleCard,
@@ -522,6 +624,7 @@ class StoreSettings {
       promoSlides: promoSlides,
       branches: branches,
       latestBroadcastPromo: latestBroadcastPromo,
+      hasPortalPointConfig: hasPortalPointConfig,
     );
   }
 
@@ -538,6 +641,8 @@ class StoreSettings {
         qrisActiveBank: qrisActiveBank,
         qrisMandiriPayload: qrisMandiriPayload,
         qrisBriPayload: qrisBriPayload,
+        qrisCustomPayload: qrisCustomPayload,
+        catalogTicker: catalogTicker,
         freeShippingMinOrder: freeShippingMinOrder,
         promoActive: promoActive,
         showFlashSaleCard: showFlashSaleCard,
@@ -562,6 +667,7 @@ class StoreSettings {
         promoSlides: promoSlides,
         branches: branches,
         latestBroadcastPromo: latestBroadcastPromo,
+        hasPortalPointConfig: true,
       );
 
   factory StoreSettings.fromMap(Map<String, dynamic> map) {
@@ -574,12 +680,21 @@ class StoreSettings {
         }
       }
     }
+    final defChan = (map['defaultDeliveryChannel'] ?? 'ojol')
+        .toString()
+        .trim()
+        .toLowerCase();
     final brRaw = map['branches'];
     final brList = <StoreBranch>[];
     if (brRaw is List) {
       for (final item in brRaw) {
         if (item is Map) {
-          brList.add(StoreBranch.fromMap(Map<String, dynamic>.from(item)));
+          brList.add(
+            StoreBranch.fromMap(
+              Map<String, dynamic>.from(item),
+              defaultChannel: defChan,
+            ),
+          );
         }
       }
     }
@@ -593,35 +708,54 @@ class StoreSettings {
     double toD(dynamic v, double fb) =>
         v is num ? v.toDouble() : double.tryParse('$v') ?? fb;
     int toI(dynamic v, int fb) =>
-        v is num ? v.round() : int.tryParse('$v') ?? fb;
+        v is num ? v.round() : (double.tryParse('$v')?.round() ?? fb);
+    String firstNonEmpty(dynamic a, String b) {
+      final sa = (a ?? '').toString().trim();
+      return sa.isNotEmpty ? sa : b;
+    }
+
     final primaryQris = (map['qrisPayload'] ?? '').toString().trim();
-    final primaryBank = primaryQris.isNotEmpty ? QrisEngine.detectBankKey(primaryQris) : '';
-    final mandiri = (map['qrisMandiriPayload'] ?? (primaryBank == 'mandiri' ? primaryQris : '')).toString().trim();
-    final bri = (map['qrisBriPayload'] ?? (primaryBank == 'bri' ? primaryQris : '')).toString().trim();
-    final activeBank = (map['qrisActiveBank'] == 'bri' || map['qrisActiveBank'] == 'mandiri')
-        ? map['qrisActiveBank'].toString()
-        : (primaryBank == 'bri' ? 'bri' : 'mandiri');
+    final primaryBank =
+        primaryQris.isNotEmpty ? QrisEngine.detectBankKey(primaryQris) : '';
+    final mandiri = firstNonEmpty(
+      map['qrisMandiriPayload'],
+      primaryBank == 'mandiri' ? primaryQris : '',
+    );
+    final bri = firstNonEmpty(
+      map['qrisBriPayload'],
+      primaryBank == 'bri' ? primaryQris : '',
+    );
+    final customQris = primaryBank == 'custom' ? primaryQris : '';
+    final rawActive = (map['qrisActiveBank'] ?? '').toString().trim().toLowerCase();
+    final activeBank = (rawActive == 'bri' || rawActive == 'mandiri' || rawActive == 'custom')
+        ? rawActive
+        : (primaryBank == 'bri' || primaryBank == 'custom' ? primaryBank : 'mandiri');
 
     return StoreSettings(
       waNumber: (map['waNumber'] ?? '').toString().trim(),
-      shopAddress: (map['shopAddress'] ?? map['storeAddress'] ?? 'Gerai NutriFresh Cilacap').toString().trim(),
+      shopAddress: (map['shopAddress'] ?? map['storeAddress'] ?? 'Gerai NutriFresh Cilacap')
+          .toString()
+          .trim(),
       shopHours: (map['shopHours'] ?? '07.00 - 21.00 WIB').toString().trim(),
       bankTransferInfo: (map['bankTransferInfo'] ?? '').toString().trim(),
       qrisActiveBank: activeBank,
-      qrisMandiriPayload: mandiri.isNotEmpty ? mandiri : QrisEngine.defaultMandiriPayload,
+      qrisMandiriPayload:
+          mandiri.isNotEmpty ? mandiri : QrisEngine.defaultMandiriPayload,
       qrisBriPayload: bri.isNotEmpty ? bri : QrisEngine.defaultBriPayload,
+      qrisCustomPayload: customQris,
+      catalogTicker: (map['catalogTicker'] ?? '').toString().trim(),
       freeShippingMinOrder: toI(map['freeShippingMinOrder'], 0),
       promoActive: map['promoActive'] != false,
       showFlashSaleCard: map['showFlashSaleCard'] != false,
       bannerAutoplaySec: toI(map['bannerAutoplaySec'], 5).clamp(2, 20),
       showPointRewardsCatalog: map['showPointRewardsCatalog'] != false,
       pointsEnabled: map['pointsEnabled'] != false,
-      pointsRpPerPoint: toI(map['pointsRpPerPoint'], 10000),
+      pointsRpPerPoint: toI(map['pointsRpPerPoint'], 1000).clamp(100, 1000000),
       pointsRedeemUnit: toI(map['pointsRedeemUnit'] ?? map['redeemUnitPoints'], 50)
           .clamp(1, 100000),
       pointsRedeemRp:
           toI(map['pointsRedeemRp'] ?? map['redeemUnitRp'], 1000).clamp(100, 1000000),
-      defaultDeliveryChannel: (map['defaultDeliveryChannel'] ?? 'ojol').toString().trim().toLowerCase(),
+      defaultDeliveryChannel: defChan,
       gmapsUrl: (map['gmapsUrl'] ?? '').toString().trim(),
       storeLat: toD(map['storeLat'], -7.705366),
       storeLng: toD(map['storeLng'], 109.014959),
@@ -674,7 +808,8 @@ class CartItem {
       );
 
   String get displayQty {
-    if (unit.toLowerCase() == 'gram') {
+    final uLow = unit.toLowerCase();
+    if (uLow == 'gram') {
       if (qty >= 1000) {
         final kg = qty / 1000.0;
         final text = kg == kg.roundToDouble() ? kg.toInt().toString() : kg.toStringAsFixed(2).replaceAll('.', ',');
@@ -682,20 +817,36 @@ class CartItem {
       }
       return '${qty.round()} gr';
     }
+    if (uLow == 'ml') {
+      if (qty >= 1000) {
+        final l = qty / 1000.0;
+        final text = l == l.roundToDouble() ? l.toInt().toString() : l.toStringAsFixed(2).replaceAll('.', ',');
+        return '$text L';
+      }
+      return '${qty.round()} ml';
+    }
     return '${qty.round()} $unit';
   }
 
-  CartItem copyWith({double? qty, String? weightPref, String? itemNote}) {
+  CartItem copyWith({
+    double? price,
+    double? qty,
+    String? imgUrl,
+    int? bundleQty,
+    double? bundlePrice,
+    String? weightPref,
+    String? itemNote,
+  }) {
     return CartItem(
       productId: productId,
       name: name,
       category: category,
       unit: unit,
-      price: price,
+      price: price ?? this.price,
       qty: qty ?? this.qty,
-      imgUrl: imgUrl,
-      bundleQty: bundleQty,
-      bundlePrice: bundlePrice,
+      imgUrl: imgUrl ?? this.imgUrl,
+      bundleQty: bundleQty ?? this.bundleQty,
+      bundlePrice: bundlePrice ?? this.bundlePrice,
       weightPref: weightPref ?? this.weightPref,
       itemNote: itemNote ?? this.itemNote,
     );
@@ -708,6 +859,7 @@ class CartItem {
         'unit': unit,
         'price': price,
         'qty': qty,
+        'requestedQty': qty,
         'img': imgUrl,
         'bundleQty': bundleQty,
         'bundlePrice': bundlePrice,
@@ -755,11 +907,20 @@ class OrderLineItem {
   final String note;
   final String imgUrl;
 
-  String get qtyLabel => unit.toLowerCase() == 'gram'
-      ? (qty >= 1000
+  String get qtyLabel {
+    final uLow = unit.toLowerCase();
+    if (uLow == 'gram') {
+      return qty >= 1000
           ? '${(qty / 1000).toStringAsFixed(1).replaceAll('.0', '').replaceAll('.', ',')} Kg'
-          : '${qty.round()} gr')
-      : '${qty.round()} $unit';
+          : '${qty.round()} gr';
+    }
+    if (uLow == 'ml') {
+      return qty >= 1000
+          ? '${(qty / 1000).toStringAsFixed(1).replaceAll('.0', '').replaceAll('.', ',')} L'
+          : '${qty.round()} ml';
+    }
+    return '${qty.round()} $unit';
+  }
 
   factory OrderLineItem.fromMap(Map<String, dynamic> map) {
     final q = map['qty'] is num
@@ -767,14 +928,17 @@ class OrderLineItem {
         : double.tryParse('${map['qty'] ?? 0}') ?? 0.0;
     final pr = map['price'] is num
         ? (map['price'] as num).round()
-        : int.tryParse('${map['price'] ?? 0}') ?? 0;
+        : (double.tryParse('${map['price'] ?? 0}')?.round() ?? 0);
     final sub = map['subtotal'] is num
         ? (map['subtotal'] as num).round()
-        : int.tryParse('${map['subtotal'] ?? 0}') ?? 0;
+        : (double.tryParse('${map['subtotal'] ?? 0}')?.round() ?? 0);
     final u = (map['unit'] ?? 'Gram').toString();
+    final uLow = u.toLowerCase();
     final computed = sub > 0
         ? sub
-        : (u.toLowerCase() == 'gram' ? ((pr * q) / 1000).round() : (pr * q).round());
+        : ((uLow == 'gram' || uLow == 'ml')
+            ? ((pr * q) / 1000).round()
+            : (pr * q).round());
     return OrderLineItem(
       name: (map['name'] ?? map['parcelType'] ?? 'Buah').toString().trim(),
       qty: q,
@@ -851,6 +1015,15 @@ class OnlineOrderSummary {
     this.voucherCode = '',
     this.discountRp = 0,
     this.statusUpdatedAt = '',
+    this.branchId = '',
+    this.dpAmount = 0,
+    this.ojolProvider = '',
+    this.deliveryDate = '',
+    this.deliveryTime = '',
+    this.destinations = const [],
+    this.rawParcelItems = const [],
+    this.customerConfirmedAt = '',
+    this.courierArrivedManualAt = '',
   });
 
   final String orderCode;
@@ -882,6 +1055,15 @@ class OnlineOrderSummary {
   final String voucherCode;
   final int discountRp;
   final String statusUpdatedAt;
+  final String branchId;
+  final int dpAmount;
+  final String ojolProvider;
+  final String deliveryDate;
+  final String deliveryTime;
+  final List<Map<String, dynamic>> destinations;
+  final List<Map<String, dynamic>> rawParcelItems;
+  final String customerConfirmedAt;
+  final String courierArrivedManualAt;
 
   int get grandTotal => total + shippingFee;
 
@@ -893,7 +1075,7 @@ class OnlineOrderSummary {
 
   /// Tombol "Pesanan Sudah Saya Terima" hanya tampil saat driver Ojol/kurir benar-benar mengantar.
   bool get canConfirmOjolReceived {
-    if (isDoneOrCancelled) return false;
+    if (isDoneOrCancelled || customerConfirmedAt.isNotEmpty) return false;
     final s = status.trim();
     return s == 'Diantar Ojol' || s == 'Dikirim';
   }
@@ -924,25 +1106,40 @@ class OnlineOrderSummary {
           status == 'Menunggu Konfirmasi' ||
           status == 'Menunggu Persetujuan');
 
-  /// Langkah progres pesanan 0..4 untuk stepper visual di Detail Pesanan.
+  /// Langkah progres pesanan 0..4 selaras `send-push` & `web/index.html`.
   int get progressStepIndex {
     final s = status.toLowerCase();
-    if (s.contains('selesai') || s.contains('terkirim')) return 4;
-    if (s.contains('diantar') || s.contains('siap diambil')) return 3;
-    if (s.contains('disetujui') || s.contains('siap kirim') || s.contains('verifikasi')) {
+    if (s == 'selesai' || s.startsWith('terkirim') || s.startsWith('pesanan diterima')) {
+      return 4;
+    }
+    if (s.contains('diantar') ||
+        s.contains('siap diambil') ||
+        s.contains('siap ambil') ||
+        s.contains('siap kirim') ||
+        s.contains('disetujui')) {
+      return 3;
+    }
+    if (s.contains('pembayaran') ||
+        s.contains('persetujuan') ||
+        s.contains('konfirmasi') ||
+        s.contains('verifikasi')) {
       return 2;
     }
-    if (s.contains('pembayaran') || s.contains('konfirmasi') || s.contains('sedang ditimbang')) {
+    if (s.contains('sedang ditimbang') || s.contains('dirakit')) {
       return 1;
     }
     return 0;
   }
 
   factory OnlineOrderSummary.fromMap(Map<String, dynamic> map) {
+    int toI(dynamic v) =>
+        v is num ? v.round() : (double.tryParse('$v')?.round() ?? 0);
     final nested = map['data'] is Map
         ? Map<String, dynamic>.from(map['data'] as Map)
         : const <String, dynamic>{};
-    final weighedRaw = map['weighed_items'] ?? nested['weighedItems'];
+    // FIX C4: cek camelCase top-level `map['weighedItems']` dulu karena `nf_customer_get_orders` flat JSON!
+    final weighedRaw =
+        map['weighedItems'] ?? map['weighed_items'] ?? nested['weighedItems'];
     final itemsRaw = (weighedRaw is List && weighedRaw.isNotEmpty)
         ? weighedRaw
         : (map['items'] ?? nested['items']);
@@ -970,6 +1167,20 @@ class OnlineOrderSummary {
             .map((e) => OrderChatMessage.fromMap(Map<String, dynamic>.from(e)))
             .toList(growable: false)
         : const <OrderChatMessage>[];
+    final destsRaw = map['destinations'] ?? nested['destinations'];
+    final dests = destsRaw is List
+        ? destsRaw
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList(growable: false)
+        : const <Map<String, dynamic>>[];
+    final rawParcels = map['parcelItems'] ?? nested['parcelItems'] ?? itemsRaw;
+    final parcelItems = rawParcels is List
+        ? rawParcels
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList(growable: false)
+        : const <Map<String, dynamic>>[];
     final oid = (map['id'] ?? map['order_code'] ?? map['orderCode'] ?? nested['orderCode'] ?? '')
         .toString();
     final ocode =
@@ -987,10 +1198,8 @@ class OnlineOrderSummary {
               nested['status'] ??
               'Menunggu Timbang')
           .toString(),
-      total:
-          rawTotal is num ? rawTotal.round() : int.tryParse('$rawTotal') ?? 0,
-      shippingFee:
-          rawShip is num ? rawShip.round() : int.tryParse('$rawShip') ?? 0,
+      total: toI(rawTotal),
+      shippingFee: toI(rawShip),
       paymentMethod:
           (map['paymentMethod'] ?? map['payment_method'] ?? nested['paymentMethod'] ?? 'QRIS')
               .toString(),
@@ -1045,11 +1254,25 @@ class OnlineOrderSummary {
       trackingUrl: (map['trackingUrl'] ?? map['tracking_url'] ?? nested['trackingUrl'] ?? '').toString().trim(),
       voidReason: (map['voidReason'] ?? map['void_reason'] ?? nested['voidReason'] ?? '').toString().trim(),
       voucherCode: (map['voucherCode'] ?? map['voucher_code'] ?? nested['voucherCode'] ?? '').toString().trim(),
-      discountRp: () {
-        final v = map['discountRp'] ?? map['discount_rp'] ?? nested['discountRp'] ?? 0;
-        return v is num ? v.round() : int.tryParse('$v') ?? 0;
-      }(),
+      discountRp: toI(
+        map['voucherDiscountRp'] ??
+            map['voucher_discount_rp'] ??
+            nested['voucherDiscountRp'] ??
+            map['discountRp'] ??
+            map['discount_rp'] ??
+            nested['discountRp'] ??
+            0,
+      ),
       statusUpdatedAt: (map['statusUpdatedAt'] ?? map['status_updated_at'] ?? '').toString(),
+      branchId: (map['branchId'] ?? map['branch_id'] ?? nested['branchId'] ?? '').toString().trim(),
+      dpAmount: toI(map['dpAmount'] ?? map['dp_amount'] ?? nested['dpAmount'] ?? 0),
+      ojolProvider: (map['ojolProvider'] ?? nested['ojolProvider'] ?? '').toString().trim(),
+      deliveryDate: (map['deliveryDate'] ?? map['firstDeliveryDate'] ?? nested['deliveryDate'] ?? '').toString().trim(),
+      deliveryTime: (map['deliveryTime'] ?? map['firstDeliveryTime'] ?? nested['deliveryTime'] ?? '').toString().trim(),
+      destinations: dests,
+      rawParcelItems: parcelItems,
+      customerConfirmedAt: (map['customerConfirmedAt'] ?? map['customer_confirmed_at'] ?? nested['customerConfirmedAt'] ?? '').toString().trim(),
+      courierArrivedManualAt: (map['courierArrivedManualAt'] ?? map['courier_arrived_manual_at'] ?? nested['courierArrivedManualAt'] ?? '').toString().trim(),
     );
   }
 }
@@ -1129,7 +1352,7 @@ class PointLedgerEntry {
   }
 }
 
-/// Voucher milik Member dari `nf_member_get_portal`.
+/// Voucher milik Member (`nf_member_get_portal`) atau kode promo manual (`nf_promo_codes`).
 class MemberVoucher {
   const MemberVoucher({
     required this.voucherCode,
@@ -1139,6 +1362,8 @@ class MemberVoucher {
     this.status = 'active',
     this.minSpend = 0,
     this.expiresAt = '',
+    this.rewardType = 'voucher_rp',
+    this.source = 'member_voucher',
   });
 
   final String id;
@@ -1148,8 +1373,12 @@ class MemberVoucher {
   final String status;
   final int minSpend;
   final String expiresAt;
+  final String rewardType; // 'voucher_rp' | 'free_product'
+  final String source; // 'member_voucher' | 'promo_code'
 
   bool get isActive => status.toLowerCase() == 'active';
+  bool get isPromoCode => source == 'promo_code';
+  bool get isFreeProduct => rewardType == 'free_product';
 
   factory MemberVoucher.fromMap(Map<String, dynamic> map) {
     final disc = map['discount_rp'] ?? map['discountRp'] ?? 0;
@@ -1158,10 +1387,12 @@ class MemberVoucher {
       id: (map['id'] ?? '').toString(),
       voucherCode: (map['voucher_code'] ?? map['voucherCode'] ?? '').toString(),
       title: (map['title'] ?? 'Voucher Belanja').toString(),
-      discountRp: disc is num ? disc.round() : int.tryParse('$disc') ?? 0,
+      discountRp: disc is num ? disc.round() : (double.tryParse('$disc')?.round() ?? 0),
       status: (map['status'] ?? 'active').toString(),
-      minSpend: ms is num ? ms.round() : int.tryParse('$ms') ?? 0,
+      minSpend: ms is num ? ms.round() : (double.tryParse('$ms')?.round() ?? 0),
       expiresAt: (map['expires_at'] ?? map['expiresAt'] ?? '').toString(),
+      rewardType: (map['reward_type'] ?? map['rewardType'] ?? 'voucher_rp').toString(),
+      source: (map['source'] ?? 'member_voucher').toString(),
     );
   }
 }

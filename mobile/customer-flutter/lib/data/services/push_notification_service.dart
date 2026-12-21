@@ -23,6 +23,10 @@ class NfIncomingPush {
     this.orderCode = '',
     this.eventType = '',
     this.createdAt = '',
+    this.senderName = '',
+    this.chatText = '',
+    this.receiptToken = '',
+    this.replyApiKey = '',
   });
 
   final String title;
@@ -30,6 +34,10 @@ class NfIncomingPush {
   final String orderCode;
   final String eventType;
   final String createdAt;
+  final String senderName;
+  final String chatText;
+  final String receiptToken;
+  final String replyApiKey;
 }
 
 class PushDiagnostics {
@@ -87,9 +95,16 @@ class PushNotificationService {
   bool _firebaseReady = false;
   bool _nativeHandlerBound = false;
   String _lastToken = '';
+  String _lastTapSig = '';
+  DateTime? _lastTapAt;
   StreamSubscription<String>? _tokenSub;
   StreamSubscription<RemoteMessage>? _msgSub;
   StreamSubscription<RemoteMessage>? _openSub;
+
+  // Callback dinamis yang selalu diperbarui tiap ShopShellView baru dibuat (mis. setelah logout -> login ulang).
+  Future<bool> Function(String token)? _onTokenCb;
+  ValueChanged<NfIncomingPush>? _onForegroundCb;
+  ValueChanged<NfIncomingPush>? _onMessageTapCb;
 
   bool get isReady => _firebaseReady;
   String get currentToken => _lastToken;
@@ -131,6 +146,10 @@ class PushNotificationService {
         'body': push.body,
         'orderCode': push.orderCode,
         'eventType': push.eventType,
+        'senderName': push.senderName,
+        'chatText': push.chatText,
+        'receiptToken': push.receiptToken,
+        'replyApiKey': push.replyApiKey,
       });
       return ok == true;
     } catch (_) {
@@ -216,32 +235,49 @@ class PushNotificationService {
     return null;
   }
 
-  void _bindNativeTapHandler(ValueChanged<NfIncomingPush> onMessageTap) {
-    if (_nativeHandlerBound || defaultTargetPlatform != TargetPlatform.android) {
+  void _dispatchTapDeduplicated(NfIncomingPush push) {
+    final sig = '${push.orderCode.trim()}|${push.eventType.trim()}';
+    final now = DateTime.now();
+    if (sig != '|' &&
+        _lastTapSig == sig &&
+        _lastTapAt != null &&
+        now.difference(_lastTapAt!).inMilliseconds < 4000) {
       return;
     }
-    _nativeHandlerBound = true;
-    _nativeChannel.setMethodCallHandler((call) async {
-      if (call.method == 'onNotifTap') {
-        final args = call.arguments;
-        String code = '';
-        String evt = '';
-        if (args is Map) {
-          code = '${args['orderCode'] ?? ''}'.trim();
-          evt = '${args['eventType'] ?? ''}'.trim();
-        } else {
-          code = (args ?? '').toString().trim();
+    _lastTapSig = sig;
+    _lastTapAt = now;
+    _onMessageTapCb?.call(push);
+  }
+
+  Future<void> _bindNativeTapHandler() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+    if (!_nativeHandlerBound) {
+      _nativeHandlerBound = true;
+      _nativeChannel.setMethodCallHandler((call) async {
+        if (call.method == 'onNotifTap') {
+          final args = call.arguments;
+          String code = '';
+          String evt = '';
+          if (args is Map) {
+            code = '${args['orderCode'] ?? ''}'.trim();
+            evt = '${args['eventType'] ?? ''}'.trim();
+          } else {
+            code = (args ?? '').toString().trim();
+          }
+          _dispatchTapDeduplicated(
+            NfIncomingPush(
+              title: 'NutriFresh',
+              body: '',
+              orderCode: code,
+              eventType: evt,
+            ),
+          );
         }
-        onMessageTap(
-          NfIncomingPush(
-            title: 'NutriFresh',
-            body: '',
-            orderCode: code,
-            eventType: evt,
-          ),
-        );
-      }
-    });
+      });
+    }
+    try {
+      await _nativeChannel.invokeMethod<bool>('dartReady');
+    } catch (_) {}
   }
 
   Future<void> initializeSafely({
@@ -250,12 +286,17 @@ class PushNotificationService {
     required ValueChanged<NfIncomingPush> onMessageTap,
     String currentPhone = '',
   }) async {
-    _bindNativeTapHandler(onMessageTap);
+    // Selalu perbarui referensi callback terbaru agar tidak memanggil ShopShellView yang sudah disposed.
+    _onTokenCb = onToken;
+    _onForegroundCb = onForegroundMessage;
+    _onMessageTapCb = onMessageTap;
+
+    await _bindNativeTapHandler();
     await ensureAndroidChannel();
 
     final nativeTap = await _consumeNativeInitialTap();
     if (nativeTap != null) {
-      onMessageTap(nativeTap);
+      _dispatchTapDeduplicated(nativeTap);
     }
 
     if (_initialized) {
@@ -312,7 +353,7 @@ class PushNotificationService {
       final tok = (await messaging.getToken())?.trim() ?? '';
       if (tok.isNotEmpty) {
         _lastToken = tok;
-        final ok = await onToken(tok);
+        final ok = await (_onTokenCb?.call(tok) ?? Future.value(false));
         diagnostics.value = diagnostics.value.copyWith(
           tokenPreview: _previewToken(tok),
           syncedToServer: ok,
@@ -331,7 +372,7 @@ class PushNotificationService {
         final clean = newTok.trim();
         if (clean.isEmpty) return;
         _lastToken = clean;
-        final ok = await onToken(clean);
+        final ok = await (_onTokenCb?.call(clean) ?? Future.value(false));
         diagnostics.value = diagnostics.value.copyWith(
           tokenPreview: _previewToken(clean),
           syncedToServer: ok,
@@ -341,18 +382,18 @@ class PushNotificationService {
 
       _msgSub = FirebaseMessaging.onMessage.listen((msg) {
         final parsed = _parseMessage(msg);
-        if (parsed != null) onForegroundMessage(parsed);
+        if (parsed != null) _onForegroundCb?.call(parsed);
       });
 
       _openSub = FirebaseMessaging.onMessageOpenedApp.listen((msg) {
         final parsed = _parseMessage(msg);
-        if (parsed != null) onMessageTap(parsed);
+        if (parsed != null) _dispatchTapDeduplicated(parsed);
       });
 
       final initial = await messaging.getInitialMessage();
       if (initial != null) {
         final parsed = _parseMessage(initial);
-        if (parsed != null) onMessageTap(parsed);
+        if (parsed != null) _dispatchTapDeduplicated(parsed);
       }
     } catch (e) {
       diagnostics.value = diagnostics.value.copyWith(
@@ -428,6 +469,10 @@ class PushNotificationService {
       orderCode: ref,
       eventType: evt,
       createdAt: DateTime.now().toIso8601String(),
+      senderName: (data['sender_name'] ?? '').toString().trim(),
+      chatText: (data['chat_text'] ?? '').toString().trim(),
+      receiptToken: (data['receipt_token'] ?? '').toString().trim(),
+      replyApiKey: (data['reply_apikey'] ?? '').toString().trim(),
     );
   }
 

@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
@@ -61,17 +60,19 @@ class ShopShellView extends StatefulWidget {
 class _ShopShellViewState extends State<ShopShellView>
     with WidgetsBindingObserver {
   int _tabIndex = 0;
-  int _prevTabIndex = 0;
   int _bannerPage = 0;
   int _ambientMoodIdx = 0;
   String _ordersTab = 'active'; // 'active' | 'done'
+  String? _memberTargetSubTab;
   String? _approvingOrderCode;
   bool _scrolledPastHero = false;
+  bool _navigatingProduct = false;
 
   final _searchCtrl = TextEditingController();
   final _searchFocus = FocusNode();
   final _homeScrollCtrl = ScrollController();
   final ValueNotifier<double> _homeScrollOffset = ValueNotifier<double>(0.0);
+  final ValueNotifier<String> _obralCountdown = ValueNotifier<String>('');
   final _bannerCtrl = PageController(viewportFraction: 1.0);
   final _parcelWizardCtrl = ParcelWizardController();
 
@@ -79,7 +80,7 @@ class _ShopShellViewState extends State<ShopShellView>
   Timer? _bannerTimer;
   Timer? _pollTimer;
   Timer? _countdownTimer;
-  String _obralCountdown = '';
+  int _lastBannerAutoplaySec = 5;
   String _lastSyncedPushKey = '';
   String _lastLiveOrderSig = '';
 
@@ -135,12 +136,24 @@ class _ShopShellViewState extends State<ShopShellView>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && mounted) {
+      _startAmbientTimers();
       _drainBackgroundInbox();
       widget.shopViewModel.refreshOrders(
         phone: widget.authViewModel.member?.phone ?? '',
         silent: true,
       );
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.hidden) {
+      _stopAmbientTimers();
     }
+  }
+
+  void _stopAmbientTimers() {
+    _moodTimer?.cancel();
+    _bannerTimer?.cancel();
+    _pollTimer?.cancel();
+    _countdownTimer?.cancel();
   }
 
   Future<void> _drainBackgroundInbox() async {
@@ -168,8 +181,9 @@ class _ShopShellViewState extends State<ShopShellView>
 
   void _syncPushPhoneIfReady({bool force = false}) {
     final phone = widget.authViewModel.member?.phone.trim() ?? '';
+    final email = widget.authViewModel.member?.email.trim() ?? '';
     final branchId = widget.shopViewModel.activeBranch.id.trim();
-    final key = '$phone|$branchId';
+    final key = '$phone|$email|$branchId';
     if (!force && key == _lastSyncedPushKey) return;
     if (!PushNotificationService.instance.isReady) return;
     _lastSyncedPushKey = key;
@@ -177,6 +191,7 @@ class _ShopShellViewState extends State<ShopShellView>
       (tok) => widget.shopViewModel.registerPushDevice(
         token: tok,
         customerPhone: phone,
+        userEmail: email,
       ),
       phoneLabel: phone,
     );
@@ -184,6 +199,7 @@ class _ShopShellViewState extends State<ShopShellView>
 
   Future<void> _handlePushTap(NfIncomingPush push) async {
     if (!mounted) return;
+    Navigator.of(context).popUntil((r) => r.isFirst);
     final ref = push.orderCode.trim();
     final up = ref.toUpperCase();
     if (up.startsWith('PROMO:')) {
@@ -194,11 +210,12 @@ class _ShopShellViewState extends State<ShopShellView>
       } else if (act == 'parcel') {
         _selectTab(1);
       } else if (act == 'member_rewards') {
+        setState(() => _memberTargetSubTab = 'rewards');
         _selectTab(3);
       } else {
         _selectTab(0);
         await widget.shopViewModel.refreshCatalog();
-        if (mounted) _maybeShowBroadcastPopup();
+        if (mounted) _maybeShowBroadcastPopup(force: true);
       }
       return;
     }
@@ -239,11 +256,13 @@ class _ShopShellViewState extends State<ShopShellView>
         currentPhone: widget.authViewModel.member?.phone.trim() ?? '',
         onToken: (tok) {
           final phone = widget.authViewModel.member?.phone.trim() ?? '';
+          final email = widget.authViewModel.member?.email.trim() ?? '';
           final branchId = widget.shopViewModel.activeBranch.id.trim();
-          _lastSyncedPushKey = '$phone|$branchId';
+          _lastSyncedPushKey = '$phone|$email|$branchId';
           return widget.shopViewModel.registerPushDevice(
             token: tok,
             customerPhone: phone,
+            userEmail: email,
           );
         },
         onForegroundMessage: (push) async {
@@ -311,8 +330,8 @@ class _ShopShellViewState extends State<ShopShellView>
     final m = (diff.inMinutes % 60).toString().padLeft(2, '0');
     final s = (diff.inSeconds % 60).toString().padLeft(2, '0');
     final next = '$h:$m:$s';
-    if (next != _obralCountdown && mounted) {
-      setState(() => _obralCountdown = next);
+    if (next != _obralCountdown.value) {
+      _obralCountdown.value = next;
     }
   }
 
@@ -324,6 +343,11 @@ class _ShopShellViewState extends State<ShopShellView>
       sessionToken: tok,
     );
     if (!mounted) return;
+    final desiredAutoplay = widget.shopViewModel.settings.bannerAutoplaySec;
+    if (desiredAutoplay != _lastBannerAutoplaySec) {
+      _lastBannerAutoplaySec = desiredAutoplay;
+      _startAmbientTimers();
+    }
     if (member != null) {
       final synced = await widget.shopViewModel.syncMemberPortal(
         phone: member.phone,
@@ -337,47 +361,64 @@ class _ShopShellViewState extends State<ShopShellView>
     _maybeShowBroadcastPopup();
   }
 
-  Future<void> _maybeShowBroadcastPopup() async {
+  Future<void> _maybeShowBroadcastPopup({bool force = false}) async {
     final bc = widget.shopViewModel.settings.latestBroadcastPromo;
     if (bc == null || bc.title.isEmpty || !mounted) return;
-    final seen = await widget.shopViewModel.readSeenBroadcastTitle();
-    if (seen == bc.title || !mounted) return;
-    await widget.shopViewModel.markBroadcastSeen(bc.title);
-    await widget.shopViewModel.recordBroadcastNotification(bc);
+    if (!force) {
+      final seen = await widget.shopViewModel.readSeenBroadcastTitle();
+      if (seen == bc.title || !mounted) return;
+      await widget.shopViewModel.markBroadcastSeen(bc.title);
+      await widget.shopViewModel.recordBroadcastNotification(bc);
+    }
     if (!mounted) return;
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         title: Text(bc.title, style: const TextStyle(fontWeight: FontWeight.w800)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (bc.imageUrl.startsWith('http'))
-              ClipRRect(
-                borderRadius: BorderRadius.circular(14),
-                child: SizedBox(
-                  height: 140,
-                  width: double.infinity,
-                  child: NfFruitImage(url: bc.imageUrl, fit: BoxFit.cover),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (bc.imageUrl.isNotEmpty)
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: SizedBox(
+                    height: 150,
+                    width: double.infinity,
+                    child: NfFruitImage(url: bc.imageUrl, fit: BoxFit.cover),
+                  ),
                 ),
-              ),
-            if (bc.imageUrl.startsWith('http')) const SizedBox(height: 10),
-            Text(bc.body, style: const TextStyle(fontSize: 13)),
-          ],
+              if (bc.imageUrl.isNotEmpty) const SizedBox(height: 10),
+              Text(bc.body, style: const TextStyle(fontSize: 13, height: 1.4)),
+            ],
+          ),
         ),
         actions: [
-          FilledButton(
+          TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
             child: const Text('Tutup'),
           ),
+          if (widget.shopViewModel.hasObralStock)
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: NfColors.forest,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () {
+                Navigator.of(ctx).pop();
+                _selectTab(0);
+                widget.shopViewModel.selectCategory('promo');
+              },
+              child: const Text('Lihat Promo'),
+            ),
         ],
       ),
     );
   }
 
   void _startAmbientTimers() {
-    _moodTimer?.cancel();
+    _stopAmbientTimers();
     _moodTimer = Timer.periodic(const Duration(seconds: 7), (_) {
       if (!mounted || NfMotion.reducedMotion) return;
       if (widget.shopViewModel.activeCategoryKey == 'all' && _tabIndex == 0) {
@@ -388,8 +429,9 @@ class _ShopShellViewState extends State<ShopShellView>
       }
     });
 
-    _bannerTimer?.cancel();
-    _bannerTimer = Timer.periodic(const Duration(seconds: 6), (_) {
+    final autoSec = widget.shopViewModel.settings.bannerAutoplaySec.clamp(2, 20);
+    _lastBannerAutoplaySec = autoSec;
+    _bannerTimer = Timer.periodic(Duration(seconds: autoSec), (_) {
       if (!mounted || _tabIndex != 0 || NfMotion.reducedMotion) return;
       if (widget.shopViewModel.searchQuery.trim().isNotEmpty) return;
       if (!_bannerCtrl.hasClients) return;
@@ -403,7 +445,6 @@ class _ShopShellViewState extends State<ShopShellView>
       );
     });
 
-    _pollTimer?.cancel();
     _pollTimer = Timer.periodic(const Duration(seconds: 8), (_) {
       if (!mounted) return;
       final hasActive = widget.shopViewModel.orders
@@ -416,7 +457,6 @@ class _ShopShellViewState extends State<ShopShellView>
       }
     });
 
-    _countdownTimer?.cancel();
     _countdownTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (_tabIndex == 0 && widget.shopViewModel.hasObralStock) {
         _updateObralCountdown();
@@ -459,13 +499,30 @@ class _ShopShellViewState extends State<ShopShellView>
     _searchCtrl.dispose();
     _homeScrollCtrl.dispose();
     _homeScrollOffset.dispose();
+    _obralCountdown.dispose();
     _bannerCtrl.dispose();
     super.dispose();
   }
 
   List<PromoBannerSlide> _effectiveSlides(ShopViewModel vm) {
+    if (!vm.settings.promoActive) return const [];
     final active = vm.activePromoSlides;
-    if (active.isNotEmpty) return active;
+    final list = <PromoBannerSlide>[
+      if (vm.settings.showFlashSaleCard &&
+          vm.hasObralStock &&
+          !active.any((s) => s.actionType == 'promo' || s.actionType == 'obral'))
+        PromoBannerSlide(
+          badge: 'FLASH SALE HARI INI',
+          title: 'Obral Buah Segar\nHarga Spesial!',
+          subtitle: 'Stok terbatas — klik banner untuk borong buah obral sekarang.',
+          theme: 'red',
+          ctaText: 'Lihat Obral',
+          actionType: 'promo',
+          promoChip: '${vm.promoProducts.length} Item',
+        ),
+      ...active,
+    ];
+    if (list.isNotEmpty) return list;
     return const [
       PromoBannerSlide(
         badge: 'PANEN HARI INI',
@@ -505,6 +562,7 @@ class _ShopShellViewState extends State<ShopShellView>
               if (mounted) _openCartSheet();
             });
           },
+          onReorderParcel: () => _selectTab(1),
         ),
       ),
     );
@@ -514,20 +572,17 @@ class _ShopShellViewState extends State<ShopShellView>
     if (next == _tabIndex) return;
     NfMotion.tap();
     FocusScope.of(context).unfocus();
-    // Reset offset scroll Beranda agar saat kembali dari tab lain tidak pernah
-    // muncul blok putih atau header sticky tersangkut di posisi scroll lama!
-    if (next == 0 || _tabIndex == 0) {
-      _homeScrollOffset.value = 0.0;
-      _scrolledPastHero = false;
-    }
     setState(() {
-      _prevTabIndex = _tabIndex;
       _tabIndex = next;
     });
     if (next == 0) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _homeScrollCtrl.hasClients && _homeScrollCtrl.offset != 0) {
-          _homeScrollCtrl.jumpTo(0);
+        if (!mounted || !_homeScrollCtrl.hasClients) return;
+        final curOff = _homeScrollCtrl.offset.clamp(0.0, 2000.0);
+        _homeScrollOffset.value = curOff;
+        final past = curOff > 165;
+        if (past != _scrolledPastHero) {
+          setState(() => _scrolledPastHero = past);
         }
       });
     } else if (next == 2) {
@@ -539,6 +594,21 @@ class _ShopShellViewState extends State<ShopShellView>
   }
 
   Future<void> _reloginNow() async {
+    _lastLiveOrderSig = 'inactive';
+    unawaited(
+      PushNotificationService.instance.syncLiveOrderState({'active': false}),
+    );
+    final tok = PushNotificationService.instance.currentToken;
+    if (tok.isNotEmpty) {
+      unawaited(
+        widget.shopViewModel.registerPushDevice(
+          token: tok,
+          customerPhone: '',
+          userEmail: '',
+        ),
+      );
+    }
+    await widget.shopViewModel.resetForLogout();
     await widget.authViewModel.logout();
     if (!mounted) return;
     widget.onLogoutToAuth();
@@ -563,14 +633,12 @@ class _ShopShellViewState extends State<ShopShellView>
       existingItem: vm.findInCart(product.id),
       onSaveToCart: (item) {
         vm.upsertCartItem(item);
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              content: Text('${item.name} (${item.displayQty}) disimpan.'),
-              duration: const Duration(milliseconds: 1500),
-            ),
-          );
+        NfToast.show(
+          context,
+          '${item.name} (${item.displayQty}) disimpan.',
+          isSuccess: true,
+          duration: const Duration(milliseconds: 1700),
+        );
       },
       onRemoveFromCart: () => vm.removeCartItem(product.id),
     );
@@ -579,77 +647,89 @@ class _ShopShellViewState extends State<ShopShellView>
   void _openProductWa(CatalogProduct product, ShopViewModel vm) {
     final msg =
         'Halo NutriFresh (${vm.activeBranch.shortName}), saya ingin tanya stok & harga ${product.cleanName}.';
-    launchUrl(
-      Uri.parse(
-        'https://wa.me/${vm.settings.cleanWaDigits}?text=${Uri.encodeComponent(msg)}',
-      ),
-      mode: LaunchMode.externalApplication,
+    nfOpenExternalUrl(
+      context,
+      'https://wa.me/${vm.settings.cleanWaDigits}?text=${Uri.encodeComponent(msg)}',
+      fallbackError: 'Tidak dapat membuka WhatsApp di perangkat ini.',
     );
   }
 
+  void _openParcelForProduct(CatalogProduct product) {
+    widget.shopViewModel.setParcelPrefill({
+      'parcelType': product.cleanName,
+      'unitPrice': product.effectiveDisplayPrice.round(),
+    });
+    _selectTab(1);
+  }
+
   void _openProductDetail(CatalogProduct product, {String heroPrefix = 'grid'}) {
+    if (_navigatingProduct) return;
+    _navigatingProduct = true;
     NfMotion.light();
     final heroTag = '${heroPrefix}_prod_img_${product.id}';
-    Navigator.of(context).push(
-      PageRouteBuilder<void>(
-        transitionDuration: const Duration(milliseconds: 440),
-        reverseTransitionDuration: const Duration(milliseconds: 340),
-        pageBuilder: (_, __, ___) => ListenableBuilder(
-          listenable: widget.shopViewModel,
-          builder: (context, _) => ProductDetailPage(
-            product: product,
-            mood: NfCategoryMood.fromKey(product.moodKey),
-            heroTag: heroTag,
-            existingItem: widget.shopViewModel.findInCart(product.id),
-            relatedProducts: widget.shopViewModel.relatedProducts(product),
-            reviews: widget.shopViewModel.reviewsForProduct(product.cleanName),
-            averageRating:
-                widget.shopViewModel.averageRatingForProduct(product.cleanName),
-            cartCount: widget.shopViewModel.cartItemCount,
-            onOpenCart: _openCartSheet,
-            onOpenParcel: () => _selectTab(1),
-            onOpenWa: (p) => _openProductWa(p, widget.shopViewModel),
-            onSelectRelated: (rp) => _openProductDetail(rp, heroPrefix: 'rel'),
-            onSaveToCart: (item) {
-              widget.shopViewModel.upsertCartItem(item);
-              ScaffoldMessenger.of(context)
-                ..hideCurrentSnackBar()
-                ..showSnackBar(
-                  SnackBar(
-                    content: Text('${item.name} (${item.displayQty}) ditambahkan.'),
-                    duration: const Duration(milliseconds: 1500),
-                  ),
-                );
+    Navigator.of(context)
+        .push(
+          PageRouteBuilder<void>(
+            transitionDuration: NfMotion.d(const Duration(milliseconds: 420)),
+            reverseTransitionDuration: NfMotion.d(const Duration(milliseconds: 320)),
+            pageBuilder: (_, __, ___) => ListenableBuilder(
+              listenable: widget.shopViewModel,
+              builder: (context, _) => ProductDetailPage(
+                product: product,
+                mood: NfCategoryMood.fromKey(product.moodKey),
+                shopVm: widget.shopViewModel,
+                heroTag: heroTag,
+                existingItem: widget.shopViewModel.findInCart(product.id),
+                relatedProducts: widget.shopViewModel.relatedProducts(product),
+                reviews: widget.shopViewModel.reviewsForProduct(product.cleanName),
+                averageRating:
+                    widget.shopViewModel.averageRatingForProduct(product.cleanName),
+                cartCount: widget.shopViewModel.cartItemCount,
+                onOpenCart: _openCartSheet,
+                onOpenParcel: () => _openParcelForProduct(product),
+                onOpenWa: (p) => _openProductWa(p, widget.shopViewModel),
+                onSelectRelated: (rp) => _openProductDetail(rp, heroPrefix: 'rel'),
+                onSaveToCart: (item) {
+                  widget.shopViewModel.upsertCartItem(item);
+                  NfToast.show(
+                    context,
+                    '${item.name} (${item.displayQty}) ditambahkan.',
+                    isSuccess: true,
+                    duration: const Duration(milliseconds: 1700),
+                  );
+                },
+              ),
+            ),
+            transitionsBuilder: (_, animation, __, child) {
+              if (NfMotion.reducedMotion) return child;
+              final c = CurvedAnimation(parent: animation, curve: NfMotion.glide);
+              return FadeTransition(opacity: c, child: child);
             },
           ),
-        ),
-        transitionsBuilder: (_, animation, __, child) {
-          final c = CurvedAnimation(parent: animation, curve: NfMotion.glide);
-          return FadeTransition(opacity: c, child: child);
-        },
-      ),
-    );
+        )
+        .whenComplete(() => _navigatingProduct = false);
   }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final member = widget.authViewModel.member;
 
     return ListenableBuilder(
-      listenable: widget.shopViewModel,
+      listenable: Listenable.merge([widget.shopViewModel, widget.authViewModel]),
       builder: (context, _) {
+        final member = widget.authViewModel.member;
         final vm = widget.shopViewModel;
         final mood = _displayMood(vm);
         final bgBase = isDark ? mood.darkBg : mood.lightBg;
         final bgAlt = isDark ? NfColors.obsidian : NfColors.ivory;
-        final dir = _tabIndex >= _prevTabIndex ? 1.0 : -1.0;
+        final hasBanner = _effectiveSlides(vm).isNotEmpty;
 
         final activeOrders = vm.orders
             .where((o) => !o.isCancelled && !o.isCompleted)
             .toList(growable: false);
         final activeOrdCount = activeOrders.length;
         final isHomeHeroTop = _tabIndex == 0 &&
+            hasBanner &&
             vm.searchQuery.trim().isEmpty &&
             !_scrolledPastHero;
 
@@ -736,71 +816,41 @@ class _ShopShellViewState extends State<ShopShellView>
                   ),
                 ),
 
-                // Konten tab dengan animasi Slide + Fade + Scale searah perpindahan
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 360),
-                  switchInCurve: NfMotion.glide,
-                  switchOutCurve: NfMotion.exit,
-                  layoutBuilder: (currentChild, previousChildren) => Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      ...previousChildren,
-                      if (currentChild != null) currentChild,
-                    ],
-                  ),
-                  transitionBuilder: (child, anim) {
-                    final isIncoming = child.key == ValueKey('tab_$_tabIndex');
-                    final slideBegin = isIncoming
-                        ? Offset(0.06 * dir, 0)
-                        : Offset(-0.04 * dir, 0);
-                    return FadeTransition(
-                      opacity: anim,
-                      child: SlideTransition(
-                        position: Tween<Offset>(
-                          begin: slideBegin,
-                          end: Offset.zero,
-                        ).animate(anim),
-                        child: ScaleTransition(
-                          scale: Tween<double>(begin: 0.985, end: 1.0)
-                              .animate(anim),
-                          child: child,
-                        ),
-                      ),
-                    );
-                  },
-                  child: KeyedSubtree(
-                    key: ValueKey('tab_$_tabIndex'),
-                    child: switch (_tabIndex) {
-                      0 => _buildHomeTab(vm, mood, isDark, topInset, homeTopChromeH),
-                      1 => ParcelOrderView(
-                          shopVm: vm,
-                          mood: mood,
-                          topPad: stickyHeaderH,
-                          member: member,
-                          wizardController: _parcelWizardCtrl,
-                          onOrderSubmitted: () => _selectTab(2),
-                          onRequestRelogin: _reloginNow,
-                        ),
-                      2 => _buildOrdersTab(
-                          vm,
-                          mood,
-                          member,
-                          isDark,
-                          stickyHeaderH,
-                        ),
-                      _ => _buildMemberTab(
-                          vm,
-                          mood,
-                          member,
-                          isDark,
-                          stickyHeaderH,
-                        ),
-                    },
-                  ),
+                // Konten tab pakai IndexedStack agar ScrollController Beranda & state Wizard Parsel
+                // tetap awet 100% tanpa crash multi-attach maupun blok putih saat kembali tab!
+                IndexedStack(
+                  index: _tabIndex,
+                  children: [
+                    _buildHomeTab(vm, mood, isDark, topInset, homeTopChromeH),
+                    ParcelOrderView(
+                      shopVm: vm,
+                      mood: mood,
+                      topPad: stickyHeaderH,
+                      member: member,
+                      wizardController: _parcelWizardCtrl,
+                      onOrderSubmitted: () => _selectTab(2),
+                      onRequestRelogin: _reloginNow,
+                    ),
+                    _buildOrdersTab(
+                      vm,
+                      mood,
+                      member,
+                      isDark,
+                      stickyHeaderH,
+                      dockBottomPad,
+                    ),
+                    _buildMemberTab(
+                      vm,
+                      mood,
+                      member,
+                      isDark,
+                      stickyHeaderH,
+                    ),
+                  ],
                 ),
 
-                // Pil Keranjang Belanja <-> Pil Status Pesanan Aktif (selalu terpasang di Tab 0 agar animasi keluar-masuk tidak terpotong!)
-                if (_tabIndex == 0)
+                // Pil Keranjang Belanja <-> Pil Status Pesanan Aktif (sembunyi rapi saat keyboard muncul)
+                if (_tabIndex == 0 && MediaQuery.viewInsetsOf(bodyCtx).bottom <= 0)
                   Positioned(
                     left: 14,
                     right: 14,
@@ -808,7 +858,7 @@ class _ShopShellViewState extends State<ShopShellView>
                     child: NfFloatingStatusPill(
                       cartItemCount: vm.cartItemCount,
                       cartSubtotal: vm.cartSubtotal,
-                      freeShippingMinOrder: vm.settings.freeShippingMinOrder,
+                      freeShippingMinOrder: vm.effectiveFreeShippingMinOrder,
                       activeOrders: activeOrders,
                       accentColor: mood.accent,
                       onTapCart: _openCartSheet,
@@ -1000,9 +1050,10 @@ class _ShopShellViewState extends State<ShopShellView>
               IconButton(
                 visualDensity: VisualDensity.compact,
                 tooltip: 'Chat WA Toko',
-                onPressed: () => launchUrl(
-                  Uri.parse('https://wa.me/${vm.settings.cleanWaDigits}'),
-                  mode: LaunchMode.externalApplication,
+                onPressed: () => nfOpenExternalUrl(
+                  context,
+                  'https://wa.me/${vm.settings.cleanWaDigits}',
+                  fallbackError: 'Tidak dapat membuka WhatsApp di perangkat ini.',
                 ),
                 icon: Icon(
                   Icons.chat_bubble_outline_rounded,
@@ -1112,13 +1163,93 @@ class _ShopShellViewState extends State<ShopShellView>
     final items = vm.filteredProducts;
     final promos = vm.promoProducts;
     final isSearching = vm.searchQuery.trim().isNotEmpty;
+    final hasBanner = _effectiveSlides(vm).isNotEmpty;
     final cats = NfCategoryMood.listForCatalog(hasDurian: vm.hasDurianInStock);
     final hasActivePill = vm.cartItemCount > 0 ||
         vm.orders.any((o) => !o.isCancelled && !o.isCompleted);
 
     // Tinggi total banner (header atas + ruang banner) dan tinggi bar sticky (Search+Cart+Kategori)
-    final bannerTotalH = homeTopChromeH + vm.settings.bannerHeight;
+    final bannerTotalH = hasBanner
+        ? (homeTopChromeH + vm.settings.bannerHeight)
+        : (homeTopChromeH + 6.0);
     final stickyBarH = isSearching ? 58.0 : 108.0;
+    final safeBottom = MediaQuery.paddingOf(context).bottom;
+
+    final stickyBarContent = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: NfGlassSurface(
+                borderRadius: BorderRadius.circular(18),
+                blur: 14,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 1,
+                ),
+                tintColor: isDark
+                    ? NfColors.surfaceDark.withValues(alpha: 0.92)
+                    : Colors.white.withValues(alpha: 0.96),
+                shadowOpacity: 0.05,
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.search_rounded,
+                      size: 20,
+                      color: isDark ? NfColors.mutedDark : NfColors.mutedLight,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextField(
+                        controller: _searchCtrl,
+                        focusNode: _searchFocus,
+                        onChanged: (q) {
+                          vm.setSearchQuery(q);
+                          _scrollHomeToTop(instant: true);
+                        },
+                        textInputAction: TextInputAction.search,
+                        decoration: InputDecoration(
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: 11,
+                          ),
+                          border: InputBorder.none,
+                          hintText: 'Cari mangga, jeruk, alpukat...',
+                          hintStyle: TextStyle(
+                            fontSize: 13.4,
+                            color: isDark
+                                ? NfColors.mutedDark
+                                : NfColors.mutedLight,
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (vm.searchQuery.isNotEmpty)
+                      IconButton(
+                        visualDensity: VisualDensity.compact,
+                        onPressed: () {
+                          _searchCtrl.clear();
+                          vm.setSearchQuery('');
+                          _scrollHomeToTop(instant: true);
+                          FocusScope.of(context).unfocus();
+                        },
+                        icon: const Icon(Icons.close_rounded, size: 18),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            _buildHeaderCartButton(vm, mood),
+          ],
+        ),
+        if (!isSearching) ...[
+          const SizedBox(height: 8),
+          _buildCategoryChips(vm, cats, isDark),
+        ],
+      ],
+    );
 
     return NfFruitPullRefresh(
       color: mood.accent,
@@ -1132,18 +1263,81 @@ class _ShopShellViewState extends State<ShopShellView>
               parent: AlwaysScrollableScrollPhysics(),
             ),
             slivers: [
-              if (!isSearching)
+              if (!isSearching && hasBanner)
                 SliverToBoxAdapter(
                   child: _buildFullBleedBanner(vm, mood, homeTopChromeH),
+                )
+              else if (!isSearching)
+                SliverToBoxAdapter(
+                  child: SizedBox(height: homeTopChromeH + 6),
                 ),
               SliverToBoxAdapter(
                 child: SizedBox(
                   height: isSearching ? (topInset + stickyBarH + 6) : stickyBarH,
                 ),
               ),
+              if (!isSearching && vm.isTickerVisible)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 2),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: NfColors.amber.withValues(
+                          alpha: isDark ? 0.22 : 0.12,
+                        ),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: NfColors.amber.withValues(alpha: 0.35),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.campaign_rounded,
+                            size: 16,
+                            color: NfColors.amber,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              vm.settings.catalogTicker,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11.4,
+                                fontWeight: FontWeight.w700,
+                                color: isDark
+                                    ? const Color(0xFFFDE68A)
+                                    : const Color(0xFF78350F),
+                              ),
+                            ),
+                          ),
+                          InkWell(
+                            onTap: () => vm.dismissTicker(
+                              vm.settings.catalogTicker,
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.only(left: 6),
+                              child: Icon(
+                                Icons.close_rounded,
+                                size: 15,
+                                color: isDark
+                                    ? const Color(0xFFFDE68A)
+                                    : const Color(0xFF92400E),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
           if (!isSearching &&
               promos.isNotEmpty &&
-              vm.settings.showFlashSaleCard &&
               vm.activeCategoryKey == 'all') ...[
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
@@ -1154,27 +1348,33 @@ class _ShopShellViewState extends State<ShopShellView>
                       'Obral Segar Hari Ini',
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
-                    if (_obralCountdown.isNotEmpty) ...[
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 7,
-                          vertical: 2.5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFB4322B),
-                          borderRadius: BorderRadius.circular(99),
-                        ),
-                        child: Text(
-                          _obralCountdown,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w800,
+                    ValueListenableBuilder<String>(
+                      valueListenable: _obralCountdown,
+                      builder: (_, cd, __) {
+                        if (cd.isEmpty) return const SizedBox.shrink();
+                        return Padding(
+                          padding: const EdgeInsets.only(left: 8),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFB4322B),
+                              borderRadius: BorderRadius.circular(99),
+                            ),
+                            child: Text(
+                              cd,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
-                    ],
+                        );
+                      },
+                    ),
                     const Spacer(),
                     TextButton(
                       onPressed: () => vm.selectCategory('promo'),
@@ -1207,7 +1407,7 @@ class _ShopShellViewState extends State<ShopShellView>
                             _openProductDetail(p, heroPrefix: 'promo'),
                         onOpenQuickSheet: () {
                           if (p.isPreOrderParcel) {
-                            _selectTab(1);
+                            _openParcelForProduct(p);
                           } else if (p.isDynamicPrice) {
                             _openProductWa(p, vm);
                           } else {
@@ -1324,7 +1524,7 @@ class _ShopShellViewState extends State<ShopShellView>
                         onTap: () => _openProductDetail(p, heroPrefix: 'grid'),
                         onOpenQuickSheet: () {
                           if (p.isPreOrderParcel) {
-                            _selectTab(1);
+                            _openParcelForProduct(p);
                           } else if (p.isDynamicPrice) {
                             _openProductWa(p, vm);
                           } else {
@@ -1348,16 +1548,17 @@ class _ShopShellViewState extends State<ShopShellView>
                 vm,
                 mood,
                 isDark,
-                hasActivePill ? 210 : 128,
+                (hasActivePill ? 210 : 128) + safeBottom,
               ),
             ),
         ],
       ),
-    // Bar sticky tunggal [Search + Cart] + [Kategori]:
-    // Hanya 8px di bawah banner saat di atas, ikut turun rapi saat tarik-reload, lalu menempel halus di bawah status bar!
+    // Bar sticky tunggal [Search + Cart] + [Kategori] — child di-hoist agar 0 rebuild saat scroll 60fps,
+    // dan BackdropFilter hanya aktif ketika bar benar-benar menempel!
     ValueListenableBuilder<double>(
       valueListenable: _homeScrollOffset,
-      builder: (_, off, __) {
+      child: stickyBarContent,
+      builder: (_, off, barChild) {
         final naturalTop = isSearching
             ? 0.0
             : (bannerTotalH - off).clamp(0.0, bannerTotalH + 240.0);
@@ -1365,7 +1566,11 @@ class _ShopShellViewState extends State<ShopShellView>
             ? 1.0
             : (1.0 - (naturalTop / (topInset + 28.0))).clamp(0.0, 1.0);
         final padTop = lerpDouble(8.0, topInset + 6.0, pinProgress)!;
-        final isPinned = isSearching || pinProgress > 0.15;
+        final isPinned = isSearching || pinProgress > 0.12;
+        final inner = Padding(
+          padding: EdgeInsets.fromLTRB(16, padTop, 16, 6),
+          child: barChild!,
+        );
         return Positioned(
           top: naturalTop,
           left: 0,
@@ -1383,99 +1588,17 @@ class _ShopShellViewState extends State<ShopShellView>
                     )
                   : null,
             ),
-            child: ClipRect(
-              child: BackdropFilter(
-                filter: ImageFilter.blur(
-                  sigmaX: isPinned ? 14 * pinProgress : 0,
-                  sigmaY: isPinned ? 14 * pinProgress : 0,
-                ),
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(16, padTop, 16, 6),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: NfGlassSurface(
-                              borderRadius: BorderRadius.circular(18),
-                              blur: 14,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 1,
-                              ),
-                              tintColor: isDark
-                                  ? NfColors.surfaceDark.withValues(alpha: 0.92)
-                                  : Colors.white.withValues(alpha: 0.96),
-                              shadowOpacity: 0.05,
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    Icons.search_rounded,
-                                    size: 20,
-                                    color: isDark
-                                        ? NfColors.mutedDark
-                                        : NfColors.mutedLight,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: TextField(
-                                      controller: _searchCtrl,
-                                      focusNode: _searchFocus,
-                                      onChanged: (q) {
-                                        vm.setSearchQuery(q);
-                                        _scrollHomeToTop(instant: true);
-                                      },
-                                      textInputAction: TextInputAction.search,
-                                      decoration: InputDecoration(
-                                        isDense: true,
-                                        contentPadding:
-                                            const EdgeInsets.symmetric(
-                                          vertical: 11,
-                                        ),
-                                        border: InputBorder.none,
-                                        hintText:
-                                            'Cari mangga, jeruk, alpukat...',
-                                        hintStyle: TextStyle(
-                                          fontSize: 13.4,
-                                          color: isDark
-                                              ? NfColors.mutedDark
-                                              : NfColors.mutedLight,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  if (vm.searchQuery.isNotEmpty)
-                                    IconButton(
-                                      visualDensity: VisualDensity.compact,
-                                      onPressed: () {
-                                        _searchCtrl.clear();
-                                        vm.setSearchQuery('');
-                                        _scrollHomeToTop(instant: true);
-                                        FocusScope.of(context).unfocus();
-                                      },
-                                      icon: const Icon(
-                                        Icons.close_rounded,
-                                        size: 18,
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          _buildHeaderCartButton(vm, mood),
-                        ],
+            child: isPinned && !NfMotion.reducedMotion
+                ? ClipRect(
+                    child: BackdropFilter(
+                      filter: ImageFilter.blur(
+                        sigmaX: 14 * pinProgress,
+                        sigmaY: 14 * pinProgress,
                       ),
-                      if (!isSearching) ...[
-                        const SizedBox(height: 8),
-                        _buildCategoryChips(vm, cats, isDark),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-            ),
+                      child: inner,
+                    ),
+                  )
+                : inner,
           ),
         );
       },
@@ -1837,13 +1960,13 @@ class _ShopShellViewState extends State<ShopShellView>
       final msg = tgt.isNotEmpty
           ? tgt
           : 'Halo NutriFresh, saya tertarik promo: ${slide.title}';
-      launchUrl(
-        Uri.parse(
-          'https://wa.me/${vm.settings.cleanWaDigits}?text=${Uri.encodeComponent(msg)}',
-        ),
-        mode: LaunchMode.externalApplication,
+      nfOpenExternalUrl(
+        context,
+        'https://wa.me/${vm.settings.cleanWaDigits}?text=${Uri.encodeComponent(msg)}',
+        fallbackError: 'Tidak dapat membuka WhatsApp di perangkat ini.',
       );
     } else if (act == 'member_rewards' || act == 'rewards' || act == 'member') {
+      setState(() => _memberTargetSubTab = 'rewards');
       _selectTab(3);
     } else if (act == 'catalog') {
       vm.selectCategory('all');
@@ -1886,7 +2009,7 @@ class _ShopShellViewState extends State<ShopShellView>
             onPageChanged: (idx) => setState(() => _bannerPage = idx),
             itemBuilder: (_, idx) {
               final s = slides[idx];
-              final hasImg = s.imageUrl.startsWith('http');
+              final hasImg = s.imageUrl.trim().isNotEmpty;
               final isPoster = hasImg && s.visualMode == 'poster';
               final isCutout = hasImg && s.visualMode == 'cutout';
               final gradStart = s.theme.isNotEmpty
@@ -2220,6 +2343,7 @@ class _ShopShellViewState extends State<ShopShellView>
     MemberAccount? member,
     bool isDark,
     double topPad,
+    double bottomInset,
   ) {
     final visibleOrders = vm.orders
         .where((o) =>
@@ -2237,7 +2361,7 @@ class _ShopShellViewState extends State<ShopShellView>
         physics: const BouncingScrollPhysics(
           parent: AlwaysScrollableScrollPhysics(),
         ),
-        padding: EdgeInsets.fromLTRB(16, topPad + 12, 16, 120),
+        padding: EdgeInsets.fromLTRB(16, topPad + 12, 16, bottomInset + 120),
         children: [
           Text(
             'Pesanan Saya',
@@ -2373,6 +2497,7 @@ class _ShopShellViewState extends State<ShopShellView>
                           if (mounted) _openCartSheet();
                         });
                       },
+                      onReorderParcel: () => _selectTab(1),
                     ),
                   ),
                 ),
@@ -2532,18 +2657,14 @@ class _ShopShellViewState extends State<ShopShellView>
                               );
                               if (!mounted) return;
                               NfMotion.success();
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Pesanan disetujui! Toko segera menyiapkan buah Anda.',
-                                  ),
-                                ),
+                              NfToast.show(
+                                context,
+                                'Pesanan disetujui! Toko segera menyiapkan buah Anda.',
+                                isSuccess: true,
                               );
                             } catch (e) {
                               if (!mounted) return;
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('Gagal: $e')),
-                              );
+                              NfToast.show(context, 'Gagal: $e', isError: true);
                             } finally {
                               if (mounted) {
                                 setState(() => _approvingOrderCode = null);
@@ -2576,6 +2697,7 @@ class _ShopShellViewState extends State<ShopShellView>
                                 context,
                                 order: ord,
                                 settings: vm.settings,
+                                shopVm: vm,
                               ),
                               icon: const Icon(Icons.receipt_long_rounded, size: 15),
                               label: const Text(
@@ -2589,23 +2711,28 @@ class _ShopShellViewState extends State<ShopShellView>
                             child: FilledButton.icon(
                               style: FilledButton.styleFrom(
                                 backgroundColor: NfColors.forest,
+                                foregroundColor: Colors.white,
                                 minimumSize: const Size.fromHeight(38),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                               ),
                               onPressed: () async {
+                                if (ord.isParcelPo) {
+                                  vm.reorderParcelOrder(ord);
+                                  _selectTab(1);
+                                  return;
+                                }
                                 final (added, skipped) =
                                     await vm.reorderRegularItems(ord);
                                 if (!mounted) return;
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      added > 0
-                                          ? '$added item ditambahkan ke keranjang${skipped > 0 ? ' ($skipped habis)' : ''}.'
-                                          : 'Produk pesanan ini sedang tidak tersedia.',
-                                    ),
-                                  ),
+                                NfToast.show(
+                                  context,
+                                  added > 0
+                                      ? '$added item ditambahkan ke keranjang${skipped > 0 ? ' ($skipped habis)' : ''}.'
+                                      : 'Produk pesanan ini sedang tidak tersedia.',
+                                  isSuccess: added > 0,
+                                  isError: added == 0,
                                 );
                                 if (added > 0) _openCartSheet();
                               },
@@ -2640,9 +2767,16 @@ class _ShopShellViewState extends State<ShopShellView>
       mood: mood,
       topPad: topPad,
       member: member,
+      initialSubTab: _memberTargetSubTab,
       onToggleTheme: widget.onToggleTheme,
       onLogoutToAuth: _reloginNow,
       onRequestRelogin: _reloginNow,
+      onOpenOrderCode: _openOrderByCode,
+      onRefreshSessionAfterPinChange: (phone, newPin) =>
+          widget.authViewModel.refreshSessionAfterPinChange(
+        phone: phone,
+        newPin: newPin,
+      ),
       onUseVoucherInCart: (voucher) {
         vm.selectVoucher(voucher);
         _selectTab(0);
@@ -2651,12 +2785,10 @@ class _ShopShellViewState extends State<ShopShellView>
             if (mounted) _openCartSheet();
           });
         } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'Voucher ${voucher.voucherCode} dipilih! Tambahkan buah ke keranjang untuk memakainya.',
-              ),
-            ),
+          NfToast.show(
+            context,
+            'Voucher ${voucher.voucherCode} dipilih! Tambahkan buah ke keranjang untuk memakainya.',
+            isSuccess: true,
           );
         }
       },
@@ -2763,6 +2895,31 @@ class _ProductGridCard extends StatelessWidget {
                         ),
                       ),
                     ),
+                  if (!product.isPromo &&
+                      product.bundleQty >= 2 &&
+                      product.bundlePrice > 0)
+                    Positioned(
+                      top: 8,
+                      left: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF0F766E),
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        child: Text(
+                          '${product.bundleQty}× ${(product.bundlePrice / 1000).round()}rb',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 9.8,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ),
                   if (product.isPreOrderParcel ||
                       product.isDynamicPrice ||
                       product.isMadeToOrderJuice)
@@ -2804,9 +2961,14 @@ class _ProductGridCard extends StatelessWidget {
                             height: 34,
                             decoration: BoxDecoration(
                               color: isDark
-                                  ? NfColors.surfaceDark.withValues(alpha: 0.94)
+                                  ? NfColors.elevatedDark.withValues(alpha: 0.96)
                                   : Colors.white,
                               borderRadius: BorderRadius.circular(99),
+                              border: isDark
+                                  ? Border.all(
+                                      color: NfColors.mint.withValues(alpha: 0.32),
+                                    )
+                                  : null,
                               boxShadow: [
                                 BoxShadow(
                                   color: Colors.black.withValues(alpha: 0.16),
@@ -2829,7 +2991,7 @@ class _ProductGridCard extends StatelessWidget {
                                     child: Icon(
                                       Icons.remove_rounded,
                                       size: 16,
-                                      color: accent,
+                                      color: isDark ? NfColors.mint : accent,
                                     ),
                                   ),
                                 ),
@@ -2843,7 +3005,7 @@ class _ProductGridCard extends StatelessWidget {
                                       style: TextStyle(
                                         fontSize: 11.5,
                                         fontWeight: FontWeight.w800,
-                                        color: accent,
+                                        color: isDark ? NfColors.mint : accent,
                                       ),
                                     ),
                                   ),
@@ -2859,7 +3021,7 @@ class _ProductGridCard extends StatelessWidget {
                                     child: Icon(
                                       Icons.add_rounded,
                                       size: 16,
-                                      color: accent,
+                                      color: isDark ? NfColors.mint : accent,
                                     ),
                                   ),
                                 ),
@@ -2874,9 +3036,14 @@ class _ProductGridCard extends StatelessWidget {
                               height: 34,
                               decoration: BoxDecoration(
                                 color: isDark
-                                    ? NfColors.surfaceDark.withValues(alpha: 0.94)
+                                    ? NfColors.elevatedDark.withValues(alpha: 0.96)
                                     : Colors.white,
                                 borderRadius: BorderRadius.circular(99),
+                                border: isDark
+                                    ? Border.all(
+                                        color: NfColors.mint.withValues(alpha: 0.30),
+                                      )
+                                    : null,
                                 boxShadow: [
                                   BoxShadow(
                                     color: Colors.black.withValues(alpha: 0.16),
@@ -2895,7 +3062,7 @@ class _ProductGridCard extends StatelessWidget {
                                         product.isDynamicPrice
                                     ? 17
                                     : 20,
-                                color: accent,
+                                color: isDark ? NfColors.mint : accent,
                               ),
                             ),
                           ),
@@ -2943,13 +3110,13 @@ class _ProductGridCard extends StatelessWidget {
                       ),
                     ),
                   Text(
-                    '${product.isDynamicPrice ? 'Mulai ' : ''}${formatRupiah(product.price)}/${product.displayPriceUnit}',
+                    '${product.isDynamicPrice ? 'Mulai ' : ''}${formatRupiah(product.effectiveDisplayPrice)}/${product.displayPriceUnit}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w800,
-                      color: isDark ? NfColors.inkDark : accent,
+                      color: isDark ? NfColors.mint : accent,
                     ),
                   ),
                 ],

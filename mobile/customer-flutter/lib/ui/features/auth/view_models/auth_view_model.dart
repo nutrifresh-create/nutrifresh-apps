@@ -12,6 +12,19 @@ class AuthViewModel extends ChangeNotifier {
       : _repository = repository;
 
   final MemberRepository _repository;
+  bool _disposed = false;
+
+  @override
+  void notifyListeners() {
+    if (_disposed) return;
+    super.notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
 
   AuthMode _mode = AuthMode.login;
   AuthMode get mode => _mode;
@@ -62,11 +75,39 @@ class AuthViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> updateSessionToken(String token) async {
+    final clean = token.trim();
+    if (clean.isEmpty) return;
+    _sessionToken = clean;
+    await _repository.saveSessionToken(clean);
+    notifyListeners();
+  }
+
+  /// Setelah member mengubah PIN (yang menghanguskan sesi lama di server), login ulang diam-diam
+  /// agar token sesi baru langsung aktif tanpa memaksa user keluar!
+  Future<String> refreshSessionAfterPinChange({
+    required String phone,
+    required String newPin,
+  }) async {
+    try {
+      final refreshed = await _repository.loginWithPin(
+        phone: phone.replaceAll(RegExp(r'\D'), ''),
+        pin: newPin.trim(),
+      );
+      _member = refreshed;
+      _sessionToken = await _repository.readSessionToken();
+      notifyListeners();
+      return _sessionToken;
+    } catch (_) {
+      return '';
+    }
+  }
+
   Future<bool> login({required String phone, required String pin}) async {
     final cleanPhone = phone.replaceAll(RegExp(r'\D'), '');
     final cleanPin = pin.trim();
-    if (cleanPhone.length < 9) {
-      _setError('Masukkan nomor WhatsApp aktif yang valid.');
+    if (cleanPhone.length < 10) {
+      _setError('Masukkan nomor WhatsApp aktif minimal 10 digit.');
       return false;
     }
     if (!RegExp(r'^[0-9]{6}$').hasMatch(cleanPin)) {
@@ -100,6 +141,8 @@ class AuthViewModel extends ChangeNotifier {
     required String pin,
     required String confirmPin,
     String email = '',
+    String address = '',
+    String addressNote = '',
   }) async {
     final cleanName = name.trim();
     final cleanPhone = phone.replaceAll(RegExp(r'\D'), '');
@@ -110,8 +153,8 @@ class AuthViewModel extends ChangeNotifier {
       _setError('Masukkan nama lengkap atau panggilan Anda.');
       return false;
     }
-    if (cleanPhone.length < 9) {
-      _setError('Masukkan nomor WhatsApp aktif yang valid.');
+    if (cleanPhone.length < 10) {
+      _setError('Masukkan nomor WhatsApp aktif minimal 10 digit.');
       return false;
     }
     if (!RegExp(r'^[0-9]{6}$').hasMatch(cleanPin)) {
@@ -135,6 +178,8 @@ class AuthViewModel extends ChangeNotifier {
         phone: cleanPhone,
         name: cleanName,
         pin: cleanPin,
+        address: address.trim(),
+        addressNote: addressNote.trim(),
         email: cleanEmail,
       );
       _sessionToken = await _repository.readSessionToken();
@@ -178,10 +223,15 @@ class AuthViewModel extends ChangeNotifier {
     }
   }
 
-  Future<bool> linkGooglePhone({required String phone, String name = ''}) async {
+  Future<bool> linkGooglePhone({
+    required String phone,
+    String name = '',
+    String address = '',
+    String addressNote = '',
+  }) async {
     final cleanPhone = phone.replaceAll(RegExp(r'\D'), '');
-    if (cleanPhone.length < 9) {
-      _setError('Masukkan nomor WhatsApp aktif yang valid.');
+    if (cleanPhone.length < 10) {
+      _setError('Masukkan nomor WhatsApp aktif minimal 10 digit.');
       return false;
     }
     _isLoading = true;
@@ -191,6 +241,8 @@ class AuthViewModel extends ChangeNotifier {
       _member = await _repository.linkGoogleMemberPhone(
         phone: cleanPhone,
         name: name,
+        address: address,
+        addressNote: addressNote,
       );
       _sessionToken = await _repository.readSessionToken();
       _isGuest = false;

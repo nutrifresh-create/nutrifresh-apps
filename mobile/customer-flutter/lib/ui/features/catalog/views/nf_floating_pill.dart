@@ -35,14 +35,14 @@ class NfFloatingStatusPill extends StatelessWidget {
     final hasActive = activeOrders.isNotEmpty;
 
     return AnimatedSize(
-      duration: const Duration(milliseconds: 340),
+      duration: NfMotion.d(const Duration(milliseconds: 340)),
       curve: NfMotion.glide,
       alignment: Alignment.bottomCenter,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           AnimatedSwitcher(
-            duration: const Duration(milliseconds: 360),
+            duration: NfMotion.d(const Duration(milliseconds: 360)),
             switchInCurve: NfMotion.spring,
             switchOutCurve: NfMotion.exit,
             transitionBuilder: (child, anim) => FadeTransition(
@@ -73,7 +73,7 @@ class NfFloatingStatusPill extends StatelessWidget {
                 : const SizedBox.shrink(key: ValueKey('ord_none')),
           ),
           AnimatedSwitcher(
-            duration: const Duration(milliseconds: 360),
+            duration: NfMotion.d(const Duration(milliseconds: 360)),
             switchInCurve: NfMotion.spring,
             switchOutCurve: NfMotion.exit,
             transitionBuilder: (child, anim) => FadeTransition(
@@ -420,7 +420,21 @@ class _PulsingStatusDotState extends State<_PulsingStatusDot>
     _ctrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1400),
-    )..repeat();
+    );
+    if (!NfMotion.reducedMotion) {
+      _ctrl.repeat();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _PulsingStatusDot oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (NfMotion.reducedMotion && _ctrl.isAnimating) {
+      _ctrl.stop();
+      _ctrl.value = 0.0;
+    } else if (!NfMotion.reducedMotion && !_ctrl.isAnimating) {
+      _ctrl.repeat();
+    }
   }
 
   @override

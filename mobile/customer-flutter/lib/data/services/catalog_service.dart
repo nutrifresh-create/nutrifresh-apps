@@ -41,8 +41,22 @@ class CatalogService {
   final SupabaseClient? _overrideClient;
   SupabaseClient get _client => _overrideClient ?? Supabase.instance.client;
 
-  Future<List<Map<String, dynamic>>> fetchProducts({int limit = 150}) async {
-    // Sengaja tidak membaca kolom internal `cost`.
+  Future<List<Map<String, dynamic>>> fetchProducts({int limit = 500}) async {
+    // Prioritaskan view publik `nf_inventory_public` yang sudah membersihkan `cost` & resep internal.
+    try {
+      final res = await _client
+          .from('nf_inventory_public')
+          .select('id, name, category, unit, price, stock, active, img_url, data')
+          .eq('tenant_id', SupabaseConfig.tenantId)
+          .eq('active', true)
+          .order('name', ascending: true)
+          .limit(limit);
+      final list = (res as List)
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList(growable: false);
+      if (list.isNotEmpty) return list;
+    } catch (_) {}
     final res = await _client
         .from('nf_inventory')
         .select('id, name, category, unit, price, stock, active, img_url, data')
@@ -557,21 +571,25 @@ class CatalogService {
   Future<bool> registerPushDevice({
     required String token,
     String customerPhone = '',
+    String userEmail = '',
     String? platform,
     String branchId = SupabaseConfig.defaultBranchId,
   }) async {
     final cleanTok = token.trim();
     if (cleanTok.length < 16) return false;
     final cleanPhone = _normIdPhone(customerPhone);
+    // Android Flutter mendaftar sebagai 'android' (data-only) agar `NfPushDataReceiver`
+    // merender MessagingStyle + tombol Balas (Direct Reply) & Live Order Progress Bar!
+    // iOS Flutter tetap 'ios_flutter' agar APNs menampilkan banner background.
     final resolvedPlatform = (platform != null && platform.trim().isNotEmpty)
         ? platform.trim().toLowerCase()
         : (defaultTargetPlatform == TargetPlatform.iOS
             ? 'ios_flutter'
-            : 'android_flutter');
+            : 'android');
     final params = <String, dynamic>{
       'p_token': cleanTok,
       'p_app_role': 'customer',
-      'p_user_email': '',
+      'p_user_email': userEmail.trim().toLowerCase(),
       'p_customer_phone': cleanPhone,
       'p_platform': resolvedPlatform,
       'p_tenant_id': SupabaseConfig.tenantId,
@@ -580,8 +598,6 @@ class CatalogService {
           : SupabaseConfig.defaultBranchId,
     };
     try {
-      // Server live memiliki overload ambigu bila p_branch_id dihilangkan (PGRST203),
-      // jadi p_branch_id WAJIB selalu dikirim.
       await _client.rpc('nf_register_push_device', params: params);
       return true;
     } catch (_) {
@@ -612,7 +628,10 @@ class CatalogService {
       return res is Map ? Map<String, dynamic>.from(res) : const {};
     } catch (e) {
       final msg = '$e'.toLowerCase();
-      if (msg.contains('pgrst202') || msg.contains('signature')) {
+      if (rawTok.isNotEmpty &&
+          (msg.contains('pgrst202') ||
+              msg.contains('signature') ||
+              msg.contains('unauthorized'))) {
         final res = await _client.rpc(
           'nf_member_get_portal',
           params: {
@@ -718,20 +737,99 @@ class CatalogService {
 
   Future<List<Map<String, dynamic>>> fetchBranchInventory(String branchId) async {
     try {
+      // FIX C1: skema asli `nf_branch_inventory` memakai `price_override, promo_price` (bukan `price`)!
       var query = _client
           .from('nf_branch_inventory')
-          .select('branch_id, product_id, price, stock, active')
+          .select('branch_id, product_id, price_override, promo_price, stock, active')
           .eq('tenant_id', SupabaseConfig.tenantId);
       if (branchId.trim().isNotEmpty && branchId != 'ALL') {
         query = query.eq('branch_id', branchId.trim().toLowerCase());
       }
-      final res = await query.limit(500);
+      final res = await query.limit(1000);
       return (res as List)
           .whereType<Map>()
           .map((e) => Map<String, dynamic>.from(e))
           .toList(growable: false);
     } catch (_) {
       return const [];
+    }
+  }
+
+  /// Ambil ulasan & rata-rata rating produk dari seluruh pelanggan via `nf_get_product_reviews`.
+  Future<Map<String, dynamic>> fetchProductReviews(
+    String productName, {
+    int limit = 20,
+  }) async {
+    final clean = productName.trim();
+    if (clean.isEmpty) return const {};
+    try {
+      final res = await _client.rpc(
+        'nf_get_product_reviews',
+        params: {
+          'p_product_name': clean,
+          'p_limit': limit,
+          'p_tenant_id': SupabaseConfig.tenantId,
+        },
+      );
+      return res is Map ? Map<String, dynamic>.from(res) : const {};
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  /// Berlangganan Realtime Supabase untuk pembaruan stok/harga/setting otomatis (selaras Web).
+  RealtimeChannel subscribeCatalogChanges(VoidCallback onChanged) {
+    final ch = _client.channel('nf-cust-catalog-live');
+    ch
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'nf_inventory',
+          callback: (_) => onChanged(),
+        )
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'nf_branch_inventory',
+          callback: (_) => onChanged(),
+        )
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'nf_settings',
+          callback: (_) => onChanged(),
+        )
+        .subscribe();
+    return ch;
+  }
+
+  Future<void> unsubscribeChannel(RealtimeChannel? channel) async {
+    if (channel == null) return;
+    try {
+      await _client.removeChannel(channel);
+    } catch (_) {}
+  }
+
+  /// Cek rilis APK terbaru di GitHub Releases (untuk fitur Cek Update di Pengaturan).
+  Future<Map<String, dynamic>?> fetchLatestReleaseManifest() async {
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 6);
+    try {
+      final req = await client.getUrl(
+        Uri.parse(
+          'https://api.github.com/repos/nutrifresh-create/nutrifresh-apps/releases/latest',
+        ),
+      );
+      req.headers.set('Accept', 'application/vnd.github+json');
+      req.headers.set('User-Agent', 'NutriFreshCustomerApp/2.5');
+      final res = await req.close();
+      if (res.statusCode < 200 || res.statusCode >= 300) return null;
+      final body = await res.transform(utf8.decoder).join();
+      final decoded = jsonDecode(body);
+      return decoded is Map ? Map<String, dynamic>.from(decoded) : null;
+    } catch (_) {
+      return null;
+    } finally {
+      client.close(force: true);
     }
   }
 
@@ -786,11 +884,10 @@ class CatalogService {
     String sessionToken = '',
   }) async {
     final cleanTok = sessionToken.trim().replaceFirst(RegExp(r'^SES:'), '');
-    final authTok = newPin.trim().isNotEmpty
+    // Izinkan member Google (!hasPin) membuat PIN pertama via SES:<token> saat currentPin kosong!
+    final authTok = currentPin.trim().isNotEmpty
         ? currentPin.trim()
-        : (currentPin.trim().isNotEmpty
-            ? currentPin.trim()
-            : (cleanTok.isNotEmpty ? 'SES:$cleanTok' : ''));
+        : (cleanTok.isNotEmpty ? 'SES:$cleanTok' : '');
     final res = await _client.rpc(
       'nf_member_update_profile',
       params: {
@@ -864,7 +961,7 @@ class CatalogService {
     }
   }
 
-  Future<bool> submitOrderReviewRemote({
+  Future<Map<String, dynamic>> submitOrderReviewRemote({
     required String orderCode,
     required int rating,
     required List<String> tags,
@@ -887,10 +984,10 @@ class CatalogService {
           'p_tenant_id': SupabaseConfig.tenantId,
         },
       );
-      if (res is Map) return res['ok'] != false;
-      return true;
+      if (res is Map) return Map<String, dynamic>.from(res);
+      return const {'ok': true, 'bonus_points': 0};
     } catch (_) {
-      return false;
+      return const {'ok': false, 'bonus_points': 0};
     }
   }
 

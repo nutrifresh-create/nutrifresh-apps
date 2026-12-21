@@ -1,8 +1,12 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:qr_flutter/qr_flutter.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
@@ -55,7 +59,10 @@ class OrderPaymentSheet extends StatefulWidget {
 class _OrderPaymentSheetState extends State<OrderPaymentSheet> {
   late String _tab; // 'qris' | 'transfer'
   final _picker = ImagePicker();
+  final GlobalKey _qrisCaptureKey = GlobalKey();
   bool _uploading = false;
+  bool _savingQris = false;
+  bool _useStaticFallback = false;
 
   @override
   void initState() {
@@ -63,6 +70,97 @@ class _OrderPaymentSheetState extends State<OrderPaymentSheet> {
     _tab = widget.order.paymentMethod.toLowerCase().contains('transfer')
         ? 'transfer'
         : 'qris';
+  }
+
+  Future<void> _saveOrShareQrisCard() async {
+    if (_savingQris) return;
+    setState(() => _savingQris = true);
+    ui.Image? image;
+    try {
+      final ctx = _qrisCaptureKey.currentContext;
+      final boundary = ctx?.findRenderObject() as RenderRepaintBoundary?;
+      if (boundary == null) return;
+      image = await boundary.toImage(pixelRatio: 3.0);
+      final data = await image.toByteData(format: ui.ImageByteFormat.png);
+      if (data == null) return;
+      final safeCode = widget.order.orderCode
+          .replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+      final tmp = File(
+        '${Directory.systemTemp.path}/QRIS_NutriFresh_$safeCode.png',
+      );
+      await tmp.writeAsBytes(data.buffer.asUint8List(), flush: true);
+      await Share.shareXFiles(
+        [XFile(tmp.path)],
+        text:
+            'QRIS NutriFresh #${widget.order.orderCode} • ${formatRupiah(widget.order.grandTotal)}',
+      );
+    } catch (e) {
+      if (mounted) {
+        NfToast.show(context, 'Gagal menyimpan QRIS: $e', isError: true);
+      }
+    } finally {
+      image?.dispose();
+      if (mounted) setState(() => _savingQris = false);
+    }
+  }
+
+  void _openQrisLightbox(String payload, String bankLabel, int amount) {
+    if (payload.isEmpty) return;
+    NfMotion.tap();
+    showDialog<void>(
+      context: context,
+      barrierColor: Colors.black.withValues(alpha: 0.85),
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'QRIS $bankLabel • #${widget.order.orderCode}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: NfColors.inkLight,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13.5,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.of(ctx).pop(),
+                    icon: const Icon(Icons.close_rounded, color: NfColors.inkLight),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              QrImageView(
+                data: payload,
+                version: QrVersions.auto,
+                size: 270,
+              ),
+              const SizedBox(height: 10),
+              Text(
+                _useStaticFallback
+                    ? 'QRIS Statis — masukkan nominal ${formatRupiah(amount)} secara manual'
+                    : 'Nominal otomatis ${formatRupiah(amount)}',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: NfColors.forest,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 13,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _uploadProofDirect() async {
@@ -124,16 +222,14 @@ class _OrderPaymentSheetState extends State<OrderPaymentSheet> {
       if (!mounted) return;
       NfMotion.success();
       Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Bukti pembayaran terkirim! Kasir segera memverifikasi.'),
-        ),
+      NfToast.show(
+        context,
+        'Bukti pembayaran terkirim! Kasir segera memverifikasi.',
+        isSuccess: true,
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal mengunggah bukti: $e')),
-      );
+      NfToast.show(context, 'Gagal mengunggah bukti: $e', isError: true);
     } finally {
       if (mounted) setState(() => _uploading = false);
     }
@@ -143,24 +239,16 @@ class _OrderPaymentSheetState extends State<OrderPaymentSheet> {
     await Clipboard.setData(ClipboardData(text: value));
     if (!mounted) return;
     NfMotion.success();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$label disalin: $value')),
-    );
+    NfToast.show(context, '$label disalin: $value', isSuccess: true);
   }
 
   Future<void> _confirmViaWa() async {
-    final rawWa = widget.settings.waNumber.replaceAll(RegExp(r'\D'), '');
-    final phone = rawWa.isEmpty
-        ? '6289508011241'
-        : (rawWa.startsWith('0') ? '62${rawWa.substring(1)}' : rawWa);
+    final phone = widget.settings.cleanWaDigits;
     final text = Uri.encodeComponent(
       'Halo NutriFresh, saya ingin mengirim bukti pembayaran untuk pesanan '
       '#${widget.order.orderCode} sejumlah ${formatRupiah(widget.order.grandTotal)}.',
     );
-    await launchUrl(
-      Uri.parse('https://wa.me/$phone?text=$text'),
-      mode: LaunchMode.externalApplication,
-    );
+    await nfOpenExternalUrl(context, 'https://wa.me/$phone?text=$text');
   }
 
   @override
@@ -170,8 +258,10 @@ class _OrderPaymentSheetState extends State<OrderPaymentSheet> {
     final cardBg = isDark ? NfColors.elevatedDark : NfColors.ivory;
     final ord = widget.order;
     final amount = ord.grandTotal;
-    final activePayload =
-        QrisEngine.buildDynamicPayload(widget.settings.activeQrisPayload, amount);
+    final staticBase = widget.settings.activeQrisPayload.trim();
+    final activePayload = _useStaticFallback
+        ? staticBase
+        : QrisEngine.buildDynamicPayload(staticBase, amount);
     final activeBankLbl = widget.settings.activeQrisBankLabel;
 
     return Container(
@@ -261,189 +351,317 @@ class _OrderPaymentSheetState extends State<OrderPaymentSheet> {
                 onSelect: (v) => setState(() => _tab = v),
               ),
               const SizedBox(height: 16),
-              if (_tab == 'qris') ...[
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: cardBg,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: isDark
-                          ? NfColors.hairlineDark
-                          : NfColors.hairlineLight,
-                    ),
-                  ),
-                  child: Column(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: (widget.settings.qrisActiveBank == 'bri'
-                                  ? const Color(0xFF1D4ED8)
-                                  : NfColors.forest)
-                              .withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(99),
-                        ),
-                        child: Text(
-                          'QRIS Resmi • $activeBankLbl',
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w800,
-                            color: widget.settings.qrisActiveBank == 'bri'
-                                ? (isDark
-                                    ? const Color(0xFF93C5FD)
-                                    : const Color(0xFF1D4ED8))
-                                : (isDark ? NfColors.mint : NfColors.forest),
+              AnimatedSwitcher(
+                duration: NfMotion.d(NfMotion.medium),
+                switchInCurve: NfMotion.glide,
+                switchOutCurve: NfMotion.exit,
+                child: _tab == 'qris'
+                    ? Column(
+                        key: const ValueKey('tab_qris'),
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          RepaintBoundary(
+                            key: _qrisCaptureKey,
+                            child: Container(
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: NfColors.hairlineLight,
+                                ),
+                              ),
+                              child: Column(
+                                children: [
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Image.asset(
+                                        'assets/images/logo.png',
+                                        width: 24,
+                                        height: 24,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      const Text(
+                                        'NUTRIFRESH',
+                                        style: TextStyle(
+                                          color: NfColors.forest,
+                                          fontWeight: FontWeight.w900,
+                                          fontSize: 13.5,
+                                          letterSpacing: 1.1,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: (widget.settings.qrisActiveBank == 'bri'
+                                              ? const Color(0xFF1D4ED8)
+                                              : NfColors.forest)
+                                          .withValues(alpha: 0.12),
+                                      borderRadius: BorderRadius.circular(99),
+                                    ),
+                                    child: Text(
+                                      '${_useStaticFallback ? 'QRIS Statis' : 'QRIS Dinamis'} • $activeBankLbl',
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: widget.settings.qrisActiveBank == 'bri'
+                                            ? const Color(0xFF1D4ED8)
+                                            : NfColors.forest,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  if (activePayload.isEmpty)
+                                    const Padding(
+                                      padding: EdgeInsets.all(24),
+                                      child: Text(
+                                        'Payload QRIS belum tersedia. Gunakan Transfer Bank atau hubungi admin.',
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          color: NfColors.danger,
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    )
+                                  else
+                                    GestureDetector(
+                                      onTap: () => _openQrisLightbox(
+                                        activePayload,
+                                        activeBankLbl,
+                                        amount,
+                                      ),
+                                      child: Container(
+                                        padding: const EdgeInsets.all(10),
+                                        decoration: BoxDecoration(
+                                          color: Colors.white,
+                                          borderRadius: BorderRadius.circular(16),
+                                          border: Border.all(
+                                            color: NfColors.hairlineLight,
+                                          ),
+                                        ),
+                                        child: QrImageView(
+                                          data: activePayload,
+                                          version: QrVersions.auto,
+                                          size: 204,
+                                        ),
+                                      ),
+                                    ),
+                                  const SizedBox(height: 10),
+                                  Text(
+                                    _useStaticFallback
+                                        ? 'Mode Statis — ketik nominal ${formatRupiah(amount)} di e-wallet/m-banking'
+                                        : 'Nominal otomatis terkunci ${formatRupiah(amount)}',
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      color: NfColors.inkLight,
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    'Pesanan #${ord.orderCode} • Ketuk QR untuk perbesar',
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      color: NfColors.mutedLight,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: QrImageView(
-                          data: activePayload,
-                          version: QrVersions.auto,
-                          size: 204,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        'Nominal otomatis terkunci ${formatRupiah(amount)}',
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Mengikuti metode QRIS yang sedang aktif di kasir POS.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 11,
-                          color:
-                              isDark ? NfColors.mutedDark : NfColors.mutedLight,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ] else ...[
-                for (final acc in widget.settings.bankAccounts)
-                  Container(
-                    margin: const EdgeInsets.only(bottom: 10),
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: cardBg,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(
-                        color: isDark
-                            ? NfColors.hairlineDark
-                            : NfColors.hairlineLight,
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                          const SizedBox(height: 10),
+                          Row(
                             children: [
-                              Text(
-                                acc.bankName,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w800,
-                                  color: acc.bankName.contains('BRI')
-                                      ? (isDark
-                                          ? const Color(0xFF93C5FD)
-                                          : const Color(0xFF1D4ED8))
-                                      : (isDark
-                                          ? NfColors.mint
-                                          : NfColors.forest),
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  onPressed: activePayload.isEmpty || _savingQris
+                                      ? null
+                                      : _saveOrShareQrisCard,
+                                  icon: Icon(
+                                    _savingQris
+                                        ? Icons.hourglass_top_rounded
+                                        : Icons.download_rounded,
+                                    size: 16,
+                                  ),
+                                  label: Text(
+                                    _savingQris ? 'Menyiapkan...' : 'Simpan / Bagikan QR',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ),
                               ),
-                              const SizedBox(height: 3),
-                              SelectableText(
-                                acc.formattedNumber,
-                                style: const TextStyle(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 0.4,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'a.n. ${acc.accountHolder}',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: isDark
-                                      ? NfColors.mutedDark
-                                      : NfColors.mutedLight,
-                                ),
+                              const SizedBox(width: 8),
+                              OutlinedButton.icon(
+                                onPressed: activePayload.isEmpty
+                                    ? null
+                                    : () => _openQrisLightbox(
+                                          activePayload,
+                                          activeBankLbl,
+                                          amount,
+                                        ),
+                                icon: const Icon(Icons.zoom_in_rounded, size: 17),
+                                label: const Text('Perbesar'),
                               ),
                             ],
                           ),
-                        ),
-                        NfPressScale(
-                          onTap: () => _copyText(
-                            acc.accountNumber,
-                            'No. Rek ${acc.bankName}',
-                          ),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 8,
-                            ),
-                            decoration: BoxDecoration(
-                              color: isDark ? NfColors.forest : Colors.white,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: isDark
-                                    ? NfColors.mint.withValues(alpha: 0.4)
-                                    : NfColors.hairlineLight,
+                          const SizedBox(height: 4),
+                          Center(
+                            child: TextButton(
+                              onPressed: () {
+                                NfMotion.tap();
+                                setState(
+                                  () => _useStaticFallback = !_useStaticFallback,
+                                );
+                              },
+                              child: Text(
+                                _useStaticFallback
+                                    ? 'Kembali ke QRIS Dinamis (nominal otomatis)'
+                                    : 'M-Banking gagal scan? Coba QRIS Statis',
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.copy_rounded,
-                                  size: 15,
-                                  color: isDark ? NfColors.mint : NfColors.forest,
+                          ),
+                        ],
+                      )
+                    : Column(
+                        key: const ValueKey('tab_transfer'),
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final acc in widget.settings.bankAccounts)
+                            Container(
+                              margin: const EdgeInsets.only(bottom: 10),
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: cardBg,
+                                borderRadius: BorderRadius.circular(18),
+                                border: Border.all(
+                                  color: isDark
+                                      ? NfColors.hairlineDark
+                                      : NfColors.hairlineLight,
                                 ),
-                                const SizedBox(width: 5),
-                                Text(
-                                  'Salin',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w800,
-                                    color:
-                                        isDark ? NfColors.mint : NfColors.forest,
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          acc.bankName,
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w800,
+                                            color: acc.bankName
+                                                    .toUpperCase()
+                                                    .contains('BRI')
+                                                ? (isDark
+                                                    ? const Color(0xFF93C5FD)
+                                                    : const Color(0xFF1D4ED8))
+                                                : (isDark
+                                                    ? NfColors.mint
+                                                    : NfColors.forest),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 3),
+                                        SelectableText(
+                                          acc.formattedNumber,
+                                          style: const TextStyle(
+                                            fontSize: 17,
+                                            fontWeight: FontWeight.w800,
+                                            letterSpacing: 0.4,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          'a.n. ${acc.accountHolder}',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                            color: isDark
+                                                ? NfColors.mutedDark
+                                                : NfColors.mutedLight,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                ),
-                              ],
+                                  NfPressScale(
+                                    onTap: () => _copyText(
+                                      acc.accountNumber,
+                                      'No. Rek ${acc.bankName}',
+                                    ),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 8,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: isDark
+                                            ? NfColors.forest
+                                            : Colors.white,
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: Border.all(
+                                          color: isDark
+                                              ? NfColors.mint
+                                                  .withValues(alpha: 0.4)
+                                              : NfColors.hairlineLight,
+                                        ),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            Icons.copy_rounded,
+                                            size: 15,
+                                            color: isDark
+                                                ? NfColors.mint
+                                                : NfColors.forest,
+                                          ),
+                                          const SizedBox(width: 5),
+                                          Text(
+                                            'Salin',
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w800,
+                                              color: isDark
+                                                  ? NfColors.mint
+                                                  : NfColors.forest,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Transfer tepat ${formatRupiah(amount)}, lalu unggah bukti bayar di bawah ini agar kasir segera memproses.',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: isDark
+                                  ? NfColors.mutedDark
+                                  : NfColors.mutedLight,
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
-                const SizedBox(height: 4),
-                Text(
-                  'Transfer tepat ${formatRupiah(amount)}, lalu kirim bukti bayar ke WhatsApp toko agar pesanan segera diproses.',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    color: isDark ? NfColors.mutedDark : NfColors.mutedLight,
-                  ),
-                ),
-              ],
+                        ],
+                      ),
+              ),
               const SizedBox(height: 16),
               if (widget.shopVm != null) ...[
                 NfPrimaryButton(

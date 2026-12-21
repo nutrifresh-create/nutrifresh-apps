@@ -1,3 +1,19 @@
+/// Normalisasi nomor HP Indonesia -> `628...` untuk QR, server, & WA.
+String normalizeIdPhone(String raw) {
+  final d = raw.replaceAll(RegExp(r'\D'), '');
+  if (d.isEmpty) return '';
+  if (d.startsWith('0')) return '62${d.substring(1)}';
+  if (d.startsWith('8')) return '62$d';
+  return d;
+}
+
+/// Format nomor HP tampilan ramah lokal (`628...` -> `08...`).
+String formatLocalPhoneDisplay(String raw) {
+  final d = raw.replaceAll(RegExp(r'\D'), '');
+  if (d.startsWith('62')) return '0${d.substring(2)}';
+  return d.isNotEmpty ? d : raw;
+}
+
 /// Alamat tersimpan milik pelanggan/member (sinkron dengan `nf_member_save_addresses`).
 class SavedAddress {
   const SavedAddress({
@@ -88,6 +104,8 @@ class MemberAccount {
     this.tier = 'Fresh',
     this.visits = 0,
     this.totalSpend = 0,
+    this.hasPin = true,
+    this.memberCode = '',
     this.savedAddresses = const [],
   });
 
@@ -101,15 +119,32 @@ class MemberAccount {
   final String tier;
   final int visits;
   final int totalSpend;
+  final bool hasPin;
+  final String memberCode;
   final List<SavedAddress> savedAddresses;
 
+  String get displayPhone => formatLocalPhoneDisplay(phone);
+
+  /// QR Member konsisten dengan POS (`memberCode` kustom atau `MEM-628...`).
+  String get qrCodeData {
+    if (memberCode.trim().isNotEmpty) return memberCode.trim();
+    final norm = normalizeIdPhone(phone);
+    if (norm.isNotEmpty) return 'MEM-$norm';
+    return id.isNotEmpty ? 'MEM-$id' : '';
+  }
+
   factory MemberAccount.fromMap(Map<String, dynamic> map) {
-    int toI(dynamic v) => v is num ? v.round() : int.tryParse('$v') ?? 0;
+    int toI(dynamic v) =>
+        v is num ? v.round() : (double.tryParse('$v')?.round() ?? 0);
     final pts = toI(map['points']);
     final visits = toI(map['visits'] ?? map['visit_count']);
     final spend = toI(map['totalSpend'] ?? map['total_spend']);
     final tierRaw = (map['tier'] ?? 'Fresh').toString().trim();
     final tier = tierRaw.isEmpty ? 'Fresh' : tierRaw;
+    final rawHasPin = map['hasPin'] ?? map['has_pin'];
+    final hasPin = rawHasPin is bool ? rawHasPin : true;
+    final memCode =
+        (map['memberCode'] ?? map['member_code'] ?? '').toString().trim();
     final rawAddrs = map['savedAddresses'] ?? map['saved_addresses'];
     final parsedAddrs = <SavedAddress>[];
     if (rawAddrs is List) {
@@ -145,6 +180,8 @@ class MemberAccount {
       tier: tier,
       visits: visits,
       totalSpend: spend,
+      hasPin: hasPin,
+      memberCode: memCode,
       savedAddresses: parsedAddrs,
     );
   }
@@ -160,11 +197,13 @@ class MemberAccount {
         'tier': tier,
         'visits': visits,
         'totalSpend': totalSpend,
+        'hasPin': hasPin,
+        'memberCode': memberCode,
         'savedAddresses': savedAddresses.map((a) => a.toMap()).toList(),
       };
 }
 
-/// Model produk publik dari `nf_inventory` (tanpa kolom internal `cost`).
+/// Model produk publik dari `nf_inventory_public` / `nf_inventory` (tanpa kolom internal `cost`).
 class CatalogProduct {
   const CatalogProduct({
     required this.id,
@@ -178,6 +217,8 @@ class CatalogProduct {
     this.bundleQty = 0,
     this.bundlePrice = 0,
     this.isDynamicPrice = false,
+    this.isObralFlag = false,
+    this.explicitDiscountPercent = 0,
     this.description = '',
   });
 
@@ -192,76 +233,129 @@ class CatalogProduct {
   final int bundleQty;
   final double bundlePrice;
   final bool isDynamicPrice;
+  final bool isObralFlag;
+  final int explicitDiscountPercent;
   final String description;
+
+  static final RegExp _durianRe = RegExp(
+    r'durian|duren|bawor|musang\s*king|duri\s*hitam|montong|manohara|ochee|black\s*thorn',
+    caseSensitive: false,
+  );
 
   factory CatalogProduct.fromMap(Map<String, dynamic> map) {
     double toD(dynamic v) =>
         v is num ? v.toDouble() : double.tryParse('$v') ?? 0.0;
-    int toI(dynamic v) => v is num ? v.round() : int.tryParse('$v') ?? 0;
+    int toI(dynamic v) =>
+        v is num ? v.round() : (double.tryParse('$v')?.round() ?? 0);
 
     final nested = map['data'] is Map
         ? Map<String, dynamic>.from(map['data'] as Map)
         : const <String, dynamic>{};
 
+    var rawUnit = (map['unit'] ?? nested['unit'] ?? 'Gram').toString().trim();
+    if (rawUnit.toLowerCase() == 'kg') rawUnit = 'Gram';
+
     return CatalogProduct(
       id: (map['id'] ?? '').toString(),
       name: (map['name'] ?? nested['name'] ?? 'Buah Segar').toString(),
       category: (map['category'] ?? nested['category'] ?? 'Buah').toString(),
-      unit: (map['unit'] ?? nested['unit'] ?? 'Gram').toString(),
+      unit: rawUnit.isEmpty ? 'Gram' : rawUnit,
       price: toD(map['price'] ?? nested['price']),
       stock: toD(map['stock'] ?? nested['stock']),
-      imgUrl: (map['img_url'] ?? nested['img'] ?? '').toString(),
-      origPrice: toD(nested['origPrice'] ?? nested['originalPrice']),
-      bundleQty: toI(nested['bundleQty']),
-      bundlePrice: toD(nested['bundlePrice']),
-      isDynamicPrice: nested['isDynamicPrice'] == true,
-      description: (nested['desc'] ?? nested['description'] ?? '').toString().trim(),
+      imgUrl: (map['img_url'] ?? map['imgUrl'] ?? nested['img'] ?? '').toString(),
+      origPrice: toD(map['origPrice'] ?? nested['origPrice'] ?? nested['originalPrice']),
+      bundleQty: toI(map['bundleQty'] ?? nested['bundleQty']),
+      bundlePrice: toD(map['bundlePrice'] ?? nested['bundlePrice']),
+      isDynamicPrice: map['isDynamicPrice'] == true || nested['isDynamicPrice'] == true,
+      isObralFlag: map['isObral'] == true || nested['isObral'] == true,
+      explicitDiscountPercent: toI(map['discountPercent'] ?? nested['discountPercent']),
+      description: (map['desc'] ?? nested['desc'] ?? nested['description'] ?? '')
+          .toString()
+          .trim(),
     );
   }
 
+  Map<String, dynamic> toCacheMap() => {
+        'id': id,
+        'name': name,
+        'category': category,
+        'unit': unit,
+        'price': price,
+        'stock': stock,
+        'img_url': imgUrl,
+        'origPrice': origPrice,
+        'bundleQty': bundleQty,
+        'bundlePrice': bundlePrice,
+        'isDynamicPrice': isDynamicPrice,
+        'isObral': isObralFlag,
+        'discountPercent': explicitDiscountPercent,
+        'desc': description,
+      };
+
   String get cleanName => name.replaceAll('[OBRAL]', '').trim();
 
+  /// Harga tampilan: untuk Durian/produk `isDynamicPrice` dengan harga 0, fallback ke Rp 50.000 (selaras Web).
+  double get effectiveDisplayPrice =>
+      (isDynamicPrice && price <= 0) ? 50000.0 : price;
+
   bool get isPromo =>
+      isObralFlag ||
       name.toUpperCase().contains('[OBRAL]') ||
       (origPrice > price && price > 0);
 
-  int get discountPercent => (origPrice > price && origPrice > 0)
-      ? (((origPrice - price) / origPrice) * 100).round().clamp(1, 95)
-      : 0;
+  int get discountPercent {
+    if (explicitDiscountPercent > 0) return explicitDiscountPercent.clamp(1, 95);
+    if (origPrice > price && origPrice > 0) {
+      return (((origPrice - price) / origPrice) * 100).round().clamp(1, 95);
+    }
+    return 0;
+  }
 
   bool get isJuice => category.toLowerCase().contains('jus');
   bool get isParcel =>
       category.toLowerCase().contains('parsel') ||
       category.toLowerCase().contains('parcel');
-  bool get isDurian =>
-      cleanName.toLowerCase().contains('durian') ||
-      category.toLowerCase().contains('durian');
+  bool get isDurian => _durianRe.hasMatch(cleanName) || _durianRe.hasMatch(category);
   bool get isCutFruit =>
       category.toLowerCase().contains('potong') ||
       category.toLowerCase().contains('pack');
   bool get isMadeToOrderJuice => isJuice && stock <= 0;
   bool get isPreOrderParcel => isParcel && stock <= 0;
+  bool get isMlUnit => unit.toLowerCase() == 'ml';
+  bool get isWeightOrVolumeUnit => unit.toLowerCase() == 'gram' || isMlUnit;
   bool get needsCatalogWatermark => imgUrl.contains('assets/catalog/');
 
-  CatalogProduct withBranchOverride({double? priceOverride, double? stockOverride}) {
+  CatalogProduct withBranchOverride({
+    double? priceOverride,
+    double? promoPriceOverride,
+    double? stockOverride,
+  }) {
+    final nextPrice = (promoPriceOverride != null && promoPriceOverride > 0)
+        ? promoPriceOverride
+        : ((priceOverride != null && priceOverride > 0) ? priceOverride : price);
+    final nextOrig = (promoPriceOverride != null &&
+            promoPriceOverride > 0 &&
+            (priceOverride ?? price) > promoPriceOverride)
+        ? (priceOverride ?? price)
+        : origPrice;
     return CatalogProduct(
       id: id,
       name: name,
       category: category,
       unit: unit,
-      price: (priceOverride != null && priceOverride > 0) ? priceOverride : price,
+      price: nextPrice,
       stock: stockOverride ?? stock,
       imgUrl: imgUrl,
-      origPrice: origPrice,
+      origPrice: nextOrig,
       bundleQty: bundleQty,
       bundlePrice: bundlePrice,
       isDynamicPrice: isDynamicPrice,
+      isObralFlag: isObralFlag || (promoPriceOverride != null && promoPriceOverride > 0),
+      explicitDiscountPercent: explicitDiscountPercent,
       description: description,
     );
   }
 
-  /// Mengecualikan data barang/bahan/kemasan internal agar TIDAK pernah masuk katalog pelanggan
-  /// (selaras dengan `web/index.html` line 9584: `p.category !== '📦 Bahan & Perlengkapan'`).
   bool get isSupplyOrPackaging {
     final cat = category.toLowerCase();
     final nm = name.toLowerCase();
@@ -290,11 +384,9 @@ class CatalogProduct {
     return false;
   }
 
-  /// Selaras dengan filter web: bukan bahan/barang, dan stok > 0 (kecuali Jus / Parsel PO).
   bool get isVisibleInCatalog =>
       !isSupplyOrPackaging && (stock > 0 || isParcel || isJuice);
 
-  /// Klasifikasi mood warna kategori (Alan-inspired).
   String get moodKey {
     if (isPromo) return 'promo';
     if (isDurian) return 'durian';
@@ -307,8 +399,12 @@ class CatalogProduct {
     return 'lokal';
   }
 
-  String get displayPriceUnit =>
-      unit.toLowerCase() == 'gram' ? 'Kg' : unit;
+  String get displayPriceUnit {
+    final u = unit.toLowerCase();
+    if (u == 'gram') return 'Kg';
+    if (u == 'ml') return 'Liter';
+    return unit;
+  }
 
   String get displayCategory => category
       .replaceAll(RegExp(r'[^\w\s&/,()-]'), '')
@@ -320,16 +416,24 @@ class CatalogProduct {
   String get displayStock {
     if (isJuice) return 'Made to Order';
     if (isParcel) return 'Pre-Order';
-    if (stock <= 0) return 'Tersedia di toko';
-    if (unit.toLowerCase() == 'gram') {
+    if (stock <= 0) return 'Stok Habis';
+    final u = unit.toLowerCase();
+    if (u == 'gram') {
       if (stock >= 1000) {
         final kg = stock / 1000.0;
         return '${kg.toStringAsFixed(kg == kg.roundToDouble() ? 0 : 1).replaceAll('.', ',')} Kg';
       }
       return '${stock.round()} gr';
     }
+    if (u == 'ml') {
+      if (stock >= 1000) {
+        final l = stock / 1000.0;
+        return '${l.toStringAsFixed(l == l.roundToDouble() ? 0 : 1).replaceAll('.', ',')} L';
+      }
+      return '${stock.round()} ml';
+    }
     return '${stock.round()} $unit';
   }
 
-  double get defaultOrderQty => unit.toLowerCase() == 'gram' ? 500 : 1;
+  double get defaultOrderQty => isWeightOrVolumeUnit ? 500 : 1;
 }

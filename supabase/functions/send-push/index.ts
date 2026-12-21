@@ -530,8 +530,8 @@ async function sendToRoleTargets(opts: {
     const t = String(d?.token || "").trim();
     if (!t) continue;
     const p = String(d?.platform || "").trim().toLowerCase();
-    // Utamakan penanda 'flutter' bila salah satu entri token berasal dari aplikasi Flutter native.
-    if (!tokenPlatforms.has(t) || p.includes("flutter")) {
+    // Utamakan penanda 'ios_flutter' hanya untuk iOS; Android (baik Flutter maupun Capacitor) pakai data-only agar NfPushDataReceiver mendukung Direct Reply & Live Order.
+    if (!tokenPlatforms.has(t) || (p.includes("ios") && p.includes("flutter"))) {
       tokenPlatforms.set(t, p);
     }
   }
@@ -547,8 +547,10 @@ async function sendToRoleTargets(opts: {
   const sends = tokens.map(async (token) => {
     try {
       const plat = tokenPlatforms.get(token) || "";
-      const isFlutter = plat.includes("flutter");
-      const message: Record<string, unknown> = isFlutter && !isSilentOnly
+      // Hanya iOS Flutter yang membutuhkan blok `notification` untuk APNs background banner.
+      // Android Flutter memakai NfPushDataReceiver (data-only) agar MessagingStyle + tombol Balas & Live Order bekerja penuh!
+      const isIosFlutter = plat.includes("ios") && plat.includes("flutter");
+      const message: Record<string, unknown> = isIosFlutter && !isSilentOnly
         ? {
             token,
             notification: {
@@ -566,7 +568,7 @@ async function sendToRoleTargets(opts: {
             data: fcmData,
           }
         : {
-            // Tetap data-only untuk aplikasi Capacitor agar plugin notif kustom tidak ganda.
+            // Data-only untuk Android (Flutter & Capacitor) agar plugin notif kustom / Direct Reply berjalan penuh.
             token,
             android: {
               priority: "HIGH",
@@ -1613,22 +1615,77 @@ Deno.serve(async (req: Request) => {
         return new Response(JSON.stringify({ ok: false, error: "Unauthorized: token pesanan tidak cocok." }), { status: 401, headers: CORS_HEADERS });
       }
       const nowIso = new Date().toISOString();
-      const shipFee = Number(payload.shipping_fee);
-      const distKm = Number(payload.distance_km);
+      const statusNow = String(oData.orderStatus || "").trim();
+      const canModifyFee = statusNow === "" || statusNow === "Menunggu Timbang";
       const addrLabel = String(payload.address_label || "").trim().slice(0, 40);
       const branchName = String(payload.branch_name || "").trim().slice(0, 80);
+
+      // Validasi & hitung ulang jarak/ongkir dari pengaturan cabang server saat masih Menunggu Timbang.
+      let computedDistKm: number | null = null;
+      let computedShipFee: number | null = null;
+      try {
+        const { data: stRow } = await sb
+          .from("nf_settings")
+          .select("data")
+          .eq("tenant_id", tenantId)
+          .eq("id", "store_settings")
+          .maybeSingle();
+        const stData = (stRow?.data && typeof stRow.data === "object") ? stRow.data : {};
+        const branches = Array.isArray(stData.branches) ? stData.branches : [];
+        const ordBranchId = String(oData.branchId || oData.branch_id || "cabang-1").trim().toLowerCase();
+        const matchedBr = branches.find((b: any) => String(b?.id || "").trim().toLowerCase() === ordBranchId) || branches[0];
+        const bLat = Number(matchedBr?.lat ?? -7.705366);
+        const bLng = Number(matchedBr?.lng ?? 109.014959);
+        if (Number.isFinite(bLat) && Number.isFinite(bLng)) {
+          const toRad = (d: number) => (d * Math.PI) / 180;
+          const dLat = toRad(lat - bLat);
+          const dLng = toRad(lng - bLng);
+          const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(bLat)) * Math.cos(toRad(lat)) * Math.sin(dLng / 2) ** 2;
+          const straightKm = 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+          computedDistKm = Number(Math.max(0.1, straightKm * 1.28).toFixed(2));
+          if (canModifyFee && String(oData.deliveryMode || "").trim() === "Kirim ke Rumah") {
+            const feeMode = String(matchedBr?.shippingMode || "ojol").trim().toLowerCase();
+            const freeMin = Number(matchedBr?.freeShippingMinOrder || stData.freeShippingMinOrder || 0);
+            const estTotal = Number(oData.total || oData.estimatedTotal || 0);
+            if (freeMin > 0 && estTotal >= freeMin) {
+              computedShipFee = 0;
+            } else if (feeMode === "flat") {
+              computedShipFee = Math.max(0, Math.round(Number(matchedBr?.flatFee ?? 5000)));
+            } else if (feeMode === "per_km") {
+              const rate = Math.max(0, Number(matchedBr?.ratePerKm ?? 2500));
+              computedShipFee = Math.round((computedDistKm * rate) / 500) * 500;
+            } else {
+              // Mode ojol / konfirmasi kasir: gunakan nilai yang dikirim client selama non-negatif & wajar (maks Rp 250.000).
+              const reqFee = Number(payload.shipping_fee);
+              if (Number.isFinite(reqFee) && reqFee >= 0 && reqFee <= 250000) {
+                computedShipFee = Math.round(reqFee);
+              }
+            }
+          }
+        }
+      } catch (_stErr) {}
+
       const merged: Record<string, any> = {
         ...oData,
         customerLat: lat,
         customerLng: lng,
         customerLocAt: nowIso,
       };
-      if (Number.isFinite(shipFee) && shipFee >= 0) merged.shippingFee = Math.round(shipFee);
-      if (Number.isFinite(distKm) && distKm >= 0) merged.distanceKm = Number(distKm.toFixed(2));
+      if (canModifyFee && computedShipFee !== null) {
+        merged.shippingFee = computedShipFee;
+      }
+      if (computedDistKm !== null) {
+        merged.distanceKm = computedDistKm;
+      } else {
+        const distKm = Number(payload.distance_km);
+        if (Number.isFinite(distKm) && distKm >= 0 && distKm <= 250) {
+          merged.distanceKm = Number(distKm.toFixed(2));
+        }
+      }
       if (addrLabel) merged.addressLabel = addrLabel;
-      if (branchName) merged.branchName = branchName;
+      if (branchName && canModifyFee) merged.branchName = branchName;
       const updPayload: Record<string, any> = { data: merged, updated_at: nowIso };
-      if (Number.isFinite(shipFee) && shipFee >= 0) updPayload.shipping_fee = Math.round(shipFee);
+      if (canModifyFee && computedShipFee !== null) updPayload.shipping_fee = computedShipFee;
       await sb.from("nf_online_orders").update(updPayload).eq("tenant_id", tenantId).eq("id", ordRec.id);
       return new Response(JSON.stringify({ ok: true, lat, lng, shippingFee: merged.shippingFee ?? null, distanceKm: merged.distanceKm ?? null }), { headers: CORS_HEADERS });
     }

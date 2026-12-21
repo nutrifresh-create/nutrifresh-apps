@@ -38,6 +38,7 @@ class AddressBookSheet extends StatefulWidget {
   }) {
     return NfMotion.showSmoothSheet<SavedAddress>(
       context: context,
+      enableDrag: false,
       barrierColor: Colors.black.withValues(alpha: 0.50),
       builder: (_) => AddressBookSheet(
         shopVm: shopVm,
@@ -52,8 +53,6 @@ class AddressBookSheet extends StatefulWidget {
 }
 
 class _AddressBookSheetState extends State<AddressBookSheet> {
-  static const LatLng _defaultCenter = LatLng(-7.705366, 109.014959);
-
   bool _isFormMode = false;
   bool _mapExpanded = false;
   bool _gmapFailed = false;
@@ -63,8 +62,8 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
   String? _editingId;
   String _label = 'Rumah';
   bool _isDefault = false;
-  double _lat = _defaultCenter.latitude;
-  double _lng = _defaultCenter.longitude;
+  double _lat = -7.705366;
+  double _lng = 109.014959;
   String? _detectedPoiName;
   String? _detectedPoiAddr;
 
@@ -77,6 +76,8 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
 
   Timer? _searchDebounce;
   Timer? _revDebounce;
+  int _searchSeq = 0;
+  int _revSeq = 0;
   bool _searching = false;
   bool _resolvingPin = false;
   bool _saving = false;
@@ -91,6 +92,9 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
   @override
   void initState() {
     super.initState();
+    final br = widget.shopVm.activeBranch;
+    _lat = br.lat;
+    _lng = br.lng;
     if (widget.shopVm.addresses.isEmpty) {
       _isFormMode = true;
       _isDefault = true;
@@ -102,6 +106,7 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
     _searchDebounce?.cancel();
     _revDebounce?.cancel();
     _undoAddrTimer?.cancel();
+    _mapCtrl.dispose();
     _searchCtrl.dispose();
     _addrCtrl.dispose();
     _noteCtrl.dispose();
@@ -125,6 +130,7 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
   void _openForm({SavedAddress? edit}) {
     final editLabel = edit?.label ?? 'Rumah';
     final isPreset = _labelPresets.contains(editLabel);
+    final br = widget.shopVm.activeBranch;
     setState(() {
       _isFormMode = true;
       _editingId = edit?.id;
@@ -133,10 +139,11 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
       _addrCtrl.text = edit?.address ?? '';
       _noteCtrl.text = edit?.note ?? '';
       _searchCtrl.clear();
-      _lat = edit?.lat ?? _defaultCenter.latitude;
-      _lng = edit?.lng ?? _defaultCenter.longitude;
+      _lat = edit?.lat ?? br.lat;
+      _lng = edit?.lng ?? br.lng;
       _isDefault = edit?.isDefault ?? widget.shopVm.addresses.isEmpty;
       _suggestions = const [];
+      _googlePreds = const [];
       _detectedPoiName = null;
       _detectedPoiAddr = null;
       _manualAddrDirty = false;
@@ -149,6 +156,7 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
 
   void _onSearchChanged(String val, {bool immediate = false}) {
     _searchDebounce?.cancel();
+    final seq = ++_searchSeq;
     final q = val.trim();
     if (q.length < 2) {
       setState(() {
@@ -170,7 +178,7 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
           biasLat: biasLat,
           biasLng: biasLng,
         );
-        if (!mounted) return;
+        if (!mounted || seq != _searchSeq) return;
         if (gHits.isNotEmpty) {
           setState(() {
             _googlePreds = gHits;
@@ -186,7 +194,7 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
         biasLat: biasLat,
         biasLng: biasLng,
       );
-      if (!mounted) return;
+      if (!mounted || seq != _searchSeq) return;
       setState(() {
         _googlePreds = const [];
         _suggestions = hits;
@@ -264,22 +272,39 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
     _lat = lat;
     _lng = lng;
     _revDebounce?.cancel();
-    _revDebounce = Timer(const Duration(milliseconds: 520), () async {
+    final seq = ++_revSeq;
+    _revDebounce = Timer(const Duration(milliseconds: 500), () async {
       if (_skipNextReverse) {
         _skipNextReverse = false;
         return;
       }
-      if (!mounted) return;
+      if (!mounted || seq != _revSeq) return;
       setState(() => _resolvingPin = true);
-      final resolved = await widget.shopVm.reverseGeocode(_lat, _lng);
-      if (!mounted) return;
+      // 1. Prioritas deteksi POI terdaftar (28m) + Geocoder Google Maps JS (identik web!)
+      String? resolved;
+      String? poiName;
+      if (_useGoogleMaps && _gmapCtrl.isReady) {
+        final pinRes = await _gmapCtrl.resolvePin(_lat, _lng);
+        if (!mounted || seq != _revSeq) return;
+        if (pinRes != null && pinRes.hasAny) {
+          resolved = pinRes.address.isNotEmpty ? pinRes.address : pinRes.name;
+          if (pinRes.isPoi && pinRes.name.isNotEmpty) {
+            poiName = pinRes.name;
+          }
+        }
+      }
+      // 2. Fallback HTTP Geocoder / Nominatim
+      resolved ??= await widget.shopVm.reverseGeocode(_lat, _lng);
+      if (!mounted || seq != _revSeq) return;
       setState(() {
         _resolvingPin = false;
         if (resolved != null && resolved.isNotEmpty) {
           if (!_manualAddrDirty) {
             _addrCtrl.text = resolved;
+            _detectedPoiName = poiName;
+            _detectedPoiAddr = poiName != null ? resolved : null;
           } else {
-            _detectedPoiName = 'Lokasi Pin Baru';
+            _detectedPoiName = poiName ?? 'Lokasi Pin Baru';
             _detectedPoiAddr = resolved;
           }
         }
@@ -304,9 +329,14 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
   }
 
   Future<void> _locateMyGps() async {
+    if (_locatingGps) return;
     NfMotion.tap();
     setState(() => _locatingGps = true);
     try {
+      final serviceOn = await Geolocator.isLocationServiceEnabled();
+      if (!serviceOn) {
+        throw Exception('GPS HP sedang mati. Aktifkan Lokasi atau geser pin manual.');
+      }
       var perm = await Geolocator.checkPermission();
       if (perm == LocationPermission.denied) {
         perm = await Geolocator.requestPermission();
@@ -315,11 +345,20 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
           perm == LocationPermission.deniedForever) {
         throw Exception('Izin lokasi belum diaktifkan. Anda tetap bisa geser pin manual.');
       }
-      final pos = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
-        ),
-      );
+      Position? pos;
+      try {
+        pos = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.high,
+            timeLimit: Duration(seconds: 12),
+          ),
+        );
+      } catch (_) {
+        pos = await Geolocator.getLastKnownPosition();
+      }
+      if (pos == null) {
+        throw Exception('Sinyal GPS belum terbaca. Geser peta secara manual ke titik tujuan.');
+      }
       if (!mounted) return;
       _lat = pos.latitude;
       _lng = pos.longitude;
@@ -330,14 +369,11 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
       NfMotion.success();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            e.toString().replaceFirst(RegExp(r'^Exception:\s*'), ''),
-          ),
-        ),
+      NfToast.show(
+        context,
+        e.toString().replaceFirst(RegExp(r'^Exception:\s*'), ''),
+        isError: true,
       );
-      _recenterToStore();
     } finally {
       if (mounted) setState(() => _locatingGps = false);
     }
@@ -359,10 +395,10 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
   Future<void> _saveEntry() async {
     final addr = _addrCtrl.text.trim();
     if (addr.length < 5) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Geser pin peta atau cari alamat lengkap dulu.'),
-        ),
+      NfToast.show(
+        context,
+        'Geser pin peta atau cari alamat lengkap dulu.',
+        isError: true,
       );
       return;
     }
@@ -416,11 +452,10 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
             ),
           ],
         ),
-                        child: DraggableScrollableSheet(
-          key: ValueKey('addr_sheet_$_isFormMode'),
+        child: DraggableScrollableSheet(
           expand: false,
-          initialChildSize: _isFormMode ? 0.92 : 0.74,
-          minChildSize: 0.50,
+          initialChildSize: 0.90,
+          minChildSize: 0.55,
           maxChildSize: 0.96,
           builder: (context, scrollCtrl) {
             return ListenableBuilder(
@@ -514,10 +549,11 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
         !widget.shopVm.hasCloudSession &&
         widget.onRequestRelogin != null;
 
+    final bottomPad = MediaQuery.paddingOf(context).bottom;
     return ListView(
       controller: scrollCtrl,
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(18, 14, 18, 24),
+      padding: EdgeInsets.fromLTRB(18, 14, 18, bottomPad + 24),
       children: [
         if (needsRelogin)
           Container(
@@ -553,6 +589,15 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
         for (final a in list) ...[
           NfPressScale(
             onTap: () async {
+              if (!a.hasPin) {
+                NfMotion.tap();
+                NfToast.show(
+                  context,
+                  'Atur pin peta dulu untuk "${a.label}" agar ongkir & antar akurat.',
+                );
+                _openForm(edit: a);
+                return;
+              }
               await widget.shopVm.selectAddress(a.id);
               if (!mounted) return;
               NfMotion.tap();
@@ -592,67 +637,71 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
                                 : NfColors.mutedLight),
                       ),
                       const SizedBox(width: 8),
-                      Text(
-                        a.label,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 13.5,
-                        ),
-                      ),
-                      if (a.isDefault) ...[
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: accent,
-                            borderRadius: BorderRadius.circular(99),
-                          ),
-                          child: const Text(
-                            'Utama',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                      ],
-                      if (a.hasPin) ...[
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: NfColors.leaf.withValues(alpha: 0.14),
-                            borderRadius: BorderRadius.circular(99),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.pin_drop_rounded,
-                                size: 11,
-                                color: NfColors.leaf,
+                      Expanded(
+                        child: Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              a.label,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 13.5,
                               ),
-                              const SizedBox(width: 3),
-                                Text(
-                                'Pin Aktif • ${const Distance().as(LengthUnit.Kilometer, LatLng(widget.shopVm.activeBranch.lat, widget.shopVm.activeBranch.lng), LatLng(a.lat!, a.lng!)).toStringAsFixed(1)} km',
-                                style: const TextStyle(
-                                  fontSize: 9.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: NfColors.forest,
+                            ),
+                            if (a.isDefault)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: accent,
+                                  borderRadius: BorderRadius.circular(99),
+                                ),
+                                child: const Text(
+                                  'Utama',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w800,
+                                  ),
                                 ),
                               ),
-                            ],
-                          ),
+                            if (a.hasPin)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: NfColors.leaf.withValues(alpha: 0.14),
+                                  borderRadius: BorderRadius.circular(99),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.pin_drop_rounded,
+                                      size: 11,
+                                      color: isDark ? NfColors.mint : NfColors.leaf,
+                                    ),
+                                    const SizedBox(width: 3),
+                                    Text(
+                                      'Pin Aktif • ${(const Distance().as(LengthUnit.Kilometer, LatLng(widget.shopVm.activeBranch.lat, widget.shopVm.activeBranch.lng), LatLng(a.lat!, a.lng!)) * 1.28).toStringAsFixed(1)} km',
+                                      style: TextStyle(
+                                        fontSize: 9.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: isDark ? NfColors.mint : NfColors.forest,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                          ],
                         ),
-                      ],
-                      const Spacer(),
+                      ),
                       IconButton(
                         visualDensity: VisualDensity.compact,
                         tooltip: 'Ubah',
@@ -782,10 +831,11 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
     bool isDark,
     Color accent,
   ) {
+    final bottomPad = MediaQuery.paddingOf(context).bottom;
     return ListView(
       controller: scrollCtrl,
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
+      padding: EdgeInsets.fromLTRB(18, 12, 18, bottomPad + 28),
       children: [
         // 1. Kotak pencarian lokasi Indonesia (Photon + Nominatim urut jarak!)
         Container(
@@ -1076,13 +1126,25 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
                 Positioned(
                   top: 8,
                   right: 8,
-                  child: SizedBox(
-                    width: 196,
+                  child: Container(
+                    width: 198,
+                    decoration: BoxDecoration(
+                      color: (isDark ? NfColors.surfaceDark : Colors.white)
+                          .withValues(alpha: 0.94),
+                      borderRadius: BorderRadius.circular(14),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.16),
+                          blurRadius: 10,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
+                    ),
                     child: NfSlidingSegment(
                       options: const ['simpel', 'bersih', 'satelit'],
                       labels: const ['Simpel', 'Bersih', 'Satelit'],
                       selected: _mapStyle,
-                      height: 30,
+                      height: 31,
                       fontSize: 10.5,
                       onSelect: (v) => setState(() => _mapStyle = v),
                     ),
@@ -1190,10 +1252,10 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
                   ),
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.storefront_rounded,
                         size: 18,
-                        color: NfColors.forest,
+                        color: isDark ? NfColors.mint : NfColors.forest,
                       ),
                       const SizedBox(width: 8),
                       Expanded(
@@ -1211,6 +1273,7 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
                       FilledButton(
                         style: FilledButton.styleFrom(
                           backgroundColor: NfColors.forest,
+                          foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 12,
                             vertical: 6,

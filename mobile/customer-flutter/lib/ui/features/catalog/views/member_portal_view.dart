@@ -28,22 +28,29 @@ class MemberPortalView extends StatefulWidget {
     required this.mood,
     required this.topPad,
     this.member,
+    this.initialSubTab,
     required this.onToggleTheme,
     required this.onLogoutToAuth,
     required this.onRequestRelogin,
     required this.onUseVoucherInCart,
     required this.onMemberUpdated,
+    this.onOpenOrderCode,
+    this.onRefreshSessionAfterPinChange,
   });
 
   final ShopViewModel shopVm;
   final NfCategoryMood mood;
   final double topPad;
   final MemberAccount? member;
+  final String? initialSubTab;
   final VoidCallback onToggleTheme;
   final VoidCallback onLogoutToAuth;
   final VoidCallback onRequestRelogin;
   final ValueChanged<MemberVoucher> onUseVoucherInCart;
   final ValueChanged<MemberAccount> onMemberUpdated;
+  final ValueChanged<String>? onOpenOrderCode;
+  final Future<String> Function(String phone, String newPin)?
+      onRefreshSessionAfterPinChange;
 
   @override
   State<MemberPortalView> createState() => _MemberPortalViewState();
@@ -53,6 +60,7 @@ class _MemberPortalViewState extends State<MemberPortalView> {
   String _subTab = 'card'; // 'card' | 'rewards' | 'vouchers' | 'profile'
   String? _redeemingId;
   bool _savingProfile = false;
+  bool _syncingHero = false;
   bool _showAllLedger = false;
   bool _ledgerOpen = false;
 
@@ -66,12 +74,20 @@ class _MemberPortalViewState extends State<MemberPortalView> {
   @override
   void initState() {
     super.initState();
+    if (widget.initialSubTab != null && widget.initialSubTab!.isNotEmpty) {
+      _subTab = widget.initialSubTab!;
+    }
     _syncProfileControllers();
   }
 
   @override
   void didUpdateWidget(covariant MemberPortalView oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.initialSubTab != null &&
+        widget.initialSubTab!.isNotEmpty &&
+        widget.initialSubTab != oldWidget.initialSubTab) {
+      _subTab = widget.initialSubTab!;
+    }
     if (oldWidget.member?.name != widget.member?.name ||
         oldWidget.member?.phone != widget.member?.phone ||
         oldWidget.shopVm.selectedAddress?.id !=
@@ -112,7 +128,10 @@ class _MemberPortalViewState extends State<MemberPortalView> {
             child: const Text('Batal'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: NfColors.danger),
+            style: FilledButton.styleFrom(
+              backgroundColor: NfColors.danger,
+              foregroundColor: Colors.white,
+            ),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: const Text('Keluar'),
           ),
@@ -124,7 +143,7 @@ class _MemberPortalViewState extends State<MemberPortalView> {
 
   Future<void> _redeem(PointReward reward) async {
     final mem = widget.member;
-    if (mem == null) return;
+    if (mem == null || _redeemingId != null) return;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -138,7 +157,10 @@ class _MemberPortalViewState extends State<MemberPortalView> {
             child: const Text('Batal'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: widget.mood.accent),
+            style: FilledButton.styleFrom(
+              backgroundColor: widget.mood.accent,
+              foregroundColor: Colors.white,
+            ),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: const Text('Tukar Sekarang'),
           ),
@@ -156,57 +178,51 @@ class _MemberPortalViewState extends State<MemberPortalView> {
       if (!mounted) return;
       if (synced != null) widget.onMemberUpdated(synced);
       NfMotion.success();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Berhasil menukar "${reward.title}"! Cek tab Voucher.'),
-        ),
+      NfToast.show(
+        context,
+        'Berhasil menukar "${reward.title}"! Cek tab Voucher.',
+        isSuccess: true,
       );
       setState(() => _subTab = 'vouchers');
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            e.toString().replaceFirst(RegExp(r'^Exception:\s*'), ''),
-          ),
-        ),
+      NfToast.show(
+        context,
+        e.toString().replaceFirst(RegExp(r'^Exception:\s*'), ''),
+        isError: true,
       );
     } finally {
       if (mounted) setState(() => _redeemingId = null);
     }
   }
 
-  Future<bool> _saveProfile() async {
+  Future<bool> _saveProfile({required bool isPinUpdate}) async {
     final mem = widget.member;
-    if (mem == null) return false;
-    final name = _nameCtrl.text.trim();
-    if (name.length < 2) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Nama minimal 2 karakter.')),
-      );
+    if (mem == null || _savingProfile) return false;
+    final name = _nameCtrl.text.trim().isNotEmpty ? _nameCtrl.text.trim() : mem.name;
+    if (!isPinUpdate && name.length < 2) {
+      NfToast.show(context, 'Nama minimal 2 karakter.', isError: true);
       return false;
     }
-    final curPin = _curPinCtrl.text.trim();
-    final newPin = _newPinCtrl.text.trim();
-    final confirmPin = _confirmPinCtrl.text.trim();
-    if (newPin.isNotEmpty) {
+    var curPin = '';
+    var newPin = '';
+    if (isPinUpdate) {
+      curPin = _curPinCtrl.text.trim();
+      newPin = _newPinCtrl.text.trim();
+      final confirmPin = _confirmPinCtrl.text.trim();
       if (!RegExp(r'^[0-9]{6}$').hasMatch(newPin)) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('PIN baru harus tepat 6 digit angka.')),
-        );
+        NfToast.show(context, 'PIN baru harus tepat 6 digit angka.', isError: true);
         return false;
       }
       if (newPin != confirmPin) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Konfirmasi PIN baru tidak cocok.')),
-        );
+        NfToast.show(context, 'Konfirmasi PIN baru tidak cocok.', isError: true);
         return false;
       }
-      if (!RegExp(r'^[0-9]{6}$').hasMatch(curPin)) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Masukkan PIN lama (6 digit) untuk mengganti PIN.'),
-          ),
+      if (mem.hasPin && !RegExp(r'^[0-9]{6}$').hasMatch(curPin)) {
+        NfToast.show(
+          context,
+          'Masukkan PIN saat ini (6 digit) untuk mengganti PIN.',
+          isError: true,
         );
         return false;
       }
@@ -217,10 +233,11 @@ class _MemberPortalViewState extends State<MemberPortalView> {
       final synced = await widget.shopVm.updateMemberProfile(
         phone: mem.phone,
         name: name,
-        address: _addrCtrl.text.trim(),
-        addressNote: _noteCtrl.text.trim(),
+        address: isPinUpdate ? mem.address : _addrCtrl.text.trim(),
+        addressNote: isPinUpdate ? mem.addressNote : _noteCtrl.text.trim(),
         currentPin: curPin,
         newPin: newPin,
+        onRefreshSession: widget.onRefreshSessionAfterPinChange,
       );
       if (!mounted) return false;
       if (synced != null) widget.onMemberUpdated(synced);
@@ -228,18 +245,20 @@ class _MemberPortalViewState extends State<MemberPortalView> {
       _newPinCtrl.clear();
       _confirmPinCtrl.clear();
       NfMotion.success();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Profil member berhasil diperbarui.')),
+      NfToast.show(
+        context,
+        isPinUpdate
+            ? 'PIN 6 digit berhasil diperbarui.'
+            : 'Profil member berhasil diperbarui.',
+        isSuccess: true,
       );
       return true;
     } catch (e) {
       if (!mounted) return false;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            e.toString().replaceFirst(RegExp(r'^Exception:\s*'), ''),
-          ),
-        ),
+      NfToast.show(
+        context,
+        e.toString().replaceFirst(RegExp(r'^Exception:\s*'), ''),
+        isError: true,
       );
     } finally {
       if (mounted) setState(() => _savingProfile = false);
@@ -247,10 +266,7 @@ class _MemberPortalViewState extends State<MemberPortalView> {
     return false;
   }
 
-  String _fmtDateShort(String raw) {
-    if (raw.length < 10) return raw;
-    return raw.substring(0, 10);
-  }
+  String _fmtDateShort(String raw) => NfTime.formatDate(raw);
 
   @override
   Widget build(BuildContext context) {
@@ -311,6 +327,7 @@ class _MemberPortalViewState extends State<MemberPortalView> {
                         context,
                         shopVm: vm,
                         onToggleTheme: widget.onToggleTheme,
+                        onOpenOrderCode: widget.onOpenOrderCode,
                       ),
                       child: const Icon(Icons.tune_rounded, size: 19),
                     ),
@@ -373,6 +390,7 @@ class _MemberPortalViewState extends State<MemberPortalView> {
                   onToggleTheme: widget.onToggleTheme,
                   memberPhone: member.phone,
                   onRequestRelogin: widget.onRequestRelogin,
+                  onOpenOrderCode: widget.onOpenOrderCode,
                 ),
                 child: const Icon(Icons.tune_rounded, size: 18),
               ),
@@ -508,7 +526,7 @@ class _MemberPortalViewState extends State<MemberPortalView> {
     Color accent,
   ) {
     final selAddr = vm.selectedAddress;
-    final memberQr = 'MEM-${member.phone.replaceAll(RegExp(r'\D'), '')}';
+    final memberQr = member.qrCodeData;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -702,6 +720,7 @@ class _MemberPortalViewState extends State<MemberPortalView> {
                     onToggleTheme: widget.onToggleTheme,
                     memberPhone: member.phone,
                     onRequestRelogin: widget.onRequestRelogin,
+                    onOpenOrderCode: widget.onOpenOrderCode,
                   );
                 },
               ),
@@ -954,10 +973,10 @@ class _MemberPortalViewState extends State<MemberPortalView> {
                             Clipboard.setData(
                               ClipboardData(text: v.voucherCode),
                             );
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Kode voucher disalin.'),
-                              ),
+                            NfToast.show(
+                              context,
+                              'Kode voucher ${v.voucherCode} disalin.',
+                              isSuccess: true,
                             );
                           },
                           icon: const Icon(Icons.copy_rounded, size: 14),
@@ -1113,8 +1132,8 @@ class _MemberPortalViewState extends State<MemberPortalView> {
                     const SizedBox(height: 2),
                     Text(
                       member.email.isNotEmpty
-                          ? '${member.phone} • ${member.email}'
-                          : member.phone,
+                          ? '${member.displayPhone} • ${member.email}'
+                          : member.displayPhone,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -1201,6 +1220,7 @@ class _MemberPortalViewState extends State<MemberPortalView> {
               onToggleTheme: widget.onToggleTheme,
               memberPhone: member.phone,
               onRequestRelogin: widget.onRequestRelogin,
+              onOpenOrderCode: widget.onOpenOrderCode,
             ),
           ),
         ),
@@ -1232,7 +1252,8 @@ class _MemberPortalViewState extends State<MemberPortalView> {
       subtitle: widget.member?.email.isNotEmpty == true
           ? 'Email pemulihan: ${widget.member!.email}'
           : 'Perbarui data diri member Anda',
-      children: [
+      isPinUpdate: false,
+      builder: (ctx, setSheet) => [
         NfUnderlineField(
           controller: _nameCtrl,
           label: 'Nama Lengkap',
@@ -1258,37 +1279,64 @@ class _MemberPortalViewState extends State<MemberPortalView> {
     _curPinCtrl.clear();
     _newPinCtrl.clear();
     _confirmPinCtrl.clear();
+    var hidePin = true;
+    final hasPin = widget.member?.hasPin ?? true;
     final fmt = [
       FilteringTextInputFormatter.digitsOnly,
       LengthLimitingTextInputFormatter(6),
     ];
     await _openFormSheet(
-      title: 'Ganti / Buat PIN 6 Digit',
-      subtitle: 'PIN dipakai untuk masuk akun member',
-      children: [
-        NfUnderlineField(
-          controller: _curPinCtrl,
-          label: 'PIN Saat Ini (6 digit)',
-          icon: Icons.lock_outline_rounded,
-          obscureText: true,
-          keyboardType: TextInputType.number,
-          inputFormatters: fmt,
-        ),
-        const SizedBox(height: 8),
+      title: hasPin ? 'Ganti PIN 6 Digit' : 'Buat PIN 6 Digit Pertama',
+      subtitle: hasPin
+          ? 'Masukkan PIN saat ini dan PIN baru Anda'
+          : 'Akun Google Anda belum memiliki PIN — buat PIN 6 digit langsung tanpa PIN lama',
+      isPinUpdate: true,
+      builder: (ctx, setSheet) => [
+        if (hasPin) ...[
+          NfUnderlineField(
+            controller: _curPinCtrl,
+            label: 'PIN Saat Ini (6 digit)',
+            icon: Icons.lock_outline_rounded,
+            obscureText: hidePin,
+            keyboardType: TextInputType.number,
+            inputFormatters: fmt,
+            trailing: IconButton(
+              onPressed: () => setSheet(() => hidePin = !hidePin),
+              icon: Icon(
+                hidePin
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined,
+                size: 18,
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
         NfUnderlineField(
           controller: _newPinCtrl,
           label: 'PIN Baru (6 digit)',
           icon: Icons.password_rounded,
-          obscureText: true,
+          obscureText: hidePin,
           keyboardType: TextInputType.number,
           inputFormatters: fmt,
+          trailing: hasPin
+              ? null
+              : IconButton(
+                  onPressed: () => setSheet(() => hidePin = !hidePin),
+                  icon: Icon(
+                    hidePin
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
+                    size: 18,
+                  ),
+                ),
         ),
         const SizedBox(height: 8),
         NfUnderlineField(
           controller: _confirmPinCtrl,
           label: 'Konfirmasi PIN Baru',
           icon: Icons.check_circle_outline_rounded,
-          obscureText: true,
+          obscureText: hidePin,
           keyboardType: TextInputType.number,
           inputFormatters: fmt,
         ),
@@ -1299,9 +1347,11 @@ class _MemberPortalViewState extends State<MemberPortalView> {
   Future<void> _openFormSheet({
     required String title,
     required String subtitle,
-    required List<Widget> children,
+    required bool isPinUpdate,
+    required List<Widget> Function(BuildContext ctx, StateSetter setSheet) builder,
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    var sheetBusy = false;
     return NfMotion.showSmoothSheet<void>(
       context: context,
       builder: (sheetCtx) => StatefulBuilder(
@@ -1313,46 +1363,57 @@ class _MemberPortalViewState extends State<MemberPortalView> {
               color: isDark ? NfColors.surfaceDark : const Color(0xFFF6F8F5),
               borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
             ),
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 42,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: (isDark ? Colors.white : Colors.black).withValues(alpha: 0.16),
-                        borderRadius: BorderRadius.circular(99),
+            child: SafeArea(
+              top: false,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 42,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: (isDark ? Colors.white : Colors.black)
+                              .withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(99),
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(title, style: Theme.of(ctx).textTheme.titleLarge),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: isDark ? NfColors.mutedDark : NfColors.mutedLight,
+                    const SizedBox(height: 14),
+                    Text(title, style: Theme.of(ctx).textTheme.titleLarge),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: isDark ? NfColors.mutedDark : NfColors.mutedLight,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 14),
-                  ...children,
-                  const SizedBox(height: 18),
-                  NfPrimaryButton(
-                    label: 'Simpan Perubahan',
-                    accentColor: widget.mood.accent,
-                    isLoading: _savingProfile,
-                    onPressed: () async {
-                      setSheet(() {});
-                      final ok = await _saveProfile();
-                      if (ok && sheetCtx.mounted) Navigator.of(sheetCtx).pop();
-                      if (sheetCtx.mounted) setSheet(() {});
-                    },
-                  ),
-                ],
+                    const SizedBox(height: 14),
+                    ...builder(ctx, setSheet),
+                    const SizedBox(height: 18),
+                    NfPrimaryButton(
+                      label: 'Simpan Perubahan',
+                      accentColor: widget.mood.accent,
+                      isLoading: sheetBusy || _savingProfile,
+                      onPressed: sheetBusy
+                          ? null
+                          : () async {
+                              setSheet(() => sheetBusy = true);
+                              final ok = await _saveProfile(
+                                isPinUpdate: isPinUpdate,
+                              );
+                              if (ok && sheetCtx.mounted) {
+                                Navigator.of(sheetCtx).pop();
+                              } else if (sheetCtx.mounted) {
+                                setSheet(() => sheetBusy = false);
+                              }
+                            },
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -1407,7 +1468,7 @@ class _MemberPortalViewState extends State<MemberPortalView> {
               const SizedBox(width: 7),
               Expanded(
                 child: Text(
-                  '${member.name} • ${member.phone}',
+                  '${member.name} • ${member.displayPhone}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -1419,25 +1480,41 @@ class _MemberPortalViewState extends State<MemberPortalView> {
               ),
               InkWell(
                 borderRadius: BorderRadius.circular(99),
-                onTap: () async {
-                  NfMotion.tap();
-                  final synced = await vm.syncMemberPortal(phone: member.phone);
-                  if (synced != null) widget.onMemberUpdated(synced);
-                },
+                onTap: _syncingHero
+                    ? null
+                    : () async {
+                        NfMotion.tap();
+                        setState(() => _syncingHero = true);
+                        try {
+                          final synced =
+                              await vm.syncMemberPortal(phone: member.phone);
+                          if (!mounted) return;
+                          if (synced != null) {
+                            widget.onMemberUpdated(synced);
+                            NfToast.show(
+                              context,
+                              'Data poin & voucher diperbarui.',
+                              isSuccess: true,
+                            );
+                          }
+                        } finally {
+                          if (mounted) setState(() => _syncingHero = false);
+                        }
+                      },
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4.5),
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.16),
                     borderRadius: BorderRadius.circular(99),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.sync_rounded, size: 13, color: Colors.white),
-                      SizedBox(width: 3.5),
+                      const Icon(Icons.sync_rounded, size: 13, color: Colors.white),
+                      const SizedBox(width: 3.5),
                       Text(
-                        'Segarkan',
-                        style: TextStyle(
+                        _syncingHero ? 'Memuat...' : 'Segarkan',
+                        style: const TextStyle(
                           color: Colors.white,
                           fontSize: 10.5,
                           fontWeight: FontWeight.w800,

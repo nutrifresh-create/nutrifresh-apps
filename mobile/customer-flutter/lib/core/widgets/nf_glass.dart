@@ -59,7 +59,7 @@ class NfGlassSurface extends StatelessWidget {
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
           child: AnimatedContainer(
-            duration: NfMotion.medium,
+            duration: NfMotion.d(NfMotion.medium),
             curve: NfMotion.glide,
             padding: padding,
             decoration: BoxDecoration(
@@ -106,20 +106,24 @@ class NfPrimaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final base = accentColor ?? (isDark ? NfColors.leaf : NfColors.forest);
+    final rawBase = accentColor ?? (isDark ? NfColors.mint : NfColors.forest);
+    // Di Dark Mode, jika accentColor terlalu gelap (mis. forest/mood), cerahkan sedikit agar tombol selalu kontras.
+    final base = (isDark && rawBase.computeLuminance() < 0.14)
+        ? Color.lerp(rawBase, NfColors.mint, 0.42)!
+        : rawBase;
     final bgTop = isDark
-        ? Color.lerp(base, NfColors.mint, 0.35)!
+        ? Color.lerp(base, Colors.white, 0.18)!
         : Color.lerp(base, Colors.white, 0.12)!;
-    final fg = isDark ? NfColors.obsidian : Colors.white;
+    final fg = base.computeLuminance() > 0.42 ? NfColors.obsidian : Colors.white;
     final enabled = onPressed != null && !isLoading;
 
     return NfPressScale(
       onTap: enabled ? onPressed : null,
       child: AnimatedOpacity(
-        duration: NfMotion.fast,
+        duration: NfMotion.d(NfMotion.fast),
         opacity: enabled || isLoading ? 1.0 : 0.55,
         child: AnimatedContainer(
-          duration: NfMotion.medium,
+          duration: NfMotion.d(NfMotion.medium),
           height: height,
           width: double.infinity,
           decoration: BoxDecoration(
@@ -139,7 +143,7 @@ class NfPrimaryButton extends StatelessWidget {
           ),
           alignment: Alignment.center,
           child: AnimatedSwitcher(
-            duration: NfMotion.fast,
+            duration: NfMotion.d(NfMotion.fast),
             child: isLoading
                 ? NfFruitMorphLoader(
                     key: const ValueKey('loading'),
@@ -243,7 +247,13 @@ class NfSlidingSegment extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final accent = accentColor ?? (isDark ? NfColors.mint : NfColors.forest);
+    final rawAccent = accentColor ?? (isDark ? NfColors.mint : NfColors.forest);
+    final darkPillBg = rawAccent.computeLuminance() < 0.20
+        ? Color.lerp(rawAccent, NfColors.mint, 0.52)!
+        : rawAccent.withValues(alpha: 0.90);
+    final activeTextColor = isDark
+        ? (darkPillBg.computeLuminance() > 0.42 ? NfColors.obsidian : Colors.white)
+        : rawAccent;
     final rawIdx = options.indexOf(selected);
     final hasSelection = rawIdx >= 0;
     final activeIdx = hasSelection ? rawIdx : 0;
@@ -263,19 +273,18 @@ class NfSlidingSegment extends StatelessWidget {
           return Stack(
             children: [
               AnimatedPositioned(
-                duration: const Duration(milliseconds: 340),
+                duration: NfMotion.d(const Duration(milliseconds: 340)),
                 curve: NfMotion.spring,
                 left: segW * activeIdx,
                 top: 0,
                 bottom: 0,
                 width: segW,
                 child: AnimatedOpacity(
-                  duration: NfMotion.fast,
+                  duration: NfMotion.d(NfMotion.fast),
                   opacity: hasSelection ? 1.0 : 0.0,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color:
-                          isDark ? accent.withValues(alpha: 0.85) : Colors.white,
+                      color: isDark ? darkPillBg : Colors.white,
                       borderRadius: BorderRadius.circular(10),
                       boxShadow: isDark
                           ? null
@@ -306,14 +315,14 @@ class NfSlidingSegment extends StatelessWidget {
                           child: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 3),
                             child: AnimatedDefaultTextStyle(
-                              duration: NfMotion.fast,
+                              duration: NfMotion.d(NfMotion.fast),
                               style: TextStyle(
                                 fontSize: fontSize,
                                 fontWeight: (hasSelection && i == activeIdx)
                                     ? FontWeight.w800
                                     : FontWeight.w600,
                                 color: (hasSelection && i == activeIdx)
-                                    ? (isDark ? NfColors.obsidian : accent)
+                                    ? activeTextColor
                                     : (isDark
                                         ? NfColors.mutedDark
                                         : NfColors.mutedLight),
@@ -387,14 +396,14 @@ class NfGlassBottomDock extends StatelessWidget {
                 return Stack(
                   children: [
                     AnimatedPositioned(
-                      duration: const Duration(milliseconds: 400),
+                      duration: NfMotion.d(const Duration(milliseconds: 400)),
                       curve: NfMotion.spring,
                       left: segW * currentIndex,
                       top: 0,
                       bottom: 0,
                       width: segW,
                       child: AnimatedContainer(
-                        duration: NfMotion.medium,
+                        duration: NfMotion.d(NfMotion.medium),
                         decoration: BoxDecoration(
                           color: pillColor,
                           borderRadius: BorderRadius.circular(26),
@@ -422,7 +431,7 @@ class NfGlassBottomDock extends StatelessWidget {
                                       clipBehavior: Clip.none,
                                       children: [
                                         AnimatedSwitcher(
-                                          duration: NfMotion.fast,
+                                          duration: NfMotion.d(NfMotion.fast),
                                           child: Icon(
                                             i == currentIndex
                                                 ? items[i].activeIcon

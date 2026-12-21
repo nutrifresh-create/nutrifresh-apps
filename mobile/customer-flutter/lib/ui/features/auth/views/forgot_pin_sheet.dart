@@ -5,6 +5,7 @@ import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/widgets/nf_glass.dart';
 import '../../../../core/widgets/nf_underline_field.dart';
+import '../../../../data/services/supabase_auth_service.dart';
 import '../view_models/auth_view_model.dart';
 
 /// Bottom sheet kaca nyata untuk reset PIN 6 digit via Email OTP Supabase.
@@ -42,6 +43,7 @@ class _ForgotPinSheetState extends State<ForgotPinSheet> {
   final _identifierCtrl = TextEditingController();
   final _otpCtrl = TextEditingController();
   final _newPinCtrl = TextEditingController();
+  final _confirmPinCtrl = TextEditingController();
 
   int _step = 0; // 0 = cari email/WA, 1 = verifikasi OTP & PIN baru
   String _recoveryEmail = '';
@@ -50,6 +52,7 @@ class _ForgotPinSheetState extends State<ForgotPinSheet> {
   String? _statusMsg;
   bool _isError = false;
   bool _busy = false;
+  bool _hidePin = true;
 
   @override
   void initState() {
@@ -62,6 +65,7 @@ class _ForgotPinSheetState extends State<ForgotPinSheet> {
     _identifierCtrl.dispose();
     _otpCtrl.dispose();
     _newPinCtrl.dispose();
+    _confirmPinCtrl.dispose();
     super.dispose();
   }
 
@@ -99,6 +103,16 @@ class _ForgotPinSheetState extends State<ForgotPinSheet> {
             _statusMsg = 'Kode OTP sudah dikirim ke $_maskedEmail.';
           });
           return;
+        }
+      } on AuthFriendlyException catch (e) {
+        // Jangan telan error jelas dari server (mis. rate-limit 429 atau email belum terdaftar).
+        final low = e.message.toLowerCase();
+        if (low.contains('tunggu') ||
+            low.contains('terlalu sering') ||
+            low.contains('belum') ||
+            low.contains('tidak ditemukan') ||
+            low.contains('rate')) {
+          rethrow;
         }
       } catch (_) {
         // Fallback aman ke lookupRecoveryEmail + OTP (shouldCreateUser: false).
@@ -142,6 +156,22 @@ class _ForgotPinSheetState extends State<ForgotPinSheet> {
   }
 
   Future<void> _verifyAndSave() async {
+    final pin1 = _newPinCtrl.text.trim();
+    final pin2 = _confirmPinCtrl.text.trim();
+    if (!RegExp(r'^[0-9]{6}$').hasMatch(pin1)) {
+      setState(() {
+        _isError = true;
+        _statusMsg = 'PIN baru harus tepat 6 digit angka.';
+      });
+      return;
+    }
+    if (pin1 != pin2) {
+      setState(() {
+        _isError = true;
+        _statusMsg = 'Konfirmasi PIN baru belum cocok.';
+      });
+      return;
+    }
     setState(() {
       _busy = true;
       _statusMsg = null;
@@ -152,22 +182,22 @@ class _ForgotPinSheetState extends State<ForgotPinSheet> {
         await widget.viewModel.verifyServerResetOtpAndSetPin(
           challengeId: _challengeId,
           otpCode: _otpCtrl.text,
-          newPin: _newPinCtrl.text,
+          newPin: pin1,
         );
       } else {
         await widget.viewModel.confirmResetOtp(
           email: _recoveryEmail,
           otpCode: _otpCtrl.text,
-          newPin: _newPinCtrl.text,
+          newPin: pin1,
         );
       }
       if (!mounted) return;
       NfMotion.success();
       Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('PIN baru berhasil disimpan. Silakan masuk sekarang.'),
-        ),
+      NfToast.show(
+        context,
+        'PIN baru berhasil disimpan. Silakan masuk sekarang.',
+        isSuccess: true,
       );
     } catch (e) {
       if (!mounted) return;
@@ -178,6 +208,15 @@ class _ForgotPinSheetState extends State<ForgotPinSheet> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _contactAdminWa() async {
+    final id = _identifierCtrl.text.trim();
+    final msg = Uri.encodeComponent(
+      'Halo Admin NutriFresh, saya lupa PIN akun member saya'
+      '${id.isNotEmpty ? ' ($id)' : ''}. Mohon bantuannya untuk reset PIN.',
+    );
+    await nfOpenExternalUrl(context, 'https://wa.me/6289508011241?text=$msg');
   }
 
   @override
@@ -249,7 +288,27 @@ class _ForgotPinSheetState extends State<ForgotPinSheet> {
                 label: 'PIN Baru (6 Digit Angka)',
                 icon: Icons.lock_reset_rounded,
                 keyboardType: TextInputType.number,
-                obscureText: true,
+                obscureText: _hidePin,
+                maxLength: 6,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                textInputAction: TextInputAction.next,
+                suffix: IconButton(
+                  onPressed: () => setState(() => _hidePin = !_hidePin),
+                  icon: Icon(
+                    _hidePin
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
+                    size: 18,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              NfUnderlineField(
+                controller: _confirmPinCtrl,
+                label: 'Ulangi PIN Baru',
+                icon: Icons.verified_user_outlined,
+                keyboardType: TextInputType.number,
+                obscureText: _hidePin,
                 maxLength: 6,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 textInputAction: TextInputAction.done,
@@ -284,15 +343,22 @@ class _ForgotPinSheetState extends State<ForgotPinSheet> {
               isLoading: _busy,
               onPressed: _step == 0 ? _lookupAndSend : _verifyAndSave,
             ),
-            if (_step == 1) ...[
-              const SizedBox(height: 8),
-              Center(
-                child: TextButton(
-                  onPressed: _busy ? null : () => setState(() => _step = 0),
-                  child: const Text('Ganti nomor / kirim ulang OTP'),
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (_step == 1)
+                  TextButton(
+                    onPressed: _busy ? null : () => setState(() => _step = 0),
+                    child: const Text('Kirim Ulang OTP'),
+                  ),
+                TextButton.icon(
+                  onPressed: _contactAdminWa,
+                  icon: const Icon(Icons.support_agent_rounded, size: 16),
+                  label: const Text('Bantuan Admin (WA)'),
                 ),
-              ),
-            ],
+              ],
+            ),
           ],
         ),
       ),

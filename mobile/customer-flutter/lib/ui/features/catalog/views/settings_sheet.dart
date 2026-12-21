@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
@@ -53,11 +52,17 @@ class CatalogSettingsSheet extends StatefulWidget {
   State<CatalogSettingsSheet> createState() => _CatalogSettingsSheetState();
 }
 
-class _CatalogSettingsSheetState extends State<CatalogSettingsSheet> {
+class _CatalogSettingsSheetState extends State<CatalogSettingsSheet>
+    with WidgetsBindingObserver {
+  static const String _currentAppVersion = '2.5.0';
+  static const int _currentBuildNumber = 18;
+
   Map<Permission, PermissionStatus> _statuses = {};
   bool _showPermissionsPage = false;
   bool _refreshing = false;
   bool _retryingPush = false;
+  bool _testingNotif = false;
+  bool _checkingUpdate = false;
 
   static const _tracked = <Permission>[
     Permission.notification,
@@ -69,7 +74,21 @@ class _CatalogSettingsSheetState extends State<CatalogSettingsSheet> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadPermissions();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      _loadPermissions();
+    }
   }
 
   Future<void> _loadPermissions() async {
@@ -112,32 +131,84 @@ class _CatalogSettingsSheetState extends State<CatalogSettingsSheet> {
       .length;
 
   Future<void> _openWa() async {
-    final uri = Uri.parse(
+    await nfOpenExternalUrl(
+      context,
       'https://wa.me/${widget.shopVm.settings.cleanWaDigits}?text=${Uri.encodeComponent('Halo NutriFresh, saya butuh bantuan dari aplikasi.')}',
+      fallbackError: 'Tidak dapat membuka WhatsApp di perangkat ini.',
     );
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
-  void _showUpdateInfo() {
+  int _compareSemver(String a, String b) {
+    final pa = a.replaceFirst(RegExp(r'^v', caseSensitive: false), '').split('.');
+    final pb = b.replaceFirst(RegExp(r'^v', caseSensitive: false), '').split('.');
+    for (var i = 0; i < 3; i++) {
+      final na = i < pa.length ? int.tryParse(pa[i].replaceAll(RegExp(r'\D'), '')) ?? 0 : 0;
+      final nb = i < pb.length ? int.tryParse(pb[i].replaceAll(RegExp(r'\D'), '')) ?? 0 : 0;
+      if (na != nb) return na.compareTo(nb);
+    }
+    return 0;
+  }
+
+  Future<void> _showUpdateInfo() async {
+    if (_checkingUpdate) return;
+    NfMotion.tap();
+    setState(() => _checkingUpdate = true);
+    Map<String, dynamic>? rel;
+    try {
+      rel = await widget.shopVm.checkAppUpdate();
+    } finally {
+      if (mounted) setState(() => _checkingUpdate = false);
+    }
+    if (!mounted) return;
+    final tag = '${rel?['tag_name'] ?? ''}'.trim();
+    final htmlUrl = '${rel?['html_url'] ?? ''}'.trim();
+    String apkUrl = '';
+    if (rel?['assets'] is List) {
+      for (final a in (rel!['assets'] as List).whereType<Map>()) {
+        final name = '${a['name'] ?? ''}'.toLowerCase();
+        if (name.endsWith('.apk') && (name.contains('customer') || apkUrl.isEmpty)) {
+          apkUrl = '${a['browser_download_url'] ?? ''}'.trim();
+        }
+      }
+    }
+    final hasNewer = tag.isNotEmpty && _compareSemver(tag, _currentAppVersion) > 0;
+    final downloadLink = apkUrl.isNotEmpty ? apkUrl : htmlUrl;
+
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        title: const Text(
-          'Pembaruan Aplikasi (APK)',
-          style: TextStyle(fontWeight: FontWeight.w800),
+        title: Text(
+          hasNewer ? 'Pembaruan Tersedia ($tag)' : 'Aplikasi Sudah Terbaru',
+          style: const TextStyle(fontWeight: FontWeight.w800),
         ),
-        content: const Text(
-          'Versi terpasang: NutriFresh Customer v2.4.2 (build 17).\n\n'
-          'Pastikan rilis berikutnya ditandatangani dengan kunci keystore permanen yang sama agar dapat langsung dipasang (update) tanpa menghapus aplikasi lama atau kehilangan data.',
-          style: TextStyle(fontSize: 12.8, height: 1.4),
+        content: Text(
+          hasNewer
+              ? 'Versi terpasang: v$_currentAppVersion (build $_currentBuildNumber).\n'
+                'Versi terbaru di server: $tag.\n\n'
+                'Unduh dan pasang langsung untuk memperbarui tanpa menghapus data login atau keranjang.'
+              : 'Versi terpasang: NutriFresh Customer v$_currentAppVersion (build $_currentBuildNumber).\n\n'
+                'Rilis APK menggunakan keystore permanen yang sama sehingga pembaruan mendatang langsung menimpa aplikasi tanpa perlu uninstall.',
+          style: const TextStyle(fontSize: 12.8, height: 1.4),
         ),
         actions: [
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: NfColors.forest),
+          TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Mengerti'),
+            child: const Text('Tutup'),
           ),
+          if (hasNewer && downloadLink.isNotEmpty)
+            FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: NfColors.forest,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () {
+                Navigator.of(ctx).pop();
+                nfOpenExternalUrl(context, downloadLink);
+              },
+              icon: const Icon(Icons.download_rounded, size: 17),
+              label: const Text('Unduh APK'),
+            ),
         ],
       ),
     );
@@ -419,40 +490,42 @@ class _CatalogSettingsSheetState extends State<CatalogSettingsSheet> {
                                                     onPressed: _retryingPush
                                                         ? null
                                                         : () async {
-                                                            final messenger =
-                                                                ScaffoldMessenger.of(
-                                                                    context);
                                                             setState(() =>
                                                                 _retryingPush = true);
-                                                            await Permission
-                                                                .notification
-                                                                .request();
-                                                            await _loadPermissions();
-                                                            final synced =
-                                                                await PushNotificationService
-                                                                    .instance
-                                                                    .syncPhoneToken(
-                                                              (tok) => vm
-                                                                  .registerPushDevice(
-                                                                token: tok,
-                                                                customerPhone:
-                                                                    widget.memberPhone,
-                                                              ),
-                                                              phoneLabel:
-                                                                  widget.memberPhone,
-                                                              forceRefreshToken: true,
-                                                            );
-                                                            if (!mounted) return;
-                                                            setState(() =>
-                                                                _retryingPush = false);
-                                                            messenger.showSnackBar(
-                                                              SnackBar(
-                                                                content: Text(
-                                                                  synced
-                                                                      ? 'Perangkat berhasil terhubung ke Push Server!'
-                                                                      : 'Belum terhubung: ${PushNotificationService.instance.diagnostics.value.lastError}',
+                                                            var synced = false;
+                                                            try {
+                                                              await Permission
+                                                                  .notification
+                                                                  .request();
+                                                              await _loadPermissions();
+                                                              synced =
+                                                                  await PushNotificationService
+                                                                      .instance
+                                                                      .syncPhoneToken(
+                                                                (tok) => vm
+                                                                    .registerPushDevice(
+                                                                  token: tok,
+                                                                  customerPhone:
+                                                                      widget.memberPhone,
                                                                 ),
-                                                              ),
+                                                                phoneLabel:
+                                                                    widget.memberPhone,
+                                                                forceRefreshToken: true,
+                                                              );
+                                                            } finally {
+                                                              if (mounted) {
+                                                                setState(() =>
+                                                                    _retryingPush = false);
+                                                              }
+                                                            }
+                                                            if (!mounted) return;
+                                                            NfToast.show(
+                                                              context,
+                                                              synced
+                                                                  ? 'Perangkat berhasil terhubung ke Push Server!'
+                                                                  : 'Belum terhubung: ${PushNotificationService.instance.diagnostics.value.lastError}',
+                                                              isSuccess: synced,
+                                                              isError: !synced,
                                                             );
                                                           },
                                                     icon: const Icon(
@@ -481,27 +554,37 @@ class _CatalogSettingsSheetState extends State<CatalogSettingsSheet> {
                                                             BorderRadius.circular(12),
                                                       ),
                                                     ),
-                                                    onPressed: () async {
-                                                      NfMotion.tap();
-                                                      await Permission.notification
-                                                          .request();
-                                                      await _loadPermissions();
-                                                      final sent =
-                                                          await PushNotificationService
-                                                              .instance
-                                                              .showTestLocalNotification();
-                                                      if (!mounted) return;
-                                                      ScaffoldMessenger.of(context)
-                                                          .showSnackBar(
-                                                        SnackBar(
-                                                          content: Text(
-                                                            sent
-                                                                ? 'Notifikasi uji dikirim! Cek bilah atas HP Anda.'
-                                                                : 'Saluran notifikasi lokal hanya aktif di Android.',
-                                                          ),
-                                                        ),
-                                                      );
-                                                    },
+                                                    onPressed: _testingNotif
+                                                        ? null
+                                                        : () async {
+                                                            NfMotion.tap();
+                                                            setState(() =>
+                                                                _testingNotif = true);
+                                                            var sent = false;
+                                                            try {
+                                                              await Permission
+                                                                  .notification
+                                                                  .request();
+                                                              await _loadPermissions();
+                                                              sent =
+                                                                  await PushNotificationService
+                                                                      .instance
+                                                                      .showTestLocalNotification();
+                                                            } finally {
+                                                              if (mounted) {
+                                                                setState(() =>
+                                                                    _testingNotif = false);
+                                                              }
+                                                            }
+                                                            if (!mounted) return;
+                                                            NfToast.show(
+                                                              context,
+                                                              sent
+                                                                  ? 'Notifikasi uji dikirim! Cek bilah atas HP Anda.'
+                                                                  : 'Saluran notifikasi lokal hanya aktif di Android.',
+                                                              isSuccess: sent,
+                                                            );
+                                                          },
                                                     icon: const Icon(
                                                       Icons.notifications_active_outlined,
                                                       size: 16,
@@ -523,6 +606,29 @@ class _CatalogSettingsSheetState extends State<CatalogSettingsSheet> {
                                     },
                                   ),
                                   const SizedBox(height: 12),
+                                  Container(
+                                    padding: const EdgeInsets.all(12),
+                                    decoration: BoxDecoration(
+                                      color: NfColors.leaf.withValues(
+                                        alpha: isDark ? 0.16 : 0.08,
+                                      ),
+                                      borderRadius: BorderRadius.circular(16),
+                                      border: Border.all(
+                                        color: NfColors.leaf.withValues(alpha: 0.28),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      'Tips HP Xiaomi / OPPO / Vivo / Samsung: bila notifikasi telat saat aplikasi ditutup, buka Pengaturan Sistem HP → Baterai → pilih "Tidak dibatasi" & aktifkan Mulai Otomatis (Autostart) untuk NutriFresh.',
+                                      style: TextStyle(
+                                        fontSize: 11.2,
+                                        height: 1.38,
+                                        color: isDark
+                                            ? NfColors.inkDark
+                                            : NfColors.inkLight,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 10),
                                   TextButton.icon(
                                     onPressed: openAppSettings,
                                     icon: const Icon(Icons.settings_outlined, size: 17),
@@ -726,7 +832,14 @@ class _CatalogSettingsSheetState extends State<CatalogSettingsSheet> {
                                           ),
                                           const SizedBox(height: 6),
                                           DropdownButtonFormField<String>(
-                                            initialValue: selAddr?.id,
+                                            key: ValueKey(
+                                              'primary_addr_${selAddr?.id}_${addrs.length}',
+                                            ),
+                                            initialValue: addrs.any(
+                                              (a) => a.id == selAddr?.id,
+                                            )
+                                                ? selAddr!.id
+                                                : addrs.first.id,
                                             isExpanded: true,
                                             decoration: InputDecoration(
                                               isDense: true,
@@ -872,9 +985,11 @@ class _CatalogSettingsSheetState extends State<CatalogSettingsSheet> {
                                               fontWeight: FontWeight.w800,
                                             ),
                                           ),
-                                          subtitle: const Text(
-                                            'Versi saat ini v2.4.2 (build 17)',
-                                            style: TextStyle(fontSize: 11.4),
+                                          subtitle: Text(
+                                            _checkingUpdate
+                                                ? 'Memeriksa rilis terbaru...'
+                                                : 'Versi saat ini v$_currentAppVersion (build $_currentBuildNumber)',
+                                            style: const TextStyle(fontSize: 11.4),
                                           ),
                                           trailing:
                                               const Icon(Icons.chevron_right_rounded),
@@ -911,22 +1026,25 @@ class _CatalogSettingsSheetState extends State<CatalogSettingsSheet> {
                                           height: 42,
                                           accentColor: NfColors.forest,
                                           isLoading: _refreshing,
-                                          onPressed: () async {
-                                            final messenger =
-                                                ScaffoldMessenger.of(context);
-                                            setState(() => _refreshing = true);
-                                            await vm.refreshCatalog();
-                                            if (mounted) {
-                                              setState(() => _refreshing = false);
-                                              messenger.showSnackBar(
-                                                const SnackBar(
-                                                  content: Text(
-                                                    'Katalog berhasil disegarkan.',
-                                                  ),
-                                                ),
-                                              );
-                                            }
-                                          },
+                                          onPressed: _refreshing
+                                              ? null
+                                              : () async {
+                                                  setState(() => _refreshing = true);
+                                                  try {
+                                                    await vm.refreshCatalog();
+                                                    if (mounted) {
+                                                      NfToast.show(
+                                                        context,
+                                                        'Katalog berhasil disegarkan.',
+                                                        isSuccess: true,
+                                                      );
+                                                    }
+                                                  } finally {
+                                                    if (mounted) {
+                                                      setState(() => _refreshing = false);
+                                                    }
+                                                  }
+                                                },
                                         ),
                                       ),
                                     ],
@@ -938,7 +1056,7 @@ class _CatalogSettingsSheetState extends State<CatalogSettingsSheet> {
                                   const SizedBox(height: 14),
                                   Center(
                                     child: Text(
-                                      'NutriFresh Customer • v2.4.2',
+                                      'NutriFresh Customer • v$_currentAppVersion',
                                       style: TextStyle(
                                         fontSize: 11,
                                         fontWeight: FontWeight.w600,

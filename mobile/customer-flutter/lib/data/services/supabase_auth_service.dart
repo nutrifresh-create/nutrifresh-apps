@@ -60,23 +60,38 @@ class SupabaseAuthService {
   Future<Map<String, dynamic>> syncGoogleMember({
     String phone = '',
     String name = '',
+    String address = '',
+    String addressNote = '',
   }) async {
     final res = await _client.rpc(
       'nf_member_google_sync',
       params: {
         'p_phone': phone.trim(),
         'p_name': name.trim(),
-        'p_address': '',
-        'p_address_note': '',
+        'p_address': address.trim(),
+        'p_address_note': addressNote.trim(),
         'p_tenant_id': SupabaseConfig.tenantId,
       },
     );
     return res is Map ? Map<String, dynamic>.from(res) : <String, dynamic>{};
   }
 
+  /// Keluar penuh dari Supabase Auth + GoogleSignIn agar akun tidak tersisa setelah logout.
+  Future<void> signOutAll() async {
+    try {
+      await _client.auth.signOut();
+    } catch (_) {}
+    try {
+      final googleSignIn = GoogleSignIn(
+        scopes: const ['email', 'profile'],
+        serverClientId: SupabaseConfig.googleWebClientId,
+      );
+      await googleSignIn.signOut();
+    } catch (_) {}
+  }
+
   /// Native Google Sign-In tanpa membuka Chrome (via Android Credential Manager / Google Play Services).
-  /// Menggunakan `googleWebClientId` yang sama dengan APK Capacitor lama (`id.my.nutrifresh.app`),
-  /// sehingga otomatis berjalan begitu dipindahkan ke package ID resmi + SHA-1 release keystore!
+  /// Dilengkapi guard email Staff agar akun internal toko tidak tertukar dengan akun Pelanggan.
   Future<Map<String, dynamic>?> signInWithGoogleNative() async {
     final googleSignIn = GoogleSignIn(
       scopes: const ['email', 'profile'],
@@ -99,6 +114,27 @@ class SupabaseAuthService {
       idToken: idToken,
       accessToken: auth.accessToken,
     );
+
+    // Guard Staff/Admin: cegah email staff aktif login sebagai member (selaras web/index.html).
+    try {
+      final staffRes = await _client.rpc(
+        'nf_get_my_staff_profile',
+        params: {'p_tenant_id': SupabaseConfig.tenantId},
+      );
+      if (staffRes is Map &&
+          (staffRes['found'] == true ||
+              staffRes['is_staff'] == true ||
+              '${staffRes['role'] ?? ''}'.trim().isNotEmpty)) {
+        await signOutAll();
+        throw const AuthFriendlyException(
+          'Email ini terdaftar sebagai akun Staff/Admin NutriFresh. Gunakan email pribadi atau masuk via Nomor WA + PIN.',
+        );
+      }
+    } on AuthFriendlyException {
+      rethrow;
+    } catch (_) {
+      // Bukan staff / RPC tidak tersedia -> lanjutkan sync member.
+    }
 
     return syncGoogleMember(name: account.displayName ?? '');
   }
@@ -186,13 +222,19 @@ class SupabaseAuthService {
       throw const AuthFriendlyException('Sesi pemulihan tidak lengkap.');
     }
     await _client.auth.setSession(refresh);
-    await _client.rpc(
-      'nf_member_reset_pin_via_email_otp',
-      params: {
-        'p_new_pin': cleanPin,
-        'p_tenant_id': SupabaseConfig.tenantId,
-      },
-    );
+    try {
+      await _client.rpc(
+        'nf_member_reset_pin_via_email_otp',
+        params: {
+          'p_new_pin': cleanPin,
+          'p_tenant_id': SupabaseConfig.tenantId,
+        },
+      );
+    } finally {
+      try {
+        await _client.auth.signOut();
+      } catch (_) {}
+    }
   }
 
   Future<void> verifyOtpAndResetPin({
@@ -226,13 +268,19 @@ class SupabaseAuthService {
       );
     }
 
-    await _client.rpc(
-      'nf_member_reset_pin_via_email_otp',
-      params: {
-        'p_new_pin': cleanPin,
-        'p_tenant_id': SupabaseConfig.tenantId,
-      },
-    );
+    try {
+      await _client.rpc(
+        'nf_member_reset_pin_via_email_otp',
+        params: {
+          'p_new_pin': cleanPin,
+          'p_tenant_id': SupabaseConfig.tenantId,
+        },
+      );
+    } finally {
+      try {
+        await _client.auth.signOut();
+      } catch (_) {}
+    }
   }
 
   Future<List<Map<String, dynamic>>> fetchPublicProducts({int limit = 120}) async {

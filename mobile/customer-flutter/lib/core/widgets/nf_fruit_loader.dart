@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../motion/nf_motion.dart';
+
 /// Indikator loading siluet line buah yang bermorfing mulus:
 /// Alpukat -> Apel -> Jeruk -> Stroberi -> Alpukat.
 ///
@@ -34,7 +36,21 @@ class _NfFruitMorphLoaderState extends State<NfFruitMorphLoader>
     _ctrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 3600),
-    )..repeat();
+    );
+    if (!NfMotion.reducedMotion) {
+      _ctrl.repeat();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant NfFruitMorphLoader oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (NfMotion.reducedMotion && _ctrl.isAnimating) {
+      _ctrl.stop();
+      _ctrl.value = 0.0;
+    } else if (!NfMotion.reducedMotion && !_ctrl.isAnimating) {
+      _ctrl.repeat();
+    }
   }
 
   @override

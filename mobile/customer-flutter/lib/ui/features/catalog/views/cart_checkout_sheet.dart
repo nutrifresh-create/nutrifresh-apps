@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
@@ -64,10 +63,11 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
 
   int _step = 0; // 0 = Keranjang, 1 = Pengiriman & Bayar
   String _deliveryMode = 'Kirim ke Rumah';
-  String _paymentMethod = 'QRIS';
+  String _paymentMethod = 'QRIS'; // 'QRIS' | 'Transfer Bank' | 'Cash / Tunai'
   String? _createdOrderCode;
   String? _createdReceiptToken;
   String? _errorMsg;
+  bool _showWaFallback = false;
   String? _voucherFeedback;
   bool _voucherOk = false;
   bool _checkingVoucher = false;
@@ -195,7 +195,10 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
             child: const Text('Batal'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: NfColors.danger),
+            style: FilledButton.styleFrom(
+              backgroundColor: NfColors.danger,
+              foregroundColor: Colors.white,
+            ),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: const Text('Kosongkan'),
           ),
@@ -219,22 +222,61 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
     );
   }
 
+  int _grandEstimatedTotal(ShopViewModel vm) {
+    final base = vm.cartEstimatedTotal;
+    if (_deliveryMode != 'Kirim ke Rumah') return base;
+    final quote = vm.activeShippingQuote;
+    if (quote == null || quote.isOjol || quote.isOutOfRange) return base;
+    return base + quote.fee;
+  }
+
+  Future<void> _openWaFallbackDirect() async {
+    final vm = widget.shopVm;
+    final addrText = _deliveryMode == 'Kirim ke Rumah'
+        ? (vm.selectedAddress?.fullFormatted ?? '-')
+        : 'Ambil di Toko';
+    final itemsText = vm.cart
+        .map((e) => '• ${e.displayQty} ${e.name} (${formatRupiah(e.subtotal)})')
+        .join('\n');
+    final msg = 'Halo NutriFresh (${vm.activeBranch.shortName}), saya ingin memesan:\n$itemsText\n\n'
+        'Pemesan: ${_nameCtrl.text.trim()} (${_phoneCtrl.text.trim()})\n'
+        'Estimasi: ${formatRupiah(_grandEstimatedTotal(vm))}\n'
+        'Pengiriman: $_deliveryMode ($addrText)\n'
+        'Rencana Bayar: $_paymentMethod';
+    await nfOpenExternalUrl(
+      context,
+      'https://wa.me/${vm.settings.cleanWaDigits}?text=${Uri.encodeComponent(msg)}',
+      fallbackError: 'Tidak dapat membuka WhatsApp di perangkat ini.',
+    );
+  }
+
   Future<void> _submitOrder({bool openWaAfter = false}) async {
     FocusScope.of(context).unfocus();
-    setState(() => _errorMsg = null);
+    setState(() {
+      _errorMsg = null;
+      _showWaFallback = false;
+    });
 
     if (widget.member == null) {
       widget.shopVm.saveGuestDraft(_nameCtrl.text, _phoneCtrl.text);
     }
 
-    final selAddr = widget.shopVm.selectedAddress;
-    if (_deliveryMode == 'Kirim ke Rumah' && selAddr == null) {
+    var selAddr = widget.shopVm.selectedAddress;
+    if (_deliveryMode == 'Kirim ke Rumah' && (selAddr == null || !selAddr.hasPin)) {
       await _openAddressBook();
       if (!mounted) return;
-      if (widget.shopVm.selectedAddress == null) {
+      selAddr = widget.shopVm.selectedAddress;
+      if (selAddr == null) {
         setState(
           () => _errorMsg =
               'Pilih atau tambahkan alamat pengiriman terlebih dahulu.',
+        );
+        return;
+      }
+      if (!selAddr.hasPin) {
+        setState(
+          () => _errorMsg =
+              'Tentukan titik pin di peta pada alamat "${selAddr!.label}" agar kurir & estimasi ongkir akurat.',
         );
         return;
       }
@@ -245,7 +287,7 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
         : 'Ambil di Toko';
 
     final cartSnapshot = List<CartItem>.from(widget.shopVm.cart);
-    final totalSnapshot = widget.shopVm.cartEstimatedTotal;
+    final totalSnapshot = _grandEstimatedTotal(widget.shopVm);
 
     try {
       final res = await widget.shopVm.submitCheckout(
@@ -274,19 +316,21 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
             'Estimasi: ${formatRupiah(totalSnapshot)}\n'
             'Pengiriman: $_deliveryMode ($addrText)\n'
             'Bayar: $_paymentMethod$resiLink';
-        await launchUrl(
-          Uri.parse(
-            'https://wa.me/${widget.shopVm.settings.cleanWaDigits}?text=${Uri.encodeComponent(msg)}',
-          ),
-          mode: LaunchMode.externalApplication,
+        await nfOpenExternalUrl(
+          context,
+          'https://wa.me/${widget.shopVm.settings.cleanWaDigits}?text=${Uri.encodeComponent(msg)}',
+          fallbackError: 'Pesanan masuk! Namun WhatsApp gagal dibuka.',
         );
       }
     } catch (e) {
       if (!mounted) return;
       NfMotion.light();
+      final msg = e.toString().replaceFirst(RegExp(r'^Exception:\s*'), '');
       setState(() {
-        _errorMsg = e.toString().replaceFirst(RegExp(r'^Exception:\s*'), '');
+        _errorMsg = msg;
+        _showWaFallback = true;
       });
+      NfToast.show(context, msg, isError: true);
     }
   }
 
@@ -300,9 +344,10 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
       'Halo NutriFresh, saya baru mengirim pesanan kode #$code '
       '($_paymentMethod, $_deliveryMode). Mohon info setelah buah ditimbang ya.$resiLink',
     );
-    await launchUrl(
-      Uri.parse('https://wa.me/${widget.shopVm.settings.cleanWaDigits}?text=$text'),
-      mode: LaunchMode.externalApplication,
+    await nfOpenExternalUrl(
+      context,
+      'https://wa.me/${widget.shopVm.settings.cleanWaDigits}?text=$text',
+      fallbackError: 'Tidak dapat membuka WhatsApp di perangkat ini.',
     );
   }
 
@@ -463,7 +508,7 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
                       const Divider(height: 1),
                       Expanded(
                         child: cart.isEmpty && !showUndo
-                            ? _buildEmptyState(isDark, solidAccent)
+                            ? _buildEmptyState(scrollCtrl, isDark, solidAccent)
                             : AnimatedSwitcher(
                                 duration:
                                     NfMotion.d(const Duration(milliseconds: 280)),
@@ -569,6 +614,73 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
                                 ),
                               ),
                       ),
+                      if (_step == 1 && _errorMsg != null && cart.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 9,
+                            ),
+                            decoration: BoxDecoration(
+                              color: NfColors.danger.withValues(
+                                alpha: isDark ? 0.24 : 0.10,
+                              ),
+                              borderRadius: BorderRadius.circular(13),
+                              border: Border.all(
+                                color: NfColors.danger.withValues(alpha: 0.45),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.error_outline_rounded,
+                                  size: 17,
+                                  color: NfColors.danger,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    _errorMsg!,
+                                    maxLines: 3,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: isDark
+                                          ? const Color(0xFFFCA5A5)
+                                          : NfColors.danger,
+                                      fontSize: 11.6,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                if (_showWaFallback) ...[
+                                  const SizedBox(width: 6),
+                                  TextButton(
+                                    style: TextButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                      ),
+                                      minimumSize: Size.zero,
+                                      tapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
+                                    ),
+                                    onPressed: _openWaFallbackDirect,
+                                    child: Text(
+                                      'Kirim WA',
+                                      style: TextStyle(
+                                        color: isDark
+                                            ? NfColors.mint
+                                            : NfColors.forest,
+                                        fontWeight: FontWeight.w900,
+                                        fontSize: 11.5,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
                       if (cart.isNotEmpty)
                         _buildStickyFooter(vm, isDark, solidAccent, accent),
                     ],
@@ -582,11 +694,19 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
     );
   }
 
-  Widget _buildEmptyState(bool isDark, Color solidAccent) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(28),
-        child: Column(
+  Widget _buildEmptyState(
+    ScrollController scrollCtrl,
+    bool isDark,
+    Color solidAccent,
+  ) {
+    return ListView(
+      controller: scrollCtrl,
+      physics: const BouncingScrollPhysics(
+        parent: AlwaysScrollableScrollPhysics(),
+      ),
+      padding: const EdgeInsets.fromLTRB(28, 72, 28, 40),
+      children: [
+        Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
@@ -610,6 +730,7 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
             const SizedBox(height: 4),
             Text(
               'Yuk pilih buah segar atau jus favorit Anda.',
+              textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 12.5,
                 color: isDark ? NfColors.mutedDark : NfColors.mutedLight,
@@ -617,13 +738,16 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
             ),
             const SizedBox(height: 16),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: solidAccent),
+              style: FilledButton.styleFrom(
+                backgroundColor: solidAccent,
+                foregroundColor: Colors.white,
+              ),
               onPressed: () => Navigator.of(context).pop(),
               child: const Text('Mulai Belanja'),
             ),
           ],
         ),
-      ),
+      ],
     );
   }
 
@@ -860,10 +984,10 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
                                   _MiniStepBtn(
                                     icon: Icons.remove_rounded,
                                     onTap: () {
-                                      if ((item.unit.toLowerCase() == 'gram' &&
-                                              item.qty <= 250) ||
-                                          (item.unit.toLowerCase() != 'gram' &&
-                                              item.qty <= 1)) {
+                                      final uLow = item.unit.toLowerCase();
+                                      final isWv = uLow == 'gram' || uLow == 'ml';
+                                      if ((isWv && item.qty <= 250) ||
+                                          (!isWv && item.qty <= 1)) {
                                         _deleteWithUndo(item);
                                       } else {
                                         vm.stepCartItem(item.productId, -1);
@@ -1133,6 +1257,10 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
                       child: TextField(
                         controller: _voucherCtrl,
                         textCapitalization: TextCapitalization.characters,
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (_) {
+                          if (!_checkingVoucher) _applyManualVoucher();
+                        },
                         decoration: const InputDecoration(
                           border: InputBorder.none,
                           isDense: true,
@@ -1146,6 +1274,7 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
                   FilledButton(
                     style: FilledButton.styleFrom(
                       backgroundColor: solidAccent,
+                      foregroundColor: Colors.white,
                       minimumSize: const Size(74, 42),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -1256,21 +1385,23 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
                     child: _PayChip(
                       icon: Icons.account_balance_rounded,
                       label: 'Transfer',
-                      selected: _paymentMethod == 'Transfer',
+                      selected: _paymentMethod == 'Transfer Bank',
                       accent: solidAccent,
                       isDark: isDark,
-                      onTap: () => setState(() => _paymentMethod = 'Transfer'),
+                      onTap: () =>
+                          setState(() => _paymentMethod = 'Transfer Bank'),
                     ),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: _PayChip(
                       icon: Icons.payments_outlined,
-                      label: 'COD',
-                      selected: _paymentMethod == 'COD',
+                      label: 'COD / Tunai',
+                      selected: _paymentMethod == 'Cash / Tunai',
                       accent: solidAccent,
                       isDark: isDark,
-                      onTap: () => setState(() => _paymentMethod = 'COD'),
+                      onTap: () =>
+                          setState(() => _paymentMethod = 'Cash / Tunai'),
                     ),
                   ),
                 ],
@@ -1295,7 +1426,7 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        _paymentMethod == 'COD'
+                        _paymentMethod == 'Cash / Tunai'
                             ? 'Bayar tunai saat buah diterima setelah toko menimbang.'
                             : 'Tidak perlu bayar sekarang! QRIS / rekening muncul di tab Pesanan setelah buah selesai ditimbang.',
                         style: TextStyle(
@@ -1316,14 +1447,57 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
         ),
         const SizedBox(height: 12),
 
-        // 5. Ringkasan Biaya
+        // 5. Ringkasan Biaya & Pesanan
         _CheckoutSectionCard(
           icon: Icons.receipt_long_outlined,
-          title: 'Ringkasan Biaya',
+          title: 'Ringkasan Pesanan & Biaya',
           isDark: isDark,
           accent: solidAccent,
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              for (final it in vm.cart.take(4))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 3),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '• ${it.displayQty} ${it.name}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11.4,
+                            color: isDark
+                                ? NfColors.mutedDark
+                                : NfColors.mutedLight,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        formatRupiah(it.subtotal),
+                        style: const TextStyle(
+                          fontSize: 11.4,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              if (vm.cart.length > 4)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text(
+                    '+ ${vm.cart.length - 4} item lainnya',
+                    style: TextStyle(
+                      fontSize: 10.8,
+                      fontWeight: FontWeight.w700,
+                      color: accent,
+                    ),
+                  ),
+                ),
+              const Divider(height: 12),
               _PriceRow(
                 'Subtotal Buah (${vm.cartItemCount} item)',
                 formatRupiah(vm.cartSubtotal),
@@ -1344,24 +1518,13 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
               const Divider(height: 14),
               _PriceRow(
                 'Estimasi Total',
-                formatRupiah(vm.cartEstimatedTotal),
+                formatRupiah(_grandEstimatedTotal(vm)),
                 bold: true,
                 color: accent,
               ),
             ],
           ),
         ),
-        if (_errorMsg != null) ...[
-          const SizedBox(height: 10),
-          Text(
-            _errorMsg!,
-            style: const TextStyle(
-              color: NfColors.danger,
-              fontSize: 12.2,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ],
         const SizedBox(height: 12),
         OutlinedButton.icon(
           style: OutlinedButton.styleFrom(
@@ -1415,7 +1578,9 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
                 ),
               ),
               Text(
-                formatRupiah(vm.cartEstimatedTotal),
+                _step == 0
+                    ? formatRupiah(vm.cartEstimatedTotal)
+                    : formatRupiah(_grandEstimatedTotal(vm)),
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w900,
@@ -1780,13 +1945,18 @@ class _PriceRow extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: bold ? 13 : 12,
-              fontWeight: bold ? FontWeight.w800 : FontWeight.w500,
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: bold ? 13 : 12,
+                fontWeight: bold ? FontWeight.w800 : FontWeight.w500,
+              ),
             ),
           ),
+          const SizedBox(width: 8),
           Text(
             value,
             style: TextStyle(

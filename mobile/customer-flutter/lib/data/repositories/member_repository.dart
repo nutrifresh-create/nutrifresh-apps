@@ -35,11 +35,17 @@ class MemberRepository {
   Future<void> saveMemberCache(MemberAccount member) =>
       _storage.saveMember(member);
 
+  Future<void> saveSessionToken(String token) => _storage.saveSessionToken(token);
+
   Future<bool> isGuestMode() => _storage.isGuestMode();
 
   Future<void> enterGuestMode() => _storage.setGuestMode(true);
 
-  Future<void> logout() => _storage.clearSession();
+  Future<void> logout() async {
+    await _authService.signOutAll();
+    await _storage.clearSession();
+    await _storage.clearAccountScopedData();
+  }
 
   Future<MemberAccount> loginWithPin({
     required String phone,
@@ -66,6 +72,7 @@ class MemberRepository {
     required String name,
     required String pin,
     String address = '',
+    String addressNote = '',
     String email = '',
   }) async {
     final payload = await _authService.registerMemberPin(
@@ -73,6 +80,7 @@ class MemberRepository {
       name: name,
       pin: pin,
       address: address,
+      addressNote: addressNote,
       email: email,
     );
     final rawMember = payload['member'];
@@ -107,6 +115,8 @@ class MemberRepository {
         fallbackNotice:
             'Akun Google terhubung, silakan lengkapi nomor WhatsApp Anda terlebih dahulu.',
       );
+    } on AuthFriendlyException catch (e) {
+      return GoogleAuthResult(fallbackNotice: e.message);
     } catch (e) {
       final msg = e.toString().toLowerCase();
       if (msg.contains('sign_in_canceled') || msg.contains('canceled')) {
@@ -114,7 +124,7 @@ class MemberRepository {
       }
       return const GoogleAuthResult(
         fallbackNotice:
-            'Login Google belum tersedia pada versi uji ini. Silakan masuk dengan nomor WhatsApp & PIN 6 digit.',
+            'Login Google belum tersedia di perangkat ini. Silakan masuk dengan nomor WhatsApp & PIN 6 digit.',
       );
     }
   }
@@ -122,10 +132,14 @@ class MemberRepository {
   Future<MemberAccount> linkGoogleMemberPhone({
     required String phone,
     String name = '',
+    String address = '',
+    String addressNote = '',
   }) async {
     final res = await _authService.syncGoogleMember(
       phone: phone.replaceAll(RegExp(r'\D'), ''),
       name: name.trim(),
+      address: address.trim(),
+      addressNote: addressNote.trim(),
     );
     final rawMember = res['member'];
     if (rawMember is! Map) {

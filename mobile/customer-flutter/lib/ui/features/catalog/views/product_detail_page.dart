@@ -9,6 +9,7 @@ import '../../../../core/widgets/nf_fruit_image.dart';
 import '../../../../core/widgets/nf_glass.dart';
 import '../../../../domain/models/member_account.dart';
 import '../../../../domain/models/store_models.dart';
+import '../view_models/shop_view_model.dart';
 
 /// Helper bersama untuk quick note chips (selaras `web/index.html:9910`).
 List<String> quickNoteChipsForProduct(CatalogProduct product) {
@@ -34,7 +35,8 @@ const List<String> kWeightPrefs = [
 ];
 
 String _presetLabel(double q, String unit) {
-  if (unit.toLowerCase() == 'gram') {
+  final u = unit.toLowerCase();
+  if (u == 'gram') {
     if (q >= 1000) {
       final kg = q / 1000.0;
       final t = kg == kg.roundToDouble()
@@ -43,6 +45,16 @@ String _presetLabel(double q, String unit) {
       return '$t Kg';
     }
     return '${q.round()} gr';
+  }
+  if (u == 'ml') {
+    if (q >= 1000) {
+      final l = q / 1000.0;
+      final t = l == l.roundToDouble()
+          ? l.toInt().toString()
+          : l.toStringAsFixed(1).replaceAll('.', ',');
+      return '$t L';
+    }
+    return '${q.round()} ml';
   }
   return '${q.round()} $unit';
 }
@@ -58,6 +70,7 @@ class ProductDetailPage extends StatefulWidget {
     super.key,
     required this.product,
     required this.mood,
+    this.shopVm,
     this.heroTag,
     this.existingItem,
     this.relatedProducts = const [],
@@ -74,6 +87,7 @@ class ProductDetailPage extends StatefulWidget {
 
   final CatalogProduct product;
   final NfCategoryMood mood;
+  final ShopViewModel? shopVm;
   final String? heroTag;
   final CartItem? existingItem;
   final List<CatalogProduct> relatedProducts;
@@ -122,10 +136,11 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   @override
   void initState() {
     super.initState();
-    _qty = widget.existingItem?.qty ?? widget.product.defaultOrderQty;
+    _qty = _clampQty(widget.existingItem?.qty ?? widget.product.defaultOrderQty);
     _weightPref = widget.existingItem?.weightPref ?? kWeightPrefs.first;
     _qtyCtrl = TextEditingController(text: _qty.round().toString());
     _noteCtrl = TextEditingController(text: widget.existingItem?.itemNote ?? '');
+    widget.shopVm?.loadProductReviews(widget.product.cleanName);
   }
 
   @override
@@ -136,12 +151,30 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   }
 
   bool get _isGram => widget.product.unit.toLowerCase() == 'gram';
-  double get _step => _isGram ? 250.0 : 1.0;
+  bool get _isWeightOrVol => widget.product.isWeightOrVolumeUnit;
+  bool get _isOutOfStock =>
+      !widget.product.isJuice &&
+      !widget.product.isParcel &&
+      widget.product.stock <= 0;
+  double get _step => _isWeightOrVol ? 250.0 : 1.0;
   List<double> get _presets =>
-      _isGram ? const [250, 500, 1000, 1500] : const [1, 2, 3, 4];
+      _isWeightOrVol ? const [250, 500, 1000, 1500] : const [1, 2, 3, 4];
+
+  double _clampQty(double raw) {
+    final p = widget.product;
+    var safe = raw < 1 ? (_isWeightOrVol ? 100.0 : 1.0) : raw;
+    if (!p.isJuice && !p.isParcel && p.stock > 0 && safe > p.stock) {
+      safe = p.stock;
+    }
+    return safe;
+  }
 
   void _setQty(double next) {
-    final safe = next < 1 ? (_isGram ? 100.0 : 1.0) : next;
+    final p = widget.product;
+    final safe = _clampQty(next);
+    if (!p.isJuice && !p.isParcel && p.stock > 0 && next > p.stock) {
+      NfToast.show(context, 'Maksimal sesuai stok tersedia (${p.displayStock}).');
+    }
     setState(() {
       _qty = safe;
       _qtyCtrl.text = safe.round().toString();
@@ -186,8 +219,21 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
         .where((e) => e.isNotEmpty)
         .toSet();
 
+    final liveReviews = widget.shopVm != null
+        ? widget.shopVm!.reviewsForProduct(p.cleanName)
+        : widget.reviews;
+    final liveAvg = widget.shopVm != null
+        ? widget.shopVm!.averageRatingForProduct(p.cleanName)
+        : widget.averageRating;
+    final liveReviewCount = widget.shopVm != null
+        ? widget.shopVm!.reviewCountForProduct(p.cleanName)
+        : widget.reviews.length;
+    final liveCartCount = widget.shopVm?.cartItemCount ?? widget.cartCount;
+    final kbBottom = MediaQuery.viewInsetsOf(context).bottom;
+
     return Scaffold(
       backgroundColor: isDark ? NfColors.obsidian : NfColors.ivory,
+      resizeToAvoidBottomInset: false,
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -250,32 +296,39 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 11,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: accent.withValues(alpha: isDark ? 0.28 : 0.12),
-                            borderRadius: BorderRadius.circular(99),
-                          ),
-                          child: Text(
-                            p.displayCategory,
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
-                              color: isDark ? NfColors.mint : accent,
+                        Flexible(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 11,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: accent.withValues(alpha: isDark ? 0.28 : 0.12),
+                              borderRadius: BorderRadius.circular(99),
+                            ),
+                            child: Text(
+                              p.displayCategory,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                color: isDark ? NfColors.mint : accent,
+                              ),
                             ),
                           ),
                         ),
+                        const SizedBox(width: 8),
                         Text(
                           'Tersedia: ${p.displayStock}',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: isDark
-                                ? NfColors.mutedDark
-                                : NfColors.mutedLight,
+                            color: _isOutOfStock
+                                ? NfColors.danger
+                                : (isDark
+                                    ? NfColors.mutedDark
+                                    : NfColors.mutedLight),
                           ),
                         ),
                       ],
@@ -299,12 +352,16 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                               color: NfColors.amber,
                             ),
                           ),
-                        Text(
-                          formatRupiah(p.price),
-                          style: TextStyle(
-                            fontSize: 23,
-                            fontWeight: FontWeight.w800,
-                            color: isDark ? NfColors.mint : accent,
+                        Flexible(
+                          child: Text(
+                            formatRupiah(p.effectiveDisplayPrice),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 23,
+                              fontWeight: FontWeight.w800,
+                              color: isDark ? NfColors.mint : accent,
+                            ),
                           ),
                         ),
                         Text(
@@ -334,7 +391,11 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                           ),
                           child: Row(
                             children: [
-                              Icon(Icons.local_offer_rounded, size: 18, color: accent),
+                              Icon(
+                                Icons.local_offer_rounded,
+                                size: 18,
+                                color: isDark ? NfColors.mint : accent,
+                              ),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
@@ -404,10 +465,16 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                         onTyped: (v) {
                           final parsed = double.tryParse(v);
                           if (parsed != null && parsed > 0) {
-                            final maxS = (p.stock > 0 && !p.isJuice && !p.isParcel)
-                                ? p.stock
-                                : parsed;
-                            setState(() => _qty = parsed > maxS ? maxS : parsed);
+                            final clamped = _clampQty(parsed);
+                            setState(() {
+                              _qty = clamped;
+                              if (clamped != parsed) {
+                                _qtyCtrl.text = clamped.round().toString();
+                                _qtyCtrl.selection = TextSelection.collapsed(
+                                  offset: _qtyCtrl.text.length,
+                                );
+                              }
+                            });
                           }
                         },
                       ),
@@ -435,7 +502,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                       ),
                     ],
 
-                    if (widget.reviews.isNotEmpty) ...[
+                    if (liveReviews.isNotEmpty) ...[
                       const SizedBox(height: 16),
                       Container(
                         padding: const EdgeInsets.all(14),
@@ -459,17 +526,19 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                                   color: NfColors.amber,
                                 ),
                                 const SizedBox(width: 6),
-                                Text(
-                                  '${widget.averageRating.toStringAsFixed(1)} • ${widget.reviews.length} Ulasan Pelanggan',
-                                  style: const TextStyle(
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w800,
+                                Expanded(
+                                  child: Text(
+                                    '${liveAvg.toStringAsFixed(1)} • $liveReviewCount Ulasan Pelanggan',
+                                    style: const TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w800,
+                                    ),
                                   ),
                                 ),
                               ],
                             ),
                             const SizedBox(height: 8),
-                            for (final r in widget.reviews.take(3)) ...[
+                            for (final r in liveReviews.take(5)) ...[
                               const Divider(height: 12),
                               Row(
                                 children: [
@@ -662,7 +731,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                               clipBehavior: Clip.none,
                               children: [
                                 const Icon(Icons.shopping_bag_outlined, size: 20),
-                                if (widget.cartCount > 0)
+                                if (liveCartCount > 0)
                                   Positioned(
                                     right: -6,
                                     top: -6,
@@ -676,7 +745,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                                         borderRadius: BorderRadius.circular(99),
                                       ),
                                       child: Text(
-                                        '${widget.cartCount}',
+                                        '$liveCartCount',
                                         style: const TextStyle(
                                           color: Colors.white,
                                           fontSize: 9,
@@ -697,11 +766,11 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             ),
           ),
 
-          // Bar bawah Estimasi Subtotal + + Keranjang
+          // Bar bawah Estimasi Subtotal + + Keranjang (naik halus bila keyboard muncul)
           Positioned(
             left: 0,
             right: 0,
-            bottom: 0,
+            bottom: kbBottom,
             child: Container(
               padding: const EdgeInsets.fromLTRB(18, 12, 18, 14),
               decoration: BoxDecoration(
@@ -738,7 +807,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                         ),
                         Text(
                           p.isPreOrderParcel || p.isDynamicPrice
-                              ? formatRupiah(p.price)
+                              ? formatRupiah(p.effectiveDisplayPrice)
                               : formatRupiah(_subtotal),
                           style: TextStyle(
                             fontSize: 19,
@@ -772,30 +841,34 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                                   },
                                 )
                               : NfPrimaryButton(
-                                  label: widget.existingItem != null
-                                      ? 'Simpan Perubahan'
-                                      : '+ Keranjang',
+                                  label: _isOutOfStock
+                                      ? 'Stok Habis'
+                                      : (widget.existingItem != null
+                                          ? 'Simpan Perubahan'
+                                          : '+ Keranjang'),
                                   height: 48,
                                   accentColor: accent,
-                                  onPressed: () {
-                                    NfMotion.success();
-                                    widget.onSaveToCart(
-                                      CartItem(
-                                        productId: p.id,
-                                        name: p.cleanName,
-                                        category: p.category,
-                                        unit: p.unit,
-                                        price: p.price,
-                                        qty: _qty,
-                                        imgUrl: p.imgUrl,
-                                        bundleQty: p.bundleQty,
-                                        bundlePrice: p.bundlePrice,
-                                        weightPref: _weightPref,
-                                        itemNote: _noteCtrl.text.trim(),
-                                      ),
-                                    );
-                                    Navigator.of(context).pop();
-                                  },
+                                  onPressed: _isOutOfStock
+                                      ? null
+                                      : () {
+                                          NfMotion.success();
+                                          widget.onSaveToCart(
+                                            CartItem(
+                                              productId: p.id,
+                                              name: p.cleanName,
+                                              category: p.category,
+                                              unit: p.unit,
+                                              price: p.price,
+                                              qty: _qty,
+                                              imgUrl: p.imgUrl,
+                                              bundleQty: p.bundleQty,
+                                              bundlePrice: p.bundlePrice,
+                                              weightPref: _weightPref,
+                                              itemNote: _noteCtrl.text.trim(),
+                                            ),
+                                          );
+                                          Navigator.of(context).pop();
+                                        },
                                 ),
                     ),
                   ],
@@ -839,7 +912,7 @@ class _ProductQuickSheetState extends State<_ProductQuickSheet> {
   @override
   void initState() {
     super.initState();
-    _qty = widget.existingItem?.qty ?? widget.product.defaultOrderQty;
+    _qty = _clampQty(widget.existingItem?.qty ?? widget.product.defaultOrderQty);
     _weightPref = widget.existingItem?.weightPref ?? kWeightPrefs.first;
     _qtyCtrl = TextEditingController(text: _qty.round().toString());
     _noteCtrl = TextEditingController(text: widget.existingItem?.itemNote ?? '');
@@ -853,12 +926,30 @@ class _ProductQuickSheetState extends State<_ProductQuickSheet> {
   }
 
   bool get _isGram => widget.product.unit.toLowerCase() == 'gram';
-  double get _step => _isGram ? 250.0 : 1.0;
+  bool get _isWeightOrVol => widget.product.isWeightOrVolumeUnit;
+  bool get _isOutOfStock =>
+      !widget.product.isJuice &&
+      !widget.product.isParcel &&
+      widget.product.stock <= 0;
+  double get _step => _isWeightOrVol ? 250.0 : 1.0;
   List<double> get _presets =>
-      _isGram ? const [250, 500, 1000, 1500] : const [1, 2, 3, 4];
+      _isWeightOrVol ? const [250, 500, 1000, 1500] : const [1, 2, 3, 4];
+
+  double _clampQty(double raw) {
+    final p = widget.product;
+    var safe = raw < 1 ? (_isWeightOrVol ? 100.0 : 1.0) : raw;
+    if (!p.isJuice && !p.isParcel && p.stock > 0 && safe > p.stock) {
+      safe = p.stock;
+    }
+    return safe;
+  }
 
   void _setQty(double next) {
-    final safe = next < 1 ? (_isGram ? 100.0 : 1.0) : next;
+    final p = widget.product;
+    final safe = _clampQty(next);
+    if (!p.isJuice && !p.isParcel && p.stock > 0 && next > p.stock) {
+      NfToast.show(context, 'Maksimal sesuai stok tersedia (${p.displayStock}).');
+    }
     setState(() {
       _qty = safe;
       _qtyCtrl.text = safe.round().toString();
@@ -1101,10 +1192,16 @@ class _ProductQuickSheetState extends State<_ProductQuickSheet> {
                   onTyped: (v) {
                     final parsed = double.tryParse(v);
                     if (parsed != null && parsed > 0) {
-                      final maxS = (p.stock > 0 && !p.isJuice && !p.isParcel)
-                          ? p.stock
-                          : parsed;
-                      setState(() => _qty = parsed > maxS ? maxS : parsed);
+                      final clamped = _clampQty(parsed);
+                      setState(() {
+                        _qty = clamped;
+                        if (clamped != parsed) {
+                          _qtyCtrl.text = clamped.round().toString();
+                          _qtyCtrl.selection = TextSelection.collapsed(
+                            offset: _qtyCtrl.text.length,
+                          );
+                        }
+                      });
                     }
                   },
                 ),
@@ -1156,30 +1253,34 @@ class _ProductQuickSheetState extends State<_ProductQuickSheet> {
                     const SizedBox(width: 14),
                     Expanded(
                       child: NfPrimaryButton(
-                        label: widget.existingItem != null
-                            ? 'Simpan Perubahan'
-                            : '+ Keranjang',
+                        label: _isOutOfStock
+                            ? 'Stok Habis'
+                            : (widget.existingItem != null
+                                ? 'Simpan Perubahan'
+                                : '+ Keranjang'),
                         height: 48,
                         accentColor: accent,
-                        onPressed: () {
-                          NfMotion.success();
-                          widget.onSaveToCart(
-                            CartItem(
-                              productId: p.id,
-                              name: p.cleanName,
-                              category: p.category,
-                              unit: p.unit,
-                              price: p.price,
-                              qty: _qty,
-                              imgUrl: p.imgUrl,
-                              bundleQty: p.bundleQty,
-                              bundlePrice: p.bundlePrice,
-                              weightPref: _weightPref,
-                              itemNote: _noteCtrl.text.trim(),
-                            ),
-                          );
-                          Navigator.of(context).pop();
-                        },
+                        onPressed: _isOutOfStock
+                            ? null
+                            : () {
+                                NfMotion.success();
+                                widget.onSaveToCart(
+                                  CartItem(
+                                    productId: p.id,
+                                    name: p.cleanName,
+                                    category: p.category,
+                                    unit: p.unit,
+                                    price: p.price,
+                                    qty: _qty,
+                                    imgUrl: p.imgUrl,
+                                    bundleQty: p.bundleQty,
+                                    bundlePrice: p.bundlePrice,
+                                    weightPref: _weightPref,
+                                    itemNote: _noteCtrl.text.trim(),
+                                  ),
+                                );
+                                Navigator.of(context).pop();
+                              },
                       ),
                     ),
                   ],

@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
+import '../../../../core/utils/qris_engine.dart';
 import '../../../../data/repositories/shop_repository.dart';
 import '../../../../data/services/catalog_service.dart';
 import '../../../../domain/models/member_account.dart';
@@ -18,6 +21,43 @@ class ShopViewModel extends ChangeNotifier {
       : _repository = repository;
 
   final ShopRepository _repository;
+  bool _disposed = false;
+  VoidCallback? _rtUnsub;
+  Timer? _rtDebounce;
+
+  @override
+  void notifyListeners() {
+    if (_disposed) return;
+    super.notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    stopRealtimeCatalog();
+    super.dispose();
+  }
+
+  void startRealtimeCatalog() {
+    if (_rtUnsub != null) return;
+    try {
+      _rtUnsub = _repository.subscribeCatalogChanges(() {
+        _rtDebounce?.cancel();
+        _rtDebounce = Timer(const Duration(milliseconds: 1500), () {
+          if (!_disposed) refreshCatalog(silent: true);
+        });
+      });
+    } catch (_) {}
+  }
+
+  void stopRealtimeCatalog() {
+    _rtDebounce?.cancel();
+    _rtDebounce = null;
+    try {
+      _rtUnsub?.call();
+    } catch (_) {}
+    _rtUnsub = null;
+  }
 
   bool _isLoadingCatalog = true;
   bool get isLoadingCatalog => _isLoadingCatalog;
@@ -107,7 +147,101 @@ class ShopViewModel extends ChangeNotifier {
   List<OrderReview> _reviews = const [];
   List<OrderReview> get reviews => _reviews;
 
+  // Cache ulasan produk dari seluruh pelanggan (server `nf_get_product_reviews`).
+  final Map<String, ({double avg, int total, List<OrderReview> list})>
+      _remoteProductReviews = {};
+
   final Map<String, String> _lastOrderStatuses = {};
+  final Map<String, String> _pendingRedeemKeys = {};
+
+  String _dismissedTicker = '';
+  bool get isTickerVisible =>
+      _settings.catalogTicker.trim().isNotEmpty &&
+      _settings.catalogTicker.trim() != _dismissedTicker;
+
+  Map<String, dynamic>? _pendingParcelPrefill;
+  bool get hasPendingParcelPrefill => _pendingParcelPrefill != null;
+
+  void setParcelPrefill(Map<String, dynamic> prefill) {
+    _pendingParcelPrefill = Map<String, dynamic>.from(prefill);
+    notifyListeners();
+  }
+
+  Map<String, dynamic>? consumeParcelPrefill() {
+    final data = _pendingParcelPrefill;
+    _pendingParcelPrefill = null;
+    return data;
+  }
+
+  /// Siapkan pre-fill wizard PO Parsel untuk Pesan Ulang dari riwayat pesanan Parsel.
+  void reorderParcelOrder(OnlineOrderSummary order) {
+    final items = order.rawParcelItems.isNotEmpty
+        ? order.rawParcelItems
+        : [
+            {
+              'parcelName': order.itemSummaries.isNotEmpty
+                  ? order.itemSummaries.first
+                  : 'Parsel Buah Segar',
+              'budget': order.total > 0 ? order.total : 150000,
+              'qty': 1,
+              'subtotal': order.total > 0 ? order.total : 150000,
+              'deliveryMode': order.deliveryMode == 'Ambil di Toko' ||
+                      order.deliveryMode == 'Diambil'
+                  ? 'Diambil'
+                  : 'Diantar',
+              'address': order.address,
+              'destinations': order.destinations,
+              'note': order.cashierNote,
+            }
+          ];
+    setParcelPrefill({
+      'draftItems': items,
+      'deliveryMode': order.deliveryMode == 'Ambil di Toko' ||
+              order.deliveryMode == 'Diambil'
+          ? 'Diambil'
+          : 'Diantar',
+      'address': order.address,
+      'destinations': order.destinations,
+      'note': order.cashierNote,
+    });
+  }
+
+  Future<void> dismissTicker(String text) async {
+    final clean = text.trim();
+    if (clean.isEmpty) return;
+    _dismissedTicker = clean;
+    notifyListeners();
+    await _repository.saveDismissedTicker(clean);
+  }
+
+  /// Bersihkan seluruh state akun/pesanan saat logout agar akun berikutnya tidak melihat data lama.
+  Future<void> resetForLogout() async {
+    stopRealtimeCatalog();
+    _sessionToken = '';
+    _needsMemberRelogin = false;
+    _orders = const [];
+    _vouchers = const [];
+    _allVouchers = const [];
+    _pointLedger = const [];
+    _selectedVoucher = null;
+    _addresses = const [];
+    _selectedAddressId = null;
+    _lastOrderStatuses.clear();
+    _notifications = const [];
+    _reviews = const [];
+    _cart = const [];
+    _pendingOrderSig = '';
+    _pendingOrderIdemKey = '';
+    _pendingParcelSig = '';
+    _pendingParcelIdemKey = '';
+    _pendingRedeemKeys.clear();
+    _pendingParcelPrefill = null;
+    notifyListeners();
+    await _repository.clearAccountScopedData();
+  }
+
+  Future<Map<String, dynamic>?> checkAppUpdate() =>
+      _repository.fetchLatestReleaseManifest();
 
   MemberVoucher? _selectedVoucher;
   MemberVoucher? get selectedVoucher => _selectedVoucher;
@@ -154,7 +288,11 @@ class ShopViewModel extends ChangeNotifier {
     if (addr == null || !addr.hasPin) return null;
     final straight = activeBranch.distanceKmFrom(addr.lat!, addr.lng!);
     final roadKm = (straight * 1.28).clamp(0.1, 200.0);
-    return activeBranch.estimateShipping(roadKm, cartEstimatedTotal);
+    return activeBranch.estimateShipping(
+      roadKm,
+      cartEstimatedTotal,
+      globalFreeMinOrder: _settings.freeShippingMinOrder,
+    );
   }
 
   bool get hasDurianInStock => _products.any((p) => p.isDurian);
@@ -213,13 +351,14 @@ class ShopViewModel extends ChangeNotifier {
       final ovMap = _branchInv[br.id.toLowerCase()];
       if (ovMap == null || ovMap.isEmpty) continue;
       var hits = 0;
+      final isMainBr = br.id.toLowerCase() == 'cabang-1';
       for (final p in _baseProducts) {
         if (!p.cleanName.toLowerCase().contains(q)) continue;
         final ov = ovMap[p.id];
         final stock = ov != null && ov['stock'] is num
             ? (ov['stock'] as num).toDouble()
-            : p.stock;
-        final active = ov == null ? true : ov['active'] != false;
+            : (isMainBr ? p.stock : 0.0);
+        final active = ov == null ? isMainBr : ov['active'] != false;
         if (active && (stock > 0 || p.isParcel || p.isJuice)) hits++;
       }
       if (hits > 0) {
@@ -245,9 +384,21 @@ class ShopViewModel extends ChangeNotifier {
     _selectedAddressId = await _repository.loadSelectedAddressId();
     _notifications = await _repository.readNotifications();
     _reviews = await _repository.readReviews();
+    _dismissedTicker = await _repository.readDismissedTicker();
     final savedBranch = await _repository.readActiveBranchId();
     if (savedBranch != null && savedBranch.isNotEmpty) {
       _activeBranchId = savedBranch;
+    }
+    // Muat cache katalog offline agar cold-start langsung tampil cepat sebelum jaringan selesai.
+    if (_baseProducts.isEmpty) {
+      final cached = await _repository.loadCatalogCache();
+      if (cached.isNotEmpty) {
+        _baseProducts = cached
+            .where((p) => !p.isSupplyOrPackaging)
+            .toList(growable: false);
+        _rebuildEffectiveProducts();
+        _isLoadingCatalog = false;
+      }
     }
     if (effPhone.isEmpty) {
       _vouchers = const [];
@@ -257,6 +408,7 @@ class ShopViewModel extends ChangeNotifier {
       _selectedVoucher = null;
     }
     notifyListeners();
+    startRealtimeCatalog();
     await Future.wait([
       refreshCatalog(),
       refreshOrders(phone: effPhone),
@@ -267,27 +419,41 @@ class ShopViewModel extends ChangeNotifier {
   }
 
   void _rebuildEffectiveProducts() {
-    final ovMap = _branchInv[activeBranch.id.toLowerCase()];
+    final bid = activeBranch.id.toLowerCase();
+    final ovMap = _branchInv[bid];
     if (ovMap == null || ovMap.isEmpty) {
       _products = _baseProducts
           .where((p) => p.isVisibleInCatalog)
           .toList(growable: false);
       return;
     }
+    final isMainBranch = bid == 'cabang-1';
     final next = <CatalogProduct>[];
     for (final p in _baseProducts) {
       final ov = ovMap[p.id];
       if (ov == null) {
-        if (p.isVisibleInCatalog) next.add(p);
+        // Pada cabang selain cabang-1 yang sudah punya tabel stok cabang, item tanpa entri dianggap stok 0 (kecuali jus/parsel).
+        final adjusted = (!isMainBranch && !p.isJuice && !p.isParcel)
+            ? p.withBranchOverride(stockOverride: 0.0)
+            : p;
+        if (adjusted.isVisibleInCatalog) next.add(adjusted);
         continue;
       }
       if (ov['active'] == false) continue;
-      final ovPrice =
-          ov['price'] is num ? (ov['price'] as num).toDouble() : null;
-      final ovStock =
-          ov['stock'] is num ? (ov['stock'] as num).toDouble() : null;
+      final rawPriceOv = ov['price_override'] ?? ov['price'];
+      final ovPrice = rawPriceOv is num
+          ? rawPriceOv.toDouble()
+          : double.tryParse('$rawPriceOv');
+      final rawPromoOv = ov['promo_price'];
+      final ovPromo = rawPromoOv is num
+          ? rawPromoOv.toDouble()
+          : double.tryParse('$rawPromoOv');
+      final ovStock = ov['stock'] is num
+          ? (ov['stock'] as num).toDouble()
+          : double.tryParse('${ov['stock'] ?? ''}');
       final merged = p.withBranchOverride(
         priceOverride: ovPrice,
+        promoPriceOverride: ovPromo,
         stockOverride: ovStock,
       );
       if (merged.isVisibleInCatalog) next.add(merged);
@@ -295,9 +461,50 @@ class ShopViewModel extends ChangeNotifier {
     _products = next;
   }
 
+  /// Sinkronkan harga, paket hemat, dan batas stok item keranjang dengan katalog cabang aktif.
+  void _syncCartWithInventory() {
+    if (_cart.isEmpty || _products.isEmpty) return;
+    var changed = false;
+    final updated = <CartItem>[];
+    for (final item in _cart) {
+      final prod = findProduct(item.productId);
+      if (prod == null) {
+        updated.add(item);
+        continue;
+      }
+      var nextQty = item.qty;
+      if (!prod.isJuice && !prod.isParcel && prod.stock > 0 && nextQty > prod.stock) {
+        nextQty = prod.stock;
+      }
+      if (prod.price != item.price ||
+          prod.bundleQty != item.bundleQty ||
+          prod.bundlePrice != item.bundlePrice ||
+          prod.imgUrl != item.imgUrl ||
+          nextQty != item.qty) {
+        changed = true;
+        updated.add(
+          item.copyWith(
+            price: prod.price,
+            bundleQty: prod.bundleQty,
+            bundlePrice: prod.bundlePrice,
+            imgUrl: prod.imgUrl,
+            qty: nextQty,
+          ),
+        );
+      } else {
+        updated.add(item);
+      }
+    }
+    if (changed) {
+      _cart = updated;
+      unawaited(_repository.saveCart(_cart));
+    }
+  }
+
   Future<void> selectBranch(String branchId) async {
     _activeBranchId = branchId.trim();
     _rebuildEffectiveProducts();
+    _syncCartWithInventory();
     notifyListeners();
     await _repository.saveActiveBranchId(_activeBranchId);
   }
@@ -315,10 +522,12 @@ class ShopViewModel extends ChangeNotifier {
   Future<bool> registerPushDevice({
     required String token,
     String customerPhone = '',
+    String userEmail = '',
   }) =>
       _repository.registerPushDevice(
         token: token,
         customerPhone: customerPhone,
+        userEmail: userEmail,
         branchId: activeBranch.id,
       );
 
@@ -364,7 +573,9 @@ class ShopViewModel extends ChangeNotifier {
         ),
       );
     }
+    // Pertahankan kode promo manual (`isPromoCode == true`) agar tidak terhapus saat portal member disinkronkan!
     if (_selectedVoucher != null &&
+        !_selectedVoucher!.isPromoCode &&
         !_vouchers.any((v) => v.voucherCode == _selectedVoucher!.voucherCode)) {
       _selectedVoucher = null;
     }
@@ -378,19 +589,22 @@ class ShopViewModel extends ChangeNotifier {
     return res.member;
   }
 
-  Future<void> refreshCatalog() async {
-    _isLoadingCatalog = _products.isEmpty;
-    _catalogError = null;
-    notifyListeners();
+  Future<void> refreshCatalog({bool silent = false}) async {
+    if (!silent) {
+      _isLoadingCatalog = _products.isEmpty;
+      _catalogError = null;
+      notifyListeners();
+    }
     try {
       final results = await Future.wait([
         _repository.loadProducts(),
-        _repository.loadStoreSettings().catchError((_) => const StoreSettings()),
+        _repository.loadStoreSettings().catchError((_) => _settings),
       ]);
       _baseProducts = (results[0] as List<CatalogProduct>)
           .where((p) => !p.isSupplyOrPackaging)
           .toList(growable: false);
-      _settings = results[1] as StoreSettings;
+      final freshSettings = results[1] as StoreSettings;
+      _settings = freshSettings.preserveOverlaysFrom(_settings);
 
       if (_settings.effectiveBranches.length >= 2) {
         final brRows = await _repository.fetchBranchInventory('ALL');
@@ -403,6 +617,10 @@ class ShopViewModel extends ChangeNotifier {
         }
       }
       _rebuildEffectiveProducts();
+      _syncCartWithInventory();
+      if (_baseProducts.isNotEmpty) {
+        unawaited(_repository.saveCatalogCache(_baseProducts));
+      }
     } catch (_) {
       if (_products.isEmpty) {
         _catalogError = 'Belum bisa memuat katalog dari server.';
@@ -509,11 +727,17 @@ class ShopViewModel extends ChangeNotifier {
   }
 
   Future<void> quickAdd(CatalogProduct product) async {
+    final limited = !product.isJuice && !product.isParcel;
+    if (limited && product.stock <= 0) return;
     final existing = findInCart(product.id);
-    final step = product.unit.toLowerCase() == 'gram' ? 250.0 : 1.0;
-    final nextQty = existing != null
+    final uLow = product.unit.toLowerCase();
+    final step = (uLow == 'gram' || uLow == 'ml') ? 250.0 : 1.0;
+    var nextQty = existing != null
         ? existing.qty + step
         : product.defaultOrderQty;
+    if (limited && product.stock > 0 && nextQty > product.stock) {
+      nextQty = product.stock;
+    }
     await upsertCartItem(
       CartItem(
         productId: product.id,
@@ -534,8 +758,20 @@ class ShopViewModel extends ChangeNotifier {
   Future<void> stepCartItem(String productId, int delta) async {
     final existing = findInCart(productId);
     if (existing == null) return;
-    final step = existing.unit.toLowerCase() == 'gram' ? 250.0 : 1.0;
-    await upsertCartItem(existing.copyWith(qty: existing.qty + (delta * step)));
+    final uLow = existing.unit.toLowerCase();
+    final step = (uLow == 'gram' || uLow == 'ml') ? 250.0 : 1.0;
+    var nextQty = existing.qty + (delta * step);
+    if (delta > 0) {
+      final prod = findProduct(productId);
+      if (prod != null &&
+          !prod.isJuice &&
+          !prod.isParcel &&
+          prod.stock > 0 &&
+          nextQty > prod.stock) {
+        nextQty = prod.stock;
+      }
+    }
+    await upsertCartItem(existing.copyWith(qty: nextQty));
   }
 
   Future<void> clearCart() async {
@@ -617,6 +853,9 @@ class ShopViewModel extends ChangeNotifier {
     String note = '',
     String paymentPlan = 'Konfirmasi WA',
   }) async {
+    if (_isSubmittingOrder) {
+      throw Exception('Pesanan parsel sedang dikirim, mohon tunggu sebentar.');
+    }
     final sig = '$customerPhone|${items.length}|$paymentPlan|${items.fold<int>(0, (s, e) => s + ((e['subtotal'] as num?)?.round() ?? 0))}';
     if (_pendingParcelSig != sig || _pendingParcelIdemKey.isEmpty) {
       _pendingParcelSig = sig;
@@ -647,8 +886,16 @@ class ShopViewModel extends ChangeNotifier {
 
   Future<void> selectAddress(String id) async {
     _selectedAddressId = id;
+    final chosen = selectedAddress;
+    if (chosen != null) {
+      _autoPickNearestBranch(chosen);
+      _syncCartWithInventory();
+    }
     notifyListeners();
-    await _repository.saveSelectedAddressId(id);
+    await Future.wait([
+      _repository.saveSelectedAddressId(id),
+      _repository.saveActiveBranchId(_activeBranchId),
+    ]);
   }
 
   /// Auto-pilih cabang terdekat jika multi-cabang & alamat memiliki pin koordinat.
@@ -708,7 +955,10 @@ class ShopViewModel extends ChangeNotifier {
     _addresses = next;
     _selectedAddressId = id;
     final chosen = selectedAddress;
-    if (chosen != null) _autoPickNearestBranch(chosen);
+    if (chosen != null) {
+      _autoPickNearestBranch(chosen);
+      _syncCartWithInventory();
+    }
     notifyListeners();
     await Future.wait([
       _repository.saveAddresses(
@@ -717,6 +967,7 @@ class ShopViewModel extends ChangeNotifier {
         sessionToken: _sessionToken,
       ),
       _repository.saveSelectedAddressId(id),
+      _repository.saveActiveBranchId(_activeBranchId),
     ]);
   }
 
@@ -850,6 +1101,15 @@ class ShopViewModel extends ChangeNotifier {
           voucherCode: o.voucherCode,
           discountRp: o.discountRp,
           statusUpdatedAt: o.statusUpdatedAt,
+          branchId: o.branchId,
+          dpAmount: o.dpAmount,
+          ojolProvider: o.ojolProvider,
+          deliveryDate: o.deliveryDate,
+          deliveryTime: o.deliveryTime,
+          destinations: o.destinations,
+          rawParcelItems: o.rawParcelItems,
+          customerConfirmedAt: o.customerConfirmedAt,
+          courierArrivedManualAt: o.courierArrivedManualAt,
         );
       }).toList(growable: false);
       notifyListeners();
@@ -867,11 +1127,17 @@ class ShopViewModel extends ChangeNotifier {
     required String phone,
     required String rewardId,
   }) async {
+    final idem = _pendingRedeemKeys.putIfAbsent(
+      rewardId,
+      () => 'RDM-$rewardId-${DateTime.now().millisecondsSinceEpoch}',
+    );
     await _repository.redeemReward(
       phone: phone,
       rewardId: rewardId,
       sessionToken: _sessionToken,
+      idempotencyKey: idem,
     );
+    _pendingRedeemKeys.remove(rewardId);
     return syncMemberPortal(phone: phone, sessionToken: _sessionToken);
   }
 
@@ -882,8 +1148,9 @@ class ShopViewModel extends ChangeNotifier {
     String addressNote = '',
     String currentPin = '',
     String newPin = '',
+    Future<String> Function(String phone, String newPin)? onRefreshSession,
   }) async {
-    await _repository.updateMemberProfile(
+    final res = await _repository.updateMemberProfile(
       phone: phone,
       name: name,
       address: address,
@@ -892,6 +1159,16 @@ class ShopViewModel extends ChangeNotifier {
       newPin: newPin,
       sessionToken: _sessionToken,
     );
+    // Server menghanguskan sesi lama setiap kali PIN berubah -> login ulang diam-diam untuk dapat token sesi baru!
+    final returnedTok = '${res['sessionToken'] ?? ''}'.trim();
+    if (returnedTok.isNotEmpty) {
+      _sessionToken = returnedTok;
+    } else if (newPin.trim().isNotEmpty && onRefreshSession != null) {
+      final refreshedTok = await onRefreshSession(phone, newPin.trim());
+      if (refreshedTok.isNotEmpty) {
+        _sessionToken = refreshedTok;
+      }
+    }
     return syncMemberPortal(phone: phone, sessionToken: _sessionToken);
   }
 
@@ -971,7 +1248,7 @@ class ShopViewModel extends ChangeNotifier {
     for (final v in _vouchers) {
       if (v.voucherCode.toUpperCase() == code) {
         if (v.minSpend > 0 && cartSubtotal < v.minSpend) {
-          return 'Minimal belanja voucher ini ${v.minSpend}.';
+          return 'Minimal belanja voucher ini ${formatRupiah(v.minSpend)}.';
         }
         selectVoucher(v);
         return null;
@@ -994,6 +1271,7 @@ class ShopViewModel extends ChangeNotifier {
         title: '${res['title'] ?? 'Kode Promo $code'}',
         discountRp: disc,
         minSpend: minSp,
+        source: 'promo_code',
       );
       selectVoucher(v);
       return null;
@@ -1054,29 +1332,87 @@ class ShopViewModel extends ChangeNotifier {
     return null;
   }
 
+  /// Muat ulasan produk dari server (`nf_get_product_reviews`) agar semua pelanggan bisa melihat rating komunitas.
+  Future<void> loadProductReviews(String productName) async {
+    final key = productName.trim().toLowerCase();
+    if (key.isEmpty) return;
+    final res = await _repository.fetchProductReviews(productName.trim());
+    if (res.isEmpty) return;
+    final avg = res['avg_rating'] is num
+        ? (res['avg_rating'] as num).toDouble()
+        : double.tryParse('${res['avg_rating'] ?? 0}') ?? 0;
+    final total = res['total_reviews'] is num
+        ? (res['total_reviews'] as num).round()
+        : int.tryParse('${res['total_reviews'] ?? 0}') ?? 0;
+    final rawList = res['reviews'];
+    final list = <OrderReview>[];
+    if (rawList is List) {
+      for (final raw in rawList.whereType<Map>()) {
+        final m = Map<String, dynamic>.from(raw);
+        list.add(
+          OrderReview(
+            orderCode: '${m['id'] ?? ''}',
+            rating: m['rating'] is num
+                ? (m['rating'] as num).round().clamp(1, 5)
+                : 5,
+            tags: m['tags'] is List
+                ? (m['tags'] as List).map((e) => '$e').toList(growable: false)
+                : const [],
+            comment: '${m['comment'] ?? ''}'.trim(),
+            productNames: [productName.trim()],
+            reviewerName: '${m['reviewerName'] ?? m['reviewer_name'] ?? 'Pelanggan'}'.trim(),
+            createdAt: '${m['createdAt'] ?? m['created_at'] ?? ''}'.trim(),
+          ),
+        );
+      }
+    }
+    _remoteProductReviews[key] = (avg: avg, total: total, list: list);
+    notifyListeners();
+  }
+
   List<OrderReview> reviewsForProduct(String productName) {
     final target = productName.trim().toLowerCase();
     if (target.isEmpty) return const [];
-    return _reviews
-        .where(
-          (r) => r.productNames.any((n) => n.toLowerCase().contains(target)),
-        )
-        .toList(growable: false);
+    final local = _reviews.where(
+      (r) => r.productNames.any((n) => n.toLowerCase().contains(target)),
+    );
+    final remote = _remoteProductReviews[target]?.list ?? const <OrderReview>[];
+    final out = <OrderReview>[];
+    final seen = <String>{};
+    for (final r in [...remote, ...local]) {
+      final sig = '${r.reviewerName.toLowerCase()}|${r.rating}|${r.comment.toLowerCase()}';
+      if (seen.add(sig)) out.add(r);
+    }
+    return out;
+  }
+
+  int reviewCountForProduct(String productName) {
+    final target = productName.trim().toLowerCase();
+    final remote = _remoteProductReviews[target];
+    final merged = reviewsForProduct(productName);
+    if (remote != null && remote.total > merged.length) return remote.total;
+    return merged.length;
   }
 
   double averageRatingForProduct(String productName) {
+    final target = productName.trim().toLowerCase();
+    final remote = _remoteProductReviews[target];
+    if (remote != null && remote.total > 0 && remote.avg > 0) {
+      return remote.avg;
+    }
     final list = reviewsForProduct(productName);
     if (list.isEmpty) return 0;
     final sum = list.fold<int>(0, (s, r) => s + r.rating);
     return sum / list.length;
   }
 
-  Future<void> submitOrderReview({
+  Future<int> submitOrderReview({
     required OnlineOrderSummary order,
     required int rating,
     required List<String> tags,
     required String comment,
     String reviewerName = 'Pelanggan',
+    String phone = '',
   }) async {
     final prodNames = order.lineItems.map((e) => e.name).toList(growable: false);
     final entry = OrderReview(
@@ -1094,7 +1430,7 @@ class ShopViewModel extends ChangeNotifier {
     ].take(100).toList(growable: false);
     notifyListeners();
     await _repository.saveReviews(_reviews);
-    await _repository.submitOrderReviewRemote(
+    final res = await _repository.submitOrderReviewRemote(
       orderCode: order.orderCode,
       rating: entry.rating,
       tags: entry.tags,
@@ -1103,6 +1439,13 @@ class ShopViewModel extends ChangeNotifier {
       reviewerName: entry.reviewerName,
       token: order.receiptToken,
     );
+    final bonus = res['bonus_points'] is num
+        ? (res['bonus_points'] as num).round()
+        : int.tryParse('${res['bonus_points'] ?? 0}') ?? 0;
+    if (phone.trim().isNotEmpty && bonus > 0) {
+      unawaited(syncMemberPortal(phone: phone, sessionToken: _sessionToken));
+    }
+    return bonus;
   }
 
   Future<Map<String, String>> submitCheckout({
@@ -1112,6 +1455,9 @@ class ShopViewModel extends ChangeNotifier {
     required String address,
     required String paymentMethod,
   }) async {
+    if (_isSubmittingOrder) {
+      throw Exception('Pesanan sedang dikirim, mohon tunggu sebentar.');
+    }
     if (_cart.isEmpty) {
       throw Exception('Keranjang belanja masih kosong.');
     }

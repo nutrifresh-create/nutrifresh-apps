@@ -21,14 +21,6 @@ Future<void> main() async {
 
   // Edge-to-edge penuh agar gelombang & kaca menyatu sampai status bar / gesture bar.
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      systemNavigationBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.light,
-      systemNavigationBarIconBrightness: Brightness.light,
-    ),
-  );
 
   await Supabase.initialize(
     url: SupabaseConfig.url,
@@ -53,6 +45,16 @@ Future<void> main() async {
   // Default tema utama adalah Natural (Light) agar konsisten dengan identitas NutriFresh.
   final initialTheme = savedTheme == 'dark' ? ThemeMode.dark : ThemeMode.light;
   NfMotion.reducedMotion = await storage.readReducedMotion();
+  SystemChrome.setSystemUIOverlayStyle(
+    SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      systemNavigationBarColor: Colors.transparent,
+      statusBarIconBrightness:
+          initialTheme == ThemeMode.dark ? Brightness.light : Brightness.dark,
+      systemNavigationBarIconBrightness:
+          initialTheme == ThemeMode.dark ? Brightness.light : Brightness.dark,
+    ),
+  );
 
   runApp(
     NutriFreshApp(
@@ -92,9 +94,20 @@ class _NutriFreshAppState extends State<NutriFreshApp> {
             Brightness.dark;
     final currentlyDark = _themeMode == ThemeMode.dark ||
         (_themeMode == ThemeMode.system && sysDark);
+    final nextMode = currentlyDark ? ThemeMode.light : ThemeMode.dark;
     setState(() {
-      _themeMode = currentlyDark ? ThemeMode.light : ThemeMode.dark;
+      _themeMode = nextMode;
     });
+    SystemChrome.setSystemUIOverlayStyle(
+      SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        systemNavigationBarColor: Colors.transparent,
+        statusBarIconBrightness:
+            nextMode == ThemeMode.dark ? Brightness.light : Brightness.dark,
+        systemNavigationBarIconBrightness:
+            nextMode == ThemeMode.dark ? Brightness.light : Brightness.dark,
+      ),
+    );
     widget.repository
         .saveThemeMode(_themeMode == ThemeMode.dark ? 'dark' : 'light');
   }
@@ -120,7 +133,6 @@ class _NutriFreshAppState extends State<NutriFreshApp> {
           viewModel: widget.authViewModel,
           onAuthenticated: _openHome,
           onToggleTheme: _toggleTheme,
-          themeMode: _themeMode,
         ),
       ),
       (_) => false,

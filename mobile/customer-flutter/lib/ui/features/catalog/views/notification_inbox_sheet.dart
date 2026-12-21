@@ -30,15 +30,7 @@ class NotificationInboxSheet extends StatelessWidget {
     );
   }
 
-  String _fmtTime(String iso) {
-    final dt = DateTime.tryParse(iso)?.toLocal();
-    if (dt == null) return '';
-    final d = dt.day.toString().padLeft(2, '0');
-    final m = dt.month.toString().padLeft(2, '0');
-    final hh = dt.hour.toString().padLeft(2, '0');
-    final mm = dt.minute.toString().padLeft(2, '0');
-    return '$d/$m • $hh:$mm';
-  }
+  String _fmtTime(String iso) => NfTime.formatDateTime(iso);
 
   @override
   Widget build(BuildContext context) {
@@ -113,46 +105,52 @@ class NotificationInboxSheet extends StatelessWidget {
                   ),
                   const Divider(height: 1),
                   Expanded(
-                    child: list.isEmpty
-                        ? Center(
-                            child: Padding(
-                              padding: const EdgeInsets.all(28),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.notifications_none_rounded,
-                                    size: 52,
-                                    color: accent.withValues(alpha: 0.45),
-                                  ),
-                                  const SizedBox(height: 10),
-                                  const Text(
-                                    'Belum ada notifikasi',
-                                    style: TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    'Info perubahan status pesanan, buah selesai ditimbang, kurir berangkat, & promo toko akan tampil di sini.',
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(
-                                      fontSize: 12.2,
-                                      color: isDark
-                                          ? NfColors.mutedDark
-                                          : NfColors.mutedLight,
-                                    ),
-                                  ),
-                                ],
+                    child: SafeArea(
+                      top: false,
+                      child: list.isEmpty
+                          ? ListView(
+                              controller: scrollCtrl,
+                              physics: const AlwaysScrollableScrollPhysics(
+                                parent: BouncingScrollPhysics(),
                               ),
-                            ),
-                          )
-                        : ListView.builder(
-                            controller: scrollCtrl,
-                            physics: const BouncingScrollPhysics(),
-                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-                            itemCount: list.length + 1,
+                              padding: const EdgeInsets.fromLTRB(28, 72, 28, 28),
+                              children: [
+                                Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.notifications_none_rounded,
+                                      size: 52,
+                                      color: accent.withValues(alpha: 0.45),
+                                    ),
+                                    const SizedBox(height: 10),
+                                    const Text(
+                                      'Belum ada notifikasi',
+                                      style: TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      'Info perubahan status pesanan, buah selesai ditimbang, kurir berangkat, & promo toko akan tampil di sini.',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        fontSize: 12.2,
+                                        color: isDark
+                                            ? NfColors.mutedDark
+                                            : NfColors.mutedLight,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            )
+                          : ListView.builder(
+                              controller: scrollCtrl,
+                              physics: const BouncingScrollPhysics(),
+                              padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+                              itemCount: list.length + 1,
                             itemBuilder: (_, i) {
                               if (i == list.length) {
                                 return Center(
@@ -296,6 +294,7 @@ class NotificationInboxSheet extends StatelessWidget {
                               );
                             },
                           ),
+                    ),
                   ),
                 ],
               );

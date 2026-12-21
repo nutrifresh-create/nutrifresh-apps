@@ -22,6 +22,8 @@ class SessionStorageService {
   static const String _keyParcelDraft = 'nf_flutter_parcel_draft_v1';
   static const String _keyNotifications = 'nf_flutter_notifications_v1';
   static const String _keyReviews = 'nf_flutter_reviews_v1';
+  static const String _keyCatalogCache = 'nf_flutter_catalog_cache_v1';
+  static const String _keyDismissedTicker = 'nf_flutter_dismissed_ticker_v1';
 
   Future<void> saveMember(MemberAccount member) async {
     final prefs = await SharedPreferences.getInstance();
@@ -64,6 +66,57 @@ class SessionStorageService {
     await prefs.remove(_keyMember);
     await prefs.remove(_keyMemberSession);
     await prefs.setBool(_keyGuest, false);
+  }
+
+  /// Hapus seluruh data lokal milik akun sebelumnya saat logout agar tidak bocor ke akun lain!
+  Future<void> clearAccountScopedData() async {
+    final prefs = await SharedPreferences.getInstance();
+    for (final k in const [
+      _keyOrderRefs,
+      _keyAddresses,
+      _keySelectedAddrId,
+      _keyNotifications,
+      _keyReviews,
+      _keyGuestDraft,
+      _keyParcelDraft,
+      _keyCart,
+    ]) {
+      await prefs.remove(k);
+    }
+  }
+
+  Future<void> saveCatalogCache(List<CatalogProduct> products) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _keyCatalogCache,
+      jsonEncode(products.take(300).map((p) => p.toCacheMap()).toList()),
+    );
+  }
+
+  Future<List<CatalogProduct>> readCatalogCache() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_keyCatalogCache);
+    if (raw == null || raw.isEmpty) return const [];
+    try {
+      final d = jsonDecode(raw);
+      if (d is List) {
+        return d
+            .whereType<Map>()
+            .map((e) => CatalogProduct.fromMap(Map<String, dynamic>.from(e)))
+            .toList(growable: false);
+      }
+    } catch (_) {}
+    return const [];
+  }
+
+  Future<void> saveDismissedTicker(String text) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_keyDismissedTicker, text.trim());
+  }
+
+  Future<String> readDismissedTicker() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_keyDismissedTicker) ?? '';
   }
 
   Future<void> setGuestMode(bool enabled) async {

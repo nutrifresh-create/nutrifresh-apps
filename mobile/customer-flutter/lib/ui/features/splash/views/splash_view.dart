@@ -34,7 +34,9 @@ class _SplashViewState extends State<SplashView>
     super.initState();
     _ctrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 2150),
+      duration: NfMotion.reducedMotion
+          ? const Duration(milliseconds: 520)
+          : const Duration(milliseconds: 2150),
     );
     _boot();
   }
@@ -134,59 +136,66 @@ class _SplashViewState extends State<SplashView>
                   ),
                 ),
 
-                // Logo + Wordmark terpusat
+                // Logo + Wordmark terpusat (anti-overflow di layar sempit / font besar)
                 Center(
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Opacity(
-                        opacity: logoOpacity.clamp(0.0, 1.0),
-                        child: Transform.scale(
-                          scale: 0.65 + (0.35 * logoScale),
-                          child: Container(
-                            width: 62,
-                            height: 62,
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(20),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.22),
-                                  blurRadius: 24,
-                                  offset: const Offset(0, 10),
-                                ),
-                              ],
-                            ),
-                            padding: const EdgeInsets.all(8),
-                            child: Image.asset(
-                              'assets/images/logo.png',
-                              fit: BoxFit.contain,
-                            ),
-                          ),
-                        ),
-                      ),
-                      ClipRect(
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          widthFactor: wordmarkT.clamp(0.0, 1.0),
-                          child: Padding(
-                            padding: const EdgeInsets.only(left: 14),
-                            child: Opacity(
-                              opacity: wordmarkT.clamp(0.0, 1.0),
-                              child: const Text(
-                                'NutriFresh',
-                                style: TextStyle(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Opacity(
+                            opacity: logoOpacity.clamp(0.0, 1.0),
+                            child: Transform.scale(
+                              scale: 0.65 + (0.35 * logoScale),
+                              child: Container(
+                                width: 62,
+                                height: 62,
+                                decoration: BoxDecoration(
                                   color: Colors.white,
-                                  fontSize: 30,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: -0.9,
+                                  borderRadius: BorderRadius.circular(20),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color:
+                                          Colors.black.withValues(alpha: 0.22),
+                                      blurRadius: 24,
+                                      offset: const Offset(0, 10),
+                                    ),
+                                  ],
+                                ),
+                                padding: const EdgeInsets.all(8),
+                                child: Image.asset(
+                                  'assets/images/logo.png',
+                                  fit: BoxFit.contain,
                                 ),
                               ),
                             ),
                           ),
-                        ),
+                          ClipRect(
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              widthFactor: wordmarkT.clamp(0.0, 1.0),
+                              child: Padding(
+                                padding: const EdgeInsets.only(left: 14),
+                                child: Opacity(
+                                  opacity: wordmarkT.clamp(0.0, 1.0),
+                                  child: const Text(
+                                    'NutriFresh',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 30,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: -0.9,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
 

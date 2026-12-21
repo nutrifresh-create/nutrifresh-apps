@@ -20,13 +20,11 @@ class AuthShellView extends StatefulWidget {
     required this.viewModel,
     required this.onAuthenticated,
     required this.onToggleTheme,
-    required this.themeMode,
   });
 
   final AuthViewModel viewModel;
   final VoidCallback onAuthenticated;
   final VoidCallback onToggleTheme;
-  final ThemeMode themeMode;
 
   @override
   State<AuthShellView> createState() => _AuthShellViewState();
@@ -45,6 +43,8 @@ class _AuthShellViewState extends State<AuthShellView>
   final _regNameCtrl = TextEditingController();
   final _regPhoneCtrl = TextEditingController();
   final _regEmailCtrl = TextEditingController();
+  final _regAddressCtrl = TextEditingController();
+  final _regAddressNoteCtrl = TextEditingController();
   final _regPinCtrl = TextEditingController();
   final _regPinConfirmCtrl = TextEditingController();
 
@@ -57,17 +57,20 @@ class _AuthShellViewState extends State<AuthShellView>
     _ambientWave = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 9),
-    )..repeat();
+    );
+    if (!NfMotion.reducedMotion) {
+      _ambientWave.repeat();
+    }
 
     _modeAnim = AnimationController(
       vsync: this,
-      duration: NfMotion.waveMorph,
+      duration: NfMotion.d(NfMotion.waveMorph),
       value: widget.viewModel.mode == AuthMode.register ? 1.0 : 0.0,
     );
 
     _entryAnim = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 780),
+      duration: NfMotion.d(const Duration(milliseconds: 780)),
     )..forward();
     _entryCurve = CurvedAnimation(parent: _entryAnim, curve: NfMotion.glide);
   }
@@ -83,6 +86,8 @@ class _AuthShellViewState extends State<AuthShellView>
     _regNameCtrl.dispose();
     _regPhoneCtrl.dispose();
     _regEmailCtrl.dispose();
+    _regAddressCtrl.dispose();
+    _regAddressNoteCtrl.dispose();
     _regPinCtrl.dispose();
     _regPinConfirmCtrl.dispose();
     super.dispose();
@@ -110,6 +115,16 @@ class _AuthShellViewState extends State<AuthShellView>
       widget.onAuthenticated();
     } else {
       NfMotion.light();
+      final err = (widget.viewModel.errorMessage ?? '').toLowerCase();
+      // Selaras Web: bila member lama kasir belum punya PIN, otomatis arahkan ke Daftar Baru + pre-fill nomor WA!
+      if (err.contains('belum punya pin') || err.contains('no_pin_set')) {
+        _regPhoneCtrl.text = _loginPhoneCtrl.text.trim();
+        _switchMode(AuthMode.register);
+        NfToast.show(
+          context,
+          'Nomor terdaftar tanpa PIN. Buat PIN baru di sini agar poin lama terbawa!',
+        );
+      }
     }
   }
 
@@ -121,6 +136,8 @@ class _AuthShellViewState extends State<AuthShellView>
       pin: _regPinCtrl.text,
       confirmPin: _regPinConfirmCtrl.text,
       email: _regEmailCtrl.text,
+      address: _regAddressCtrl.text,
+      addressNote: _regAddressNoteCtrl.text,
     );
     if (!mounted) return;
     if (ok) {
@@ -145,15 +162,15 @@ class _AuthShellViewState extends State<AuthShellView>
     }
     if (result.fallbackNotice != null && result.fallbackNotice!.isNotEmpty) {
       NfMotion.light();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result.fallbackNotice!)),
-      );
+      NfToast.show(context, result.fallbackNotice!, isError: true);
     }
   }
 
   Future<void> _showLinkGooglePhoneDialog() async {
     final phoneCtrl = TextEditingController();
     final nameCtrl = TextEditingController();
+    final addrCtrl = TextEditingController();
+    final noteCtrl = TextEditingController();
     final linked = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
@@ -163,40 +180,66 @@ class _AuthShellViewState extends State<AuthShellView>
           'Hubungkan Nomor WhatsApp',
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Text(
-              'Akun Google sudah terhubung. Lengkapi nomor WhatsApp agar poin, alamat, & pesanan tersinkron otomatis.',
-              style: TextStyle(fontSize: 12.5),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: nameCtrl,
-              decoration: InputDecoration(
-                isDense: true,
-                labelText: 'Nama Panggilan (opsional)',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Akun Google sudah terhubung. Lengkapi nomor WhatsApp agar poin, alamat, & pesanan tersinkron otomatis.',
+                style: TextStyle(fontSize: 12.5),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: nameCtrl,
+                decoration: InputDecoration(
+                  isDense: true,
+                  labelText: 'Nama Panggilan (opsional)',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: phoneCtrl,
-              keyboardType: TextInputType.phone,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: InputDecoration(
-                isDense: true,
-                labelText: 'Nomor WhatsApp Aktif *',
-                hintText: '0812xxxxxxxx',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
+              const SizedBox(height: 10),
+              TextField(
+                controller: phoneCtrl,
+                keyboardType: TextInputType.phone,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                decoration: InputDecoration(
+                  isDense: true,
+                  labelText: 'Nomor WhatsApp Aktif *',
+                  hintText: '0812xxxxxxxx',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
               ),
-            ),
-          ],
+              const SizedBox(height: 10),
+              TextField(
+                controller: addrCtrl,
+                decoration: InputDecoration(
+                  isDense: true,
+                  labelText: 'Alamat Rumah (opsional)',
+                  hintText: 'Jl. ... RT/RW ...',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: noteCtrl,
+                decoration: InputDecoration(
+                  isDense: true,
+                  labelText: 'Patokan Alamat (opsional)',
+                  hintText: 'Pagar hijau / dekat masjid',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
         actions: [
           TextButton(
@@ -212,19 +255,26 @@ class _AuthShellViewState extends State<AuthShellView>
     );
     final phone = phoneCtrl.text.trim();
     final name = nameCtrl.text.trim();
+    final addr = addrCtrl.text.trim();
+    final note = noteCtrl.text.trim();
     phoneCtrl.dispose();
     nameCtrl.dispose();
+    addrCtrl.dispose();
+    noteCtrl.dispose();
     if (linked != true || !mounted) return;
-    final ok = await widget.viewModel.linkGooglePhone(phone: phone, name: name);
+    final ok = await widget.viewModel.linkGooglePhone(
+      phone: phone,
+      name: name,
+      address: addr,
+      addressNote: note,
+    );
     if (!mounted) return;
     if (ok) {
       NfMotion.success();
       widget.onAuthenticated();
     } else if (widget.viewModel.errorMessage != null) {
       NfMotion.light();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(widget.viewModel.errorMessage!)),
-      );
+      NfToast.show(context, widget.viewModel.errorMessage!, isError: true);
     }
   }
 
@@ -847,6 +897,20 @@ class _AuthShellViewState extends State<AuthShellView>
           label: 'Email Pemulihan (Opsional)',
           icon: Icons.mail_outline_rounded,
           keyboardType: TextInputType.emailAddress,
+          textInputAction: TextInputAction.next,
+        ),
+        const SizedBox(height: 14),
+        NfUnderlineField(
+          controller: _regAddressCtrl,
+          label: 'Alamat Rumah (Opsional)',
+          icon: Icons.home_outlined,
+          textInputAction: TextInputAction.next,
+        ),
+        const SizedBox(height: 14),
+        NfUnderlineField(
+          controller: _regAddressNoteCtrl,
+          label: 'Patokan Alamat (Opsional)',
+          icon: Icons.signpost_outlined,
           textInputAction: TextInputAction.next,
         ),
         const SizedBox(height: 14),

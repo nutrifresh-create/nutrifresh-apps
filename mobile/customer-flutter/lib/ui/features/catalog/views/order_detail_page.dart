@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
@@ -30,6 +29,7 @@ class OrderDetailPage extends StatefulWidget {
     this.memberPhone = '',
     this.senderName = '',
     this.onReordered,
+    this.onReorderParcel,
   });
 
   final String orderCode;
@@ -38,6 +38,7 @@ class OrderDetailPage extends StatefulWidget {
   final String memberPhone;
   final String senderName;
   final VoidCallback? onReordered;
+  final VoidCallback? onReorderParcel;
 
   @override
   State<OrderDetailPage> createState() => _OrderDetailPageState();
@@ -51,6 +52,9 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
   bool _approving = false;
   bool _uploadingProof = false;
   bool _confirmingOjol = false;
+  bool _cancelling = false;
+  bool _submittingReview = false;
+  bool _reordering = false;
   bool _reloadingMissing = false;
 
   @override
@@ -156,16 +160,14 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
       );
       if (!mounted) return;
       NfMotion.success();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Bukti bayar terkirim! Toko segera memverifikasi.'),
-        ),
+      NfToast.show(
+        context,
+        'Bukti bayar terkirim! Toko segera memverifikasi.',
+        isSuccess: true,
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal mengunggah bukti: $e')),
-      );
+      NfToast.show(context, 'Gagal mengunggah bukti: $e', isError: true);
     } finally {
       if (mounted) setState(() => _uploadingProof = false);
     }
@@ -199,9 +201,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
       _scrollToBottom();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal mengirim foto: $e')),
-      );
+      NfToast.show(context, 'Gagal mengirim foto: $e', isError: true);
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -223,36 +223,34 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
       _scrollToBottom();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal mengirim pesan: $e')),
-      );
+      NfToast.show(context, 'Gagal mengirim pesan: $e', isError: true);
     } finally {
       if (mounted) setState(() => _sending = false);
     }
   }
 
   Future<void> _approveCod(OnlineOrderSummary ord) async {
+    if (_approving) return;
     setState(() => _approving = true);
     try {
       await widget.shopVm.approveCodOrder(ord, phone: widget.memberPhone);
       if (!mounted) return;
       NfMotion.success();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Pesanan disetujui! Toko segera menyiapkan buah Anda.'),
-        ),
+      NfToast.show(
+        context,
+        'Pesanan disetujui! Toko segera menyiapkan buah Anda.',
+        isSuccess: true,
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal menyetujui: $e')),
-      );
+      NfToast.show(context, 'Gagal menyetujui: $e', isError: true);
     } finally {
       if (mounted) setState(() => _approving = false);
     }
   }
 
   Future<void> _confirmOjol(OnlineOrderSummary ord) async {
+    if (_confirmingOjol) return;
     setState(() => _confirmingOjol = true);
     try {
       final ok = await widget.shopVm.confirmOjolReceived(
@@ -260,14 +258,13 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
         phone: widget.memberPhone,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            ok
-                ? 'Terima kasih! Konfirmasi diterima — kasir segera menerbitkan resi.'
-                : 'Gagal mengonfirmasi penerimaan.',
-          ),
-        ),
+      NfToast.show(
+        context,
+        ok
+            ? 'Terima kasih! Konfirmasi diterima — kasir segera menerbitkan resi.'
+            : 'Gagal mengonfirmasi penerimaan.',
+        isSuccess: ok,
+        isError: !ok,
       );
     } finally {
       if (mounted) setState(() => _confirmingOjol = false);
@@ -276,10 +273,11 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
 
   Future<void> _openWaHelp(OnlineOrderSummary ord) async {
     final msg = 'Halo NutriFresh, saya ingin menanyakan pesanan #${ord.orderCode} (${ord.status}).';
-    final uri = Uri.parse(
+    await nfOpenExternalUrl(
+      context,
       'https://wa.me/${widget.shopVm.settings.cleanWaDigits}?text=${Uri.encodeComponent(msg)}',
+      fallbackError: 'Tidak dapat membuka WhatsApp di perangkat ini.',
     );
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
   Future<void> _showCancelSheet(OnlineOrderSummary ord) async {
@@ -309,65 +307,68 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
               ),
               child: SafeArea(
                 top: false,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Text(
-                      'Batalkan Pesanan?',
-                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Pilih alasan pembatalan pesanan #${ord.orderCode}:',
-                      style: const TextStyle(fontSize: 12.2),
-                    ),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 7,
-                      runSpacing: 7,
-                      children: [
-                        for (final r in reasons)
-                          ChoiceChip(
-                            label: Text(r, style: const TextStyle(fontSize: 11.5)),
-                            selected: chosen == r,
-                            onSelected: (_) => setS(() => chosen = r),
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Text(
+                        'Batalkan Pesanan?',
+                        style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Pilih alasan pembatalan pesanan #${ord.orderCode}:',
+                        style: const TextStyle(fontSize: 12.2),
+                      ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 7,
+                        runSpacing: 7,
+                        children: [
+                          for (final r in reasons)
+                            ChoiceChip(
+                              label: Text(r, style: const TextStyle(fontSize: 11.5)),
+                              selected: chosen == r,
+                              onSelected: (_) => setS(() => chosen = r),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: noteCtrl,
+                        decoration: InputDecoration(
+                          isDense: true,
+                          hintText: 'Catatan tambahan (opsional)...',
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
                           ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    TextField(
-                      controller: noteCtrl,
-                      decoration: InputDecoration(
-                        isDense: true,
-                        hintText: 'Catatan tambahan (opsional)...',
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 14),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton(
-                            onPressed: () => Navigator.of(ctx).pop(false),
-                            child: const Text('Kembali'),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: FilledButton(
-                            style: FilledButton.styleFrom(
-                              backgroundColor: NfColors.danger,
+                      const SizedBox(height: 14),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: () => Navigator.of(ctx).pop(false),
+                              child: const Text('Kembali'),
                             ),
-                            onPressed: () => Navigator.of(ctx).pop(true),
-                            child: const Text('Batalkan'),
                           ),
-                        ),
-                      ],
-                    ),
-                  ],
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: FilledButton(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: NfColors.danger,
+                                foregroundColor: Colors.white,
+                              ),
+                              onPressed: () => Navigator.of(ctx).pop(true),
+                              child: const Text('Batalkan'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -378,24 +379,27 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
     final finalReason = noteCtrl.text.trim().isNotEmpty
         ? '$chosen (${noteCtrl.text.trim()})'
         : chosen;
-    noteCtrl.dispose();
-    if (confirm != true || !mounted) return;
-    final ok = await widget.shopVm.cancelOrderSelf(
-      ord,
-      reason: finalReason,
-      phone: widget.memberPhone,
-    );
-    if (!mounted) return;
-    NfMotion.light();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          ok
-              ? 'Pesanan #${ord.orderCode} berhasil dibatalkan.'
-              : 'Permintaan pembatalan telah dikirim ke chat kasir.',
-        ),
-      ),
-    );
+    WidgetsBinding.instance.addPostFrameCallback((_) => noteCtrl.dispose());
+    if (confirm != true || !mounted || _cancelling) return;
+    setState(() => _cancelling = true);
+    try {
+      final ok = await widget.shopVm.cancelOrderSelf(
+        ord,
+        reason: finalReason,
+        phone: widget.memberPhone,
+      );
+      if (!mounted) return;
+      NfMotion.light();
+      NfToast.show(
+        context,
+        ok
+            ? 'Pesanan #${ord.orderCode} berhasil dibatalkan.'
+            : 'Permintaan pembatalan telah dikirim ke chat kasir.',
+        isSuccess: ok,
+      );
+    } finally {
+      if (mounted) setState(() => _cancelling = false);
+    }
   }
 
   Future<void> _showReviewSheet(OnlineOrderSummary ord) async {
@@ -421,79 +425,81 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
               ),
               child: SafeArea(
                 top: false,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Text(
-                      'Beri Rating & Ulasan Buah',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Bagaimana kesegaran buah di pesanan #${ord.orderCode}?',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 12),
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        for (var i = 1; i <= 5; i++)
-                          IconButton(
-                            onPressed: () {
-                              NfMotion.tap();
-                              setS(() => stars = i);
-                            },
-                            icon: Icon(
-                              i <= stars
-                                  ? Icons.star_rounded
-                                  : Icons.star_outline_rounded,
-                              size: 36,
-                              color: NfColors.amber,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Text(
+                        'Beri Rating & Ulasan Buah',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Bagaimana kesegaran buah di pesanan #${ord.orderCode}?',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          for (var i = 1; i <= 5; i++)
+                            IconButton(
+                              onPressed: () {
+                                NfMotion.tap();
+                                setS(() => stars = i);
+                              },
+                              icon: Icon(
+                                i <= stars
+                                    ? Icons.star_rounded
+                                    : Icons.star_outline_rounded,
+                                size: 36,
+                                color: NfColors.amber,
+                              ),
                             ),
+                        ],
+                      ),
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: 7,
+                        runSpacing: 7,
+                        children: [
+                          for (final t in tags)
+                            FilterChip(
+                              label: Text(t, style: const TextStyle(fontSize: 11.5)),
+                              selected: selectedTags.contains(t),
+                              onSelected: (v) => setS(() {
+                                if (v) {
+                                  selectedTags.add(t);
+                                } else {
+                                  selectedTags.remove(t);
+                                }
+                              }),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: commentCtrl,
+                        maxLines: 2,
+                        decoration: InputDecoration(
+                          isDense: true,
+                          hintText: 'Tulis ulasan singkat Anda (opsional)...',
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
                           ),
-                      ],
-                    ),
-                    Wrap(
-                      alignment: WrapAlignment.center,
-                      spacing: 7,
-                      runSpacing: 7,
-                      children: [
-                        for (final t in tags)
-                          FilterChip(
-                            label: Text(t, style: const TextStyle(fontSize: 11.5)),
-                            selected: selectedTags.contains(t),
-                            onSelected: (v) => setS(() {
-                              if (v) {
-                                selectedTags.add(t);
-                              } else {
-                                selectedTags.remove(t);
-                              }
-                            }),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    TextField(
-                      controller: commentCtrl,
-                      maxLines: 2,
-                      decoration: InputDecoration(
-                        isDense: true,
-                        hintText: 'Tulis ulasan singkat Anda (opsional)...',
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 14),
-                    NfPrimaryButton(
-                      label: 'Kirim Ulasan',
-                      accentColor: NfColors.forest,
-                      onPressed: () => Navigator.of(ctx).pop(true),
-                    ),
-                  ],
+                      const SizedBox(height: 14),
+                      NfPrimaryButton(
+                        label: 'Kirim Ulasan',
+                        accentColor: NfColors.forest,
+                        onPressed: () => Navigator.of(ctx).pop(true),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -502,29 +508,37 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
       ),
     );
     final comment = commentCtrl.text.trim();
-    commentCtrl.dispose();
-    if (saved != true || !mounted) return;
-    await widget.shopVm.submitOrderReview(
-      order: ord,
-      rating: stars,
-      tags: selectedTags.toList(),
-      comment: comment,
-      reviewerName: widget.senderName.isNotEmpty ? widget.senderName : 'Pelanggan',
-    );
-    if (!mounted) return;
-    NfMotion.success();
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Terima kasih atas ulasan Anda! Rating tersimpan di produk.'),
-      ),
-    );
+    WidgetsBinding.instance.addPostFrameCallback((_) => commentCtrl.dispose());
+    if (saved != true || !mounted || _submittingReview) return;
+    setState(() => _submittingReview = true);
+    try {
+      final bonus = await widget.shopVm.submitOrderReview(
+        order: ord,
+        rating: stars,
+        tags: selectedTags.toList(),
+        comment: comment,
+        reviewerName: widget.senderName.isNotEmpty ? widget.senderName : 'Pelanggan',
+        phone: widget.memberPhone,
+      );
+      if (!mounted) return;
+      NfMotion.success();
+      NfToast.show(
+        context,
+        bonus > 0
+            ? 'Terima kasih atas ulasannya! +$bonus poin bonus ditambahkan.'
+            : 'Terima kasih atas ulasan Anda! Rating tersimpan di produk.',
+        isSuccess: true,
+      );
+    } finally {
+      if (mounted) setState(() => _submittingReview = false);
+    }
   }
 
   void _openLightbox(String url, String title) {
     NfMotion.light();
     showDialog<void>(
       context: context,
-      barrierColor: Colors.black.withValues(alpha: 0.90),
+      barrierColor: Colors.black.withValues(alpha: 0.92),
       builder: (ctx) => Scaffold(
         backgroundColor: Colors.transparent,
         appBar: AppBar(
@@ -532,19 +546,16 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
           foregroundColor: Colors.white,
           title: Text(title, style: const TextStyle(fontSize: 15)),
         ),
-        body: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => Navigator.of(ctx).pop(),
-          child: Center(
-            child: InteractiveViewer(
-              maxScale: 4.0,
-              child: NfFruitImage(
-                url: url,
-                fit: BoxFit.contain,
-                placeholderColor: Colors.transparent,
-                accentColor: Colors.white,
-                loaderSize: 40,
-              ),
+        body: Center(
+          child: InteractiveViewer(
+            minScale: 1.0,
+            maxScale: 4.0,
+            child: NfFruitImage(
+              url: url,
+              fit: BoxFit.contain,
+              placeholderColor: Colors.transparent,
+              accentColor: Colors.white,
+              loaderSize: 40,
             ),
           ),
         ),
@@ -600,6 +611,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                   context,
                   order: ord,
                   settings: widget.shopVm.settings,
+                  shopVm: widget.shopVm,
                 ),
                 icon: const Icon(Icons.receipt_long_rounded),
               ),
@@ -680,14 +692,9 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                             if (ord.createdAt.isNotEmpty) ...[
                               const SizedBox(height: 3),
                               Text(
-                                ord.createdAt.replaceFirst('T', ' ').substring(
-                                      0,
-                                      ord.createdAt.length >= 16
-                                          ? 16
-                                          : ord.createdAt.length,
-                                    ),
+                                NfTime.formatDateTime(ord.createdAt),
                                 style: TextStyle(
-                                  fontSize: 11,
+                                  fontSize: 11.2,
                                   color: isDark
                                       ? NfColors.mutedDark
                                       : NfColors.mutedLight,
@@ -817,14 +824,160 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                                     color: accent,
                                   ),
                                   const SizedBox(width: 8),
-                                  Text(
-                                    'Kurir: ${ord.courierName}',
-                                    style: const TextStyle(
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w700,
+                                  Expanded(
+                                    child: Text(
+                                      'Kurir: ${ord.courierName}${ord.ojolProvider.isNotEmpty ? ' (${ord.ojolProvider})' : ''}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700,
+                                      ),
                                     ),
                                   ),
                                 ],
+                              ),
+                            ],
+                            if (ord.deliveryDate.isNotEmpty ||
+                                ord.deliveryTime.isNotEmpty ||
+                                ord.dpAmount > 0) ...[
+                              const SizedBox(height: 8),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 6,
+                                children: [
+                                  if (ord.deliveryDate.isNotEmpty ||
+                                      ord.deliveryTime.isNotEmpty)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 9,
+                                        vertical: 4,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: solidAccent.withValues(
+                                          alpha: isDark ? 0.22 : 0.09,
+                                        ),
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: Text(
+                                        'Jadwal: ${[
+                                          if (ord.deliveryDate.isNotEmpty)
+                                            ord.deliveryDate,
+                                          if (ord.deliveryTime.isNotEmpty)
+                                            ord.deliveryTime,
+                                        ].join(' • ')}',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w800,
+                                          color: accent,
+                                        ),
+                                      ),
+                                    ),
+                                  if (ord.dpAmount > 0)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 9,
+                                        vertical: 4,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: NfColors.amber.withValues(
+                                          alpha: isDark ? 0.22 : 0.12,
+                                        ),
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: Text(
+                                        'DP Dibayar: ${formatRupiah(ord.dpAmount)}',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w800,
+                                          color: isDark
+                                              ? const Color(0xFFFDE68A)
+                                              : const Color(0xFF92400E),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ],
+                            if (ord.destinations.length > 1) ...[
+                              const SizedBox(height: 10),
+                              Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: isDark
+                                      ? NfColors.elevatedDark
+                                      : const Color(0xFFF6F8F5),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Tujuan Pengantaran Parsel (${ord.destinations.length} titik):',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w800,
+                                        color: accent,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    for (final d in ord.destinations)
+                                      Padding(
+                                        padding: const EdgeInsets.only(bottom: 4),
+                                        child: Row(
+                                          children: [
+                                            Icon(
+                                              d['delivered'] == true
+                                                  ? Icons.check_circle_rounded
+                                                  : Icons.radio_button_unchecked_rounded,
+                                              size: 14,
+                                              color: d['delivered'] == true
+                                                  ? NfColors.leaf
+                                                  : (isDark
+                                                      ? NfColors.mutedDark
+                                                      : NfColors.mutedLight),
+                                            ),
+                                            const SizedBox(width: 6),
+                                            Expanded(
+                                              child: Text(
+                                                '${d['qty'] ?? 1}× — ${d['address'] ?? '-'}',
+                                                style: const TextStyle(fontSize: 11.4),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                            if (ord.customerConfirmedAt.isNotEmpty) ...[
+                              const SizedBox(height: 10),
+                              Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: NfColors.leaf.withValues(alpha: 0.14),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.verified_rounded,
+                                      size: 16,
+                                      color: NfColors.leaf,
+                                    ),
+                                    const SizedBox(width: 7),
+                                    Expanded(
+                                      child: Text(
+                                        'Dikonfirmasi diterima (${NfTime.formatDateTime(ord.customerConfirmedAt)})',
+                                        style: const TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ],
                             if (ord.address.isNotEmpty) ...[
@@ -938,9 +1091,10 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                                   style: OutlinedButton.styleFrom(
                                     minimumSize: const Size.fromHeight(40),
                                   ),
-                                  onPressed: () => launchUrl(
-                                    Uri.parse(ord.trackingUrl),
-                                    mode: LaunchMode.externalApplication,
+                                  onPressed: () => nfOpenExternalUrl(
+                                    context,
+                                    ord.trackingUrl,
+                                    fallbackError: 'Gagal membuka tautan lacak Ojol.',
                                   ),
                                   icon: const Icon(Icons.open_in_new_rounded, size: 17),
                                   label: const Text('Buka Tautan Lacak Ojol'),
@@ -968,6 +1122,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                                 context,
                                 order: ord,
                                 settings: widget.shopVm.settings,
+                                shopVm: widget.shopVm,
                               ),
                               icon: const Icon(Icons.receipt_long_rounded, size: 17),
                               label: const Text('Resi Digital'),
@@ -976,24 +1131,38 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                           const SizedBox(width: 10),
                           Expanded(
                             child: OutlinedButton.icon(
-                              onPressed: () async {
-                                final (added, skipped) = await widget.shopVm
-                                    .reorderRegularItems(ord);
-                                if (!mounted) return;
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      added > 0
-                                          ? '$added item ditambahkan ke keranjang${skipped > 0 ? ' ($skipped habis)' : ''}.'
-                                          : 'Produk pesanan ini sedang tidak tersedia.',
-                                    ),
-                                  ),
-                                );
-                                if (added > 0) {
-                                  widget.onReordered?.call();
-                                  Navigator.of(context).pop();
-                                }
-                              },
+                              onPressed: _reordering
+                                  ? null
+                                  : () async {
+                                      if (ord.isParcelPo) {
+                                        widget.shopVm.reorderParcelOrder(ord);
+                                        widget.onReorderParcel?.call();
+                                        Navigator.of(context).pop();
+                                        return;
+                                      }
+                                      setState(() => _reordering = true);
+                                      try {
+                                        final (added, skipped) = await widget.shopVm
+                                            .reorderRegularItems(ord);
+                                        if (!mounted) return;
+                                        NfToast.show(
+                                          context,
+                                          added > 0
+                                              ? '$added item ditambahkan ke keranjang${skipped > 0 ? ' ($skipped habis)' : ''}.'
+                                              : 'Produk pesanan ini sedang tidak tersedia.',
+                                          isSuccess: added > 0,
+                                          isError: added == 0,
+                                        );
+                                        if (added > 0) {
+                                          widget.onReordered?.call();
+                                          Navigator.of(context).pop();
+                                        }
+                                      } finally {
+                                        if (mounted) {
+                                          setState(() => _reordering = false);
+                                        }
+                                      }
+                                    },
                               icon: const Icon(Icons.replay_rounded, size: 17),
                               label: const Text('Pesan Ulang'),
                             ),
@@ -1268,15 +1437,20 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text(
-                                  ord.needsPayment
-                                      ? 'Total Final'
-                                      : 'Total (${ord.paymentMethod})',
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 14,
+                                Expanded(
+                                  child: Text(
+                                    ord.needsPayment
+                                        ? 'Total Final'
+                                        : 'Total (${ord.paymentMethod})',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 14,
+                                    ),
                                   ),
                                 ),
+                                const SizedBox(width: 8),
                                 Text(
                                   formatRupiah(ord.grandTotal),
                                   style: TextStyle(
@@ -1398,11 +1572,11 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                                                     : NfColors.inkLight),
                                           ),
                                         ),
-                                        if (m.at.length >= 16)
+                                        if (m.at.isNotEmpty)
                                           Padding(
                                             padding: const EdgeInsets.only(top: 3),
                                             child: Text(
-                                              m.at.substring(11, 16),
+                                              NfTime.formatTime(m.at),
                                               style: TextStyle(
                                                 fontSize: 9.5,
                                                 color: m.isCustomer
@@ -1438,58 +1612,94 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                       ),
                     ),
                   ),
-                  child: Row(
-                    children: [
-                      IconButton(
-                        tooltip: 'Kirim Foto',
-                        onPressed: _sending ? null : () => _sendChatImage(ord),
-                        icon: const Icon(Icons.photo_camera_outlined),
-                      ),
-                      Expanded(
-                        child: TextField(
-                          controller: _chatCtrl,
-                          textInputAction: TextInputAction.send,
-                          onSubmitted: (_) => _sendChat(ord),
-                          decoration: InputDecoration(
-                            isDense: true,
-                            hintText: 'Tulis pesan ke toko...',
-                            filled: true,
-                            fillColor: isDark
-                                ? NfColors.elevatedDark
-                                : NfColors.ivory,
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 11,
-                            ),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(99),
-                              borderSide: BorderSide.none,
-                            ),
+                  child: ord.isDoneOrCancelled
+                      ? Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 6,
                           ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      SizedBox(
-                        width: 44,
-                        height: 44,
-                        child: FilledButton(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: solidAccent,
-                            padding: EdgeInsets.zero,
-                            shape: const CircleBorder(),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.lock_outline_rounded,
+                                size: 15,
+                                color: isDark
+                                    ? NfColors.mutedDark
+                                    : NfColors.mutedLight,
+                              ),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  ord.isCancelled
+                                      ? 'Pesanan dibatalkan — chat ditutup. Hubungi WA toko bila perlu bantuan.'
+                                      : 'Pesanan selesai — chat ditutup. Hubungi WA toko bila ada kendala.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: isDark
+                                        ? NfColors.mutedDark
+                                        : NfColors.mutedLight,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                          onPressed: _sending ? null : () => _sendChat(ord),
-                          child: _sending
-                              ? const NfFruitMorphLoader(
-                                  size: 20,
-                                  strokeWidth: 1.8,
-                                  color: Colors.white,
-                                )
-                              : const Icon(Icons.send_rounded, size: 19),
+                        )
+                      : Row(
+                          children: [
+                            IconButton(
+                              tooltip: 'Kirim Foto',
+                              onPressed:
+                                  _sending ? null : () => _sendChatImage(ord),
+                              icon: const Icon(Icons.photo_camera_outlined),
+                            ),
+                            Expanded(
+                              child: TextField(
+                                controller: _chatCtrl,
+                                textInputAction: TextInputAction.send,
+                                onSubmitted: (_) => _sendChat(ord),
+                                decoration: InputDecoration(
+                                  isDense: true,
+                                  hintText: 'Tulis pesan ke toko...',
+                                  filled: true,
+                                  fillColor: isDark
+                                      ? NfColors.elevatedDark
+                                      : NfColors.ivory,
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 11,
+                                  ),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(99),
+                                    borderSide: BorderSide.none,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            SizedBox(
+                              width: 44,
+                              height: 44,
+                              child: FilledButton(
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: solidAccent,
+                                  foregroundColor: Colors.white,
+                                  padding: EdgeInsets.zero,
+                                  shape: const CircleBorder(),
+                                ),
+                                onPressed: _sending ? null : () => _sendChat(ord),
+                                child: _sending
+                                    ? const NfFruitMorphLoader(
+                                        size: 20,
+                                        strokeWidth: 1.8,
+                                        color: Colors.white,
+                                      )
+                                    : const Icon(Icons.send_rounded, size: 19),
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                    ],
-                  ),
                 ),
               ),
             ],
@@ -1516,13 +1726,18 @@ class _TotalRow extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 12.5,
-            color: isDark ? NfColors.mutedDark : NfColors.mutedLight,
+        Expanded(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 12.5,
+              color: isDark ? NfColors.mutedDark : NfColors.mutedLight,
+            ),
           ),
         ),
+        const SizedBox(width: 8),
         Text(
           value,
           style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),

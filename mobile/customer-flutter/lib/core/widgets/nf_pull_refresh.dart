@@ -45,6 +45,8 @@ class _NfFruitPullRefreshState extends State<NfFruitPullRefresh> {
     final minDelay = Future<void>.delayed(const Duration(milliseconds: 420));
     try {
       await Future.wait([widget.onRefresh(), minDelay]);
+    } catch (_) {
+      // Jangan biarkan error jaringan membuat indikator refresh macet.
     } finally {
       if (mounted) {
         setState(() {
@@ -178,11 +180,14 @@ class _NfFruitPullRefreshState extends State<NfFruitPullRefresh> {
                         ],
                       ),
                       child: Center(
-                        child: NfFruitMorphLoader(
-                          size: 26,
-                          strokeWidth: 2.0,
-                          color: isDark ? NfColors.mint : widget.color,
-                        ),
+                        // Hanya mount loader animasi saat ditarik/refresh agar tidak membakar baterai di latar (idle 0 FPS).
+                        child: visible
+                            ? NfFruitMorphLoader(
+                                size: 26,
+                                strokeWidth: 2.0,
+                                color: isDark ? NfColors.mint : widget.color,
+                              )
+                            : const SizedBox.shrink(),
                       ),
                     ),
                   ),

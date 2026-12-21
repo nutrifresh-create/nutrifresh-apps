@@ -1,4 +1,7 @@
+import 'dart:async';
 import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart';
 
 import '../../domain/models/member_account.dart';
 import '../../domain/models/store_models.dart';
@@ -228,28 +231,33 @@ class ShopRepository {
     }
     await _storage.addOrderRef(code, token: token);
     if (lat != null && lng != null) {
+      // Tunggu penyimpanan pin & ongkir selesai (maks 5 dtk) agar data langsung muncul di POS/riwayat.
+      await _catalog
+          .callSendPushEdge({
+            'action': 'customer_save_location',
+            'order_id': code,
+            'receipt_token': token,
+            'lat': lat,
+            'lng': lng,
+            'shipping_fee': shippingFee,
+            'distance_km': distanceKm,
+            'address_label': addressLabel,
+            'branch_name': branchName.isNotEmpty ? branchName : branchId,
+          })
+          .timeout(const Duration(seconds: 5), onTimeout: () => const {'ok': false});
+    }
+    unawaited(
       _catalog.callSendPushEdge({
-        'action': 'customer_save_location',
+        'action': 'dispatch_order_push',
+        'event_type': 'new_order',
+        'target_roles': ['pos'],
         'order_id': code,
         'receipt_token': token,
-        'lat': lat,
-        'lng': lng,
-        'shipping_fee': shippingFee,
-        'distance_km': distanceKm,
-        'address_label': addressLabel,
-        'branch_name': branchName.isNotEmpty ? branchName : branchId,
-      });
-    }
-    _catalog.callSendPushEdge({
-      'action': 'dispatch_order_push',
-      'event_type': 'new_order',
-      'target_roles': ['pos'],
-      'order_id': code,
-      'receipt_token': token,
-      'branch_id': branchId,
-      'body':
-          '${customerName.trim()} • $paymentMethod • Est. Rp $estimatedTotal',
-    });
+        'branch_id': branchId,
+        'body':
+            '${customerName.trim()} • $paymentMethod • Est. Rp $estimatedTotal',
+      }),
+    );
     return {'code': code, 'token': token};
   }
 
@@ -460,7 +468,7 @@ class ShopRepository {
     return ok;
   }
 
-  Future<bool> submitOrderReviewRemote({
+  Future<Map<String, dynamic>> submitOrderReviewRemote({
     required String orderCode,
     required int rating,
     required List<String> tags,
@@ -479,15 +487,53 @@ class ShopRepository {
         token: token,
       );
 
+  Future<Map<String, dynamic>> fetchProductReviews(
+    String productName, {
+    int limit = 20,
+  }) =>
+      _catalog.fetchProductReviews(productName, limit: limit);
+
+  Future<List<CatalogProduct>> loadCatalogCache() async {
+    final rows = await _storage.readCatalogCache();
+    return rows
+        .map(CatalogProduct.fromMap)
+        .where((p) => p.isVisibleInCatalog)
+        .toList(growable: false);
+  }
+
+  Future<void> saveCatalogCache(List<CatalogProduct> products) =>
+      _storage.saveCatalogCache(
+        products.map((p) => p.toCacheMap()).toList(growable: false),
+      );
+
+  Future<void> saveDismissedTicker(String text) =>
+      _storage.saveDismissedTicker(text);
+
+  Future<String> readDismissedTicker() => _storage.readDismissedTicker();
+
+  Future<void> clearAccountScopedData() => _storage.clearAccountScopedData();
+
+  VoidCallback subscribeCatalogChanges(VoidCallback onChanged) {
+    final ch = _catalog.subscribeCatalogChanges(onChanged);
+    return () {
+      unawaited(_catalog.unsubscribeChannel(ch));
+    };
+  }
+
+  Future<Map<String, dynamic>?> fetchLatestReleaseManifest() =>
+      _catalog.fetchLatestReleaseManifest();
+
   Future<Map<String, dynamic>> redeemReward({
     required String phone,
     required String rewardId,
     String sessionToken = '',
+    String? idempotencyKey,
   }) =>
       _catalog.redeemMemberReward(
         phone: phone,
         rewardId: rewardId,
         sessionToken: sessionToken,
+        idempotencyKey: idempotencyKey,
       );
 
   Future<Map<String, dynamic>> updateMemberProfile({
@@ -520,11 +566,13 @@ class ShopRepository {
   Future<bool> registerPushDevice({
     required String token,
     String customerPhone = '',
+    String userEmail = '',
     String branchId = 'cabang-1',
   }) =>
       _catalog.registerPushDevice(
         token: token,
         customerPhone: customerPhone,
+        userEmail: userEmail,
         branchId: branchId,
       );
 

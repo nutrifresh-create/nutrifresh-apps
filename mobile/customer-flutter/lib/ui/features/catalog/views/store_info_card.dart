@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
@@ -44,10 +43,16 @@ class NfStoreInfoCard extends StatelessWidget {
     final br = shopVm.activeBranch;
     final addrText =
         br.address.isNotEmpty ? br.address : shopVm.settings.shopAddress;
-    final mapsUrl = shopVm.settings.gmapsUrl.isNotEmpty
+    final isMainBr = br.id.toLowerCase() == 'cabang-1';
+    final mapsUrl = (isMainBr && shopVm.settings.gmapsUrl.isNotEmpty)
         ? shopVm.settings.gmapsUrl
         : 'https://www.google.com/maps/search/?api=1&query=${br.lat},${br.lng}';
-    final waDigits = shopVm.settings.cleanWaDigits;
+    final rawBranchWa = br.waNumber.replaceAll(RegExp(r'\D'), '');
+    final waDigits = rawBranchWa.isNotEmpty
+        ? (rawBranchWa.startsWith('0')
+            ? '62${rawBranchWa.substring(1)}'
+            : (rawBranchWa.startsWith('8') ? '62$rawBranchWa' : rawBranchWa))
+        : shopVm.settings.cleanWaDigits;
     final isOpen = _computeIsOpenNow(shopVm.settings.shopHours);
 
     return Container(
@@ -211,10 +216,7 @@ class NfStoreInfoCard extends StatelessWidget {
             maxSubtitleLines: 2,
             onTap: () {
               NfMotion.tap();
-              launchUrl(
-                Uri.parse(mapsUrl),
-                mode: LaunchMode.externalApplication,
-              );
+              nfOpenExternalUrl(context, mapsUrl);
             },
           ),
           Divider(
@@ -242,11 +244,9 @@ class NfStoreInfoCard extends StatelessWidget {
               compact: compact,
               onTap: () {
                 NfMotion.tap();
-                launchUrl(
-                  Uri.parse(
-                    'https://wa.me/$waDigits?text=${Uri.encodeComponent('Halo NutriFresh, saya ingin bertanya seputar buah & pesanan.')}',
-                  ),
-                  mode: LaunchMode.externalApplication,
+                nfOpenExternalUrl(
+                  context,
+                  'https://wa.me/$waDigits?text=${Uri.encodeComponent('Halo NutriFresh (${br.shortName}), saya ingin bertanya seputar buah & pesanan.')}',
                 );
               },
             ),
@@ -285,9 +285,9 @@ class NfStoreInfoCard extends StatelessWidget {
                         isDark: isDark,
                         onTap: () {
                           NfMotion.tap();
-                          launchUrl(
-                            Uri.parse('https://instagram.com/nutrifresh.id'),
-                            mode: LaunchMode.externalApplication,
+                          nfOpenExternalUrl(
+                            context,
+                            'https://instagram.com/nutrifresh.id',
                           );
                         },
                       ),
@@ -302,9 +302,9 @@ class NfStoreInfoCard extends StatelessWidget {
                         isDark: isDark,
                         onTap: () {
                           NfMotion.tap();
-                          launchUrl(
-                            Uri.parse('https://www.tiktok.com/@nutri.fresh.id'),
-                            mode: LaunchMode.externalApplication,
+                          nfOpenExternalUrl(
+                            context,
+                            'https://www.tiktok.com/@nutri.fresh.id',
                           );
                         },
                       ),

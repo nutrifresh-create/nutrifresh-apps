@@ -60,6 +60,16 @@ object NfNotifHelper {
     private const val KEY_PENDING_INBOX = "pending_bg_inbox"
     private val activeChatNotifIds = LinkedHashSet<Int>()
 
+    private fun isTerminalOrderStatus(status: String): Boolean {
+        val s = status.trim()
+        return s.equals("Selesai", ignoreCase = true) ||
+            s.contains("batal", ignoreCase = true) ||
+            s.contains("void", ignoreCase = true)
+    }
+
+    private fun positiveHashBucket(raw: String): Int =
+        (raw.hashCode() and 0x7fffffff) % 100000
+
     fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val mgr = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
@@ -241,7 +251,7 @@ object NfNotifHelper {
                 return
             }
 
-            if (status.equals("Selesai", ignoreCase = true) || status.equals("Dibatalkan", ignoreCase = true)) {
+            if (isTerminalOrderStatus(status)) {
                 ed.putBoolean("live_active", false).apply()
                 cancelLiveOrderNotification(context)
                 return
@@ -314,7 +324,7 @@ object NfNotifHelper {
                 return
             }
             val status = sp.getString("live_status", "Menunggu Timbang") ?: "Menunggu Timbang"
-            if (status.equals("Selesai", ignoreCase = true) || status.equals("Dibatalkan", ignoreCase = true)) {
+            if (isTerminalOrderStatus(status)) {
                 sp.edit().putBoolean("live_active", false).apply()
                 cancelLiveOrderNotification(context)
                 return
@@ -465,7 +475,8 @@ object NfNotifHelper {
                 } else {
                     PendingIntent.FLAG_UPDATE_CURRENT
                 }
-                val replyPi = PendingIntent.getBroadcast(context, notifId + 31, replyIntent, replyFlags)
+                val replyReqCode = 800000 + (notifId % 100000)
+                val replyPi = PendingIntent.getBroadcast(context, replyReqCode, replyIntent, replyFlags)
                 val action = NotificationCompat.Action.Builder(
                     android.R.drawable.ic_menu_send,
                     "Balas",
@@ -493,7 +504,7 @@ object NfNotifHelper {
             title.contains("💬") || title.contains("Pesan dari") || title.contains("Chat dari")
 
         if (isChat && cleanRef.isNotEmpty()) {
-            val notifId = 700000 + abs(cleanRef.hashCode() % 100000)
+            val notifId = 700000 + positiveHashBucket(cleanRef)
             val sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             val senderName = (extras?.getString("sender_name") ?: "").trim().ifEmpty { "Toko NutriFresh" }
             val chatText = (extras?.getString("chat_text") ?: "").trim().ifEmpty { body }
@@ -518,8 +529,8 @@ object NfNotifHelper {
         }
 
         val notifId = when {
-            cleanRef.isNotEmpty() -> 600000 + abs(cleanRef.hashCode() % 100000)
-            else -> 500000 + abs((title + "|" + body).hashCode() % 100000)
+            cleanRef.isNotEmpty() -> 600000 + positiveHashBucket(cleanRef)
+            else -> 500000 + positiveHashBucket("$title|$body")
         }
         val pi = buildLaunchPendingIntent(context, notifId, orderCode, eventType)
         val safeTitle = title.ifBlank { "NutriFresh" }
@@ -641,8 +652,8 @@ class NfDirectReplyReceiver : BroadcastReceiver() {
                 }
                 val c = (URL(NfNotifHelper.DEFAULT_REPLY_URL).openConnection() as HttpURLConnection).apply {
                     requestMethod = "POST"
-                    connectTimeout = 15000
-                    readTimeout = 15000
+                    connectTimeout = 4000
+                    readTimeout = 4500
                     doOutput = true
                     setRequestProperty("Content-Type", "application/json; charset=UTF-8")
                     setRequestProperty("apikey", apiKey)
@@ -698,6 +709,7 @@ class MainActivity : FlutterActivity() {
     }
 
     private var notifChannel: MethodChannel? = null
+    private var dartReady: Boolean = false
     private var pendingInitialTap: Map<String, String>? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -714,8 +726,6 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onPause() {
-        isForeground = false
-        NfNotifHelper.showLiveOrderIfActive(this)
         super.onPause()
     }
 
@@ -728,10 +738,15 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         NfNotifHelper.ensureChannel(this)
+        dartReady = false
         val ch = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, METHOD_CHANNEL)
         notifChannel = ch
         ch.setMethodCallHandler { call, result ->
             when (call.method) {
+                "dartReady" -> {
+                    dartReady = true
+                    result.success(true)
+                }
                 "ensureChannel" -> {
                     NfNotifHelper.ensureChannel(this)
                     result.success(true)
@@ -741,7 +756,13 @@ class MainActivity : FlutterActivity() {
                     val body = call.argument<String>("body") ?: ""
                     val orderCode = call.argument<String>("orderCode") ?: ""
                     val eventType = call.argument<String>("eventType") ?: ""
-                    NfNotifHelper.showNotification(this, title, body, orderCode, eventType, null)
+                    val extras = Bundle().apply {
+                        call.argument<String>("senderName")?.takeIf { it.isNotBlank() }?.let { putString("sender_name", it) }
+                        call.argument<String>("chatText")?.takeIf { it.isNotBlank() }?.let { putString("chat_text", it) }
+                        call.argument<String>("receiptToken")?.takeIf { it.isNotBlank() }?.let { putString("receipt_token", it) }
+                        call.argument<String>("replyApiKey")?.takeIf { it.isNotBlank() }?.let { putString("reply_apikey", it) }
+                    }
+                    NfNotifHelper.showNotification(this, title, body, orderCode, eventType, extras)
                     result.success(true)
                 }
                 "syncLiveOrder" -> {
@@ -778,7 +799,7 @@ class MainActivity : FlutterActivity() {
         val evt = (intent.getStringExtra("event_type") ?: "").trim()
         if (ref.isEmpty() && evt.isEmpty()) return
         val payload = mapOf("orderCode" to ref, "eventType" to evt)
-        if (emitImmediately && notifChannel != null) {
+        if (emitImmediately && dartReady && notifChannel != null) {
             try {
                 notifChannel?.invokeMethod("onNotifTap", payload)
                 return
@@ -874,6 +895,49 @@ def main() -> int:
             )
             changed = True
             print("[fcm] Ensured POST_NOTIFICATIONS permission in AndroidManifest.xml.")
+
+        if 'android:allowBackup=' not in mt and '<application' in mt:
+            mt = mt.replace(
+                '<application',
+                '<application\n        android:allowBackup="false"',
+                1,
+            )
+            changed = True
+            print("[fcm] Hardened android:allowBackup=\"false\" in AndroidManifest.xml.")
+
+        if 'android:scheme="https"' not in mt and '</manifest>' in mt:
+            queries_block = (
+                '\n    <queries>\n'
+                '        <intent>\n'
+                '            <action android:name="android.intent.action.VIEW" />\n'
+                '            <data android:scheme="https" />\n'
+                '        </intent>\n'
+                '        <intent>\n'
+                '            <action android:name="android.intent.action.VIEW" />\n'
+                '            <data android:scheme="http" />\n'
+                '        </intent>\n'
+                '        <intent>\n'
+                '            <action android:name="android.intent.action.DIAL" />\n'
+                '            <data android:scheme="tel" />\n'
+                '        </intent>\n'
+                '    </queries>'
+            )
+            mt = mt.replace('</manifest>', queries_block + '\n</manifest>', 1)
+            changed = True
+            print("[fcm] Added Android 11+ <queries> (https/http/tel) to AndroidManifest.xml.")
+
+        if 'android:host="nutrifresh.my.id"' not in mt and '</activity>' in mt:
+            web_intent = (
+                '\n            <intent-filter>\n'
+                '                <action android:name="android.intent.action.VIEW" />\n'
+                '                <category android:name="android.intent.category.DEFAULT" />\n'
+                '                <category android:name="android.intent.category.BROWSABLE" />\n'
+                '                <data android:scheme="https" android:host="nutrifresh.my.id" />\n'
+                '            </intent-filter>'
+            )
+            mt = mt.replace('</activity>', web_intent + '\n        </activity>', 1)
+            changed = True
+            print("[fcm] Added nutrifresh.my.id web link intent-filter.")
 
         meta_blocks = []
         if "default_notification_channel_id" not in mt:
