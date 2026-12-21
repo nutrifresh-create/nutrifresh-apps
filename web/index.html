@@ -5936,7 +5936,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             }
         }
     </style>
-    <link rel="stylesheet" href="./nf-customer-flutter-skin.css?v=165.0">
+    <link rel="stylesheet" href="./nf-customer-flutter-skin.css?v=165.1">
 </head>
 <body class="text-gray-800 h-screen flex flex-col overflow-hidden">
 
@@ -6007,90 +6007,156 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
         </div>
     </div>
 
-    <!-- HEADER MODE KATALOG PELANGGAN (ALAN BERANDA + PIL KATEGORI UBER EATS TANPA EMOJI) -->
-    <header id="customerHeader" class="text-gray-800 z-20 no-print flex-shrink-0">
-        <!-- Baris Utama: Tombol Bulat Logo + Search Kapsul + Ikon Bulat Promo & Member -->
-        <div class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 pt-2.5 pb-2 flex items-center gap-2 md:gap-3.5">
-            <button type="button" onclick="app.resetCustomerFilters(); var mc=document.getElementById('mainContent'); if(mc){mc.scrollTop=0;} window.scrollTo(0,0); document.documentElement.style.setProperty('--nf-trust-p','0'); document.body.classList.remove('nf-header-compact');" aria-label="Beranda NutriFresh" class="nf-alan-ic-btn md:w-auto md:px-3">
-                <img src="icon.png" alt="NutriFresh" class="w-6 h-6 object-contain md:hidden" onerror="this.onerror=null; this.src='logo.png';">
-                <img src="logo.png" alt="NutriFresh" class="hidden md:block h-8 object-contain" onerror="this.onerror=null; this.outerHTML='<span class=\'text-base font-black text-nutri-brown\'>NutriFresh</span>';">
-            </button>
-            <div class="flex-1 relative">
-                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-xs md:text-sm pointer-events-none"></i>
-                <input type="text" id="custSearchInput" onfocus="app.enterCustomerSearchMode()" onblur="app.handleCustomerSearchBlur()" oninput="app.handleCustomerSearch(this.value)" placeholder="Cari buah segar, jus..." class="w-full pl-9 md:pl-10 pr-8 py-2 text-xs md:text-sm font-medium rounded-full outline-none placeholder-gray-400 transition">
-                <button type="button" id="btnClearCustSearch" onmousedown="event.preventDefault()" onclick="app.exitCustomerSearchMode(true)" aria-label="Tutup Pencarian" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs"><i class="fa-solid fa-circle-xmark"></i></button>
-            </div>
-            <button type="button" id="btnMobHeaderWa" onclick="app.openStoreWhatsAppChat()" aria-label="Chat WhatsApp Toko" title="Chat WhatsApp Toko" class="nf-alan-ic-btn md:hidden text-emerald-600">
-                <i class="fa-brands fa-whatsapp text-[18px]"></i>
-            </button>
-            <button type="button" id="btnMobHeaderSettings" onclick="app.openCatalogSettingsModal()" aria-label="Pengaturan Aplikasi Katalog" title="Pengaturan Aplikasi" class="nf-alan-ic-btn md:hidden text-slate-700">
-                <i class="fa-solid fa-gear text-[16px]"></i>
-            </button>
-            <div class="hidden md:flex items-center space-x-2 flex-shrink-0">
-                <button type="button" id="cloudStatus" onclick="app.syncInventoryFromServer(true)" title="Sinkronkan data terbaru" class="flex items-center text-[11px] font-bold text-nutri-dark bg-white/80 hover:bg-white border border-white px-3 py-2 rounded-full transition shadow-sm">
-                    <i class="fa-solid fa-cloud text-nutri-green mr-1.5"></i> Online
-                </button>
-                <button type="button" onclick="app.openStoreWhatsAppChat()" class="bg-white/80 hover:bg-white text-emerald-700 border border-white font-bold px-3.5 py-2 rounded-full transition text-xs flex items-center shadow-sm">
-                    <i class="fa-brands fa-whatsapp text-sm mr-1.5 text-emerald-600"></i> Chat WA
-                </button>
-                <button type="button" onclick="app.showCustomerCartModal()" class="relative bg-nutri-green hover:bg-nutri-dark text-white font-extrabold px-4 py-2 rounded-full transition text-xs shadow-sm flex items-center">
-                    <i class="fa-solid fa-bag-shopping text-sm mr-1.5"></i> Keranjang
-                    <span id="deskCartItemCount" class="ml-1.5 bg-amber-400 text-gray-900 text-[10px] font-black px-1.5 py-0.5 rounded-full hidden">0</span>
-                </button>
-                <button type="button" onclick="app.openCustomerOrdersModal()" class="relative bg-white/80 hover:bg-white text-slate-700 border border-white font-bold px-3.5 py-2 rounded-full transition text-xs flex items-center shadow-sm">
-                    <i class="fa-solid fa-receipt text-slate-500 mr-1.5"></i> Pesanan
-                    <span id="deskActiveOrdersCount" class="ml-1.5 bg-blue-600 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full hidden">0</span>
-                </button>
-                <button type="button" id="btnMemberTop" onclick="app.openMemberModal()" class="bg-white/80 hover:bg-white text-amber-800 border border-white font-extrabold px-3.5 py-2 rounded-full transition text-xs flex items-center shadow-sm">
-                    <i class="fa-solid fa-crown text-amber-500 mr-1.5"></i> <span id="memberTopLabel">Member</span>
-                </button>
-                <button type="button" id="btnDeskHeaderSettings" onclick="app.openCatalogSettingsModal()" aria-label="Pengaturan Aplikasi Katalog" title="Pengaturan Aplikasi" class="bg-white/80 hover:bg-white text-slate-700 border border-white font-bold px-3 py-2 rounded-full transition text-xs flex items-center shadow-sm">
-                    <i class="fa-solid fa-gear text-slate-600"></i>
-                </button>
-                <button type="button" id="btnAdminPanelReturn" onclick="app.openStaffPortalToTab('default')" class="hidden bg-slate-800 hover:bg-slate-900 text-white font-bold px-3.5 py-2 rounded-full transition text-xs shadow-sm">
-                    <i class="fa-solid fa-id-badge mr-1.5"></i> Portal
-                </button>
-            </div>
-        </div>
-        <!-- Baris Kategori Pil Bulat ala Uber Eats (Langsung di dalam Aura Header, Tanpa Emoji) -->
-        <div id="stickyCategoryChipsBar" class="max-w-7xl mx-auto">
-            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
-                <button type="button" onclick="app.setCustomerCategory('Semua', true)" id="chipCat-Semua" class="cust-chip-pill nf-chip-active flex-shrink-0 transition"><i class="fa-solid fa-border-all" aria-hidden="true"></i><span>Semua</span></button>
-                <button type="button" onclick="app.setCustomerCategory('Obral', true)" id="chipCat-Obral" class="cust-chip-pill flex-shrink-0 transition"><i class="fa-solid fa-bolt" aria-hidden="true"></i><span>Obral</span></button>
-                <button type="button" onclick="app.setCustomerCategory('Durian', true)" id="chipCat-Durian" class="cust-chip-pill hidden flex-shrink-0 transition"><i class="fa-solid fa-crown" aria-hidden="true"></i><span>Durian</span></button>
-                <button type="button" onclick="app.setCustomerCategory('Buah Lokal', true)" id="chipCat-Buah Lokal" class="cust-chip-pill flex-shrink-0 transition"><i class="fa-solid fa-seedling" aria-hidden="true"></i><span>Buah Lokal</span></button>
-                <button type="button" onclick="app.setCustomerCategory('Buah Impor', true)" id="chipCat-Buah Impor" class="cust-chip-pill flex-shrink-0 transition"><i class="fa-solid fa-globe" aria-hidden="true"></i><span>Buah Impor</span></button>
-                <button type="button" onclick="app.setCustomerCategory('🍹 Aneka Jus Buah', true)" id="chipCat-🍹 Aneka Jus Buah" class="cust-chip-pill flex-shrink-0 transition"><i class="fa-solid fa-blender" aria-hidden="true"></i><span>Aneka Jus</span></button>
-                <button type="button" onclick="app.setCustomerCategory('Buah Potong / Pack', true)" id="chipCat-Buah Potong / Pack" class="cust-chip-pill flex-shrink-0 transition"><i class="fa-solid fa-bowl-food" aria-hidden="true"></i><span>Buah Potong</span></button>
-                <button type="button" onclick="app.setCustomerCategory('Parsel & Gift', true)" id="chipCat-Parsel & Gift" class="cust-chip-pill flex-shrink-0 transition"><i class="fa-solid fa-gift" aria-hidden="true"></i><span>Parsel</span></button>
-            </div>
-        </div>
-        <!-- Bar Gerai Atas ala Alfagift (Tampil paling atas di atas Search, melipat halus saat scroll) -->
-        <div class="nf-trust-strip">
-            <div class="nf-trust-strip-inner"><div class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 flex items-center justify-between gap-2 text-[11px] font-semibold whitespace-nowrap">
-                <button type="button" onclick="app.handleHeaderStoreClick()" class="inline-flex items-center gap-1.5 min-w-0 hover:underline">
-                    <i class="fa-solid fa-store text-[11px] flex-shrink-0"></i>
-                    <span id="headerDeliveryInfo" class="font-extrabold truncate">Gerai Cilacap Tengah</span>
-                    <i id="headerStoreChevron" class="fa-solid fa-chevron-down text-[9px] opacity-70 flex-shrink-0"></i>
-                </button>
-                <div class="inline-flex items-center gap-2.5 flex-shrink-0 opacity-90">
-                    <span class="inline-flex items-center gap-1">
-                        <i class="fa-solid fa-clock text-[10px]"></i>
-                        <span id="headerHoursBadge">07.00–21.00</span>
-                    </span>
-                    <span class="hidden sm:inline-flex items-center gap-1">
-                        <i class="fa-solid fa-truck-fast text-[10px]"></i>
-                        <span id="headerFreeShipInfo">Antar Cepat</span>
-                    </span>
-                </div>
-            </div></div>
-        </div>
-    </header>
-
-
     <main class="flex-1 overflow-y-auto relative" id="mainContent">
-        <!-- VIEW 1: KATALOG PELANGGAN -->
+        <!-- VIEW 1: KATALOG PELANGGAN (LAYOUT 1:1 CUSTOMER FLUTTER v2.6.2) -->
         <div id="customerView" class="pb-36 md:pb-12">
+
+            <!-- FULL-BLEED BOTANICAL TOP HERO: PIL GERAI/ALAMAT + KARTU SAPAAN + BANNER PROMO (MENGGULIR KE ATAS ALA FLUTTER) -->
+            <section id="nfFlutterTopHero" class="nf-fl-top-hero no-print">
+                <div class="nf-fl-hero-inner">
+                    <!-- Baris 1: Pil Gerai + Pil Alamat (Persis Customer Flutter) -->
+                    <div class="nf-fl-pill-row">
+                        <button type="button" onclick="app.handleHeaderStoreClick()" class="nf-fl-glass-pill">
+                            <i class="fa-solid fa-store nf-fl-pill-ic" aria-hidden="true"></i>
+                            <span id="flBranchLabel" class="truncate flex-1 text-left">Cabang 1 - Cilacap Tengah</span>
+                            <i class="fa-solid fa-chevron-down nf-fl-chev" aria-hidden="true"></i>
+                        </button>
+                        <button type="button" onclick="app.openAddressBookModal()" class="nf-fl-glass-pill">
+                            <i class="fa-solid fa-location-dot nf-fl-pill-ic nf-fl-pin-ic" aria-hidden="true"></i>
+                            <span id="flAddrLabel" class="truncate flex-1 text-left">Pilih Alamat</span>
+                            <span id="flAddrPinChip" class="nf-fl-pin-badge">Atur Pin</span>
+                            <i class="fa-solid fa-chevron-down nf-fl-chev" aria-hidden="true"></i>
+                        </button>
+                    </div>
+
+                    <!-- Baris 2: Kartu Sapaan Member + 3 Ikon Cepat (Notif/Pesanan, WA, Pengaturan) -->
+                    <div class="nf-fl-greet-pill">
+                        <button type="button" onclick="app.openMemberModal()" class="nf-fl-greet-main">
+                            <span class="nf-fl-logo-tile">
+                                <img src="logo.png" alt="NutriFresh" onerror="this.onerror=null; this.src='icon.png';">
+                            </span>
+                            <span class="min-w-0 flex-1 text-left">
+                                <strong id="flGreetTitle" class="nf-fl-greet-title truncate block">Selamat Datang</strong>
+                                <span id="flGreetSub" class="nf-fl-greet-sub truncate block">Masuk Member · Kumpulkan Poin</span>
+                            </span>
+                        </button>
+                        <div class="nf-fl-greet-actions">
+                            <button type="button" onclick="app.openCustomerOrdersModal('active')" aria-label="Pesanan &amp; Notifikasi" title="Pesanan &amp; Notifikasi" class="nf-fl-icon-act relative">
+                                <i class="fa-regular fa-bell" aria-hidden="true"></i>
+                                <span id="flNotifDot" class="nf-fl-notif-dot hidden"></span>
+                            </button>
+                            <button type="button" onclick="app.openStoreWhatsAppChat()" aria-label="Chat WhatsApp Toko" title="Chat WhatsApp Toko" class="nf-fl-icon-act">
+                                <i class="fa-regular fa-comment-dots" aria-hidden="true"></i>
+                            </button>
+                            <button type="button" onclick="app.openCatalogSettingsModal()" aria-label="Pengaturan Aplikasi" title="Pengaturan Aplikasi" class="nf-fl-icon-act">
+                                <i class="fa-solid fa-sliders" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Full-Bleed Promo Banner (Mengalir Langsung Menyatu di Dalam Hero ala Flutter) -->
+                <div class="relative w-full select-none nf-fl-banner-slot" id="heroBannerGridContainer">
+                    <div id="heroBannerDeckCards" class="relative w-full">
+                        <div onclick="app.handlePromoBannerClick(0)" class="nf-deck-card nf-deck-front bg-gradient-to-r from-nutri-green via-[#689f38] to-emerald-700 rounded-3xl p-4 md:p-6 pr-10 text-white relative overflow-hidden shadow-md flex flex-col justify-between cursor-pointer">
+                            <div class="relative z-10 max-w-lg">
+                                <span class="bg-amber-400 text-gray-900 text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider shadow-sm">Info &amp; Promo Toko</span>
+                                <h2 class="text-base md:text-2xl font-black mt-1.5 leading-tight">Promo Spesial NutriFresh!</h2>
+                                <p class="text-[11px] md:text-sm text-white/95 mt-1 opacity-95 leading-snug line-clamp-1 md:line-clamp-2">Buah segar pilihan, jus buah dingin alami, ditimbang jujur &amp; dikirim langsung ke rumah Anda.</p>
+                            </div>
+                            <div class="relative z-10 mt-2.5 md:mt-3.5 flex items-center">
+                                <span class="nf-banner-cta bg-white text-gray-900 font-extrabold text-[11px] md:text-xs px-3.5 py-1.5 md:px-4 md:py-2 rounded-full shadow inline-flex items-center">
+                                    <span>Belanja Sekarang</span> <i class="fa-solid fa-arrow-right ml-1.5 text-[10px]"></i>
+                                </span>
+                            </div>
+                            <i class="fa-solid fa-apple-whole text-[115px] text-white/10 absolute -right-4 -bottom-6 rotate-12 pointer-events-none"></i>
+                        </div>
+                    </div>
+                    <div id="heroBannerDeckDots" class="nf-deck-dots hidden" aria-label="Pilih Banner"></div>
+                </div>
+            </section>
+
+            <!-- STICKY PINNED BAR: SAAT SCROLL KE BAWAH HANYA MENYISAKAN PENCARIAN + KERANJANG + KATEGORI (PERSIS FLUTTER!) -->
+            <header id="customerHeader" class="text-gray-800 z-20 no-print flex-shrink-0">
+                <div class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 pt-2.5 pb-2 flex items-center gap-2 md:gap-3.5">
+                    <button type="button" onclick="app.resetCustomerFilters(); var mc=document.getElementById('mainContent'); if(mc){mc.scrollTop=0;} window.scrollTo(0,0); document.documentElement.style.setProperty('--nf-trust-p','0'); document.body.classList.remove('nf-header-compact');" aria-label="Beranda NutriFresh" class="nf-alan-ic-btn md:w-auto md:px-3">
+                        <img src="icon.png" alt="NutriFresh" class="w-6 h-6 object-contain md:hidden" onerror="this.onerror=null; this.src='logo.png';">
+                        <img src="logo.png" alt="NutriFresh" class="hidden md:block h-8 object-contain" onerror="this.onerror=null; this.outerHTML='<span class=\'text-base font-black text-nutri-brown\'>NutriFresh</span>';">
+                    </button>
+                    <div class="flex-1 relative">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-xs md:text-sm pointer-events-none"></i>
+                        <input type="text" id="custSearchInput" onfocus="app.enterCustomerSearchMode(); var mc=document.getElementById('mainContent'); if(mc){mc.scrollTop=0;}" onblur="app.handleCustomerSearchBlur()" oninput="app.handleCustomerSearch(this.value)" placeholder="Cari buah segar, jus..." class="w-full pl-9 md:pl-10 pr-8 py-2 text-xs md:text-sm font-medium rounded-full outline-none placeholder-gray-400 transition">
+                        <button type="button" id="btnClearCustSearch" onmousedown="event.preventDefault()" onclick="app.exitCustomerSearchMode(true)" aria-label="Tutup Pencarian" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs"><i class="fa-solid fa-circle-xmark"></i></button>
+                    </div>
+                    <!-- Tombol Keranjang Sticky di Sebelah Pencarian (Mobile, Meluncur Mulus saat Scroll / Ada Item) -->
+                    <button type="button" id="flStickyCartBtn" onclick="app.showCustomerCartModal()" aria-label="Buka Keranjang Belanja" class="nf-fl-sticky-cart md:hidden">
+                        <i class="fa-solid fa-bag-shopping" aria-hidden="true"></i>
+                        <span id="flStickyCartBadge" class="nf-fl-sticky-badge hidden nf-num">0</span>
+                    </button>
+                    <button type="button" id="btnMobHeaderWa" onclick="app.openStoreWhatsAppChat()" aria-label="Chat WhatsApp Toko" title="Chat WhatsApp Toko" class="nf-alan-ic-btn md:hidden text-emerald-600">
+                        <i class="fa-brands fa-whatsapp text-[18px]"></i>
+                    </button>
+                    <button type="button" id="btnMobHeaderSettings" onclick="app.openCatalogSettingsModal()" aria-label="Pengaturan Aplikasi Katalog" title="Pengaturan Aplikasi" class="nf-alan-ic-btn md:hidden text-slate-700">
+                        <i class="fa-solid fa-gear text-[16px]"></i>
+                    </button>
+                    <div class="hidden md:flex items-center space-x-2 flex-shrink-0">
+                        <button type="button" id="cloudStatus" onclick="app.syncInventoryFromServer(true)" title="Sinkronkan data terbaru" class="flex items-center text-[11px] font-bold text-nutri-dark bg-white/80 hover:bg-white border border-white px-3 py-2 rounded-full transition shadow-sm">
+                            <i class="fa-solid fa-cloud text-nutri-green mr-1.5"></i> Online
+                        </button>
+                        <button type="button" onclick="app.openStoreWhatsAppChat()" class="bg-white/80 hover:bg-white text-emerald-700 border border-white font-bold px-3.5 py-2 rounded-full transition text-xs flex items-center shadow-sm">
+                            <i class="fa-brands fa-whatsapp text-sm mr-1.5 text-emerald-600"></i> Chat WA
+                        </button>
+                        <button type="button" onclick="app.showCustomerCartModal()" class="relative bg-nutri-green hover:bg-nutri-dark text-white font-extrabold px-4 py-2 rounded-full transition text-xs shadow-sm flex items-center">
+                            <i class="fa-solid fa-bag-shopping text-sm mr-1.5"></i> Keranjang
+                            <span id="deskCartItemCount" class="ml-1.5 bg-amber-400 text-gray-900 text-[10px] font-black px-1.5 py-0.5 rounded-full hidden">0</span>
+                        </button>
+                        <button type="button" onclick="app.openCustomerOrdersModal()" class="relative bg-white/80 hover:bg-white text-slate-700 border border-white font-bold px-3.5 py-2 rounded-full transition text-xs flex items-center shadow-sm">
+                            <i class="fa-solid fa-receipt text-slate-500 mr-1.5"></i> Pesanan
+                            <span id="deskActiveOrdersCount" class="ml-1.5 bg-blue-600 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full hidden">0</span>
+                        </button>
+                        <button type="button" id="btnMemberTop" onclick="app.openMemberModal()" class="bg-white/80 hover:bg-white text-amber-800 border border-white font-extrabold px-3.5 py-2 rounded-full transition text-xs flex items-center shadow-sm">
+                            <i class="fa-solid fa-crown text-amber-500 mr-1.5"></i> <span id="memberTopLabel">Member</span>
+                        </button>
+                        <button type="button" id="btnDeskHeaderSettings" onclick="app.openCatalogSettingsModal()" aria-label="Pengaturan Aplikasi Katalog" title="Pengaturan Aplikasi" class="bg-white/80 hover:bg-white text-slate-700 border border-white font-bold px-3 py-2 rounded-full transition text-xs flex items-center shadow-sm">
+                            <i class="fa-solid fa-gear text-slate-600"></i>
+                        </button>
+                        <button type="button" id="btnAdminPanelReturn" onclick="app.openStaffPortalToTab('default')" class="hidden bg-slate-800 hover:bg-slate-900 text-white font-bold px-3.5 py-2 rounded-full transition text-xs shadow-sm">
+                            <i class="fa-solid fa-id-badge mr-1.5"></i> Portal
+                        </button>
+                    </div>
+                </div>
+                <div id="stickyCategoryChipsBar" class="max-w-7xl mx-auto">
+                    <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+                        <button type="button" onclick="app.setCustomerCategory('Semua', true)" id="chipCat-Semua" class="cust-chip-pill nf-chip-active flex-shrink-0 transition"><i class="fa-solid fa-border-all" aria-hidden="true"></i><span>Semua</span></button>
+                        <button type="button" onclick="app.setCustomerCategory('Obral', true)" id="chipCat-Obral" class="cust-chip-pill flex-shrink-0 transition"><i class="fa-solid fa-bolt" aria-hidden="true"></i><span>Obral</span></button>
+                        <button type="button" onclick="app.setCustomerCategory('Durian', true)" id="chipCat-Durian" class="cust-chip-pill hidden flex-shrink-0 transition"><i class="fa-solid fa-crown" aria-hidden="true"></i><span>Durian</span></button>
+                        <button type="button" onclick="app.setCustomerCategory('Buah Lokal', true)" id="chipCat-Buah Lokal" class="cust-chip-pill flex-shrink-0 transition"><i class="fa-solid fa-seedling" aria-hidden="true"></i><span>Buah Lokal</span></button>
+                        <button type="button" onclick="app.setCustomerCategory('Buah Impor', true)" id="chipCat-Buah Impor" class="cust-chip-pill flex-shrink-0 transition"><i class="fa-solid fa-globe" aria-hidden="true"></i><span>Buah Impor</span></button>
+                        <button type="button" onclick="app.setCustomerCategory('🍹 Aneka Jus Buah', true)" id="chipCat-🍹 Aneka Jus Buah" class="cust-chip-pill flex-shrink-0 transition"><i class="fa-solid fa-blender" aria-hidden="true"></i><span>Aneka Jus</span></button>
+                        <button type="button" onclick="app.setCustomerCategory('Buah Potong / Pack', true)" id="chipCat-Buah Potong / Pack" class="cust-chip-pill flex-shrink-0 transition"><i class="fa-solid fa-bowl-food" aria-hidden="true"></i><span>Buah Potong</span></button>
+                        <button type="button" onclick="app.setCustomerCategory('Parsel & Gift', true)" id="chipCat-Parsel & Gift" class="cust-chip-pill flex-shrink-0 transition"><i class="fa-solid fa-gift" aria-hidden="true"></i><span>Parsel</span></button>
+                    </div>
+                </div>
+                <div class="nf-trust-strip">
+                    <div class="nf-trust-strip-inner"><div class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 flex items-center justify-between gap-2 text-[11px] font-semibold whitespace-nowrap">
+                        <button type="button" onclick="app.handleHeaderStoreClick()" class="inline-flex items-center gap-1.5 min-w-0 hover:underline">
+                            <i class="fa-solid fa-store text-[11px] flex-shrink-0"></i>
+                            <span id="headerDeliveryInfo" class="font-extrabold truncate">Gerai Cilacap Tengah</span>
+                            <i id="headerStoreChevron" class="fa-solid fa-chevron-down text-[9px] opacity-70 flex-shrink-0"></i>
+                        </button>
+                        <div class="inline-flex items-center gap-2.5 flex-shrink-0 opacity-90">
+                            <span class="inline-flex items-center gap-1">
+                                <i class="fa-solid fa-clock text-[10px]"></i>
+                                <span id="headerHoursBadge">07.00–21.00</span>
+                            </span>
+                            <span class="hidden sm:inline-flex items-center gap-1">
+                                <i class="fa-solid fa-truck-fast text-[10px]"></i>
+                                <span id="headerFreeShipInfo">Antar Cepat</span>
+                            </span>
+                        </div>
+                    </div></div>
+                </div>
+            </header>
             <!-- PITA STATUS OFFLINE KATALOG (v160.19 — Aksesibel aria-live) -->
             <div id="catalogOfflineBanner" role="status" aria-live="polite" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2.5">
                 <div class="bg-amber-50 border border-amber-300 rounded-2xl px-3.5 py-2.5 shadow-sm flex items-center justify-between gap-2.5 text-xs">
@@ -6219,28 +6285,6 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                         </button>
                     </div>
                 </div>
-
-                <!-- HERO BANNER TUMPUKAN KARTU VERTIKAL (v129 — TANPA SLIDE SAMPING) -->
-                <div class="relative w-full select-none" id="heroBannerGridContainer">
-                    <div id="heroBannerDeckCards" class="relative w-full">
-                        <!-- Kartu banner dirender dinamis sebagai tumpukan kartu vertikal -->
-                        <div onclick="app.handlePromoBannerClick(0)" class="nf-deck-card nf-deck-front bg-gradient-to-r from-nutri-green via-[#689f38] to-emerald-700 rounded-3xl p-4 md:p-6 pr-10 text-white relative overflow-hidden shadow-md flex flex-col justify-between cursor-pointer">
-                            <div class="relative z-10 max-w-lg">
-                                <span class="bg-amber-400 text-gray-900 text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider shadow-sm">Info &amp; Promo Toko</span>
-                                <h2 class="text-base md:text-2xl font-black mt-1.5 leading-tight">Promo Spesial NutriFresh!</h2>
-                                <p class="text-[11px] md:text-sm text-white/95 mt-1 opacity-95 leading-snug line-clamp-1 md:line-clamp-2">Buah segar pilihan, jus buah dingin alami, ditimbang jujur &amp; dikirim langsung ke rumah Anda.</p>
-                            </div>
-                            <div class="relative z-10 mt-2.5 md:mt-3.5 flex items-center">
-                                <span class="nf-banner-cta bg-white text-gray-900 font-extrabold text-[11px] md:text-xs px-3.5 py-1.5 md:px-4 md:py-2 rounded-full shadow inline-flex items-center">
-                                    <span>Belanja Sekarang</span> <i class="fa-solid fa-arrow-right ml-1.5 text-[10px]"></i>
-                                </span>
-                            </div>
-                            <i class="fa-solid fa-apple-whole text-[115px] text-white/10 absolute -right-4 -bottom-6 rotate-12 pointer-events-none"></i>
-                        </div>
-                    </div>
-                    <div id="heroBannerDeckDots" class="nf-deck-dots hidden" aria-label="Pilih Banner"></div>
-                </div>
-
 
                 <!-- PITA PRE-ORDER PARSEL & PAKET ACARA CUSTOM (v127 — RAMPING 1 BARIS) -->
                 <section id="parcelPreOrderCtaCard" onclick="app.openParcelPreOrderModal()" class="cursor-pointer px-3 py-2 sm:px-4 sm:py-2.5 flex items-center justify-between gap-2.5 active:scale-[0.99] transition">
@@ -16390,6 +16434,86 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
                         idx = (idx + 1) % moods.length;
                         document.documentElement.setAttribute('data-cat-mood', moods[idx]);
                     }, 10000);
+                })();
+
+                // Sinkronisasi Real-Time Chrome Hero Flutter (Gerai, Alamat, Member, Keranjang Sticky & Notif)
+                (function syncFlutterHeroChrome() {
+                    const $ = (id) => document.getElementById(id);
+                    function syncAll() {
+                        // 1. Nama Gerai
+                        const brSrc = $('homeActiveBranchName')?.textContent?.trim() || $('headerDeliveryInfo')?.textContent?.trim();
+                        if (brSrc && $('flBranchLabel')) $('flBranchLabel').textContent = brSrc;
+
+                        // 2. Alamat & Pin
+                        const addrRaw = $('homeAddrLabelBadge')?.textContent?.trim() || '';
+                        if ($('flAddrLabel')) {
+                            if (addrRaw && addrRaw !== 'Pilih Alamat Tujuan') {
+                                $('flAddrLabel').textContent = /^kirim ke /i.test(addrRaw) ? addrRaw : ('Kirim ke ' + addrRaw);
+                            } else {
+                                $('flAddrLabel').textContent = 'Pilih Alamat';
+                            }
+                        }
+                        const pinSrc = $('homeAddrPinChip');
+                        const pinDst = $('flAddrPinChip');
+                        if (pinDst) {
+                            const hasPin = pinSrc && !pinSrc.classList.contains('hidden');
+                            pinDst.textContent = hasPin ? 'Pin ✓' : 'Atur Pin';
+                            pinDst.classList.toggle('is-pinned', !!hasPin);
+                        }
+
+                        // 3. Sapaan Member vs Tamu
+                        const memBanner = $('memberGreetingBanner');
+                        const isMem = memBanner && !memBanner.classList.contains('hidden');
+                        if ($('flGreetTitle') && $('flGreetSub')) {
+                            if (isMem) {
+                                const gTxt = $('memberGreetingText')?.textContent?.trim() || 'Halo, Member';
+                                const pTxt = $('memberPointsSubtext')?.textContent?.trim() || '0 Poin';
+                                $('flGreetTitle').textContent = gTxt;
+                                $('flGreetSub').textContent = /[·•]/.test(pTxt) ? pTxt : (pTxt + ' · Member');
+                            } else {
+                                $('flGreetTitle').textContent = 'Selamat Datang';
+                                $('flGreetSub').textContent = 'Masuk Member · Kumpulkan Poin';
+                            }
+                        }
+
+                        // 4. Lencana Keranjang Sticky (sebelah Search)
+                        const cartSrc = $('cartItemCount');
+                        const stickyBtn = $('flStickyCartBtn');
+                        const stickyBadge = $('flStickyCartBadge');
+                        const cnt = parseInt(cartSrc?.textContent || '0', 10) || 0;
+                        if (stickyBadge) {
+                            stickyBadge.textContent = String(cnt);
+                            stickyBadge.classList.toggle('hidden', cnt <= 0);
+                        }
+                        if (stickyBtn) stickyBtn.classList.toggle('has-items', cnt > 0);
+
+                        // 5. Titik Notif Pesanan Aktif pada Ikon Lonceng
+                        const ordSrc = $('mobActiveOrdersCount');
+                        const ordCnt = parseInt(ordSrc?.textContent || '0', 10) || 0;
+                        const dot = $('flNotifDot');
+                        if (dot) dot.classList.toggle('hidden', ordCnt <= 0);
+                    }
+
+                    syncAll();
+                    const obs = new MutationObserver(() => syncAll());
+                    ['headerDeliveryInfo', 'homeActiveBranchName', 'homeAddrLabelBadge', 'homeAddrPinChip',
+                     'memberGreetingBanner', 'memberGreetingText', 'memberPointsSubtext',
+                     'cartItemCount', 'mobActiveOrdersCount'].forEach((id) => {
+                        const el = $(id);
+                        if (el) obs.observe(el, { childList: true, subtree: true, characterData: true, attributes: true });
+                    });
+
+                    // Tampilkan tombol keranjang sticky & bayangan lembut saat user menggulir melewati Hero Banner
+                    const mc = $('mainContent');
+                    function onHeroScroll() {
+                        const hero = $('nfFlutterTopHero');
+                        const hdr = $('customerHeader');
+                        if (!hero || !hdr || !mc) return;
+                        const scrolled = mc.scrollTop > Math.max(40, hero.offsetHeight - 24);
+                        hdr.classList.toggle('nf-fl-sticky-active', scrolled);
+                    }
+                    if (mc) mc.addEventListener('scroll', onHeroScroll, { passive: true });
+                    onHeroScroll();
                 })();
                 m.observeRollingNumbers([
                     'customerCartTotal', 'floatCartTotalText', 'cartStep2TotalMirror',

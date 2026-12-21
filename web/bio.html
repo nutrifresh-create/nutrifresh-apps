@@ -29,7 +29,7 @@
     <meta property="og:site_name" content="NutriFresh">
     <meta property="og:url" content="https://nutrifresh.my.id/bio">
     <meta property="og:title" content="NutriFresh — Buah Segar, Jus Alami &amp; Parsel">
-    <meta property="og:description" content="Cek stok &amp; harga buah segar hari ini, pesan parsel custom, download aplikasi resmi, atau ikuti Instagram &amp; TikTok NutriFresh.">
+    <meta property="og:description" content="Cek stok &amp; harga buah segar hari ini, ikuti media sosial resmi, chat admin WhatsApp, dan lihat lokasi gerai NutriFresh.">
     <meta property="og:image" content="https://nutrifresh.my.id/og-banner.jpg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
@@ -59,15 +59,12 @@
         img, svg, video { max-width: 100%; height: auto; }
     </style>
     <style>
-        /* NutriFresh Botanical Modern Tokens — selaras 100% dengan Customer Flutter v2.6.2 */
+        /* NutriFresh Botanical Modern Tokens — selaras Customer Flutter v2.6.2 */
         :root {
             color-scheme: light dark;
             --nf-sat: env(safe-area-inset-top, 0px);
             --nf-sab: env(safe-area-inset-bottom, 0px);
-            --nf-forest: #1B4332;
-            --nf-emerald: #00A859;
             --nf-mint: #95D5B2;
-            --nf-lime: #BEF264;
             --nf-mood-accent: #0D7A4B;
             --nf-mood-deep: #0E2B1E;
             --nf-mood-tint-light: #ECF8F1;
@@ -105,12 +102,12 @@
         }
         ::selection { background: rgba(0, 168, 89, 0.22); }
         .nf-num { font-variant-numeric: tabular-nums; }
-        .nf-shell { max-width: 460px; margin-inline: auto; padding-inline: 16px; }
+        .nf-shell { max-width: 480px; margin-inline: auto; padding-inline: 16px; }
         @media (min-width: 1024px) { .nf-shell { max-width: 980px; } }
         .nf-top-pad { padding-top: max(14px, var(--nf-sat)); padding-bottom: 8px; }
         .nf-main-pad { padding-top: 8px; padding-bottom: max(2rem, var(--nf-sab)); }
 
-        /* Ambient Botanical Canvas (10s fruit-garden shift) */
+        /* Ambient Botanical Canvas (10s fruit-garden aura) */
         .nf-bio-canvas {
             position: fixed;
             inset: 0;
@@ -141,7 +138,7 @@
         }
         .nf-bio-pill:active { transform: scale(0.95); }
 
-        /* Surface Cards (24px Flutter radius) */
+        /* Surface Cards */
         .nf-bio-card {
             background: var(--nf-surface);
             border: 1px solid var(--nf-hairline);
@@ -150,15 +147,8 @@
             box-shadow: var(--nf-shadow);
             transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
         }
-        .nf-bio-card-link:active { transform: scale(0.982); }
-        @media (hover: hover) {
-            .nf-bio-card-link:hover {
-                transform: translateY(-2px);
-                border-color: color-mix(in srgb, var(--nf-mood-accent) 42%, var(--nf-hairline));
-            }
-        }
 
-        /* Hero Brand & Store Card — Bergaya Kartu Member Flutter v2.6.2 */
+        /* 1. Hero Brand & Katalog Card (Kartu Member Flutter Style — Bersih Tanpa Pill Kecil IG/TikTok) */
         .nf-bio-hero {
             position: relative;
             overflow: hidden;
@@ -179,17 +169,6 @@
             background: rgba(255, 255, 255, 0.09);
             pointer-events: none;
         }
-        .nf-bio-hero::after {
-            content: '';
-            position: absolute;
-            bottom: -64px;
-            left: -46px;
-            width: 170px;
-            height: 170px;
-            border-radius: 9999px;
-            background: rgba(190, 242, 100, 0.08);
-            pointer-events: none;
-        }
         .nf-hero-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0.11; }
         .nf-hero-logo-box { width: 62px; height: 62px; border-radius: 20px; background: #FFFFFF; padding: 8px; box-shadow: 0 12px 24px rgba(0,0,0,0.20); display: flex; align-items: center; justify-content: center; }
         .nf-hero-check { position: absolute; bottom: -4px; right: -4px; width: 20px; height: 20px; border-radius: 9999px; background: #BEF264; color: #14532D; border: 2px solid #0E2B1E; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 900; }
@@ -203,14 +182,79 @@
             background: #FFFFFF;
             color: #102218;
             box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.28);
-            transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+            transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
         }
         .nf-hero-cta:active { transform: scale(0.97); }
-        @media (hover: hover) { .nf-hero-cta:hover { transform: translateY(-1px); } }
         .nf-ic-emerald { color: #0D7A4B; }
         .nf-ic-lime { color: #BEF264; }
-        .nf-ic-pink { color: #F9A8D4; }
         .nf-ic-cyan { color: #67E8F9; }
+
+        /* 3. Kartu WhatsApp Admin yang Mencolok (Vibrant WhatsApp Emerald CTA) */
+        .nf-wa-spotlight {
+            position: relative;
+            overflow: hidden;
+            border-radius: 26px;
+            background: linear-gradient(135deg, #22C55E 0%, #16A34A 48%, #0E6B38 100%);
+            color: #FFFFFF;
+            box-shadow: 0 18px 36px -14px rgba(22, 163, 74, 0.56);
+            transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+        }
+        .nf-wa-spotlight::before {
+            content: '';
+            position: absolute;
+            top: -34px;
+            right: -28px;
+            width: 136px;
+            height: 136px;
+            border-radius: 9999px;
+            background: rgba(255, 255, 255, 0.14);
+            pointer-events: none;
+        }
+        .nf-wa-spotlight:active { transform: scale(0.98); }
+        @media (hover: hover) {
+            .nf-wa-spotlight:hover { transform: translateY(-2px); box-shadow: 0 22px 42px -14px rgba(22, 163, 74, 0.65); }
+        }
+        .nf-wa-icon-badge {
+            width: 52px;
+            height: 52px;
+            border-radius: 18px;
+            background: #FFFFFF;
+            color: #16A34A;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+            box-shadow: 0 10px 22px rgba(0, 0, 0, 0.16);
+            flex-shrink: 0;
+        }
+        .nf-wa-fast-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 2px 9px;
+            border-radius: 9999px;
+            background: rgba(255, 255, 255, 0.22);
+            border: 1px solid rgba(255, 255, 255, 0.30);
+            font-size: 10px;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #FFFFFF;
+        }
+        .nf-wa-btn-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            padding: 10px 16px;
+            border-radius: 9999px;
+            background: #FFFFFF;
+            color: #14532D;
+            font-size: 12.5px;
+            font-weight: 900;
+            box-shadow: 0 10px 22px -8px rgba(0, 0, 0, 0.28);
+            flex-shrink: 0;
+        }
 
         /* Grab-Inspired Peach Super Deals Strip */
         .nf-bio-deals {
@@ -244,25 +288,25 @@
             background: var(--nf-elevated);
             border: 1px solid var(--nf-hairline);
             color: var(--nf-ink);
-            transition: transform 0.14s ease, border-color 0.2s ease, background-color 0.2s ease;
+            transition: transform 0.14s ease, border-color 0.2s ease;
         }
         .nf-bio-chip:active { transform: scale(0.95); }
         @media (hover: hover) { .nf-bio-chip:hover { border-color: var(--nf-mood-accent); } }
 
-        /* Semantic Category Colors */
         .nf-c-obral { color: #EA580C; }
         .nf-c-lokal { color: #16A34A; }
         .nf-c-impor { color: #7C3AED; }
         .nf-c-jus { color: #D97706; }
         .nf-c-potong { color: #0D9488; }
         .nf-c-parsel { color: #0284C7; }
-        .nf-c-wa { color: #00A859; }
         .nf-badge-impor { background: rgba(124, 58, 237, 0.90); color: #FFFFFF; }
         .nf-badge-lokal { background: rgba(22, 163, 74, 0.90); color: #FFFFFF; }
         .nf-badge-jus { background: rgba(217, 119, 6, 0.90); color: #FFFFFF; }
         .nf-badge-parsel { background: rgba(2, 132, 199, 0.90); color: #FFFFFF; }
 
         /* Showcase Product Tiles */
+        .nf-tile-media { background: rgba(16, 34, 24, 0.06); }
+        html[data-theme="dark"] .nf-tile-media { background: rgba(255, 255, 255, 0.07); }
         .nf-showcase-tile {
             border-radius: 20px;
             overflow: hidden;
@@ -277,17 +321,37 @@
             .nf-showcase-tile:hover { border-color: var(--nf-mood-accent); }
         }
 
-        /* Icon Badges (Rounded-15 matching Flutter) */
-        .nf-icon-box { width: 44px; height: 44px; border-radius: 15px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
-        .nf-icon-box-sm { width: 40px; height: 40px; border-radius: 13px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
-        .nf-ib-sky { background: rgba(2, 132, 199, 0.14); color: #0284C7; }
-        .nf-ib-amber { background: rgba(217, 119, 6, 0.14); color: #D97706; }
-        .nf-ib-wa { background: rgba(0, 168, 89, 0.14); color: #00A859; }
-        .nf-ib-emerald { background: rgba(13, 122, 75, 0.14); color: #0D7A4B; }
-        .nf-ib-teal { background: rgba(13, 148, 136, 0.14); color: #0D9488; }
-        .nf-pill-sky { background: rgba(2, 132, 199, 0.14); color: #0284C7; }
-        .nf-pill-emerald { background: rgba(13, 122, 75, 0.14); color: #0D7A4B; }
-        html[data-theme="dark"] .nf-ib-emerald, html[data-theme="dark"] .nf-pill-emerald { color: #95D5B2; }
+        /* 5. Google Maps Live Store Preview Card */
+        .nf-map-wrap {
+            position: relative;
+            width: 100%;
+            height: 220px;
+            border-radius: 18px;
+            overflow: hidden;
+            border: 1px solid var(--nf-hairline);
+            background: var(--nf-elevated);
+        }
+        .nf-map-wrap iframe {
+            width: 100%;
+            height: 100%;
+            border: 0;
+            display: block;
+        }
+        .nf-map-cta {
+            background: linear-gradient(135deg, #1B4332 0%, #0D7A4B 100%);
+            color: #FFFFFF;
+            border-radius: 9999px;
+            font-size: 12.2px;
+            font-weight: 800;
+            padding: 11px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 10px 22px -10px rgba(13, 122, 75, 0.55);
+            transition: transform 0.15s ease, opacity 0.2s ease;
+        }
+        .nf-map-cta:active { transform: scale(0.98); }
 
         /* Social Sliding Segment Track */
         .nf-social-track { background: var(--nf-elevated); border: 1px solid var(--nf-hairline); }
@@ -298,13 +362,7 @@
             box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--nf-mood-accent) 60%, #000);
         }
         .nf-social-tab[aria-selected="true"] i { color: #FFFFFF !important; }
-
-        .nf-social-panel {
-            opacity: 1;
-            translate: 0 0;
-            transition: opacity 0.24s ease-out, translate 0.24s ease-out, display 0.24s;
-            transition-behavior: allow-discrete;
-        }
+        .nf-social-panel { opacity: 1; translate: 0 0; transition: opacity 0.24s ease-out, translate 0.24s ease-out, display 0.24s; transition-behavior: allow-discrete; }
         @starting-style { .nf-social-panel { opacity: 0; translate: 0 8px; } }
         .nf-social-panel.hidden { display: none !important; opacity: 0; }
         .nf-tt-btn { background: #102218; color: #FFFFFF; transition: opacity 0.2s ease; }
@@ -319,8 +377,10 @@
         .nf-live-pill { background: rgba(0, 168, 89, 0.13); }
         .nf-footer-line { border-top: 1px solid var(--nf-hairline); }
         .nf-footer-dot { width: 8px; height: 8px; border-radius: 9999px; background: #00A859; }
+        .nf-icon-box-sm { width: 40px; height: 40px; border-radius: 13px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .nf-ib-teal { background: rgba(13, 148, 136, 0.14); color: #0D9488; }
 
-        /* Floating Dark Capsule Toast (Persis Flutter NfToast v2.6.1) */
+        /* Floating Dark Capsule Toast */
         .nf-toast {
             position: fixed;
             bottom: 28px;
@@ -345,7 +405,7 @@
         .nf-toast.is-shown { opacity: 1; transform: translate(-50%, 0); }
         .nf-toast-ic { color: #4ADE80; font-size: 14px; }
 
-        /* Staggered Entrance (compositor-only, respects reduced motion) */
+        /* Staggered Entrance */
         @keyframes nfBioReveal {
             from { opacity: 0; translate: 0 12px; }
             to { opacity: 1; translate: 0 0; }
@@ -379,7 +439,6 @@
 </head>
 <body class="antialiased">
 
-    <!-- AMBIENT BOTANICAL CANVAS -->
     <div class="nf-bio-canvas" aria-hidden="true"></div>
 
     <!-- TOP UTILITY BAR -->
@@ -400,279 +459,99 @@
         </div>
     </header>
 
-    <!-- MAIN BIO SHELL -->
-    <main class="nf-shell nf-main-pad">
+    <!-- MAIN BIO SHELL — Urutan: 1. Hero -> 2. Media Sosial -> 3. Chat WA Mencolok -> 4. Etalase -> 5. Lokasi Preview Google Maps -->
+    <main class="nf-shell nf-main-pad space-y-4 nf-stagger">
 
+        <!-- 1. HERO BRAND & KATALOG CARD (Bersih tanpa pill kecil IG/TikTok) -->
+        <section class="nf-stagger-item nf-bio-hero p-5 sm:p-6">
+            <svg class="nf-hero-svg" viewBox="0 0 420 240" fill="none" aria-hidden="true">
+                <path d="M310 20C345 10 382 32 390 66C352 74 318 54 310 20Z" stroke="white" stroke-width="2"/>
+                <path d="M312 22L386 64" stroke="white" stroke-width="1.5"/>
+                <circle cx="358" cy="185" r="46" stroke="white" stroke-width="1.8" stroke-dasharray="6 6"/>
+            </svg>
+
+            <div class="relative z-10 space-y-4">
+                <div class="flex items-center gap-3.5">
+                    <div class="relative flex-shrink-0">
+                        <div class="nf-hero-logo-box">
+                            <img
+                                src="logo.png"
+                                alt="Logo NutriFresh"
+                                fetchpriority="high"
+                                decoding="async"
+                                class="w-full h-full object-contain"
+                                onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://nutrifresh.my.id/logo.png';}else{this.style.display='none';}"
+                            >
+                        </div>
+                        <span class="nf-hero-check" title="Gerai Resmi NutriFresh">
+                            <i class="fa-solid fa-check" aria-hidden="true"></i>
+                        </span>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h1 class="nf-hero-brand">NutriFresh</h1>
+                            <span id="bioHeroOpenPill" class="nf-hero-open-pill">
+                                <span class="nf-hero-open-dot"></span>
+                                <span id="bioHeroOpenText">BUKA</span>
+                            </span>
+                        </div>
+                        <p class="text-[12.5px] text-white/90 font-semibold mt-1 leading-snug">
+                            Buah Segar Pilihan · Jus Alami · Parsel Custom
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Panel Frosted CTA Utama -->
+                <div class="nf-hero-glass rounded-2xl p-4 space-y-3">
+                    <div>
+                        <span class="nf-hero-eyebrow">Katalog Toko Resmi</span>
+                        <h2 class="nf-hero-headline">Belanja Buah Segar &amp; Cek Harga Hari Ini</h2>
+                        <p id="bioLiveCountBadge" class="text-xs text-white/90 font-medium mt-1 nf-num">
+                            Ditimbang jujur · Jus tanpa pengawet · Siap antar
+                        </p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2 pt-0.5">
+                        <a href="index.html" data-rel-href="index.html" class="nf-hero-cta flex-1 sm:flex-none inline-flex items-center justify-center gap-2 font-extrabold text-xs px-4 py-2.5 rounded-full">
+                            <i class="fa-solid fa-basket-shopping nf-ic-emerald" aria-hidden="true"></i>
+                            <span>Buka Katalog &amp; Pesan</span>
+                            <i class="fa-solid fa-arrow-right text-[11px]" aria-hidden="true"></i>
+                        </a>
+                        <a id="bioHeroDownloadBtn" href="download.html" data-rel-href="download.html" class="nf-hero-glass inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-full text-white font-extrabold text-xs transition active:scale-95">
+                            <i class="fa-solid fa-mobile-screen-button nf-ic-lime" aria-hidden="true"></i>
+                            <span id="bioHeroAppLabel">Pasang App</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- OPTIONAL LIVE PROMO STRIP -->
+        <a id="bioPromoCard" href="index.html?cat=obral" data-rel-href="index.html?cat=obral" class="nf-stagger-item hidden nf-bio-deals flex items-center justify-between gap-2.5 px-4 py-3">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <span id="bioPromoBadge" class="nf-deals-badge">
+                    <i class="fa-solid fa-bolt text-[9px]" aria-hidden="true"></i>
+                    <span>Promo</span>
+                </span>
+                <span id="bioPromoTitle" class="nf-deals-title truncate">Promo Spesial NutriFresh</span>
+            </div>
+            <span class="nf-deals-cta">
+                <span>Lihat</span>
+                <i class="fa-solid fa-chevron-right text-[10px]" aria-hidden="true"></i>
+            </span>
+        </a>
+
+        <!-- GRID 2-KOLOM RESPONSIF DESKTOP, URUTAN PASTI DI MOBILE -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
-            <!-- KOLOM KIRI -->
-            <div class="lg:col-span-7 space-y-4 nf-stagger">
+            <!-- KOLOM UTAMA ATAS (URUTAN 2: MEDSOS + URUTAN 3: WA MENCOLOK) -->
+            <div class="lg:col-span-5 space-y-4">
 
-                <!-- 1. HERO BRAND & KATALOG CARD (Gaya Kartu Member & Tentang Toko Flutter v2.6.2) -->
-                <section class="nf-stagger-item nf-bio-hero p-5 sm:p-6">
-                    <svg class="nf-hero-svg" viewBox="0 0 420 260" fill="none" aria-hidden="true">
-                        <path d="M310 20C345 10 382 32 390 66C352 74 318 54 310 20Z" stroke="white" stroke-width="2"/>
-                        <path d="M312 22L386 64" stroke="white" stroke-width="1.5"/>
-                        <circle cx="358" cy="185" r="46" stroke="white" stroke-width="1.8" stroke-dasharray="6 6"/>
-                        <path d="M18 210C48 188 86 198 100 228C66 244 28 236 18 210Z" stroke="white" stroke-width="1.8"/>
-                    </svg>
-
-                    <div class="relative z-10 space-y-4">
-                        <div class="flex items-center gap-3.5">
-                            <div class="relative flex-shrink-0">
-                                <div class="nf-hero-logo-box">
-                                    <img
-                                        src="logo.png"
-                                        alt="Logo NutriFresh"
-                                        fetchpriority="high"
-                                        decoding="async"
-                                        class="w-full h-full object-contain"
-                                        onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://nutrifresh.my.id/logo.png';}else{this.style.display='none';}"
-                                    >
-                                </div>
-                                <span class="nf-hero-check" title="Gerai Resmi NutriFresh">
-                                    <i class="fa-solid fa-check" aria-hidden="true"></i>
-                                </span>
-                            </div>
-                            <div class="min-w-0 flex-1">
-                                <div class="flex items-center gap-2 flex-wrap">
-                                    <h1 class="nf-hero-brand">NutriFresh</h1>
-                                    <span id="bioHeroOpenPill" class="nf-hero-open-pill">
-                                        <span class="nf-hero-open-dot"></span>
-                                        <span id="bioHeroOpenText">BUKA</span>
-                                    </span>
-                                </div>
-                                <p class="text-[12.5px] text-white/90 font-semibold mt-1 leading-snug">
-                                    Buah Segar Pilihan · Jus Alami · Parsel Custom
-                                </p>
-                            </div>
-                        </div>
-
-                        <!-- Panel Frosted Info + CTA Utama -->
-                        <div class="nf-hero-glass rounded-2xl p-4 space-y-3">
-                            <div>
-                                <span class="nf-hero-eyebrow">Katalog Toko Resmi</span>
-                                <h2 class="nf-hero-headline">Belanja Buah Segar &amp; Cek Harga Hari Ini</h2>
-                                <p id="bioLiveCountBadge" class="text-xs text-white/90 font-medium mt-1 nf-num">
-                                    Ditimbang jujur · Jus tanpa pengawet · Siap antar
-                                </p>
-                            </div>
-
-                            <div class="flex flex-wrap items-center gap-2 pt-0.5">
-                                <a href="index.html" data-rel-href="index.html" class="nf-hero-cta flex-1 sm:flex-none inline-flex items-center justify-center gap-2 font-extrabold text-xs px-4 py-2.5 rounded-full">
-                                    <i class="fa-solid fa-basket-shopping nf-ic-emerald" aria-hidden="true"></i>
-                                    <span>Buka Katalog &amp; Pesan</span>
-                                    <i class="fa-solid fa-arrow-right text-[11px]" aria-hidden="true"></i>
-                                </a>
-                                <a id="bioHeroDownloadBtn" href="download.html" data-rel-href="download.html" class="nf-hero-glass inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-full text-white font-extrabold text-xs transition active:scale-95">
-                                    <i class="fa-solid fa-mobile-screen-button nf-ic-lime" aria-hidden="true"></i>
-                                    <span>Pasang App</span>
-                                </a>
-                            </div>
-                        </div>
-
-                        <!-- Quick Frosted Chips -->
-                        <div class="flex flex-wrap items-center gap-1.5">
-                            <a id="bioMiniMapsLink" href="https://maps.app.goo.gl/kx6SCtu4TwH8Bnzn8" target="_blank" rel="noopener noreferrer" class="nf-hero-glass inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold text-white transition">
-                                <i class="fa-solid fa-location-dot nf-ic-lime text-[10.5px]" aria-hidden="true"></i>
-                                <span id="bioShortLocText">Sidanegara, Cilacap</span>
-                            </a>
-                            <a href="https://instagram.com/nutrifresh.id" target="_blank" rel="noopener noreferrer" aria-label="Instagram NutriFresh" class="nf-hero-glass inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold text-white transition">
-                                <i class="fa-brands fa-instagram nf-ic-pink text-xs" aria-hidden="true"></i>
-                                <span>@nutrifresh.id</span>
-                            </a>
-                            <a href="https://tiktok.com/@nutri.fresh.id" target="_blank" rel="noopener noreferrer" aria-label="TikTok NutriFresh" class="nf-hero-glass inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold text-white transition">
-                                <i class="fa-brands fa-tiktok nf-ic-cyan text-[11px]" aria-hidden="true"></i>
-                                <span>@nutri.fresh.id</span>
-                            </a>
-                        </div>
-                    </div>
-                </section>
-
-                <!-- 2. LIVE PROMO / SUPER DEALS STRIP -->
-                <a id="bioPromoCard" href="index.html?cat=obral" data-rel-href="index.html?cat=obral" class="nf-stagger-item hidden nf-bio-deals flex items-center justify-between gap-2.5 px-4 py-3">
-                    <div class="flex items-center gap-2.5 min-w-0">
-                        <span id="bioPromoBadge" class="nf-deals-badge">
-                            <i class="fa-solid fa-bolt text-[9px]" aria-hidden="true"></i>
-                            <span>Promo</span>
-                        </span>
-                        <span id="bioPromoTitle" class="nf-deals-title truncate">Promo Spesial NutriFresh</span>
-                    </div>
-                    <span class="nf-deals-cta">
-                        <span>Lihat</span>
-                        <i class="fa-solid fa-chevron-right text-[10px]" aria-hidden="true"></i>
-                    </span>
-                </a>
-
-                <!-- 3. ETALASE SEGAR HARI INI + CHIP KATEGORI BERWARNA -->
-                <section class="nf-stagger-item nf-bio-card p-4 space-y-3" aria-label="Pilihan buah segar hari ini">
-                    <div class="flex items-center justify-between gap-2">
-                        <div>
-                            <h2 class="nf-title text-sm font-extrabold">Etalase Segar Hari Ini</h2>
-                            <p class="nf-muted nf-sub-txt font-medium">Ketuk buah untuk langsung cek stok &amp; berat di katalog</p>
-                        </div>
-                        <a href="index.html" data-rel-href="index.html" class="text-xs font-extrabold nf-bio-accent hover:underline whitespace-nowrap flex-shrink-0">
-                            Semua &rarr;
-                        </a>
-                    </div>
-
-                    <div id="bioShowcaseGrid" class="grid grid-cols-2 gap-2.5">
-                        <a href="index.html?cat=impor" data-rel-href="index.html?cat=impor" class="nf-showcase-tile block">
-                            <div class="aspect-[4/3] bg-black/5 relative overflow-hidden">
-                                <img src="assets/catalog/anggur-muscat-pack.jpg" alt="Buah Impor Segar" decoding="async" class="w-full h-full object-cover" onerror="this.src='icon.png';">
-                                <span class="nf-badge-impor absolute top-2 left-2 px-2 py-0.5 rounded-full text-[9.5px] font-extrabold">Buah Impor</span>
-                            </div>
-                            <div class="p-2.5">
-                                <div class="nf-title text-xs font-extrabold truncate">Anggur &amp; Buah Impor</div>
-                                <div class="text-[11px] font-extrabold nf-bio-accent mt-0.5 nf-num">Lihat Harga &rarr;</div>
-                            </div>
-                        </a>
-
-                        <a href="index.html?cat=lokal" data-rel-href="index.html?cat=lokal" class="nf-showcase-tile block">
-                            <div class="aspect-[4/3] bg-black/5 relative overflow-hidden">
-                                <img src="assets/catalog/durian-bawor.jpg" alt="Durian &amp; Buah Lokal" decoding="async" class="w-full h-full object-cover" onerror="this.src='icon.png';">
-                                <span class="nf-badge-lokal absolute top-2 left-2 px-2 py-0.5 rounded-full text-[9.5px] font-extrabold">Buah Lokal</span>
-                            </div>
-                            <div class="p-2.5">
-                                <div class="nf-title text-xs font-extrabold truncate">Durian &amp; Buah Lokal</div>
-                                <div class="text-[11px] font-extrabold nf-bio-accent mt-0.5 nf-num">Lihat Harga &rarr;</div>
-                            </div>
-                        </a>
-
-                        <a href="index.html?cat=jus" data-rel-href="index.html?cat=jus" class="nf-showcase-tile block">
-                            <div class="aspect-[4/3] bg-black/5 relative overflow-hidden">
-                                <img src="assets/catalog/jus-alpukat.jpg" alt="Jus Buah Dingin Alami" loading="lazy" decoding="async" class="w-full h-full object-cover" onerror="this.src='icon.png';">
-                                <span class="nf-badge-jus absolute top-2 left-2 px-2 py-0.5 rounded-full text-[9.5px] font-extrabold">Aneka Jus</span>
-                            </div>
-                            <div class="p-2.5">
-                                <div class="nf-title text-xs font-extrabold truncate">Jus Buah Dingin Alami</div>
-                                <div class="text-[11px] font-extrabold nf-bio-accent mt-0.5 nf-num">Pesan Segar &rarr;</div>
-                            </div>
-                        </a>
-
-                        <a href="index.html?order=parsel" data-rel-href="index.html?order=parsel" class="nf-showcase-tile block">
-                            <div class="aspect-[4/3] bg-black/5 relative overflow-hidden">
-                                <img src="assets/catalog/buket-buah.jpg" alt="Parsel &amp; Paket Buah Custom" loading="lazy" decoding="async" class="w-full h-full object-cover" onerror="this.src='icon.png';">
-                                <span class="nf-badge-parsel absolute top-2 left-2 px-2 py-0.5 rounded-full text-[9.5px] font-extrabold">Pre-Order</span>
-                            </div>
-                            <div class="p-2.5">
-                                <div class="nf-title text-xs font-extrabold truncate">Parsel &amp; Buket Buah</div>
-                                <div class="text-[11px] font-extrabold nf-bio-accent mt-0.5 nf-num">Custom Paket &rarr;</div>
-                            </div>
-                        </a>
-                    </div>
-
-                    <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1 pb-0.5">
-                        <a href="index.html?cat=obral" data-rel-href="index.html?cat=obral" class="nf-bio-chip">
-                            <i class="fa-solid fa-bolt nf-c-obral" aria-hidden="true"></i>
-                            <span>Obral</span>
-                        </a>
-                        <a href="index.html?cat=lokal" data-rel-href="index.html?cat=lokal" class="nf-bio-chip">
-                            <i class="fa-solid fa-seedling nf-c-lokal" aria-hidden="true"></i>
-                            <span>Buah Lokal</span>
-                        </a>
-                        <a href="index.html?cat=impor" data-rel-href="index.html?cat=impor" class="nf-bio-chip">
-                            <i class="fa-solid fa-globe nf-c-impor" aria-hidden="true"></i>
-                            <span>Buah Impor</span>
-                        </a>
-                        <a href="index.html?cat=jus" data-rel-href="index.html?cat=jus" class="nf-bio-chip">
-                            <i class="fa-solid fa-blender nf-c-jus" aria-hidden="true"></i>
-                            <span>Jus Segar</span>
-                        </a>
-                        <a href="index.html?cat=potong" data-rel-href="index.html?cat=potong" class="nf-bio-chip">
-                            <i class="fa-solid fa-bowl-food nf-c-potong" aria-hidden="true"></i>
-                            <span>Potong</span>
-                        </a>
-                        <a href="index.html?order=parsel" data-rel-href="index.html?order=parsel" class="nf-bio-chip">
-                            <i class="fa-solid fa-gift nf-c-parsel" aria-hidden="true"></i>
-                            <span>Parsel</span>
-                        </a>
-                    </div>
-                </section>
-
-                <!-- 4. MENU TAUTAN UTAMA -->
-                <nav aria-label="Tautan utama NutriFresh" class="nf-stagger-item space-y-2.5">
-                    <a href="index.html?order=parsel" data-rel-href="index.html?order=parsel" class="nf-bio-card nf-bio-card-link flex items-center justify-between gap-3 w-full px-4 py-3.5">
-                        <div class="flex items-center gap-3.5 min-w-0">
-                            <span class="nf-icon-box nf-ib-sky text-base">
-                                <i class="fa-solid fa-gift" aria-hidden="true"></i>
-                            </span>
-                            <div class="min-w-0 text-left">
-                                <div class="flex items-center gap-1.5">
-                                    <span class="nf-title text-[13.5px] font-extrabold leading-tight truncate">Pesan Parsel &amp; Paket Custom</span>
-                                    <span class="nf-pill-sky text-[9.5px] font-black uppercase px-2 py-0.5 rounded-full flex-shrink-0">Pre-Order</span>
-                                </div>
-                                <span class="nf-muted nf-sub-txt block font-medium mt-0.5 truncate">Piringan mulai 50rb · Keranjang 100rb · Buket 200rb</span>
-                            </div>
-                        </div>
-                        <i class="fa-solid fa-chevron-right text-xs nf-muted flex-shrink-0" aria-hidden="true"></i>
-                    </a>
-
-                    <a href="index.html?member=1" data-rel-href="index.html?member=1" class="nf-bio-card nf-bio-card-link flex items-center justify-between gap-3 w-full px-4 py-3.5">
-                        <div class="flex items-center gap-3.5 min-w-0">
-                            <span class="nf-icon-box nf-ib-amber text-base">
-                                <i class="fa-solid fa-crown" aria-hidden="true"></i>
-                            </span>
-                            <div class="min-w-0 text-left">
-                                <span class="nf-title block text-[13.5px] font-extrabold leading-tight truncate">Gabung Member Setia (Gratis)</span>
-                                <span class="nf-muted nf-sub-txt block font-medium mt-0.5 truncate">Kumpulkan poin belanja &amp; tukar voucher potongan</span>
-                            </div>
-                        </div>
-                        <i class="fa-solid fa-chevron-right text-xs nf-muted flex-shrink-0" aria-hidden="true"></i>
-                    </a>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        <a id="bioWaLink" href="https://wa.me/6289508011241?text=Halo%20NutriFresh%2C%20saya%20dari%20link%20bio%20mau%20tanya%20stok%20%2F%20pesan%20buah%20segar%20hari%20ini" target="_blank" rel="noopener noreferrer" class="nf-bio-card nf-bio-card-link flex items-center justify-between gap-2.5 p-3.5">
-                            <div class="flex items-center gap-3 min-w-0">
-                                <span class="nf-icon-box-sm nf-ib-wa text-lg">
-                                    <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
-                                </span>
-                                <div class="min-w-0">
-                                    <span class="nf-title block text-[13px] font-extrabold truncate">Chat Admin WA</span>
-                                    <span id="bioWaSub" class="nf-muted block text-[11px] font-medium mt-0.5 nf-num truncate">0895-0801-1241</span>
-                                </div>
-                            </div>
-                            <i class="fa-solid fa-arrow-up-right-from-square text-[11px] nf-muted flex-shrink-0" aria-hidden="true"></i>
-                        </a>
-
-                        <a id="bioDownloadLink" href="download.html" data-rel-href="download.html" class="nf-bio-card nf-bio-card-link flex items-center justify-between gap-2.5 p-3.5">
-                            <div class="flex items-center gap-3 min-w-0">
-                                <span class="nf-icon-box-sm nf-ib-emerald text-base">
-                                    <i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i>
-                                </span>
-                                <div class="min-w-0">
-                                    <div class="flex items-center gap-1.5">
-                                        <span class="nf-title text-[13px] font-extrabold truncate">Download App</span>
-                                        <span id="bioDownloadBadge" class="nf-pill-emerald text-[9.5px] font-black px-1.5 py-0.5 rounded-full flex-shrink-0">Native</span>
-                                    </div>
-                                    <span id="bioDownloadSub" class="nf-muted block text-[11px] font-medium mt-0.5 truncate">Android (.APK) &amp; iPhone</span>
-                                </div>
-                            </div>
-                            <i class="fa-solid fa-chevron-right text-[11px] nf-muted flex-shrink-0" aria-hidden="true"></i>
-                        </a>
-                    </div>
-
-                    <a id="bioMapsLink" href="https://maps.app.goo.gl/kx6SCtu4TwH8Bnzn8" target="_blank" rel="noopener noreferrer" class="nf-bio-card nf-bio-card-link flex items-center justify-between gap-3 w-full px-4 py-3.5">
-                        <div class="flex items-center gap-3.5 min-w-0">
-                            <span class="nf-icon-box nf-ib-teal text-base">
-                                <i class="fa-solid fa-map-location-dot" aria-hidden="true"></i>
-                            </span>
-                            <div class="min-w-0 text-left">
-                                <span class="nf-title block text-[13.5px] font-extrabold leading-tight truncate">Lokasi Gerai (Google Maps)</span>
-                                <span id="bioAddressSub" class="nf-muted nf-sub-txt block font-medium mt-0.5 truncate">Jl. Rinjani, Perumahan Pertamina, Sidanegara</span>
-                            </div>
-                        </div>
-                        <i class="fa-solid fa-arrow-up-right-from-square text-xs nf-muted flex-shrink-0" aria-hidden="true"></i>
-                    </a>
-                </nav>
-            </div>
-
-            <!-- KOLOM KANAN: AKTIVITAS MEDIA SOSIAL -->
-            <div class="lg:col-span-5 lg:sticky lg:top-4 space-y-4">
-                <section class="nf-bio-card p-4 space-y-3" aria-label="Profil resmi Instagram dan TikTok">
+                <!-- 2. MEDSOS (Instagram & TikTok — Urutan ke-2!) -->
+                <section class="nf-bio-card p-4 space-y-3" aria-label="Media sosial resmi Instagram dan TikTok">
                     <div class="flex items-center justify-between gap-2 px-0.5">
                         <div>
-                            <h2 class="nf-title text-sm font-extrabold">Aktivitas Media Sosial</h2>
+                            <h2 class="nf-title text-sm font-extrabold">Medsos</h2>
                             <p class="nf-muted nf-sub-txt font-medium">Update buah panen &amp; parsel harian resmi</p>
                         </div>
                         <span class="nf-live-pill inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full nf-bio-accent text-[10px] font-black">
@@ -738,10 +617,156 @@
                         </a>
                     </div>
                 </section>
+
+                <!-- 3. CHAT ADMIN WHATSAPP (MENCOLOK & FULL-WIDTH SPOTLIGHT!) -->
+                <a id="bioWaLink" href="https://wa.me/6289508011241?text=Halo%20NutriFresh%2C%20saya%20dari%20link%20bio%20mau%20tanya%20stok%20%2F%20pesan%20buah%20segar%20hari%20ini" target="_blank" rel="noopener noreferrer" class="nf-wa-spotlight block p-4 sm:p-5">
+                    <div class="relative z-10 flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3.5 min-w-0">
+                            <span class="nf-wa-icon-badge">
+                                <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
+                            </span>
+                            <div class="min-w-0">
+                                <span class="nf-wa-fast-pill">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
+                                    <span>Respon Cepat</span>
+                                </span>
+                                <div class="text-base font-extrabold leading-tight text-white mt-1.5 truncate">Chat Admin WhatsApp</div>
+                                <div id="bioWaSub" class="text-xs text-white/90 font-semibold mt-0.5 nf-num truncate">0895-0801-1241 · Tanya stok &amp; pesan</div>
+                            </div>
+                        </div>
+                        <span class="nf-wa-btn-pill">
+                            <span>Chat</span>
+                            <i class="fa-solid fa-arrow-right text-[11px]" aria-hidden="true"></i>
+                        </span>
+                    </div>
+                </a>
+            </div>
+
+            <!-- KOLOM KEDUA (URUTAN 4: ETALASE + URUTAN 5: LOKASI PREVIEW GOOGLE MAPS TOKO) -->
+            <div class="lg:col-span-7 space-y-4">
+
+                <!-- 4. ETALASE SEGAR HARI INI -->
+                <section class="nf-bio-card p-4 space-y-3" aria-label="Pilihan buah segar hari ini">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <h2 class="nf-title text-sm font-extrabold">Etalase Segar Hari Ini</h2>
+                            <p class="nf-muted nf-sub-txt font-medium">Ketuk buah untuk langsung cek stok &amp; berat di katalog</p>
+                        </div>
+                        <a href="index.html" data-rel-href="index.html" class="text-xs font-extrabold nf-bio-accent hover:underline whitespace-nowrap flex-shrink-0">
+                            Semua &rarr;
+                        </a>
+                    </div>
+
+                    <div id="bioShowcaseGrid" class="grid grid-cols-2 gap-2.5">
+                        <a href="index.html?cat=impor" data-rel-href="index.html?cat=impor" class="nf-showcase-tile block">
+                            <div class="aspect-[4/3] nf-tile-media relative overflow-hidden">
+                                <img src="assets/catalog/anggur-muscat-pack.jpg" alt="Buah Impor Segar" decoding="async" class="w-full h-full object-cover" onerror="this.src='icon.png';">
+                                <span class="nf-badge-impor absolute top-2 left-2 px-2 py-0.5 rounded-full text-[9.5px] font-extrabold">Buah Impor</span>
+                            </div>
+                            <div class="p-2.5">
+                                <div class="nf-title text-xs font-extrabold truncate">Anggur &amp; Buah Impor</div>
+                                <div class="text-[11px] font-extrabold nf-bio-accent mt-0.5 nf-num">Lihat Harga &rarr;</div>
+                            </div>
+                        </a>
+
+                        <a href="index.html?cat=lokal" data-rel-href="index.html?cat=lokal" class="nf-showcase-tile block">
+                            <div class="aspect-[4/3] nf-tile-media relative overflow-hidden">
+                                <img src="assets/catalog/durian-bawor.jpg" alt="Durian &amp; Buah Lokal" decoding="async" class="w-full h-full object-cover" onerror="this.src='icon.png';">
+                                <span class="nf-badge-lokal absolute top-2 left-2 px-2 py-0.5 rounded-full text-[9.5px] font-extrabold">Buah Lokal</span>
+                            </div>
+                            <div class="p-2.5">
+                                <div class="nf-title text-xs font-extrabold truncate">Durian &amp; Buah Lokal</div>
+                                <div class="text-[11px] font-extrabold nf-bio-accent mt-0.5 nf-num">Lihat Harga &rarr;</div>
+                            </div>
+                        </a>
+
+                        <a href="index.html?cat=jus" data-rel-href="index.html?cat=jus" class="nf-showcase-tile block">
+                            <div class="aspect-[4/3] nf-tile-media relative overflow-hidden">
+                                <img src="assets/catalog/jus-alpukat.jpg" alt="Jus Buah Dingin Alami" loading="lazy" decoding="async" class="w-full h-full object-cover" onerror="this.src='icon.png';">
+                                <span class="nf-badge-jus absolute top-2 left-2 px-2 py-0.5 rounded-full text-[9.5px] font-extrabold">Aneka Jus</span>
+                            </div>
+                            <div class="p-2.5">
+                                <div class="nf-title text-xs font-extrabold truncate">Jus Buah Dingin Alami</div>
+                                <div class="text-[11px] font-extrabold nf-bio-accent mt-0.5 nf-num">Pesan Segar &rarr;</div>
+                            </div>
+                        </a>
+
+                        <a href="index.html?order=parsel" data-rel-href="index.html?order=parsel" class="nf-showcase-tile block">
+                            <div class="aspect-[4/3] nf-tile-media relative overflow-hidden">
+                                <img src="assets/catalog/buket-buah.jpg" alt="Parsel &amp; Paket Buah Custom" loading="lazy" decoding="async" class="w-full h-full object-cover" onerror="this.src='icon.png';">
+                                <span class="nf-badge-parsel absolute top-2 left-2 px-2 py-0.5 rounded-full text-[9.5px] font-extrabold">Pre-Order</span>
+                            </div>
+                            <div class="p-2.5">
+                                <div class="nf-title text-xs font-extrabold truncate">Parsel &amp; Buket Buah</div>
+                                <div class="text-[11px] font-extrabold nf-bio-accent mt-0.5 nf-num">Custom Paket &rarr;</div>
+                            </div>
+                        </a>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1 pb-0.5">
+                        <a href="index.html?cat=obral" data-rel-href="index.html?cat=obral" class="nf-bio-chip">
+                            <i class="fa-solid fa-bolt nf-c-obral" aria-hidden="true"></i>
+                            <span>Obral</span>
+                        </a>
+                        <a href="index.html?cat=lokal" data-rel-href="index.html?cat=lokal" class="nf-bio-chip">
+                            <i class="fa-solid fa-seedling nf-c-lokal" aria-hidden="true"></i>
+                            <span>Buah Lokal</span>
+                        </a>
+                        <a href="index.html?cat=impor" data-rel-href="index.html?cat=impor" class="nf-bio-chip">
+                            <i class="fa-solid fa-globe nf-c-impor" aria-hidden="true"></i>
+                            <span>Buah Impor</span>
+                        </a>
+                        <a href="index.html?cat=jus" data-rel-href="index.html?cat=jus" class="nf-bio-chip">
+                            <i class="fa-solid fa-blender nf-c-jus" aria-hidden="true"></i>
+                            <span>Jus Segar</span>
+                        </a>
+                        <a href="index.html?cat=potong" data-rel-href="index.html?cat=potong" class="nf-bio-chip">
+                            <i class="fa-solid fa-bowl-food nf-c-potong" aria-hidden="true"></i>
+                            <span>Potong</span>
+                        </a>
+                        <a href="index.html?order=parsel" data-rel-href="index.html?order=parsel" class="nf-bio-chip">
+                            <i class="fa-solid fa-gift nf-c-parsel" aria-hidden="true"></i>
+                            <span>Parsel</span>
+                        </a>
+                    </div>
+                </section>
+
+                <!-- 5. LOKASI GERAI DENGAN PREVIEW GOOGLE MAPS TOKO -->
+                <section class="nf-bio-card p-4 space-y-3" aria-label="Lokasi gerai NutriFresh di Google Maps">
+                    <div class="flex items-center gap-3">
+                        <span class="nf-icon-box-sm nf-ib-teal text-base">
+                            <i class="fa-solid fa-map-location-dot" aria-hidden="true"></i>
+                        </span>
+                        <div class="min-w-0 flex-1">
+                            <h2 class="nf-title text-sm font-extrabold leading-tight">Lokasi Gerai NutriFresh</h2>
+                            <p id="bioAddressSub" class="nf-muted nf-sub-txt font-medium mt-0.5 leading-snug">
+                                Jl. Rinjani, Perumahan Pertamina, Sidanegara, Kec. Cilacap Tengah, Kab. Cilacap
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Preview Peta Google Maps Toko (Embed Resmi Gratis Unlimited) -->
+                    <div class="nf-map-wrap">
+                        <iframe
+                            id="bioGmapsPreview"
+                            title="Peta Lokasi Toko NutriFresh Cilacap"
+                            src="https://maps.google.com/maps?q=NutriFresh%20Cilacap%20@-7.705366,109.014959&ll=-7.705366,109.014959&z=16&hl=id&output=embed"
+                            loading="lazy"
+                            referrerpolicy="no-referrer-when-downgrade"
+                            allowfullscreen
+                        ></iframe>
+                    </div>
+
+                    <a id="bioMapsLink" href="https://maps.app.goo.gl/kx6SCtu4TwH8Bnzn8" target="_blank" rel="noopener noreferrer" class="nf-map-cta w-full">
+                        <i class="fa-solid fa-diamond-turn-right" aria-hidden="true"></i>
+                        <span>Buka Petunjuk Arah di Google Maps</span>
+                        <i class="fa-solid fa-arrow-up-right-from-square text-[10px] opacity-80" aria-hidden="true"></i>
+                    </a>
+                </section>
             </div>
         </div>
 
-        <footer class="nf-footer-line mt-8 pt-4 text-center space-y-1.5">
+        <footer class="nf-footer-line mt-6 pt-4 text-center space-y-1.5">
             <div class="inline-flex items-center gap-2 text-[11.5px] font-extrabold nf-title">
                 <span class="nf-footer-dot"></span>
                 <span>NutriFresh · Fresh &amp; Premium Fruits</span>
@@ -916,23 +941,12 @@
             } catch (_e) {}
         })();
 
-        (function adaptDeviceDownloadCta() {
-            const ua = navigator.userAgent || '';
-            const isAndroid = /Android/i.test(ua);
-            const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-            const subEl = document.getElementById('bioDownloadSub');
-            const badgeEl = document.getElementById('bioDownloadBadge');
-            if (isAndroid) {
-                if (subEl) subEl.textContent = 'Unduh APK Native Android';
-                if (badgeEl) badgeEl.textContent = 'Android';
-            } else if (isIOS) {
-                if (subEl) subEl.textContent = 'Pasang via Safari iOS';
-                if (badgeEl) badgeEl.textContent = 'iPhone';
-            }
+        (function hydrateHeroAppVer() {
             fetch('https://github.com/nutrifresh-create/nutrifresh-apps/releases/download/latest-apks/update-customer.json')
                 .then(r => r.ok ? r.json() : null)
                 .then(d => {
-                    if (d && d.versionName && badgeEl) badgeEl.textContent = 'v' + d.versionName;
+                    const el = document.getElementById('bioHeroAppLabel');
+                    if (d && d.versionName && el) el.textContent = 'App v' + d.versionName;
                 })
                 .catch(() => {});
         })();
@@ -949,6 +963,8 @@
             gmapsUrl: "https://maps.app.goo.gl/kx6SCtu4TwH8Bnzn8",
             shopAddress: "Jl. Rinjani, Perumahan Pertamina, Sidanegara, Kec. Cilacap Tengah, Kabupaten Cilacap, Jawa Tengah 53212",
             shopHours: "Buka Setiap Hari: 07.00 - 21.00 WIB",
+            storeLat: -7.705366,
+            storeLng: 109.014959,
             promoActive: true,
             catalogTicker: "",
             promoSlides: []
@@ -1010,6 +1026,8 @@
             const gmaps = /^https?:\/\/[^\s"'<>`]+$/i.test(rawGmaps) ? rawGmaps : DEFAULT_SETTINGS.gmapsUrl;
             const addr = (s.shopAddress || DEFAULT_SETTINGS.shopAddress).trim();
             const hours = (s.shopHours || DEFAULT_SETTINGS.shopHours).trim();
+            const lat = Number(s.storeLat);
+            const lng = Number(s.storeLng);
 
             const { openMin, closeMin, openStr, closeStr } = parseOpenCloseMinutes(hours);
             const nowMin = getWibMinutesNow();
@@ -1019,15 +1037,22 @@
             const waLink = document.getElementById('bioWaLink');
             if (waLink) waLink.href = `https://wa.me/${wa62}?text=${waMsg}`;
             const waSub = document.getElementById('bioWaSub');
-            if (waSub) waSub.textContent = formatLocalPhone(wa62);
+            if (waSub) waSub.textContent = `${formatLocalPhone(wa62)} · Tanya stok & pesan`;
 
             const mapsLink = document.getElementById('bioMapsLink');
-            const miniMaps = document.getElementById('bioMiniMapsLink');
             if (mapsLink) mapsLink.href = gmaps;
-            if (miniMaps) miniMaps.href = gmaps;
 
             const addrSub = document.getElementById('bioAddressSub');
             if (addrSub) addrSub.textContent = addr;
+
+            const gmapsFrame = document.getElementById('bioGmapsPreview');
+            if (gmapsFrame && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) > 0.1 && Math.abs(lng) > 0.1) {
+                const nextSrc = `https://maps.google.com/maps?q=NutriFresh%20@${lat.toFixed(6)},${lng.toFixed(6)}&ll=${lat.toFixed(6)},${lng.toFixed(6)}&z=16&hl=id&output=embed`;
+                if (gmapsFrame.getAttribute('data-coords') !== `${lat.toFixed(5)},${lng.toFixed(5)}`) {
+                    gmapsFrame.setAttribute('data-coords', `${lat.toFixed(5)},${lng.toFixed(5)}`);
+                    gmapsFrame.src = nextSrc;
+                }
+            }
 
             const promoCard = document.getElementById('bioPromoCard');
             const promoBadge = document.getElementById('bioPromoBadge');
@@ -1107,7 +1132,7 @@
                     : slot.href;
                 return `
                     <a href="${escHtml(finalHref)}" data-rel-href="${escHtml(slot.relHref)}" class="nf-showcase-tile block">
-                        <div class="aspect-[4/3] bg-black/5 relative overflow-hidden">
+                        <div class="aspect-[4/3] nf-tile-media relative overflow-hidden">
                             <img src="${escHtml(slot.img)}" alt="${escHtml(slot.title)}" ${slot.lazy ? 'loading="lazy" ' : ''}decoding="async" class="w-full h-full object-cover" onerror="this.src='icon.png';">
                             <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[9.5px] font-extrabold ${escHtml(slot.badgeCls)}">${escHtml(slot.badge)}</span>
                         </div>

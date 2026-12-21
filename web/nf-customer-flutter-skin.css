@@ -210,30 +210,404 @@ html[data-theme] body #appSplashLoader .nf-splash-logo-wrap {
     box-shadow: 0 20px 44px rgba(0, 0, 0, 0.28) !important;
 }
 
-/* ---------- Header & Category Chips Berwarna (Grab x Flutter) ---------- */
-html[data-theme="natural"] body #customerHeader {
-    background: linear-gradient(180deg, color-mix(in srgb, var(--nf-mood-top) 94%, #FFFFFF) 0%, rgba(246, 248, 245, 0.92) 100%) !important;
-    border-bottom: 1px solid rgba(221, 229, 223, 0.85) !important;
-    transition: background 0.9s cubic-bezier(0.4, 0, 0.2, 1) !important;
+/* ---------- 1:1 FLUTTER TOP HERO + STICKY SEARCH/CART/CATEGORY ARCHITECTURE (v2.6.2) ---------- */
+html body #customerView,
+html[data-theme="natural"] body #customerView,
+html[data-theme="dark"] body #customerView {
+    padding-top: 0 !important;
 }
-html[data-theme="dark"] body #customerHeader {
-    background: linear-gradient(180deg, color-mix(in srgb, var(--nf-mood-dark-top) 94%, #0A1410) 0%, rgba(10, 20, 16, 0.92) 100%) !important;
-    border-bottom: 1px solid #243B31 !important;
-    transition: background 0.9s cubic-bezier(0.4, 0, 0.2, 1) !important;
+html[data-theme] body #customerView.nf-search-active #nfFlutterTopHero {
+    display: none !important;
 }
-html[data-theme="natural"] body #custSearchInput {
+/* Sembunyikan kartu duplikat lama (tetap di DOM untuk sinkronisasi JS) */
+html[data-theme] body #custUnifiedAccountAddressCard,
+html[data-theme] body #parcelPreOrderCtaCard {
+    display: none !important;
+}
+
+/* Full-Bleed Botanical Hero Zone (Gerai + Alamat + Sapaan + Banner Promo menyatu ala Flutter) */
+.nf-fl-top-hero {
+    position: relative;
+    width: 100%;
+    background: linear-gradient(158deg, var(--nf-mood-deep, #0E2B1E) 0%, color-mix(in srgb, var(--nf-mood-accent) 82%, #0A1E15) 68%, var(--nf-mood-accent) 100%);
+    padding-top: max(10px, env(safe-area-inset-top, 0px));
+    padding-bottom: 12px;
+    border-bottom-left-radius: 26px;
+    border-bottom-right-radius: 26px;
+    overflow: hidden;
+    box-shadow: 0 14px 30px -16px rgba(10, 20, 16, 0.45);
+    transition: background 0.9s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.nf-fl-hero-inner {
+    max-width: 1280px;
+    margin-inline: auto;
+    padding: 0 12px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    position: relative;
+    z-index: 4;
+}
+.nf-fl-pill-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+.nf-fl-glass-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    height: 36px;
+    padding: 0 11px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.96);
+    color: #102218;
+    font-size: 11.5px;
+    font-weight: 800;
+    box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.16);
+    transition: transform 0.14s ease;
+}
+html[data-theme="dark"] .nf-fl-glass-pill {
+    background: rgba(18, 33, 27, 0.88);
+    border-color: rgba(255, 255, 255, 0.16);
+    color: #F0F7F3;
+}
+.nf-fl-glass-pill:active { transform: scale(0.97); }
+.nf-fl-pill-ic { font-size: 11.5px; color: #1B4332; flex-shrink: 0; }
+html[data-theme="dark"] .nf-fl-pill-ic { color: #95D5B2; }
+.nf-fl-pin-ic { color: #EA580C !important; }
+.nf-fl-chev { font-size: 9px; opacity: 0.6; flex-shrink: 0; }
+.nf-fl-pin-badge {
+    font-size: 9.5px;
+    font-weight: 900;
+    padding: 2px 6px;
+    border-radius: 9999px;
+    background: #FEF3C7;
+    color: #B45309;
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+.nf-fl-pin-badge.is-pinned {
+    background: #DCFCE7;
+    color: #15803D;
+}
+
+/* Row 2: Greeting Card Pill (Logo + Halo, Nama + 3 Ikon Cepat) */
+.nf-fl-greet-pill {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 22px;
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.96);
+    color: #102218;
+    box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.22);
+}
+html[data-theme="dark"] .nf-fl-greet-pill {
+    background: rgba(18, 33, 27, 0.92);
+    border-color: rgba(255, 255, 255, 0.14);
+    color: #F0F7F3;
+}
+.nf-fl-greet-main {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1;
+}
+.nf-fl-logo-tile {
+    width: 38px;
+    height: 38px;
+    border-radius: 13px;
+    background: #FFFFFF;
+    border: 1px solid #DDE5DF;
+    padding: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.nf-fl-logo-tile img { width: 100%; height: 100%; object-fit: contain; }
+.nf-fl-greet-title { font-size: 13.2px; font-weight: 900; line-height: 1.2; color: inherit; }
+.nf-fl-greet-sub { font-size: 11px; font-weight: 700; color: #0D7A4B; margin-top: 1px; }
+html[data-theme="dark"] .nf-fl-greet-sub { color: #95D5B2; }
+.nf-fl-greet-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    flex-shrink: 0;
+}
+.nf-fl-icon-act {
+    width: 34px;
+    height: 34px;
+    border-radius: 9999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    color: inherit;
+    transition: background-color 0.16s ease, transform 0.14s ease;
+}
+.nf-fl-icon-act:active { transform: scale(0.92); background: rgba(13, 122, 75, 0.12); }
+.nf-fl-notif-dot {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 8px;
+    height: 8px;
+    border-radius: 9999px;
+    background: #EA580C;
+    border: 1.5px solid #FFFFFF;
+}
+
+/* Full-Bleed Promo Banner di dalam Hero (override margin negatif lama v160.7) */
+html[data-theme] body #nfFlutterTopHero #heroBannerGridContainer {
+    margin: 0 auto !important;
+    width: 100% !important;
+    max-width: 1280px !important;
+    padding: 0 !important;
+}
+html[data-theme] body #nfFlutterTopHero #heroBannerDeckCards {
+    padding: 2px 12px 10px !important;
+    scroll-padding-left: 12px !important;
+}
+html[data-theme] body #nfFlutterTopHero #heroBannerGridContainer .nf-deck-card {
+    border-radius: 22px !important;
+    border: 1px solid rgba(255, 255, 255, 0.16) !important;
+    box-shadow: 0 12px 26px -10px rgba(0, 0, 0, 0.34) !important;
+}
+html[data-theme] body #nfFlutterTopHero #heroBannerDeckDots {
+    padding-top: 2px !important;
+    padding-bottom: 2px !important;
+}
+html[data-theme] body #nfFlutterTopHero #heroBannerDeckDots .nf-deck-dot {
+    background: rgba(255, 255, 255, 0.36) !important;
+}
+html[data-theme] body #nfFlutterTopHero #heroBannerDeckDots .nf-deck-dot.active {
+    background: #FFFFFF !important;
+}
+
+/* Sticky Search + Cart + Category Header (TIDAK fixed di atas banner & kebal .nf-header-compact!) */
+html[data-theme] body #customerHeader,
+html[data-theme="natural"] body #customerHeader,
+html[data-theme="dark"] body #customerHeader,
+html[data-theme] body.nf-header-compact #customerHeader,
+html[data-theme="natural"] body.nf-header-compact #customerHeader,
+html[data-theme="dark"] body.nf-header-compact #customerHeader,
+html.nf-svg-refract body #customerHeader,
+html.nf-svg-refract body.nf-header-compact #customerHeader {
+    position: sticky !important;
+    top: 0 !important;
+    left: auto !important;
+    right: auto !important;
+    width: 100% !important;
+    z-index: 35 !important;
+    transform: none !important;
+    margin-top: 0 !important;
+    padding: 2px 0 0 0 !important;
+    background: var(--nf-surface) !important;
+    border-bottom: 1px solid transparent !important;
+    box-shadow: none !important;
+    transition: background-color 0.3s ease, box-shadow 0.25s ease, border-color 0.25s ease !important;
+}
+html[data-theme="natural"] body #customerHeader.nf-fl-sticky-active,
+html[data-theme="natural"] body.nf-header-compact #customerHeader.nf-fl-sticky-active {
+    background: rgba(246, 248, 245, 0.96) !important;
+    border-bottom-color: rgba(221, 229, 223, 0.9) !important;
+    box-shadow: 0 8px 20px -14px rgba(16, 34, 24, 0.22) !important;
+}
+html[data-theme="dark"] body #customerHeader.nf-fl-sticky-active,
+html[data-theme="dark"] body.nf-header-compact #customerHeader.nf-fl-sticky-active {
+    background: rgba(10, 20, 16, 0.96) !important;
+    border-bottom-color: #243B31 !important;
+    box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.55) !important;
+}
+
+/* Di Mobile: Header Sticky HANYA menampilkan Pencarian + Keranjang + Kategori (persis Flutter v2.6!) */
+@media (max-width: 767px) {
+    html[data-theme] body #customerHeader > .nf-trust-strip,
+    html[data-theme] body #customerHeader > div:first-child > .nf-alan-ic-btn,
+    html[data-theme] body #customerHeader > div:first-child #btnMobHeaderWa,
+    html[data-theme] body #customerHeader > div:first-child #btnMobHeaderSettings {
+        display: none !important;
+    }
+    html[data-theme] body #customerHeader > div:first-child,
+    html[data-theme] body.nf-header-compact #customerHeader > div:first-child {
+        padding: 8px 14px 4px !important;
+        height: auto !important;
+        background: transparent !important;
+        border: 0 !important;
+    }
+    html[data-theme] body #customerHeader.nf-fl-sticky-active > div:first-child,
+    html[data-theme] body.nf-header-compact #customerHeader.nf-fl-sticky-active > div:first-child {
+        padding-top: max(8px, env(safe-area-inset-top, 0px)) !important;
+    }
+    html[data-theme] body #customerHeader > #stickyCategoryChipsBar,
+    html[data-theme] body.nf-header-compact #customerHeader > #stickyCategoryChipsBar {
+        padding: 4px 14px 9px !important;
+    }
+
+    /* Tombol Keranjang Sticky di sebelah Search — meluncur muncul saat scroll atau saat ada isi! (kebal aturan tombol header v154) */
+    html[data-theme] body #customerHeader > div:first-child button#flStickyCartBtn,
+    html[data-theme] body.nf-header-compact #customerHeader > div:first-child button#flStickyCartBtn {
+        position: relative !important;
+        height: 40px !important;
+        min-height: 40px !important;
+        width: 0 !important;
+        min-width: 0 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        opacity: 0 !important;
+        overflow: hidden !important;
+        pointer-events: none !important;
+        border: 0 !important;
+        border-radius: 9999px !important;
+        background: var(--nf-mood-accent) !important;
+        color: #FFFFFF !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        flex-shrink: 0 !important;
+        font-size: 15px !important;
+        box-shadow: 0 8px 18px -6px var(--nf-mood-accent) !important;
+        transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease, transform 0.16s ease !important;
+    }
+    html[data-theme] body #customerHeader.nf-fl-sticky-active > div:first-child button#flStickyCartBtn,
+    html[data-theme] body.nf-header-compact #customerHeader.nf-fl-sticky-active > div:first-child button#flStickyCartBtn,
+    html[data-theme] body #customerHeader > div:first-child button#flStickyCartBtn.has-items,
+    html[data-theme] body.nf-header-compact #customerHeader > div:first-child button#flStickyCartBtn.has-items {
+        width: 42px !important;
+        min-width: 42px !important;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+        overflow: visible !important;
+    }
+    html[data-theme] body #customerHeader > div:first-child button#flStickyCartBtn:active {
+        transform: scale(0.93) !important;
+    }
+    html[data-theme] body #customerHeader > div:first-child button#flStickyCartBtn > #flStickyCartBadge {
+        position: absolute !important;
+        top: -4px !important;
+        right: -4px !important;
+        width: auto !important;
+        min-width: 18px !important;
+        height: 18px !important;
+        padding: 0 4px !important;
+        border-radius: 9999px !important;
+        background: #FBBF24 !important;
+        color: #102218 !important;
+        font-size: 10px !important;
+        font-weight: 900 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        border: 2px solid var(--nf-surface) !important;
+    }
+    html[data-theme] body #customerHeader > div:first-child button#flStickyCartBtn > #flStickyCartBadge.hidden {
+        display: none !important;
+    }
+
+    /* Obral Super Deals: Carousel Horizontal Ringkas di Mobile (ala Grab & Customer Flutter!) */
+    html[data-theme] body #obralProductGrid {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        gap: 10px !important;
+        padding-bottom: 4px !important;
+        scroll-snap-type: x proximity;
+        -webkit-overflow-scrolling: touch;
+    }
+    html[data-theme] body #obralProductGrid > * {
+        flex: 0 0 156px !important;
+        width: 156px !important;
+        scroll-snap-align: start;
+    }
+
+    /* Unified 4-Tab Floating Glass Bottom Dock (Tanpa bulatan keranjang terpisah yang sempit — match 3-ID specificity v160!) */
+    html[data-theme] body #customerView nav#customerBottomNav,
+    html[data-theme="natural"] body #customerView nav#customerBottomNav,
+    html[data-theme="dark"] body #customerView nav#customerBottomNav {
+        justify-content: center !important;
+        padding-inline: 16px !important;
+        gap: 0 !important;
+    }
+    html[data-theme] body #customerView nav#customerBottomNav .nf-alan-dock-pill,
+    html[data-theme="natural"] body #customerView nav#customerBottomNav .nf-alan-dock-pill,
+    html[data-theme="dark"] body #customerView nav#customerBottomNav .nf-alan-dock-pill {
+        width: 100% !important;
+        max-width: 420px !important;
+    }
+    html[data-theme] body #customerView nav#customerBottomNav #mobNav-cart.nf-alan-side-cart,
+    html[data-theme="natural"] body #customerView nav#customerBottomNav #mobNav-cart.nf-alan-side-cart,
+    html[data-theme="dark"] body #customerView nav#customerBottomNav #mobNav-cart.nf-alan-side-cart {
+        width: 0 !important;
+        min-width: 0 !important;
+        height: 0 !important;
+        min-height: 0 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        border: 0 !important;
+        opacity: 0 !important;
+        overflow: hidden !important;
+        pointer-events: none !important;
+        box-shadow: none !important;
+    }
+}
+
+/* Di Desktop (>=768px): Navbar Sticky di Paling Atas + Hero Banner Rapi di Bawahnya */
+@media (min-width: 768px) {
+    html[data-theme] body #customerView,
+    html[data-theme="natural"] body #customerView,
+    html[data-theme="dark"] body #customerView {
+        display: flex !important;
+        flex-direction: column !important;
+    }
+    html[data-theme] body #customerHeader,
+    html[data-theme] body.nf-header-compact #customerHeader {
+        order: -2 !important;
+    }
+    html[data-theme] body #customerHeader > .nf-trust-strip {
+        display: none !important;
+    }
+    .nf-fl-top-hero {
+        order: -1;
+        max-width: 1248px;
+        width: calc(100% - 48px);
+        margin: 14px auto 8px;
+        border-radius: 28px;
+        padding: 16px 18px 18px;
+    }
+    html[data-theme] body #nfFlutterTopHero #heroBannerDeckCards {
+        padding: 2px 0 10px !important;
+        scroll-padding-left: 0 !important;
+    }
+    .nf-fl-greet-pill {
+        display: none !important;
+    }
+    .nf-fl-pill-row {
+        max-width: 560px;
+    }
+}
+
+html[data-theme="natural"] body #customerHeader #custSearchInput {
     background: #FFFFFF !important;
     border: 1.5px solid #DDE5DF !important;
     border-radius: 9999px !important;
     color: #102218 !important;
+    height: 40px !important;
 }
-html[data-theme="dark"] body #custSearchInput {
+html[data-theme="dark"] body #customerHeader #custSearchInput {
     background: #192E25 !important;
     border: 1.5px solid #243B31 !important;
     border-radius: 9999px !important;
     color: #F0F7F3 !important;
+    height: 40px !important;
 }
-html[data-theme] body #custSearchInput:focus {
+html[data-theme] body #customerHeader #custSearchInput:focus {
     border-color: var(--nf-mood-accent) !important;
     box-shadow: 0 0 0 3px var(--nf-mood-tint) !important;
 }
@@ -349,25 +723,28 @@ html[data-theme] body .modern-prod-card .nf-card-fab {
 }
 
 /* ---------- Bottom Dock & Floating Cart/Order Pills (Selaras Flutter) ---------- */
-html[data-theme="natural"] body #customerBottomNav .nf-alan-dock-pill,
-html[data-theme="natural"] body #mobNav-cart.nf-alan-side-cart {
-    background: rgba(255, 255, 255, 0.92) !important;
+html[data-theme="natural"] body #customerView nav#customerBottomNav .nf-alan-dock-pill {
+    background: rgba(255, 255, 255, 0.94) !important;
     border: 1px solid rgba(221, 229, 223, 0.96) !important;
     box-shadow: 0 14px 32px -10px rgba(16, 34, 24, 0.18) !important;
 }
-html[data-theme="dark"] body #customerBottomNav .nf-alan-dock-pill,
-html[data-theme="dark"] body #mobNav-cart.nf-alan-side-cart {
-    background: rgba(18, 33, 27, 0.92) !important;
+html[data-theme="dark"] body #customerView nav#customerBottomNav .nf-alan-dock-pill {
+    background: rgba(18, 33, 27, 0.94) !important;
     border: 1px solid #243B31 !important;
     box-shadow: 0 16px 36px -10px rgba(0, 0, 0, 0.60) !important;
 }
-html[data-theme] body #customerBottomNav .nf-dock-capsule {
+html[data-theme="natural"] body #customerView nav#customerBottomNav .nf-alan-dock-pill > .nf-dock-capsule {
     background: var(--nf-mood-tint) !important;
+    border: 1px solid var(--nf-mood-border) !important;
 }
-html[data-theme] body #customerBottomNav button.nf-dock-active {
+html[data-theme="dark"] body #customerView nav#customerBottomNav .nf-alan-dock-pill > .nf-dock-capsule {
+    background: color-mix(in srgb, var(--nf-mood-dark-accent) 18%, rgba(18, 33, 27, 0.92)) !important;
+    border: 1px solid color-mix(in srgb, var(--nf-mood-dark-accent) 34%, transparent) !important;
+}
+html[data-theme="natural"] body #customerView nav#customerBottomNav .nf-alan-dock-pill > button.nf-dock-active {
     color: var(--nf-mood-accent) !important;
 }
-html[data-theme="dark"] body #customerBottomNav button.nf-dock-active {
+html[data-theme="dark"] body #customerView nav#customerBottomNav .nf-alan-dock-pill > button.nf-dock-active {
     color: var(--nf-mood-dark-accent) !important;
 }
 html[data-theme] body #customerFloatingOrderPill > button {
