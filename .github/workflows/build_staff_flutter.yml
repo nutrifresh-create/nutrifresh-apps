@@ -1,0 +1,160 @@
+name: Build NutriFresh Staff Flutter (.apk)
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'mobile/staff-flutter/**'
+      - '.github/workflows/build_staff_flutter.yml'
+  workflow_dispatch:
+    inputs:
+      release_notes:
+        description: 'Catatan pembaruan (tampil di pop-up update HP)'
+        required: false
+        default: ''
+      force_update:
+        description: 'Wajibkan update (user tidak bisa melewati pop-up)?'
+        type: boolean
+        required: false
+        default: false
+
+concurrency:
+  group: flutter-staff-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build-staff-flutter:
+    name: Analyze, Test & Build Staff Flutter APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Flutter (stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Generate Android & iOS native shells
+        working-directory: mobile/staff-flutter
+        run: |
+          flutter --version
+          if [ ! -d android ] || [ ! -d ios ]; then
+            TMP_DIR="$(mktemp -d)"
+            flutter create \
+              --org id.my.nutrifresh \
+              --project-name nutrifresh_staff \
+              --platforms android,ios \
+              "$TMP_DIR/nf_staff_shell"
+            if [ ! -d android ]; then cp -r "$TMP_DIR/nf_staff_shell/android" ./android; fi
+            if [ ! -d ios ]; then cp -r "$TMP_DIR/nf_staff_shell/ios" ./ios; fi
+            rm -rf "$TMP_DIR"
+          fi
+
+      - name: Install dependencies
+        working-directory: mobile/staff-flutter
+        run: flutter pub get
+
+      - name: Generate Android & iOS launcher icons
+        working-directory: mobile/staff-flutter
+        run: dart run flutter_launcher_icons
+
+      - name: Static analysis
+        working-directory: mobile/staff-flutter
+        run: flutter analyze --no-fatal-infos
+
+      - name: Run unit tests
+        working-directory: mobile/staff-flutter
+        run: flutter test
+
+      - name: Configure permanent signing, FCM, Foreground GPS, Reminders & OTA Updater
+        working-directory: mobile/staff-flutter
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          FIREBASE_GOOGLE_SERVICES_JSON: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON }}
+        run: |
+          python3 scripts/configure_android_signing.py .
+          python3 scripts/configure_android_staff_native.py .
+
+      - name: Build Staff Release APK (arm64)
+        working-directory: mobile/staff-flutter
+        run: |
+          flutter build apk --release --target-platform android-arm64
+          cp build/app/outputs/flutter-apk/app-release.apk NutriFresh_Staff.apk
+          ls -lh NutriFresh_Staff.apk
+
+      - name: Publish Signed Staff APK & update-staff.json to GitHub Releases
+        working-directory: mobile/staff-flutter
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_NOTES: ${{ github.event.inputs.release_notes }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+          FORCE_UPDATE: ${{ github.event.inputs.force_update || 'false' }}
+        run: |
+          if [ ! -f android/key.properties ]; then
+            echo "[release] Keystore secret not set — skipping Release publish."
+            exit 0
+          fi
+
+          python3 - << 'PYEOF'
+          import datetime, json, os, re
+          from pathlib import Path
+
+          pub = Path("pubspec.yaml").read_text(encoding="utf-8")
+          m = re.search(r"^version:\s*([0-9.]+)\+(\d+)", pub, re.M)
+          ver_name = m.group(1) if m else "2.0.0"
+          ver_code = int(m.group(2)) if m else 20000001
+          repo = os.environ["GITHUB_REPOSITORY"]
+          inp_notes = (os.environ.get("INPUT_NOTES") or "").strip()
+          commit_first = (os.environ.get("COMMIT_MSG") or "").strip().splitlines()[0] if (os.environ.get("COMMIT_MSG") or "").strip() else ""
+          notes = inp_notes or commit_first or f"v{ver_name} - NutriFresh Staff Flutter Native: Peta Navigasi Kurir In-App (Hemat Kuota), Dzikir Interaktif & Update In-App."
+          out = {
+              "appRole": "staff",
+              "packageId": "id.my.nutrifresh.staff",
+              "versionCode": ver_code,
+              "versionName": ver_name,
+              "apkFileName": "NutriFresh_Staff.apk",
+              "apkUrl": f"https://github.com/{repo}/releases/download/latest-apks/NutriFresh_Staff.apk",
+              "notes": notes,
+              "force": str(os.environ.get("FORCE_UPDATE", "false")).lower() == "true",
+              "publishedAt": datetime.datetime.now(datetime.timezone.utc).isoformat()
+          }
+          Path("update-staff.json").write_text(json.dumps(out, indent=2, ensure_ascii=False), encoding="utf-8")
+          print("[release] Generated update-staff.json:", out)
+          PYEOF
+
+          gh release view latest-apks >/dev/null 2>&1 || gh release create latest-apks --title "NutriFresh Android APKs (Auto-Update)" --notes "Rilis otomatis APK NutriFresh bertanda tangan permanen." || true
+
+          uploaded=0
+          for i in 1 2 3 4 5; do
+            if gh release upload latest-apks "NutriFresh_Staff.apk" "update-staff.json" --clobber; then
+              echo "[release] Uploaded NutriFresh_Staff.apk & update-staff.json to latest-apks!"
+              uploaded=1
+              break
+            fi
+            sleep $((i * 4))
+          done
+          if [ "$uploaded" -ne 1 ]; then exit 1; fi
+
+      - name: Upload NutriFresh Staff Flutter APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NutriFresh_Staff_Flutter_APK
+          path: mobile/staff-flutter/NutriFresh_Staff.apk
+          retention-days: 30
