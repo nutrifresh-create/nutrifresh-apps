@@ -526,13 +526,45 @@ class _MemberPortalViewState extends State<MemberPortalView> {
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: cardBg,
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(24),
             border: Border.all(
-              color: isDark ? NfColors.hairlineDark : NfColors.hairlineLight,
+              color: solidAccent.withValues(alpha: isDark ? 0.35 : 0.22),
+              width: 1.2,
             ),
+            boxShadow: [
+              BoxShadow(
+                color: solidAccent.withValues(alpha: isDark ? 0.20 : 0.08),
+                blurRadius: 18,
+                offset: const Offset(0, 8),
+              ),
+            ],
           ),
           child: Column(
             children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3.5),
+                decoration: BoxDecoration(
+                  color: solidAccent.withValues(alpha: isDark ? 0.24 : 0.10),
+                  borderRadius: BorderRadius.circular(99),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.qr_code_scanner_rounded, size: 13.5, color: accent),
+                    const SizedBox(width: 5),
+                    Text(
+                      'SCAN DI KASIR NUTRIFRESH',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.7,
+                        color: accent,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
@@ -943,9 +975,122 @@ class _MemberPortalViewState extends State<MemberPortalView> {
       );
     }
 
+    final initials = member.name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((s) => s.isNotEmpty)
+        .take(2)
+        .map((s) => s[0].toUpperCase())
+        .join();
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // Highlight Identitas Akun Member
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: isDark
+                  ? [
+                      solidAccent.withValues(alpha: 0.30),
+                      NfColors.surfaceDark,
+                    ]
+                  : [
+                      solidAccent.withValues(alpha: 0.11),
+                      Colors.white,
+                    ],
+            ),
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(
+              color: solidAccent.withValues(alpha: isDark ? 0.42 : 0.24),
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      solidAccent,
+                      Color.lerp(solidAccent, NfColors.obsidian, 0.35)!,
+                    ],
+                  ),
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  initials.isNotEmpty ? initials : 'NF',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            member.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFBBF24),
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                          child: Text(
+                            member.tier.toUpperCase(),
+                            style: const TextStyle(
+                              fontSize: 9,
+                              fontWeight: FontWeight.w900,
+                              color: Color(0xFF3B2A00),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      member.email.isNotEmpty
+                          ? '${member.phone} • ${member.email}'
+                          : member.phone,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.4,
+                        fontWeight: FontWeight.w600,
+                        color: isDark ? NfColors.mutedDark : NfColors.mutedLight,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
         Padding(
           padding: const EdgeInsets.only(left: 4, bottom: 8),
           child: Text(
@@ -1435,8 +1580,15 @@ class _MemberPortalViewState extends State<MemberPortalView> {
                                                 overflow: TextOverflow.ellipsis,
                                                 style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w700)),
                                             if (l.createdAt.isNotEmpty)
-                                              Text(_fmtDateShort(l.createdAt),
-                                                  style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 10.5)),
+                                              Text(
+                                                l.balanceAfter != null
+                                                    ? '${_fmtDateShort(l.createdAt)} • Saldo: ${l.balanceAfter}'
+                                                    : _fmtDateShort(l.createdAt),
+                                                style: TextStyle(
+                                                  color: Colors.white.withValues(alpha: 0.65),
+                                                  fontSize: 10.5,
+                                                ),
+                                              ),
                                           ],
                                         ),
                                       ),

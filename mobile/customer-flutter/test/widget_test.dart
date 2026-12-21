@@ -1181,6 +1181,19 @@ void main() {
       expect(merged.first.lat, -7.705);
     });
 
+    test('PointLedgerEntry parses live deltaPoints & balanceAfter keys', () {
+      final entry = PointLedgerEntry.fromMap({
+        'id': 'PTS-E-F1B5CC2937',
+        'note': 'Poin belanja nota TRX-MXQY8J18-KRXM',
+        'deltaPoints': 91,
+        'balanceAfter': 219,
+        'createdAt': '2026-12-17T02:37:33.760391+00:00',
+      });
+      expect(entry.delta, 91);
+      expect(entry.balanceAfter, 219);
+      expect(entry.reason, 'Poin belanja nota TRX-MXQY8J18-KRXM');
+    });
+
     test('worthRpForPoints matches web 50pt = Rp 1.000 rule', () {
       const s = StoreSettings();
       expect(s.worthRpForPoints(219), 4000);

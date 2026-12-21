@@ -1076,20 +1076,30 @@ class PointLedgerEntry {
     required this.id,
     required this.delta,
     required this.reason,
+    this.balanceAfter,
     this.createdAt = '',
   });
 
   final String id;
   final int delta;
   final String reason;
+  final int? balanceAfter;
   final String createdAt;
 
   factory PointLedgerEntry.fromMap(Map<String, dynamic> map) {
-    final rawDelta = map['delta'] ?? map['points'] ?? map['change'] ?? 0;
+    final rawDelta = map['deltaPoints'] ??
+        map['delta_points'] ??
+        map['delta'] ??
+        map['points'] ??
+        map['change'] ??
+        0;
+    final rawBal = map['balanceAfter'] ?? map['balance_after'];
     return PointLedgerEntry(
       id: (map['id'] ?? '').toString(),
       delta: rawDelta is num ? rawDelta.round() : int.tryParse('$rawDelta') ?? 0,
-      reason: (map['reason'] ?? map['note'] ?? map['title'] ?? 'Transaksi Poin').toString(),
+      reason: (map['note'] ?? map['reason'] ?? map['title'] ?? 'Transaksi Poin')
+          .toString(),
+      balanceAfter: rawBal is num ? rawBal.round() : int.tryParse('$rawBal'),
       createdAt: (map['createdAt'] ?? map['created_at'] ?? '').toString(),
     );
   }

@@ -130,42 +130,38 @@ class CatalogService {
         .map((r) => <String, dynamic>{'id': r['id']!, 'token': r['token']!})
         .toList();
     final cleanPhone = _normIdPhone(phone);
-    final cleanTok = sessionToken.trim().replaceFirst(RegExp(r'^SES:'), '');
+    final rawTok = sessionToken.trim().replaceFirst(RegExp(r'^SES:'), '');
+    final sesAuth = rawTok.isNotEmpty ? 'SES:$rawTok' : '';
+
+    // Server live NutriFresh memakai signature 3 parameter dengan
+    // memberAuth: 'SES:<sessionToken>' di dalam p_refs (sama persis dengan web/supabase-adapter.js).
+    final refsWithAuth = List<Map<String, dynamic>>.from(cleanRefs);
+    if (sesAuth.isNotEmpty && cleanPhone.isNotEmpty) {
+      refsWithAuth.add({'memberAuth': sesAuth});
+    }
     try {
+      final res = await _client.rpc(
+        'nf_customer_get_orders',
+        params: {
+          'p_refs': refsWithAuth,
+          'p_phone': cleanPhone,
+          'p_tenant_id': SupabaseConfig.tenantId,
+        },
+      );
+      if (res is Map) return Map<String, dynamic>.from(res);
+      return const {};
+    } catch (_) {
+      // Fallback bila suatu saat server di-upgrade ke signature 4 parameter.
       final res = await _client.rpc(
         'nf_customer_get_orders',
         params: {
           'p_refs': cleanRefs,
           'p_phone': cleanPhone,
           'p_tenant_id': SupabaseConfig.tenantId,
-          'p_session_token': cleanTok,
+          'p_session_token': rawTok,
         },
       );
-      if (res is Map) return Map<String, dynamic>.from(res);
-      return const {};
-    } catch (e) {
-      // Fallback untuk server yang memakai signature lama (3 parameter tanpa p_session_token)
-      // atau bila p_refs butuh memberAuth seperti web/supabase-adapter.js.
-      final msg = '$e'.toLowerCase();
-      if (msg.contains('p_session_token') ||
-          msg.contains('pgrst202') ||
-          msg.contains('function') ||
-          msg.contains('signature')) {
-        final legacyRefs = List<Map<String, dynamic>>.from(cleanRefs);
-        if (cleanTok.isNotEmpty && cleanPhone.isNotEmpty) {
-          legacyRefs.add({'memberAuth': cleanTok});
-        }
-        final res = await _client.rpc(
-          'nf_customer_get_orders',
-          params: {
-            'p_refs': legacyRefs,
-            'p_phone': cleanPhone,
-            'p_tenant_id': SupabaseConfig.tenantId,
-          },
-        );
-        return res is Map ? Map<String, dynamic>.from(res) : const {};
-      }
-      rethrow;
+      return res is Map ? Map<String, dynamic>.from(res) : const {};
     }
   }
 
@@ -598,17 +594,38 @@ class CatalogService {
     String pin = '',
     String sessionToken = '',
   }) async {
-    final cleanTok = sessionToken.trim().replaceFirst(RegExp(r'^SES:'), '');
-    final res = await _client.rpc(
-      'nf_member_get_portal',
-      params: {
-        'p_phone': _normIdPhone(phone),
-        'p_pin': pin.trim(),
-        'p_tenant_id': SupabaseConfig.tenantId,
-        'p_session_token': cleanTok,
-      },
-    );
-    return res is Map ? Map<String, dynamic>.from(res) : const {};
+    final cleanPhone = _normIdPhone(phone);
+    final rawTok = sessionToken.trim().replaceFirst(RegExp(r'^SES:'), '');
+    final pinOrSes = pin.trim().isNotEmpty
+        ? pin.trim()
+        : (rawTok.isNotEmpty ? 'SES:$rawTok' : '');
+    try {
+      // Server live NutriFresh memakai 3 parameter (p_pin menerima 'SES:<token>').
+      final res = await _client.rpc(
+        'nf_member_get_portal',
+        params: {
+          'p_phone': cleanPhone,
+          'p_pin': pinOrSes,
+          'p_tenant_id': SupabaseConfig.tenantId,
+        },
+      );
+      return res is Map ? Map<String, dynamic>.from(res) : const {};
+    } catch (e) {
+      final msg = '$e'.toLowerCase();
+      if (msg.contains('pgrst202') || msg.contains('signature')) {
+        final res = await _client.rpc(
+          'nf_member_get_portal',
+          params: {
+            'p_phone': cleanPhone,
+            'p_pin': pin.trim(),
+            'p_tenant_id': SupabaseConfig.tenantId,
+            'p_session_token': rawTok,
+          },
+        );
+        return res is Map ? Map<String, dynamic>.from(res) : const {};
+      }
+      rethrow;
+    }
   }
 
   Future<List<Map<String, dynamic>>> sendOrderChat({
@@ -739,11 +756,10 @@ class CatalogService {
     final idem = idempotencyKey ?? _makeIdemKey('RDM');
     final cleanTok = sessionToken.trim().replaceFirst(RegExp(r'^SES:'), '');
     final params = <String, dynamic>{
-      'p_phone': phone.replaceAll(RegExp(r'\D'), ''),
+      'p_phone': _normIdPhone(phone),
       'p_reward_id': rewardId.trim(),
-      'p_pin': '',
+      'p_pin': cleanTok.isNotEmpty ? 'SES:$cleanTok' : '',
       'p_tenant_id': SupabaseConfig.tenantId,
-      'p_session_token': cleanTok,
     };
     try {
       final res = await _client.rpc(

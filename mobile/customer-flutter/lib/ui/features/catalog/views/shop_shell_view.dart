@@ -363,11 +363,23 @@ class _ShopShellViewState extends State<ShopShellView> {
     if (next == _tabIndex) return;
     NfMotion.tap();
     FocusScope.of(context).unfocus();
+    // Reset offset scroll Beranda agar saat kembali dari tab lain tidak pernah
+    // muncul blok putih atau header sticky tersangkut di posisi scroll lama!
+    if (next == 0 || _tabIndex == 0) {
+      _homeScrollOffset.value = 0.0;
+      _scrolledPastHero = false;
+    }
     setState(() {
       _prevTabIndex = _tabIndex;
       _tabIndex = next;
     });
-    if (next == 2) {
+    if (next == 0) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _homeScrollCtrl.hasClients && _homeScrollCtrl.offset != 0) {
+          _homeScrollCtrl.jumpTo(0);
+        }
+      });
+    } else if (next == 2) {
       widget.shopViewModel.refreshOrders(
         phone: widget.authViewModel.member?.phone ?? '',
         silent: true,
@@ -515,7 +527,7 @@ class _ShopShellViewState extends State<ShopShellView> {
           ];
 
           final topInset = MediaQuery.paddingOf(context).top;
-          final stickyHeaderH = topInset + 108;
+          final stickyHeaderH = topInset + 114;
           final homeTopChromeH = topInset + 96;
           final atRootHome = _tabIndex == 0 &&
               vm.searchQuery.trim().isEmpty &&
@@ -751,9 +763,9 @@ class _ShopShellViewState extends State<ShopShellView> {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
           tintColor: isDark
               ? Color.lerp(NfColors.surfaceDark, mood.accent, 0.20)!
-                  .withValues(alpha: 0.84)
-              : Color.lerp(Colors.white, mood.accent, 0.05)!
-                  .withValues(alpha: 0.90),
+                  .withValues(alpha: showCartButton ? 0.94 : 0.86)
+              : Color.lerp(Colors.white, mood.accent, 0.04)!
+                  .withValues(alpha: showCartButton ? 0.96 : 0.92),
           child: Row(
             children: [
               Container(
