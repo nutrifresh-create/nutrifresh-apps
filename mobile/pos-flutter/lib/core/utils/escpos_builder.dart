@@ -1,0 +1,340 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import '../../domain/models/pos_models.dart';
+import 'qris_engine.dart';
+import 'terbilang.dart';
+
+/// Builder ESC/POS murni Dart (58mm = 32 char/baris, 80mm = 48 char/baris)
+/// untuk Struk Penjualan, Laporan Tutup Shift (+ Rekap Khusus Durian), dan Tes Cetak.
+class EscPosBuilder {
+  EscPosBuilder._();
+
+  static const List<int> _init = [0x1B, 0x40];
+  static const List<int> _alignLeft = [0x1B, 0x61, 0x00];
+  static const List<int> _alignCenter = [0x1B, 0x61, 0x01];
+  static const List<int> _boldOn = [0x1B, 0x45, 0x01];
+  static const List<int> _boldOff = [0x1B, 0x45, 0x00];
+  static const List<int> _normalSize = [0x1D, 0x21, 0x00];
+  static const List<int> _doubleHeight = [0x1D, 0x21, 0x01];
+  static const List<int> _doubleSize = [0x1D, 0x21, 0x11];
+  static const List<int> _partialCut = [0x1D, 0x56, 0x42, 0x00];
+
+  static String _clean(String raw) {
+    return raw
+        .replaceAll('–', '-')
+        .replaceAll('—', '-')
+        .replaceAll('•', '-')
+        .replaceAll('×', 'x')
+        .replaceAll(RegExp(r'[^\x20-\x7E\n\r]'), '');
+  }
+
+  static int _widthCols(String thermalWidth) =>
+      thermalWidth.trim() == '80mm' ? 48 : 32;
+
+  static void _line(BytesBuilder b, String text) {
+    b.add(ascii.encode('${_clean(text)}\n'));
+  }
+
+  static void _lr(BytesBuilder b, String left, String right, int cols) {
+    final l = _clean(left);
+    final r = _clean(right);
+    final maxLeft = cols - r.length - 1;
+    final safeLeft = maxLeft <= 0
+        ? ''
+        : (l.length > maxLeft ? l.substring(0, maxLeft) : l);
+    final spaces = (cols - safeLeft.length - r.length).clamp(1, cols);
+    b.add(ascii.encode('$safeLeft${' ' * spaces}$r\n'));
+  }
+
+  static void _dash(BytesBuilder b, int cols, [String ch = '-']) {
+    _line(b, ch * cols);
+  }
+
+  /// Cetak struk penjualan kasir (100% kompatibel dengan format `web/pos.html`).
+  static Uint8List buildSalesReceipt({
+    required PosTransaction tx,
+    required PosStoreSettings settings,
+    required String branchName,
+    required String branchAddress,
+    required String branchWa,
+  }) {
+    final cols = _widthCols(settings.thermalWidth);
+    final b = BytesBuilder();
+
+    b.add(_init);
+    b.add(_alignCenter);
+    b.add(_boldOn);
+    b.add(_doubleHeight);
+    _line(b, settings.storeName.isEmpty ? 'NUTRIFRESH BUAH' : settings.storeName.toUpperCase());
+    b.add(_normalSize);
+    b.add(_boldOff);
+
+    if (settings.receiptHeaderSub.trim().isNotEmpty) {
+      _line(b, settings.receiptHeaderSub.trim());
+    }
+    if (branchName.trim().isNotEmpty) {
+      _line(b, branchName.trim());
+    }
+    if (branchAddress.trim().isNotEmpty) {
+      for (final chunk in _wrap(branchAddress.trim(), cols)) {
+        _line(b, chunk);
+      }
+    }
+    if (branchWa.trim().isNotEmpty) {
+      _line(b, 'WA: ${branchWa.trim()}');
+    }
+
+    b.add(_alignLeft);
+    _dash(b, cols, '=');
+    _lr(b, 'Nota', tx.id, cols);
+    _lr(b, 'Waktu', formatDateTimeId(tx.date), cols);
+    _lr(b, 'Kasir', tx.cashier, cols);
+    if (tx.salesChannel.isNotEmpty && tx.salesChannel != 'Offline / Toko') {
+      _lr(b, 'Channel', tx.salesChannel, cols);
+    }
+    if (tx.customerName.isNotEmpty && tx.customerName != 'Pelanggan Umum') {
+      _lr(b, 'Pelanggan', tx.customerName, cols);
+    }
+    if (tx.buyerMode != 'reguler') {
+      _lr(b, 'Tipe', tx.buyerMode.toUpperCase(), cols);
+    }
+    _lr(b, 'Bayar', tx.paymentMethod, cols);
+    _dash(b, cols);
+
+    for (final it in tx.items) {
+      b.add(_boldOn);
+      _line(b, it.name);
+      b.add(_boldOff);
+      final qtyStr = formatQtyUnit(it.qty, it.unit);
+      final unitPriceLabel = '${formatRupiah(it.price)}/${formatPriceUnitLabel(it.unit)}';
+      _lr(
+        b,
+        '  $qtyStr x $unitPriceLabel',
+        formatRupiah(it.subtotal),
+        cols,
+      );
+      if (it.itemDiscount > 0) {
+        _lr(b, '  Diskon item', '-${formatRupiah(it.itemDiscount)}', cols);
+      }
+      if (it.itemNote.trim().isNotEmpty) {
+        _line(b, '  *${it.itemNote.trim()}');
+      }
+    }
+
+    _dash(b, cols);
+    _lr(b, 'Subtotal', formatRupiah(tx.subtotalItems), cols);
+    if (tx.memberDiscount > 0) {
+      _lr(b, 'Diskon Member', '-${formatRupiah(tx.memberDiscount)}', cols);
+    }
+    if (tx.voucherDiscount > 0) {
+      _lr(
+        b,
+        'Voucher ${tx.voucherCode}',
+        '-${formatRupiah(tx.voucherDiscount)}',
+        cols,
+      );
+    }
+    if (tx.pointsRedeemDiscount > 0) {
+      _lr(
+        b,
+        'Tukar ${tx.pointsRedeemed} Poin',
+        '-${formatRupiah(tx.pointsRedeemDiscount)}',
+        cols,
+      );
+    }
+    if (tx.overallDiscount > 0) {
+      _lr(b, 'Diskon Nota', '-${formatRupiah(tx.overallDiscount)}', cols);
+    }
+    if (tx.prepaidDp > 0) {
+      _lr(b, 'DP Dibayar', '-${formatRupiah(tx.prepaidDp)}', cols);
+    }
+
+    _dash(b, cols, '=');
+    b.add(_boldOn);
+    b.add(_doubleHeight);
+    _lr(b, 'TOTAL', formatRupiah(tx.remainingDue > 0 ? tx.remainingDue : tx.total), cols);
+    b.add(_normalSize);
+    b.add(_boldOff);
+    _dash(b, cols);
+
+    if (tx.paymentMethod == 'Tunai') {
+      _lr(b, 'Tunai Diterima', formatRupiah(tx.cash), cols);
+      _lr(b, 'Kembali', formatRupiah(tx.change), cols);
+    } else if (tx.paymentMethod == 'Split') {
+      _lr(b, 'Split QRIS', formatRupiah(tx.splitQris), cols);
+      _lr(b, 'Split Tunai', formatRupiah(tx.splitCash), cols);
+    } else if (tx.paymentMethod == 'Piutang') {
+      _lr(b, 'Status', tx.piutangStatus == 'lunas' ? 'LUNAS' : 'BELUM LUNAS', cols);
+      if (tx.piutangDueDate.isNotEmpty) {
+        _lr(b, 'Jatuh Tempo', tx.piutangDueDate, cols);
+      }
+    } else if (tx.referenceNote.isNotEmpty) {
+      _lr(b, 'Ref', tx.referenceNote, cols);
+    }
+
+    if (tx.buyerMode == 'member' && (tx.pointsEarned > 0 || tx.pointsRedeemed > 0 || tx.pointsAfter > 0)) {
+      _dash(b, cols);
+      b.add(_boldOn);
+      _line(b, 'RINGKASAN POIN MEMBER');
+      b.add(_boldOff);
+      _lr(b, 'Poin Awal', '${tx.pointsBefore} pt', cols);
+      if (tx.pointsRedeemed > 0) {
+        _lr(b, 'Dipakai', '-${tx.pointsRedeemed} pt', cols);
+      }
+      if (tx.pointsEarned > 0) {
+        _lr(b, 'Didapat', '+${tx.pointsEarned} pt', cols);
+      }
+      _lr(b, 'Saldo Poin', '${tx.pointsAfter} pt', cols);
+    }
+
+    _dash(b, cols);
+    b.add(_alignCenter);
+    final footer = settings.receiptFooterText.trim().isEmpty
+        ? 'Terima kasih sudah berbelanja di NutriFresh!'
+        : settings.receiptFooterText.trim();
+    for (final chunk in _wrap(footer, cols)) {
+      _line(b, chunk);
+    }
+    _line(b, 'IG/TikTok: @nutrifresh.id');
+    _line(b, 'nutrifresh.my.id');
+    b.add([0x1B, 0x64, 0x04]); // feed 4 lines
+    b.add(_partialCut);
+    return b.toBytes();
+  }
+
+  /// Cetak struk Laporan Tutup Shift Kasir + Rekap Khusus Durian.
+  static Uint8List buildShiftClosingReceipt({
+    required PosShiftLog log,
+    required PosStoreSettings settings,
+    required String branchName,
+  }) {
+    final cols = _widthCols(settings.thermalWidth);
+    final b = BytesBuilder();
+
+    b.add(_init);
+    b.add(_alignCenter);
+    b.add(_boldOn);
+    b.add(_doubleHeight);
+    _line(b, 'LAPORAN TUTUP SHIFT');
+    b.add(_normalSize);
+    _line(b, settings.storeName.isEmpty ? 'NUTRIFRESH POS' : settings.storeName.toUpperCase());
+    b.add(_boldOff);
+    if (branchName.isNotEmpty) _line(b, branchName);
+
+    b.add(_alignLeft);
+    _dash(b, cols, '=');
+    _lr(b, 'ID Shift', log.id, cols);
+    _lr(b, 'Kasir', log.cashier, cols);
+    _lr(b, 'Buka', formatDateTimeId(log.openedAt), cols);
+    _lr(b, 'Tutup', formatDateTimeId(log.closedAt), cols);
+    _dash(b, cols);
+
+    b.add(_boldOn);
+    _line(b, 'REKONSILIASI LACI KAS');
+    b.add(_boldOff);
+    _lr(b, 'Modal Awal', formatRupiah(log.initialCash), cols);
+    _lr(b, 'Penjualan Tunai', formatRupiah(log.cashSales), cols);
+    if (log.cashInManual > 0) {
+      _lr(b, 'Kas Masuk Manual', formatRupiah(log.cashInManual), cols);
+    }
+    _lr(b, 'Kas Keluar', '-${formatRupiah(log.cashExpenses)}', cols);
+    _dash(b, cols);
+    _lr(b, 'Seharusnya di Laci', formatRupiah(log.expectedCash), cols);
+    b.add(_boldOn);
+    _lr(b, 'Fisik Dihitung', formatRupiah(log.actualCash), cols);
+    _lr(b, 'Selisih (${log.status})', formatRupiah(log.discrepancy), cols);
+    b.add(_boldOff);
+
+    if (log.qrisSales > 0 || log.transferSales > 0) {
+      _dash(b, cols);
+      _line(b, 'RINGKASAN NON-TUNAI');
+      if (log.qrisSales > 0) _lr(b, 'QRIS', formatRupiah(log.qrisSales), cols);
+      if (log.transferSales > 0) _lr(b, 'Transfer/EDC', formatRupiah(log.transferSales), cols);
+    }
+    if (log.depositToOffice > 0) {
+      _dash(b, cols);
+      b.add(_boldOn);
+      _lr(b, 'Setor ke Office', formatRupiah(log.depositToOffice), cols);
+      b.add(_boldOff);
+    }
+
+    if (log.durianRecap != null && log.durianRecap!.txCount > 0) {
+      final dr = log.durianRecap!;
+      _dash(b, cols, '=');
+      b.add(_boldOn);
+      _line(b, 'REKAP KHUSUS NUTRI DURIAN');
+      b.add(_boldOff);
+      _lr(b, 'Nota Durian', '${dr.txCount} nota (${dr.mixedTxCount} campur)', cols);
+      _lr(b, 'Omset Murni', formatRupiah(dr.totalNet), cols);
+      _lr(b, '  - Tunai', formatRupiah(dr.cash), cols);
+      _lr(b, '  - QRIS', formatRupiah(dr.qris), cols);
+      if (dr.transfer > 0) _lr(b, '  - Transfer', formatRupiah(dr.transfer), cols);
+    }
+
+    if (log.note.trim().isNotEmpty) {
+      _dash(b, cols);
+      _line(b, 'Catatan: ${log.note.trim()}');
+    }
+
+    _dash(b, cols);
+    b.add(_alignCenter);
+    _line(b, 'Kasir          Kepala Toko/Owner');
+    _line(b, '');
+    _line(b, '');
+    _line(b, '(...........)    (...........)');
+    b.add([0x1B, 0x64, 0x04]);
+    b.add(_partialCut);
+    return b.toBytes();
+  }
+
+  /// Tes cetak cepat dari layar Pengaturan Printer Bluetooth.
+  static Uint8List buildTestPrint({
+    required String printerName,
+    required String thermalWidth,
+    required String storeName,
+  }) {
+    final cols = _widthCols(thermalWidth);
+    final b = BytesBuilder();
+    b.add(_init);
+    b.add(_alignCenter);
+    b.add(_boldOn);
+    b.add(_doubleSize);
+    _line(b, 'NUTRIFRESH');
+    b.add(_normalSize);
+    _line(b, 'TES PRINTER POS FLUTTER');
+    b.add(_boldOff);
+    b.add(_alignLeft);
+    _dash(b, cols, '=');
+    _lr(b, 'Toko', storeName.isEmpty ? 'NutriFresh' : storeName, cols);
+    _lr(b, 'Printer', printerName, cols);
+    _lr(b, 'Lebar Kertas', '$thermalWidth ($cols char)', cols);
+    _lr(b, 'Waktu', formatDateTimeId(DateTime.now()), cols);
+    _dash(b, cols);
+    b.add(_alignCenter);
+    _line(b, 'Koneksi Bluetooth SPP 100% SIAP!');
+    b.add([0x1B, 0x64, 0x04]);
+    b.add(_partialCut);
+    return b.toBytes();
+  }
+
+  static List<String> _wrap(String text, int maxCols) {
+    final clean = _clean(text);
+    final words = clean.split(RegExp(r'\s+'));
+    final lines = <String>[];
+    var current = '';
+    for (final w in words) {
+      if (w.isEmpty) continue;
+      if (current.isEmpty) {
+        current = w;
+      } else if (current.length + 1 + w.length <= maxCols) {
+        current = '$current $w';
+      } else {
+        lines.add(current);
+        current = w;
+      }
+    }
+    if (current.isNotEmpty) lines.add(current);
+    return lines;
+  }
+}
