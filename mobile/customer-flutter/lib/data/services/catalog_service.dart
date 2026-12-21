@@ -262,7 +262,9 @@ class CatalogService {
     return r * c;
   }
 
-  /// Reverse geocoding (prioritas Google Geocoding bila `googleApiKey` diatur di POS, lalu fallback Nominatim Indonesia).
+  /// Reverse geocoding **Hemat Kuota ($0)**:
+  /// 1. Prioritas Nominatim OpenStreetMap Indonesia (100% gratis tanpa kuota Google).
+  /// 2. Fallback Google Geocoding REST hanya jika Nominatim kosong & `googleApiKey` diizinkan.
   Future<String?> reverseGeocodeIndonesia(
     double lat,
     double lng, {
@@ -273,6 +275,50 @@ class CatalogService {
       if (!kIsWeb) 'User-Agent': 'NutriFreshCustomerApp/2.6',
     };
     try {
+      // 1. Gratis terlebih dahulu via Nominatim Indonesia ($0)
+      try {
+        final url =
+            'https://nominatim.openstreetmap.org/reverse?format=json&zoom=18&addressdetails=1&accept-language=id&lat=$lat&lon=$lng';
+        final res = await http
+            .get(Uri.parse(url), headers: headers)
+            .timeout(const Duration(seconds: 5));
+        if (res.statusCode >= 200 && res.statusCode < 300) {
+          final decoded = jsonDecode(res.body);
+          if (decoded is Map) {
+            final addr =
+                decoded['address'] is Map ? decoded['address'] as Map : const {};
+            final road =
+                '${addr['road'] ?? addr['pedestrian'] ?? addr['residential'] ?? ''}'
+                    .trim();
+            final house = '${addr['house_number'] ?? ''}'.trim();
+            final street = [road, if (house.isNotEmpty) 'No. $house']
+                .where((s) => s.isNotEmpty)
+                .join(' ');
+            final kel =
+                '${addr['village'] ?? addr['suburb'] ?? addr['neighbourhood'] ?? addr['quarter'] ?? ''}'
+                    .trim();
+            final kec =
+                '${addr['city_district'] ?? addr['district'] ?? addr['municipality'] ?? addr['county'] ?? ''}'
+                    .trim();
+            final city =
+                '${addr['city'] ?? addr['town'] ?? addr['regency'] ?? ''}'
+                    .trim();
+            final parts = <String>{
+              if (street.isNotEmpty) street,
+              if (kel.isNotEmpty) kel,
+              if (kec.isNotEmpty) kec,
+              if (city.isNotEmpty) city,
+            }.toList();
+            if (parts.isNotEmpty) return parts.join(', ');
+            final disp = '${decoded['display_name'] ?? ''}'
+                .replaceAll(RegExp(r',\s*Indonesia$', caseSensitive: false), '')
+                .trim();
+            if (disp.isNotEmpty) return disp;
+          }
+        }
+      } catch (_) {}
+
+      // 2. Fallback Google Geocoding REST hanya bila Nominatim gagal/kosong
       final gKey = googleApiKey.trim();
       if (gKey.isNotEmpty) {
         final gUrl =
@@ -293,41 +339,15 @@ class CatalogService {
           }
         }
       }
-
-      final url =
-          'https://nominatim.openstreetmap.org/reverse?format=json&zoom=18&addressdetails=1&accept-language=id&lat=$lat&lon=$lng';
-      final res = await http
-          .get(Uri.parse(url), headers: headers)
-          .timeout(const Duration(seconds: 6));
-      if (res.statusCode < 200 || res.statusCode >= 300) return null;
-      final decoded = jsonDecode(res.body);
-      if (decoded is! Map) return null;
-      final addr = decoded['address'] is Map ? decoded['address'] as Map : const {};
-      final road = '${addr['road'] ?? addr['pedestrian'] ?? addr['residential'] ?? ''}'.trim();
-      final house = '${addr['house_number'] ?? ''}'.trim();
-      final street = [road, if (house.isNotEmpty) 'No. $house'].where((s) => s.isNotEmpty).join(' ');
-      final kel = '${addr['village'] ?? addr['suburb'] ?? addr['neighbourhood'] ?? addr['quarter'] ?? ''}'.trim();
-      final kec = '${addr['city_district'] ?? addr['district'] ?? addr['municipality'] ?? addr['county'] ?? ''}'.trim();
-      final city = '${addr['city'] ?? addr['town'] ?? addr['regency'] ?? ''}'.trim();
-      final parts = <String>{
-        if (street.isNotEmpty) street,
-        if (kel.isNotEmpty) kel,
-        if (kec.isNotEmpty) kec,
-        if (city.isNotEmpty) city,
-      }.toList();
-      if (parts.isNotEmpty) return parts.join(', ');
-      final disp = '${decoded['display_name'] ?? ''}'
-          .replaceAll(RegExp(r',\s*Indonesia$', caseSensitive: false), '')
-          .trim();
-      return disp.isNotEmpty ? disp : null;
+      return null;
     } catch (_) {
       return null;
     }
   }
 
-  /// Pencarian alamat Indonesia sekitar toko Cilacap:
-  /// 1. Google Geocoding/Places bila `googleApiKey` diatur di POS (sama seperti web).
-  /// 2. Fallback Photon + Nominatim Indonesia urut jarak terdekat.
+  /// Pencarian alamat Indonesia **Hemat Kuota ($0)** sekitar gerai aktif:
+  /// 1. Prioritas Photon + Nominatim Indonesia (100% gratis, urut jarak terdekat).
+  /// 2. Fallback Google Places Text Search REST hanya jika hasil gratis kosong & `googleApiKey` diizinkan.
   Future<List<PlaceSuggestion>> searchIndonesiaPlaces(
     String query, {
     double biasLat = -7.705366,
@@ -358,8 +378,93 @@ class CatalogService {
     }
 
     try {
+      // 1. Photon Komoot (Gratis $0, cepat & terikat sekitar gerai aktif)
+      final photonUrl =
+          'https://photon.komoot.io/api/?q=$encoded&limit=6&lat=$biasLat&lon=$biasLng&bbox=$minLon,$minLat,$maxLon,$maxLat';
+      final pJson = await getJson(photonUrl);
+      if (pJson is Map && pJson['features'] is List) {
+        for (final raw in pJson['features'] as List) {
+          if (raw is! Map) continue;
+          final props =
+              raw['properties'] is Map ? raw['properties'] as Map : const {};
+          if (props['countrycode'] != null &&
+              '${props['countrycode']}'.toUpperCase() != 'ID') {
+            continue;
+          }
+          final geom =
+              raw['geometry'] is Map ? raw['geometry'] as Map : const {};
+          final coords =
+              geom['coordinates'] is List ? geom['coordinates'] as List : const [];
+          if (coords.length < 2) continue;
+          final lng = (coords[0] is num) ? (coords[0] as num).toDouble() : null;
+          final lat = (coords[1] is num) ? (coords[1] as num).toDouble() : null;
+          if (lat == null || lng == null) continue;
+          final parts = <String>[
+            for (final k in [
+              'name',
+              'street',
+              'district',
+              'suburb',
+              'city',
+              'county',
+              'state',
+            ])
+              if (props[k] != null && '${props[k]}'.trim().isNotEmpty)
+                '${props[k]}'.trim(),
+          ];
+          final uniq = parts.toSet().join(', ');
+          if (uniq.isEmpty || seen.contains(uniq.toLowerCase())) continue;
+          seen.add(uniq.toLowerCase());
+          out.add(PlaceSuggestion(
+            name: uniq,
+            shortName: '${props['name'] ?? ''}'.trim(),
+            lat: lat,
+            lng: lng,
+            distKm: _haversineKm(biasLat, biasLng, lat, lng),
+            isPoi: props['osm_key'] != null &&
+                props['osm_key'] != 'highway' &&
+                props['osm_key'] != 'place',
+          ));
+        }
+      }
+
+      // 2. Nominatim Indonesia (Gratis $0)
+      if (out.length < 4) {
+        final nomUrl =
+            'https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=id&viewbox=$minLon,$maxLat,$maxLon,$minLat&bounded=1&accept-language=id&q=$encoded';
+        final nJson = await getJson(nomUrl);
+        if (nJson is List) {
+          for (final raw in nJson) {
+            if (raw is! Map) continue;
+            final disp = '${raw['display_name'] ?? ''}'
+                .replaceAll(RegExp(r',\s*Indonesia$', caseSensitive: false), '')
+                .trim();
+            final lat = double.tryParse('${raw['lat'] ?? ''}');
+            final lng = double.tryParse('${raw['lon'] ?? ''}');
+            if (disp.isEmpty ||
+                lat == null ||
+                lng == null ||
+                seen.contains(disp.toLowerCase())) {
+              continue;
+            }
+            seen.add(disp.toLowerCase());
+            out.add(PlaceSuggestion(
+              name: disp,
+              shortName: '${raw['name'] ?? disp.split(',').first}'.trim(),
+              lat: lat,
+              lng: lng,
+              distKm: _haversineKm(biasLat, biasLng, lat, lng),
+              isPoi: raw['class'] != null &&
+                  raw['class'] != 'highway' &&
+                  raw['class'] != 'place',
+            ));
+          }
+        }
+      }
+
+      // 3. Fallback Google Places Text Search REST hanya jika hasil gratis benar-benar kosong & key diizinkan
       final gKey = googleApiKey.trim();
-      if (gKey.isNotEmpty) {
+      if (out.isEmpty && gKey.isNotEmpty) {
         try {
           final pRes = await http
               .post(
@@ -389,21 +494,29 @@ class CatalogService {
             if (pJson is Map && pJson['places'] is List) {
               for (final raw in pJson['places'] as List) {
                 if (raw is! Map) continue;
-                final loc = raw['location'] is Map ? raw['location'] as Map : const {};
-                final lat = (loc['latitude'] is num) ? (loc['latitude'] as num).toDouble() : null;
-                final lng = (loc['longitude'] is num) ? (loc['longitude'] as num).toDouble() : null;
+                final loc =
+                    raw['location'] is Map ? raw['location'] as Map : const {};
+                final lat = (loc['latitude'] is num)
+                    ? (loc['latitude'] as num).toDouble()
+                    : null;
+                final lng = (loc['longitude'] is num)
+                    ? (loc['longitude'] as num).toDouble()
+                    : null;
                 if (lat == null || lng == null) continue;
                 final disp = raw['displayName'] is Map
                     ? '${(raw['displayName'] as Map)['text'] ?? ''}'.trim()
                     : '';
                 final fAddr = '${raw['formattedAddress'] ?? ''}'
-                    .replaceAll(RegExp(r',\s*Indonesia$', caseSensitive: false), '')
+                    .replaceAll(
+                        RegExp(r',\s*Indonesia$', caseSensitive: false), '')
                     .trim();
                 final combined = [
                   if (disp.isNotEmpty) disp,
                   if (fAddr.isNotEmpty && !fAddr.startsWith(disp)) fAddr,
                 ].join(' — ');
-                if (combined.isEmpty || seen.contains(combined.toLowerCase())) continue;
+                if (combined.isEmpty || seen.contains(combined.toLowerCase())) {
+                  continue;
+                }
                 seen.add(combined.toLowerCase());
                 out.add(PlaceSuggestion(
                   name: combined,
@@ -416,89 +529,7 @@ class CatalogService {
               }
             }
           }
-        } catch (_) {
-          // Fallback ke Photon / Nominatim di bawah.
-        }
-      }
-
-      if (out.length < 3) {
-        final photonUrl =
-            'https://photon.komoot.io/api/?q=$encoded&limit=6&lat=$biasLat&lon=$biasLng&bbox=$minLon,$minLat,$maxLon,$maxLat';
-        final pJson = await getJson(photonUrl);
-        if (pJson is Map && pJson['features'] is List) {
-          for (final raw in pJson['features'] as List) {
-            if (raw is! Map) continue;
-            final props =
-                raw['properties'] is Map ? raw['properties'] as Map : const {};
-            if (props['countrycode'] != null &&
-                '${props['countrycode']}'.toUpperCase() != 'ID') {
-              continue;
-            }
-            final geom =
-                raw['geometry'] is Map ? raw['geometry'] as Map : const {};
-            final coords =
-                geom['coordinates'] is List ? geom['coordinates'] as List : const [];
-            if (coords.length < 2) continue;
-            final lng = (coords[0] is num) ? (coords[0] as num).toDouble() : null;
-            final lat = (coords[1] is num) ? (coords[1] as num).toDouble() : null;
-            if (lat == null || lng == null) continue;
-            final parts = <String>[
-              for (final k in [
-                'name',
-                'street',
-                'district',
-                'suburb',
-                'city',
-                'county',
-                'state',
-              ])
-                if (props[k] != null && '${props[k]}'.trim().isNotEmpty)
-                  '${props[k]}'.trim(),
-            ];
-            final uniq = parts.toSet().join(', ');
-            if (uniq.isEmpty || seen.contains(uniq.toLowerCase())) continue;
-            seen.add(uniq.toLowerCase());
-            out.add(PlaceSuggestion(
-              name: uniq,
-              shortName: '${props['name'] ?? ''}'.trim(),
-              lat: lat,
-              lng: lng,
-              distKm: _haversineKm(biasLat, biasLng, lat, lng),
-              isPoi: props['osm_key'] != null &&
-                  props['osm_key'] != 'highway' &&
-                  props['osm_key'] != 'place',
-            ));
-          }
-        }
-      }
-      if (out.length < 4) {
-        final nomUrl =
-            'https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=id&viewbox=$minLon,$maxLat,$maxLon,$minLat&bounded=1&accept-language=id&q=$encoded';
-        final nJson = await getJson(nomUrl);
-        if (nJson is List) {
-          for (final raw in nJson) {
-            if (raw is! Map) continue;
-            final disp = '${raw['display_name'] ?? ''}'
-                .replaceAll(RegExp(r',\s*Indonesia$', caseSensitive: false), '')
-                .trim();
-            final lat = double.tryParse('${raw['lat'] ?? ''}');
-            final lng = double.tryParse('${raw['lon'] ?? ''}');
-            if (disp.isEmpty || lat == null || lng == null || seen.contains(disp.toLowerCase())) {
-              continue;
-            }
-            seen.add(disp.toLowerCase());
-            out.add(PlaceSuggestion(
-              name: disp,
-              shortName: '${raw['name'] ?? disp.split(',').first}'.trim(),
-              lat: lat,
-              lng: lng,
-              distKm: _haversineKm(biasLat, biasLng, lat, lng),
-              isPoi: raw['class'] != null &&
-                  raw['class'] != 'highway' &&
-                  raw['class'] != 'place',
-            ));
-          }
-        }
+        } catch (_) {}
       }
       if (out.isEmpty) {
         final fallbackUrl =

@@ -26,7 +26,6 @@
   var __predMap = {};
 
   // Live tracker state
-  var directionsSvc = null;
   var storeMarker = null;
   var custMarker = null;
   var courMarker = null;
@@ -410,35 +409,10 @@
     lastRouteOrig = orig; lastRouteDest = dest; lastRouteAt = now;
     var seq = ++routeSeq;
 
-    if(directionsSvc){
-      directionsSvc.route({
-        origin: orig, destination: dest, travelMode: google.maps.TravelMode.DRIVING
-      }, function(res, status){
-        if(seq !== routeSeq) return;
-        if(status === 'OK' && res && res.routes && res.routes[0]){
-          var r0 = res.routes[0];
-          var path = (r0.overview_path || []).map(function(p){ return {lat: p.lat(), lng: p.lng()}; });
-          var leg = r0.legs && r0.legs[0];
-          if(path.length >= 2){
-            renderRoadPolyline(path);
-            post({
-              type: 'routeInfo',
-              distanceM: (leg && leg.distance && leg.distance.value) || haversineM(orig, dest) * 1.28,
-              durationSec: (leg && leg.duration && leg.duration.value) || 0,
-              isRoadRoute: true
-            });
-            return;
-          }
-        }
-        fetchOsrmRoadRoute(orig, dest, seq).then(function(ok){
-          if(!ok && seq === routeSeq) renderFallbackDash(orig, dest);
-        });
-      });
-    } else {
-      fetchOsrmRoadRoute(orig, dest, seq).then(function(ok){
-        if(!ok && seq === routeSeq) renderFallbackDash(orig, dest);
-      });
-    }
+    // 100% GRATIS UNLIMITED ($0): rute jalan raya via OSRM tanpa memanggil Google Directions API!
+    fetchOsrmRoadRoute(orig, dest, seq).then(function(ok){
+      if(!ok && seq === routeSeq) renderFallbackDash(orig, dest);
+    });
   }
 
   function animateCourierTo(lat, lng){
@@ -534,7 +508,6 @@
         mapTypeId: st === 'satelit' ? 'hybrid' : 'roadmap',
         styles: getStyles()
       });
-      directionsSvc = new google.maps.DirectionsService();
       map.addListener('dragstart', function(){ userInteracted = true; });
       map.addListener('zoom_changed', function(){ if(didFitOnce) userInteracted = true; });
       liveUpdate(INIT);

@@ -24,6 +24,11 @@ class SessionStorageService {
   static const String _keyReviews = 'nf_flutter_reviews_v1';
   static const String _keyCatalogCache = 'nf_flutter_catalog_cache_v1';
   static const String _keyDismissedTicker = 'nf_flutter_dismissed_ticker_v1';
+  static const String _keyGmapQuotaYm = 'nf_cust_gmap_quota_ym_v1';
+  static const String _keyGmapQuotaUsed = 'nf_cust_gmap_quota_used_v1';
+
+  /// Batas lembut pemuatan Google Maps JS per perangkat per bulan agar selalu aman di kuota gratis $0 (10.000/bln).
+  static const int defaultMonthlyGmapCap = 120;
 
   Future<void> saveMember(MemberAccount member) async {
     final prefs = await SharedPreferences.getInstance();
@@ -354,5 +359,40 @@ class SessionStorageService {
       }
     } catch (_) {}
     return const [];
+  }
+
+  String _currentMonthKey() {
+    final now = DateTime.now().toUtc().add(const Duration(hours: 7));
+    return '${now.year}-${now.month.toString().padLeft(2, '0')}';
+  }
+
+  /// Jumlah pemuatan peta Google Maps JS di perangkat ini pada bulan berjalan (reset otomatis tiap awal bulan).
+  Future<int> readGoogleMapsUsedThisMonth() async {
+    final prefs = await SharedPreferences.getInstance();
+    final ym = _currentMonthKey();
+    if (prefs.getString(_keyGmapQuotaYm) != ym) return 0;
+    return prefs.getInt(_keyGmapQuotaUsed) ?? 0;
+  }
+
+  /// Cek apakah perangkat ini masih di bawah batas aman bulanan Google Maps gratis ($0).
+  Future<bool> canUseGoogleMapsThisMonth({
+    int cap = defaultMonthlyGmapCap,
+  }) async {
+    if (cap <= 0) return false;
+    final used = await readGoogleMapsUsedThisMonth();
+    return used < cap;
+  }
+
+  /// Catat 1 pemuatan Google Maps JS (dipanggil saat peta benar-benar berhasil termuat).
+  Future<int> recordGoogleMapsLoad() async {
+    final prefs = await SharedPreferences.getInstance();
+    final ym = _currentMonthKey();
+    final cur = prefs.getString(_keyGmapQuotaYm) == ym
+        ? (prefs.getInt(_keyGmapQuotaUsed) ?? 0)
+        : 0;
+    final next = cur + 1;
+    await prefs.setString(_keyGmapQuotaYm, ym);
+    await prefs.setInt(_keyGmapQuotaUsed, next);
+    return next;
   }
 }

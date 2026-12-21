@@ -229,6 +229,7 @@ class NfGoogleMapView extends StatefulWidget {
     required this.controller,
     required this.onCameraIdle,
     required this.onPoiDetected,
+    this.onReady,
     required this.onAuthFailure,
   });
 
@@ -240,6 +241,7 @@ class NfGoogleMapView extends StatefulWidget {
   final void Function(double lat, double lng) onCameraIdle;
   final void Function(String name, String address, double lat, double lng)
       onPoiDetected;
+  final VoidCallback? onReady;
   final VoidCallback onAuthFailure;
 
   @override
@@ -328,6 +330,7 @@ class _NfGoogleMapViewState extends State<NfGoogleMapView> {
         _sendInit();
       } else if (type == 'ready') {
         widget.controller._markReady(_frameId);
+        if (!_loaded) widget.onReady?.call();
         if (mounted) setState(() => _loaded = true);
       } else if (type == 'idle') {
         final lat = (raw['lat'] as num?)?.toDouble();
@@ -502,6 +505,7 @@ class NfGoogleLiveTrackingMap extends StatefulWidget {
     this.mapStyle = 'grab_clean',
     required this.controller,
     this.onRouteInfo,
+    this.onReady,
     required this.onAuthFailure,
   });
 
@@ -516,6 +520,7 @@ class NfGoogleLiveTrackingMap extends StatefulWidget {
   final String mapStyle;
   final NfGoogleLiveMapController controller;
   final ValueChanged<LiveRouteInfo>? onRouteInfo;
+  final VoidCallback? onReady;
   final VoidCallback onAuthFailure;
 
   @override
@@ -626,6 +631,7 @@ class _NfGoogleLiveTrackingMapState extends State<NfGoogleLiveTrackingMap> {
         _sendInit();
       } else if (type == 'ready') {
         widget.controller._markReady(_frameId);
+        if (!_loaded) widget.onReady?.call();
         if (mounted) setState(() => _loaded = true);
       } else if (type == 'routeInfo') {
         final dist = (raw['distanceM'] as num?)?.toDouble();

@@ -231,6 +231,7 @@ class NfGoogleMapView extends StatefulWidget {
     required this.controller,
     required this.onCameraIdle,
     required this.onPoiDetected,
+    this.onReady,
     required this.onAuthFailure,
   });
 
@@ -242,6 +243,7 @@ class NfGoogleMapView extends StatefulWidget {
   final void Function(double lat, double lng) onCameraIdle;
   final void Function(String name, String address, double lat, double lng)
       onPoiDetected;
+  final VoidCallback? onReady;
   final VoidCallback onAuthFailure;
 
   @override
@@ -314,6 +316,7 @@ class _NfGoogleMapViewState extends State<NfGoogleMapView> {
       final type = '${raw['type'] ?? ''}';
       if (type == 'ready') {
         widget.controller._markReady(_webCtrl);
+        if (!_loaded) widget.onReady?.call();
         if (mounted) setState(() => _loaded = true);
       } else if (type == 'idle') {
         final lat = (raw['lat'] as num?)?.toDouble();
@@ -787,7 +790,7 @@ class NfGoogleLiveMapController {
 }
 
 /// Peta Lacak Posisi Kurir Live menggunakan **Google Maps JS API** dengan:
-/// - **Rute jalan raya asli** (Google Directions API → fallback otomatis OSRM street route → garis putus bila offline).
+/// - **Rute jalan raya 100% GRATIS UNLIMITED ($0) via OSRM** (tanpa memanggil Google Directions API berbayar!).
 /// - **Kamera tidak pernah mengambil alih saat pelanggan sedang memperbesar/menggeser peta**.
 /// - Marker Toko, Alamat Tujuan, & Kurir berdenyut yang meluncur mulus.
 class NfGoogleLiveTrackingMap extends StatefulWidget {
@@ -804,6 +807,7 @@ class NfGoogleLiveTrackingMap extends StatefulWidget {
     this.mapStyle = 'grab_clean',
     required this.controller,
     this.onRouteInfo,
+    this.onReady,
     required this.onAuthFailure,
   });
 
@@ -818,6 +822,7 @@ class NfGoogleLiveTrackingMap extends StatefulWidget {
   final String mapStyle;
   final NfGoogleLiveMapController controller;
   final ValueChanged<LiveRouteInfo>? onRouteInfo;
+  final VoidCallback? onReady;
   final VoidCallback onAuthFailure;
 
   @override
@@ -909,6 +914,7 @@ class _NfGoogleLiveTrackingMapState extends State<NfGoogleLiveTrackingMap> {
       final type = '${raw['type'] ?? ''}';
       if (type == 'ready') {
         widget.controller._markReady(_webCtrl);
+        if (!_loaded) widget.onReady?.call();
         if (mounted) setState(() => _loaded = true);
       } else if (type == 'routeInfo') {
         final dist = (raw['distanceM'] as num?)?.toDouble();
@@ -1020,7 +1026,6 @@ class _NfGoogleLiveTrackingMapState extends State<NfGoogleLiveTrackingMap> {
   }
 
   var map = null;
-  var directionsSvc = null;
   var storeMarker = null;
   var custMarker = null;
   var courMarker = null;
@@ -1150,39 +1155,10 @@ class _NfGoogleLiveTrackingMapState extends State<NfGoogleLiveTrackingMap> {
     lastRouteAt = now;
     var seq = ++routeSeq;
 
-    // Prioritas 1: Google Maps DirectionsService (rute jalan asli Google)
-    if(directionsSvc){
-      directionsSvc.route({
-        origin: orig,
-        destination: dest,
-        travelMode: google.maps.TravelMode.DRIVING
-      }, function(res, status){
-        if(seq !== routeSeq) return;
-        if(status === 'OK' && res && res.routes && res.routes[0]){
-          var r0 = res.routes[0];
-          var path = (r0.overview_path || []).map(function(p){ return {lat: p.lat(), lng: p.lng()}; });
-          var leg = r0.legs && r0.legs[0];
-          if(path.length >= 2){
-            renderRoadPolyline(path);
-            post({
-              type: 'routeInfo',
-              distanceM: (leg && leg.distance && leg.distance.value) || haversineM(orig, dest) * 1.28,
-              durationSec: (leg && leg.duration && leg.duration.value) || 0,
-              isRoadRoute: true
-            });
-            return;
-          }
-        }
-        // Prioritas 2: OSRM street driving route (gratis & akurat ikuti jalan raya)
-        fetchOsrmRoadRoute(orig, dest, seq).then(function(ok){
-          if(!ok && seq === routeSeq) renderFallbackDash(orig, dest);
-        });
-      });
-    } else {
-      fetchOsrmRoadRoute(orig, dest, seq).then(function(ok){
-        if(!ok && seq === routeSeq) renderFallbackDash(orig, dest);
-      });
-    }
+    // 100% GRATIS UNLIMITED ($0): rute jalan raya via OSRM tanpa memanggil Google Directions API!
+    fetchOsrmRoadRoute(orig, dest, seq).then(function(ok){
+      if(!ok && seq === routeSeq) renderFallbackDash(orig, dest);
+    });
   }
 
   function animateCourierTo(lat, lng){
@@ -1334,7 +1310,6 @@ class _NfGoogleLiveTrackingMapState extends State<NfGoogleLiveTrackingMap> {
         mapTypeId: st==='satelit' ? 'hybrid' : 'roadmap',
         styles: getStyles(st)
       });
-      directionsSvc = new google.maps.DirectionsService();
       map.addListener('dragstart', function(){ userInteracted = true; });
       map.addListener('zoom_changed', function(){ if(didFitOnce) userInteracted = true; });
       window.__nfLiveUpdate(INIT);

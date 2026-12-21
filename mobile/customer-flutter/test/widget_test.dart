@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:nutrifresh_customer/core/motion/nf_motion.dart';
 import 'package:nutrifresh_customer/core/services/app_update_service.dart';
 import 'package:nutrifresh_customer/core/theme/nutrifresh_theme.dart';
@@ -1627,6 +1628,17 @@ void main() {
       expect(find.text('Versi Baru NutriFresh Siap!'), findsOneWidget);
       expect(find.text('Perbarui Sekarang'), findsOneWidget);
       expect(find.text('Nanti Saja'), findsOneWidget);
+    });
+
+    test('v2.6.3 SessionStorageService monthly Google Maps quota cap enforces free limit', () async {
+      SharedPreferences.setMockInitialValues({});
+      final storage = SessionStorageService();
+      expect(await storage.readGoogleMapsUsedThisMonth(), 0);
+      expect(await storage.canUseGoogleMapsThisMonth(cap: 2), isTrue);
+      expect(await storage.recordGoogleMapsLoad(), 1);
+      expect(await storage.canUseGoogleMapsThisMonth(cap: 2), isTrue);
+      expect(await storage.recordGoogleMapsLoad(), 2);
+      expect(await storage.canUseGoogleMapsThisMonth(cap: 2), isFalse);
     });
   });
 }

@@ -872,19 +872,24 @@ class ShopViewModel extends ChangeNotifier {
     String query, {
     double biasLat = -7.705366,
     double biasLng = 109.014959,
+    bool allowGoogleApi = true,
   }) =>
       _repository.searchPlaces(
         query,
         biasLat: biasLat,
         biasLng: biasLng,
-        googleApiKey: _settings.googleMapsApiKey,
+        googleApiKey: allowGoogleApi ? _settings.googleMapsApiKey : '',
       );
 
-  Future<String?> reverseGeocode(double lat, double lng) =>
+  Future<String?> reverseGeocode(
+    double lat,
+    double lng, {
+    bool allowGoogleApi = true,
+  }) =>
       _repository.reverseGeocode(
         lat,
         lng,
-        googleApiKey: _settings.googleMapsApiKey,
+        googleApiKey: allowGoogleApi ? _settings.googleMapsApiKey : '',
       );
 
   List<CatalogProduct> relatedProducts(CatalogProduct product, {int max = 6}) {

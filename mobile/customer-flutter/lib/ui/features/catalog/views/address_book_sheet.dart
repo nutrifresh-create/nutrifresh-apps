@@ -11,6 +11,7 @@ import '../../../../core/widgets/nf_fruit_loader.dart';
 import '../../../../core/widgets/nf_glass.dart';
 import '../../../../core/widgets/nf_underline_field.dart';
 import '../../../../data/services/catalog_service.dart';
+import '../../../../data/services/session_storage_service.dart';
 import '../../../../domain/models/member_account.dart';
 import '../view_models/shop_view_model.dart';
 import 'nf_google_map_view.dart';
@@ -56,6 +57,9 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
   bool _isFormMode = false;
   bool _mapExpanded = false;
   bool _gmapFailed = false;
+  bool _gmapQuotaReady = false;
+  bool _gmapQuotaAllowed = true;
+  bool _countedGmapLoad = false;
   bool _locatingGps = false;
   bool _manualAddrDirty = false;
   String? _editingId;
@@ -98,6 +102,16 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
       _isFormMode = true;
       _isDefault = true;
     }
+    _checkGmapQuota();
+  }
+
+  Future<void> _checkGmapQuota() async {
+    final ok = await SessionStorageService().canUseGoogleMapsThisMonth();
+    if (!mounted) return;
+    setState(() {
+      _gmapQuotaAllowed = ok;
+      _gmapQuotaReady = true;
+    });
   }
 
   @override
@@ -114,7 +128,10 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
   }
 
   bool get _useGoogleMaps =>
-      widget.shopVm.settings.googleMapsApiKey.trim().isNotEmpty && !_gmapFailed;
+      _gmapQuotaReady &&
+      _gmapQuotaAllowed &&
+      widget.shopVm.settings.googleMapsApiKey.trim().isNotEmpty &&
+      !_gmapFailed;
 
   void _moveActiveMap(double lat, double lng, {double zoom = 17.0}) {
     if (_useGoogleMaps) {
@@ -187,11 +204,12 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
           return;
         }
       }
-      // 2. Fallback Photon + Nominatim Indonesia terikat sekitar gerai aktif
+      // 2. Fallback Photon + Nominatim Indonesia terikat sekitar gerai aktif ($0 bila mode hemat)
       final hits = await widget.shopVm.searchPlaces(
         q,
         biasLat: biasLat,
         biasLng: biasLng,
+        allowGoogleApi: _useGoogleMaps,
       );
       if (!mounted || seq != _searchSeq) return;
       setState(() {
@@ -292,8 +310,12 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
           }
         }
       }
-      // 2. Fallback HTTP Geocoder / Nominatim
-      resolved ??= await widget.shopVm.reverseGeocode(_lat, _lng);
+      // 2. Fallback Nominatim gratis ($0) — hanya pakai Google Geocoder bila kuota Google aktif
+      resolved ??= await widget.shopVm.reverseGeocode(
+        _lat,
+        _lng,
+        allowGoogleApi: _useGoogleMaps,
+      );
       if (!mounted || seq != _revSeq) return;
       setState(() {
         _resolvingPin = false;
@@ -993,8 +1015,13 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
               children: [
                 AnimatedSwitcher(
                   duration: const Duration(milliseconds: 380),
-                  child: _useGoogleMaps
-                      ? NfGoogleMapView(
+                  child: !_gmapQuotaReady
+                      ? const ColoredBox(
+                          key: ValueKey('map_checking'),
+                          color: Color(0xFFF3F6F0),
+                        )
+                      : _useGoogleMaps
+                          ? NfGoogleMapView(
                           key: const ValueKey('map_gmaps'),
                           apiKey: widget.shopVm.settings.googleMapsApiKey,
                           initialLat: _lat,
@@ -1012,6 +1039,11 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
                                   [if (name.isNotEmpty) name, if (addr.isNotEmpty) addr]
                                       .join(', ');
                             });
+                          },
+                          onReady: () {
+                            if (_countedGmapLoad) return;
+                            _countedGmapLoad = true;
+                            SessionStorageService().recordGoogleMapsLoad();
                           },
                           onAuthFailure: () {
                             if (!mounted) return;

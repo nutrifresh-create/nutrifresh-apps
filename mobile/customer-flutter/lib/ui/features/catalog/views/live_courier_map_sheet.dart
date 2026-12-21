@@ -9,6 +9,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
+import '../../../../data/services/session_storage_service.dart';
 import '../../../../domain/models/store_models.dart';
 import '../view_models/shop_view_model.dart';
 import 'nf_google_map_view.dart';
@@ -58,6 +59,9 @@ class _LiveCourierMapSheetState extends State<LiveCourierMapSheet> {
   bool _pollInFlight = false;
   bool _sendingPin = false;
   bool _gmapsFailed = false;
+  bool _gmapQuotaReady = false;
+  bool _gmapQuotaAllowed = true;
+  bool _countedGmapLoad = false;
   LiveRouteInfo? _roadRouteInfo;
   List<LatLng> _osmRoadPoints = const [];
   String _lastOsmRouteKey = '';
@@ -65,6 +69,7 @@ class _LiveCourierMapSheetState extends State<LiveCourierMapSheet> {
   @override
   void initState() {
     super.initState();
+    _checkGmapQuota();
     _pollTimer = Timer.periodic(const Duration(milliseconds: 2500), (_) async {
       if (!mounted || _pollInFlight) return;
       _pollInFlight = true;
@@ -76,6 +81,15 @@ class _LiveCourierMapSheetState extends State<LiveCourierMapSheet> {
       } finally {
         _pollInFlight = false;
       }
+    });
+  }
+
+  Future<void> _checkGmapQuota() async {
+    final ok = await SessionStorageService().canUseGoogleMapsThisMonth();
+    if (!mounted) return;
+    setState(() {
+      _gmapQuotaAllowed = ok;
+      _gmapQuotaReady = true;
     });
   }
 
@@ -313,7 +327,8 @@ class _LiveCourierMapSheetState extends State<LiveCourierMapSheet> {
             final ord = _findOrder();
             final br = widget.shopVm.activeBranch;
             final gKey = widget.shopVm.settings.googleMapsApiKey.trim();
-            final useGoogleMaps = gKey.isNotEmpty && !_gmapsFailed;
+            final useGoogleMaps =
+                _gmapQuotaReady && _gmapQuotaAllowed && gKey.isNotEmpty && !_gmapsFailed;
 
             final storePt = LatLng(br.lat, br.lng);
             final custPt = (ord?.customerLat != null && ord?.customerLng != null)
@@ -324,7 +339,7 @@ class _LiveCourierMapSheetState extends State<LiveCourierMapSheet> {
                 : null;
             final center = courPt ?? custPt ?? storePt;
 
-            if (!useGoogleMaps && custPt != null) {
+            if (_gmapQuotaReady && !useGoogleMaps && custPt != null) {
               _fetchOsmRoadRouteIfNeeded(courPt ?? storePt, custPt);
             }
 
@@ -425,7 +440,9 @@ class _LiveCourierMapSheetState extends State<LiveCourierMapSheet> {
                       child: Stack(
                         fit: StackFit.expand,
                         children: [
-                          if (useGoogleMaps)
+                          if (!_gmapQuotaReady)
+                            const ColoredBox(color: Color(0xFFF3F6F0))
+                          else if (useGoogleMaps)
                             NfGoogleLiveTrackingMap(
                               apiKey: gKey,
                               storeLat: br.lat,
@@ -442,6 +459,11 @@ class _LiveCourierMapSheetState extends State<LiveCourierMapSheet> {
                                 if (mounted) {
                                   setState(() => _roadRouteInfo = info);
                                 }
+                              },
+                              onReady: () {
+                                if (_countedGmapLoad) return;
+                                _countedGmapLoad = true;
+                                SessionStorageService().recordGoogleMapsLoad();
                               },
                               onAuthFailure: () {
                                 if (mounted) {
