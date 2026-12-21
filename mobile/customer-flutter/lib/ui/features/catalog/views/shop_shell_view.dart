@@ -70,6 +70,7 @@ class _ShopShellViewState extends State<ShopShellView> {
   final _searchCtrl = TextEditingController();
   final _searchFocus = FocusNode();
   final _homeScrollCtrl = ScrollController();
+  final ValueNotifier<double> _homeScrollOffset = ValueNotifier<double>(0.0);
   final _bannerCtrl = PageController(viewportFraction: 1.0);
   final _parcelWizardCtrl = ParcelWizardController();
 
@@ -142,7 +143,11 @@ class _ShopShellViewState extends State<ShopShellView> {
 
   void _handleHomeScroll() {
     if (!_homeScrollCtrl.hasClients) return;
-    final past = _homeScrollCtrl.offset > 165;
+    final off = _homeScrollCtrl.offset.clamp(0.0, 2000.0);
+    if ((off - _homeScrollOffset.value).abs() > 0.4) {
+      _homeScrollOffset.value = off;
+    }
+    final past = off > 165;
     if (past != _scrolledPastHero && mounted) {
       setState(() => _scrolledPastHero = past);
     }
@@ -302,6 +307,7 @@ class _ShopShellViewState extends State<ShopShellView> {
     _searchFocus.dispose();
     _searchCtrl.dispose();
     _homeScrollCtrl.dispose();
+    _homeScrollOffset.dispose();
     _bannerCtrl.dispose();
     super.dispose();
   }
@@ -647,26 +653,36 @@ class _ShopShellViewState extends State<ShopShellView> {
                     ),
                   ),
 
-                // Header kaca melayang khusus tab Parsel / Pesanan / Member
-                if (_tabIndex != 0)
-                  Positioned(
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    child: SafeArea(
-                      bottom: false,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
-                        child: _buildFloatingChromeHeader(
-                          vm: vm,
-                          mood: mood,
-                          member: member,
-                          isDark: isDark,
-                          showCartButton: true,
-                        ),
+                // SATU header kaca tetap (Gerai + Alamat + Profil):
+                // - Di tab Beranda: ikut naik lurus melewati status bar saat katalog di-scroll.
+                // - Di tab lain: diam di atas tanpa animasi geser/skala; hanya tombol Keranjang yang muncul/hilang halus!
+                ValueListenableBuilder<double>(
+                  valueListenable: _homeScrollOffset,
+                  builder: (_, off, child) {
+                    final hideShift = (_tabIndex == 0 && !vm.searchQuery.trim().isNotEmpty)
+                        ? -off
+                        : (_tabIndex == 0 ? -(topInset + 140.0) : 0.0);
+                    return Positioned(
+                      top: hideShift,
+                      left: 0,
+                      right: 0,
+                      child: child!,
+                    );
+                  },
+                  child: SafeArea(
+                    bottom: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+                      child: _buildFloatingChromeHeader(
+                        vm: vm,
+                        mood: mood,
+                        member: member,
+                        isDark: isDark,
+                        showCartButton: _tabIndex != 0,
                       ),
                     ),
                   ),
+                ),
               ],
             );
               },
@@ -847,7 +863,23 @@ class _ShopShellViewState extends State<ShopShellView> {
                   color: isDark ? Colors.white : mood.accent,
                 ),
               ),
-              if (showCartButton) _buildHeaderCartButton(vm, mood),
+              AnimatedSize(
+                duration: NfMotion.d(const Duration(milliseconds: 240)),
+                curve: NfMotion.glide,
+                alignment: Alignment.centerRight,
+                child: showCartButton
+                    ? AnimatedScale(
+                        scale: 1.0,
+                        duration: NfMotion.d(const Duration(milliseconds: 240)),
+                        curve: NfMotion.glide,
+                        child: AnimatedOpacity(
+                          opacity: 1.0,
+                          duration: NfMotion.d(const Duration(milliseconds: 200)),
+                          child: _buildHeaderCartButton(vm, mood),
+                        ),
+                      )
+                    : const SizedBox.shrink(),
+              ),
             ],
           ),
         ),
@@ -921,153 +953,31 @@ class _ShopShellViewState extends State<ShopShellView> {
     final hasActivePill = vm.cartItemCount > 0 ||
         vm.orders.any((o) => !o.isCancelled && !o.isCompleted);
 
-    // Tinggi sticky bar tunggal: status bar inset + [Cari + Keranjang (44)] + gap (8) + [Kategori (42)] + pad (12).
-    final pinnedH = topInset + (isSearching ? 60.0 : 114.0);
+    // Tinggi total banner (header atas + ruang banner) dan tinggi bar sticky (Search+Cart+Kategori)
+    final bannerTotalH = homeTopChromeH + vm.settings.bannerHeight;
+    final stickyBarH = isSearching ? 58.0 : 108.0;
 
-    return NfFruitPullRefresh(
-      color: mood.accent,
-      edgeOffset: topInset + 10,
-      onRefresh: vm.refreshCatalog,
-      child: CustomScrollView(
-        controller: _homeScrollCtrl,
-        physics: const BouncingScrollPhysics(
-          parent: AlwaysScrollableScrollPhysics(),
-        ),
-        slivers: [
-          if (!isSearching)
-            SliverToBoxAdapter(
-              child: Stack(
-                children: [
-                  _buildFullBleedBanner(vm, mood, homeTopChromeH),
-                  Positioned(
-                    top: topInset + 6,
-                    left: 16,
-                    right: 16,
-                    child: _buildFloatingChromeHeader(
-                      vm: vm,
-                      mood: mood,
-                      member: member,
-                      isDark: isDark,
-                      showCartButton: false,
-                    ),
-                  ),
-                ],
-              ),
+    return Stack(
+      children: [
+        NfFruitPullRefresh(
+          color: mood.accent,
+          edgeOffset: topInset + 10,
+          onRefresh: vm.refreshCatalog,
+          child: CustomScrollView(
+            controller: _homeScrollCtrl,
+            physics: const BouncingScrollPhysics(
+              parent: AlwaysScrollableScrollPhysics(),
             ),
-          SliverPersistentHeader(
-            pinned: true,
-            delegate: _HomeStickyBarDelegate(
-              height: pinnedH,
-              child: Container(
-                decoration: BoxDecoration(
-                  color: (isDark ? NfColors.obsidian : const Color(0xFFF6F8F5))
-                      .withValues(alpha: _scrolledPastHero || isSearching ? 0.94 : 0.0),
-                  border: (_scrolledPastHero || isSearching)
-                      ? Border(
-                          bottom: BorderSide(
-                            color: isDark
-                                ? NfColors.hairlineDark
-                                : NfColors.hairlineLight,
-                          ),
-                        )
-                      : null,
+            slivers: [
+              if (!isSearching)
+                SliverToBoxAdapter(
+                  child: _buildFullBleedBanner(vm, mood, homeTopChromeH),
                 ),
-                child: ClipRect(
-                  child: BackdropFilter(
-                    filter: ImageFilter.blur(
-                      sigmaX: (_scrolledPastHero || isSearching) ? 16 : 0,
-                      sigmaY: (_scrolledPastHero || isSearching) ? 16 : 0,
-                    ),
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(16, topInset + 6, 16, 6),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: NfGlassSurface(
-                                  borderRadius: BorderRadius.circular(18),
-                                  blur: 14,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                    vertical: 1,
-                                  ),
-                                  tintColor: isDark
-                                      ? NfColors.surfaceDark.withValues(alpha: 0.92)
-                                      : Colors.white.withValues(alpha: 0.96),
-                                  shadowOpacity: 0.05,
-                                  child: Row(
-                                    children: [
-                                      Icon(
-                                        Icons.search_rounded,
-                                        size: 20,
-                                        color: isDark
-                                            ? NfColors.mutedDark
-                                            : NfColors.mutedLight,
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Expanded(
-                                        child: TextField(
-                                          controller: _searchCtrl,
-                                          focusNode: _searchFocus,
-                                          onChanged: (q) {
-                                            vm.setSearchQuery(q);
-                                            _scrollHomeToTop(instant: true);
-                                          },
-                                          textInputAction: TextInputAction.search,
-                                          decoration: InputDecoration(
-                                            isDense: true,
-                                            contentPadding:
-                                                const EdgeInsets.symmetric(
-                                              vertical: 11,
-                                            ),
-                                            border: InputBorder.none,
-                                            hintText:
-                                                'Cari mangga, jeruk, alpukat...',
-                                            hintStyle: TextStyle(
-                                              fontSize: 13.4,
-                                              color: isDark
-                                                  ? NfColors.mutedDark
-                                                  : NfColors.mutedLight,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                      if (vm.searchQuery.isNotEmpty)
-                                        IconButton(
-                                          visualDensity: VisualDensity.compact,
-                                          onPressed: () {
-                                            _searchCtrl.clear();
-                                            vm.setSearchQuery('');
-                                            _scrollHomeToTop(instant: true);
-                                            FocusScope.of(context).unfocus();
-                                          },
-                                          icon: const Icon(
-                                            Icons.close_rounded,
-                                            size: 18,
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              _buildHeaderCartButton(vm, mood),
-                            ],
-                          ),
-                          if (!isSearching) ...[
-                            const SizedBox(height: 8),
-                            _buildCategoryChips(vm, cats, isDark),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height: isSearching ? (topInset + stickyBarH + 6) : stickyBarH,
                 ),
               ),
-            ),
-          ),
           if (!isSearching &&
               promos.isNotEmpty &&
               vm.settings.showFlashSaleCard &&
@@ -1280,6 +1190,133 @@ class _ShopShellViewState extends State<ShopShellView> {
             ),
         ],
       ),
+    ),
+    // Bar sticky tunggal [Search + Cart] + [Kategori]:
+    // Hanya 8px di bawah banner saat di atas, lalu menempel halus tepat di bawah status bar saat di-scroll!
+    ValueListenableBuilder<double>(
+      valueListenable: _homeScrollOffset,
+      builder: (_, off, __) {
+        final naturalTop = isSearching ? 0.0 : (bannerTotalH - off).clamp(0.0, bannerTotalH);
+        final pinProgress = isSearching
+            ? 1.0
+            : (1.0 - (naturalTop / (topInset + 28.0))).clamp(0.0, 1.0);
+        final padTop = lerpDouble(8.0, topInset + 6.0, pinProgress)!;
+        final isPinned = isSearching || pinProgress > 0.15;
+        return Positioned(
+          top: naturalTop,
+          left: 0,
+          right: 0,
+          child: Container(
+            decoration: BoxDecoration(
+              color: (isDark ? NfColors.obsidian : const Color(0xFFF6F8F5))
+                  .withValues(alpha: isPinned ? 0.95 * pinProgress : 0.0),
+              border: isPinned
+                  ? Border(
+                      bottom: BorderSide(
+                        color: (isDark ? NfColors.hairlineDark : NfColors.hairlineLight)
+                            .withValues(alpha: pinProgress),
+                      ),
+                    )
+                  : null,
+            ),
+            child: ClipRect(
+              child: BackdropFilter(
+                filter: ImageFilter.blur(
+                  sigmaX: isPinned ? 14 * pinProgress : 0,
+                  sigmaY: isPinned ? 14 * pinProgress : 0,
+                ),
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(16, padTop, 16, 6),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: NfGlassSurface(
+                              borderRadius: BorderRadius.circular(18),
+                              blur: 14,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 1,
+                              ),
+                              tintColor: isDark
+                                  ? NfColors.surfaceDark.withValues(alpha: 0.92)
+                                  : Colors.white.withValues(alpha: 0.96),
+                              shadowOpacity: 0.05,
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.search_rounded,
+                                    size: 20,
+                                    color: isDark
+                                        ? NfColors.mutedDark
+                                        : NfColors.mutedLight,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: TextField(
+                                      controller: _searchCtrl,
+                                      focusNode: _searchFocus,
+                                      onChanged: (q) {
+                                        vm.setSearchQuery(q);
+                                        _scrollHomeToTop(instant: true);
+                                      },
+                                      textInputAction: TextInputAction.search,
+                                      decoration: InputDecoration(
+                                        isDense: true,
+                                        contentPadding:
+                                            const EdgeInsets.symmetric(
+                                          vertical: 11,
+                                        ),
+                                        border: InputBorder.none,
+                                        hintText:
+                                            'Cari mangga, jeruk, alpukat...',
+                                        hintStyle: TextStyle(
+                                          fontSize: 13.4,
+                                          color: isDark
+                                              ? NfColors.mutedDark
+                                              : NfColors.mutedLight,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  if (vm.searchQuery.isNotEmpty)
+                                    IconButton(
+                                      visualDensity: VisualDensity.compact,
+                                      onPressed: () {
+                                        _searchCtrl.clear();
+                                        vm.setSearchQuery('');
+                                        _scrollHomeToTop(instant: true);
+                                        FocusScope.of(context).unfocus();
+                                      },
+                                      icon: const Icon(
+                                        Icons.close_rounded,
+                                        size: 18,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          _buildHeaderCartButton(vm, mood),
+                        ],
+                      ),
+                      if (!isSearching) ...[
+                        const SizedBox(height: 8),
+                        _buildCategoryChips(vm, cats, isDark),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    ),
+    ],
     );
   }
 
@@ -1667,14 +1704,15 @@ class _ShopShellViewState extends State<ShopShellView> {
   ) {
     final slides = _effectiveSlides(vm);
     final bannerH = vm.settings.bannerHeight;
-    final totalH = headerH + 8 + bannerH;
+    final totalH = headerH + bannerH;
 
-    return AnimatedContainer(
-      duration: NfMotion.d(const Duration(milliseconds: 380)),
-      curve: NfMotion.glide,
-      height: totalH,
-      width: double.infinity,
-      child: Stack(
+    return ClipRect(
+      child: AnimatedContainer(
+        duration: NfMotion.d(const Duration(milliseconds: 380)),
+        curve: NfMotion.glide,
+        height: totalH,
+        width: double.infinity,
+        child: Stack(
         fit: StackFit.expand,
         children: [
           PageView.builder(
@@ -1779,65 +1817,70 @@ class _ShopShellViewState extends State<ShopShellView> {
                           ),
                         ),
                       ] else if (hasImg) ...[
-                        // Foto latar menyatu mulus dari y=0 tanpa pita putih horizontal & tanpa sambungan kaku!
+                        // Foto latar di-clip rapat & diberi fade lembut 3 sisi (kiri, atas, bawah)
+                        // agar tidak pernah ada garis/latar putih bocor di tepi atas atau bawah banner!
                         Positioned(
-                          top: headerH - 16,
-                          bottom: 14,
+                          top: headerH - 6,
+                          bottom: 0,
                           right: 0,
-                          width: MediaQuery.sizeOf(context).width * 0.50,
-                          child: ShaderMask(
-                            blendMode: BlendMode.dstIn,
-                            shaderCallback: (rect) => const LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              stops: [0.0, 0.16, 0.84, 1.0],
-                              colors: [
-                                Colors.transparent,
-                                Colors.black,
-                                Colors.black,
-                                Colors.transparent,
-                              ],
-                            ).createShader(rect),
+                          width: MediaQuery.sizeOf(context).width * 0.56,
+                          child: ClipRect(
                             child: ShaderMask(
-                            blendMode: BlendMode.dstIn,
-                            shaderCallback: (rect) => const LinearGradient(
-                              begin: Alignment.centerLeft,
-                              end: Alignment.centerRight,
-                              stops: [0.0, 0.28, 0.62, 1.0],
-                              colors: [
-                                Colors.transparent,
-                                Color(0x88000000),
-                                Color(0xF5000000),
-                                Colors.black,
-                              ],
-                            ).createShader(rect),
-                            child: Transform.scale(
-                              scale: (s.bgZoom / 100.0).clamp(1.0, 1.8),
-                              alignment: Alignment(alignX, alignY),
-                              child: NfFruitImage(
-                                url: s.imageUrl,
-                                fit: BoxFit.cover,
-                                alignment: Alignment(alignX, alignY),
-                                placeholderColor: Colors.transparent,
-                                accentColor: Colors.white,
-                                loaderSize: 28,
-                                hidePlaceholderOnError: true,
+                              blendMode: BlendMode.dstIn,
+                              shaderCallback: (rect) => const LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                stops: [0.0, 0.24, 0.72, 1.0],
+                                colors: [
+                                  Colors.transparent,
+                                  Colors.black,
+                                  Colors.black,
+                                  Colors.transparent,
+                                ],
+                              ).createShader(rect),
+                              child: ShaderMask(
+                                blendMode: BlendMode.dstIn,
+                                shaderCallback: (rect) => const LinearGradient(
+                                  begin: Alignment.centerLeft,
+                                  end: Alignment.centerRight,
+                                  stops: [0.0, 0.30, 0.65, 1.0],
+                                  colors: [
+                                    Colors.transparent,
+                                    Color(0x99000000),
+                                    Color(0xF5000000),
+                                    Colors.black,
+                                  ],
+                                ).createShader(rect),
+                                child: Transform.scale(
+                                  scale: ((s.bgZoom / 100.0) * 1.06).clamp(1.06, 1.85),
+                                  alignment: Alignment(alignX, alignY),
+                                  child: NfFruitImage(
+                                    url: s.imageUrl,
+                                    fit: BoxFit.cover,
+                                    alignment: Alignment(alignX, alignY),
+                                    placeholderColor: Colors.transparent,
+                                    accentColor: Colors.white,
+                                    loaderSize: 28,
+                                    hidePlaceholderOnError: true,
+                                  ),
+                                ),
                               ),
                             ),
                           ),
-                          ),
                         ),
+                        // Scrim atas & bawah menyatu dengan gradasi banner
                         Positioned.fill(
                           child: DecoratedBox(
                             decoration: BoxDecoration(
                               gradient: LinearGradient(
                                 begin: Alignment.topCenter,
                                 end: Alignment.bottomCenter,
-                                stops: const [0.0, 0.34, 1.0],
+                                stops: const [0.0, 0.42, 0.80, 1.0],
                                 colors: [
-                                  gradStart.withValues(alpha: 0.48),
-                                  gradStart.withValues(alpha: 0.08),
-                                  gradEnd.withValues(alpha: 0.26),
+                                  gradStart.withValues(alpha: 0.85),
+                                  gradStart.withValues(alpha: 0.04),
+                                  gradEnd.withValues(alpha: 0.16),
+                                  gradEnd.withValues(alpha: 0.72),
                                 ],
                               ),
                             ),
@@ -2001,6 +2044,7 @@ class _ShopShellViewState extends State<ShopShellView> {
               ),
             ),
         ],
+      ),
       ),
     );
   }
@@ -2748,30 +2792,4 @@ class _ProductGridCard extends StatelessWidget {
       ),
     );
   }
-}
-
-
-class _HomeStickyBarDelegate extends SliverPersistentHeaderDelegate {
-  _HomeStickyBarDelegate({required this.height, required this.child});
-
-  final double height;
-  final Widget child;
-
-  @override
-  double get minExtent => height;
-
-  @override
-  double get maxExtent => height;
-
-  @override
-  Widget build(
-    BuildContext context,
-    double shrinkOffset,
-    bool overlapsContent,
-  ) =>
-      SizedBox.expand(child: child);
-
-  @override
-  bool shouldRebuild(covariant _HomeStickyBarDelegate oldDelegate) =>
-      oldDelegate.height != height || oldDelegate.child != child;
 }

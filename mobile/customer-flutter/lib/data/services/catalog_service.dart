@@ -111,6 +111,14 @@ class CatalogService {
     }
   }
 
+  String _normIdPhone(String raw) {
+    final d = raw.replaceAll(RegExp(r'\D'), '');
+    if (d.isEmpty) return '';
+    if (d.startsWith('0')) return '62${d.substring(1)}';
+    if (d.startsWith('8')) return '62$d';
+    return d;
+  }
+
   Future<Map<String, dynamic>> fetchCustomerOrdersPayload({
     required List<Map<String, String>> refs,
     String phone = '',
@@ -119,18 +127,46 @@ class CatalogService {
     final cleanRefs = refs
         .where((r) => (r['id'] ?? '').isNotEmpty && (r['token'] ?? '').isNotEmpty)
         .take(30)
+        .map((r) => <String, dynamic>{'id': r['id']!, 'token': r['token']!})
         .toList();
+    final cleanPhone = _normIdPhone(phone);
     final cleanTok = sessionToken.trim().replaceFirst(RegExp(r'^SES:'), '');
-    final res = await _client.rpc(
-      'nf_customer_get_orders',
-      params: {
-        'p_refs': cleanRefs,
-        'p_phone': phone.replaceAll(RegExp(r'\D'), ''),
-        'p_tenant_id': SupabaseConfig.tenantId,
-        'p_session_token': cleanTok,
-      },
-    );
-    return res is Map ? Map<String, dynamic>.from(res) : const {};
+    try {
+      final res = await _client.rpc(
+        'nf_customer_get_orders',
+        params: {
+          'p_refs': cleanRefs,
+          'p_phone': cleanPhone,
+          'p_tenant_id': SupabaseConfig.tenantId,
+          'p_session_token': cleanTok,
+        },
+      );
+      if (res is Map) return Map<String, dynamic>.from(res);
+      return const {};
+    } catch (e) {
+      // Fallback untuk server yang memakai signature lama (3 parameter tanpa p_session_token)
+      // atau bila p_refs butuh memberAuth seperti web/supabase-adapter.js.
+      final msg = '$e'.toLowerCase();
+      if (msg.contains('p_session_token') ||
+          msg.contains('pgrst202') ||
+          msg.contains('function') ||
+          msg.contains('signature')) {
+        final legacyRefs = List<Map<String, dynamic>>.from(cleanRefs);
+        if (cleanTok.isNotEmpty && cleanPhone.isNotEmpty) {
+          legacyRefs.add({'memberAuth': cleanTok});
+        }
+        final res = await _client.rpc(
+          'nf_customer_get_orders',
+          params: {
+            'p_refs': legacyRefs,
+            'p_phone': cleanPhone,
+            'p_tenant_id': SupabaseConfig.tenantId,
+          },
+        );
+        return res is Map ? Map<String, dynamic>.from(res) : const {};
+      }
+      rethrow;
+    }
   }
 
   Future<Map<String, dynamic>> submitParcelOrder({
@@ -566,7 +602,7 @@ class CatalogService {
     final res = await _client.rpc(
       'nf_member_get_portal',
       params: {
-        'p_phone': phone.replaceAll(RegExp(r'\D'), ''),
+        'p_phone': _normIdPhone(phone),
         'p_pin': pin.trim(),
         'p_tenant_id': SupabaseConfig.tenantId,
         'p_session_token': cleanTok,
