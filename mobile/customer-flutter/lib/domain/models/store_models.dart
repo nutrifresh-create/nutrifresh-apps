@@ -381,6 +381,8 @@ class StoreSettings {
     this.showPointRewardsCatalog = true,
     this.pointsEnabled = true,
     this.pointsRpPerPoint = 10000,
+    this.pointsRedeemUnit = 50,
+    this.pointsRedeemRp = 1000,
     this.defaultDeliveryChannel = 'ojol',
     this.gmapsUrl = '',
     this.storeLat = -7.705366,
@@ -406,6 +408,8 @@ class StoreSettings {
   final bool showPointRewardsCatalog;
   final bool pointsEnabled;
   final int pointsRpPerPoint;
+  final int pointsRedeemUnit;
+  final int pointsRedeemRp;
   final String defaultDeliveryChannel;
   final String gmapsUrl;
   final double storeLat;
@@ -427,8 +431,18 @@ class StoreSettings {
     }
   }
 
-  /// Nilai rupiah per poin berdasarkan `pointsRpPerPoint` (fallback standar 1 pt = Rp 100).
-  int get pointValueRp => 100;
+  /// Nilai tukar rupiah mengikuti aturan POS/Web (`floor(pts / pointsRedeemUnit) * pointsRedeemRp`).
+  /// Contoh: 219 poin dengan aturan 50 poin = Rp 1.000 -> Rp 4.000.
+  int worthRpForPoints(int points) {
+    final unit = pointsRedeemUnit > 0 ? pointsRedeemUnit : 50;
+    final val = pointsRedeemRp > 0 ? pointsRedeemRp : 1000;
+    if (points <= 0) return 0;
+    return (points ~/ unit) * val;
+  }
+
+  /// Nilai rupiah kasar per 1 poin.
+  int get pointValueRp =>
+      pointsRedeemUnit > 0 ? (pointsRedeemRp ~/ pointsRedeemUnit) : 20;
 
   String get cleanWaDigits {
     final d = waNumber.replaceAll(RegExp(r'\D'), '');
@@ -497,6 +511,8 @@ class StoreSettings {
       showPointRewardsCatalog: showPointRewardsCatalog,
       pointsEnabled: pointsEnabled,
       pointsRpPerPoint: pointsRpPerPoint,
+      pointsRedeemUnit: pointsRedeemUnit,
+      pointsRedeemRp: pointsRedeemRp,
       defaultDeliveryChannel: defaultDeliveryChannel,
       gmapsUrl: gmapsUrl,
       storeLat: storeLat,
@@ -508,6 +524,45 @@ class StoreSettings {
       latestBroadcastPromo: latestBroadcastPromo,
     );
   }
+
+  StoreSettings withPointConfig({
+    int? rpPerPoint,
+    int? redeemUnitPoints,
+    int? redeemUnitRp,
+  }) =>
+      StoreSettings(
+        waNumber: waNumber,
+        shopAddress: shopAddress,
+        shopHours: shopHours,
+        bankTransferInfo: bankTransferInfo,
+        qrisActiveBank: qrisActiveBank,
+        qrisMandiriPayload: qrisMandiriPayload,
+        qrisBriPayload: qrisBriPayload,
+        freeShippingMinOrder: freeShippingMinOrder,
+        promoActive: promoActive,
+        showFlashSaleCard: showFlashSaleCard,
+        bannerAutoplaySec: bannerAutoplaySec,
+        showPointRewardsCatalog: showPointRewardsCatalog,
+        pointsEnabled: pointsEnabled,
+        pointsRpPerPoint: (rpPerPoint != null && rpPerPoint > 0)
+            ? rpPerPoint
+            : pointsRpPerPoint,
+        pointsRedeemUnit: (redeemUnitPoints != null && redeemUnitPoints > 0)
+            ? redeemUnitPoints
+            : pointsRedeemUnit,
+        pointsRedeemRp: (redeemUnitRp != null && redeemUnitRp > 0)
+            ? redeemUnitRp
+            : pointsRedeemRp,
+        defaultDeliveryChannel: defaultDeliveryChannel,
+        gmapsUrl: gmapsUrl,
+        storeLat: storeLat,
+        storeLng: storeLng,
+        bannerSize: bannerSize,
+        googleMapsApiKey: googleMapsApiKey,
+        promoSlides: promoSlides,
+        branches: branches,
+        latestBroadcastPromo: latestBroadcastPromo,
+      );
 
   factory StoreSettings.fromMap(Map<String, dynamic> map) {
     final slidesRaw = map['promoSlides'];
@@ -562,6 +617,10 @@ class StoreSettings {
       showPointRewardsCatalog: map['showPointRewardsCatalog'] != false,
       pointsEnabled: map['pointsEnabled'] != false,
       pointsRpPerPoint: toI(map['pointsRpPerPoint'], 10000),
+      pointsRedeemUnit: toI(map['pointsRedeemUnit'] ?? map['redeemUnitPoints'], 50)
+          .clamp(1, 100000),
+      pointsRedeemRp:
+          toI(map['pointsRedeemRp'] ?? map['redeemUnitRp'], 1000).clamp(100, 1000000),
       defaultDeliveryChannel: (map['defaultDeliveryChannel'] ?? 'ojol').toString().trim().toLowerCase(),
       gmapsUrl: (map['gmapsUrl'] ?? '').toString().trim(),
       storeLat: toD(map['storeLat'], -7.705366),

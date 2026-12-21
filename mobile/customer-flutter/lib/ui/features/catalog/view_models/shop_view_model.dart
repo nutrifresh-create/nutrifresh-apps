@@ -96,6 +96,9 @@ class ShopViewModel extends ChangeNotifier {
   List<PointLedgerEntry> _pointLedger = const [];
   List<PointLedgerEntry> get pointLedger => _pointLedger;
 
+  bool _needsMemberRelogin = false;
+  bool get needsMemberRelogin => _needsMemberRelogin;
+
   List<AppNotificationItem> _notifications = const [];
   List<AppNotificationItem> get notifications => _notifications;
   int get unreadNotificationCount =>
@@ -257,8 +260,9 @@ class ShopViewModel extends ChangeNotifier {
     await Future.wait([
       refreshCatalog(),
       refreshOrders(phone: effPhone),
-      if (effPhone.isNotEmpty && _sessionToken.isNotEmpty)
+      if (effPhone.isNotEmpty)
         syncMemberPortal(phone: effPhone, sessionToken: _sessionToken),
+      loadPublicRewardsFallback(),
     ]);
   }
 
@@ -298,21 +302,68 @@ class ShopViewModel extends ChangeNotifier {
     await _repository.saveActiveBranchId(_activeBranchId);
   }
 
+  Future<void> loadPublicRewardsFallback() async {
+    try {
+      final list = await _repository.loadPublicRewards();
+      if (list.isNotEmpty && _rewards.isEmpty) {
+        _rewards = list;
+        notifyListeners();
+      }
+    } catch (_) {}
+  }
+
+  Future<bool> registerPushDevice({
+    required String token,
+    String customerPhone = '',
+  }) =>
+      _repository.registerPushDevice(
+        token: token,
+        customerPhone: customerPhone,
+        branchId: activeBranch.id,
+      );
+
   Future<MemberAccount?> syncMemberPortal({
     required String phone,
     String sessionToken = '',
   }) async {
     final tok = sessionToken.isNotEmpty ? sessionToken : _sessionToken;
+    if (tok.isNotEmpty) _sessionToken = tok;
     final res = await _repository.syncMemberPortal(
       phone: phone,
       sessionToken: tok,
     );
     // Bila jaringan gagal sementara (res == null), pertahankan data lokal agar tidak berkedip hilang!
     if (res == null) return null;
+    if (res.unauthorized) {
+      _needsMemberRelogin = true;
+      await loadPublicRewardsFallback();
+      notifyListeners();
+      return null;
+    }
+    _needsMemberRelogin = false;
     _vouchers = res.vouchers;
     _allVouchers = res.allVouchers;
-    _rewards = res.rewards;
+    if (res.rewards.isNotEmpty) {
+      _rewards = res.rewards;
+    } else {
+      await loadPublicRewardsFallback();
+    }
     _pointLedger = res.pointLedger;
+    if (res.pointConfig.isNotEmpty) {
+      int toInt(dynamic v, int fb) =>
+          v is num ? v.round() : int.tryParse('$v') ?? fb;
+      _settings = _settings.withPointConfig(
+        rpPerPoint: toInt(res.pointConfig['rpPerPoint'], _settings.pointsRpPerPoint),
+        redeemUnitPoints: toInt(
+          res.pointConfig['redeemUnitPoints'],
+          _settings.pointsRedeemUnit,
+        ),
+        redeemUnitRp: toInt(
+          res.pointConfig['redeemUnitRp'],
+          _settings.pointsRedeemRp,
+        ),
+      );
+    }
     if (_selectedVoucher != null &&
         !_vouchers.any((v) => v.voucherCode == _selectedVoucher!.voucherCode)) {
       _selectedVoucher = null;
@@ -860,6 +911,9 @@ class ShopViewModel extends ChangeNotifier {
 
   Future<String> readSeenBroadcastTitle() =>
       _repository.readSeenBroadcastTitle();
+
+  Future<void> recordIncomingNotification(AppNotificationItem item) =>
+      _pushNotification(item);
 
   Future<void> _pushNotification(AppNotificationItem item) async {
     if (_notifications.any((n) => n.id == item.id)) return;

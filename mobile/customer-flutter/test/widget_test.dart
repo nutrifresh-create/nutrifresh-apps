@@ -48,6 +48,18 @@ class _FakeAuthService extends SupabaseAuthService {
 
 class _FakeCatalogService extends CatalogService {
   @override
+  Future<List<Map<String, dynamic>>> fetchPublicPointRewards() async => const [];
+
+  @override
+  Future<bool> registerPushDevice({
+    required String token,
+    String customerPhone = '',
+    String platform = 'android',
+    String branchId = 'cabang-1',
+  }) async =>
+      true;
+
+  @override
   Future<List<Map<String, dynamic>>> fetchProducts({int limit = 150}) async {
     return const [
       {
@@ -1167,6 +1179,15 @@ void main() {
       expect(merged.length, 1);
       expect(merged.first.hasPin, isTrue);
       expect(merged.first.lat, -7.705);
+    });
+
+    test('worthRpForPoints matches web 50pt = Rp 1.000 rule', () {
+      const s = StoreSettings();
+      expect(s.worthRpForPoints(219), 4000);
+      expect(s.worthRpForPoints(49), 0);
+      expect(s.worthRpForPoints(50), 1000);
+      final custom = s.withPointConfig(redeemUnitPoints: 25, redeemUnitRp: 500);
+      expect(custom.worthRpForPoints(100), 2000);
     });
 
     test('naturalAmbient stays green without jarring blue moods', () {

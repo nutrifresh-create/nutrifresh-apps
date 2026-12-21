@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -14,6 +15,7 @@ import '../../../../core/widgets/nf_fruit_loader.dart';
 import '../../../../core/widgets/nf_glass.dart';
 import '../../../../core/widgets/nf_pull_refresh.dart';
 import '../../../../core/widgets/nf_wave_painter.dart';
+import '../../../../data/services/push_notification_service.dart';
 import '../../../../domain/models/member_account.dart';
 import '../../../../domain/models/store_models.dart';
 import '../../auth/view_models/auth_view_model.dart';
@@ -93,9 +95,48 @@ class _ShopShellViewState extends State<ShopShellView> {
   Future<void> _askNotifOnce() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      if (prefs.getBool('nf_notif_asked') == true) return;
-      await prefs.setBool('nf_notif_asked', true);
-      await Permission.notification.request();
+      if (prefs.getBool('nf_notif_asked') != true) {
+        await prefs.setBool('nf_notif_asked', true);
+        await Permission.notification.request();
+      }
+      await PushNotificationService.instance.initializeSafely(
+        onToken: (tok) => widget.shopViewModel.registerPushDevice(
+          token: tok,
+          customerPhone: widget.authViewModel.member?.phone ?? '',
+        ),
+        onForegroundMessage: (push) {
+          if (!mounted) return;
+          widget.shopViewModel.recordIncomingNotification(
+            AppNotificationItem(
+              id: 'fcm_${DateTime.now().millisecondsSinceEpoch}',
+              title: push.title,
+              body: push.body,
+              createdAt: DateTime.now().toIso8601String(),
+              type: push.eventType.contains('promo') ? 'promo' : 'order',
+              refCode: push.orderCode,
+            ),
+          );
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('${push.title}: ${push.body}'),
+              action: push.orderCode.isNotEmpty
+                  ? SnackBarAction(
+                      label: 'Lihat',
+                      onPressed: () => _openOrderByCode(push.orderCode),
+                    )
+                  : null,
+            ),
+          );
+        },
+        onMessageTap: (push) {
+          if (!mounted) return;
+          if (push.orderCode.isNotEmpty) {
+            _openOrderByCode(push.orderCode);
+          } else {
+            _selectTab(2);
+          }
+        },
+      );
     } catch (_) {}
   }
 
@@ -131,7 +172,7 @@ class _ShopShellViewState extends State<ShopShellView> {
       sessionToken: tok,
     );
     if (!mounted) return;
-    if (member != null && tok.isNotEmpty) {
+    if (member != null) {
       final synced = await widget.shopViewModel.syncMemberPortal(
         phone: member.phone,
         sessionToken: tok,
@@ -468,7 +509,8 @@ class _ShopShellViewState extends State<ShopShellView> {
           ];
 
           final topInset = MediaQuery.paddingOf(context).top;
-          final stickyHeaderH = topInset + (_tabIndex == 0 ? 156 : 108);
+          final stickyHeaderH = topInset + 108;
+          final homeTopChromeH = topInset + 96;
           final atRootHome = _tabIndex == 0 &&
               vm.searchQuery.trim().isEmpty &&
               vm.activeCategoryKey == 'all';
@@ -560,7 +602,7 @@ class _ShopShellViewState extends State<ShopShellView> {
                   child: KeyedSubtree(
                     key: ValueKey('tab_$_tabIndex'),
                     child: switch (_tabIndex) {
-                      0 => _buildHomeTab(vm, mood, isDark, stickyHeaderH),
+                      0 => _buildHomeTab(vm, mood, isDark, topInset, homeTopChromeH),
                       1 => ParcelOrderView(
                           shopVm: vm,
                           mood: mood,
@@ -605,348 +647,26 @@ class _ShopShellViewState extends State<ShopShellView> {
                     ),
                   ),
 
-                // Header kaca melayang + Search bar sticky
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  child: SafeArea(
-                    bottom: false,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          // Baris atas: Gerai + Alamat kirim (hilang halus saat katalog di-scroll)
-                          AnimatedSize(
-                            duration: NfMotion.d(const Duration(milliseconds: 300)),
-                            curve: NfMotion.glide,
-                            alignment: Alignment.topCenter,
-                            child: (_tabIndex == 0 && _scrolledPastHero)
-                                ? const SizedBox(width: double.infinity)
-                                : Padding(
-                                    padding: const EdgeInsets.only(bottom: 6),
-                                    child: Row(
-                                      children: [
-                                        Expanded(
-                                          child: _buildTopPill(
-                                            isDark: isDark,
-                                            mood: mood,
-                                            icon: Icons.storefront_rounded,
-                                            label: vm.activeBranch.name,
-                                            onTap: () => BranchPickerSheet.show(context, vm),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Expanded(
-                                          child: _buildTopPill(
-                                            isDark: isDark,
-                                            mood: mood,
-                                            icon: Icons.location_on_rounded,
-                                            label: vm.selectedAddress != null
-                                                ? 'Kirim ke ${vm.selectedAddress!.label}'
-                                                : 'Atur alamat kirim',
-                                            badge: vm.selectedAddress == null
-                                                ? null
-                                                : (vm.selectedAddress!.hasPin ? 'Pin ✓' : 'Atur Pin'),
-                                            badgeOk: vm.selectedAddress?.hasPin ?? false,
-                                            onTap: () => AddressBookSheet.show(
-                                              context,
-                                              shopVm: vm,
-                                              memberPhone: member?.phone ?? '',
-                                              onRequestRelogin: _reloginNow,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                          ),
-                          NfGlassSurface(
-                            borderRadius: BorderRadius.circular(24),
-                            blur: 22,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 7,
-                            ),
-                            tintColor: isDark
-                                ? Color.lerp(
-                                    NfColors.surfaceDark,
-                                    mood.accent,
-                                    0.20,
-                                  )!
-                                    .withValues(alpha: 0.84)
-                                : Color.lerp(Colors.white, mood.accent, 0.05)!
-                                    .withValues(alpha: 0.90),
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 34,
-                                  height: 34,
-                                  decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.circular(11),
-                                  ),
-                                  padding: const EdgeInsets.all(4),
-                                  child: Image.asset(
-                                    'assets/images/logo.png',
-                                    fit: BoxFit.contain,
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: GestureDetector(
-                                    behavior: HitTestBehavior.opaque,
-                                    onTap: () => member != null ? _selectTab(3) : _reloginNow(),
-                                    child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(
-                                        member != null
-                                            ? 'Halo, ${member.name}'
-                                            : 'NutriFresh',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          fontSize: 14.2,
-                                          fontWeight: FontWeight.w800,
-                                          letterSpacing: -0.3,
-                                        ),
-                                      ),
-                                      Text(
-                                        member != null
-                                            ? '${member.points} Poin • ${member.tier}'
-                                            : 'Buah segar pilihan tiap hari',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontSize: 10.6,
-                                          fontWeight: FontWeight.w700,
-                                          color: isDark
-                                              ? NfColors.mint
-                                              : NfColors.leaf,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  ),
-                                ),
-                                Stack(
-                                  clipBehavior: Clip.none,
-                                  children: [
-                                    IconButton(
-                                      visualDensity: VisualDensity.compact,
-                                      tooltip: 'Notifikasi',
-                                      onPressed: () =>
-                                          NotificationInboxSheet.show(
-                                        context,
-                                        shopVm: vm,
-                                        onTapOrder: _openOrderByCode,
-                                      ),
-                                      icon: Icon(
-                                        Icons.notifications_none_rounded,
-                                        size: 20,
-                                        color: isDark
-                                            ? Colors.white
-                                            : mood.accent,
-                                      ),
-                                    ),
-                                    if (vm.unreadNotificationCount > 0)
-                                      Positioned(
-                                        right: 9,
-                                        top: 9,
-                                        child: Container(
-                                          width: 8,
-                                          height: 8,
-                                          decoration: const BoxDecoration(
-                                            color: NfColors.danger,
-                                            shape: BoxShape.circle,
-                                          ),
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                                IconButton(
-                                  visualDensity: VisualDensity.compact,
-                                  tooltip: 'Chat WA Toko',
-                                  onPressed: () => launchUrl(
-                                    Uri.parse(
-                                      'https://wa.me/${vm.settings.cleanWaDigits}',
-                                    ),
-                                    mode: LaunchMode.externalApplication,
-                                  ),
-                                  icon: Icon(
-                                    Icons.chat_bubble_outline_rounded,
-                                    size: 18,
-                                    color: isDark ? Colors.white : mood.accent,
-                                  ),
-                                ),
-                                IconButton(
-                                  visualDensity: VisualDensity.compact,
-                                  tooltip: 'Pengaturan',
-                                  onPressed: () => CatalogSettingsSheet.show(
-                                    context,
-                                    shopVm: vm,
-                                    onToggleTheme: widget.onToggleTheme,
-                                    memberPhone: member?.phone ?? '',
-                                    onRequestRelogin: _reloginNow,
-                                    onOpenOrderCode: _openOrderByCode,
-                                  ),
-                                  icon: Icon(
-                                    Icons.tune_rounded,
-                                    size: 19,
-                                    color: isDark ? Colors.white : mood.accent,
-                                  ),
-                                ),
-                                NfPressScale(
-                                  onTap: _openCartSheet,
-                                  child: Stack(
-                                    clipBehavior: Clip.none,
-                                    children: [
-                                      Container(
-                                        width: 38,
-                                        height: 38,
-                                        decoration: BoxDecoration(
-                                          color: Colors.white,
-                                          borderRadius:
-                                              BorderRadius.circular(99),
-                                          boxShadow: [
-                                            BoxShadow(
-                                              color: Colors.black
-                                                  .withValues(alpha: 0.10),
-                                              blurRadius: 10,
-                                              offset: const Offset(0, 4),
-                                            ),
-                                          ],
-                                        ),
-                                        child: Icon(
-                                          Icons.shopping_bag_outlined,
-                                          size: 20,
-                                          color: mood.accent,
-                                        ),
-                                      ),
-                                      if (vm.cartItemCount > 0)
-                                        Positioned(
-                                          right: -2,
-                                          top: -2,
-                                          child: Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 5.5,
-                                              vertical: 2,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: mood.accent,
-                                              borderRadius:
-                                                  BorderRadius.circular(99),
-                                            ),
-                                            child: Text(
-                                              '${vm.cartItemCount}',
-                                              style: const TextStyle(
-                                                color: Colors.white,
-                                                fontSize: 9.5,
-                                                fontWeight: FontWeight.w800,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          if (_tabIndex == 0) ...[
-                            const SizedBox(height: 8),
-                            NfGlassSurface(
-                              borderRadius: BorderRadius.circular(18),
-                              blur: 18,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 1,
-                              ),
-                              tintColor: isDark
-                                  ? NfColors.surfaceDark.withValues(alpha: 0.88)
-                                  : Colors.white.withValues(alpha: 0.92),
-                              shadowOpacity: 0.06,
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    Icons.search_rounded,
-                                    size: 20,
-                                    color: isDark
-                                        ? NfColors.mutedDark
-                                        : NfColors.mutedLight,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: TextField(
-                                      controller: _searchCtrl,
-                                      focusNode: _searchFocus,
-                                      onTap: () =>
-                                          _scrollHomeToTop(instant: false),
-                                      onChanged: (q) {
-                                        vm.setSearchQuery(q);
-                                        _scrollHomeToTop(instant: true);
-                                      },
-                                      textInputAction: TextInputAction.search,
-                                      decoration: InputDecoration(
-                                        isDense: true,
-                                        contentPadding:
-                                            const EdgeInsets.symmetric(
-                                          vertical: 11,
-                                        ),
-                                        border: InputBorder.none,
-                                        hintText:
-                                            'Cari mangga, jeruk, alpukat...',
-                                        hintStyle: TextStyle(
-                                          fontSize: 13.5,
-                                          color: isDark
-                                              ? NfColors.mutedDark
-                                              : NfColors.mutedLight,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  if (vm.searchQuery.isNotEmpty)
-                                    IconButton(
-                                      visualDensity: VisualDensity.compact,
-                                      onPressed: () {
-                                        _searchCtrl.clear();
-                                        vm.setSearchQuery('');
-                                        _scrollHomeToTop(instant: true);
-                                        FocusScope.of(context).unfocus();
-                                      },
-                                      icon: const Icon(
-                                        Icons.close_rounded,
-                                        size: 18,
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                            AnimatedSize(
-                              duration: NfMotion.d(const Duration(milliseconds: 300)),
-                              curve: NfMotion.glide,
-                              alignment: Alignment.topCenter,
-                              child: (_scrolledPastHero && vm.searchQuery.trim().isEmpty)
-                                  ? Padding(
-                                      padding: const EdgeInsets.only(top: 8),
-                                      child: _buildCategoryChips(
-                                        vm,
-                                        NfCategoryMood.listForCatalog(hasDurian: vm.hasDurianInStock),
-                                        isDark,
-                                      ),
-                                    )
-                                  : const SizedBox(width: double.infinity),
-                            ),
-                          ],
-                        ],
+                // Header kaca melayang khusus tab Parsel / Pesanan / Member
+                if (_tabIndex != 0)
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    child: SafeArea(
+                      bottom: false,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+                        child: _buildFloatingChromeHeader(
+                          vm: vm,
+                          mood: mood,
+                          member: member,
+                          isDark: isDark,
+                          showCartButton: true,
+                        ),
                       ),
                     ),
                   ),
-                ),
               ],
             );
               },
@@ -964,22 +684,249 @@ class _ShopShellViewState extends State<ShopShellView> {
     );
   }
 
+  Widget _buildFloatingChromeHeader({
+    required ShopViewModel vm,
+    required NfCategoryMood mood,
+    required MemberAccount? member,
+    required bool isDark,
+    required bool showCartButton,
+  }) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: _buildTopPill(
+                isDark: isDark,
+                mood: mood,
+                icon: Icons.storefront_rounded,
+                label: vm.activeBranch.name,
+                onTap: () => BranchPickerSheet.show(context, vm),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _buildTopPill(
+                isDark: isDark,
+                mood: mood,
+                icon: Icons.location_on_rounded,
+                label: vm.selectedAddress != null
+                    ? 'Kirim ke ${vm.selectedAddress!.label}'
+                    : 'Atur alamat kirim',
+                badge: vm.selectedAddress == null
+                    ? null
+                    : (vm.selectedAddress!.hasPin ? 'Pin ✓' : 'Atur Pin'),
+                badgeOk: vm.selectedAddress?.hasPin ?? false,
+                onTap: () => AddressBookSheet.show(
+                  context,
+                  shopVm: vm,
+                  memberPhone: member?.phone ?? '',
+                  onRequestRelogin: _reloginNow,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        NfGlassSurface(
+          borderRadius: BorderRadius.circular(24),
+          blur: 22,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          tintColor: isDark
+              ? Color.lerp(NfColors.surfaceDark, mood.accent, 0.20)!
+                  .withValues(alpha: 0.84)
+              : Color.lerp(Colors.white, mood.accent, 0.05)!
+                  .withValues(alpha: 0.90),
+          child: Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                padding: const EdgeInsets.all(4),
+                child: Image.asset('assets/images/logo.png', fit: BoxFit.contain),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => member != null ? _selectTab(3) : _reloginNow(),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        member != null ? 'Halo, ${member.name}' : 'NutriFresh',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 14.0,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.3,
+                        ),
+                      ),
+                      Text(
+                        member != null
+                            ? '${member.points} Poin • ${member.tier}'
+                            : 'Buah segar pilihan tiap hari',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 10.4,
+                          fontWeight: FontWeight.w700,
+                          color: isDark ? NfColors.mint : NfColors.leaf,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    tooltip: 'Notifikasi',
+                    onPressed: () => NotificationInboxSheet.show(
+                      context,
+                      shopVm: vm,
+                      onTapOrder: _openOrderByCode,
+                    ),
+                    icon: Icon(
+                      Icons.notifications_none_rounded,
+                      size: 20,
+                      color: isDark ? Colors.white : mood.accent,
+                    ),
+                  ),
+                  if (vm.unreadNotificationCount > 0)
+                    Positioned(
+                      right: 9,
+                      top: 9,
+                      child: Container(
+                        width: 8,
+                        height: 8,
+                        decoration: const BoxDecoration(
+                          color: NfColors.danger,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                tooltip: 'Chat WA Toko',
+                onPressed: () => launchUrl(
+                  Uri.parse('https://wa.me/${vm.settings.cleanWaDigits}'),
+                  mode: LaunchMode.externalApplication,
+                ),
+                icon: Icon(
+                  Icons.chat_bubble_outline_rounded,
+                  size: 18,
+                  color: isDark ? Colors.white : mood.accent,
+                ),
+              ),
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                tooltip: 'Pengaturan',
+                onPressed: () => CatalogSettingsSheet.show(
+                  context,
+                  shopVm: vm,
+                  onToggleTheme: widget.onToggleTheme,
+                  memberPhone: member?.phone ?? '',
+                  onRequestRelogin: _reloginNow,
+                  onOpenOrderCode: _openOrderByCode,
+                ),
+                icon: Icon(
+                  Icons.tune_rounded,
+                  size: 19,
+                  color: isDark ? Colors.white : mood.accent,
+                ),
+              ),
+              if (showCartButton) _buildHeaderCartButton(vm, mood),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildHeaderCartButton(ShopViewModel vm, NfCategoryMood mood) {
+    return NfPressScale(
+      onTap: _openCartSheet,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(99),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.10),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Icon(
+              Icons.shopping_bag_outlined,
+              size: 20,
+              color: mood.accent,
+            ),
+          ),
+          if (vm.cartItemCount > 0)
+            Positioned(
+              right: -2,
+              top: -2,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 5.5, vertical: 2),
+                decoration: BoxDecoration(
+                  color: mood.accent,
+                  borderRadius: BorderRadius.circular(99),
+                ),
+                child: Text(
+                  '${vm.cartItemCount}',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildHomeTab(
     ShopViewModel vm,
     NfCategoryMood mood,
     bool isDark,
-    double headerH,
+    double topInset,
+    double homeTopChromeH,
   ) {
     final items = vm.filteredProducts;
     final promos = vm.promoProducts;
     final isSearching = vm.searchQuery.trim().isNotEmpty;
     final cats = NfCategoryMood.listForCatalog(hasDurian: vm.hasDurianInStock);
-        final hasActivePill = vm.cartItemCount > 0 ||
+    final member = widget.authViewModel.member;
+    final hasActivePill = vm.cartItemCount > 0 ||
         vm.orders.any((o) => !o.isCancelled && !o.isCompleted);
+
+    // Tinggi sticky bar tunggal: status bar inset + [Cari + Keranjang (44)] + gap (8) + [Kategori (42)] + pad (12).
+    final pinnedH = topInset + (isSearching ? 60.0 : 114.0);
 
     return NfFruitPullRefresh(
       color: mood.accent,
-      edgeOffset: headerH,
+      edgeOffset: topInset + 10,
       onRefresh: vm.refreshCatalog,
       child: CustomScrollView(
         controller: _homeScrollCtrl,
@@ -987,105 +934,226 @@ class _ShopShellViewState extends State<ShopShellView> {
           parent: AlwaysScrollableScrollPhysics(),
         ),
         slivers: [
-          if (isSearching)
-            SliverToBoxAdapter(child: SizedBox(height: headerH + 6))
-          else ...[
+          if (!isSearching)
             SliverToBoxAdapter(
-              child: _buildFullBleedBanner(vm, mood, headerH),
-            ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: _buildCategoryChips(vm, cats, isDark),
+              child: Stack(
+                children: [
+                  _buildFullBleedBanner(vm, mood, homeTopChromeH),
+                  Positioned(
+                    top: topInset + 6,
+                    left: 16,
+                    right: 16,
+                    child: _buildFloatingChromeHeader(
+                      vm: vm,
+                      mood: mood,
+                      member: member,
+                      isDark: isDark,
+                      showCartButton: false,
+                    ),
+                  ),
+                ],
               ),
             ),
-            if (promos.isNotEmpty &&
-                vm.settings.showFlashSaleCard &&
-                vm.activeCategoryKey == 'all') ...[
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                sliver: SliverToBoxAdapter(
-                  child: Row(
-                    children: [
-                      Text(
-                        'Obral Segar Hari Ini',
-                        style: Theme.of(context).textTheme.titleMedium,
+          SliverPersistentHeader(
+            pinned: true,
+            delegate: _HomeStickyBarDelegate(
+              height: pinnedH,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: (isDark ? NfColors.obsidian : const Color(0xFFF6F8F5))
+                      .withValues(alpha: _scrolledPastHero || isSearching ? 0.94 : 0.0),
+                  border: (_scrolledPastHero || isSearching)
+                      ? Border(
+                          bottom: BorderSide(
+                            color: isDark
+                                ? NfColors.hairlineDark
+                                : NfColors.hairlineLight,
+                          ),
+                        )
+                      : null,
+                ),
+                child: ClipRect(
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(
+                      sigmaX: (_scrolledPastHero || isSearching) ? 16 : 0,
+                      sigmaY: (_scrolledPastHero || isSearching) ? 16 : 0,
+                    ),
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(16, topInset + 6, 16, 6),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: NfGlassSurface(
+                                  borderRadius: BorderRadius.circular(18),
+                                  blur: 14,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 1,
+                                  ),
+                                  tintColor: isDark
+                                      ? NfColors.surfaceDark.withValues(alpha: 0.92)
+                                      : Colors.white.withValues(alpha: 0.96),
+                                  shadowOpacity: 0.05,
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        Icons.search_rounded,
+                                        size: 20,
+                                        color: isDark
+                                            ? NfColors.mutedDark
+                                            : NfColors.mutedLight,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: TextField(
+                                          controller: _searchCtrl,
+                                          focusNode: _searchFocus,
+                                          onChanged: (q) {
+                                            vm.setSearchQuery(q);
+                                            _scrollHomeToTop(instant: true);
+                                          },
+                                          textInputAction: TextInputAction.search,
+                                          decoration: InputDecoration(
+                                            isDense: true,
+                                            contentPadding:
+                                                const EdgeInsets.symmetric(
+                                              vertical: 11,
+                                            ),
+                                            border: InputBorder.none,
+                                            hintText:
+                                                'Cari mangga, jeruk, alpukat...',
+                                            hintStyle: TextStyle(
+                                              fontSize: 13.4,
+                                              color: isDark
+                                                  ? NfColors.mutedDark
+                                                  : NfColors.mutedLight,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      if (vm.searchQuery.isNotEmpty)
+                                        IconButton(
+                                          visualDensity: VisualDensity.compact,
+                                          onPressed: () {
+                                            _searchCtrl.clear();
+                                            vm.setSearchQuery('');
+                                            _scrollHomeToTop(instant: true);
+                                            FocusScope.of(context).unfocus();
+                                          },
+                                          icon: const Icon(
+                                            Icons.close_rounded,
+                                            size: 18,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              _buildHeaderCartButton(vm, mood),
+                            ],
+                          ),
+                          if (!isSearching) ...[
+                            const SizedBox(height: 8),
+                            _buildCategoryChips(vm, cats, isDark),
+                          ],
+                        ],
                       ),
-                      if (_obralCountdown.isNotEmpty) ...[
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 2.5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFB4322B),
-                            borderRadius: BorderRadius.circular(99),
-                          ),
-                          child: Text(
-                            _obralCountdown,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w800,
-                            ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          if (!isSearching &&
+              promos.isNotEmpty &&
+              vm.settings.showFlashSaleCard &&
+              vm.activeCategoryKey == 'all') ...[
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              sliver: SliverToBoxAdapter(
+                child: Row(
+                  children: [
+                    Text(
+                      'Obral Segar Hari Ini',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    if (_obralCountdown.isNotEmpty) ...[
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2.5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFB4322B),
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        child: Text(
+                          _obralCountdown,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
-                      ],
-                      const Spacer(),
-                      TextButton(
-                        onPressed: () => vm.selectCategory('promo'),
-                        child: const Text('Lihat semua'),
                       ),
                     ],
-                  ),
+                    const Spacer(),
+                    TextButton(
+                      onPressed: () => vm.selectCategory('promo'),
+                      child: const Text('Lihat semua'),
+                    ),
+                  ],
                 ),
               ),
-              SliverToBoxAdapter(
-                child: SizedBox(
-                  height: 224,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    itemCount: promos.length,
-                    separatorBuilder: (_, __) => const SizedBox(width: 10),
-                    itemBuilder: (_, i) {
-                      final p = promos[i];
-                      return SizedBox(
-                        width: 158,
-                        child: _ProductGridCard(
-                          product: p,
-                          cartItem: vm.findInCart(p.id),
-                          heroTag: 'promo_prod_img_${p.id}',
-                          accent: NfCategoryMood.promo.accent,
-                          isDark: isDark,
-                          onTap: () =>
-                              _openProductDetail(p, heroPrefix: 'promo'),
-                          onOpenQuickSheet: () {
-                            if (p.isPreOrderParcel) {
-                              _selectTab(1);
-                            } else if (p.isDynamicPrice) {
-                              _openProductWa(p, vm);
-                            } else {
-                              _openQuickSheet(p);
-                            }
-                          },
-                          onStepCart: (delta) {
-                            NfMotion.tap();
-                            vm.stepCartItem(p.id, delta);
-                          },
-                        ),
-                      );
-                    },
-                  ),
+            ),
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: 224,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  physics: const BouncingScrollPhysics(),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  itemCount: promos.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 10),
+                  itemBuilder: (_, i) {
+                    final p = promos[i];
+                    return SizedBox(
+                      width: 158,
+                      child: _ProductGridCard(
+                        product: p,
+                        cartItem: vm.findInCart(p.id),
+                        heroTag: 'promo_prod_img_${p.id}',
+                        accent: NfCategoryMood.promo.accent,
+                        isDark: isDark,
+                        onTap: () =>
+                            _openProductDetail(p, heroPrefix: 'promo'),
+                        onOpenQuickSheet: () {
+                          if (p.isPreOrderParcel) {
+                            _selectTab(1);
+                          } else if (p.isDynamicPrice) {
+                            _openProductWa(p, vm);
+                          } else {
+                            _openQuickSheet(p);
+                          }
+                        },
+                        onStepCart: (delta) {
+                          NfMotion.tap();
+                          vm.stepCartItem(p.id, delta);
+                        },
+                      ),
+                    );
+                  },
                 ),
               ),
-            ],
+            ),
           ],
-
           SliverPadding(
-            padding: EdgeInsets.fromLTRB(16, isSearching ? 8 : 18, 16, 10),
+            padding: EdgeInsets.fromLTRB(16, isSearching ? 10 : 14, 16, 10),
             sliver: SliverToBoxAdapter(
               child: Row(
                 children: [
@@ -1113,7 +1181,6 @@ class _ShopShellViewState extends State<ShopShellView> {
               ),
             ),
           ),
-
           if (vm.isLoadingCatalog)
             SliverToBoxAdapter(
               child: Padding(
@@ -1280,7 +1347,7 @@ class _ShopShellViewState extends State<ShopShellView> {
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    padding: EdgeInsets.zero,
                     itemCount: cats.length,
                     separatorBuilder: (_, __) => const SizedBox(width: 8),
                     itemBuilder: (context, i) {
@@ -1522,14 +1589,51 @@ class _ShopShellViewState extends State<ShopShellView> {
 
   void _handleBannerTap(PromoBannerSlide slide, ShopViewModel vm) {
     NfMotion.tap();
-    final act = slide.actionType.toLowerCase();
+    final act = slide.actionType.trim().toLowerCase();
+    final tgt = slide.actionTarget.trim();
+    if (act == 'product' && tgt.isNotEmpty) {
+      final match = vm.products.where((p) => p.id == tgt).toList();
+      if (match.isNotEmpty) {
+        _openProductDetail(match.first, heroPrefix: 'banner');
+        return;
+      }
+      _searchCtrl.text = tgt;
+      vm.setSearchQuery(tgt);
+      return;
+    }
+    if (act == 'category' && tgt.isNotEmpty) {
+      final low = tgt.toLowerCase();
+      if (low.contains('parsel') || low.contains('parcel') || low.contains('gift')) {
+        _selectTab(1);
+      } else if (low.contains('obral') || low.contains('promo')) {
+        vm.selectCategory('promo');
+      } else if (low.contains('jus')) {
+        vm.selectCategory('jus');
+      } else if (low.contains('durian')) {
+        vm.selectCategory('durian');
+      } else if (low.contains('impor')) {
+        vm.selectCategory('impor');
+      } else if (low.contains('lokal')) {
+        vm.selectCategory('lokal');
+      } else if (low.contains('potong') || low.contains('pack')) {
+        vm.selectCategory('potong');
+      } else {
+        vm.selectCategory('all');
+      }
+      return;
+    }
+    if (act == 'search' && tgt.isNotEmpty) {
+      _searchCtrl.text = tgt;
+      vm.setSearchQuery(tgt);
+      return;
+    }
     if (act == 'promo' || act == 'obral') {
       vm.selectCategory('promo');
     } else if (act == 'parcel' || act == 'parsel') {
       _selectTab(1);
     } else if (act == 'whatsapp') {
-      final msg = slide.actionTarget.isNotEmpty
-          ? slide.actionTarget
+      final msg = tgt.isNotEmpty
+          ? tgt
           : 'Halo NutriFresh, saya tertarik promo: ${slide.title}';
       launchUrl(
         Uri.parse(
@@ -1539,6 +1643,13 @@ class _ShopShellViewState extends State<ShopShellView> {
       );
     } else if (act == 'member_rewards' || act == 'rewards' || act == 'member') {
       _selectTab(3);
+    } else if (act == 'catalog') {
+      vm.selectCategory('all');
+      _homeScrollCtrl.animateTo(
+        vm.settings.bannerHeight,
+        duration: const Duration(milliseconds: 360),
+        curve: Curves.easeOutCubic,
+      );
     } else if (vm.promoProducts.isNotEmpty) {
       vm.selectCategory('promo');
     }
@@ -1599,34 +1710,53 @@ class _ShopShellViewState extends State<ShopShellView> {
                     fit: StackFit.expand,
                     children: [
                       if (isPoster) ...[
-                        Transform.scale(
-                          scale: (s.bgZoom / 100.0).clamp(1.0, 1.8),
-                          alignment: Alignment(alignX, alignY),
-                          child: NfFruitImage(
-                            url: s.imageUrl,
-                            fit: BoxFit.cover,
-                            alignment: Alignment(alignX, alignY),
-                            placeholderColor: gradStart,
-                            accentColor: Colors.white,
-                            loaderSize: 34,
-                            hidePlaceholderOnError: true,
+                        // Opsi 1: latar flyer diburamkan penuh agar tanpa batas kosong,
+                        // lalu flyer utama tampil utuh 100% (BoxFit.contain) di bawah bar atas!
+                        Positioned.fill(
+                          child: ImageFiltered(
+                            imageFilter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                            child: Transform.scale(
+                              scale: 1.12,
+                              child: NfFruitImage(
+                                url: s.imageUrl,
+                                fit: BoxFit.cover,
+                                placeholderColor: gradStart,
+                                accentColor: Colors.white,
+                                loaderSize: 28,
+                                hidePlaceholderOnError: true,
+                              ),
+                            ),
                           ),
                         ),
-                        Positioned(
-                          top: 0,
-                          left: 0,
-                          right: 0,
-                          height: headerH * 0.65,
+                        Positioned.fill(
                           child: DecoratedBox(
                             decoration: BoxDecoration(
                               gradient: LinearGradient(
                                 begin: Alignment.topCenter,
                                 end: Alignment.bottomCenter,
                                 colors: [
-                                  Colors.black.withValues(alpha: 0.30),
-                                  Colors.transparent,
+                                  gradStart.withValues(alpha: 0.48),
+                                  Colors.black.withValues(alpha: 0.22),
+                                  gradEnd.withValues(alpha: 0.42),
                                 ],
                               ),
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          top: headerH + 6,
+                          left: 10,
+                          right: 10,
+                          bottom: 22,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(14),
+                            child: NfFruitImage(
+                              url: s.imageUrl,
+                              fit: BoxFit.contain,
+                              placeholderColor: Colors.transparent,
+                              accentColor: Colors.white,
+                              loaderSize: 32,
+                              hidePlaceholderOnError: true,
                             ),
                           ),
                         ),
@@ -1913,6 +2043,62 @@ class _ShopShellViewState extends State<ShopShellView> {
             onSelect: (v) => setState(() => _ordersTab = v),
           ),
           const SizedBox(height: 14),
+          if (vm.needsMemberRelogin) ...[
+            Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+              decoration: BoxDecoration(
+                color: isDark
+                    ? const Color(0xFF3B2808)
+                    : const Color(0xFFFFFBEB),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: isDark
+                      ? const Color(0xFF854D0E)
+                      : const Color(0xFFFCD34D),
+                ),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.lock_clock_rounded,
+                    size: 18,
+                    color: Color(0xFFD97706),
+                  ),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Text(
+                      'Sesi member habis. Masuk ulang 1× untuk menampilkan riwayat belanja dari web.',
+                      style: TextStyle(
+                        fontSize: 11.4,
+                        fontWeight: FontWeight.w700,
+                        color: isDark
+                            ? const Color(0xFFFDE68A)
+                            : const Color(0xFF92400E),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFFD97706),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      minimumSize: Size.zero,
+                    ),
+                    onPressed: _reloginNow,
+                    child: const Text(
+                      'Masuk',
+                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           if (vm.isLoadingOrders && vm.orders.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 48),
@@ -2562,4 +2748,30 @@ class _ProductGridCard extends StatelessWidget {
       ),
     );
   }
+}
+
+
+class _HomeStickyBarDelegate extends SliverPersistentHeaderDelegate {
+  _HomeStickyBarDelegate({required this.height, required this.child});
+
+  final double height;
+  final Widget child;
+
+  @override
+  double get minExtent => height;
+
+  @override
+  double get maxExtent => height;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) =>
+      SizedBox.expand(child: child);
+
+  @override
+  bool shouldRebuild(covariant _HomeStickyBarDelegate oldDelegate) =>
+      oldDelegate.height != height || oldDelegate.child != child;
 }

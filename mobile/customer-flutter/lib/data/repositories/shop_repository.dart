@@ -12,6 +12,8 @@ class PortalSyncResult {
     this.allVouchers = const [],
     this.rewards = const [],
     this.pointLedger = const [],
+    this.pointConfig = const {},
+    this.unauthorized = false,
   });
 
   final MemberAccount? member;
@@ -19,6 +21,8 @@ class PortalSyncResult {
   final List<MemberVoucher> allVouchers;
   final List<PointReward> rewards;
   final List<PointLedgerEntry> pointLedger;
+  final Map<String, dynamic> pointConfig;
+  final bool unauthorized;
 }
 
 class OrdersFetchResult {
@@ -470,11 +474,30 @@ class ShopRepository {
         sessionToken: sessionToken,
       );
 
+  Future<List<PointReward>> loadPublicRewards() async {
+    final rows = await _catalog.fetchPublicPointRewards();
+    return rows
+        .map(PointReward.fromMap)
+        .where((r) => r.active && r.id.isNotEmpty)
+        .toList(growable: false);
+  }
+
+  Future<bool> registerPushDevice({
+    required String token,
+    String customerPhone = '',
+    String branchId = 'cabang-1',
+  }) =>
+      _catalog.registerPushDevice(
+        token: token,
+        customerPhone: customerPhone,
+        branchId: branchId,
+      );
+
   Future<PortalSyncResult?> syncMemberPortal({
     required String phone,
     String sessionToken = '',
   }) async {
-    if (phone.trim().isEmpty || sessionToken.trim().isEmpty) {
+    if (phone.trim().isEmpty) {
       return null;
     }
     try {
@@ -513,14 +536,22 @@ class ShopRepository {
               .map((e) => PointLedgerEntry.fromMap(Map<String, dynamic>.from(e)))
               .toList(growable: false)
           : const <PointLedgerEntry>[];
+      final pCfg = data['pointConfig'] is Map
+          ? Map<String, dynamic>.from(data['pointConfig'] as Map)
+          : const <String, dynamic>{};
       return PortalSyncResult(
         member: member,
         vouchers: activeVouchers,
         allVouchers: allVouchers,
         rewards: rewards,
         pointLedger: ledger,
+        pointConfig: pCfg,
       );
-    } catch (_) {
+    } catch (e) {
+      final msg = '$e'.toUpperCase();
+      if (msg.contains('UNAUTHORIZED') || msg.contains('SESI MEMBER')) {
+        return const PortalSyncResult(unauthorized: true);
+      }
       // Jangan hapus data voucher/reward yang sudah ada saat sinyal terputus.
       return null;
     }

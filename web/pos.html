@@ -5892,6 +5892,10 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                         <button type="button" id="btnModeCutout" onclick="app.setBannerVisualMode('cutout')" class="nf-banner-mode-btn">PNG Transparan</button>
                     </div>
                     <p id="bannerVisualModeDesc" class="text-[10.5px] text-amber-900/90 leading-snug">Foto utuh tampil rapi di kanan &amp; menyatu halus dengan <b>tema warna gradasi</b> di kiri (tanpa hapus BG). Gunakan tombol arah untuk menggeser fokus foto.</p>
+                    <div class="bg-white/85 border border-amber-200 rounded-xl px-2.5 py-1.5 text-[10px] text-amber-950 leading-snug flex items-start gap-1.5">
+                        <i class="fa-solid fa-ruler-combined text-amber-600 mt-0.5 flex-shrink-0"></i>
+                        <span><strong>Ukuran Ideal:</strong> Mode <b>Poster Penuh / Flyer</b> gunakan <b>1080 × 540 px (rasio 2:1 mendatar)</b> agar tampil penuh tanpa terpotong di HP &amp; web. Mode <b>Foto Latar</b> min. <b>800 × 800 px</b>.</span>
+                    </div>
 
                     <!-- Sumber Gambar: Upload Foto/Poster ATAU Pilih Foto Produk Visual -->
                     <div class="space-y-2">
@@ -13952,8 +13956,8 @@ isKepalaTokoRole() {
                 document.getElementById('btnModeCutout')?.classList.toggle('is-active', valid === 'cutout');
 
                 const descMap = {
-                    bg_overlay: 'Foto utuh tampil rapi di kanan &amp; menyatu halus dengan <b>tema warna gradasi</b> di kiri (tanpa hapus BG). Gunakan tombol arah untuk geser fokus foto.',
-                    poster: 'Gambar desain buatan Anda (Canva/Photoshop) tampil penuh 100% tanpa tertutup teks kartu bawaan.',
+                    bg_overlay: 'Foto utuh tampil rapi di kanan &amp; menyatu halus dengan <b>tema warna gradasi</b> di kiri (tanpa hapus BG). Ukuran ideal min. <b>800 × 800 px</b>.',
+                    poster: 'Gambar desain/flyer (Canva/Photoshop) tampil <b>utuh 100% tanpa terpotong</b> dengan latar buram penuh. Ukuran ideal: <b>1080 × 540 px (rasio 2:1 mendatar)</b>.',
                     cutout: 'Untuk objek <b>PNG transparan</b> melayang di sisi kanan. Tersedia tombol <b>Hapus Latar (BG)</b> bila gambar masih berlatar putih/polos.'
                 };
                 const descEl = document.getElementById('bannerVisualModeDesc');

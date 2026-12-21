@@ -398,7 +398,67 @@ class _MemberPortalViewState extends State<MemberPortalView> {
           const SizedBox(height: 14),
 
           _buildHeroCard(vm, member, solidAccent),
-          const SizedBox(height: 14),
+          if (vm.needsMemberRelogin) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+              decoration: BoxDecoration(
+                color: isDark
+                    ? const Color(0xFF3B2808)
+                    : const Color(0xFFFFFBEB),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: isDark
+                      ? const Color(0xFF854D0E)
+                      : const Color(0xFFFCD34D),
+                ),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.lock_clock_rounded,
+                    size: 18,
+                    color: Color(0xFFD97706),
+                  ),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Text(
+                      'Sesi member habis. Masuk ulang 1× untuk melihat riwayat belanja, voucher & mutasi poin terbaru.',
+                      style: TextStyle(
+                        fontSize: 11.2,
+                        fontWeight: FontWeight.w700,
+                        height: 1.3,
+                        color: isDark
+                            ? const Color(0xFFFDE68A)
+                            : const Color(0xFF92400E),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFFD97706),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      minimumSize: Size.zero,
+                    ),
+                    onPressed: widget.onRequestRelogin,
+                    child: const Text(
+                      'Masuk',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
           NfSlidingSegment(
             options: const ['card', 'rewards', 'vouchers', 'profile'],
             labels: const ['Kartu QR', 'Tukar Poin', 'Voucher', 'Pengaturan'],
@@ -482,7 +542,7 @@ class _MemberPortalViewState extends State<MemberPortalView> {
                 ),
                 child: QrImageView(
                   data: memberQr,
-                  size: 148,
+                  size: 136,
                   backgroundColor: Colors.white,
                 ),
               ),
@@ -1118,55 +1178,58 @@ class _MemberPortalViewState extends State<MemberPortalView> {
   }
 
   Widget _buildHeroCard(ShopViewModel vm, MemberAccount member, Color solidAccent) {
-    final worthRp = member.points * vm.settings.pointValueRp;
+    final worthRp = vm.settings.worthRpForPoints(member.points);
     final ledger = vm.pointLedger.take(_showAllLedger ? 50 : 6).toList();
-    return Container(
+    final gradEnd = Color.lerp(solidAccent, NfColors.obsidian, 0.44)!;
+    return AnimatedContainer(
+      duration: NfMotion.d(const Duration(milliseconds: 900)),
+      curve: Curves.easeInOutCubic,
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF0F4A35), Color(0xFF0B2A24), Color(0xFF0A1A2E)],
+          colors: [solidAccent, gradEnd],
         ),
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.20),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
+            color: solidAccent.withValues(alpha: 0.28),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 11),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: const Color(0xFFFBBF24),
                   borderRadius: BorderRadius.circular(99),
                 ),
                 child: Text(
-                  '${member.tier.toUpperCase()} MEMBER',
+                  '${member.tier.toUpperCase()}',
                   style: const TextStyle(
-                    fontSize: 10.5,
+                    fontSize: 9.5,
                     fontWeight: FontWeight.w900,
                     color: Color(0xFF3B2A00),
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 7),
               Expanded(
                 child: Text(
-                  member.phone,
+                  '${member.name} • ${member.phone}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: Color(0xFFA7F3D0),
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                    fontSize: 12.2,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ),
@@ -1178,130 +1241,153 @@ class _MemberPortalViewState extends State<MemberPortalView> {
                   if (synced != null) widget.onMemberUpdated(synced);
                 },
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4.5),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.12),
+                    color: Colors.white.withValues(alpha: 0.16),
                     borderRadius: BorderRadius.circular(99),
                   ),
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.sync_rounded, size: 15, color: Colors.white),
-                      SizedBox(width: 5),
-                      Text('Segarkan',
-                          style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
+                      Icon(Icons.sync_rounded, size: 13, color: Colors.white),
+                      SizedBox(width: 3.5),
+                      Text(
+                        'Segarkan',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
                     ],
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          Text(
-            member.name,
-            style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 9),
           Container(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
+              color: Colors.white.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
             ),
-            child: Column(
+            child: Row(
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          const Text('SALDO POIN AKTIF',
-                              style: TextStyle(color: Color(0xFFA7F3D0), fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.6)),
-                          const SizedBox(height: 4),
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Text('${member.points}',
-                                  style: const TextStyle(color: Color(0xFFFDE047), fontSize: 34, fontWeight: FontWeight.w900, height: 1.0)),
-                              const SizedBox(width: 6),
-                              const Padding(
-                                padding: EdgeInsets.only(bottom: 4),
-                                child: Text('Poin', style: TextStyle(color: Color(0xFFFDE047), fontSize: 14, fontWeight: FontWeight.w800)),
+                          Text(
+                            '${member.points}',
+                            style: const TextStyle(
+                              color: Color(0xFFFDE047),
+                              fontSize: 25,
+                              fontWeight: FontWeight.w900,
+                              height: 1.0,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          const Padding(
+                            padding: EdgeInsets.only(bottom: 2),
+                            child: Text(
+                              'Poin',
+                              style: TextStyle(
+                                color: Color(0xFFFDE047),
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
                               ),
-                            ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 2),
+                            child: Text(
+                              '• ${vm.vouchers.length} Voucher',
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.85),
+                                fontSize: 10.8,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                           ),
                         ],
                       ),
-                    ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text('Voucher Aktif',
-                            style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 11.5)),
-                        Text('${vm.vouchers.length}',
-                            style: const TextStyle(color: Color(0xFFBEF264), fontSize: 24, fontWeight: FontWeight.w900)),
-                      ],
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
+                      const SizedBox(height: 3),
+                      Text(
                         worthRp > 0
-                            ? 'Bisa langsung dipakai potong ${formatRupiah(worthRp)} di kasir'
+                            ? 'Bisa potong ${formatRupiah(worthRp)} di kasir'
                             : 'Kumpulkan poin tiap belanja',
-                        style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 11.5, height: 1.3),
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.82),
+                          fontSize: 10.8,
+                          height: 1.2,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFFFBBF24),
-                        foregroundColor: const Color(0xFF3B2A00),
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                        minimumSize: Size.zero,
-                      ),
-                      onPressed: () => setState(() => _subTab = 'rewards'),
-                      child: const Text('Tukar Poin \u2192',
-                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900)),
-                    ),
-                  ],
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFFFBBF24),
+                    foregroundColor: const Color(0xFF3B2A00),
+                    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+                    minimumSize: Size.zero,
+                  ),
+                  onPressed: () => setState(() => _subTab = 'rewards'),
+                  child: const Text(
+                    'Tukar →',
+                    style: TextStyle(fontSize: 11.4, fontWeight: FontWeight.w900),
+                  ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 7),
           InkWell(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(12),
             onTap: () {
               NfMotion.tap();
               setState(() => _ledgerOpen = !_ledgerOpen);
             },
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.07),
-                borderRadius: BorderRadius.circular(14),
+                color: Colors.white.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(12),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.history_rounded, size: 18, color: Color(0xFFA7F3D0)),
-                  const SizedBox(width: 8),
-                  const Text('Riwayat Poin Terbaru',
-                      style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w800)),
-                  const SizedBox(width: 8),
+                  const Icon(Icons.history_rounded, size: 15, color: Color(0xFFD1FAE5)),
+                  const SizedBox(width: 6),
+                  const Text(
+                    'Riwayat Poin',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 11.6,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    padding: const EdgeInsets.symmetric(horizontal: 6.5, vertical: 1.5),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.14),
+                      color: Colors.white.withValues(alpha: 0.16),
                       borderRadius: BorderRadius.circular(99),
                     ),
-                    child: Text('${vm.pointLedger.length} mutasi',
-                        style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w800)),
+                    child: Text(
+                      '${vm.pointLedger.length} mutasi',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 9.8,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                   ),
                   const Spacer(),
                   AnimatedRotation(

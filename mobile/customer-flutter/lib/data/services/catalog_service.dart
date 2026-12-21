@@ -498,6 +498,65 @@ class CatalogService {
     return out;
   }
 
+  Future<List<Map<String, dynamic>>> fetchPublicPointRewards() async {
+    try {
+      final rows = await _client
+          .from('nf_point_rewards')
+          .select()
+          .eq('tenant_id', SupabaseConfig.tenantId)
+          .eq('active', true);
+      final list = <Map<String, dynamic>>[];
+      for (final item in (rows as List)) {
+        if (item is! Map) continue;
+        final map = Map<String, dynamic>.from(item);
+        final dataRaw = map['data'];
+        final merged = dataRaw is Map
+            ? <String, dynamic>{...Map<String, dynamic>.from(dataRaw), ...map}
+            : map;
+        list.add(merged);
+      }
+      return list;
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<bool> registerPushDevice({
+    required String token,
+    String customerPhone = '',
+    String platform = 'android',
+    String branchId = SupabaseConfig.defaultBranchId,
+  }) async {
+    final cleanTok = token.trim();
+    if (cleanTok.length < 16) return false;
+    final cleanPhone = customerPhone.replaceAll(RegExp(r'\D'), '');
+    final baseParams = <String, dynamic>{
+      'p_token': cleanTok,
+      'p_app_role': 'customer',
+      'p_user_email': '',
+      'p_customer_phone': cleanPhone,
+      'p_platform': platform.trim().toLowerCase(),
+      'p_tenant_id': SupabaseConfig.tenantId,
+    };
+    try {
+      await _client.rpc(
+        'nf_register_push_device',
+        params: {...baseParams, 'p_branch_id': branchId.trim().toLowerCase()},
+      );
+      return true;
+    } catch (e) {
+      if ('$e'.toLowerCase().contains('p_branch_id')) {
+        try {
+          await _client.rpc('nf_register_push_device', params: baseParams);
+          return true;
+        } catch (_) {
+          return false;
+        }
+      }
+      return false;
+    }
+  }
+
   Future<Map<String, dynamic>> fetchMemberPortal({
     required String phone,
     String pin = '',
