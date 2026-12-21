@@ -28,6 +28,13 @@ NOTIF_COLORS_XML = '''<?xml version="1.0" encoding="utf-8"?>
 </resources>
 '''
 
+NF_UPDATER_PATHS_XML = '''<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <cache-path name="apk_updates" path="updates/" />
+    <external-cache-path name="ext_apk_updates" path="updates/" />
+</paths>
+'''
+
 NF_NOTIF_HELPER_KT = r'''__PKG_LINE__import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -694,16 +701,22 @@ class NfDirectReplyReceiver : BroadcastReceiver() {
 }
 '''
 
-MAIN_ACTIVITY_KT = r'''__PKG_LINE__// NF_FCM_V3
+MAIN_ACTIVITY_KT = r'''__PKG_LINE__// NF_FCM_V4_OTA
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
+import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
 
 class MainActivity : FlutterActivity() {
     companion object {
         private const val METHOD_CHANNEL = "id.my.nutrifresh.app/notif"
+        private const val UPDATER_CHANNEL = "id.my.nutrifresh.app/updater"
         @Volatile
         var isForeground: Boolean = false
     }
@@ -781,6 +794,92 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+
+        val updCh = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, UPDATER_CHANNEL)
+        updCh.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "getAppVersionInfo" -> {
+                    try {
+                        val pInfo = packageManager.getPackageInfo(packageName, 0)
+                        val vCode: Long = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                            pInfo.longVersionCode
+                        } else {
+                            @Suppress("DEPRECATION")
+                            pInfo.versionCode.toLong()
+                        }
+                        result.success(
+                            mapOf(
+                                "versionName" to (pInfo.versionName ?: ""),
+                                "versionCode" to vCode.toInt()
+                            )
+                        )
+                    } catch (e: Throwable) {
+                        result.error("VER_ERR", e.message ?: "Gagal membaca versi aplikasi", null)
+                    }
+                }
+                "getUpdateCacheDir" -> {
+                    try {
+                        val dir = File(cacheDir, "updates")
+                        if (!dir.exists()) dir.mkdirs()
+                        result.success(dir.absolutePath)
+                    } catch (e: Throwable) {
+                        result.error("DIR_ERR", e.message ?: "Gagal menyiapkan folder update", null)
+                    }
+                }
+                "canRequestPackageInstalls" -> {
+                    val allowed = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        packageManager.canRequestPackageInstalls()
+                    } else {
+                        true
+                    }
+                    result.success(allowed)
+                }
+                "openUnknownSourcesSettings" -> {
+                    try {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            val i = Intent(
+                                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                Uri.parse("package:$packageName")
+                            ).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            startActivity(i)
+                        }
+                        result.success(true)
+                    } catch (e: Throwable) {
+                        result.error("SETTINGS_ERR", e.message ?: "Gagal membuka pengaturan izin", null)
+                    }
+                }
+                "installApk" -> {
+                    val path = (call.argument<String>("path") ?: "").trim()
+                    if (path.isEmpty()) {
+                        result.error("BAD_PATH", "Path file APK kosong", null)
+                        return@setMethodCallHandler
+                    }
+                    try {
+                        val file = File(path)
+                        if (!file.exists() || file.length() < 100000L) {
+                            result.error("INVALID_APK", "File APK tidak lengkap atau rusak", null)
+                            return@setMethodCallHandler
+                        }
+                        val uri = FileProvider.getUriForFile(
+                            this,
+                            "$packageName.nf_updater_provider",
+                            file
+                        )
+                        val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                            setDataAndType(uri, "application/vnd.android.package-archive")
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        startActivity(installIntent)
+                        result.success(true)
+                    } catch (e: Throwable) {
+                        result.error("INSTALL_ERR", e.message ?: "Gagal membuka pemasang APK", null)
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -815,11 +914,14 @@ def patch_android_resources(android_dir: Path) -> None:
     res_dir = android_dir / "app" / "src" / "main" / "res"
     drawable_dir = res_dir / "drawable"
     values_dir = res_dir / "values"
+    xml_dir = res_dir / "xml"
     drawable_dir.mkdir(parents=True, exist_ok=True)
     values_dir.mkdir(parents=True, exist_ok=True)
+    xml_dir.mkdir(parents=True, exist_ok=True)
     (drawable_dir / "ic_stat_nutrifresh.xml").write_text(NOTIF_ICON_XML, encoding="utf-8")
     (values_dir / "nf_notif_colors.xml").write_text(NOTIF_COLORS_XML, encoding="utf-8")
-    print("[fcm] Wrote monochrome ic_stat_nutrifresh.xml & nf_notif_colors.xml")
+    (xml_dir / "nf_updater_paths.xml").write_text(NF_UPDATER_PATHS_XML, encoding="utf-8")
+    print("[fcm] Wrote monochrome ic_stat_nutrifresh.xml, nf_notif_colors.xml & nf_updater_paths.xml")
 
 
 def patch_native_kotlin_push(android_dir: Path) -> tuple[str, str]:
@@ -935,6 +1037,15 @@ def main() -> int:
             changed = True
             print("[fcm] Ensured POST_NOTIFICATIONS permission in AndroidManifest.xml.")
 
+        if "android.permission.REQUEST_INSTALL_PACKAGES" not in mt and "<application" in mt:
+            mt = mt.replace(
+                "<application",
+                '    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n\n    <application',
+                1,
+            )
+            changed = True
+            print("[fcm] Ensured REQUEST_INSTALL_PACKAGES permission for in-app APK updates.")
+
         if 'android:allowBackup=' not in mt and '<application' in mt:
             mt = mt.replace(
                 '<application',
@@ -1013,6 +1124,18 @@ def main() -> int:
                 '        <receiver\n'
                 f'            android:name="{reply_fqn}"\n'
                 '            android:exported="false" />'
+            )
+        if "nf_updater_provider" not in mt:
+            meta_blocks.append(
+                '        <provider\n'
+                '            android:name="androidx.core.content.FileProvider"\n'
+                '            android:authorities="${applicationId}.nf_updater_provider"\n'
+                '            android:exported="false"\n'
+                '            android:grantUriPermissions="true">\n'
+                '            <meta-data\n'
+                '                android:name="android.support.FILE_PROVIDER_PATHS"\n'
+                '                android:resource="@xml/nf_updater_paths" />\n'
+                '        </provider>'
             )
 
         if meta_blocks and "</application>" in mt:

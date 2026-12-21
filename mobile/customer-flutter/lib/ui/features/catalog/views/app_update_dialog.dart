@@ -1,0 +1,751 @@
+import 'package:flutter/material.dart';
+
+import '../../../../core/motion/nf_motion.dart';
+import '../../../../core/services/app_update_service.dart';
+import '../../../../core/theme/nutrifresh_theme.dart';
+import '../../../../core/widgets/nf_animations.dart';
+
+/// Popout pembaruan aplikasi di dalam aplikasi (*in-app OTA*), lengkap dengan
+/// pengunduhan APK ber-progres langsung di layar & pemasang native Android
+/// tanpa keluar ke browser eksternal.
+class NfUpdateDialog extends StatefulWidget {
+  const NfUpdateDialog({
+    super.key,
+    required this.info,
+  });
+
+  final AppUpdateInfo info;
+
+  static Future<void> show(
+    BuildContext context, {
+    required AppUpdateInfo info,
+  }) {
+    return showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: !info.force,
+      barrierLabel: 'Pembaruan NutriFresh',
+      barrierColor: Colors.black.withValues(alpha: 0.62),
+      transitionDuration: NfMotion.d(const Duration(milliseconds: 300)),
+      pageBuilder: (_, __, ___) => NfUpdateDialog(info: info),
+      transitionBuilder: (_, anim, __, child) {
+        final curved = CurvedAnimation(
+          parent: anim,
+          curve: NfMotion.spring,
+          reverseCurve: NfMotion.exit,
+        );
+        return FadeTransition(
+          opacity: anim,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.90, end: 1.0).animate(curved),
+            child: child,
+          ),
+        );
+      },
+    );
+  }
+
+  static Future<void> showUpToDate(
+    BuildContext context, {
+    required AppUpdateInfo info,
+  }) {
+    return showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: NfColors.emerald.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(
+                Icons.verified_rounded,
+                color: NfColors.emerald,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: 10),
+            const Expanded(
+              child: Text(
+                'Aplikasi Sudah Terbaru',
+                style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900),
+              ),
+            ),
+          ],
+        ),
+        content: Text(
+          'Versi terpasang: NutriFresh ${info.displayLocalVersion} (build ${info.localVersionCode}).\n\n'
+          'Saat versi baru tersedia, popout pembaruan akan muncul otomatis dan langsung terpasang di dalam aplikasi tanpa perlu uninstall.',
+          style: const TextStyle(fontSize: 12.8, height: 1.45),
+        ),
+        actions: [
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: NfColors.forest,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(99),
+              ),
+            ),
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text(
+              'Oke',
+              style: TextStyle(fontWeight: FontWeight.w800),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  State<NfUpdateDialog> createState() => _NfUpdateDialogState();
+}
+
+enum _OtaPhase { ready, downloading, awaitingPermission, readyToInstall, error }
+
+class _NfUpdateDialogState extends State<NfUpdateDialog>
+    with WidgetsBindingObserver {
+  _OtaPhase _phase = _OtaPhase.ready;
+  int _receivedBytes = 0;
+  int _totalBytes = 0;
+  String _statusText = '';
+  String? _errorText;
+  String? _downloadedPath;
+  bool _cancelled = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    _cancelled = true;
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        _phase == _OtaPhase.awaitingPermission &&
+        _downloadedPath != null &&
+        mounted) {
+      _resumeInstallAfterPermission();
+    }
+  }
+
+  Future<void> _resumeInstallAfterPermission() async {
+    final allowed = await AppUpdateService.instance.canRequestPackageInstalls();
+    if (!mounted) return;
+    if (allowed) {
+      await _triggerNativeInstall(_downloadedPath!);
+    }
+  }
+
+  String _fmtMb(int bytes) => (bytes / (1024 * 1024)).toStringAsFixed(1);
+
+  Future<void> _startUpdate() async {
+    if (!AppUpdateService.supportsNativeApkInstall) {
+      await nfOpenExternalUrl(context, widget.info.fallbackWebUrl);
+      return;
+    }
+
+    if (_phase == _OtaPhase.awaitingPermission) {
+      NfMotion.tap();
+      try {
+        await AppUpdateService.instance.openUnknownSourcesSettings();
+      } catch (e) {
+        if (!mounted) return;
+        setState(() {
+          _phase = _OtaPhase.error;
+          _errorText = 'Gagal membuka pengaturan izin: $e';
+        });
+      }
+      return;
+    }
+
+    if (_phase == _OtaPhase.readyToInstall && _downloadedPath != null) {
+      NfMotion.tap();
+      await _triggerNativeInstall(_downloadedPath!);
+      return;
+    }
+
+    if (_phase == _OtaPhase.downloading) return;
+
+    NfMotion.tap();
+    _cancelled = false;
+    setState(() {
+      _phase = _OtaPhase.downloading;
+      _receivedBytes = 0;
+      _totalBytes = 0;
+      _errorText = null;
+      _statusText = 'Menghubungkan ke server NutriFresh...';
+    });
+
+    try {
+      final path = await AppUpdateService.instance.downloadApk(
+        apkUrl: widget.info.apkUrl,
+        versionName: widget.info.remoteVersionName,
+        isCancelled: () => _cancelled || !mounted,
+        onProgress: (received, total) {
+          if (!mounted || _cancelled) return;
+          setState(() {
+            _receivedBytes = received;
+            _totalBytes = total;
+            if (total > 0) {
+              final pct = ((received / total) * 100).clamp(0, 100).round();
+              _statusText =
+                  'Mengunduh $pct% (${_fmtMb(received)} / ${_fmtMb(total)} MB)';
+            } else {
+              _statusText = 'Mengunduh ${_fmtMb(received)} MB...';
+            }
+          });
+        },
+      );
+      if (!mounted || _cancelled) return;
+      _downloadedPath = path;
+
+      final canInstall =
+          await AppUpdateService.instance.canRequestPackageInstalls();
+      if (!mounted) return;
+      if (!canInstall) {
+        setState(() {
+          _phase = _OtaPhase.awaitingPermission;
+          _statusText = 'Unduhan selesai! Aktifkan izin pemasangan sekali saja.';
+        });
+        return;
+      }
+
+      await _triggerNativeInstall(path);
+    } catch (e) {
+      if (!mounted) return;
+      if (_cancelled) {
+        setState(() {
+          _phase = _OtaPhase.ready;
+          _statusText = '';
+        });
+        return;
+      }
+      setState(() {
+        _phase = _OtaPhase.error;
+        _errorText =
+            e.toString().replaceFirst(RegExp(r'^Exception:\s*'), '');
+      });
+    }
+  }
+
+  Future<void> _triggerNativeInstall(String path) async {
+    setState(() {
+      _phase = _OtaPhase.readyToInstall;
+      _statusText = 'Membuka pemasang Android...';
+    });
+    try {
+      await AppUpdateService.instance.installApk(path);
+      if (!mounted) return;
+      setState(() {
+        _statusText =
+            'Ketuk "Update" / "Pasang" pada popout Android untuk menyelesaikan.';
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _phase = _OtaPhase.error;
+        _errorText =
+            e.toString().replaceFirst(RegExp(r'^Exception:\s*'), '');
+      });
+    }
+  }
+
+  Future<void> _dismissLater() async {
+    NfMotion.tap();
+    await AppUpdateService.instance.markDismissed(widget.info.remoteVersionCode);
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final info = widget.info;
+    final isLocked = info.force || _phase == _OtaPhase.downloading;
+    final cardBg = isDark ? NfColors.surfaceDark : Colors.white;
+    final hairline = isDark ? NfColors.hairlineDark : NfColors.hairlineLight;
+    final muted = isDark ? NfColors.mutedDark : NfColors.mutedLight;
+
+    final progress = (_totalBytes > 0)
+        ? (_receivedBytes / _totalBytes).clamp(0.0, 1.0)
+        : (_phase == _OtaPhase.readyToInstall ||
+                _phase == _OtaPhase.awaitingPermission)
+            ? 1.0
+            : null;
+    final pctInt = progress != null ? (progress * 100).round() : 0;
+
+    final String primaryLabel = switch (_phase) {
+      _OtaPhase.downloading => 'Mengunduh Pembaruan...',
+      _OtaPhase.awaitingPermission => 'Aktifkan Izin Instalasi',
+      _OtaPhase.readyToInstall => 'Pasang Pembaruan Sekarang',
+      _OtaPhase.error => 'Coba Unduh Lagi',
+      _OtaPhase.ready => 'Perbarui Sekarang',
+    };
+
+    final IconData primaryIcon = switch (_phase) {
+      _OtaPhase.downloading => Icons.downloading_rounded,
+      _OtaPhase.awaitingPermission => Icons.admin_panel_settings_rounded,
+      _OtaPhase.readyToInstall => Icons.system_update_rounded,
+      _OtaPhase.error => Icons.refresh_rounded,
+      _OtaPhase.ready => Icons.download_rounded,
+    };
+
+    return PopScope(
+      canPop: !isLocked,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop && !info.force) {
+          AppUpdateService.instance.markDismissed(info.remoteVersionCode);
+        }
+      },
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+          child: Material(
+            color: Colors.transparent,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 392),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: cardBg,
+                  borderRadius: BorderRadius.circular(28),
+                  border: Border.all(color: hairline),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.42),
+                      blurRadius: 36,
+                      offset: const Offset(0, 16),
+                    ),
+                  ],
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Header gradien botani ala popout update resmi
+                      Container(
+                        padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+                        decoration: const BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              Color(0xFF166534),
+                              Color(0xFF0E3B28),
+                            ],
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  width: 44,
+                                  height: 44,
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.16),
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: Colors.white.withValues(alpha: 0.22),
+                                    ),
+                                  ),
+                                  child: const Icon(
+                                    Icons.cloud_download_rounded,
+                                    color: Color(0xFFBEF264),
+                                    size: 23,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        info.force
+                                            ? 'PEMBARUAN WAJIB'
+                                            : 'PEMBARUAN TERSEDIA',
+                                        style: const TextStyle(
+                                          color: Color(0xFFBEF264),
+                                          fontSize: 10.2,
+                                          fontWeight: FontWeight.w900,
+                                          letterSpacing: 0.8,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      const Text(
+                                        'Versi Baru NutriFresh Siap!',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 16.5,
+                                          fontWeight: FontWeight.w900,
+                                          letterSpacing: -0.2,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 11,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(99),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.18),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    info.displayLocalVersion,
+                                    style: TextStyle(
+                                      color: Colors.white.withValues(alpha: 0.82),
+                                      fontSize: 11.4,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  const Padding(
+                                    padding:
+                                        EdgeInsets.symmetric(horizontal: 7),
+                                    child: Icon(
+                                      Icons.arrow_forward_rounded,
+                                      size: 13,
+                                      color: Colors.white70,
+                                    ),
+                                  ),
+                                  Text(
+                                    info.displayRemoteVersion,
+                                    style: const TextStyle(
+                                      color: Color(0xFFBEF264),
+                                      fontSize: 11.8,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      // Isi: Catatan rilis + Jaminan tanpa uninstall + Progres in-app
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(13),
+                              decoration: BoxDecoration(
+                                color: isDark
+                                    ? NfColors.elevatedDark
+                                    : const Color(0xFFF6F9F6),
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(color: hairline),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'YANG BARU DI VERSI INI',
+                                    style: TextStyle(
+                                      fontSize: 10.2,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: 0.6,
+                                      color: isDark
+                                          ? NfColors.mint
+                                          : NfColors.emerald,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 5),
+                                  Text(
+                                    info.notes.isNotEmpty
+                                        ? info.notes
+                                        : 'Pembaruan fitur terbaru, animasi lebih halus, notifikasi lebih cepat, dan peningkatan stabilitas.',
+                                    style: const TextStyle(
+                                      fontSize: 12.4,
+                                      height: 1.45,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Padding(
+                                  padding: EdgeInsets.only(top: 1.5),
+                                  child: Icon(
+                                    Icons.verified_user_rounded,
+                                    size: 15,
+                                    color: Color(0xFF16A34A),
+                                  ),
+                                ),
+                                const SizedBox(width: 7),
+                                Expanded(
+                                  child: Text(
+                                    'Update langsung di dalam aplikasi tanpa uninstall — login, alamat & keranjang Anda tetap aman.',
+                                    style: TextStyle(
+                                      fontSize: 11.3,
+                                      height: 1.38,
+                                      color: muted,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+
+                            // Progres unduhan in-app
+                            AnimatedSize(
+                              duration: NfMotion.d(const Duration(milliseconds: 280)),
+                              curve: NfMotion.glide,
+                              child: (_phase == _OtaPhase.downloading ||
+                                      _phase == _OtaPhase.readyToInstall ||
+                                      _phase == _OtaPhase.awaitingPermission)
+                                  ? Padding(
+                                      padding: const EdgeInsets.only(top: 14),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: [
+                                          Row(
+                                            children: [
+                                              Expanded(
+                                                child: Text(
+                                                  _statusText,
+                                                  style: const TextStyle(
+                                                    fontSize: 11.6,
+                                                    fontWeight: FontWeight.w800,
+                                                  ),
+                                                ),
+                                              ),
+                                              if (progress != null)
+                                                NfRollingText(
+                                                  text: '$pctInt%',
+                                                  style: TextStyle(
+                                                    fontSize: 12.2,
+                                                    fontWeight: FontWeight.w900,
+                                                    color: isDark
+                                                        ? NfColors.mint
+                                                        : NfColors.emerald,
+                                                  ),
+                                                ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 7),
+                                          ClipRRect(
+                                            borderRadius:
+                                                BorderRadius.circular(99),
+                                            child: LinearProgressIndicator(
+                                              value: progress,
+                                              minHeight: 8.5,
+                                              backgroundColor: isDark
+                                                  ? Colors.white12
+                                                  : const Color(0xFFE2E8F0),
+                                              valueColor:
+                                                  const AlwaysStoppedAnimation<
+                                                      Color>(
+                                                Color(0xFF16A34A),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    )
+                                  : const SizedBox.shrink(),
+                            ),
+
+                            // Panduan izin 1x bila Android belum mengizinkan instal APK dari app ini
+                            if (_phase == _OtaPhase.awaitingPermission) ...[
+                              const SizedBox(height: 12),
+                              Container(
+                                padding: const EdgeInsets.all(11),
+                                decoration: BoxDecoration(
+                                  color: isDark
+                                      ? const Color(0xFF3B2808)
+                                      : const Color(0xFFFFFBEB),
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(
+                                    color: isDark
+                                        ? const Color(0xFF854D0E)
+                                        : const Color(0xFFFCD34D),
+                                  ),
+                                ),
+                                child: Text(
+                                  'Izin 1 Kali Saja: Aktifkan saklar "Izinkan dari sumber ini" untuk NutriFresh, lalu tekan Kembali — pemasangan akan lanjut otomatis!',
+                                  style: TextStyle(
+                                    fontSize: 11.4,
+                                    height: 1.4,
+                                    fontWeight: FontWeight.w700,
+                                    color: isDark
+                                        ? const Color(0xFFFDE68A)
+                                        : const Color(0xFF78350F),
+                                  ),
+                                ),
+                              ),
+                            ],
+
+                            // Pesan galat jika koneksi terputus
+                            if (_phase == _OtaPhase.error &&
+                                _errorText != null) ...[
+                              const SizedBox(height: 12),
+                              Container(
+                                padding: const EdgeInsets.all(11),
+                                decoration: BoxDecoration(
+                                  color: NfColors.danger.withValues(
+                                    alpha: isDark ? 0.22 : 0.08,
+                                  ),
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(
+                                    color: NfColors.danger.withValues(
+                                      alpha: 0.45,
+                                    ),
+                                  ),
+                                ),
+                                child: Text(
+                                  _errorText!,
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: isDark
+                                        ? const Color(0xFFFCA5A5)
+                                        : const Color(0xFFB91C1C),
+                                  ),
+                                ),
+                              ),
+                            ],
+
+                            const SizedBox(height: 16),
+
+                            // Tombol Aksi Utama
+                            SizedBox(
+                              height: 46,
+                              child: FilledButton.icon(
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: NfColors.forest,
+                                  foregroundColor: Colors.white,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(99),
+                                  ),
+                                ),
+                                onPressed: _phase == _OtaPhase.downloading
+                                    ? null
+                                    : _startUpdate,
+                                icon: _phase == _OtaPhase.downloading
+                                    ? const SizedBox(
+                                        width: 16,
+                                        height: 16,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2.2,
+                                          color: Colors.white,
+                                        ),
+                                      )
+                                    : Icon(primaryIcon, size: 18),
+                                label: Text(
+                                  primaryLabel,
+                                  style: const TextStyle(
+                                    fontSize: 13.4,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ),
+                            ),
+
+                            if (_phase == _OtaPhase.downloading) ...[
+                              const SizedBox(height: 6),
+                              TextButton(
+                                onPressed: () {
+                                  NfMotion.tap();
+                                  _cancelled = true;
+                                },
+                                child: Text(
+                                  'Batalkan Unduhan',
+                                  style: TextStyle(
+                                    color: muted,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ),
+                            ],
+
+                            if (_phase == _OtaPhase.error) ...[
+                              const SizedBox(height: 6),
+                              OutlinedButton.icon(
+                                style: OutlinedButton.styleFrom(
+                                  minimumSize: const Size.fromHeight(40),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(99),
+                                  ),
+                                ),
+                                onPressed: () {
+                                  NfMotion.tap();
+                                  nfOpenExternalUrl(
+                                    context,
+                                    info.fallbackWebUrl,
+                                  );
+                                },
+                                icon: const Icon(
+                                  Icons.open_in_browser_rounded,
+                                  size: 16,
+                                ),
+                                label: const Text(
+                                  'Unduh lewat Browser (Cadangan)',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                            ],
+
+                            if (!info.force &&
+                                _phase != _OtaPhase.downloading) ...[
+                              const SizedBox(height: 4),
+                              TextButton(
+                                onPressed: _dismissLater,
+                                child: Text(
+                                  'Nanti Saja',
+                                  style: TextStyle(
+                                    color: muted,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 12.2,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

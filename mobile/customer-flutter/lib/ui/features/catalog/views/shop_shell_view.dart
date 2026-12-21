@@ -7,6 +7,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/motion/nf_motion.dart';
+import '../../../../core/services/app_update_service.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/utils/qris_engine.dart';
 import '../../../../core/widgets/nf_animations.dart';
@@ -21,6 +22,7 @@ import '../../../../domain/models/store_models.dart';
 import '../../auth/view_models/auth_view_model.dart';
 import '../view_models/shop_view_model.dart';
 import 'address_book_sheet.dart';
+import 'app_update_dialog.dart';
 import 'branch_picker_sheet.dart';
 import 'cart_checkout_sheet.dart';
 import 'member_portal_view.dart';
@@ -81,6 +83,8 @@ class _ShopShellViewState extends State<ShopShellView>
   Timer? _bannerTimer;
   Timer? _pollTimer;
   Timer? _countdownTimer;
+  Timer? _autoUpdateTimer;
+  bool _autoUpdateChecked = false;
   int _lastBannerAutoplaySec = 5;
   String _lastSyncedPushKey = '';
   String _lastLiveOrderSig = '';
@@ -97,6 +101,24 @@ class _ShopShellViewState extends State<ShopShellView>
     _bootData();
     _startAmbientTimers();
     WidgetsBinding.instance.addPostFrameCallback((_) => _askNotifOnce());
+    _autoUpdateTimer = Timer(
+      const Duration(milliseconds: 2200),
+      _checkAutoAppUpdate,
+    );
+  }
+
+  Future<void> _checkAutoAppUpdate() async {
+    if (_autoUpdateChecked || !mounted) return;
+    _autoUpdateChecked = true;
+    try {
+      final info = await AppUpdateService.instance.checkForUpdate(
+        widget.shopViewModel,
+      );
+      if (!mounted || !info.hasUpdate) return;
+      final shouldShow = await AppUpdateService.instance.shouldAutoPrompt(info);
+      if (!mounted || !shouldShow) return;
+      await NfUpdateDialog.show(context, info: info);
+    } catch (_) {}
   }
 
   void _handleShopChangedForLiveOrder() {
@@ -155,6 +177,7 @@ class _ShopShellViewState extends State<ShopShellView>
     _bannerTimer?.cancel();
     _pollTimer?.cancel();
     _countdownTimer?.cancel();
+    _autoUpdateTimer?.cancel();
   }
 
   Future<void> _drainBackgroundInbox() async {
@@ -499,6 +522,7 @@ class _ShopShellViewState extends State<ShopShellView>
     _bannerTimer?.cancel();
     _pollTimer?.cancel();
     _countdownTimer?.cancel();
+    _autoUpdateTimer?.cancel();
     _homeScrollCtrl.removeListener(_handleHomeScroll);
     _searchFocus.removeListener(_handleSearchFocus);
     widget.authViewModel.removeListener(_handleAuthChanged);

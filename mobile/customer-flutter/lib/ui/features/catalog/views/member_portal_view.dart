@@ -344,7 +344,7 @@ class _MemberPortalViewState extends State<MemberPortalView> {
             ),
           ),
           const SizedBox(height: 16),
-          NfStoreInfoCard(shopVm: vm),
+          NfStoreInfoCard(shopVm: vm, accentColor: solidAccent),
         ],
       );
     }
@@ -729,7 +729,7 @@ class _MemberPortalViewState extends State<MemberPortalView> {
           ),
         ),
         const SizedBox(height: 14),
-        NfStoreInfoCard(shopVm: vm),
+        NfStoreInfoCard(shopVm: vm, accentColor: solidAccent),
       ],
     );
   }

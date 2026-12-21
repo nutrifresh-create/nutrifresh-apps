@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../../../core/motion/nf_motion.dart';
+import '../../../../core/services/app_update_service.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/widgets/nf_glass.dart';
 import '../../../../data/services/push_notification_service.dart';
 import '../view_models/shop_view_model.dart';
 import 'address_book_sheet.dart';
+import 'app_update_dialog.dart';
 import 'notification_inbox_sheet.dart';
 import 'store_info_card.dart';
 
@@ -54,8 +56,8 @@ class CatalogSettingsSheet extends StatefulWidget {
 
 class _CatalogSettingsSheetState extends State<CatalogSettingsSheet>
     with WidgetsBindingObserver {
-  static const String _currentAppVersion = '2.6.1';
-  static const int _currentBuildNumber = 20000002;
+  static const String _currentAppVersion = AppUpdateService.currentAppVersion;
+  static const int _currentBuildNumber = AppUpdateService.currentBuildNumber;
 
   Map<Permission, PermissionStatus> _statuses = {};
   bool _showPermissionsPage = false;
@@ -138,95 +140,24 @@ class _CatalogSettingsSheetState extends State<CatalogSettingsSheet>
     );
   }
 
-  int _compareSemver(String a, String b) {
-    final pa = a.replaceFirst(RegExp(r'^v', caseSensitive: false), '').split('.');
-    final pb = b.replaceFirst(RegExp(r'^v', caseSensitive: false), '').split('.');
-    for (var i = 0; i < 3; i++) {
-      final na = i < pa.length ? int.tryParse(pa[i].replaceAll(RegExp(r'\D'), '')) ?? 0 : 0;
-      final nb = i < pb.length ? int.tryParse(pb[i].replaceAll(RegExp(r'\D'), '')) ?? 0 : 0;
-      if (na != nb) return na.compareTo(nb);
-    }
-    return 0;
-  }
-
   Future<void> _showUpdateInfo() async {
     if (_checkingUpdate) return;
     NfMotion.tap();
     setState(() => _checkingUpdate = true);
-    Map<String, dynamic>? rel;
+    AppUpdateInfo info;
     try {
-      rel = await widget.shopVm.checkAppUpdate();
+      info = await AppUpdateService.instance.checkForUpdate(widget.shopVm);
+    } catch (_) {
+      info = AppUpdateService.parseRelease(null);
     } finally {
       if (mounted) setState(() => _checkingUpdate = false);
     }
     if (!mounted) return;
-    final remoteCode = rel?['versionCode'] is num
-        ? (rel!['versionCode'] as num).round()
-        : int.tryParse('${rel?['versionCode'] ?? 0}') ?? 0;
-    final remoteVerName = '${rel?['versionName'] ?? ''}'.trim();
-    final remoteNotes = '${rel?['notes'] ?? ''}'.trim();
-    final directApkUrl = '${rel?['apkUrl'] ?? ''}'.trim();
-
-    final tag = remoteVerName.isNotEmpty
-        ? 'v$remoteVerName'
-        : '${rel?['tag_name'] ?? ''}'.trim();
-    final htmlUrl = '${rel?['html_url'] ?? ''}'.trim();
-    String apkUrl = directApkUrl;
-    if (apkUrl.isEmpty && rel?['assets'] is List) {
-      for (final a in (rel!['assets'] as List).whereType<Map>()) {
-        final name = '${a['name'] ?? ''}'.toLowerCase();
-        if (name.endsWith('.apk') && (name.contains('nutrifresh') || name.contains('customer') || apkUrl.isEmpty)) {
-          apkUrl = '${a['browser_download_url'] ?? ''}'.trim();
-        }
-      }
+    if (info.hasUpdate) {
+      await NfUpdateDialog.show(context, info: info);
+    } else {
+      await NfUpdateDialog.showUpToDate(context, info: info);
     }
-    final hasNewer = remoteCode > 0
-        ? remoteCode > _currentBuildNumber
-        : (tag.isNotEmpty && _compareSemver(tag, _currentAppVersion) > 0);
-    final downloadLink = apkUrl.isNotEmpty
-        ? apkUrl
-        : (htmlUrl.isNotEmpty
-            ? htmlUrl
-            : 'https://nutrifresh.my.id/download');
-
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        title: Text(
-          hasNewer ? 'Pembaruan Tersedia ($tag)' : 'Aplikasi Sudah Terbaru',
-          style: const TextStyle(fontWeight: FontWeight.w800),
-        ),
-        content: Text(
-          hasNewer
-              ? 'Versi terpasang: v$_currentAppVersion.\n'
-                'Versi terbaru di server: $tag${remoteNotes.isNotEmpty ? '\n\nCatatan: $remoteNotes' : ''}\n\n'
-                'Unduh dan pasang langsung untuk memperbarui tanpa menghapus data login atau keranjang.'
-              : 'Versi terpasang: NutriFresh v$_currentAppVersion (Resmi).\n\n'
-                'Aplikasi ini menggunakan tanda tangan permanen sehingga pembaruan mendatang langsung menimpa aplikasi tanpa perlu uninstall.',
-          style: const TextStyle(fontSize: 12.8, height: 1.4),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Tutup'),
-          ),
-          if (hasNewer && downloadLink.isNotEmpty)
-            FilledButton.icon(
-              style: FilledButton.styleFrom(
-                backgroundColor: NfColors.forest,
-                foregroundColor: Colors.white,
-              ),
-              onPressed: () {
-                Navigator.of(ctx).pop();
-                nfOpenExternalUrl(context, downloadLink);
-              },
-              icon: const Icon(Icons.download_rounded, size: 17),
-              label: const Text('Unduh APK'),
-            ),
-        ],
-      ),
-    );
   }
 
   @override

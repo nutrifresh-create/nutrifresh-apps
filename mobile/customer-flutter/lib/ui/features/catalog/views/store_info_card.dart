@@ -4,17 +4,20 @@ import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../view_models/shop_view_model.dart';
 
-/// Kartu profil toko & media sosial bergaya grouped menu modern (seragam dengan
-/// menu Pengaturan Akun & Aplikasi: header lembut, ikon rounded-14, divider tipis menjorok, chevron).
+/// Kartu profil toko & media sosial bergaya **Kartu Member** (gradien botani
+/// pekat, teks putih kontras tinggi, panel info frosted, dan chip sosmed) agar
+/// langsung menonjol di halaman Member maupun Pengaturan Aplikasi.
 class NfStoreInfoCard extends StatelessWidget {
   const NfStoreInfoCard({
     super.key,
     required this.shopVm,
     this.compact = false,
+    this.accentColor,
   });
 
   final ShopViewModel shopVm;
   final bool compact;
+  final Color? accentColor;
 
   bool? _computeIsOpenNow(String hoursText) {
     final m = RegExp(r'(\d{1,2})[.:](\d{2})\s*[-–]\s*(\d{1,2})[.:](\d{2})')
@@ -32,13 +35,8 @@ class NfStoreInfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardBg = isDark
-        ? (compact ? NfColors.elevatedDark : NfColors.surfaceDark)
-        : Colors.white;
-    final hairline = isDark ? NfColors.hairlineDark : NfColors.hairlineLight;
-    final muted = isDark ? NfColors.mutedDark : NfColors.mutedLight;
-    final accent = isDark ? NfColors.mint : NfColors.forest;
+    final solidAccent = accentColor ?? NfColors.emerald;
+    final gradEnd = Color.lerp(solidAccent, NfColors.obsidian, 0.46)!;
 
     final br = shopVm.activeBranch;
     final addrText =
@@ -55,303 +53,308 @@ class NfStoreInfoCard extends StatelessWidget {
         : shopVm.settings.cleanWaDigits;
     final isOpen = _computeIsOpenNow(shopVm.settings.shopHours);
 
-    return Container(
+    return AnimatedContainer(
+      duration: NfMotion.d(const Duration(milliseconds: 900)),
+      curve: Curves.easeInOutCubic,
       decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: isDark
-            ? null
-            : [
-                BoxShadow(
-                  color: NfColors.forest.withValues(alpha: 0.05),
-                  blurRadius: 16,
-                  offset: const Offset(0, 6),
-                ),
-              ],
-      ),
-      foregroundDecoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: hairline),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [solidAccent, gradEnd],
+        ),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: solidAccent.withValues(alpha: 0.28),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(22),
-        child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Header strip lembut bernuansa botanical (senada dengan kartu profil akun).
-          Container(
-            padding: EdgeInsets.fromLTRB(
-              compact ? 14 : 16,
-              compact ? 12 : 14,
-              compact ? 14 : 16,
-              compact ? 12 : 14,
-            ),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: isDark
-                    ? [
-                        NfColors.forest.withValues(alpha: 0.42),
-                        cardBg,
-                      ]
-                    : [
-                        const Color(0xFFEDF7EF),
-                        Colors.white,
-                      ],
-              ),
-              border: Border(bottom: BorderSide(color: hairline)),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: compact ? 42 : 46,
-                  height: compact ? 42 : 46,
+        borderRadius: BorderRadius.circular(24),
+        child: Stack(
+          children: [
+            // Kilau lembut di sudut kanan atas (senada Kartu Member)
+            Positioned(
+              top: -36,
+              right: -28,
+              child: IgnorePointer(
+                child: Container(
+                  width: 132,
+                  height: 132,
                   decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: isDark ? Colors.white12 : NfColors.hairlineLight,
-                    ),
+                    shape: BoxShape.circle,
+                    color: Colors.white.withValues(alpha: 0.08),
                   ),
-                  padding: const EdgeInsets.all(5),
-                  child:
-                      Image.asset('assets/images/logo.png', fit: BoxFit.contain),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+              ),
+            ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                compact ? 14 : 16,
+                compact ? 13 : 15,
+                compact ? 14 : 16,
+                compact ? 13 : 15,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Baris Header Toko (Logo, Nama, Status Buka, Nama Gerai)
+                  Row(
                     children: [
-                      Row(
-                        children: [
-                          const Flexible(
-                            child: Text(
-                              'NutriFresh',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: -0.2,
-                              ),
+                      Container(
+                        width: compact ? 44 : 48,
+                        height: compact ? 44 : 48,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(15),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.16),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
                             ),
-                          ),
-                          if (isOpen != null) ...[
-                            const SizedBox(width: 7),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 7,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: (isOpen
-                                        ? const Color(0xFF16A34A)
-                                        : NfColors.amber)
-                                    .withValues(alpha: isDark ? 0.24 : 0.13),
-                                borderRadius: BorderRadius.circular(99),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Container(
-                                    width: 5,
-                                    height: 5,
-                                    decoration: BoxDecoration(
-                                      color: isOpen
-                                          ? const Color(0xFF16A34A)
-                                          : NfColors.amber,
-                                      shape: BoxShape.circle,
+                          ],
+                        ),
+                        padding: const EdgeInsets.all(5),
+                        child: Image.asset(
+                          'assets/images/logo.png',
+                          fit: BoxFit.contain,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                const Flexible(
+                                  child: Text(
+                                    'NutriFresh',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: -0.2,
                                     ),
                                   ),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    isOpen ? 'Buka' : 'Tutup',
-                                    style: TextStyle(
-                                      fontSize: 9.8,
-                                      fontWeight: FontWeight.w800,
+                                ),
+                                if (isOpen != null) ...[
+                                  const SizedBox(width: 7),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 2.5,
+                                    ),
+                                    decoration: BoxDecoration(
                                       color: isOpen
-                                          ? (isDark
-                                              ? const Color(0xFF86EFAC)
-                                              : const Color(0xFF15803D))
-                                          : (isDark
-                                              ? const Color(0xFFFCD34D)
-                                              : const Color(0xFFB45309)),
+                                          ? const Color(0xFFBEF264)
+                                          : const Color(0xFFFBBF24),
+                                      borderRadius: BorderRadius.circular(99),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Container(
+                                          width: 5.5,
+                                          height: 5.5,
+                                          decoration: BoxDecoration(
+                                            color: isOpen
+                                                ? const Color(0xFF14532D)
+                                                : const Color(0xFF78350F),
+                                            shape: BoxShape.circle,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          isOpen ? 'BUKA' : 'TUTUP',
+                                          style: TextStyle(
+                                            fontSize: 9.2,
+                                            fontWeight: FontWeight.w900,
+                                            letterSpacing: 0.3,
+                                            color: isOpen
+                                                ? const Color(0xFF14532D)
+                                                : const Color(0xFF3B2A00),
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ],
+                              ],
+                            ),
+                            const SizedBox(height: 2.5),
+                            Text(
+                              br.shortName.isNotEmpty
+                                  ? br.shortName
+                                  : 'Buah segar, jus alami & parsel harian',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11.8,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white.withValues(alpha: 0.86),
                               ),
                             ),
                           ],
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        br.shortName.isNotEmpty
-                            ? br.shortName
-                            : 'Buah segar, jus alami & parsel harian',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 11.6,
-                          fontWeight: FontWeight.w600,
-                          color: accent,
                         ),
                       ),
                     ],
                   ),
-                ),
-              ],
-            ),
-          ),
+                  const SizedBox(height: 12),
 
-          // Daftar info toko bergaya grouped menu (seragam dengan Member -> Pengaturan).
-          _StoreMenuTile(
-            icon: Icons.location_on_rounded,
-            iconColor: const Color(0xFF16A34A),
-            title: 'Lokasi & Petunjuk Arah',
-            subtitle: addrText,
-            isDark: isDark,
-            compact: compact,
-            maxSubtitleLines: 2,
-            onTap: () {
-              NfMotion.tap();
-              nfOpenExternalUrl(context, mapsUrl);
-            },
-          ),
-          Divider(
-            height: 1,
-            indent: compact ? 64 : 70,
-            endIndent: compact ? 14 : 16,
-            color: hairline,
-          ),
-          _StoreMenuTile(
-            icon: Icons.schedule_rounded,
-            iconColor: const Color(0xFFD97706),
-            title: 'Jam Operasional',
-            subtitle: shopVm.settings.shopHours,
-            isDark: isDark,
-            compact: compact,
-          ),
-          if (!compact && waDigits.isNotEmpty) ...[
-            Divider(height: 1, indent: 70, endIndent: 16, color: hairline),
-            _StoreMenuTile(
-              icon: Icons.chat_rounded,
-              iconColor: const Color(0xFF0D9488),
-              title: 'WhatsApp Toko',
-              subtitle: 'Tanya stok buah musiman atau bantuan pesanan',
-              isDark: isDark,
-              compact: compact,
-              onTap: () {
-                NfMotion.tap();
-                nfOpenExternalUrl(
-                  context,
-                  'https://wa.me/$waDigits?text=${Uri.encodeComponent('Halo NutriFresh (${br.shortName}), saya ingin bertanya seputar buah & pesanan.')}',
-                );
-              },
+                  // Panel frosted berisi Lokasi, Jam Operasional & WA (senada panel poin Kartu Member)
+                  Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.15),
+                      ),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(18),
+                      child: Column(
+                        children: [
+                          _StoreGlassRow(
+                            icon: Icons.location_on_rounded,
+                            iconTint: const Color(0xFFBEF264),
+                            title: 'Lokasi & Petunjuk Arah',
+                            subtitle: addrText,
+                            compact: compact,
+                            maxSubtitleLines: 2,
+                            onTap: () {
+                              NfMotion.tap();
+                              nfOpenExternalUrl(context, mapsUrl);
+                            },
+                          ),
+                          Divider(
+                            height: 1,
+                            indent: compact ? 54 : 58,
+                            endIndent: 12,
+                            color: Colors.white.withValues(alpha: 0.14),
+                          ),
+                          _StoreGlassRow(
+                            icon: Icons.schedule_rounded,
+                            iconTint: const Color(0xFFFDE047),
+                            title: 'Jam Operasional',
+                            subtitle: shopVm.settings.shopHours,
+                            compact: compact,
+                          ),
+                          if (!compact && waDigits.isNotEmpty) ...[
+                            Divider(
+                              height: 1,
+                              indent: 58,
+                              endIndent: 12,
+                              color: Colors.white.withValues(alpha: 0.14),
+                            ),
+                            _StoreGlassRow(
+                              icon: Icons.chat_rounded,
+                              iconTint: const Color(0xFF86EFAC),
+                              title: 'WhatsApp Toko',
+                              subtitle:
+                                  'Tanya stok buah musiman atau bantuan pesanan',
+                              compact: compact,
+                              onTap: () {
+                                NfMotion.tap();
+                                nfOpenExternalUrl(
+                                  context,
+                                  'https://wa.me/$waDigits?text=${Uri.encodeComponent('Halo NutriFresh (${br.shortName}), saya ingin bertanya seputar buah & pesanan.')}',
+                                );
+                              },
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 11),
+                  Text(
+                    'IKUTI KAMI',
+                    style: TextStyle(
+                      fontSize: 9.8,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.9,
+                      color: Colors.white.withValues(alpha: 0.72),
+                    ),
+                  ),
+                  const SizedBox(height: 7),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _SocialGlassChip(
+                          icon: Icons.camera_alt_rounded,
+                          badgeColor: const Color(0xFFF472B6),
+                          label: 'Instagram',
+                          handle: '@nutrifresh.id',
+                          onTap: () {
+                            NfMotion.tap();
+                            nfOpenExternalUrl(
+                              context,
+                              'https://instagram.com/nutrifresh.id',
+                            );
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _SocialGlassChip(
+                          icon: Icons.music_note_rounded,
+                          badgeColor: const Color(0xFF67E8F9),
+                          label: 'TikTok',
+                          handle: '@nutri.fresh.id',
+                          onTap: () {
+                            NfMotion.tap();
+                            nfOpenExternalUrl(
+                              context,
+                              'https://www.tiktok.com/@nutri.fresh.id',
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ],
-          Divider(height: 1, color: hairline),
-
-          // Baris media sosial ringkas di bagian bawah kartu.
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-              compact ? 14 : 16,
-              compact ? 10 : 12,
-              compact ? 14 : 16,
-              compact ? 12 : 14,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'IKUTI KAMI',
-                  style: TextStyle(
-                    fontSize: 10.2,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.7,
-                    color: muted,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _SocialChipTile(
-                        icon: Icons.camera_alt_rounded,
-                        iconColor: const Color(0xFFE1306C),
-                        label: 'Instagram',
-                        handle: '@nutrifresh.id',
-                        isDark: isDark,
-                        onTap: () {
-                          NfMotion.tap();
-                          nfOpenExternalUrl(
-                            context,
-                            'https://instagram.com/nutrifresh.id',
-                          );
-                        },
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _SocialChipTile(
-                        icon: Icons.music_note_rounded,
-                        iconColor: isDark ? NfColors.mint : NfColors.inkLight,
-                        label: 'TikTok',
-                        handle: '@nutri.fresh.id',
-                        isDark: isDark,
-                        onTap: () {
-                          NfMotion.tap();
-                          nfOpenExternalUrl(
-                            context,
-                            'https://www.tiktok.com/@nutri.fresh.id',
-                          );
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+        ),
       ),
     );
   }
 }
 
-class _StoreMenuTile extends StatelessWidget {
-  const _StoreMenuTile({
+class _StoreGlassRow extends StatelessWidget {
+  const _StoreGlassRow({
     required this.icon,
-    required this.iconColor,
+    required this.iconTint,
     required this.title,
     required this.subtitle,
-    required this.isDark,
     required this.compact,
     this.maxSubtitleLines = 1,
     this.onTap,
   });
 
   final IconData icon;
-  final Color iconColor;
+  final Color iconTint;
   final String title;
   final String subtitle;
-  final bool isDark;
   final bool compact;
   final int maxSubtitleLines;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final size = compact ? 38.0 : 42.0;
-    final fg = isDark ? Color.lerp(iconColor, Colors.white, 0.25) : iconColor;
-    final muted = isDark ? NfColors.mutedDark : NfColors.mutedLight;
-
-    final tile = Padding(
+    final size = compact ? 34.0 : 38.0;
+    final row = Padding(
       padding: EdgeInsets.symmetric(
-        horizontal: compact ? 14 : 16,
-        vertical: compact ? 10 : 12,
+        horizontal: compact ? 11 : 12,
+        vertical: compact ? 9 : 10.5,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -360,12 +363,12 @@ class _StoreMenuTile extends StatelessWidget {
             width: size,
             height: size,
             decoration: BoxDecoration(
-              color: iconColor.withValues(alpha: isDark ? 0.20 : 0.11),
-              borderRadius: BorderRadius.circular(compact ? 12 : 14),
+              color: Colors.white.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(compact ? 11 : 12),
             ),
-            child: Icon(icon, size: compact ? 19 : 21, color: fg),
+            child: Icon(icon, size: compact ? 18 : 19, color: iconTint),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -373,19 +376,20 @@ class _StoreMenuTile extends StatelessWidget {
                 Text(
                   title,
                   style: TextStyle(
-                    fontSize: compact ? 13.0 : 13.8,
+                    color: Colors.white,
+                    fontSize: compact ? 12.6 : 13.2,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 1.5),
                 Text(
                   subtitle,
                   maxLines: maxSubtitleLines,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: compact ? 11.2 : 11.8,
-                    height: 1.32,
-                    color: muted,
+                    color: Colors.white.withValues(alpha: 0.80),
+                    fontSize: compact ? 11.0 : 11.5,
+                    height: 1.3,
                   ),
                 ),
               ],
@@ -393,66 +397,68 @@ class _StoreMenuTile extends StatelessWidget {
           ),
           if (onTap != null) ...[
             const SizedBox(width: 6),
-            Icon(Icons.chevron_right_rounded, size: 20, color: muted),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 19,
+              color: Colors.white.withValues(alpha: 0.78),
+            ),
           ],
         ],
       ),
     );
 
-    if (onTap == null) return tile;
+    if (onTap == null) return row;
     return Material(
       color: Colors.transparent,
-      child: InkWell(onTap: onTap, child: tile),
+      child: InkWell(
+        onTap: onTap,
+        splashColor: Colors.white.withValues(alpha: 0.12),
+        highlightColor: Colors.white.withValues(alpha: 0.08),
+        child: row,
+      ),
     );
   }
 }
 
-class _SocialChipTile extends StatelessWidget {
-  const _SocialChipTile({
+class _SocialGlassChip extends StatelessWidget {
+  const _SocialGlassChip({
     required this.icon,
-    required this.iconColor,
+    required this.badgeColor,
     required this.label,
     required this.handle,
-    required this.isDark,
     required this.onTap,
   });
 
   final IconData icon;
-  final Color iconColor;
+  final Color badgeColor;
   final String label;
   final String handle;
-  final bool isDark;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final bg = isDark
-        ? Colors.white.withValues(alpha: 0.05)
-        : const Color(0xFFF4F8F4);
-    final hairline = isDark ? NfColors.hairlineDark : NfColors.hairlineLight;
-    final muted = isDark ? NfColors.mutedDark : NfColors.mutedLight;
-
     return Material(
-      color: bg,
+      color: Colors.white.withValues(alpha: 0.13),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: hairline),
+        side: BorderSide(color: Colors.white.withValues(alpha: 0.18)),
       ),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(14),
+        splashColor: Colors.white.withValues(alpha: 0.14),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
           child: Row(
             children: [
               Container(
-                width: 30,
-                height: 30,
+                width: 28,
+                height: 28,
                 decoration: BoxDecoration(
-                  color: iconColor.withValues(alpha: isDark ? 0.22 : 0.12),
-                  borderRadius: BorderRadius.circular(10),
+                  color: badgeColor.withValues(alpha: 0.22),
+                  borderRadius: BorderRadius.circular(9),
                 ),
-                child: Icon(icon, size: 16, color: iconColor),
+                child: Icon(icon, size: 15, color: badgeColor),
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -464,6 +470,7 @@ class _SocialChipTile extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
+                        color: Colors.white,
                         fontSize: 11.4,
                         fontWeight: FontWeight.w800,
                       ),
@@ -472,12 +479,20 @@ class _SocialChipTile extends StatelessWidget {
                       handle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 10.0, color: muted),
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.78),
+                        fontSize: 9.8,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ],
                 ),
               ),
-              Icon(Icons.north_east_rounded, size: 13, color: muted),
+              Icon(
+                Icons.north_east_rounded,
+                size: 13,
+                color: Colors.white.withValues(alpha: 0.78),
+              ),
             ],
           ),
         ),

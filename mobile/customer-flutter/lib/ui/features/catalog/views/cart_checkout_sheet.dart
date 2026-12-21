@@ -573,34 +573,50 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
                                       ),
                               ),
                       ),
-                      // Bar Undo LANGSUNG di dalam keranjang (tidak tersembunyi di belakang sheet!)
+                      // Bar Undo LANGSUNG di dalam keranjang — terangkat aman di atas gesture bar HP!
                       AnimatedSize(
                         duration: NfMotion.d(NfMotion.medium),
                         curve: NfMotion.glide,
                         child: !showUndo
                             ? const SizedBox.shrink()
                             : Padding(
-                                padding:
-                                    const EdgeInsets.fromLTRB(16, 6, 16, 6),
+                                padding: EdgeInsets.fromLTRB(
+                                  16,
+                                  8,
+                                  16,
+                                  cart.isEmpty
+                                      ? MediaQuery.paddingOf(context).bottom + 34
+                                      : 12,
+                                ),
                                 child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                    vertical: 9,
+                                  padding: const EdgeInsets.fromLTRB(
+                                    14,
+                                    9,
+                                    10,
+                                    9,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: isDark
-                                        ? NfColors.elevatedDark
-                                        : NfColors.inkLight,
-                                    borderRadius: BorderRadius.circular(14),
+                                    color: const Color(0xFF141C18),
+                                    borderRadius: BorderRadius.circular(18),
+                                    border: Border.all(
+                                      color: Colors.white.withValues(alpha: 0.14),
+                                    ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withValues(alpha: 0.24),
+                                        blurRadius: 18,
+                                        offset: const Offset(0, 6),
+                                      ),
+                                    ],
                                   ),
                                   child: Row(
                                     children: [
                                       const Icon(
                                         Icons.restore_from_trash_rounded,
-                                        color: NfColors.mint,
+                                        color: Color(0xFF4ADE80),
                                         size: 18,
                                       ),
-                                      const SizedBox(width: 8),
+                                      const SizedBox(width: 9),
                                       Expanded(
                                         child: Text(
                                           '"${_lastDeleted!.name}" dihapus',
@@ -608,27 +624,37 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
                                           overflow: TextOverflow.ellipsis,
                                           style: const TextStyle(
                                             color: Colors.white,
-                                            fontSize: 12.2,
-                                            fontWeight: FontWeight.w600,
+                                            fontSize: 12.4,
+                                            fontWeight: FontWeight.w700,
                                           ),
                                         ),
                                       ),
-                                      TextButton(
-                                        style: TextButton.styleFrom(
+                                      const SizedBox(width: 6),
+                                      InkWell(
+                                        borderRadius: BorderRadius.circular(99),
+                                        onTap: _restoreDeleted,
+                                        child: Container(
                                           padding: const EdgeInsets.symmetric(
-                                            horizontal: 8,
+                                            horizontal: 12,
+                                            vertical: 6,
                                           ),
-                                          minimumSize: Size.zero,
-                                          tapTargetSize:
-                                              MaterialTapTargetSize.shrinkWrap,
-                                        ),
-                                        onPressed: _restoreDeleted,
-                                        child: const Text(
-                                          'Urungkan',
-                                          style: TextStyle(
-                                            color: NfColors.mint,
-                                            fontWeight: FontWeight.w800,
-                                            fontSize: 12.5,
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFF4ADE80)
+                                                .withValues(alpha: 0.18),
+                                            borderRadius:
+                                                BorderRadius.circular(99),
+                                            border: Border.all(
+                                              color: const Color(0xFF4ADE80)
+                                                  .withValues(alpha: 0.45),
+                                            ),
+                                          ),
+                                          child: const Text(
+                                            'Urungkan',
+                                            style: TextStyle(
+                                              color: Color(0xFF86EFAC),
+                                              fontWeight: FontWeight.w900,
+                                              fontSize: 12.0,
+                                            ),
                                           ),
                                         ),
                                       ),

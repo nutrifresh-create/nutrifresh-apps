@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nutrifresh_customer/core/motion/nf_motion.dart';
+import 'package:nutrifresh_customer/core/services/app_update_service.dart';
 import 'package:nutrifresh_customer/core/theme/nutrifresh_theme.dart';
 import 'package:nutrifresh_customer/core/utils/qris_engine.dart';
 import 'package:nutrifresh_customer/core/widgets/nf_animations.dart';
@@ -19,7 +20,9 @@ import 'package:nutrifresh_customer/domain/models/store_models.dart';
 import 'package:nutrifresh_customer/ui/features/auth/view_models/auth_view_model.dart';
 import 'package:nutrifresh_customer/ui/features/auth/views/auth_shell_view.dart';
 import 'package:nutrifresh_customer/ui/features/catalog/view_models/shop_view_model.dart';
+import 'package:nutrifresh_customer/ui/features/catalog/views/app_update_dialog.dart';
 import 'package:nutrifresh_customer/ui/features/catalog/views/product_detail_page.dart';
+import 'package:nutrifresh_customer/ui/features/catalog/views/store_info_card.dart';
 import 'package:nutrifresh_customer/ui/features/splash/views/splash_view.dart';
 
 class _FakeAuthService extends SupabaseAuthService {
@@ -1550,6 +1553,80 @@ void main() {
       boxCtrl.triggerErrorShake(clearAfter: false);
       await tester.pump(const Duration(milliseconds: 250));
       await tester.pump(const Duration(milliseconds: 1500));
+    });
+
+    test('v2.6.2 AppUpdateService.parseRelease detects newer versionCode & force flag', () {
+      final newer = AppUpdateService.parseRelease(
+        {
+          'versionCode': 20000004,
+          'versionName': '2.6.3',
+          'apkUrl': 'https://example.com/NutriFresh.apk',
+          'notes': 'Perbaikan terbaru',
+          'force': true,
+        },
+        localVersionName: '2.6.2',
+        localVersionCode: 20000003,
+      );
+      expect(newer.hasUpdate, isTrue);
+      expect(newer.force, isTrue);
+      expect(newer.displayLocalVersion, 'v2.6.2');
+      expect(newer.displayRemoteVersion, 'v2.6.3');
+
+      final same = AppUpdateService.parseRelease(
+        {
+          'versionCode': 20000003,
+          'versionName': '2.6.2',
+          'apkUrl': 'https://example.com/NutriFresh.apk',
+        },
+        localVersionName: '2.6.2',
+        localVersionCode: 20000003,
+      );
+      expect(same.hasUpdate, isFalse);
+    });
+
+    testWidgets('v2.6.2 NfStoreInfoCard & NfUpdateDialog render cleanly', (tester) async {
+      final vm = ShopViewModel(
+        repository: ShopRepository(
+          catalogService: _FakeCatalogService(),
+          storage: _FakeStorage(),
+        ),
+      );
+      await vm.initialize();
+
+      const info = AppUpdateInfo(
+        localVersionName: '2.6.1',
+        localVersionCode: 20000002,
+        remoteVersionName: '2.6.2',
+        remoteVersionCode: 20000003,
+        apkUrl: 'https://example.com/NutriFresh.apk',
+        fallbackWebUrl: 'https://nutrifresh.my.id/download',
+        notes: 'Update langsung di dalam aplikasi!',
+        force: false,
+        hasUpdate: true,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: NfTheme.light(),
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: Column(
+                children: [
+                  NfStoreInfoCard(shopVm: vm),
+                  const SizedBox(height: 12),
+                  const NfUpdateDialog(info: info),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('NutriFresh'), findsOneWidget);
+      expect(find.text('Versi Baru NutriFresh Siap!'), findsOneWidget);
+      expect(find.text('Perbarui Sekarang'), findsOneWidget);
+      expect(find.text('Nanti Saja'), findsOneWidget);
     });
   });
 }
