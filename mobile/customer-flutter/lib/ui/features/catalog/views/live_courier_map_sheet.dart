@@ -9,7 +9,6 @@ import 'package:latlong2/latlong.dart';
 
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
-import '../../../../core/widgets/nf_glass.dart';
 import '../../../../domain/models/store_models.dart';
 import '../view_models/shop_view_model.dart';
 import 'nf_google_map_view.dart';
