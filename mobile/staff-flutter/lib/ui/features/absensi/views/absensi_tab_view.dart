@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:typed_data';
-import 'dart:ui' show FontFeature;
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -8,7 +7,10 @@ import 'package:image_picker/image_picker.dart';
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/utils/terbilang.dart';
+import '../../../../core/widgets/nf_animations.dart';
+import '../../../../core/widgets/nf_glass.dart';
 import '../../../../core/widgets/nf_pull_refresh.dart';
+import '../../../../core/widgets/staff_ui_kit.dart';
 import '../../../../domain/models/staff_models.dart';
 import '../../shell/view_models/staff_view_model.dart';
 import 'dzikir_reader_sheet.dart';
@@ -19,10 +21,12 @@ class AbsensiTabView extends StatefulWidget {
     super.key,
     required this.vm,
     required this.onJumpToAntaran,
+    this.accentColor,
   });
 
   final StaffViewModel vm;
   final VoidCallback onJumpToAntaran;
+  final Color? accentColor;
 
   @override
   State<AbsensiTabView> createState() => _AbsensiTabViewState();
@@ -403,39 +407,35 @@ class _AbsensiTabViewState extends State<AbsensiTabView> {
             ),
           ],
 
-          // 3. Segmented Sub-Tab: Absen Hari Ini | Jadwal Shift
-          Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: isDark ? NfColors.cardDark : const Color(0xFFE8EFEA),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _SubTabPill(
-                    label: 'Absen Hari Ini',
-                    selected: _subTab == 0,
-                    onTap: () => setState(() => _subTab = 0),
-                  ),
-                ),
-                Expanded(
-                  child: _SubTabPill(
-                    label: 'Jadwal Shift',
-                    badge: schedShort,
-                    selected: _subTab == 1,
-                    onTap: () => setState(() => _subTab = 1),
-                  ),
-                ),
+          // 3. GPU Spring Sliding Segment: Absen Hari Ini | Jadwal Shift
+          NfStaggeredEntrance(
+            index: 0,
+            child: NfSlidingSegment(
+              options: const ['absen', 'jadwal'],
+              labels: [
+                'Absen Hari Ini',
+                schedShort.isNotEmpty ? 'Jadwal ($schedShort)' : 'Jadwal Shift',
               ],
+              selected: _subTab == 0 ? 'absen' : 'jadwal',
+              accentColor: widget.accentColor ?? StaffTabMood.absensi.accent,
+              height: 44,
+              onSelect: (val) => setState(() => _subTab = val == 'absen' ? 0 : 1),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
 
-          if (_subTab == 0)
-            ..._buildClockInView(context, isDark, cardBg, hairline, muted)
-          else
-            ..._buildScheduleSubTab(context, isDark, cardBg, hairline, muted),
+          AnimatedSwitcher(
+            duration: NfMotion.d(const Duration(milliseconds: 280)),
+            switchInCurve: NfMotion.glide,
+            switchOutCurve: NfMotion.exit,
+            child: Column(
+              key: ValueKey('absensi_sub_$_subTab'),
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: _subTab == 0
+                  ? _buildClockInView(context, isDark, cardBg, hairline, muted)
+                  : _buildScheduleSubTab(context, isDark, cardBg, hairline, muted),
+            ),
+          ),
         ],
       ),
     );
@@ -454,503 +454,734 @@ class _AbsensiTabViewState extends State<AbsensiTabView> {
     final gps = vm.gps;
     final dz = vm.todayDzikir;
     final history = vm.myAttendance.take(15).toList(growable: false);
+    final accent = widget.accentColor ?? StaffTabMood.absensi.accent;
+
+    const shiftMeta = <({String name, Color color, IconData icon})>[
+      (name: 'Shift 1', color: Color(0xFF0D7A5F), icon: Icons.wb_sunny_rounded),
+      (name: 'Shift 2', color: Color(0xFF0284C7), icon: Icons.wb_twilight_rounded),
+      (name: 'Magang Pagi', color: Color(0xFFD97706), icon: Icons.school_rounded),
+      (name: 'Magang Siang', color: Color(0xFF7C3AED), icon: Icons.auto_stories_rounded),
+    ];
 
     return [
-      // Kartu Jam WIB + GPS + Shift + Tombol Absen
-      Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: cardBg,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: hairline),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Halo, ${vm.profile?.name ?? 'Staff'}',
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
-                      ),
-                      Text(
-                        formatFullDateId(_now),
-                        style: TextStyle(fontSize: 11.5, color: muted),
-                      ),
-                    ],
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF0F766E).withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Text(
-                    '${formatClockWib(_now, withSeconds: true)} WIB',
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w900,
-                      color: Color(0xFF0F766E),
-                      fontFeatures: [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-
-            // Strip Status GPS
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(
-                color: gps.withinRadius
-                    ? const Color(0xFF16A34A).withValues(alpha: 0.11)
-                    : (gps.errorMessage.isNotEmpty || (gps.hasCoords && !gps.withinRadius)
-                        ? NfColors.danger.withValues(alpha: 0.10)
-                        : (isDark ? Colors.white10 : const Color(0xFFF3F6F4))),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Row(
+      // Kartu Utama Absensi (Bersih, Terstruktur & Penuh Warna ala Grab)
+      NfStaggeredEntrance(
+        index: 1,
+        child: StaffCard(
+          padding: const EdgeInsets.all(16),
+          borderColor: accent.withValues(alpha: isDark ? 0.25 : 0.16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Baris Tanggal & Shift Aktif
+              Row(
                 children: [
-                  Icon(
-                    gps.withinRadius
-                        ? Icons.verified_rounded
-                        : Icons.location_searching_rounded,
-                    size: 19,
-                    color: gps.withinRadius
-                        ? const Color(0xFF16A34A)
-                        : (gps.hasCoords ? NfColors.danger : const Color(0xFF0F766E)),
+                  StaffSquircleIcon(
+                    icon: Icons.fingerprint_rounded,
+                    color: accent,
+                    size: 40,
+                    iconSize: 22,
                   ),
-                  const SizedBox(width: 9),
+                  const SizedBox(width: 11),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          gps.checking
-                              ? 'Memeriksa posisi GPS...'
-                              : (gps.errorMessage.isNotEmpty
-                                  ? gps.errorMessage
-                                  : (gps.hasCoords
-                                      ? (gps.withinRadius
-                                          ? 'Di Dalam Radius Toko (${gps.distanceMeters!.round()} m / ${geo.radiusMeters.round()} m)'
-                                          : 'Di Luar Radius Toko (${gps.distanceMeters!.round()} m, maks ${geo.radiusMeters.round()} m)')
-                                      : 'GPS belum diperiksa')),
-                          style: TextStyle(
-                            fontSize: 11.8,
-                            fontWeight: FontWeight.w800,
-                            color: gps.withinRadius
-                                ? const Color(0xFF15803D)
-                                : (gps.errorMessage.isNotEmpty || gps.hasCoords
-                                    ? NfColors.danger
-                                    : null),
+                          formatFullDateId(_now),
+                          style: const TextStyle(
+                            fontSize: 13.8,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: -0.2,
                           ),
                         ),
-                        if (gps.accuracyMeters != null)
-                          Text(
-                            '${geo.name} • Akurasi ±${gps.accuracyMeters!.round()} m',
-                            style: TextStyle(fontSize: 10.5, color: muted),
+                        const SizedBox(height: 2),
+                        Text(
+                          '$_activeShift • ${_shiftTimeLabel(_activeShift)} WIB',
+                          style: TextStyle(
+                            fontSize: 11.4,
+                            fontWeight: FontWeight.w700,
+                            color: accent,
                           ),
+                        ),
                       ],
                     ),
                   ),
-                  TextButton(
-                    onPressed: gps.checking ? null : vm.refreshGps,
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      minimumSize: const Size(0, 32),
-                    ),
-                    child: const Text('Cek GPS', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 11.5)),
-                  ),
-                ],
-              ),
-            ),
-
-            // Info Jadwal Hari Ini
-            if (vm.todaySchedule != null) ...[
-              const SizedBox(height: 10),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(
-                  color: vm.todaySchedule!.isNonWork
-                      ? const Color(0xFFFEF3C7)
-                      : const Color(0xFF0F766E).withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Text(
-                  vm.todaySchedule!.isNonWork
-                      ? '📅 Jadwal hari ini: ${vm.todaySchedule!.shiftName}. Jika masuk darurat, wajib isi alasan.'
-                      : '📅 Jadwal hari ini: ${vm.todaySchedule!.shiftName}${vm.todaySchedule!.note.isNotEmpty ? ' • ${vm.todaySchedule!.note}' : ''}',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                    color: vm.todaySchedule!.isNonWork
-                        ? const Color(0xFF92400E)
-                        : (isDark ? const Color(0xFF99F6E4) : const Color(0xFF0F766E)),
-                  ),
-                ),
-              ),
-            ],
-            const SizedBox(height: 12),
-
-            // Pilih Shift
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Shift: $_activeShift (${_shiftTimeLabel(_activeShift)})',
-                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
-                  ),
-                ),
-                TextButton(
-                  onPressed: att != null
-                      ? null
-                      : () => setState(() => _showShiftPicker = !_showShiftPicker),
-                  child: Text(_showShiftPicker ? 'Tutup' : 'Ubah'),
-                ),
-              ],
-            ),
-            if (_showShiftPicker && att == null)
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final sh in const ['Shift 1', 'Shift 2', 'Magang Pagi', 'Magang Siang'])
-                    ChoiceChip(
-                      label: Text('$sh (${_shiftTimeLabel(sh)})', style: const TextStyle(fontSize: 11.2, fontWeight: FontWeight.w700)),
-                      selected: _activeShift == sh,
-                      onSelected: (_) => setState(() {
-                        _selectedShift = sh;
-                        _showShiftPicker = false;
-                      }),
+                  if (att == null)
+                    StaffPillChip(
+                      label: _showShiftPicker ? 'Tutup' : 'Ganti Shift',
+                      icon: _showShiftPicker
+                          ? Icons.keyboard_arrow_up_rounded
+                          : Icons.tune_rounded,
+                      selected: _showShiftPicker,
+                      color: accent,
+                      compact: true,
+                      onTap: () =>
+                          setState(() => _showShiftPicker = !_showShiftPicker),
                     ),
                 ],
               ),
 
-            if (_isLateNow || _isScheduleMismatch) ...[
-              const SizedBox(height: 8),
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEA580C).withValues(alpha: 0.11),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Text(
-                  _isLateNow
-                      ? '⚠️ Melewati batas toleransi ${vm.settings.lateToleranceMinutes} menit. Wajib isi alasan sebelum Absen Masuk.'
-                      : '⚠️ Shift dipilih ($_activeShift) berbeda dari jadwal (${vm.todaySchedule?.shiftName}). Wajib isi alasan.',
-                  style: const TextStyle(
-                    color: Color(0xFFC2410C),
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ],
-
-            // Drawer Alasan
-            if (_showReasonDrawer || _needsReason) ...[
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final r in _quickReasons)
-                    ActionChip(
-                      label: Text(r, style: const TextStyle(fontSize: 11)),
-                      onPressed: () => setState(() => _reasonCtrl.text = r),
-                      visualDensity: VisualDensity.compact,
-                    ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _reasonCtrl,
-                decoration: InputDecoration(
-                  hintText: 'Tulis alasan keterlambatan / beda jadwal...',
-                  isDense: true,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-                ),
-              ),
-            ] else if (att == null)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  onPressed: () => setState(() => _showReasonDrawer = true),
-                  icon: const Icon(Icons.edit_note_rounded, size: 17),
-                  label: const Text('+ Tambah Alasan / Catatan', style: TextStyle(fontSize: 12)),
-                ),
-              ),
-
-            const SizedBox(height: 12),
-
-            // Tombol Absen Masuk & Pulang
-            Row(
-              children: [
-                Expanded(
-                  child: FilledButton.icon(
-                    onPressed: (_submitting || att != null || !gps.withinRadius)
-                        ? null
-                        : () => _handleClockAction(isOut: false),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFF0F766E),
-                      foregroundColor: Colors.white,
-                      minimumSize: const Size.fromHeight(48),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                    ),
-                    icon: const Icon(Icons.camera_alt_rounded, size: 18),
-                    label: const Text('Absen Masuk', style: TextStyle(fontWeight: FontWeight.w800)),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: FilledButton.tonalIcon(
-                    onPressed: (_submitting ||
-                            att == null ||
-                            att.hasClockedOut ||
-                            !gps.withinRadius)
-                        ? null
-                        : () => _handleClockAction(isOut: true),
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size.fromHeight(48),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                    ),
-                    icon: const Icon(Icons.logout_rounded, size: 18),
-                    label: const Text('Absen Pulang', style: TextStyle(fontWeight: FontWeight.w800)),
-                  ),
-                ),
-              ],
-            ),
-
-            if (_showNoPhotoFallback) ...[
-              const SizedBox(height: 10),
-              OutlinedButton.icon(
-                onPressed: _submitting
-                    ? null
-                    : () => _handleClockAction(
-                          isOut: _pendingIsClockOut,
-                          skipCamera: true,
+              // Grid 2x2 Pemilih Shift Simetris (expand halus dengan AnimatedSize, tanpa border hitam!)
+              AnimatedSize(
+                duration: NfMotion.d(NfMotion.medium),
+                curve: NfMotion.glide,
+                child: (_showShiftPicker && att == null)
+                    ? Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: Column(
+                          children: [
+                            for (var row = 0; row < 2; row++) ...[
+                              if (row > 0) const SizedBox(height: 8),
+                              Row(
+                                children: [
+                                  for (var col = 0; col < 2; col++) ...[
+                                    if (col > 0) const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Builder(builder: (_) {
+                                        final sm = shiftMeta[row * 2 + col];
+                                        final sel = _activeShift == sm.name;
+                                        return NfPressScale(
+                                          onTap: () => setState(() {
+                                            _selectedShift = sm.name;
+                                            _showShiftPicker = false;
+                                          }),
+                                          child: AnimatedContainer(
+                                            duration: NfMotion.d(NfMotion.fast),
+                                            padding: const EdgeInsets.all(10),
+                                            decoration: BoxDecoration(
+                                              color: sel
+                                                  ? sm.color.withValues(
+                                                      alpha: isDark ? 0.28 : 0.14,
+                                                    )
+                                                  : (isDark
+                                                      ? NfColors.elevatedDark
+                                                      : NfColors.ivory),
+                                              borderRadius:
+                                                  BorderRadius.circular(14),
+                                              border: Border.all(
+                                                color: sel
+                                                    ? sm.color
+                                                    : Colors.transparent,
+                                                width: 1.5,
+                                              ),
+                                            ),
+                                            child: Row(
+                                              children: [
+                                                StaffSquircleIcon(
+                                                  icon: sm.icon,
+                                                  color: sm.color,
+                                                  size: 28,
+                                                  iconSize: 15,
+                                                  radius: 9,
+                                                ),
+                                                const SizedBox(width: 8),
+                                                Expanded(
+                                                  child: Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment.start,
+                                                    children: [
+                                                      Text(
+                                                        sm.name,
+                                                        maxLines: 1,
+                                                        overflow:
+                                                            TextOverflow.ellipsis,
+                                                        style: TextStyle(
+                                                          fontSize: 11.5,
+                                                          fontWeight:
+                                                              FontWeight.w800,
+                                                          color: sel
+                                                              ? sm.color
+                                                              : null,
+                                                        ),
+                                                      ),
+                                                      Text(
+                                                        _shiftTimeLabel(sm.name),
+                                                        style: TextStyle(
+                                                          fontSize: 10,
+                                                          color: muted,
+                                                          fontWeight:
+                                                              FontWeight.w600,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        );
+                                      }),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ],
+                          ],
                         ),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFFB45309),
-                  side: const BorderSide(color: Color(0xFFF59E0B)),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                ),
-                icon: const Icon(Icons.bolt_rounded, size: 17),
-                label: Text(
-                  _pendingIsClockOut
-                      ? 'Lanjut Absen Pulang Tanpa Foto'
-                      : 'Lanjut Absen Masuk Tanpa Foto',
-                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5),
-                ),
+                      )
+                    : const SizedBox.shrink(),
               ),
-            ],
 
-            const SizedBox(height: 12),
-            // Box Status Absen Hari Ini
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: isDark ? Colors.white.withValues(alpha: 0.05) : const Color(0xFFF6F8F5),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    att == null
-                        ? Icons.schedule_rounded
-                        : (att.hasClockedOut
-                            ? Icons.task_alt_rounded
-                            : Icons.work_history_rounded),
-                    color: att == null ? muted : const Color(0xFF0F766E),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      att == null
-                          ? 'Belum absen masuk hari ini.'
-                          : (att.hasClockedOut
-                              ? 'Selesai bertugas • ${formatIsoTimeWib(att.clockInTime)} – ${formatIsoTimeWib(att.clockOutTime)} (${att.durationText})'
-                              : 'Sedang bertugas (${att.shiftName}) sejak ${formatIsoTimeWib(att.clockInTime)} WIB • ${att.status}'),
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+              const SizedBox(height: 12),
+
+              // Strip Status GPS Berwarna + Tombol Cek GPS Taktil
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: gps.withinRadius
+                      ? const Color(0xFF16A34A)
+                          .withValues(alpha: isDark ? 0.20 : 0.10)
+                      : (gps.errorMessage.isNotEmpty ||
+                              (gps.hasCoords && !gps.withinRadius)
+                          ? NfColors.danger
+                              .withValues(alpha: isDark ? 0.20 : 0.09)
+                          : (isDark ? Colors.white10 : NfColors.ivory)),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Row(
+                  children: [
+                    StaffSquircleIcon(
+                      icon: gps.withinRadius
+                          ? Icons.verified_rounded
+                          : Icons.my_location_rounded,
+                      color: gps.withinRadius
+                          ? const Color(0xFF16A34A)
+                          : (gps.hasCoords ? NfColors.danger : accent),
+                      size: 34,
+                      iconSize: 18,
+                      radius: 11,
                     ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-
-      const SizedBox(height: 12),
-
-      // Kartu Absen Dzikir Pagi & Petang
-      Container(
-        padding: const EdgeInsets.all(15),
-        decoration: BoxDecoration(
-          color: cardBg,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: hairline),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Dzikir Pagi & Petang',
-              style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w900),
-            ),
-            Text(
-              'Ketuk untuk ceklis absen dzikir atau buka bacaan Rumaysho interaktif',
-              style: TextStyle(fontSize: 11.2, color: muted),
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: _DzikirToggleCard(
-                    title: '☀️ Dzikir Pagi',
-                    checked: dz?.hasPagi == true,
-                    timeText: dz?.hasPagi == true ? formatIsoTimeWib(dz!.pagiAt) : 'Ketuk ceklis',
-                    color: const Color(0xFFD97706),
-                    onToggle: () => vm.toggleDzikirToday('pagi'),
-                    onRead: () => DzikirReaderSheet.show(context, vm: vm, initialPeriod: 'pagi'),
-                  ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            gps.checking
+                                ? 'Memeriksa posisi GPS...'
+                                : (gps.errorMessage.isNotEmpty
+                                    ? gps.errorMessage
+                                    : (gps.hasCoords
+                                        ? (gps.withinRadius
+                                            ? 'Di Dalam Radius (${gps.distanceMeters!.round()} m / ${geo.radiusMeters.round()} m)'
+                                            : 'Di Luar Radius (${gps.distanceMeters!.round()} m, maks ${geo.radiusMeters.round()} m)')
+                                        : 'GPS belum diperiksa')),
+                            style: TextStyle(
+                              fontSize: 11.8,
+                              fontWeight: FontWeight.w800,
+                              color: gps.withinRadius
+                                  ? const Color(0xFF15803D)
+                                  : (gps.errorMessage.isNotEmpty || gps.hasCoords
+                                      ? NfColors.danger
+                                      : null),
+                            ),
+                          ),
+                          if (gps.accuracyMeters != null)
+                            Text(
+                              '${geo.name} • Akurasi ±${gps.accuracyMeters!.round()} m',
+                              style: TextStyle(fontSize: 10.5, color: muted),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    StaffPillChip(
+                      label: 'Cek GPS',
+                      selected: false,
+                      color: gps.withinRadius
+                          ? const Color(0xFF16A34A)
+                          : NfColors.sky,
+                      compact: true,
+                      onTap: gps.checking ? () {} : vm.refreshGps,
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _DzikirToggleCard(
-                    title: '🌆 Dzikir Petang',
-                    checked: dz?.hasPetang == true,
-                    timeText: dz?.hasPetang == true ? formatIsoTimeWib(dz!.petangAt) : 'Ketuk ceklis',
-                    color: const Color(0xFF4F46E5),
-                    onToggle: () => vm.toggleDzikirToday('petang'),
-                    onRead: () => DzikirReaderSheet.show(context, vm: vm, initialPeriod: 'petang'),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-
-      const SizedBox(height: 14),
-      const Padding(
-        padding: EdgeInsets.only(left: 4, bottom: 8),
-        child: Text(
-          'Riwayat Absensi Saya (15 Terakhir)',
-          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900),
-        ),
-      ),
-      if (history.isEmpty)
-        Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: cardBg,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: hairline),
-          ),
-          child: Center(
-            child: Text('Belum ada riwayat absensi.', style: TextStyle(color: muted)),
-          ),
-        )
-      else
-        for (final rec in history) ...[
-          Builder(builder: (_) {
-            final dzDay = vm.dzikirForDate(rec.dateStr);
-            return Container(
-              margin: const EdgeInsets.only(bottom: 8),
-              padding: const EdgeInsets.all(13),
-              decoration: BoxDecoration(
-                color: cardBg,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: hairline),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+
+              // Info Jadwal Hari Ini (jika ada)
+              if (vm.todaySchedule != null) ...[
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: vm.todaySchedule!.isNonWork
+                        ? const Color(0xFFFEF3C7)
+                        : accent.withValues(alpha: isDark ? 0.18 : 0.09),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Row(
                     children: [
+                      Icon(
+                        Icons.event_available_rounded,
+                        size: 16,
+                        color: vm.todaySchedule!.isNonWork
+                            ? const Color(0xFF92400E)
+                            : accent,
+                      ),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          '${formatYmdLongId(rec.dateStr)} • ${rec.shiftName}',
-                          style: const TextStyle(fontSize: 12.8, fontWeight: FontWeight.w800),
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: rec.isLate
-                              ? NfColors.danger.withValues(alpha: 0.14)
-                              : const Color(0xFF16A34A).withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(99),
-                        ),
-                        child: Text(
-                          rec.status,
+                          vm.todaySchedule!.isNonWork
+                              ? 'Jadwal hari ini: ${vm.todaySchedule!.shiftName}. Masuk darurat wajib isi alasan.'
+                              : 'Jadwal hari ini: ${vm.todaySchedule!.shiftName}${vm.todaySchedule!.note.isNotEmpty ? ' • ${vm.todaySchedule!.note}' : ''}',
                           style: TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w800,
-                            color: rec.isLate ? NfColors.danger : const Color(0xFF15803D),
+                            fontSize: 11.4,
+                            fontWeight: FontWeight.w700,
+                            color: vm.todaySchedule!.isNonWork
+                                ? const Color(0xFF92400E)
+                                : (isDark ? const Color(0xFF99F6E4) : accent),
                           ),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${formatIsoTimeWib(rec.clockInTime)} – ${rec.hasClockedOut ? formatIsoTimeWib(rec.clockOutTime) : 'Bertugas'}${rec.durationText.isNotEmpty ? ' • ${rec.durationText}' : ''}',
-                    style: TextStyle(fontSize: 12, color: muted, fontWeight: FontWeight.w600),
-                  ),
-                  if (rec.photoInUrl.isNotEmpty ||
-                      rec.photoOutUrl.isNotEmpty ||
-                      dzDay?.hasPagi == true ||
-                      dzDay?.hasPetang == true) ...[
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
+                ),
+              ],
+
+              // Banner Alasan Ringkas (Tertutup rapi secara default agar tidak menumpuk!)
+              if (att == null) ...[
+                const SizedBox(height: 10),
+                NfPressScale(
+                  onTap: () =>
+                      setState(() => _showReasonDrawer = !_showReasonDrawer),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 9,
+                    ),
+                    decoration: BoxDecoration(
+                      color: _needsReason
+                          ? const Color(0xFFEA580C)
+                              .withValues(alpha: isDark ? 0.22 : 0.10)
+                          : (isDark ? Colors.white.withValues(alpha: 0.05) : NfColors.ivory),
+                      borderRadius: BorderRadius.circular(14),
+                      border: _needsReason
+                          ? Border.all(
+                              color: const Color(0xFFEA580C)
+                                  .withValues(alpha: 0.28),
+                            )
+                          : null,
+                    ),
+                    child: Row(
                       children: [
-                        if (rec.photoInUrl.isNotEmpty)
-                          ActionChip(
-                            label: const Text('Foto Masuk', style: TextStyle(fontSize: 10.8)),
-                            avatar: const Icon(Icons.photo_rounded, size: 14),
-                            visualDensity: VisualDensity.compact,
-                            onPressed: () => _openPhotoLightbox(
-                              rec.photoInUrl,
-                              'Selfie Masuk • ${rec.dateStr}',
+                        Icon(
+                          _needsReason
+                              ? Icons.warning_amber_rounded
+                              : Icons.edit_note_rounded,
+                          size: 17,
+                          color: _needsReason
+                              ? const Color(0xFFEA580C)
+                              : accent,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            _reasonCtrl.text.trim().isNotEmpty
+                                ? 'Alasan: ${_reasonCtrl.text.trim()}'
+                                : (_isLateNow
+                                    ? 'Lewat toleransi ${vm.settings.lateToleranceMinutes} mnt • Ketuk isi alasan'
+                                    : (_isScheduleMismatch
+                                        ? 'Shift beda dari jadwal • Ketuk isi alasan'
+                                        : 'Tambah catatan / alasan absen (opsional)')),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w800,
+                              color: _needsReason
+                                  ? const Color(0xFFC2410C)
+                                  : (isDark ? NfColors.inkDark : NfColors.inkLight),
                             ),
                           ),
-                        if (rec.photoOutUrl.isNotEmpty)
-                          ActionChip(
-                            label: const Text('Foto Pulang', style: TextStyle(fontSize: 10.8)),
-                            avatar: const Icon(Icons.photo_rounded, size: 14),
-                            visualDensity: VisualDensity.compact,
-                            onPressed: () => _openPhotoLightbox(
-                              rec.photoOutUrl,
-                              'Selfie Pulang • ${rec.dateStr}',
-                            ),
-                          ),
-                        if (dzDay?.hasPagi == true)
-                          const Chip(
-                            label: Text('☀️ Pagi ✓', style: TextStyle(fontSize: 10.5)),
-                            visualDensity: VisualDensity.compact,
-                          ),
-                        if (dzDay?.hasPetang == true)
-                          const Chip(
-                            label: Text('🌆 Petang ✓', style: TextStyle(fontSize: 10.5)),
-                            visualDensity: VisualDensity.compact,
-                          ),
+                        ),
+                        Icon(
+                          _showReasonDrawer
+                              ? Icons.keyboard_arrow_up_rounded
+                              : Icons.keyboard_arrow_down_rounded,
+                          size: 18,
+                          color: _needsReason ? const Color(0xFFEA580C) : muted,
+                        ),
                       ],
                     ),
-                  ],
+                  ),
+                ),
+                AnimatedSize(
+                  duration: NfMotion.d(NfMotion.medium),
+                  curve: NfMotion.glide,
+                  child: _showReasonDrawer
+                      ? Padding(
+                          padding: const EdgeInsets.only(top: 10),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (var row = 0; row < 2; row++) ...[
+                                if (row > 0) const SizedBox(height: 6),
+                                Row(
+                                  children: [
+                                    for (var col = 0; col < 2; col++) ...[
+                                      if (col > 0) const SizedBox(width: 6),
+                                      Expanded(
+                                        child: Builder(builder: (_) {
+                                          final r = _quickReasons[row * 2 + col];
+                                          final sel =
+                                              _reasonCtrl.text.trim() == r;
+                                          return StaffPillChip(
+                                            label: r,
+                                            selected: sel,
+                                            color: const Color(0xFFEA580C),
+                                            compact: true,
+                                            onTap: () => setState(
+                                              () => _reasonCtrl.text = r,
+                                            ),
+                                          );
+                                        }),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ],
+                              const SizedBox(height: 8),
+                              TextField(
+                                controller: _reasonCtrl,
+                                onChanged: (_) => setState(() {}),
+                                decoration: InputDecoration(
+                                  hintText:
+                                      'Tulis alasan keterlambatan / beda jadwal...',
+                                  isDense: true,
+                                  filled: true,
+                                  fillColor: isDark
+                                      ? NfColors.elevatedDark
+                                      : NfColors.ivory,
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                    borderSide: BorderSide.none,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+              ],
+
+              const SizedBox(height: 14),
+
+              // Tombol Aksi Gradien Penuh Warna (Absen Masuk & Absen Pulang)
+              Row(
+                children: [
+                  Expanded(
+                    child: StaffGradientButton(
+                      label: 'Absen Masuk',
+                      icon: Icons.camera_alt_rounded,
+                      colors: const [Color(0xFF10B981), Color(0xFF0F766E)],
+                      loading: _submitting && !_pendingIsClockOut,
+                      disabled: att != null || !gps.withinRadius,
+                      onTap: () {
+                        if (_needsReason && _reasonCtrl.text.trim().isEmpty) {
+                          setState(() => _showReasonDrawer = true);
+                        }
+                        _handleClockAction(isOut: false);
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: StaffGradientButton(
+                      label: 'Absen Pulang',
+                      icon: Icons.logout_rounded,
+                      colors: const [Color(0xFF0EA5E9), Color(0xFF2563EB)],
+                      loading: _submitting && _pendingIsClockOut,
+                      disabled:
+                          att == null || att.hasClockedOut || !gps.withinRadius,
+                      onTap: () => _handleClockAction(isOut: true),
+                    ),
+                  ),
                 ],
               ),
-            );
-          }),
+
+              if (_showNoPhotoFallback) ...[
+                const SizedBox(height: 10),
+                StaffGradientButton(
+                  label: _pendingIsClockOut
+                      ? 'Lanjut Absen Pulang Tanpa Foto'
+                      : 'Lanjut Absen Masuk Tanpa Foto',
+                  icon: Icons.bolt_rounded,
+                  colors: const [Color(0xFFF59E0B), Color(0xFFD97706)],
+                  loading: _submitting,
+                  height: 42,
+                  onTap: () => _handleClockAction(
+                    isOut: _pendingIsClockOut,
+                    skipCamera: true,
+                  ),
+                ),
+              ],
+
+              const SizedBox(height: 12),
+              // Box Status Absen Hari Ini
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: att == null
+                      ? (isDark ? Colors.white.withValues(alpha: 0.05) : NfColors.ivory)
+                      : accent.withValues(alpha: isDark ? 0.20 : 0.10),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  children: [
+                    if (att != null && att.hasClockedOut)
+                      NfStrokeCheckmark(size: 22, color: accent)
+                    else
+                      Icon(
+                        att == null
+                            ? Icons.schedule_rounded
+                            : Icons.work_history_rounded,
+                        size: 18,
+                        color: att == null ? muted : accent,
+                      ),
+                    const SizedBox(width: 9),
+                    Expanded(
+                      child: Text(
+                        att == null
+                            ? 'Belum absen masuk hari ini.'
+                            : (att.hasClockedOut
+                                ? 'Selesai bertugas • ${formatIsoTimeWib(att.clockInTime)} – ${formatIsoTimeWib(att.clockOutTime)} (${att.durationText})'
+                                : 'Sedang bertugas (${att.shiftName}) sejak ${formatIsoTimeWib(att.clockInTime)} WIB • ${att.status}'),
+                        style: const TextStyle(
+                          fontSize: 11.8,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+
+      const SizedBox(height: 14),
+
+      // Kartu Absen Dzikir Pagi & Petang Penuh Warna + Spring Checkbox
+      NfStaggeredEntrance(
+        index: 2,
+        child: StaffCard(
+          padding: const EdgeInsets.all(15),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              StaffSectionHeader(
+                title: 'Dzikir Pagi & Petang',
+                subtitle: 'Ketuk ceklis absen atau buka bacaan Rumaysho',
+                badge:
+                    '${(dz?.hasPagi == true ? 1 : 0) + (dz?.hasPetang == true ? 1 : 0)}/2',
+                color: const Color(0xFFD97706),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: _DzikirToggleCard(
+                      title: 'Dzikir Pagi',
+                      icon: Icons.wb_sunny_rounded,
+                      checked: dz?.hasPagi == true,
+                      timeText: dz?.hasPagi == true
+                          ? '${formatIsoTimeWib(dz!.pagiAt)} WIB'
+                          : 'Belum diceklis',
+                      gradient: const [Color(0xFFF59E0B), Color(0xFFEA580C)],
+                      onToggle: () => vm.toggleDzikirToday('pagi'),
+                      onRead: () => DzikirReaderSheet.show(
+                        context,
+                        vm: vm,
+                        initialPeriod: 'pagi',
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _DzikirToggleCard(
+                      title: 'Dzikir Petang',
+                      icon: Icons.nights_stay_rounded,
+                      checked: dz?.hasPetang == true,
+                      timeText: dz?.hasPetang == true
+                          ? '${formatIsoTimeWib(dz!.petangAt)} WIB'
+                          : 'Belum diceklis',
+                      gradient: const [Color(0xFF6366F1), Color(0xFF4338CA)],
+                      onToggle: () => vm.toggleDzikirToday('petang'),
+                      onRead: () => DzikirReaderSheet.show(
+                        context,
+                        vm: vm,
+                        initialPeriod: 'petang',
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+
+      const SizedBox(height: 16),
+      NfStaggeredEntrance(
+        index: 3,
+        child: Padding(
+          padding: const EdgeInsets.only(left: 2, bottom: 10),
+          child: StaffSectionHeader(
+            title: 'Riwayat Absensi Saya',
+            badge: '${history.length} Terakhir',
+            color: accent,
+          ),
+        ),
+      ),
+      if (history.isEmpty)
+        NfStaggeredEntrance(
+          index: 4,
+          child: StaffEmptyCard(
+            icon: Icons.history_toggle_off_rounded,
+            title: 'Belum ada riwayat absensi',
+            subtitle: 'Catatan absen masuk, pulang, dan dzikir Anda akan tampil rapi di sini.',
+            color: accent,
+          ),
+        )
+      else
+        for (var idx = 0; idx < history.length; idx++) ...[
+          NfStaggeredEntrance(
+            index: 4 + idx,
+            child: Builder(builder: (_) {
+              final rec = history[idx];
+              final dzDay = vm.dzikirForDate(rec.dateStr);
+              return Container(
+                margin: const EdgeInsets.only(bottom: 9),
+                child: StaffCard(
+                  padding: const EdgeInsets.all(13),
+                  radius: 18,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          StaffSquircleIcon(
+                            icon: rec.isLate
+                                ? Icons.schedule_rounded
+                                : Icons.check_circle_rounded,
+                            color: rec.isLate
+                                ? NfColors.danger
+                                : const Color(0xFF16A34A),
+                            size: 34,
+                            iconSize: 18,
+                            radius: 10,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${formatYmdLongId(rec.dateStr)} • ${rec.shiftName}',
+                                  style: const TextStyle(
+                                    fontSize: 12.6,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                Text(
+                                  '${formatIsoTimeWib(rec.clockInTime)} – ${rec.hasClockedOut ? formatIsoTimeWib(rec.clockOutTime) : 'Bertugas'}${rec.durationText.isNotEmpty ? ' • ${rec.durationText}' : ''}',
+                                  style: TextStyle(
+                                    fontSize: 11.4,
+                                    color: muted,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 3.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: (rec.isLate
+                                      ? NfColors.danger
+                                      : const Color(0xFF16A34A))
+                                  .withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(99),
+                            ),
+                            child: Text(
+                              rec.status,
+                              style: TextStyle(
+                                fontSize: 10.2,
+                                fontWeight: FontWeight.w800,
+                                color: rec.isLate
+                                    ? NfColors.danger
+                                    : const Color(0xFF15803D),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (rec.photoInUrl.isNotEmpty ||
+                          rec.photoOutUrl.isNotEmpty ||
+                          dzDay?.hasPagi == true ||
+                          dzDay?.hasPetang == true) ...[
+                        const SizedBox(height: 9),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            if (rec.photoInUrl.isNotEmpty)
+                              StaffPillChip(
+                                label: 'Foto Masuk',
+                                icon: Icons.photo_camera_rounded,
+                                selected: false,
+                                color: accent,
+                                compact: true,
+                                onTap: () => _openPhotoLightbox(
+                                  rec.photoInUrl,
+                                  'Selfie Masuk • ${rec.dateStr}',
+                                ),
+                              ),
+                            if (rec.photoOutUrl.isNotEmpty)
+                              StaffPillChip(
+                                label: 'Foto Pulang',
+                                icon: Icons.photo_camera_back_rounded,
+                                selected: false,
+                                color: NfColors.sky,
+                                compact: true,
+                                onTap: () => _openPhotoLightbox(
+                                  rec.photoOutUrl,
+                                  'Selfie Pulang • ${rec.dateStr}',
+                                ),
+                              ),
+                            if (dzDay?.hasPagi == true)
+                              StaffPillChip(
+                                label: 'Pagi ✓',
+                                icon: Icons.wb_sunny_rounded,
+                                selected: false,
+                                color: const Color(0xFFD97706),
+                                compact: true,
+                                onTap: () {},
+                              ),
+                            if (dzDay?.hasPetang == true)
+                              StaffPillChip(
+                                label: 'Petang ✓',
+                                icon: Icons.nights_stay_rounded,
+                                selected: false,
+                                color: const Color(0xFF4F46E5),
+                                compact: true,
+                                onTap: () {},
+                              ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              );
+            }),
+          ),
         ],
     ];
   }
@@ -965,6 +1196,7 @@ class _AbsensiTabViewState extends State<AbsensiTabView> {
     final vm = widget.vm;
     final today = todayWibYmd();
     final tomorrow = formatYmd(nowWib().add(const Duration(days: 1)));
+    final accent = widget.accentColor ?? StaffTabMood.absensi.accent;
 
     final myUpcoming = vm.mySchedules
         .where((s) => s.date.compareTo(today) >= 0)
@@ -979,348 +1211,374 @@ class _AbsensiTabViewState extends State<AbsensiTabView> {
     final teamDates = teamByDate.keys.toList()..sort();
 
     return [
-      Row(
-        children: [
-          ChoiceChip(
-            label: const Text('Jadwal Saya', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
-            selected: !_schedShowAllTeam,
-            onSelected: (_) => setState(() => _schedShowAllTeam = false),
-          ),
-          const SizedBox(width: 8),
-          ChoiceChip(
-            label: const Text('Semua Tim', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
-            selected: _schedShowAllTeam,
-            onSelected: (_) => setState(() => _schedShowAllTeam = true),
-          ),
-        ],
+      NfSlidingSegment(
+        options: const ['mine', 'team'],
+        labels: const ['Jadwal Saya', 'Semua Tim Cabang'],
+        selected: _schedShowAllTeam ? 'team' : 'mine',
+        accentColor: accent,
+        height: 40,
+        onSelect: (v) => setState(() => _schedShowAllTeam = v == 'team'),
       ),
       const SizedBox(height: 8),
-      Text(
-        'S1: ${vm.settings.shift1Start}–${vm.settings.shift1End} • S2: ${vm.settings.shift2Start}–${vm.settings.shift2End}',
-        style: TextStyle(fontSize: 11.2, color: muted),
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration: BoxDecoration(
+          color: accent.withValues(alpha: isDark ? 0.16 : 0.08),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Text(
+          'Jam Shift • S1: ${vm.settings.shift1Start}–${vm.settings.shift1End} • S2: ${vm.settings.shift2Start}–${vm.settings.shift2End} WIB',
+          style: TextStyle(
+            fontSize: 11.2,
+            fontWeight: FontWeight.w700,
+            color: isDark ? NfColors.mint : accent,
+          ),
+        ),
       ),
       const SizedBox(height: 10),
       if (!_schedShowAllTeam) ...[
         if (myUpcoming.isEmpty)
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: cardBg,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: hairline),
-            ),
-            child: Center(
-              child: Text('Belum ada jadwal shift mendatang.', style: TextStyle(color: muted)),
-            ),
+          StaffEmptyCard(
+            icon: Icons.calendar_month_rounded,
+            title: 'Belum ada jadwal shift mendatang',
+            subtitle: 'Jadwal shift yang disusun Kepala Toko atau Owner akan muncul otomatis di sini.',
+            color: accent,
           )
         else
-          for (final s in myUpcoming.take(21)) ...[
-            Builder(builder: (_) {
-              final dt = DateTime.tryParse(s.date);
-              final isToday = s.date == today;
-              final isTomorrow = s.date == tomorrow;
-              return Container(
-                margin: const EdgeInsets.only(bottom: 8),
-                padding: const EdgeInsets.all(13),
-                decoration: BoxDecoration(
-                  color: cardBg,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                    color: isToday ? const Color(0xFF0F766E) : hairline,
-                    width: isToday ? 1.6 : 1,
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: isToday
-                            ? const Color(0xFF0F766E)
-                            : const Color(0xFF0F766E).withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(13),
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            dt != null ? '${dt.day}' : '--',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w900,
-                              color: isToday ? Colors.white : const Color(0xFF0F766E),
-                            ),
+          for (var i = 0; i < myUpcoming.take(21).length; i++) ...[
+            NfStaggeredEntrance(
+              index: i,
+              child: Builder(builder: (_) {
+                final s = myUpcoming[i];
+                final dt = DateTime.tryParse(s.date);
+                final isToday = s.date == today;
+                final isTomorrow = s.date == tomorrow;
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  child: StaffCard(
+                    padding: const EdgeInsets.all(13),
+                    radius: 18,
+                    borderColor: isToday ? accent : null,
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            gradient: isToday
+                                ? LinearGradient(
+                                    colors: [
+                                      Color.lerp(accent, Colors.white, 0.12)!,
+                                      accent,
+                                    ],
+                                  )
+                                : null,
+                            color: isToday
+                                ? null
+                                : accent.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(13),
                           ),
-                          Text(
-                            dt != null ? shortMonthId(dt.month) : '',
-                            style: TextStyle(
-                              fontSize: 9.5,
-                              fontWeight: FontWeight.w700,
-                              color: isToday ? Colors.white70 : muted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Text(
-                                formatYmdLongId(s.date),
-                                style: const TextStyle(fontSize: 12.8, fontWeight: FontWeight.w800),
-                              ),
-                              if (isToday || isTomorrow) ...[
-                                const SizedBox(width: 6),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: isToday ? const Color(0xFF0F766E) : const Color(0xFF2563EB),
-                                    borderRadius: BorderRadius.circular(99),
-                                  ),
-                                  child: Text(
-                                    isToday ? 'HARI INI' : 'BESOK',
-                                    style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w900),
-                                  ),
+                                dt != null ? '${dt.day}' : '--',
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w900,
+                                  color: isToday ? Colors.white : accent,
                                 ),
-                              ],
+                              ),
+                              Text(
+                                dt != null ? shortMonthId(dt.month) : '',
+                                style: TextStyle(
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: isToday ? Colors.white70 : muted,
+                                ),
+                              ),
                             ],
                           ),
-                          Text(
-                            s.isNonWork
-                                ? (s.note.isNotEmpty ? s.note : 'Hari libur / tidak bertugas')
-                                : '${_shiftTimeLabel(s.shiftName)}${s.note.isNotEmpty ? ' • ${s.note}' : ''}',
-                            style: TextStyle(fontSize: 11.4, color: muted),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      formatYmdLongId(s.date),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 12.6,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ),
+                                  if (isToday || isTomorrow) ...[
+                                    const SizedBox(width: 6),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: isToday
+                                            ? accent
+                                            : const Color(0xFF2563EB),
+                                        borderRadius: BorderRadius.circular(99),
+                                      ),
+                                      child: Text(
+                                        isToday ? 'HARI INI' : 'BESOK',
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 9,
+                                          fontWeight: FontWeight.w900,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                              Text(
+                                s.isNonWork
+                                    ? (s.note.isNotEmpty
+                                        ? s.note
+                                        : 'Hari libur / tidak bertugas')
+                                    : '${_shiftTimeLabel(s.shiftName)}${s.note.isNotEmpty ? ' • ${s.note}' : ''}',
+                                style: TextStyle(fontSize: 11.4, color: muted),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
+                        ),
+                        _ShiftPill(shiftName: s.shiftName),
+                      ],
                     ),
-                    _ShiftPill(shiftName: s.shiftName),
-                  ],
-                ),
-              );
-            }),
+                  ),
+                );
+              }),
+            ),
           ],
       ] else ...[
         if (teamDates.isEmpty)
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: cardBg,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: hairline),
-            ),
-            child: Center(child: Text('Belum ada jadwal tim.', style: TextStyle(color: muted))),
+          StaffEmptyCard(
+            icon: Icons.groups_rounded,
+            title: 'Belum ada jadwal tim cabang',
+            subtitle: 'Susun jadwal mingguan di tab Tim agar seluruh anggota cabang dapat melihatnya.',
+            color: accent,
           )
         else
-          for (final d in teamDates.take(14)) ...[
-            Builder(builder: (_) {
-              final list = teamByDate[d]!;
-              final s1 = list.where((x) => x.shiftName == 'Shift 1' || x.shiftName == 'Full Day').length;
-              final s2 = list.where((x) => x.shiftName == 'Shift 2' || x.shiftName == 'Full Day').length;
-              return Container(
-                margin: const EdgeInsets.only(bottom: 10),
-                padding: const EdgeInsets.all(13),
-                decoration: BoxDecoration(
-                  color: cardBg,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: d == today ? const Color(0xFF0F766E) : hairline),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
+          for (var i = 0; i < teamDates.take(14).length; i++) ...[
+            NfStaggeredEntrance(
+              index: i,
+              child: Builder(builder: (_) {
+                final d = teamDates[i];
+                final list = teamByDate[d]!;
+                final s1 = list
+                    .where((x) =>
+                        x.shiftName == 'Shift 1' || x.shiftName == 'Full Day')
+                    .length;
+                final s2 = list
+                    .where((x) =>
+                        x.shiftName == 'Shift 2' || x.shiftName == 'Full Day')
+                    .length;
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  child: StaffCard(
+                    padding: const EdgeInsets.all(13),
+                    radius: 18,
+                    borderColor: d == today ? accent : null,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(
-                          child: Text(
-                            formatYmdLongId(d),
-                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900),
-                          ),
-                        ),
-                        Text(
-                          'S1: $s1 • S2: $s2',
-                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: muted),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    for (final item in list)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 3),
-                        child: Row(
+                        Row(
                           children: [
                             Expanded(
                               child: Text(
-                                '${item.employeeName}${vm.isMyRecord(empId: item.employeeId, empName: item.employeeName) ? ' (Saya)' : ''}',
-                                style: TextStyle(
-                                  fontSize: 12.2,
-                                  fontWeight: vm.isMyRecord(empId: item.employeeId, empName: item.employeeName)
-                                      ? FontWeight.w900
-                                      : FontWeight.w600,
+                                formatYmdLongId(d),
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w900,
                                 ),
                               ),
                             ),
-                            _ShiftPill(shiftName: item.shiftName),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: accent.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(99),
+                              ),
+                              child: Text(
+                                'S1: $s1 • S2: $s2',
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: accent,
+                                ),
+                              ),
+                            ),
                           ],
                         ),
-                      ),
-                  ],
-                ),
-              );
-            }),
+                        const SizedBox(height: 8),
+                        for (final item in list)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 3.5),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    '${item.employeeName}${vm.isMyRecord(empId: item.employeeId, empName: item.employeeName) ? ' (Saya)' : ''}',
+                                    style: TextStyle(
+                                      fontSize: 12.2,
+                                      fontWeight: vm.isMyRecord(
+                                        empId: item.employeeId,
+                                        empName: item.employeeName,
+                                      )
+                                          ? FontWeight.w900
+                                          : FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                                _ShiftPill(shiftName: item.shiftName),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                );
+              }),
+            ),
           ],
       ],
     ];
   }
 }
 
-class _SubTabPill extends StatelessWidget {
-  const _SubTabPill({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    this.badge = '',
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-  final String badge;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return GestureDetector(
-      onTap: () {
-        NfMotion.tap();
-        onTap();
-      },
-      child: AnimatedContainer(
-        duration: NfMotion.d(NfMotion.fast),
-        padding: const EdgeInsets.symmetric(vertical: 9),
-        decoration: BoxDecoration(
-          color: selected
-              ? (isDark ? const Color(0xFF0F766E) : Colors.white)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(13),
-          boxShadow: selected
-              ? [BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 8)]
-              : null,
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w800,
-                color: selected
-                    ? (isDark ? Colors.white : const Color(0xFF0F766E))
-                    : (isDark ? NfColors.mutedDark : NfColors.mutedLight),
-              ),
-            ),
-            if (badge.isNotEmpty) ...[
-              const SizedBox(width: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF0F766E).withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(99),
-                ),
-                child: Text(
-                  badge,
-                  style: TextStyle(
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w900,
-                    color: selected && isDark ? Colors.white : const Color(0xFF0F766E),
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _DzikirToggleCard extends StatelessWidget {
   const _DzikirToggleCard({
     required this.title,
+    required this.icon,
     required this.checked,
     required this.timeText,
-    required this.color,
+    required this.gradient,
     required this.onToggle,
     required this.onRead,
   });
 
   final String title;
+  final IconData icon;
   final bool checked;
   final String timeText;
-  final Color color;
+  final List<Color> gradient;
   final VoidCallback onToggle;
   final VoidCallback onRead;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(11),
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final c = gradient.first;
+    return AnimatedContainer(
+      duration: NfMotion.d(NfMotion.medium),
+      curve: NfMotion.glide,
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: checked ? 0.16 : 0.07),
+        gradient: checked
+            ? LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: gradient,
+              )
+            : null,
+        color: checked
+            ? null
+            : c.withValues(alpha: isDark ? 0.16 : 0.08),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: color.withValues(alpha: checked ? 0.55 : 0.25),
+          color: checked ? Colors.transparent : c.withValues(alpha: 0.24),
         ),
+        boxShadow: checked
+            ? [
+                BoxShadow(
+                  color: gradient.last.withValues(alpha: 0.28),
+                  blurRadius: 14,
+                  offset: const Offset(0, 6),
+                ),
+              ]
+            : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          InkWell(
-            onTap: () {
-              NfMotion.tap();
-              onToggle();
-            },
-            borderRadius: BorderRadius.circular(12),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(title, style: const TextStyle(fontSize: 12.2, fontWeight: FontWeight.w900)),
-                      Text(
-                        checked ? '✓ $timeText WIB' : timeText,
-                        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: color),
-                      ),
-                    ],
-                  ),
+          Row(
+            children: [
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: checked
+                      ? Colors.white.withValues(alpha: 0.22)
+                      : c.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(10),
                 ),
-                Icon(
-                  checked ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
-                  color: color,
-                  size: 20,
+                child: Icon(
+                  icon,
+                  size: 16,
+                  color: checked ? Colors.white : c,
                 ),
-              ],
-            ),
+              ),
+              const Spacer(),
+              NfSpringCheckbox(
+                value: checked,
+                activeColor: checked ? const Color(0xFF16A34A) : c,
+                onChanged: onToggle,
+              ),
+            ],
           ),
           const SizedBox(height: 8),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton(
-              onPressed: onRead,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: color,
-                side: BorderSide(color: color.withValues(alpha: 0.4)),
-                minimumSize: const Size(0, 32),
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          Text(
+            title,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w900,
+              color: checked ? Colors.white : null,
+            ),
+          ),
+          Text(
+            timeText,
+            style: TextStyle(
+              fontSize: 10.6,
+              fontWeight: FontWeight.w700,
+              color: checked ? Colors.white.withValues(alpha: 0.88) : c,
+            ),
+          ),
+          const SizedBox(height: 10),
+          NfPressScale(
+            onTap: onRead,
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 7),
+              decoration: BoxDecoration(
+                color: checked
+                    ? Colors.white.withValues(alpha: 0.20)
+                    : (isDark ? NfColors.cardDark : Colors.white),
+                borderRadius: BorderRadius.circular(11),
               ),
-              child: const Text('Buka Bacaan', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+              alignment: Alignment.center,
+              child: Text(
+                'Baca Dzikir →',
+                style: TextStyle(
+                  fontSize: 11.2,
+                  fontWeight: FontWeight.w800,
+                  color: checked ? Colors.white : c,
+                ),
+              ),
             ),
           ),
         ],

@@ -6,6 +6,9 @@ import '../../../../core/config/staff_config.dart';
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/services/staff_update_service.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
+import '../../../../core/widgets/nf_animations.dart';
+import '../../../../core/widgets/nf_wave_painter.dart';
+import '../../../../core/widgets/staff_ui_kit.dart';
 import '../../../../data/services/staff_native_bridges.dart';
 import '../../../../data/services/staff_storage_service.dart';
 import '../../shell/view_models/staff_view_model.dart';
@@ -253,214 +256,264 @@ class _ProfilTabViewState extends State<ProfilTabView> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final vm = widget.vm;
     final p = vm.profile;
-    final cardBg = isDark ? NfColors.cardDark : Colors.white;
-    final hairline = isDark ? NfColors.hairlineDark : NfColors.hairlineLight;
     final muted = isDark ? NfColors.mutedDark : NfColors.mutedLight;
 
     return ListView(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 118),
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 118),
       children: [
         // 1. Kartu Identitas Botanical Gradient (selaras Kartu Member Customer Flutter!)
-        Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Color(0xFF0E3B28), Color(0xFF0F766E)],
-            ),
+        NfStaggeredEntrance(
+          index: 0,
+          child: ClipRRect(
             borderRadius: BorderRadius.circular(26),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF0F766E).withValues(alpha: 0.28),
-                blurRadius: 22,
-                offset: const Offset(0, 10),
-              ),
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  CircleAvatar(
-                    radius: 26,
-                    backgroundColor: Colors.white,
-                    backgroundImage: (p?.avatarUrl.isNotEmpty == true)
-                        ? NetworkImage(p!.avatarUrl)
-                        : null,
-                    child: (p?.avatarUrl.isEmpty != false)
-                        ? Text(
-                            (p?.name.isNotEmpty == true ? p!.name[0] : 'S').toUpperCase(),
-                            style: const TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w900,
-                              color: Color(0xFF0F766E),
-                            ),
-                          )
-                        : null,
+            child: Stack(
+              children: [
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color(0xFF0E3B28), Color(0xFF0F766E), Color(0xFF15803D)],
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF0F766E).withValues(alpha: 0.28),
+                        blurRadius: 22,
+                        offset: const Offset(0, 10),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          p?.name ?? 'Karyawan',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 17,
-                            fontWeight: FontWeight.w900,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 26,
+                            backgroundColor: Colors.white,
+                            backgroundImage: (p?.avatarUrl.isNotEmpty == true)
+                                ? NetworkImage(p!.avatarUrl)
+                                : null,
+                            child: (p?.avatarUrl.isEmpty != false)
+                                ? Text(
+                                    (p?.name.isNotEmpty == true ? p!.name[0] : 'S').toUpperCase(),
+                                    style: const TextStyle(
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.w900,
+                                      color: Color(0xFF0F766E),
+                                    ),
+                                  )
+                                : null,
                           ),
-                        ),
-                        Text(
-                          p?.formattedRole ?? 'Staff NutriFresh',
-                          style: const TextStyle(
-                            color: Color(0xFF99F6E4),
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  p?.name ?? 'Karyawan',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.18),
+                                    borderRadius: BorderRadius.circular(99),
+                                  ),
+                                  child: Text(
+                                    p?.formattedRole ?? 'Staff NutriFresh',
+                                    style: const TextStyle(
+                                      color: Color(0xFFD1FAE5),
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(11),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(14),
                         ),
-                      ],
+                        child: Text(
+                          '📧 ${p?.email ?? '-'}\n🏪 ${vm.myBranchName}${vm.empRecord?.joinDate.isNotEmpty == true ? '\n📅 Mulai Kerja: ${vm.empRecord!.joinDate}' : ''}',
+                          style: const TextStyle(color: Colors.white, fontSize: 11.6, height: 1.55, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Positioned.fill(
+                  child: IgnorePointer(
+                    child: CustomPaint(
+                      painter: NfBotanicalLineArtPainter(phase: 0.35, opacity: 0.16),
                     ),
                   ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              Text(
-                '📧 ${p?.email ?? '-'}\n🏪 ${vm.myBranchName}${vm.empRecord?.joinDate.isNotEmpty == true ? '\n📅 Mulai Kerja: ${vm.empRecord!.joinDate}' : ''}',
-                style: const TextStyle(color: Colors.white70, fontSize: 11.8, height: 1.5),
-              ),
-            ],
+                ),
+              ],
+            ),
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
 
-        // 2. Menu Pengaturan
-        Container(
-          decoration: BoxDecoration(
-            color: cardBg,
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: hairline),
-          ),
-          child: Column(
-            children: [
-              SwitchListTile.adaptive(
-                secondary: const Icon(Icons.dark_mode_rounded, color: Color(0xFF0F766E)),
-                title: const Text('Mode Gelap (Dark Obsidian)', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
-                subtitle: Text(isDark ? 'Tema Dark aktif' : 'Tema Natural aktif', style: TextStyle(fontSize: 11.2, color: muted)),
-                value: isDark,
-                onChanged: (_) => widget.onToggleTheme(),
-              ),
-              const Divider(height: 1, indent: 56),
-              SwitchListTile.adaptive(
-                secondary: const Icon(Icons.motion_photos_off_rounded, color: Color(0xFF0284C7)),
-                title: const Text('Kurangi Gerakan (Hemat Baterai)', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
-                subtitle: Text('Mempersingkat transisi & animasi layar', style: TextStyle(fontSize: 11.2, color: muted)),
-                value: NfMotion.reducedMotion,
-                onChanged: (v) async {
-                  setState(() => NfMotion.reducedMotion = v);
-                  await _storage.saveReducedMotion(v);
-                },
-              ),
-              const Divider(height: 1, indent: 56),
-              ListTile(
-                leading: const Icon(Icons.alarm_rounded, color: Color(0xFFD97706)),
-                title: const Text('Pengingat Dzikir & Shift', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
-                subtitle: Text(
-                  vm.reminderPrefs.enabled
-                      ? 'Aktif • Pagi ${vm.reminderPrefs.pagi}, Petang ${vm.reminderPrefs.petang}, Shift -${vm.reminderPrefs.shiftLeadMin}m'
-                      : 'Nonaktif',
-                  style: TextStyle(fontSize: 11.2, color: muted),
+        // 2. Menu Pengaturan Grab-Style (Squircle Ikon Warna-Warni!)
+        NfStaggeredEntrance(
+          index: 1,
+          child: StaffCard(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(
+              children: [
+                SwitchListTile.adaptive(
+                  secondary: const StaffSquircleIcon(
+                    icon: Icons.dark_mode_rounded,
+                    color: Color(0xFF4F46E5),
+                  ),
+                  title: const Text('Mode Gelap (Dark Obsidian)', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
+                  subtitle: Text(isDark ? 'Tema Dark aktif' : 'Tema Natural aktif', style: TextStyle(fontSize: 11.2, color: muted)),
+                  value: isDark,
+                  onChanged: (_) => widget.onToggleTheme(),
                 ),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: _openReminderSheet,
-              ),
-              const Divider(height: 1, indent: 56),
-              ListTile(
-                leading: const Icon(Icons.map_rounded, color: Color(0xFF15803D)),
-                title: const Text('Pengaman Kuota Gratis Peta', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
-                subtitle: Text(
-                  'Terpakai ${vm.gmapsUsedThisMonth} / ${vm.gmapsMonthlyCap} bln ini • Rute OSRM \$0',
-                  style: TextStyle(fontSize: 11.2, color: muted),
+                const Divider(height: 1, indent: 68),
+                SwitchListTile.adaptive(
+                  secondary: const StaffSquircleIcon(
+                    icon: Icons.motion_photos_off_rounded,
+                    color: Color(0xFF0284C7),
+                  ),
+                  title: const Text('Kurangi Gerakan (Hemat Baterai)', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
+                  subtitle: Text('Mempersingkat transisi & animasi layar', style: TextStyle(fontSize: 11.2, color: muted)),
+                  value: NfMotion.reducedMotion,
+                  onChanged: (v) async {
+                    setState(() => NfMotion.reducedMotion = v);
+                    await _storage.saveReducedMotion(v);
+                  },
                 ),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: _openQuotaSheet,
-              ),
-              if (!kIsWeb) ...[
-                const Divider(height: 1, indent: 56),
+                const Divider(height: 1, indent: 68),
                 ListTile(
-                  leading: const Icon(Icons.cloud_download_outlined, color: Color(0xFF0F766E)),
-                  title: const Text('Update Aplikasi Staff (APK)', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
+                  leading: const StaffSquircleIcon(
+                    icon: Icons.alarm_rounded,
+                    color: Color(0xFFD97706),
+                  ),
+                  title: const Text('Pengingat Dzikir & Shift', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
                   subtitle: Text(
-                    _checkingUpd
-                        ? 'Memeriksa rilis terbaru...'
-                        : 'Versi v${StaffConfig.appVersion} (build ${StaffConfig.buildNumber})',
+                    vm.reminderPrefs.enabled
+                        ? 'Aktif • Pagi ${vm.reminderPrefs.pagi}, Petang ${vm.reminderPrefs.petang}, Shift -${vm.reminderPrefs.shiftLeadMin}m'
+                        : 'Nonaktif',
                     style: TextStyle(fontSize: 11.2, color: muted),
                   ),
                   trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: _checkUpdate,
+                  onTap: _openReminderSheet,
                 ),
+                const Divider(height: 1, indent: 68),
+                ListTile(
+                  leading: const StaffSquircleIcon(
+                    icon: Icons.map_rounded,
+                    color: Color(0xFF16A34A),
+                  ),
+                  title: const Text('Pengaman Kuota Gratis Peta', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
+                  subtitle: Text(
+                    'Terpakai ${vm.gmapsUsedThisMonth} / ${vm.gmapsMonthlyCap} bln ini • Rute OSRM Rp 0',
+                    style: TextStyle(fontSize: 11.2, color: muted),
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: _openQuotaSheet,
+                ),
+                if (!kIsWeb) ...[
+                  const Divider(height: 1, indent: 68),
+                  ListTile(
+                    leading: const StaffSquircleIcon(
+                      icon: Icons.cloud_download_rounded,
+                      color: Color(0xFF0D9488),
+                    ),
+                    title: const Text('Update Aplikasi Staff (APK)', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
+                    subtitle: Text(
+                      _checkingUpd
+                          ? 'Memeriksa rilis terbaru...'
+                          : 'Versi v${StaffConfig.appVersion} (build ${StaffConfig.buildNumber})',
+                      style: TextStyle(fontSize: 11.2, color: muted),
+                    ),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: _checkUpdate,
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
 
         if (!kIsWeb) ...[
-          const SizedBox(height: 14),
-          const Padding(
-            padding: EdgeInsets.only(left: 4, bottom: 6),
-            child: Text('Perizinan HP & Anti-Delay', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900)),
-          ),
-          Container(
-            decoration: BoxDecoration(
-              color: cardBg,
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: hairline),
+          const SizedBox(height: 16),
+          const NfStaggeredEntrance(
+            index: 2,
+            child: Padding(
+              padding: EdgeInsets.only(left: 2, bottom: 8),
+              child: StaffSectionHeader(
+                title: 'Perizinan HP & Anti-Delay',
+                color: Color(0xFF0284C7),
+              ),
             ),
-            child: Column(
-              children: [
-                _PermTile(
-                  icon: Icons.notifications_active_outlined,
-                  title: 'Notifikasi Pesanan & Shift',
-                  granted: _perms[Permission.notification]?.isGranted == true,
-                  onTap: () async {
-                    await Permission.notification.request();
-                    await _loadPerms();
-                  },
-                ),
-                const Divider(height: 1, indent: 56),
-                _PermTile(
-                  icon: Icons.battery_charging_full_rounded,
-                  title: 'Baterai Tanpa Batas (Live GPS Kurir)',
-                  granted: _batteryOk,
-                  onTap: () async {
-                    await StaffUpdateService.instance.requestIgnoreBatteryOptimizations();
-                    await _loadPerms();
-                  },
-                ),
-                const Divider(height: 1, indent: 56),
-                _PermTile(
-                  icon: Icons.my_location_rounded,
-                  title: 'Lokasi GPS Presisi',
-                  granted: _perms[Permission.locationWhenInUse]?.isGranted == true,
-                  onTap: () async {
-                    await Permission.locationWhenInUse.request();
-                    await _loadPerms();
-                  },
-                ),
-                const Divider(height: 1, indent: 56),
-                _PermTile(
-                  icon: Icons.camera_alt_outlined,
-                  title: 'Kamera Selfie & Bukti Antar',
-                  granted: _perms[Permission.camera]?.isGranted == true,
-                  onTap: () async {
-                    await Permission.camera.request();
-                    await _loadPerms();
-                  },
-                ),
-              ],
+          ),
+          NfStaggeredEntrance(
+            index: 3,
+            child: StaffCard(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Column(
+                children: [
+                  _PermTile(
+                    icon: Icons.notifications_active_rounded,
+                    title: 'Notifikasi Pesanan & Shift',
+                    granted: _perms[Permission.notification]?.isGranted == true,
+                    onTap: () async {
+                      await Permission.notification.request();
+                      await _loadPerms();
+                    },
+                  ),
+                  const Divider(height: 1, indent: 68),
+                  _PermTile(
+                    icon: Icons.battery_charging_full_rounded,
+                    title: 'Baterai Tanpa Batas (Live GPS Kurir)',
+                    granted: _batteryOk,
+                    onTap: () async {
+                      await StaffUpdateService.instance.requestIgnoreBatteryOptimizations();
+                      await _loadPerms();
+                    },
+                  ),
+                  const Divider(height: 1, indent: 68),
+                  _PermTile(
+                    icon: Icons.my_location_rounded,
+                    title: 'Lokasi GPS Presisi',
+                    granted: _perms[Permission.locationWhenInUse]?.isGranted == true,
+                    onTap: () async {
+                      await Permission.locationWhenInUse.request();
+                      await _loadPerms();
+                    },
+                  ),
+                  const Divider(height: 1, indent: 68),
+                  _PermTile(
+                    icon: Icons.camera_alt_rounded,
+                    title: 'Kamera Selfie & Bukti Antar',
+                    granted: _perms[Permission.camera]?.isGranted == true,
+                    onTap: () async {
+                      await Permission.camera.request();
+                      await _loadPerms();
+                    },
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -506,15 +559,21 @@ class _PermTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tone = granted ? const Color(0xFF15803D) : const Color(0xFFD97706);
     return ListTile(
       dense: true,
-      leading: Icon(icon, color: granted ? const Color(0xFF15803D) : const Color(0xFFD97706)),
+      leading: StaffSquircleIcon(
+        icon: icon,
+        color: tone,
+        size: 36,
+        iconSize: 18,
+        radius: 11,
+      ),
       title: Text(title, style: const TextStyle(fontSize: 12.8, fontWeight: FontWeight.w800)),
       trailing: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
         decoration: BoxDecoration(
-          color: (granted ? const Color(0xFF15803D) : const Color(0xFFD97706))
-              .withValues(alpha: 0.14),
+          color: tone.withValues(alpha: 0.14),
           borderRadius: BorderRadius.circular(99),
         ),
         child: Text(

@@ -4,7 +4,10 @@ import 'package:flutter/services.dart';
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/utils/terbilang.dart';
+import '../../../../core/widgets/nf_animations.dart';
+import '../../../../core/widgets/nf_glass.dart';
 import '../../../../core/widgets/nf_pull_refresh.dart';
+import '../../../../core/widgets/staff_ui_kit.dart';
 import '../../../../domain/models/staff_models.dart';
 import '../../shell/view_models/staff_view_model.dart';
 
@@ -209,71 +212,95 @@ class _TimTabViewState extends State<TimTabView> {
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 118),
         children: [
           // Header Cabang (Owner bisa pilih cabang)
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      vm.effectiveTeamBranch == 'ALL'
-                          ? 'Tim Semua Cabang'
-                          : 'Tim ${vm.effectiveTeamBranch}',
-                      style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900),
-                    ),
-                    Text(
-                      '${emps.length} personel aktif • ${vm.pendingTeamApprovalCount} ajuan menunggu ACC',
-                      style: TextStyle(fontSize: 11.2, color: muted),
-                    ),
-                  ],
-                ),
-              ),
-              if (vm.isOwner)
-                DropdownButton<String>(
-                  value: vm.teamBranchFilter,
-                  underline: const SizedBox.shrink(),
-                  items: [
-                    const DropdownMenuItem(value: 'ALL', child: Text('Semua Cabang', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800))),
-                    for (final b in vm.availableBranches)
-                      DropdownMenuItem(value: b, child: Text(b, style: const TextStyle(fontSize: 12))),
-                  ],
-                  onChanged: (v) {
-                    if (v != null) vm.setTeamBranchFilter(v);
-                  },
-                ),
-            ],
-          ),
-          const SizedBox(height: 10),
-
-          // 4 Sub-Tab Pills
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
+          NfStaggeredEntrance(
+            index: 0,
             child: Row(
               children: [
-                _TimPill('Jadwal', _sub == 0, () => setState(() => _sub = 0)),
-                const SizedBox(width: 6),
-                _TimPill(
-                  'ACC Tim${vm.pendingTeamApprovalCount > 0 ? ' (${vm.pendingTeamApprovalCount})' : ''}',
-                  _sub == 1,
-                  () => setState(() => _sub = 1),
+                Expanded(
+                  child: StaffSectionHeader(
+                    title: vm.effectiveTeamBranch == 'ALL'
+                        ? 'Tim Semua Cabang'
+                        : 'Tim ${vm.effectiveTeamBranch}',
+                    subtitle:
+                        '${emps.length} personel aktif • ${vm.pendingTeamApprovalCount} ajuan menunggu ACC',
+                    color: StaffTabMood.tim.accent,
+                  ),
                 ),
-                const SizedBox(width: 6),
-                _TimPill('Lembur', _sub == 2, () => setState(() => _sub = 2)),
-                const SizedBox(width: 6),
-                _TimPill('Pantau', _sub == 3, () => setState(() => _sub = 3)),
+                if (vm.isOwner)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    decoration: BoxDecoration(
+                      color: cardBg,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: StaffTabMood.tim.accent.withValues(alpha: 0.22),
+                      ),
+                    ),
+                    child: DropdownButton<String>(
+                      value: vm.teamBranchFilter,
+                      underline: const SizedBox.shrink(),
+                      items: [
+                        const DropdownMenuItem(
+                          value: 'ALL',
+                          child: Text(
+                            'Semua Cabang',
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                          ),
+                        ),
+                        for (final b in vm.availableBranches)
+                          DropdownMenuItem(
+                            value: b,
+                            child: Text(b, style: const TextStyle(fontSize: 12)),
+                          ),
+                      ],
+                      onChanged: (v) {
+                        if (v != null) vm.setTeamBranchFilter(v);
+                      },
+                    ),
+                  ),
               ],
             ),
           ),
           const SizedBox(height: 12),
 
-          if (_sub == 0)
-            ..._buildWeeklySchedule(emps, isDark, cardBg, hairline, muted)
-          else if (_sub == 1)
-            ..._buildApprovals(isDark, cardBg, hairline, muted)
-          else if (_sub == 2)
-            ..._buildRetroOvertime(emps, cardBg, hairline, muted)
-          else
-            ..._buildTodayMonitor(emps, cardBg, hairline, muted),
+          // GPU Spring Sliding Segment 4 Sub-Tab (Pengganti 4 ChoiceChip border hitam!)
+          NfStaggeredEntrance(
+            index: 1,
+            child: NfSlidingSegment(
+              options: const ['0', '1', '2', '3'],
+              labels: [
+                'Jadwal',
+                vm.pendingTeamApprovalCount > 0
+                    ? 'ACC (${vm.pendingTeamApprovalCount})'
+                    : 'ACC Tim',
+                'Lembur',
+                'Pantau',
+              ],
+              selected: '$_sub',
+              accentColor: StaffTabMood.tim.accent,
+              height: 44,
+              fontSize: 11.8,
+              onSelect: (v) => setState(() => _sub = int.tryParse(v) ?? 0),
+            ),
+          ),
+          const SizedBox(height: 14),
+
+          AnimatedSwitcher(
+            duration: NfMotion.d(const Duration(milliseconds: 260)),
+            switchInCurve: NfMotion.glide,
+            switchOutCurve: NfMotion.exit,
+            child: Column(
+              key: ValueKey('tim_sub_$_sub'),
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: _sub == 0
+                  ? _buildWeeklySchedule(emps, isDark, cardBg, hairline, muted)
+                  : (_sub == 1
+                      ? _buildApprovals(isDark, cardBg, hairline, muted)
+                      : (_sub == 2
+                          ? _buildRetroOvertime(emps, cardBg, hairline, muted)
+                          : _buildTodayMonitor(emps, cardBg, hairline, muted))),
+            ),
+          ),
         ],
       ),
     );
@@ -292,78 +319,92 @@ class _TimTabViewState extends State<TimTabView> {
         '${days.first.day} ${shortMonthId(days.first.month)} – ${days.last.day} ${shortMonthId(days.last.month)}';
 
     return [
-      Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: cardBg,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: hairline),
-        ),
+      StaffCard(
+        padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
+        borderColor: StaffTabMood.tim.accent.withValues(alpha: isDark ? 0.28 : 0.16),
         child: Column(
           children: [
             Row(
               children: [
-                IconButton(
-                  onPressed: () => setState(() => _weekOffset--),
-                  icon: const Icon(Icons.chevron_left_rounded),
+                NfPressScale(
+                  onTap: () => setState(() => _weekOffset--),
+                  child: StaffSquircleIcon(
+                    icon: Icons.chevron_left_rounded,
+                    color: StaffTabMood.tim.accent,
+                    size: 34,
+                    iconSize: 20,
+                  ),
                 ),
                 Expanded(
                   child: GestureDetector(
-                    onTap: () => setState(() => _weekOffset = 0),
-                    child: Text(
-                      rangeLabel,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900),
+                    onTap: () {
+                      NfMotion.tap();
+                      setState(() => _weekOffset = 0);
+                    },
+                    child: Center(
+                      child: NfRollingText(
+                        text: rangeLabel,
+                        style: const TextStyle(
+                          fontSize: 13.8,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
                     ),
                   ),
                 ),
-                IconButton(
-                  onPressed: () => setState(() => _weekOffset++),
-                  icon: const Icon(Icons.chevron_right_rounded),
+                NfPressScale(
+                  onTap: () => setState(() => _weekOffset++),
+                  child: StaffSquircleIcon(
+                    icon: Icons.chevron_right_rounded,
+                    color: StaffTabMood.tim.accent,
+                    size: 34,
+                    iconSize: 20,
+                  ),
                 ),
               ],
             ),
+            const SizedBox(height: 10),
             Wrap(
-              spacing: 6,
-              runSpacing: 6,
+              spacing: 8,
+              runSpacing: 8,
               alignment: WrapAlignment.center,
               children: [
-                OutlinedButton.icon(
-                  onPressed: () => _copyPreviousWeek(emps),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, 34),
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                  ),
-                  icon: const Icon(Icons.copy_rounded, size: 15),
-                  label: const Text('Salin Lalu', style: TextStyle(fontSize: 11.2, fontWeight: FontWeight.w800)),
+                StaffPillChip(
+                  label: 'Salin Lalu',
+                  icon: Icons.copy_rounded,
+                  selected: false,
+                  color: const Color(0xFF0284C7),
+                  compact: true,
+                  onTap: () => _copyPreviousWeek(emps),
                 ),
-                OutlinedButton.icon(
-                  onPressed: () => _copyScheduleToWa(emps),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, 34),
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                  ),
-                  icon: const Icon(Icons.chat_rounded, size: 15),
-                  label: const Text('Salin WA', style: TextStyle(fontSize: 11.2, fontWeight: FontWeight.w800)),
+                StaffPillChip(
+                  label: 'Salin WA',
+                  icon: Icons.chat_rounded,
+                  selected: false,
+                  color: const Color(0xFF16A34A),
+                  compact: true,
+                  onTap: () => _copyScheduleToWa(emps),
                 ),
                 if (_draftShifts.isNotEmpty) ...[
-                  TextButton(
-                    onPressed: () => setState(() => _draftShifts.clear()),
-                    child: const Text('Batal', style: TextStyle(fontSize: 11.5)),
+                  StaffPillChip(
+                    label: 'Batal',
+                    icon: Icons.close_rounded,
+                    selected: false,
+                    color: NfColors.danger,
+                    compact: true,
+                    onTap: () => setState(() => _draftShifts.clear()),
                   ),
-                  FilledButton.icon(
-                    onPressed: _savingSchedule ? null : () => _saveDraftSchedule(emps),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: StaffTabMood.tim.accent,
-                      foregroundColor: Colors.white,
-                      minimumSize: const Size(0, 34),
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                    ),
-                    icon: const Icon(Icons.save_rounded, size: 15),
-                    label: Text(
-                      'Simpan (${_draftShifts.length})',
-                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900),
-                    ),
+                  StaffPillChip(
+                    label: _savingSchedule
+                        ? 'Menyimpan...'
+                        : 'Simpan (${_draftShifts.length})',
+                    icon: Icons.save_rounded,
+                    selected: true,
+                    color: StaffTabMood.tim.accent,
+                    compact: true,
+                    onTap: _savingSchedule
+                        ? () {}
+                        : () => _saveDraftSchedule(emps),
                   ),
                 ],
               ],
@@ -940,33 +981,6 @@ class _TimTabViewState extends State<TimTabView> {
   }
 }
 
-class _TimPill extends StatelessWidget {
-  const _TimPill(this.label, this.selected, this.onTap);
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return ChoiceChip(
-      label: Text(
-        label,
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w800,
-          color: selected ? Colors.white : null,
-        ),
-      ),
-      selected: selected,
-      selectedColor: StaffTabMood.tim.accent,
-      onSelected: (_) {
-        NfMotion.tap();
-        onTap();
-      },
-    );
-  }
-}
-
 class _MonKpi extends StatelessWidget {
   const _MonKpi(this.label, this.val, this.color, this.bg, this.border);
   final String label;
@@ -977,21 +991,16 @@ class _MonKpi extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(11),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: NfColors.mutedLight)),
-          const SizedBox(height: 3),
-          Text(val, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: color)),
-        ],
-      ),
+    final icon = label.toLowerCase().contains('hadir')
+        ? Icons.verified_rounded
+        : (label.toLowerCase().contains('telat')
+            ? Icons.schedule_rounded
+            : Icons.person_off_rounded);
+    return StaffKpiTile(
+      label: label,
+      value: val,
+      icon: icon,
+      color: color,
     );
   }
 }

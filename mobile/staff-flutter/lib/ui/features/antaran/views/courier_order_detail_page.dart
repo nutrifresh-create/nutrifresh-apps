@@ -8,6 +8,7 @@ import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/utils/qris_engine.dart';
 import '../../../../core/utils/terbilang.dart';
+import '../../../../core/widgets/staff_ui_kit.dart';
 import '../../../../domain/models/staff_models.dart';
 import '../../shell/view_models/staff_view_model.dart';
 import 'staff_courier_nav_page.dart';
@@ -930,16 +931,20 @@ class _CourierQrisModalState extends State<_CourierQrisModal> {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              ChoiceChip(
-                label: const Text('QRIS Mandiri', style: TextStyle(fontWeight: FontWeight.w800)),
+              StaffPillChip(
+                label: 'QRIS Mandiri',
                 selected: _bank == 'mandiri',
-                onSelected: (_) => setState(() => _bank = 'mandiri'),
+                color: const Color(0xFF0F766E),
+                icon: Icons.qr_code_2_rounded,
+                onTap: () => setState(() => _bank = 'mandiri'),
               ),
               const SizedBox(width: 8),
-              ChoiceChip(
-                label: const Text('QRIS BRI', style: TextStyle(fontWeight: FontWeight.w800)),
+              StaffPillChip(
+                label: 'QRIS BRI',
                 selected: _bank == 'bri',
-                onSelected: (_) => setState(() => _bank = 'bri'),
+                color: const Color(0xFF0284C7),
+                icon: Icons.qr_code_2_rounded,
+                onTap: () => setState(() => _bank = 'bri'),
               ),
             ],
           ),

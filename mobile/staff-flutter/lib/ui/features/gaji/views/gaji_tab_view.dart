@@ -7,8 +7,10 @@ import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/services/nf_file_share.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/utils/terbilang.dart';
-import '../../../../core/widgets/nf_fruit_loader.dart';
+import '../../../../core/widgets/nf_animations.dart';
 import '../../../../core/widgets/nf_pull_refresh.dart';
+import '../../../../core/widgets/nf_wave_painter.dart';
+import '../../../../core/widgets/staff_ui_kit.dart';
 import '../../../../domain/models/staff_models.dart';
 import '../../shell/view_models/staff_view_model.dart';
 
@@ -91,244 +93,291 @@ class _GajiTabViewState extends State<GajiTabView> {
       onRefresh: () => vm.loadAllData(silent: true),
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 118),
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 118),
         children: [
-          // Pemilih Bulan
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: isDark ? NfColors.cardDark : Colors.white,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: isDark ? NfColors.hairlineDark : NfColors.hairlineLight,
-              ),
-            ),
-            child: Row(
-              children: [
-                IconButton(
-                  onPressed: () => _shiftMonth(-1),
-                  icon: const Icon(Icons.chevron_left_rounded),
-                ),
-                Expanded(
-                  child: Text(
-                    formatYmLabelId(_ym),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900),
+          // Pemilih Bulan dengan Tombol Taktil & Rolling Label
+          NfStaggeredEntrance(
+            index: 0,
+            child: StaffCard(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              radius: 20,
+              borderColor: StaffTabMood.gaji.accent.withValues(alpha: isDark ? 0.28 : 0.16),
+              child: Row(
+                children: [
+                  NfPressScale(
+                    onTap: () => _shiftMonth(-1),
+                    child: StaffSquircleIcon(
+                      icon: Icons.chevron_left_rounded,
+                      color: StaffTabMood.gaji.accent,
+                      size: 36,
+                      iconSize: 22,
+                    ),
                   ),
-                ),
-                IconButton(
-                  onPressed: () => _shiftMonth(1),
-                  icon: const Icon(Icons.chevron_right_rounded),
-                ),
-              ],
+                  Expanded(
+                    child: Center(
+                      child: NfRollingText(
+                        text: formatYmLabelId(_ym),
+                        style: const TextStyle(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                  ),
+                  NfPressScale(
+                    onTap: () => _shiftMonth(1),
+                    child: StaffSquircleIcon(
+                      icon: Icons.chevron_right_rounded,
+                      color: StaffTabMood.gaji.accent,
+                      size: 36,
+                      iconSize: 22,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 12),
 
           // Kartu Slip Gaji Resmi dengan Logo NutriFresh (di-capture untuk PNG resmi)
-          RepaintBoundary(
-            key: _slipCaptureKey,
-            child: Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: const Color(0xFFDDE5DF)),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.06),
-                    blurRadius: 18,
-                    offset: const Offset(0, 6),
-                  ),
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 48,
-                        height: 48,
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFECF8F1),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: const Color(0xFFC5E4D3)),
-                        ),
-                        child: Image.asset('assets/images/logo.png', fit: BoxFit.contain),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'SLIP GAJI KARYAWAN',
-                              style: TextStyle(
-                                color: Color(0xFF102218),
-                                fontSize: 15,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                            Text(
-                              'NutriFresh Buah & Parsel • ${formatYmLabelId(_ym)}',
-                              style: const TextStyle(
-                                color: Color(0xFF5F7167),
-                                fontSize: 11.2,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: statusColor.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(99),
-                      ),
-                      child: Text(
-                        statusLabel,
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w900,
-                          color: statusColor,
-                        ),
-                      ),
+          NfStaggeredEntrance(
+            index: 1,
+            child: RepaintBoundary(
+              key: _slipCaptureKey,
+              child: Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: const Color(0xFFDDE5DF)),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.06),
+                      blurRadius: 18,
+                      offset: const Offset(0, 6),
                     ),
-                  ),
-                  const Divider(height: 22, color: Color(0xFFE2E8F0)),
-                  _SlipMeta('Nama', vm.profile?.name ?? '-'),
-                  _SlipMeta('Jabatan', vm.profile?.formattedRole ?? '-'),
-                  _SlipMeta('Cabang', vm.myBranchName),
-                  _SlipMeta(
-                    'Kehadiran',
-                    '${slip.hadir} hari hadir • ${slip.telat}x terlambat • ${slip.lemburJam.toStringAsFixed(1)} jam lembur',
-                  ),
-                  const Divider(height: 22, color: Color(0xFFE2E8F0)),
-                  const Text(
-                    'A. PENGHASILAN',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w900,
-                      color: Color(0xFF15803D),
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  _SlipLine('Gaji Pokok', formatStaffRupiah(slip.baseSalary)),
-                  _SlipLine('Tunjangan', formatStaffRupiah(slip.allowance)),
-                  _SlipLine(
-                    'Bonus Lembur (${slip.lemburJam.toStringAsFixed(1)} jam × ${formatStaffRupiah(slip.overtimeRate)})',
-                    formatStaffRupiah(slip.overtimeBonus),
-                  ),
-                  _SlipLine('Total Bruto', formatStaffRupiah(slip.bruto), bold: true),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'B. POTONGAN',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w900,
-                      color: Color(0xFFDC2626),
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  _SlipLine(
-                    'Potongan Terlambat (${slip.telat}x × ${formatStaffRupiah(slip.lateRate)})',
-                    '-${formatStaffRupiah(slip.lateCut)}',
-                    danger: slip.lateCut > 0,
-                  ),
-                  _SlipLine(
-                    'Potongan Kasbon Disetujui',
-                    '-${formatStaffRupiah(slip.kasbonCut)}',
-                    danger: slip.kasbonCut > 0,
-                  ),
-                  _SlipLine(
-                    'Total Potongan',
-                    '-${formatStaffRupiah(slip.totalPotongan)}',
-                    bold: true,
-                    danger: slip.totalPotongan > 0,
-                  ),
-                  const SizedBox(height: 14),
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF0E3B28), Color(0xFF15803D)],
-                      ),
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
                       children: [
-                        const Text(
-                          'TAKE HOME PAY (GAJI BERSIH)',
-                          style: TextStyle(
-                            color: Colors.white70,
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.5,
+                        Container(
+                          width: 48,
+                          height: 48,
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFECF8F1),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: const Color(0xFFC5E4D3)),
                           ),
+                          child: Image.asset('assets/images/logo.png', fit: BoxFit.contain),
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          formatStaffRupiah(slip.netPay),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 23,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Terbilang: ${terbilangRupiah(slip.netPay)}',
-                          style: const TextStyle(
-                            color: Color(0xFFBBF7D0),
-                            fontSize: 11,
-                            fontStyle: FontStyle.italic,
-                            fontWeight: FontWeight.w600,
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'SLIP GAJI KARYAWAN',
+                                style: TextStyle(
+                                  color: Color(0xFF102218),
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                              Text(
+                                'NutriFresh Buah & Parsel • ${formatYmLabelId(_ym)}',
+                                style: const TextStyle(
+                                  color: Color(0xFF5F7167),
+                                  fontSize: 11.2,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'NutriFresh Office / HRD • ${vm.settings.shopAddress}',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 10, color: Color(0xFF64748B)),
-                  ),
-                ],
+                    const SizedBox(height: 10),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: statusColor.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        child: Text(
+                          statusLabel,
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w900,
+                            color: statusColor,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const Divider(height: 22, color: Color(0xFFE2E8F0)),
+                    _SlipMeta('Nama', vm.profile?.name ?? '-'),
+                    _SlipMeta('Jabatan', vm.profile?.formattedRole ?? '-'),
+                    _SlipMeta('Cabang', vm.myBranchName),
+                    _SlipMeta(
+                      'Kehadiran',
+                      '${slip.hadir} hari hadir • ${slip.telat}x terlambat • ${slip.lemburJam.toStringAsFixed(1)} jam lembur',
+                    ),
+                    const Divider(height: 22, color: Color(0xFFE2E8F0)),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF15803D).withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Text(
+                          'A. PENGHASILAN',
+                          style: TextStyle(
+                            fontSize: 10.6,
+                            fontWeight: FontWeight.w900,
+                            color: Color(0xFF15803D),
+                            letterSpacing: 0.4,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    _SlipLine('Gaji Pokok', formatStaffRupiah(slip.baseSalary)),
+                    _SlipLine('Tunjangan', formatStaffRupiah(slip.allowance)),
+                    _SlipLine(
+                      'Bonus Lembur (${slip.lemburJam.toStringAsFixed(1)} jam × ${formatStaffRupiah(slip.overtimeRate)})',
+                      formatStaffRupiah(slip.overtimeBonus),
+                    ),
+                    _SlipLine('Total Bruto', formatStaffRupiah(slip.bruto), bold: true),
+                    const SizedBox(height: 12),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFDC2626).withValues(alpha: 0.11),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Text(
+                          'B. POTONGAN',
+                          style: TextStyle(
+                            fontSize: 10.6,
+                            fontWeight: FontWeight.w900,
+                            color: Color(0xFFDC2626),
+                            letterSpacing: 0.4,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    _SlipLine(
+                      'Potongan Terlambat (${slip.telat}x × ${formatStaffRupiah(slip.lateRate)})',
+                      '-${formatStaffRupiah(slip.lateCut)}',
+                      danger: slip.lateCut > 0,
+                    ),
+                    _SlipLine(
+                      'Potongan Kasbon Disetujui',
+                      '-${formatStaffRupiah(slip.kasbonCut)}',
+                      danger: slip.kasbonCut > 0,
+                    ),
+                    _SlipLine(
+                      'Total Potongan',
+                      '-${formatStaffRupiah(slip.totalPotongan)}',
+                      bold: true,
+                      danger: slip.totalPotongan > 0,
+                    ),
+                    const SizedBox(height: 14),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(18),
+                      child: Stack(
+                        children: [
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(15),
+                            decoration: const BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [Color(0xFF0E3B28), Color(0xFF16A34A)],
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'TAKE HOME PAY (GAJI BERSIH)',
+                                  style: TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 0.5,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                NfRollingPrice(
+                                  amount: slip.netPay,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Terbilang: ${terbilangRupiah(slip.netPay)}',
+                                  style: const TextStyle(
+                                    color: Color(0xFFBBF7D0),
+                                    fontSize: 11,
+                                    fontStyle: FontStyle.italic,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Positioned.fill(
+                            child: IgnorePointer(
+                              child: CustomPaint(
+                                painter: NfBotanicalLineArtPainter(
+                                  phase: 0.25,
+                                  opacity: 0.14,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'NutriFresh Office / HRD • ${vm.settings.shopAddress}',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 10, color: Color(0xFF64748B)),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
 
           const SizedBox(height: 14),
-          FilledButton.icon(
-            onPressed: _exporting ? null : _shareSlipPng,
-            style: FilledButton.styleFrom(
-              backgroundColor: StaffTabMood.gaji.accent,
-              foregroundColor: Colors.white,
-              minimumSize: const Size.fromHeight(50),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            ),
-            icon: _exporting
-                ? const NfFruitMorphLoader(
-                    size: 18,
-                    strokeWidth: 1.9,
-                    color: Colors.white,
-                  )
-                : const Icon(Icons.download_rounded),
-            label: Text(
-              _exporting ? 'Menyiapkan Slip Gaji...' : 'Simpan / Bagikan Slip Gaji Resmi (PNG)',
-              style: const TextStyle(fontWeight: FontWeight.w900),
+          NfStaggeredEntrance(
+            index: 2,
+            child: StaffGradientButton(
+              label: _exporting
+                  ? 'Menyiapkan Slip Gaji...'
+                  : 'Simpan / Bagikan Slip Gaji Resmi (PNG)',
+              icon: Icons.download_rounded,
+              colors: const [Color(0xFF16A34A), Color(0xFF0E5E32)],
+              height: 52,
+              loading: _exporting,
+              onTap: _shareSlipPng,
             ),
           ),
         ],

@@ -5,6 +5,7 @@ import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/utils/terbilang.dart';
 import '../../../../core/widgets/nf_fruit_loader.dart';
+import '../../../../core/widgets/staff_ui_kit.dart';
 import '../../../../data/services/staff_storage_service.dart';
 import '../../../../domain/models/staff_models.dart';
 import '../../shell/view_models/staff_view_model.dart';
@@ -240,24 +241,28 @@ class _DzikirReaderSheetState extends State<DzikirReaderSheet> {
                       scrollDirection: Axis.horizontal,
                       child: Row(
                         children: [
-                          FilterChip(
-                            label: const Text('Latin', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+                          StaffPillChip(
+                            label: 'Latin',
                             selected: _showLatin,
-                            onSelected: (v) {
-                              setState(() => _showLatin = v);
+                            color: accent,
+                            compact: true,
+                            icon: _showLatin ? Icons.check_rounded : null,
+                            onTap: () {
+                              setState(() => _showLatin = !_showLatin);
                               _savePrefs();
                             },
-                            visualDensity: VisualDensity.compact,
                           ),
                           const SizedBox(width: 6),
-                          FilterChip(
-                            label: const Text('Arti & Faedah', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+                          StaffPillChip(
+                            label: 'Arti & Faedah',
                             selected: _showArti,
-                            onSelected: (v) {
-                              setState(() => _showArti = v);
+                            color: accent,
+                            compact: true,
+                            icon: _showArti ? Icons.check_rounded : null,
+                            onTap: () {
+                              setState(() => _showArti = !_showArti);
                               _savePrefs();
                             },
-                            visualDensity: VisualDensity.compact,
                           ),
                           const SizedBox(width: 8),
                           OutlinedButton(

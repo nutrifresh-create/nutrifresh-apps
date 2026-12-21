@@ -1,12 +1,17 @@
 import 'dart:async';
-import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import '../../../../core/config/staff_config.dart';
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/services/staff_update_service.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
+import '../../../../core/utils/terbilang.dart';
+import '../../../../core/widgets/nf_animations.dart';
 import '../../../../core/widgets/nf_fruit_loader.dart';
+import '../../../../core/widgets/nf_glass.dart';
+import '../../../../core/widgets/nf_wave_painter.dart';
 import '../../../../domain/models/staff_models.dart';
 import '../../absensi/views/absensi_tab_view.dart';
 import '../../ajuan/views/ajuan_tab_view.dart';
@@ -33,7 +38,11 @@ class _DockEntry {
   final int badge;
 }
 
-/// Shell utama NutriFresh Staff & Kurir (Header Botanical + Dynamic Tab Mood + Floating Glass Elastic Dock).
+/// Shell utama NutriFresh Staff & Kurir v2.1:
+/// - **Living Botanical Hero Header** berwarna penuh (identik DNA Customer Flutter!)
+///   dengan perubahan warna alami lembut tiap 10 detik di Beranda + ilustrasi garis botani.
+/// - **Floating White/Glass Identity Bar** & **Live Status Strip** kontekstual tiap tab.
+/// - **NfGlassBottomDock** kaca GPU nyata (`BackdropFilter`) dengan kapsul geser elastis.
 class StaffShellView extends StatefulWidget {
   const StaffShellView({
     super.key,
@@ -51,15 +60,41 @@ class StaffShellView extends StatefulWidget {
 }
 
 class _StaffShellViewState extends State<StaffShellView>
-    with WidgetsBindingObserver {
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   String _activeKey = 'absensi';
+  int _ambientIdx = 0;
+  Timer? _ambientTimer;
+  Timer? _clockTimer;
   Timer? _updateTimer;
   bool _updateChecked = false;
+  DateTime _now = DateTime.now();
+  late final AnimationController _artCtrl;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _artCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 12),
+    );
+    if (!NfMotion.reducedMotion) _artCtrl.repeat();
+
+    // Perubahan warna lembut tiap 10 detik di Beranda Absensi (identik Customer!)
+    _ambientTimer = Timer.periodic(const Duration(seconds: 10), (_) {
+      if (!mounted || NfMotion.reducedMotion) return;
+      if (_activeKey == 'absensi') {
+        setState(() {
+          _ambientIdx = (_ambientIdx + 1) % StaffTabMood.absensiAmbient.length;
+        });
+      }
+    });
+    _clockTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted && _activeKey == 'absensi') {
+        setState(() => _now = DateTime.now());
+      }
+    });
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       widget.vm.bindPushNotifications(
         onForeground: (push) {
@@ -76,7 +111,11 @@ class _StaffShellViewState extends State<StaffShellView>
             setState(() => _activeKey = 'antaran');
             final found = widget.vm.findOrderById(push.refId);
             if (found != null) {
-              CourierOrderDetailPage.open(context, orderId: found.id, vm: widget.vm);
+              CourierOrderDetailPage.open(
+                context,
+                orderId: found.id,
+                vm: widget.vm,
+              );
             }
           } else {
             setState(() => _activeKey = 'absensi');
@@ -109,7 +148,10 @@ class _StaffShellViewState extends State<StaffShellView>
 
   @override
   void dispose() {
+    _ambientTimer?.cancel();
+    _clockTimer?.cancel();
     _updateTimer?.cancel();
+    _artCtrl.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -156,6 +198,13 @@ class _StaffShellViewState extends State<StaffShellView>
         ),
       ];
 
+  StaffTabMood _resolveMood(String key) {
+    if (key == 'absensi') {
+      return StaffTabMood.absensiAmbient[_ambientIdx];
+    }
+    return StaffTabMood.forKey(key);
+  }
+
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
@@ -167,124 +216,269 @@ class _StaffShellViewState extends State<StaffShellView>
         final activeIdx = tabs.indexWhere((t) => t.key == _activeKey);
         final safeIdx = activeIdx >= 0 ? activeIdx : 0;
         final currentKey = tabs[safeIdx].key;
-        final mood = StaffTabMood.forKey(currentKey);
+        final mood = _resolveMood(currentKey);
         final accent = isDark ? mood.accentDark : mood.accent;
 
-        return PopScope(
-          canPop: currentKey == 'absensi',
-          onPopInvokedWithResult: (didPop, _) {
-            if (!didPop && currentKey != 'absensi') {
-              setState(() => _activeKey = 'absensi');
-            }
-          },
-          child: Scaffold(
-            body: AnimatedContainer(
-              duration: NfMotion.d(const Duration(milliseconds: 520)),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  stops: const [0.0, 0.32, 1.0],
-                  colors: isDark
-                      ? [mood.darkTop, NfColors.surfaceDark, NfColors.surfaceDark]
-                      : [mood.softBg, NfColors.surfaceLight, NfColors.surfaceLight],
-                ),
-              ),
-              child: Stack(
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: SystemUiOverlayStyle.light,
+          child: PopScope(
+            canPop: currentKey == 'absensi',
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop && currentKey != 'absensi') {
+                NfMotion.tap();
+                setState(() => _activeKey = 'absensi');
+              }
+            },
+            child: Scaffold(
+              backgroundColor: isDark ? NfColors.obsidian : NfColors.ivory,
+              body: Stack(
                 children: [
                   Column(
                     children: [
-                      // Header Global Staff
-                      SafeArea(
-                        bottom: false,
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(14, 8, 12, 6),
-                          child: Row(
+                      // 1. LIVING BOTANICAL COLORED HERO HEADER (DNA Customer Flutter + Grab!)
+                      AnimatedContainer(
+                        duration: NfMotion.d(const Duration(milliseconds: 950)),
+                        curve: NfMotion.glide,
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: isDark
+                                ? [
+                                    Color.lerp(mood.heroStart, Colors.black, 0.35)!,
+                                    Color.lerp(mood.heroEnd, Colors.black, 0.42)!,
+                                  ]
+                                : [mood.heroStart, mood.heroEnd],
+                          ),
+                          borderRadius: const BorderRadius.vertical(
+                            bottom: Radius.circular(26),
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: mood.heroStart
+                                  .withValues(alpha: isDark ? 0.40 : 0.22),
+                              blurRadius: 20,
+                              offset: const Offset(0, 8),
+                            ),
+                          ],
+                        ),
+                        child: ClipRRect(
+                          borderRadius: const BorderRadius.vertical(
+                            bottom: Radius.circular(26),
+                          ),
+                          child: Stack(
                             children: [
-                              Container(
-                                width: 40,
-                                height: 40,
-                                padding: const EdgeInsets.all(5),
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(color: NfColors.hairlineLight),
-                                ),
-                                child: Image.asset('assets/images/logo.png', fit: BoxFit.contain),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Flexible(
-                                          child: Text(
-                                            vm.profile?.name ?? 'Staff',
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              fontSize: 14.5,
-                                              fontWeight: FontWeight.w900,
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 6),
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                                          decoration: BoxDecoration(
-                                            color: accent.withValues(alpha: 0.16),
-                                            borderRadius: BorderRadius.circular(99),
-                                          ),
-                                          child: Text(
-                                            vm.isOwner ? 'OWNER' : 'STAFF',
-                                            style: TextStyle(
-                                              fontSize: 9.2,
-                                              fontWeight: FontWeight.w900,
-                                              color: accent,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
+                              Positioned.fill(
+                                child: AnimatedBuilder(
+                                  animation: _artCtrl,
+                                  builder: (_, __) => CustomPaint(
+                                    painter: NfBotanicalLineArtPainter(
+                                      phase: _artCtrl.value,
+                                      opacity: 0.14,
                                     ),
-                                    Text(
-                                      '${vm.profile?.formattedRole ?? 'Karyawan'} • ${vm.myBranchName}',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        color: isDark ? NfColors.mutedDark : NfColors.mutedLight,
+                                  ),
+                                ),
+                              ),
+                              SafeArea(
+                                bottom: false,
+                                child: Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    14,
+                                    8,
+                                    14,
+                                    14,
+                                  ),
+                                  child: Column(
+                                    children: [
+                                      // Floating Identity Pill (senada kartu "Halo, Sandi Rio" di Customer!)
+                                      Container(
+                                        padding: const EdgeInsets.fromLTRB(
+                                          10,
+                                          8,
+                                          8,
+                                          8,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: isDark
+                                              ? NfColors.surfaceDark
+                                                  .withValues(alpha: 0.92)
+                                              : Colors.white
+                                                  .withValues(alpha: 0.96),
+                                          borderRadius:
+                                              BorderRadius.circular(22),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: Colors.black
+                                                  .withValues(alpha: 0.14),
+                                              blurRadius: 16,
+                                              offset: const Offset(0, 6),
+                                            ),
+                                          ],
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            Container(
+                                              width: 38,
+                                              height: 38,
+                                              padding: const EdgeInsets.all(5),
+                                              decoration: BoxDecoration(
+                                                color: Colors.white,
+                                                borderRadius:
+                                                    BorderRadius.circular(13),
+                                                border: Border.all(
+                                                  color: NfColors.hairlineLight,
+                                                ),
+                                              ),
+                                              child: Image.asset(
+                                                'assets/images/logo.png',
+                                                fit: BoxFit.contain,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 10),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Row(
+                                                    children: [
+                                                      Flexible(
+                                                        child: Text(
+                                                          vm.profile?.name ??
+                                                              'Staff',
+                                                          maxLines: 1,
+                                                          overflow: TextOverflow
+                                                              .ellipsis,
+                                                          style: TextStyle(
+                                                            fontSize: 13.8,
+                                                            fontWeight:
+                                                                FontWeight.w900,
+                                                            color: isDark
+                                                                ? Colors.white
+                                                                : NfColors
+                                                                    .inkLight,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                      const SizedBox(width: 6),
+                                                      Container(
+                                                        padding:
+                                                            const EdgeInsets
+                                                                .symmetric(
+                                                          horizontal: 7,
+                                                          vertical: 2,
+                                                        ),
+                                                        decoration:
+                                                            BoxDecoration(
+                                                          color: accent
+                                                              .withValues(
+                                                            alpha: 0.16,
+                                                          ),
+                                                          borderRadius:
+                                                              BorderRadius
+                                                                  .circular(99),
+                                                        ),
+                                                        child: Text(
+                                                          vm.isOwner
+                                                              ? 'OWNER'
+                                                              : 'STAFF',
+                                                          style: TextStyle(
+                                                            fontSize: 9,
+                                                            fontWeight:
+                                                                FontWeight.w900,
+                                                            color: accent,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                  const SizedBox(height: 1),
+                                                  Text(
+                                                    '${vm.profile?.formattedRole ?? 'Karyawan'} • ${vm.myBranchName}',
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: TextStyle(
+                                                      fontSize: 11,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                      color: isDark
+                                                          ? NfColors.mutedDark
+                                                          : NfColors.mutedLight,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            NfPressScale(
+                                              onTap: vm.loadingData
+                                                  ? null
+                                                  : () {
+                                                      vm.loadAllData(
+                                                        silent: false,
+                                                      );
+                                                    },
+                                              child: Container(
+                                                width: 34,
+                                                height: 34,
+                                                decoration: BoxDecoration(
+                                                  color: accent.withValues(
+                                                    alpha: isDark ? 0.22 : 0.11,
+                                                  ),
+                                                  borderRadius:
+                                                      BorderRadius.circular(11),
+                                                ),
+                                                child: Center(
+                                                  child: vm.loadingData
+                                                      ? NfFruitMorphLoader(
+                                                          size: 18,
+                                                          strokeWidth: 1.8,
+                                                          color: accent,
+                                                        )
+                                                      : Icon(
+                                                          Icons.refresh_rounded,
+                                                          size: 18,
+                                                          color: accent,
+                                                        ),
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 6),
+                                            NfPressScale(
+                                              onTap: widget.onToggleTheme,
+                                              child: Container(
+                                                width: 34,
+                                                height: 34,
+                                                decoration: BoxDecoration(
+                                                  color: (isDark
+                                                          ? Colors.amber
+                                                          : NfColors.forest)
+                                                      .withValues(
+                                                    alpha: isDark ? 0.20 : 0.10,
+                                                  ),
+                                                  borderRadius:
+                                                      BorderRadius.circular(11),
+                                                ),
+                                                child: Icon(
+                                                  isDark
+                                                      ? Icons.light_mode_rounded
+                                                      : Icons.dark_mode_rounded,
+                                                  size: 17,
+                                                  color: isDark
+                                                      ? Colors.amberAccent
+                                                      : NfColors.forest,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                       ),
-                                    ),
-                                  ],
+                                      const SizedBox(height: 10),
+                                      // Live Contextual Status Strip di dalam Hero Berwarna
+                                      _buildHeroStatusStrip(currentKey, vm),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                              IconButton(
-                                onPressed: vm.loadingData
-                                    ? null
-                                    : () {
-                                        NfMotion.tap();
-                                        vm.loadAllData(silent: false);
-                                      },
-                                icon: vm.loadingData
-                                    ? NfFruitMorphLoader(
-                                        size: 19,
-                                        strokeWidth: 1.9,
-                                        color: accent,
-                                      )
-                                    : const Icon(Icons.refresh_rounded, size: 21),
-                                tooltip: 'Segarkan Data',
-                              ),
-                              IconButton(
-                                onPressed: widget.onToggleTheme,
-                                icon: Icon(
-                                  isDark
-                                      ? Icons.light_mode_rounded
-                                      : Icons.dark_mode_rounded,
-                                  size: 20,
-                                ),
-                                tooltip: 'Ganti Tema',
                               ),
                             ],
                           ),
@@ -295,7 +489,10 @@ class _StaffShellViewState extends State<StaffShellView>
                         Container(
                           width: double.infinity,
                           color: const Color(0xFFFEF3C7),
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 6,
+                          ),
                           child: const Text(
                             '📡 Mode Offline (Baca-Saja) — Jadwal, Gaji & Dzikir tetap bisa dibuka.',
                             style: TextStyle(
@@ -308,148 +505,49 @@ class _StaffShellViewState extends State<StaffShellView>
 
                       Expanded(
                         child: AnimatedSwitcher(
-                          duration: NfMotion.d(const Duration(milliseconds: 240)),
+                          duration: NfMotion.d(const Duration(milliseconds: 280)),
                           switchInCurve: NfMotion.glide,
                           switchOutCurve: NfMotion.exit,
+                          transitionBuilder: (child, anim) => FadeTransition(
+                            opacity: anim,
+                            child: SlideTransition(
+                              position: Tween<Offset>(
+                                begin: const Offset(0, 0.025),
+                                end: Offset.zero,
+                              ).animate(anim),
+                              child: child,
+                            ),
+                          ),
                           child: KeyedSubtree(
                             key: ValueKey(currentKey),
-                            child: _buildBody(currentKey, vm),
+                            child: _buildBody(currentKey, vm, mood),
                           ),
                         ),
                       ),
                     ],
                   ),
 
-                  // Floating Glass Bottom Dock dengan Sliding Capsule Elastis (DNA Customer Flutter!)
-                  Positioned(
-                    left: 12,
-                    right: 12,
-                    bottom: MediaQuery.paddingOf(context).bottom + 10,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(999),
-                      child: BackdropFilter(
-                        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-                        child: Container(
-                          height: 62,
-                          padding: const EdgeInsets.all(5),
-                          decoration: BoxDecoration(
-                            color: (isDark ? NfColors.cardDark : Colors.white)
-                                .withValues(alpha: 0.90),
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(
-                              color: isDark
-                                  ? Colors.white.withValues(alpha: 0.12)
-                                  : NfColors.hairlineLight,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: isDark ? 0.45 : 0.14),
-                                blurRadius: 24,
-                                offset: const Offset(0, 10),
-                              ),
-                            ],
+                  // Floating Frosted Glass Dock (identik Customer Flutter!)
+                  Align(
+                    alignment: Alignment.bottomCenter,
+                    child: NfGlassBottomDock(
+                      accentColor: mood.accent,
+                      currentIndex: safeIdx,
+                      onSelect: (idx) {
+                        final targetKey = tabs[idx].key;
+                        if (_activeKey == targetKey) return;
+                        NfMotion.tap();
+                        setState(() => _activeKey = targetKey);
+                      },
+                      items: [
+                        for (final t in tabs)
+                          NfDockItem(
+                            icon: t.icon,
+                            activeIcon: t.activeIcon,
+                            label: t.label,
+                            badgeCount: t.badge,
                           ),
-                          child: LayoutBuilder(
-                            builder: (ctx, c) {
-                              final itemW = c.maxWidth / tabs.length;
-                              return Stack(
-                                children: [
-                                  AnimatedPositioned(
-                                    duration: NfMotion.d(const Duration(milliseconds: 300)),
-                                    curve: NfMotion.spring,
-                                    left: safeIdx * itemW,
-                                    top: 0,
-                                    bottom: 0,
-                                    width: itemW,
-                                    child: Container(
-                                      decoration: BoxDecoration(
-                                        color: accent.withValues(alpha: isDark ? 0.22 : 0.14),
-                                        borderRadius: BorderRadius.circular(999),
-                                      ),
-                                    ),
-                                  ),
-                                  Row(
-                                    children: [
-                                      for (final tab in tabs)
-                                        Expanded(
-                                          child: GestureDetector(
-                                            behavior: HitTestBehavior.opaque,
-                                            onTap: () {
-                                              if (_activeKey == tab.key) return;
-                                              NfMotion.tap();
-                                              setState(() => _activeKey = tab.key);
-                                            },
-                                            child: Column(
-                                              mainAxisAlignment: MainAxisAlignment.center,
-                                              children: [
-                                                Stack(
-                                                  clipBehavior: Clip.none,
-                                                  children: [
-                                                    Icon(
-                                                      tab.key == currentKey
-                                                          ? tab.activeIcon
-                                                          : tab.icon,
-                                                      size: 21,
-                                                      color: tab.key == currentKey
-                                                          ? accent
-                                                          : (isDark
-                                                              ? NfColors.mutedDark
-                                                              : NfColors.mutedLight),
-                                                    ),
-                                                    if (tab.badge > 0)
-                                                      Positioned(
-                                                        right: -8,
-                                                        top: -4,
-                                                        child: Container(
-                                                          padding: const EdgeInsets.symmetric(
-                                                            horizontal: 4.5,
-                                                            vertical: 1,
-                                                          ),
-                                                          decoration: BoxDecoration(
-                                                            color: NfColors.danger,
-                                                            borderRadius: BorderRadius.circular(99),
-                                                          ),
-                                                          child: Text(
-                                                            '${tab.badge}',
-                                                            style: const TextStyle(
-                                                              color: Colors.white,
-                                                              fontSize: 9,
-                                                              fontWeight: FontWeight.w900,
-                                                            ),
-                                                          ),
-                                                        ),
-                                                      ),
-                                                  ],
-                                                ),
-                                                const SizedBox(height: 2),
-                                                Text(
-                                                  tab.label,
-                                                  maxLines: 1,
-                                                  overflow: TextOverflow.ellipsis,
-                                                  style: TextStyle(
-                                                    fontSize: 9.8,
-                                                    fontWeight: tab.key == currentKey
-                                                        ? FontWeight.w900
-                                                        : FontWeight.w600,
-                                                    color: tab.key == currentKey
-                                                        ? accent
-                                                        : (isDark
-                                                            ? NfColors.mutedDark
-                                                            : NfColors.mutedLight),
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                ],
-                              );
-                            },
-                          ),
-                        ),
-                      ),
+                      ],
                     ),
                   ),
                 ],
@@ -461,7 +559,193 @@ class _StaffShellViewState extends State<StaffShellView>
     );
   }
 
-  Widget _buildBody(String key, StaffViewModel vm) {
+  Widget _buildHeroStatusStrip(String key, StaffViewModel vm) {
+    Widget glassChip({
+      required IconData icon,
+      required String text,
+      Widget? customText,
+      Color? dotColor,
+    }) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.16),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (dotColor != null) ...[
+              Container(
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(
+                  color: dotColor,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 6),
+            ] else ...[
+              Icon(icon, size: 13.5, color: Colors.white),
+              const SizedBox(width: 5),
+            ],
+            customText ??
+                Text(
+                  text,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 11.2,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+          ],
+        ),
+      );
+    }
+
+    switch (key) {
+      case 'antaran':
+        return Row(
+          children: [
+            glassChip(
+              icon: Icons.two_wheeler_rounded,
+              text: '${vm.activeDeliveryCount} Antaran Aktif',
+              dotColor: vm.activeDeliveryCount > 0
+                  ? const Color(0xFF4ADE80)
+                  : const Color(0xFFFDE047),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                vm.isLeadOrOwner
+                    ? 'Pantauan penuh kurir & COD aktif'
+                    : (vm.isCourierStandby || vm.isClockedInToday
+                        ? 'Siaga notifikasi antaran menyala'
+                        : 'Mode senyap (di luar shift)'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.right,
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.88),
+                  fontSize: 11.2,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        );
+      case 'ajuan':
+        return Row(
+          children: [
+            glassChip(
+              icon: Icons.beach_access_rounded,
+              text: 'Cuti ${vm.remainingLeaveDays} Hari',
+            ),
+            const SizedBox(width: 8),
+            glassChip(
+              icon: Icons.account_balance_wallet_rounded,
+              text: 'Kasbon ${formatStaffRupiah(vm.myRemainingLoanTotal)}',
+            ),
+          ],
+        );
+      case 'gaji':
+        return Row(
+          children: [
+            glassChip(
+              icon: Icons.verified_rounded,
+              text: 'Slip Gaji Resmi NutriFresh',
+            ),
+            const Spacer(),
+            Text(
+              'Siap Ekspor PNG',
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.88),
+                fontSize: 11.2,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        );
+      case 'tim':
+        return Row(
+          children: [
+            glassChip(
+              icon: Icons.groups_rounded,
+              text: '${vm.teamEmployees.length} Personel Aktif',
+            ),
+            const SizedBox(width: 8),
+            glassChip(
+              icon: Icons.pending_actions_rounded,
+              text: '${vm.pendingTeamApprovalCount} Menunggu ACC',
+              dotColor: vm.pendingTeamApprovalCount > 0
+                  ? const Color(0xFFFDE047)
+                  : const Color(0xFF4ADE80),
+            ),
+          ],
+        );
+      case 'profil':
+        return Row(
+          children: [
+            glassChip(
+              icon: Icons.verified_user_rounded,
+              text: 'v${StaffConfig.appVersion} Native',
+            ),
+            const Spacer(),
+            Text(
+              'Android • iOS • Auto-Update',
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.86),
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        );
+      default:
+        final gps = vm.gps;
+        final inRad = gps.hasCoords && gps.withinRadius;
+        return Row(
+          children: [
+            glassChip(
+              icon: Icons.schedule_rounded,
+              text: '',
+              customText: NfRollingText(
+                text: '${formatClockWib(_now, withSeconds: true)} WIB',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: glassChip(
+                  icon: Icons.my_location_rounded,
+                  dotColor: gps.checking
+                      ? const Color(0xFFFDE047)
+                      : (inRad
+                          ? const Color(0xFF4ADE80)
+                          : const Color(0xFFFCA5A5)),
+                  text: gps.checking
+                      ? 'Cek GPS...'
+                      : (gps.hasCoords
+                          ? (inRad
+                              ? 'Di Radius (${gps.distanceMeters!.round()} m)'
+                              : 'Luar Radius (${gps.distanceMeters!.round()} m)')
+                          : 'GPS Belum Aktif'),
+                ),
+              ),
+            ),
+          ],
+        );
+    }
+  }
+
+  Widget _buildBody(String key, StaffViewModel vm, StaffTabMood mood) {
     switch (key) {
       case 'antaran':
         return AntaranTabView(vm: vm);
@@ -480,6 +764,7 @@ class _StaffShellViewState extends State<StaffShellView>
       default:
         return AbsensiTabView(
           vm: vm,
+          accentColor: mood.accent,
           onJumpToAntaran: () => setState(() => _activeKey = 'antaran'),
         );
     }

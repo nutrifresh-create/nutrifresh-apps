@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 
 import '../../core/config/staff_config.dart';
 
-/// Mood warna per tab Staff (selaras identitas `web/staff.html` + Botanical Modern).
+/// Mood warna per tab Staff (selaras identitas `web/staff.html`, Grab-style & Botanical Modern Customer).
 class StaffTabMood {
   const StaffTabMood({
     required this.key,
     required this.accent,
     required this.accentDark,
+    required this.heroStart,
+    required this.heroEnd,
     required this.softBg,
     required this.darkTop,
   });
@@ -15,13 +17,17 @@ class StaffTabMood {
   final String key;
   final Color accent;
   final Color accentDark;
+  final Color heroStart;
+  final Color heroEnd;
   final Color softBg;
   final Color darkTop;
 
   static const absensi = StaffTabMood(
     key: 'absensi',
-    accent: Color(0xFF0F766E),
+    accent: Color(0xFF0D7A5F),
     accentDark: Color(0xFF5EEAD4),
+    heroStart: Color(0xFF0A4D3C),
+    heroEnd: Color(0xFF148A6B),
     softBg: Color(0xFFECFDF7),
     darkTop: Color(0xFF082220),
   );
@@ -29,6 +35,8 @@ class StaffTabMood {
     key: 'antaran',
     accent: Color(0xFF6D28D9),
     accentDark: Color(0xFFC4B5FD),
+    heroStart: Color(0xFF4C1D95),
+    heroEnd: Color(0xFF7C3AED),
     softBg: Color(0xFFF5F3FF),
     darkTop: Color(0xFF181129),
   );
@@ -36,6 +44,8 @@ class StaffTabMood {
     key: 'ajuan',
     accent: Color(0xFFEA580C),
     accentDark: Color(0xFFFDBA74),
+    heroStart: Color(0xFFB43C09),
+    heroEnd: Color(0xFFEA580C),
     softBg: Color(0xFFFFF7ED),
     darkTop: Color(0xFF22130A),
   );
@@ -43,6 +53,8 @@ class StaffTabMood {
     key: 'gaji',
     accent: Color(0xFF15803D),
     accentDark: Color(0xFF86EFAC),
+    heroStart: Color(0xFF0F4C28),
+    heroEnd: Color(0xFF16A34A),
     softBg: Color(0xFFECFDF3),
     darkTop: Color(0xFF0B2115),
   );
@@ -50,6 +62,8 @@ class StaffTabMood {
     key: 'tim',
     accent: Color(0xFFB45309),
     accentDark: Color(0xFFFCD34D),
+    heroStart: Color(0xFF7C2D12),
+    heroEnd: Color(0xFFD97706),
     softBg: Color(0xFFFFFBEB),
     darkTop: Color(0xFF211708),
   );
@@ -57,9 +71,52 @@ class StaffTabMood {
     key: 'profil',
     accent: Color(0xFF0D7A4B),
     accentDark: Color(0xFF95D5B2),
+    heroStart: Color(0xFF0E3B28),
+    heroEnd: Color(0xFF1B6B4F),
     softBg: Color(0xFFECF8F1),
     darkTop: Color(0xFF0B1E16),
   );
+
+  /// Variasi warna alami yang berganti halus tiap 10 detik di Beranda Staff (identik Customer!).
+  static const List<StaffTabMood> absensiAmbient = [
+    absensi,
+    StaffTabMood(
+      key: 'absensi_garden',
+      accent: Color(0xFF15803D),
+      accentDark: Color(0xFF86EFAC),
+      heroStart: Color(0xFF14532D),
+      heroEnd: Color(0xFF16A34A),
+      softBg: Color(0xFFECFDF3),
+      darkTop: Color(0xFF0B2115),
+    ),
+    StaffTabMood(
+      key: 'absensi_sky',
+      accent: Color(0xFF0284C7),
+      accentDark: Color(0xFF7DD3FC),
+      heroStart: Color(0xFF0C4A6E),
+      heroEnd: Color(0xFF0284C7),
+      softBg: Color(0xFFF0F9FF),
+      darkTop: Color(0xFF0A1D2B),
+    ),
+    StaffTabMood(
+      key: 'absensi_mango',
+      accent: Color(0xFFD97706),
+      accentDark: Color(0xFFFCD34D),
+      heroStart: Color(0xFF92400E),
+      heroEnd: Color(0xFFD97706),
+      softBg: Color(0xFFFFFBEB),
+      darkTop: Color(0xFF211708),
+    ),
+    StaffTabMood(
+      key: 'absensi_forest',
+      accent: Color(0xFF1B6B4F),
+      accentDark: Color(0xFF95D5B2),
+      heroStart: Color(0xFF0E3B28),
+      heroEnd: Color(0xFF1E7B59),
+      softBg: Color(0xFFEBF7F2),
+      darkTop: Color(0xFF0B1D17),
+    ),
+  ];
 
   static StaffTabMood forKey(String key) {
     switch (key) {
