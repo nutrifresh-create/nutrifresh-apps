@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show FontFeature;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -6,7 +7,6 @@ import 'package:flutter/material.dart';
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/services/pos_update_service.dart';
 import '../../../../core/utils/terbilang.dart';
-import '../../../../core/widgets/nf_animations.dart';
 import '../../../../core/widgets/nf_fruit_loader.dart';
 import '../../../../core/widgets/nf_glass.dart';
 import '../../../../core/widgets/nf_wave_painter.dart';
@@ -478,12 +478,13 @@ class _PosShellViewState extends State<PosShellView>
                           color: Colors.black.withValues(alpha: 0.18),
                           borderRadius: BorderRadius.circular(13),
                         ),
-                        child: NfRollingText(
-                          text: '${formatClockWib(_now, withSeconds: true)} WIB',
+                        child: Text(
+                          '${formatClockWib(_now, withSeconds: true)} WIB',
                           style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 11.2,
+                            fontSize: 11.4,
                             fontWeight: FontWeight.w900,
+                            fontFeatures: [FontFeature.tabularFigures()],
                           ),
                         ),
                       ),

@@ -176,6 +176,7 @@ class PosKpiTile extends StatelessWidget {
     required this.color,
     this.priceAmount,
     this.subtitle,
+    this.compact = false,
     this.onTap,
   });
 
@@ -185,6 +186,7 @@ class PosKpiTile extends StatelessWidget {
   final Color color;
   final int? priceAmount;
   final String? subtitle;
+  final bool compact;
   final VoidCallback? onTap;
 
   @override
@@ -198,7 +200,7 @@ class PosKpiTile extends StatelessWidget {
     final muted = isDark ? NfColors.mutedDark : NfColors.mutedLight;
 
     final card = Container(
-      padding: const EdgeInsets.all(13),
+      padding: EdgeInsets.all(compact ? 11 : 13),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(20),
@@ -213,65 +215,114 @@ class PosKpiTile extends StatelessWidget {
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Row(
-            children: [
-              PosSquircleIcon(
-                icon: icon,
-                color: color,
-                size: 32,
-                iconSize: 16,
-                radius: 10,
+          if (compact) ...[
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                PosSquircleIcon(
+                  icon: icon,
+                  color: color,
+                  size: 30,
+                  iconSize: 15,
+                  radius: 10,
+                ),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: priceAmount != null
+                        ? NfRollingPrice(
+                            amount: priceAmount!,
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w900,
+                              color: accentFg,
+                            ),
+                          )
+                        : NfRollingText(
+                            text: value,
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w900,
+                              color: accentFg,
+                            ),
+                          ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 11.8,
+                fontWeight: FontWeight.w900,
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+            ),
+          ] else ...[
+            Row(
+              children: [
+                PosSquircleIcon(
+                  icon: icon,
+                  color: color,
+                  size: 32,
+                  iconSize: 16,
+                  radius: 10,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.2,
+                      fontWeight: FontWeight.w700,
+                      color: muted,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            if (priceAmount != null)
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: NfRollingPrice(
+                  amount: priceAmount!,
                   style: TextStyle(
-                    fontSize: 11.2,
-                    fontWeight: FontWeight.w700,
-                    color: muted,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w900,
+                    color: accentFg,
+                  ),
+                ),
+              )
+            else
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: NfRollingText(
+                  text: value,
+                  style: TextStyle(
+                    fontSize: 17.5,
+                    fontWeight: FontWeight.w900,
+                    color: accentFg,
                   ),
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          if (priceAmount != null)
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: NfRollingPrice(
-                amount: priceAmount!,
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w900,
-                  color: accentFg,
-                ),
-              ),
-            )
-          else
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: NfRollingText(
-                text: value,
-                style: TextStyle(
-                  fontSize: 17.5,
-                  fontWeight: FontWeight.w900,
-                  color: accentFg,
-                ),
-              ),
-            ),
+          ],
           if (subtitle != null && subtitle!.isNotEmpty) ...[
             const SizedBox(height: 2),
             Text(
               subtitle!,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 10.5, color: muted, fontWeight: FontWeight.w600),
+              style: TextStyle(fontSize: 10.3, color: muted, fontWeight: FontWeight.w600),
             ),
           ],
         ],

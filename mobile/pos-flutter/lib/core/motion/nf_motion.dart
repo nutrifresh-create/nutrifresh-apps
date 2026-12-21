@@ -53,7 +53,7 @@ abstract final class NfMotion {
     );
   }
 
-  /// Bottom sheet dengan animasi pegas masuk & keluar halus + drag-to-dismiss opsional.
+  /// Bottom sheet dengan permukaan solid membulat 28px + animasi pegas masuk & keluar halus.
   static Future<T?> showSmoothSheet<T>({
     required BuildContext context,
     required WidgetBuilder builder,
@@ -61,14 +61,21 @@ abstract final class NfMotion {
     bool useSafeArea = true,
     bool enableDrag = true,
     Color? barrierColor,
+    Color? backgroundColor,
   }) {
     light();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return showModalBottomSheet<T>(
       context: context,
       isScrollControlled: isScrollControlled,
       useSafeArea: useSafeArea,
       enableDrag: enableDrag,
-      backgroundColor: Colors.transparent,
+      backgroundColor: backgroundColor ??
+          (isDark ? NfColors.surfaceDark : Colors.white),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      clipBehavior: Clip.antiAlias,
       barrierColor: barrierColor ?? Colors.black.withValues(alpha: 0.48),
       sheetAnimationStyle: AnimationStyle(
         duration: d(const Duration(milliseconds: 380)),

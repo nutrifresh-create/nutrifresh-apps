@@ -5,6 +5,7 @@ import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/utils/qris_engine.dart';
 import '../../../../core/utils/terbilang.dart';
 import '../../../../core/widgets/nf_animations.dart';
+import '../../../../core/widgets/nf_glass.dart';
 import '../../../../core/widgets/nf_pull_refresh.dart';
 import '../../../../core/widgets/pos_ui_kit.dart';
 import '../../../../domain/models/pos_models.dart';
@@ -34,6 +35,7 @@ class KasirTabView extends StatefulWidget {
 
 class _KasirTabViewState extends State<KasirTabView> {
   final _searchCtrl = TextEditingController();
+  String _mobilePane = 'catalog'; // 'catalog' | 'cart'
 
   @override
   void dispose() {
@@ -75,26 +77,6 @@ class _KasirTabViewState extends State<KasirTabView> {
     PosToast.show(context, 'Kode "$raw" difilter pada katalog.');
   }
 
-  void _openMobileCartSheet() {
-    NfMotion.showSmoothSheet<void>(
-      context: context,
-      builder: (_) => DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: 0.84,
-        maxChildSize: 0.94,
-        minChildSize: 0.50,
-        builder: (_, scrollCtrl) => AnimatedBuilder(
-          animation: widget.vm,
-          builder: (ctx, __) => _buildCartPane(
-            ctx,
-            scrollCtrl: scrollCtrl,
-            isSheet: true,
-          ),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final vm = widget.vm;
@@ -125,17 +107,59 @@ class _KasirTabViewState extends State<KasirTabView> {
           );
         }
 
-        // HP Portrait: Katalog penuh + Floating Pill Keranjang
-        return Stack(
+        // HP Portrait: Segmen permanen Katalog | Keranjang (N) + Floating Pay Bar
+        return Column(
           children: [
-            _buildCatalogPane(context, isTablet: false),
-            if (vm.cart.isNotEmpty)
-              Positioned(
-                left: 14,
-                right: 14,
-                bottom: 92,
-                child: _buildMobileFloatingCartBar(context),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
+              child: NfSlidingSegment(
+                options: const ['catalog', 'cart'],
+                labels: [
+                  'Katalog Produk',
+                  vm.cartItemCount > 0
+                      ? 'Keranjang (${vm.cartItemCount}) • ${formatShortRupiah(vm.cartNetDue)}'
+                      : 'Keranjang (0)',
+                ],
+                selected: _mobilePane,
+                accentColor: widget.accentColor,
+                height: 40,
+                fontSize: 12.2,
+                onSelect: (v) => setState(() => _mobilePane = v),
               ),
+            ),
+            Expanded(
+              child: AnimatedSwitcher(
+                duration: NfMotion.d(const Duration(milliseconds: 240)),
+                switchInCurve: NfMotion.glide,
+                child: _mobilePane == 'cart'
+                    ? KeyedSubtree(
+                        key: const ValueKey('mob_kasir_cart'),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(14, 6, 14, 96),
+                          child: PosCard(
+                            padding: EdgeInsets.zero,
+                            radius: 24,
+                            child: _buildCartPane(context, isSheet: false),
+                          ),
+                        ),
+                      )
+                    : KeyedSubtree(
+                        key: const ValueKey('mob_kasir_catalog'),
+                        child: Stack(
+                          children: [
+                            _buildCatalogPane(context, isTablet: false),
+                            if (vm.cart.isNotEmpty)
+                              Positioned(
+                                left: 14,
+                                right: 14,
+                                bottom: 92,
+                                child: _buildMobileFloatingCartBar(context),
+                              ),
+                          ],
+                        ),
+                      ),
+              ),
+            ),
           ],
         );
       },
@@ -787,7 +811,10 @@ class _KasirTabViewState extends State<KasirTabView> {
     final vm = widget.vm;
     return NfPressScale(
       scale: 0.97,
-      onTap: _openMobileCartSheet,
+      onTap: () {
+        NfMotion.tap();
+        setState(() => _mobilePane = 'cart');
+      },
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(

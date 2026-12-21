@@ -21,19 +21,22 @@ class PosReceiptModal extends StatefulWidget {
     super.key,
     required this.vm,
     required this.tx,
+    this.isReprint = false,
   });
 
   final PosViewModel vm;
   final PosTransaction tx;
+  final bool isReprint;
 
   static Future<void> show(
     BuildContext context, {
     required PosViewModel vm,
     required PosTransaction tx,
+    bool isReprint = false,
   }) {
     return NfMotion.showSmoothSheet<void>(
       context: context,
-      builder: (_) => PosReceiptModal(vm: vm, tx: tx),
+      builder: (_) => PosReceiptModal(vm: vm, tx: tx, isReprint: isReprint),
     );
   }
 
@@ -123,7 +126,11 @@ class _PosReceiptModalState extends State<PosReceiptModal> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      tx.isOfflinePending ? 'Tersimpan Offline (Antre Sinkron)' : 'Transaksi Berhasil!',
+                      tx.isOfflinePending
+                          ? 'Tersimpan Offline (Antre Sinkron)'
+                          : (widget.isReprint
+                              ? 'Detail & Cetak Ulang Struk'
+                              : 'Transaksi Berhasil!'),
                       style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900),
                     ),
                     Text(

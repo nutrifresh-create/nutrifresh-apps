@@ -106,39 +106,47 @@ class _PosStokTabViewState extends State<PosStokTabView> {
         children: [
           NfStaggeredEntrance(
             index: 0,
-            child: Row(
-              children: [
-                Expanded(
-                  child: PosKpiTile(
-                    label: 'Total Produk',
-                    value: '${activeProds.length}',
-                    icon: Icons.inventory_2_rounded,
-                    color: accent,
-                    onTap: () => setState(() => _filter = 'ALL'),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: PosKpiTile(
+                      label: 'Produk',
+                      value: '${activeProds.length}',
+                      icon: Icons.inventory_2_rounded,
+                      color: accent,
+                      subtitle: 'Aktif dijual',
+                      compact: true,
+                      onTap: () => setState(() => _filter = 'ALL'),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: PosKpiTile(
-                    label: 'Stok Minus',
-                    value: '$minusCount',
-                    icon: Icons.warning_amber_rounded,
-                    color: const Color(0xFFDC2626),
-                    subtitle: 'Belum Kulak',
-                    onTap: () => setState(() => _filter = 'MINUS'),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: PosKpiTile(
+                      label: 'Stok Minus',
+                      value: '$minusCount',
+                      icon: Icons.warning_amber_rounded,
+                      color: const Color(0xFFDC2626),
+                      subtitle: 'Belum Kulak',
+                      compact: true,
+                      onTap: () => setState(() => _filter = 'MINUS'),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: PosKpiTile(
-                    label: 'Stok Kritis',
-                    value: '$lowCount',
-                    icon: Icons.trending_down_rounded,
-                    color: const Color(0xFFD97706),
-                    onTap: () => setState(() => _filter = 'KRITIS'),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: PosKpiTile(
+                      label: 'Kritis',
+                      value: '$lowCount',
+                      icon: Icons.trending_down_rounded,
+                      color: const Color(0xFFD97706),
+                      subtitle: 'Perlu restok',
+                      compact: true,
+                      onTap: () => setState(() => _filter = 'KRITIS'),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 12),
@@ -194,11 +202,33 @@ class _PosStokTabViewState extends State<PosStokTabView> {
                     borderColor: isMinus ? const Color(0xFFDC2626).withValues(alpha: 0.40) : null,
                     child: Row(
                       children: [
-                        PosSquircleIcon(
-                          icon: p.isDurian ? Icons.workspace_premium_rounded : Icons.eco_rounded,
-                          color: isMinus ? const Color(0xFFDC2626) : accent,
-                          size: 38,
-                          iconSize: 19,
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(13),
+                          child: SizedBox(
+                            width: 44,
+                            height: 44,
+                            child: p.imgUrl.isNotEmpty
+                                ? Image.network(
+                                    p.imgUrl,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) => PosSquircleIcon(
+                                      icon: p.isDurian
+                                          ? Icons.workspace_premium_rounded
+                                          : Icons.eco_rounded,
+                                      color: isMinus ? const Color(0xFFDC2626) : accent,
+                                      size: 44,
+                                      iconSize: 20,
+                                    ),
+                                  )
+                                : PosSquircleIcon(
+                                    icon: p.isDurian
+                                        ? Icons.workspace_premium_rounded
+                                        : Icons.eco_rounded,
+                                    color: isMinus ? const Color(0xFFDC2626) : accent,
+                                    size: 44,
+                                    iconSize: 20,
+                                  ),
+                          ),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
@@ -419,7 +449,12 @@ class _PosLaporanTabViewState extends State<PosLaporanTabView> {
                     final tx = shownTxs[i];
                     return NfPressScale(
                       scale: 0.98,
-                      onTap: () => PosReceiptModal.show(context, vm: vm, tx: tx),
+                      onTap: () => PosReceiptModal.show(
+                        context,
+                        vm: vm,
+                        tx: tx,
+                        isReprint: true,
+                      ),
                       child: PosCard(
                         padding: const EdgeInsets.all(12),
                         radius: 18,
@@ -752,7 +787,7 @@ class _PosKelolaTabViewState extends State<PosKelolaTabView> {
                     children: [
                       Expanded(
                         child: PosGradientButton(
-                          label: 'Kas Keluar/Masuk',
+                          label: 'Kas Laci',
                           icon: Icons.swap_vert_rounded,
                           colors: const [Color(0xFF0284C7), Color(0xFF0EA5E9)],
                           height: 44,
