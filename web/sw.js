@@ -179,6 +179,7 @@ self.addEventListener('fetch', (event) => {
     url.pathname.startsWith('/assets/fonts/') ||
     url.pathname.startsWith('/assets/packages/') ||
     url.pathname.startsWith('/assets/assets/') ||
+    url.pathname.startsWith('/assets/shaders/') ||
     url.pathname.startsWith('/assets/AssetManifest') ||
     url.pathname === '/assets/FontManifest.json' ||
     url.pathname === '/assets/NOTICES'
