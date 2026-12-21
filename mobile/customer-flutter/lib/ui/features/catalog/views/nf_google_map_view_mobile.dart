@@ -1155,7 +1155,7 @@ class _NfGoogleLiveTrackingMapState extends State<NfGoogleLiveTrackingMap> {
     lastRouteAt = now;
     var seq = ++routeSeq;
 
-    // 100% GRATIS UNLIMITED ($0): rute jalan raya via OSRM tanpa memanggil Google Directions API!
+    // 100% GRATIS UNLIMITED (Rp 0): rute jalan raya via OSRM tanpa memanggil Google Directions API!
     fetchOsrmRoadRoute(orig, dest, seq).then(function(ok){
       if(!ok && seq === routeSeq) renderFallbackDash(orig, dest);
     });
