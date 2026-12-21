@@ -261,7 +261,7 @@ class _NfGoogleMapViewState extends State<NfGoogleMapView> {
     _frameId = 'nf_picker_${++_nfFrameCounter}_${DateTime.now().millisecondsSinceEpoch}';
     _viewType = 'nf-gmap-picker-$_frameId';
     _iframe = web.HTMLIFrameElement()
-      ..src = '/nf-map-frame.html?mode=picker&id=$_frameId'
+      ..src = '/nf-map-frame?mode=picker&id=$_frameId'
       ..style.border = 'none'
       ..style.width = '100%'
       ..style.height = '100%'
@@ -538,7 +538,7 @@ class _NfGoogleLiveTrackingMapState extends State<NfGoogleLiveTrackingMap> {
     _frameId = 'nf_live_${++_nfFrameCounter}_${DateTime.now().millisecondsSinceEpoch}';
     _viewType = 'nf-gmap-live-$_frameId';
     _iframe = web.HTMLIFrameElement()
-      ..src = '/nf-map-frame.html?mode=live&id=$_frameId'
+      ..src = '/nf-map-frame?mode=live&id=$_frameId'
       ..style.border = 'none'
       ..style.width = '100%'
       ..style.height = '100%'

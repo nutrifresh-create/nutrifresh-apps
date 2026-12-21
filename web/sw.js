@@ -173,6 +173,7 @@ self.addEventListener('fetch', (event) => {
     url.pathname === '/flutter.js' ||
     url.pathname === '/flutter_bootstrap.js' ||
     url.pathname === '/version.json' ||
+    url.pathname === '/nf-map-frame' ||
     url.pathname === '/nf-map-frame.html' ||
     url.pathname.startsWith('/canvaskit/') ||
     url.pathname.startsWith('/assets/fonts/') ||
