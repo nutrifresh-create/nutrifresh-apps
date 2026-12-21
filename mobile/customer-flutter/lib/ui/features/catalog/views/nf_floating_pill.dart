@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/utils/qris_engine.dart';
+import '../../../../core/widgets/nf_animations.dart';
 import '../../../../domain/models/store_models.dart';
 
 /// Pil mengambang dinamis persis alur `web/index.html`:
@@ -180,8 +181,8 @@ class _CartPill extends StatelessWidget {
                   borderRadius: BorderRadius.circular(11),
                 ),
                 alignment: Alignment.center,
-                child: Text(
-                  '$itemCount',
+                child: NfRollingText(
+                  text: '$itemCount',
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w900,
@@ -244,8 +245,8 @@ class _CartPill extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 10),
-            Text(
-              formatRupiah(subtotal),
+            NfRollingPrice(
+              amount: subtotal,
               style: const TextStyle(
                 color: Color(0xFFFDE047),
                 fontSize: 13.5,

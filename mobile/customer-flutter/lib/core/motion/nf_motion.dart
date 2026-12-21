@@ -92,7 +92,8 @@ abstract final class NfToast {
     String message, {
     bool isError = false,
     bool isSuccess = false,
-    Duration duration = const Duration(milliseconds: 2600),
+    bool? bottomCapsule,
+    Duration duration = const Duration(milliseconds: 2400),
   }) {
     final text = message.trim();
     if (text.isEmpty) return;
@@ -108,21 +109,108 @@ abstract final class NfToast {
       return;
     }
 
+    // Sukses/tambah buah/klaim voucher tampil sebagai kapsul gelap mengambang di bawah (ala Video 3),
+    // sedangkan pesan error tetap di atas agar tidak tertutup keyboard!
+    final useBottomCapsule = bottomCapsule ?? (isSuccess && !isError);
+
     late OverlayEntry entry;
     entry = OverlayEntry(
       builder: (ctx) {
         final topPad = MediaQuery.paddingOf(ctx).top;
+        final bottomPad = MediaQuery.paddingOf(ctx).bottom;
+        final kbBottom = MediaQuery.viewInsetsOf(ctx).bottom;
         final isDark = Theme.of(ctx).brightness == Brightness.dark;
         final bg = isError
             ? const Color(0xFFB91C1C)
-            : (isSuccess
-                ? NfColors.forest
-                : (isDark ? NfColors.elevatedDark : const Color(0xFF1A2A23)));
+            : (useBottomCapsule
+                ? const Color(0xFF141C18)
+                : (isSuccess
+                    ? NfColors.forest
+                    : (isDark ? NfColors.elevatedDark : const Color(0xFF1A2A23))));
         final icon = isError
             ? Icons.error_outline_rounded
             : (isSuccess
                 ? Icons.check_circle_rounded
                 : Icons.info_outline_rounded);
+
+        final capsule = TweenAnimationBuilder<double>(
+          duration: NfMotion.d(const Duration(milliseconds: 280)),
+          curve: NfMotion.spring,
+          tween: Tween(begin: 0.0, end: 1.0),
+          builder: (_, t, child) => Opacity(
+            opacity: t.clamp(0.0, 1.0),
+            child: Transform.translate(
+              offset: Offset(0, (1 - t) * (useBottomCapsule ? 18 : -14)),
+              child: Transform.scale(
+                scale: 0.92 + 0.08 * t,
+                child: child,
+              ),
+            ),
+          ),
+          child: Container(
+            padding: EdgeInsets.symmetric(
+              horizontal: useBottomCapsule ? 16 : 14,
+              vertical: useBottomCapsule ? 10 : 11,
+            ),
+            decoration: BoxDecoration(
+              color: bg.withValues(alpha: 0.96),
+              borderRadius: BorderRadius.circular(useBottomCapsule ? 99 : 16),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.14),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.28),
+                  blurRadius: 20,
+                  offset: const Offset(0, 8),
+                ),
+              ],
+            ),
+            child: Row(
+              mainAxisSize: useBottomCapsule ? MainAxisSize.min : MainAxisSize.max,
+              children: [
+                Icon(
+                  icon,
+                  size: 18,
+                  color: isSuccess && useBottomCapsule
+                      ? const Color(0xFF4ADE80)
+                      : Colors.white,
+                ),
+                const SizedBox(width: 9),
+                Flexible(
+                  child: Text(
+                    text,
+                    maxLines: useBottomCapsule ? 2 : 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12.6,
+                      fontWeight: FontWeight.w700,
+                      height: 1.32,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+
+        if (useBottomCapsule) {
+          return Positioned(
+            bottom: (kbBottom > 0 ? kbBottom + 14 : bottomPad + 92),
+            left: 20,
+            right: 20,
+            child: IgnorePointer(
+              child: Center(
+                child: Material(
+                  color: Colors.transparent,
+                  child: capsule,
+                ),
+              ),
+            ),
+          );
+        }
+
         return Positioned(
           top: topPad + 12,
           left: 16,
@@ -130,57 +218,7 @@ abstract final class NfToast {
           child: IgnorePointer(
             child: Material(
               color: Colors.transparent,
-              child: TweenAnimationBuilder<double>(
-                duration: NfMotion.d(const Duration(milliseconds: 240)),
-                curve: NfMotion.glide,
-                tween: Tween(begin: 0.0, end: 1.0),
-                builder: (_, t, child) => Opacity(
-                  opacity: t,
-                  child: Transform.translate(
-                    offset: Offset(0, (1 - t) * -14),
-                    child: child,
-                  ),
-                ),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 11,
-                  ),
-                  decoration: BoxDecoration(
-                    color: bg.withValues(alpha: 0.96),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.14),
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.24),
-                        blurRadius: 18,
-                        offset: const Offset(0, 8),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(icon, size: 18, color: Colors.white),
-                      const SizedBox(width: 9),
-                      Expanded(
-                        child: Text(
-                          text,
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 12.6,
-                            fontWeight: FontWeight.w700,
-                            height: 1.32,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+              child: capsule,
             ),
           ),
         );

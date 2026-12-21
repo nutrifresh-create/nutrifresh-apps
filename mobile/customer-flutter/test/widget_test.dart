@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nutrifresh_customer/core/motion/nf_motion.dart';
 import 'package:nutrifresh_customer/core/theme/nutrifresh_theme.dart';
 import 'package:nutrifresh_customer/core/utils/qris_engine.dart';
+import 'package:nutrifresh_customer/core/widgets/nf_animations.dart';
 import 'package:nutrifresh_customer/core/widgets/nf_fruit_image.dart';
 import 'package:nutrifresh_customer/core/widgets/nf_fruit_loader.dart';
 import 'package:nutrifresh_customer/core/widgets/nf_glass.dart';
@@ -1486,6 +1487,69 @@ void main() {
     test('v2.5.1+19 naturalAmbient provides distinct warm fruit accents', () {
       final accents = NfCategoryMood.naturalAmbient.map((m) => m.accent).toSet();
       expect(accents.length, greaterThanOrEqualTo(5));
+    });
+
+    test('v2.6.1 partial cart item selection calculates subtotal & preserves unchecked items', () async {
+      final vm = ShopViewModel(
+        repository: ShopRepository(
+          catalogService: _FakeCatalogService(),
+          storage: _FakeStorage(),
+        ),
+      );
+      await vm.initialize();
+      final p1 = vm.allProducts[0];
+      final p2 = vm.allProducts[1];
+      await vm.quickAdd(p1);
+      await vm.quickAdd(p2);
+
+      expect(vm.allCartSelected, isTrue);
+      expect(vm.selectedCartItemCount, 2);
+      expect(vm.selectedCartSubtotal, vm.cartSubtotal);
+
+      vm.toggleCartItemSelected(p2.id);
+      expect(vm.allCartSelected, isFalse);
+      expect(vm.selectedCartItemCount, 1);
+      expect(vm.isCartItemSelected(p1.id), isTrue);
+      expect(vm.isCartItemSelected(p2.id), isFalse);
+      expect(vm.selectedCartSubtotal, vm.findInCart(p1.id)!.subtotal);
+
+      vm.toggleSelectAllCart(true);
+      expect(vm.allCartSelected, isTrue);
+      expect(vm.selectedCartItemCount, 2);
+    });
+
+    testWidgets('v2.6.1 animation widgets (NfRollingPrice, NfPinOtpBoxes, NfStrokeCheckmark, NfSpringCheckbox) render cleanly', (tester) async {
+      final pinCtrl = TextEditingController(text: '123');
+      final boxCtrl = NfPinBoxController();
+      addTearDown(pinCtrl.dispose);
+      addTearDown(boxCtrl.dispose);
+      var checked = true;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: NfTheme.light(),
+          home: Scaffold(
+            body: Column(
+              children: [
+                const NfRollingPrice(amount: 45000),
+                const NfRollingText(text: '3 item'),
+                NfPinOtpBoxes(controller: pinCtrl, boxController: boxCtrl),
+                const NfStrokeCheckmark(size: 48, filledBadge: true),
+                NfSpringCheckbox(value: checked, onChanged: () => checked = !checked),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('1'), findsOneWidget);
+      expect(find.text('2'), findsOneWidget);
+      expect(find.text('3'), findsOneWidget);
+
+      boxCtrl.triggerErrorShake(clearAfter: false);
+      await tester.pump(const Duration(milliseconds: 250));
+      await tester.pump(const Duration(milliseconds: 1500));
     });
   });
 }

@@ -5,6 +5,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/utils/qris_engine.dart';
+import '../../../../core/widgets/nf_animations.dart';
 import '../../../../core/widgets/nf_fruit_image.dart';
 import '../../../../core/widgets/nf_glass.dart';
 import '../../../../domain/models/member_account.dart';
@@ -805,10 +806,10 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                                 : NfColors.mutedLight,
                           ),
                         ),
-                        Text(
-                          p.isPreOrderParcel || p.isDynamicPrice
-                              ? formatRupiah(p.effectiveDisplayPrice)
-                              : formatRupiah(_subtotal),
+                        NfRollingPrice(
+                          amount: p.isPreOrderParcel || p.isDynamicPrice
+                              ? p.effectiveDisplayPrice.round()
+                              : _subtotal,
                           style: TextStyle(
                             fontSize: 19,
                             fontWeight: FontWeight.w800,
@@ -1240,8 +1241,8 @@ class _ProductQuickSheetState extends State<_ProductQuickSheet> {
                                 : NfColors.mutedLight,
                           ),
                         ),
-                        Text(
-                          formatRupiah(_subtotal),
+                        NfRollingPrice(
+                          amount: _subtotal,
                           style: TextStyle(
                             fontSize: 19,
                             fontWeight: FontWeight.w800,

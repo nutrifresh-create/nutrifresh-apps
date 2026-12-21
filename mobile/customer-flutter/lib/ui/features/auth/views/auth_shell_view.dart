@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
+import '../../../../core/widgets/nf_animations.dart';
 import '../../../../core/widgets/nf_fruit_loader.dart';
 import '../../../../core/widgets/nf_glass.dart';
 import '../../../../core/widgets/nf_underline_field.dart';
@@ -39,6 +40,7 @@ class _AuthShellViewState extends State<AuthShellView>
 
   final _loginPhoneCtrl = TextEditingController();
   final _loginPinCtrl = TextEditingController();
+  final _loginPinBoxCtrl = NfPinBoxController();
 
   final _regNameCtrl = TextEditingController();
   final _regPhoneCtrl = TextEditingController();
@@ -50,6 +52,8 @@ class _AuthShellViewState extends State<AuthShellView>
 
   bool _hideLoginPin = true;
   bool _hideRegPin = true;
+  bool _showSuccessVortex = false;
+  String _successLabel = 'Selamat Datang!';
 
   @override
   void initState() {
@@ -83,6 +87,7 @@ class _AuthShellViewState extends State<AuthShellView>
     _entryAnim.dispose();
     _loginPhoneCtrl.dispose();
     _loginPinCtrl.dispose();
+    _loginPinBoxCtrl.dispose();
     _regNameCtrl.dispose();
     _regPhoneCtrl.dispose();
     _regEmailCtrl.dispose();
@@ -103,6 +108,18 @@ class _AuthShellViewState extends State<AuthShellView>
     }
   }
 
+  void _playSuccessAndEnter(String label) {
+    NfMotion.success();
+    if (NfMotion.reducedMotion) {
+      widget.onAuthenticated();
+      return;
+    }
+    setState(() {
+      _successLabel = label;
+      _showSuccessVortex = true;
+    });
+  }
+
   Future<void> _submitLogin() async {
     FocusScope.of(context).unfocus();
     final ok = await widget.viewModel.login(
@@ -111,10 +128,12 @@ class _AuthShellViewState extends State<AuthShellView>
     );
     if (!mounted) return;
     if (ok) {
-      NfMotion.success();
-      widget.onAuthenticated();
+      final firstName = (widget.viewModel.member?.name ?? '').trim();
+      _playSuccessAndEnter(
+        firstName.isNotEmpty ? 'Halo, $firstName!' : 'Selamat Datang!',
+      );
     } else {
-      NfMotion.light();
+      _loginPinBoxCtrl.triggerErrorShake(clearAfter: true);
       final err = (widget.viewModel.errorMessage ?? '').toLowerCase();
       // Selaras Web: bila member lama kasir belum punya PIN, otomatis arahkan ke Daftar Baru + pre-fill nomor WA!
       if (err.contains('belum punya pin') || err.contains('no_pin_set')) {
@@ -141,8 +160,7 @@ class _AuthShellViewState extends State<AuthShellView>
     );
     if (!mounted) return;
     if (ok) {
-      NfMotion.success();
-      widget.onAuthenticated();
+      _playSuccessAndEnter('Akun Member Siap!');
     } else {
       NfMotion.light();
     }
@@ -152,8 +170,10 @@ class _AuthShellViewState extends State<AuthShellView>
     final result = await widget.viewModel.startGoogleSignIn();
     if (!mounted || result.cancelled) return;
     if (result.member != null) {
-      NfMotion.success();
-      widget.onAuthenticated();
+      final firstName = result.member!.name.trim();
+      _playSuccessAndEnter(
+        firstName.isNotEmpty ? 'Halo, $firstName!' : 'Selamat Datang!',
+      );
       return;
     }
     if (result.needsPhoneLink) {
@@ -270,8 +290,7 @@ class _AuthShellViewState extends State<AuthShellView>
     );
     if (!mounted) return;
     if (ok) {
-      NfMotion.success();
-      widget.onAuthenticated();
+      _playSuccessAndEnter('Akun Terhubung!');
     } else if (widget.viewModel.errorMessage != null) {
       NfMotion.light();
       NfToast.show(context, widget.viewModel.errorMessage!, isError: true);
@@ -801,6 +820,13 @@ class _AuthShellViewState extends State<AuthShellView>
                   ),
                 ),
               ),
+              if (_showSuccessVortex)
+                Positioned.fill(
+                  child: NfSuccessVortexOverlay(
+                    label: _successLabel,
+                    onComplete: widget.onAuthenticated,
+                  ),
+                ),
             ],
           );
         },
@@ -814,35 +840,92 @@ class _AuthShellViewState extends State<AuthShellView>
       key: const ValueKey('form_login'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        NfUnderlineField(
-          controller: _loginPhoneCtrl,
-          label: 'Nomor WhatsApp',
-          icon: Icons.phone_android_rounded,
-          keyboardType: TextInputType.phone,
-          textInputAction: TextInputAction.next,
-          autofillHints: const [AutofillHints.telephoneNumber],
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        NfStaggeredEntrance(
+          index: 0,
+          child: NfUnderlineField(
+            controller: _loginPhoneCtrl,
+            label: 'Nomor WhatsApp',
+            icon: Icons.phone_android_rounded,
+            keyboardType: TextInputType.phone,
+            textInputAction: TextInputAction.next,
+            autofillHints: const [AutofillHints.telephoneNumber],
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          ),
         ),
-        const SizedBox(height: 16),
-        NfUnderlineField(
-          controller: _loginPinCtrl,
-          label: 'PIN 6 Digit',
-          icon: Icons.lock_outline_rounded,
-          keyboardType: TextInputType.number,
-          obscureText: _hideLoginPin,
-          maxLength: 6,
-          textInputAction: TextInputAction.done,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          onSubmitted: (_) => _submitLogin(),
-          suffix: IconButton(
-            onPressed: () => setState(() => _hideLoginPin = !_hideLoginPin),
-            icon: Icon(
-              _hideLoginPin
-                  ? Icons.visibility_outlined
-                  : Icons.visibility_off_outlined,
-              size: 19,
-              color: isDark ? NfColors.mutedDark : NfColors.mutedLight,
-            ),
+        const SizedBox(height: 18),
+        NfStaggeredEntrance(
+          index: 1,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    Icons.lock_outline_rounded,
+                    size: 16,
+                    color: isDark ? NfColors.mutedDark : NfColors.mutedLight,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    'PIN 6 Digit',
+                    style: TextStyle(
+                      fontSize: 12.2,
+                      fontWeight: FontWeight.w700,
+                      color: isDark ? NfColors.mutedDark : NfColors.mutedLight,
+                    ),
+                  ),
+                  const Spacer(),
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      NfMotion.tap();
+                      setState(() => _hideLoginPin = !_hideLoginPin);
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 2,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            _hideLoginPin
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
+                            size: 15,
+                            color: isDark ? NfColors.mint : NfColors.emerald,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            _hideLoginPin ? 'Lihat' : 'Sembunyikan',
+                            style: TextStyle(
+                              fontSize: 11.2,
+                              fontWeight: FontWeight.w700,
+                              color: isDark ? NfColors.mint : NfColors.emerald,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              NfPinOtpBoxes(
+                controller: _loginPinCtrl,
+                boxController: _loginPinBoxCtrl,
+                length: 6,
+                obscureText: _hideLoginPin,
+                accentColor: isDark ? NfColors.mint : NfColors.emerald,
+                onCompleted: (_) {
+                  if (_loginPhoneCtrl.text.trim().length >= 9 &&
+                      !widget.viewModel.isLoading) {
+                    _submitLogin();
+                  }
+                },
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 8),
@@ -875,76 +958,97 @@ class _AuthShellViewState extends State<AuthShellView>
       key: const ValueKey('form_register'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        NfUnderlineField(
-          controller: _regNameCtrl,
-          label: 'Nama Lengkap / Panggilan',
-          icon: Icons.person_outline_rounded,
-          textInputAction: TextInputAction.next,
-          autofillHints: const [AutofillHints.name],
+        NfStaggeredEntrance(
+          index: 0,
+          child: NfUnderlineField(
+            controller: _regNameCtrl,
+            label: 'Nama Lengkap / Panggilan',
+            icon: Icons.person_outline_rounded,
+            textInputAction: TextInputAction.next,
+            autofillHints: const [AutofillHints.name],
+          ),
         ),
         const SizedBox(height: 14),
-        NfUnderlineField(
-          controller: _regPhoneCtrl,
-          label: 'Nomor WhatsApp Aktif',
-          icon: Icons.phone_android_rounded,
-          keyboardType: TextInputType.phone,
-          textInputAction: TextInputAction.next,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        NfStaggeredEntrance(
+          index: 1,
+          child: NfUnderlineField(
+            controller: _regPhoneCtrl,
+            label: 'Nomor WhatsApp Aktif',
+            icon: Icons.phone_android_rounded,
+            keyboardType: TextInputType.phone,
+            textInputAction: TextInputAction.next,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          ),
         ),
         const SizedBox(height: 14),
-        NfUnderlineField(
-          controller: _regEmailCtrl,
-          label: 'Email Pemulihan (Opsional)',
-          icon: Icons.mail_outline_rounded,
-          keyboardType: TextInputType.emailAddress,
-          textInputAction: TextInputAction.next,
+        NfStaggeredEntrance(
+          index: 2,
+          child: NfUnderlineField(
+            controller: _regEmailCtrl,
+            label: 'Email Pemulihan (Opsional)',
+            icon: Icons.mail_outline_rounded,
+            keyboardType: TextInputType.emailAddress,
+            textInputAction: TextInputAction.next,
+          ),
         ),
         const SizedBox(height: 14),
-        NfUnderlineField(
-          controller: _regAddressCtrl,
-          label: 'Alamat Rumah (Opsional)',
-          icon: Icons.home_outlined,
-          textInputAction: TextInputAction.next,
+        NfStaggeredEntrance(
+          index: 3,
+          child: NfUnderlineField(
+            controller: _regAddressCtrl,
+            label: 'Alamat Rumah (Opsional)',
+            icon: Icons.home_outlined,
+            textInputAction: TextInputAction.next,
+          ),
         ),
         const SizedBox(height: 14),
-        NfUnderlineField(
-          controller: _regAddressNoteCtrl,
-          label: 'Patokan Alamat (Opsional)',
-          icon: Icons.signpost_outlined,
-          textInputAction: TextInputAction.next,
+        NfStaggeredEntrance(
+          index: 4,
+          child: NfUnderlineField(
+            controller: _regAddressNoteCtrl,
+            label: 'Patokan Alamat (Opsional)',
+            icon: Icons.signpost_outlined,
+            textInputAction: TextInputAction.next,
+          ),
         ),
         const SizedBox(height: 14),
-        NfUnderlineField(
-          controller: _regPinCtrl,
-          label: 'Buat PIN 6 Digit',
-          icon: Icons.lock_outline_rounded,
-          keyboardType: TextInputType.number,
-          obscureText: _hideRegPin,
-          maxLength: 6,
-          textInputAction: TextInputAction.next,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          suffix: IconButton(
-            onPressed: () => setState(() => _hideRegPin = !_hideRegPin),
-            icon: Icon(
-              _hideRegPin
-                  ? Icons.visibility_outlined
-                  : Icons.visibility_off_outlined,
-              size: 19,
-              color: isDark ? NfColors.mutedDark : NfColors.mutedLight,
+        NfStaggeredEntrance(
+          index: 5,
+          child: NfUnderlineField(
+            controller: _regPinCtrl,
+            label: 'Buat PIN 6 Digit',
+            icon: Icons.lock_outline_rounded,
+            keyboardType: TextInputType.number,
+            obscureText: _hideRegPin,
+            maxLength: 6,
+            textInputAction: TextInputAction.next,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            suffix: IconButton(
+              onPressed: () => setState(() => _hideRegPin = !_hideRegPin),
+              icon: Icon(
+                _hideRegPin
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined,
+                size: 19,
+                color: isDark ? NfColors.mutedDark : NfColors.mutedLight,
+              ),
             ),
           ),
         ),
         const SizedBox(height: 14),
-        NfUnderlineField(
-          controller: _regPinConfirmCtrl,
-          label: 'Ulangi PIN 6 Digit',
-          icon: Icons.verified_user_outlined,
-          keyboardType: TextInputType.number,
-          obscureText: _hideRegPin,
-          maxLength: 6,
-          textInputAction: TextInputAction.done,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          onSubmitted: (_) => _submitRegister(),
+        NfStaggeredEntrance(
+          index: 6,
+          child: NfUnderlineField(
+            controller: _regPinConfirmCtrl,
+            label: 'Ulangi PIN 6 Digit',
+            icon: Icons.verified_user_outlined,
+            keyboardType: TextInputType.number,
+            obscureText: _hideRegPin,
+            maxLength: 6,
+            textInputAction: TextInputAction.done,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            onSubmitted: (_) => _submitRegister(),
+          ),
         ),
       ],
     );

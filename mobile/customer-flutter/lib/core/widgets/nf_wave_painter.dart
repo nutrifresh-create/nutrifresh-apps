@@ -24,19 +24,32 @@ class NfOrganicWavePainter extends CustomPainter {
     final p = phase * math.pi * 2;
     final m = modeProgress.clamp(0.0, 1.0);
 
-    // Latar belakang hijau botani dalam
+    // Latar belakang hijau botani yang ikut bergeser halus saat Masuk <-> Daftar
     final bgRect = Rect.fromLTWH(0, 0, w, h);
+    final cTop = Color.lerp(
+      isDark ? const Color(0xFF0E291F) : const Color(0xFF0F3D2A),
+      isDark ? const Color(0xFF0E2A31) : const Color(0xFF0F5E56),
+      m,
+    )!;
+    final cMid = Color.lerp(
+      isDark ? const Color(0xFF1B4332) : const Color(0xFF166534),
+      isDark ? const Color(0xFF164E63) : const Color(0xFF0D7A5F),
+      m,
+    )!;
+    final cBot = Color.lerp(
+      isDark ? const Color(0xFF102A20) : const Color(0xFF2D6A4F),
+      isDark ? const Color(0xFF0F2922) : const Color(0xFF15803D),
+      m,
+    )!;
     final bgPaint = Paint()
       ..shader = LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: isDark
-            ? const [Color(0xFF0E291F), Color(0xFF1B4332), Color(0xFF102A20)]
-            : const [Color(0xFF143527), Color(0xFF1B4332), Color(0xFF2D6A4F)],
+        colors: [cTop, cMid, cBot],
       ).createShader(bgRect);
     canvas.drawRect(bgRect, bgPaint);
 
-    // Lapisan 1 — pita diagonal segar di kanan atas
+    // Lapisan 1 — pita diagonal segar di kanan atas (ikut berubah warna saat Daftar)
     final ribbon1 = Path()
       ..moveTo(w * (0.28 + 0.14 * m), 0)
       ..lineTo(w, 0)
@@ -56,9 +69,18 @@ class NfOrganicWavePainter extends CustomPainter {
         ..shader = LinearGradient(
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
-          colors: isDark
-              ? const [Color(0xFF40916C), Color(0xFF2D6A4F)]
-              : const [Color(0xFF74C69D), Color(0xFF40916C)],
+          colors: [
+            Color.lerp(
+              isDark ? const Color(0xFF40916C) : const Color(0xFF74C69D),
+              isDark ? const Color(0xFF2DD4BF) : const Color(0xFF5EEAD4),
+              m,
+            )!,
+            Color.lerp(
+              isDark ? const Color(0xFF2D6A4F) : const Color(0xFF40916C),
+              isDark ? const Color(0xFF0F766E) : const Color(0xFF14B8A6),
+              m,
+            )!,
+          ],
         ).createShader(bgRect),
     );
 
@@ -89,9 +111,18 @@ class NfOrganicWavePainter extends CustomPainter {
         ..shader = LinearGradient(
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
-          colors: isDark
-              ? const [Color(0xFF52B788), Color(0xFF84CC16)]
-              : const [Color(0xFF95D5B2), Color(0xFFB5E48C)],
+          colors: [
+            Color.lerp(
+              isDark ? const Color(0xFF52B788) : const Color(0xFF95D5B2),
+              isDark ? const Color(0xFF34D399) : const Color(0xFFFDE047),
+              m * 0.65,
+            )!,
+            Color.lerp(
+              isDark ? const Color(0xFF84CC16) : const Color(0xFFB5E48C),
+              isDark ? const Color(0xFF2DD4BF) : const Color(0xFF86EFAC),
+              m,
+            )!,
+          ],
         ).createShader(bgRect),
     );
 
@@ -173,29 +204,42 @@ class NfDiagonalSweepPainter extends CustomPainter {
     final shift = (1.0 - p) * h * 1.15;
 
     final band1 = Path()
-      ..moveTo(-w * 0.2, h * 0.12 + shift)
-      ..lineTo(w * 1.2, -h * 0.25 + shift)
-      ..lineTo(w * 1.2, h * 0.42 + shift)
-      ..lineTo(-w * 0.2, h * 0.80 + shift)
+      ..moveTo(-w * 0.2, h * 0.06 + shift)
+      ..lineTo(w * 1.2, -h * 0.30 + shift)
+      ..lineTo(w * 1.2, h * 0.32 + shift)
+      ..lineTo(-w * 0.2, h * 0.68 + shift)
       ..close();
     canvas.drawPath(
       band1,
       Paint()
-        ..color = (isDark ? const Color(0xFF2D6A4F) : const Color(0xFF40916C))
-            .withValues(alpha: 0.55),
+        ..color = (isDark ? const Color(0xFF52B788) : const Color(0xFF95D5B2))
+            .withValues(alpha: 0.38),
     );
 
     final band2 = Path()
-      ..moveTo(-w * 0.2, h * 0.34 + shift * 1.15)
-      ..lineTo(w * 1.2, -h * 0.05 + shift * 1.15)
-      ..lineTo(w * 1.2, h * 0.65 + shift * 1.15)
-      ..lineTo(-w * 0.2, h * 1.05 + shift * 1.15)
+      ..moveTo(-w * 0.2, h * 0.20 + shift * 1.08)
+      ..lineTo(w * 1.2, -h * 0.18 + shift * 1.08)
+      ..lineTo(w * 1.2, h * 0.48 + shift * 1.08)
+      ..lineTo(-w * 0.2, h * 0.86 + shift * 1.08)
       ..close();
     canvas.drawPath(
       band2,
       Paint()
+        ..color = (isDark ? const Color(0xFF2D6A4F) : const Color(0xFF40916C))
+            .withValues(alpha: 0.62),
+    );
+
+    final band3 = Path()
+      ..moveTo(-w * 0.2, h * 0.40 + shift * 1.18)
+      ..lineTo(w * 1.2, 0.0 + shift * 1.18)
+      ..lineTo(w * 1.2, h * 0.72 + shift * 1.18)
+      ..lineTo(-w * 0.2, h * 1.12 + shift * 1.18)
+      ..close();
+    canvas.drawPath(
+      band3,
+      Paint()
         ..color = (isDark ? const Color(0xFF0A1410) : const Color(0xFF143527))
-            .withValues(alpha: 0.45),
+            .withValues(alpha: 0.52),
     );
   }
 

@@ -5,6 +5,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/utils/qris_engine.dart';
+import '../../../../core/widgets/nf_animations.dart';
 import '../../../../core/widgets/nf_glass.dart';
 import '../../../../core/widgets/nf_pull_refresh.dart';
 import '../../../../core/widgets/nf_underline_field.dart';
@@ -890,8 +891,15 @@ class _MemberPortalViewState extends State<MemberPortalView> {
 
     return Column(
       children: [
-        for (final v in list)
-          Opacity(
+        for (var vi = 0; vi < list.length; vi++)
+          Builder(
+            builder: (_) {
+              final v = list[vi];
+              return NfStaggeredEntrance(
+                index: vi,
+                stepMs: 45,
+                maxDelayMs: 220,
+                child: Opacity(
             opacity: v.isActive ? 1.0 : 0.62,
             child: Container(
               margin: const EdgeInsets.only(bottom: 10),
@@ -984,11 +992,23 @@ class _MemberPortalViewState extends State<MemberPortalView> {
                         ),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: NfPrimaryButton(
-                            label: 'Pakai di Keranjang',
-                            height: 36,
-                            accentColor: solidAccent,
-                            onPressed: () => widget.onUseVoucherInCart(v),
+                          child: Builder(
+                            builder: (_) {
+                              final applied =
+                                  vm.selectedVoucher?.voucherCode == v.voucherCode;
+                              return NfPrimaryButton(
+                                label: applied
+                                    ? 'Dipakai di Keranjang ✓'
+                                    : 'Pakai di Keranjang',
+                                height: 36,
+                                accentColor:
+                                    applied ? NfColors.emerald : solidAccent,
+                                onPressed: () {
+                                  NfMotion.success();
+                                  widget.onUseVoucherInCart(v);
+                                },
+                              );
+                            },
                           ),
                         ),
                       ],
@@ -997,6 +1017,9 @@ class _MemberPortalViewState extends State<MemberPortalView> {
                 ],
               ),
             ),
+          ),
+              );
+            },
           ),
       ],
     );

@@ -105,15 +105,15 @@ class _SplashViewState extends State<SplashView>
                               Color(0xFF0E231A),
                             ]
                           : const [
-                              Color(0xFF143527),
-                              Color(0xFF1B4332),
-                              Color(0xFF2D6A4F),
+                              Color(0xFF0E3B28),
+                              Color(0xFF166534),
+                              Color(0xFF0D7A4B),
                             ],
                     ),
                   ),
                 ),
 
-                // Sapuan diagonal ala `Duet`
+                // Sapuan gelombang diagonal 3 lapis ala Video 4
                 CustomPaint(
                   painter: NfDiagonalSweepPainter(
                     progress: sweepT,
@@ -121,79 +121,103 @@ class _SplashViewState extends State<SplashView>
                   ),
                 ),
 
-                // Opsi C: siluet garis daun & buah halus transparan (bersih, tanpa foto/PNG)
+                // Siluet garis daun & buah halus transparan
                 Positioned.fill(
                   child: IgnorePointer(
                     child: Opacity(
                       opacity: (fruitT * (1 - sweepT * 0.55)).clamp(0.0, 1.0),
                       child: CustomPaint(
                         painter: NfBotanicalLineArtPainter(
-                          phase: _ctrl.value * 0.35,
-                          opacity: isDark ? 0.14 : 0.19,
+                          phase: _ctrl.value * 0.45,
+                          opacity: isDark ? 0.14 : 0.20,
                         ),
                       ),
                     ),
                   ),
                 ),
 
-                // Logo + Wordmark terpusat (anti-overflow di layar sempit / font besar)
+                // Logo memantul elastis + putaran ringan -> Teks NutriFresh meluncur keluar dari samping
                 Center(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Opacity(
-                            opacity: logoOpacity.clamp(0.0, 1.0),
-                            child: Transform.scale(
-                              scale: 0.65 + (0.35 * logoScale),
-                              child: Container(
-                                width: 62,
-                                height: 62,
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(20),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color:
-                                          Colors.black.withValues(alpha: 0.22),
-                                      blurRadius: 24,
-                                      offset: const Offset(0, 10),
-                                    ),
-                                  ],
-                                ),
-                                padding: const EdgeInsets.all(8),
-                                child: Image.asset(
-                                  'assets/images/logo.png',
-                                  fit: BoxFit.contain,
-                                ),
-                              ),
-                            ),
-                          ),
-                          ClipRect(
-                            child: Align(
-                              alignment: Alignment.centerLeft,
-                              widthFactor: wordmarkT.clamp(0.0, 1.0),
-                              child: Padding(
-                                padding: const EdgeInsets.only(left: 14),
-                                child: Opacity(
-                                  opacity: wordmarkT.clamp(0.0, 1.0),
-                                  child: const Text(
-                                    'NutriFresh',
-                                    style: TextStyle(
+                    child: Transform.translate(
+                      offset: Offset(0, -sweepT * 26),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Opacity(
+                              opacity: logoOpacity.clamp(0.0, 1.0),
+                              child: Transform.rotate(
+                                angle: (1 - logoScale) * -0.14,
+                                child: Transform.scale(
+                                  scale: 0.56 + (0.44 * logoScale),
+                                  child: Container(
+                                    width: 64,
+                                    height: 64,
+                                    decoration: BoxDecoration(
                                       color: Colors.white,
-                                      fontSize: 30,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: -0.9,
+                                      borderRadius: BorderRadius.circular(21),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black
+                                              .withValues(alpha: 0.24),
+                                          blurRadius: 26,
+                                          offset: const Offset(0, 10),
+                                        ),
+                                      ],
+                                    ),
+                                    padding: const EdgeInsets.all(8),
+                                    child: Image.asset(
+                                      'assets/images/logo.png',
+                                      fit: BoxFit.contain,
                                     ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                        ],
+                            ClipRect(
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                widthFactor: wordmarkT.clamp(0.0, 1.0),
+                                child: Padding(
+                                  padding: const EdgeInsets.only(left: 14),
+                                  child: Opacity(
+                                    opacity: wordmarkT.clamp(0.0, 1.0),
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        const Text(
+                                          'NutriFresh',
+                                          style: TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 30,
+                                            fontWeight: FontWeight.w800,
+                                            letterSpacing: -0.9,
+                                            height: 1.05,
+                                          ),
+                                        ),
+                                        Text(
+                                          'Buah Segar Pilihan',
+                                          style: TextStyle(
+                                            color: Colors.white
+                                                .withValues(alpha: 0.80),
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                            letterSpacing: 0.2,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),

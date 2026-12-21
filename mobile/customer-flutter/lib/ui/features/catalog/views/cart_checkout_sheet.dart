@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/utils/qris_engine.dart';
+import '../../../../core/widgets/nf_animations.dart';
 import '../../../../core/widgets/nf_fruit_image.dart';
 import '../../../../core/widgets/nf_glass.dart';
 import '../../../../domain/models/member_account.dart';
@@ -74,6 +75,7 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
 
   CartItem? _lastDeleted;
   Timer? _undoTimer;
+  final Set<String> _collapsingIds = {};
 
   @override
   void initState() {
@@ -131,13 +133,28 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
     );
   }
 
-  void _deleteWithUndo(CartItem item) {
+  void _deleteWithUndo(CartItem item, {bool animateCollapse = true}) {
     NfMotion.light();
-    widget.shopVm.removeCartItem(item.productId);
-    _undoTimer?.cancel();
-    setState(() => _lastDeleted = item);
-    _undoTimer = Timer(const Duration(seconds: 5), () {
-      if (mounted) setState(() => _lastDeleted = null);
+    if (!animateCollapse || NfMotion.reducedMotion) {
+      widget.shopVm.removeCartItem(item.productId);
+      _undoTimer?.cancel();
+      setState(() => _lastDeleted = item);
+      _undoTimer = Timer(const Duration(seconds: 5), () {
+        if (mounted) setState(() => _lastDeleted = null);
+      });
+      return;
+    }
+    if (_collapsingIds.contains(item.productId)) return;
+    setState(() => _collapsingIds.add(item.productId));
+    Timer(const Duration(milliseconds: 260), () {
+      if (!mounted) return;
+      _collapsingIds.remove(item.productId);
+      widget.shopVm.removeCartItem(item.productId);
+      _undoTimer?.cancel();
+      setState(() => _lastDeleted = item);
+      _undoTimer = Timer(const Duration(seconds: 5), () {
+        if (mounted) setState(() => _lastDeleted = null);
+      });
     });
   }
 
@@ -164,11 +181,16 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
     setState(() {
       _checkingVoucher = false;
       if (err == null) {
+        final code = _voucherCtrl.text.trim().toUpperCase();
         _voucherOk = true;
-        _voucherFeedback =
-            'Voucher "${_voucherCtrl.text.trim().toUpperCase()}" berhasil dipakai!';
+        _voucherFeedback = 'Voucher "$code" berhasil dipakai!';
         _voucherCtrl.clear();
         NfMotion.success();
+        NfToast.show(
+          context,
+          'Voucher $code diterapkan!',
+          isSuccess: true,
+        );
       } else {
         _voucherOk = false;
         _voucherFeedback = err;
@@ -223,7 +245,7 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
   }
 
   int _grandEstimatedTotal(ShopViewModel vm) {
-    final base = vm.cartEstimatedTotal;
+    final base = vm.selectedCartEstimatedTotal;
     if (_deliveryMode != 'Kirim ke Rumah') return base;
     final quote = vm.activeShippingQuote;
     if (quote == null || quote.isOjol || quote.isOutOfRange) return base;
@@ -235,7 +257,8 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
     final addrText = _deliveryMode == 'Kirim ke Rumah'
         ? (vm.selectedAddress?.fullFormatted ?? '-')
         : 'Ambil di Toko';
-    final itemsText = vm.cart
+    final chosen = vm.selectedCartItems.isNotEmpty ? vm.selectedCartItems : vm.cart;
+    final itemsText = chosen
         .map((e) => '• ${e.displayQty} ${e.name} (${formatRupiah(e.subtotal)})')
         .join('\n');
     final msg = 'Halo NutriFresh (${vm.activeBranch.shortName}), saya ingin memesan:\n$itemsText\n\n'
@@ -286,7 +309,7 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
         ? (widget.shopVm.selectedAddress?.fullFormatted ?? '')
         : 'Ambil di Toko';
 
-    final cartSnapshot = List<CartItem>.from(widget.shopVm.cart);
+    final cartSnapshot = List<CartItem>.from(widget.shopVm.selectedCartItems);
     final totalSnapshot = _grandEstimatedTotal(widget.shopVm);
 
     try {
@@ -437,11 +460,11 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
                                         : 'Pengiriman & Bayar',
                                     style: Theme.of(context).textTheme.titleLarge,
                                   ),
-                                  Text(
-                                    _step == 0
+                                  NfRollingText(
+                                    text: _step == 0
                                         ? (cart.isEmpty
                                             ? 'Belum ada buah dipilih'
-                                            : '${cart.length} item • Ketuk buah untuk ubah')
+                                            : '${vm.selectedCartItemCount}/${cart.length} dipilih • Ketuk buah untuk ubah')
                                         : 'Langkah 2 dari 2 • Cek alamat & cara bayar',
                                     style: TextStyle(
                                       fontSize: 11.2,
@@ -760,8 +783,10 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
     Color accent,
   ) {
     final freeMin = vm.effectiveFreeShippingMinOrder;
-    final rem = freeMin > 0 ? freeMin - vm.cartSubtotal : 0;
-    final pct = freeMin > 0 ? (vm.cartSubtotal / freeMin).clamp(0.0, 1.0) : 0.0;
+    final rem = freeMin > 0 ? freeMin - vm.selectedCartSubtotal : 0;
+    final pct = freeMin > 0
+        ? (vm.selectedCartSubtotal / freeMin).clamp(0.0, 1.0)
+        : 0.0;
 
     return ListView(
       controller: scrollCtrl,
@@ -846,182 +871,264 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
             ),
           ),
         for (final item in vm.cart)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Dismissible(
-              key: ValueKey('cart_${item.productId}'),
-              direction: DismissDirection.endToStart,
-              background: Container(
-                alignment: Alignment.centerRight,
-                padding: const EdgeInsets.only(right: 20),
-                decoration: BoxDecoration(
-                  color: NfColors.danger,
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: const Icon(
-                  Icons.delete_outline_rounded,
-                  color: Colors.white,
-                ),
-              ),
-              onDismissed: (_) => _deleteWithUndo(item),
-              child: Material(
-                color: cardBg,
-                borderRadius: BorderRadius.circular(20),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(20),
-                  onTap: () => _editCartItem(item),
-                  child: Container(
-                    padding: const EdgeInsets.all(11),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: isDark
-                            ? NfColors.hairlineDark
-                            : NfColors.hairlineLight,
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(14),
-                          child: SizedBox(
-                            width: 64,
-                            height: 64,
-                            child: NfFruitImage(
-                              url: item.imgUrl,
-                              fit: BoxFit.cover,
-                              accentColor: solidAccent,
-                              loaderSize: 20,
+          Builder(
+            builder: (_) {
+              final isCollapsing = _collapsingIds.contains(item.productId);
+              final isChecked = vm.isCartItemSelected(item.productId);
+              return AnimatedSize(
+                duration: NfMotion.d(const Duration(milliseconds: 240)),
+                curve: NfMotion.glide,
+                alignment: Alignment.topCenter,
+                child: isCollapsing
+                    ? Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: AnimatedOpacity(
+                          duration: const Duration(milliseconds: 200),
+                          opacity: 0.25,
+                          child: Container(
+                            height: 62,
+                            decoration: BoxDecoration(
+                              color: NfColors.danger.withValues(
+                                alpha: isDark ? 0.24 : 0.14,
+                              ),
+                              borderRadius: BorderRadius.circular(20),
                             ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                item.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 13.8,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                formatRupiah(item.subtotal),
-                                style: TextStyle(
-                                  fontSize: 13.2,
-                                  fontWeight: FontWeight.w800,
-                                  color: accent,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Wrap(
-                                spacing: 6,
-                                runSpacing: 2,
-                                children: [
-                                  Text(
-                                    item.displayQty,
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                      color: isDark
-                                          ? NfColors.mutedDark
-                                          : NfColors.mutedLight,
-                                    ),
-                                  ),
-                                  if (item.unit.toLowerCase() == 'gram')
-                                    Text(
-                                      '• ${item.weightPref}',
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        color: isDark
-                                            ? NfColors.mutedDark
-                                            : NfColors.mutedLight,
-                                      ),
-                                    ),
-                                ],
-                              ),
-                              if (item.itemNote.isNotEmpty)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 2),
-                                  child: Text(
-                                    'Catatan: ${item.itemNote}',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 10.8,
-                                      fontStyle: FontStyle.italic,
-                                      color: isDark
-                                          ? NfColors.mutedDark
-                                          : NfColors.mutedLight,
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                        Column(
-                          children: [
-                            Container(
-                              decoration: BoxDecoration(
-                                color: isDark
-                                    ? NfColors.surfaceDark
-                                    : Colors.white,
-                                borderRadius: BorderRadius.circular(99),
-                                border: Border.all(
-                                  color: isDark
-                                      ? NfColors.hairlineDark
-                                      : NfColors.hairlineLight,
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  _MiniStepBtn(
-                                    icon: Icons.remove_rounded,
-                                    onTap: () {
-                                      final uLow = item.unit.toLowerCase();
-                                      final isWv = uLow == 'gram' || uLow == 'ml';
-                                      if ((isWv && item.qty <= 250) ||
-                                          (!isWv && item.qty <= 1)) {
-                                        _deleteWithUndo(item);
-                                      } else {
-                                        vm.stepCartItem(item.productId, -1);
-                                      }
-                                    },
-                                  ),
-                                  _MiniStepBtn(
-                                    icon: Icons.add_rounded,
-                                    onTap: () =>
-                                        vm.stepCartItem(item.productId, 1),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 5),
-                            InkWell(
-                              onTap: () => _deleteWithUndo(item),
-                              child: const Text(
-                                'Hapus',
-                                style: TextStyle(
-                                  fontSize: 10.5,
+                            alignment: Alignment.center,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.delete_outline_rounded,
+                                  size: 18,
                                   color: NfColors.danger,
-                                  fontWeight: FontWeight.w700,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'Menghapus ${item.name}...',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: NfColors.danger,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      )
+                    : Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Dismissible(
+                          key: ValueKey('cart_${item.productId}'),
+                          direction: DismissDirection.endToStart,
+                          background: Container(
+                            alignment: Alignment.centerRight,
+                            padding: const EdgeInsets.only(right: 20),
+                            decoration: BoxDecoration(
+                              color: NfColors.danger,
+                              borderRadius: BorderRadius.circular(18),
+                            ),
+                            child: const Icon(
+                              Icons.delete_outline_rounded,
+                              color: Colors.white,
+                            ),
+                          ),
+                          onDismissed: (_) =>
+                              _deleteWithUndo(item, animateCollapse: false),
+                          child: AnimatedOpacity(
+                            duration: NfMotion.d(NfMotion.fast),
+                            opacity: isChecked ? 1.0 : 0.56,
+                            child: Material(
+                              color: cardBg,
+                              borderRadius: BorderRadius.circular(20),
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(20),
+                                onTap: () => _editCartItem(item),
+                                child: Container(
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(20),
+                                    border: Border.all(
+                                      color: isChecked
+                                          ? (isDark
+                                              ? NfColors.hairlineDark
+                                              : NfColors.hairlineLight)
+                                          : (isDark
+                                              ? NfColors.hairlineDark
+                                                  .withValues(alpha: 0.5)
+                                              : NfColors.hairlineLight
+                                                  .withValues(alpha: 0.6)),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      NfSpringCheckbox(
+                                        value: isChecked,
+                                        activeColor: NfColors.emerald,
+                                        onChanged: () => vm
+                                            .toggleCartItemSelected(item.productId),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      ClipRRect(
+                                        borderRadius: BorderRadius.circular(14),
+                                        child: SizedBox(
+                                          width: 60,
+                                          height: 60,
+                                          child: NfFruitImage(
+                                            url: item.imgUrl,
+                                            fit: BoxFit.cover,
+                                            accentColor: solidAccent,
+                                            loaderSize: 20,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 11),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              item.name,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.w800,
+                                                fontSize: 13.6,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 2),
+                                            NfRollingPrice(
+                                              amount: item.subtotal,
+                                              style: TextStyle(
+                                                fontSize: 13.2,
+                                                fontWeight: FontWeight.w800,
+                                                color: accent,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Wrap(
+                                              spacing: 6,
+                                              runSpacing: 2,
+                                              children: [
+                                                NfRollingText(
+                                                  text: item.displayQty,
+                                                  style: TextStyle(
+                                                    fontSize: 11,
+                                                    fontWeight: FontWeight.w600,
+                                                    color: isDark
+                                                        ? NfColors.mutedDark
+                                                        : NfColors.mutedLight,
+                                                  ),
+                                                ),
+                                                if (item.unit.toLowerCase() ==
+                                                    'gram')
+                                                  Text(
+                                                    '• ${item.weightPref}',
+                                                    style: TextStyle(
+                                                      fontSize: 11,
+                                                      color: isDark
+                                                          ? NfColors.mutedDark
+                                                          : NfColors.mutedLight,
+                                                    ),
+                                                  ),
+                                              ],
+                                            ),
+                                            if (item.itemNote.isNotEmpty)
+                                              Padding(
+                                                padding: const EdgeInsets.only(
+                                                  top: 2,
+                                                ),
+                                                child: Text(
+                                                  'Catatan: ${item.itemNote}',
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: TextStyle(
+                                                    fontSize: 10.8,
+                                                    fontStyle: FontStyle.italic,
+                                                    color: isDark
+                                                        ? NfColors.mutedDark
+                                                        : NfColors.mutedLight,
+                                                  ),
+                                                ),
+                                              ),
+                                          ],
+                                        ),
+                                      ),
+                                      Column(
+                                        children: [
+                                          Container(
+                                            decoration: BoxDecoration(
+                                              color: isDark
+                                                  ? NfColors.surfaceDark
+                                                  : Colors.white,
+                                              borderRadius:
+                                                  BorderRadius.circular(99),
+                                              border: Border.all(
+                                                color: isDark
+                                                    ? NfColors.hairlineDark
+                                                    : NfColors.hairlineLight,
+                                              ),
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                _MiniStepBtn(
+                                                  icon: Icons.remove_rounded,
+                                                  onTap: () {
+                                                    final uLow =
+                                                        item.unit.toLowerCase();
+                                                    final isWv =
+                                                        uLow == 'gram' ||
+                                                            uLow == 'ml';
+                                                    if ((isWv &&
+                                                            item.qty <= 250) ||
+                                                        (!isWv &&
+                                                            item.qty <= 1)) {
+                                                      _deleteWithUndo(item);
+                                                    } else {
+                                                      vm.stepCartItem(
+                                                        item.productId,
+                                                        -1,
+                                                      );
+                                                    }
+                                                  },
+                                                ),
+                                                _MiniStepBtn(
+                                                  icon: Icons.add_rounded,
+                                                  onTap: () => vm.stepCartItem(
+                                                    item.productId,
+                                                    1,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          const SizedBox(height: 5),
+                                          InkWell(
+                                            onTap: () => _deleteWithUndo(item),
+                                            child: const Text(
+                                              'Hapus',
+                                              style: TextStyle(
+                                                fontSize: 10.5,
+                                                color: NfColors.danger,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
-                          ],
+                          ),
                         ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
+                      ),
+              );
+            },
           ),
         Center(
           child: TextButton.icon(
@@ -1337,7 +1444,7 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
                       Builder(
                         builder: (_) {
                           final ok = v.minSpend <= 0 ||
-                              vm.cartSubtotal >= v.minSpend;
+                              vm.selectedCartSubtotal >= v.minSpend;
                           final sel = vm.selectedVoucher?.voucherCode ==
                               v.voucherCode;
                           return ChoiceChip(
@@ -1347,7 +1454,17 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
                             ),
                             selected: sel,
                             onSelected: ok
-                                ? (s) => vm.selectVoucher(s ? v : null)
+                                ? (s) {
+                                    vm.selectVoucher(s ? v : null);
+                                    if (s) {
+                                      NfMotion.success();
+                                      NfToast.show(
+                                        context,
+                                        'Voucher ${v.voucherCode} dipakai!',
+                                        isSuccess: true,
+                                      );
+                                    }
+                                  }
                                 : null,
                           );
                         },
@@ -1456,7 +1573,7 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (final it in vm.cart.take(4))
+              for (final it in vm.selectedCartItems.take(4))
                 Padding(
                   padding: const EdgeInsets.only(bottom: 3),
                   child: Row(
@@ -1485,11 +1602,11 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
                     ],
                   ),
                 ),
-              if (vm.cart.length > 4)
+              if (vm.selectedCartItems.length > 4)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 4),
                   child: Text(
-                    '+ ${vm.cart.length - 4} item lainnya',
+                    '+ ${vm.selectedCartItems.length - 4} item lainnya',
                     style: TextStyle(
                       fontSize: 10.8,
                       fontWeight: FontWeight.w700,
@@ -1499,8 +1616,8 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
                 ),
               const Divider(height: 12),
               _PriceRow(
-                'Subtotal Buah (${vm.cartItemCount} item)',
-                formatRupiah(vm.cartSubtotal),
+                'Subtotal Buah (${vm.selectedCartItemCount} item)',
+                formatRupiah(vm.selectedCartSubtotal),
               ),
               if (vm.voucherDiscount > 0)
                 _PriceRow(
@@ -1566,6 +1683,18 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
       ),
       child: Row(
         children: [
+          if (_step == 0) ...[
+            NfSpringCheckbox(
+              value: vm.allCartSelected,
+              activeColor: NfColors.emerald,
+              onChanged: () => vm.toggleSelectAllCart(!vm.allCartSelected),
+            ),
+            const Text(
+              'Semua',
+              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(width: 10),
+          ],
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
@@ -1577,30 +1706,34 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
                   color: isDark ? NfColors.mutedDark : NfColors.mutedLight,
                 ),
               ),
-              Text(
-                _step == 0
-                    ? formatRupiah(vm.cartEstimatedTotal)
-                    : formatRupiah(_grandEstimatedTotal(vm)),
+              NfRollingPrice(
+                amount: _step == 0
+                    ? vm.selectedCartEstimatedTotal
+                    : _grandEstimatedTotal(vm),
                 style: TextStyle(
-                  fontSize: 18,
+                  fontSize: 17.5,
                   fontWeight: FontWeight.w900,
                   color: accent,
                 ),
               ),
             ],
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 12),
           Expanded(
             child: NfPrimaryButton(
-              label: _step == 0 ? 'Lanjut Pilih Alamat →' : 'Kirim Pesanan',
+              label: _step == 0
+                  ? 'Lanjut (${vm.selectedCartItemCount}) →'
+                  : 'Kirim Pesanan',
               height: 46,
               accentColor: solidAccent,
               isLoading: vm.isSubmittingOrder,
               onPressed: _step == 0
-                  ? () {
-                      NfMotion.tap();
-                      setState(() => _step = 1);
-                    }
+                  ? (vm.selectedCartItemCount > 0
+                      ? () {
+                          NfMotion.tap();
+                          setState(() => _step = 1);
+                        }
+                      : null)
                   : () => _submitOrder(openWaAfter: false),
             ),
           ),
@@ -1620,46 +1753,67 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
       padding: const EdgeInsets.all(24),
       children: [
         const SizedBox(height: 18),
-        Icon(Icons.check_circle_rounded, size: 68, color: accent),
-        const SizedBox(height: 12),
-        Text(
-          'Pesanan Terkirim!',
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.headlineMedium,
+        const Center(
+          child: NfStrokeCheckmark(
+            size: 82,
+            color: NfColors.emerald,
+            filledBadge: true,
+          ),
+        ),
+        const SizedBox(height: 14),
+        NfStaggeredEntrance(
+          index: 1,
+          child: Text(
+            'Pesanan Terkirim!',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.headlineMedium,
+          ),
         ),
         const SizedBox(height: 6),
-        Text(
-          'Kode #$_createdOrderCode',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.w800,
-            color: accent,
+        NfStaggeredEntrance(
+          index: 2,
+          child: Text(
+            'Kode #$_createdOrderCode',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+              color: accent,
+            ),
           ),
         ),
         const SizedBox(height: 10),
-        Text(
-          'Toko sedang menimbang buah Anda. Begitu total final siap, QRIS / rekening transfer akan muncul di tab Pesanan.',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 13,
-            color: isDark ? NfColors.mutedDark : NfColors.mutedLight,
+        NfStaggeredEntrance(
+          index: 3,
+          child: Text(
+            'Toko sedang menimbang buah Anda. Begitu total final siap, QRIS / rekening transfer akan muncul di tab Pesanan.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 13,
+              color: isDark ? NfColors.mutedDark : NfColors.mutedLight,
+            ),
           ),
         ),
         const SizedBox(height: 22),
-        NfPrimaryButton(
-          label: 'Pantau di Tab Pesanan',
-          accentColor: solidAccent,
-          onPressed: () {
-            Navigator.of(context).pop();
-            widget.onOpenOrdersTab?.call();
-          },
+        NfStaggeredEntrance(
+          index: 4,
+          child: NfPrimaryButton(
+            label: 'Pantau di Tab Pesanan',
+            accentColor: solidAccent,
+            onPressed: () {
+              Navigator.of(context).pop();
+              widget.onOpenOrdersTab?.call();
+            },
+          ),
         ),
         const SizedBox(height: 10),
-        OutlinedButton.icon(
-          onPressed: _openWhatsAppConfirmation,
-          icon: const Icon(Icons.chat_outlined, size: 18),
-          label: const Text('Tanya Toko via WhatsApp'),
+        NfStaggeredEntrance(
+          index: 5,
+          child: OutlinedButton.icon(
+            onPressed: _openWhatsAppConfirmation,
+            icon: const Icon(Icons.chat_outlined, size: 18),
+            label: const Text('Tanya Toko via WhatsApp'),
+          ),
         ),
       ],
     );

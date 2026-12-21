@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
+import '../../../../core/widgets/nf_animations.dart';
 import '../../../../core/widgets/nf_glass.dart';
 import '../../../../core/widgets/nf_underline_field.dart';
 import '../../../../data/services/supabase_auth_service.dart';
@@ -42,10 +43,12 @@ class ForgotPinSheet extends StatefulWidget {
 class _ForgotPinSheetState extends State<ForgotPinSheet> {
   final _identifierCtrl = TextEditingController();
   final _otpCtrl = TextEditingController();
+  final _otpBoxCtrl = NfPinBoxController();
   final _newPinCtrl = TextEditingController();
   final _confirmPinCtrl = TextEditingController();
 
   int _step = 0; // 0 = cari email/WA, 1 = verifikasi OTP & PIN baru
+  NfVerifyState _verifyState = NfVerifyState.idle;
   String _recoveryEmail = '';
   String _challengeId = '';
   String _maskedEmail = '';
@@ -64,6 +67,7 @@ class _ForgotPinSheetState extends State<ForgotPinSheet> {
   void dispose() {
     _identifierCtrl.dispose();
     _otpCtrl.dispose();
+    _otpBoxCtrl.dispose();
     _newPinCtrl.dispose();
     _confirmPinCtrl.dispose();
     super.dispose();
@@ -156,8 +160,17 @@ class _ForgotPinSheetState extends State<ForgotPinSheet> {
   }
 
   Future<void> _verifyAndSave() async {
+    final otp = _otpCtrl.text.trim();
     final pin1 = _newPinCtrl.text.trim();
     final pin2 = _confirmPinCtrl.text.trim();
+    if (otp.length < 6) {
+      _otpBoxCtrl.triggerErrorShake(clearAfter: false);
+      setState(() {
+        _isError = true;
+        _statusMsg = 'Masukkan 6 digit kode OTP dari email Anda.';
+      });
+      return;
+    }
     if (!RegExp(r'^[0-9]{6}$').hasMatch(pin1)) {
       setState(() {
         _isError = true;
@@ -174,6 +187,7 @@ class _ForgotPinSheetState extends State<ForgotPinSheet> {
     }
     setState(() {
       _busy = true;
+      _verifyState = NfVerifyState.checking;
       _statusMsg = null;
       _isError = false;
     });
@@ -181,18 +195,23 @@ class _ForgotPinSheetState extends State<ForgotPinSheet> {
       if (_challengeId.isNotEmpty) {
         await widget.viewModel.verifyServerResetOtpAndSetPin(
           challengeId: _challengeId,
-          otpCode: _otpCtrl.text,
+          otpCode: otp,
           newPin: pin1,
         );
       } else {
         await widget.viewModel.confirmResetOtp(
           email: _recoveryEmail,
-          otpCode: _otpCtrl.text,
+          otpCode: otp,
           newPin: pin1,
         );
       }
       if (!mounted) return;
       NfMotion.success();
+      setState(() => _verifyState = NfVerifyState.verified);
+      await Future<void>.delayed(
+        NfMotion.d(const Duration(milliseconds: 820)),
+      );
+      if (!mounted) return;
       Navigator.of(context).pop();
       NfToast.show(
         context,
@@ -202,8 +221,12 @@ class _ForgotPinSheetState extends State<ForgotPinSheet> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
+        _verifyState = NfVerifyState.idle;
         _isError = true;
         _statusMsg = e.toString().replaceFirst(RegExp(r'^Exception:\s*'), '');
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _otpBoxCtrl.triggerErrorShake(clearAfter: true);
       });
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -273,48 +296,66 @@ class _ForgotPinSheetState extends State<ForgotPinSheet> {
                 textInputAction: TextInputAction.done,
                 onSubmitted: (_) => _lookupAndSend(),
               )
-            else ...[
-              NfUnderlineField(
-                controller: _otpCtrl,
-                label: 'Kode OTP dari Email',
-                icon: Icons.verified_user_outlined,
-                keyboardType: TextInputType.number,
-                maxLength: 8,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              ),
-              const SizedBox(height: 14),
-              NfUnderlineField(
-                controller: _newPinCtrl,
-                label: 'PIN Baru (6 Digit Angka)',
-                icon: Icons.lock_reset_rounded,
-                keyboardType: TextInputType.number,
-                obscureText: _hidePin,
-                maxLength: 6,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                textInputAction: TextInputAction.next,
-                suffix: IconButton(
-                  onPressed: () => setState(() => _hidePin = !_hidePin),
-                  icon: Icon(
-                    _hidePin
-                        ? Icons.visibility_outlined
-                        : Icons.visibility_off_outlined,
-                    size: 18,
-                  ),
+            else
+              NfVerificationMorph(
+                state: _verifyState,
+                checkingLabel: 'Memeriksa kode OTP...',
+                verifiedLabel: 'Terverifikasi! PIN disimpan',
+                accentColor: isDark ? NfColors.mint : NfColors.emerald,
+                idleChild: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Kode OTP 6 Digit dari Email',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: isDark ? NfColors.mutedDark : NfColors.mutedLight,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    NfPinOtpBoxes(
+                      controller: _otpCtrl,
+                      boxController: _otpBoxCtrl,
+                      length: 6,
+                      obscureText: false,
+                      accentColor: isDark ? NfColors.mint : NfColors.emerald,
+                    ),
+                    const SizedBox(height: 16),
+                    NfUnderlineField(
+                      controller: _newPinCtrl,
+                      label: 'PIN Baru (6 Digit Angka)',
+                      icon: Icons.lock_reset_rounded,
+                      keyboardType: TextInputType.number,
+                      obscureText: _hidePin,
+                      maxLength: 6,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      textInputAction: TextInputAction.next,
+                      suffix: IconButton(
+                        onPressed: () => setState(() => _hidePin = !_hidePin),
+                        icon: Icon(
+                          _hidePin
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined,
+                          size: 18,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    NfUnderlineField(
+                      controller: _confirmPinCtrl,
+                      label: 'Ulangi PIN Baru',
+                      icon: Icons.verified_user_outlined,
+                      keyboardType: TextInputType.number,
+                      obscureText: _hidePin,
+                      maxLength: 6,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => _verifyAndSave(),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 12),
-              NfUnderlineField(
-                controller: _confirmPinCtrl,
-                label: 'Ulangi PIN Baru',
-                icon: Icons.verified_user_outlined,
-                keyboardType: TextInputType.number,
-                obscureText: _hidePin,
-                maxLength: 6,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                textInputAction: TextInputAction.done,
-                onSubmitted: (_) => _verifyAndSave(),
-              ),
-            ],
             if (_statusMsg != null) ...[
               const SizedBox(height: 14),
               Container(

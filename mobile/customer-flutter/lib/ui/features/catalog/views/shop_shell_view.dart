@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/utils/qris_engine.dart';
+import '../../../../core/widgets/nf_animations.dart';
 import '../../../../core/widgets/nf_fruit_image.dart';
 import '../../../../core/widgets/nf_fruit_loader.dart';
 import '../../../../core/widgets/nf_glass.dart';
@@ -1501,30 +1502,35 @@ class _ShopShellViewState extends State<ShopShellView>
                         separatorBuilder: (_, __) => const SizedBox(width: 10),
                         itemBuilder: (_, i) {
                           final p = promos[i];
-                          return SizedBox(
-                            width: 158,
-                            child: _ProductGridCard(
-                              product: p,
-                              cartItem: vm.findInCart(p.id),
-                              heroTag: 'promo_prod_img_${p.id}',
-                              accent: NfCategoryMood.promo.accent,
-                              categoryAccent: NfCategoryMood.promo.accent,
-                              isDark: isDark,
-                              onTap: () =>
-                                  _openProductDetail(p, heroPrefix: 'promo'),
-                              onOpenQuickSheet: () {
-                                if (p.isPreOrderParcel) {
-                                  _openParcelForProduct(p);
-                                } else if (p.isDynamicPrice) {
-                                  _openProductWa(p, vm);
-                                } else {
-                                  _openQuickSheet(p);
-                                }
-                              },
-                              onStepCart: (delta) {
-                                NfMotion.tap();
-                                vm.stepCartItem(p.id, delta);
-                              },
+                          return NfStaggeredEntrance(
+                            index: i,
+                            stepMs: 40,
+                            maxDelayMs: 220,
+                            child: SizedBox(
+                              width: 158,
+                              child: _ProductGridCard(
+                                product: p,
+                                cartItem: vm.findInCart(p.id),
+                                heroTag: 'promo_prod_img_${p.id}',
+                                accent: NfCategoryMood.promo.accent,
+                                categoryAccent: NfCategoryMood.promo.accent,
+                                isDark: isDark,
+                                onTap: () =>
+                                    _openProductDetail(p, heroPrefix: 'promo'),
+                                onOpenQuickSheet: () {
+                                  if (p.isPreOrderParcel) {
+                                    _openParcelForProduct(p);
+                                  } else if (p.isDynamicPrice) {
+                                    _openProductWa(p, vm);
+                                  } else {
+                                    _openQuickSheet(p);
+                                  }
+                                },
+                                onStepCart: (delta) {
+                                  NfMotion.tap();
+                                  vm.stepCartItem(p.id, delta);
+                                },
+                              ),
                             ),
                           );
                         },
@@ -1613,8 +1619,11 @@ class _ShopShellViewState extends State<ShopShellView>
                   (context, index) {
                     final p = items[index];
                     return TweenAnimationBuilder<double>(
-                      duration: Duration(
-                        milliseconds: 240 + (index.clamp(0, 6) * 35),
+                      key: ValueKey('grid_${vm.activeCategoryKey}_${p.id}'),
+                      duration: NfMotion.d(
+                        Duration(
+                          milliseconds: 240 + (index.clamp(0, 6) * 35),
+                        ),
                       ),
                       curve: NfMotion.glide,
                       tween: Tween(begin: 0.0, end: 1.0),
@@ -1802,7 +1811,12 @@ class _ShopShellViewState extends State<ShopShellView>
                       final cat = cats[i];
                       final active = vm.activeCategoryKey == cat.key;
                       final cnt = vm.countByMood(cat.key);
-                      return NfPressScale(
+                      return NfStaggeredEntrance(
+                        index: i,
+                        stepMs: 32,
+                        maxDelayMs: 200,
+                        slideY: 8,
+                        child: NfPressScale(
                         onTap: () {
                           vm.selectCategory(cat.key);
                           if (cat.key != 'all') {
@@ -1899,6 +1913,7 @@ class _ShopShellViewState extends State<ShopShellView>
                             ],
                           ),
                         ),
+                      ),
                       );
                     },
                   ),
@@ -3543,10 +3558,8 @@ class _ProductGridCard extends StatelessWidget {
                                 Flexible(
                                   child: InkWell(
                                     onTap: onOpenQuickSheet,
-                                    child: Text(
-                                      cartItem!.displayQty,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
+                                    child: NfRollingText(
+                                      text: cartItem!.displayQty,
                                       style: TextStyle(
                                         fontSize: 11.5,
                                         fontWeight: FontWeight.w800,

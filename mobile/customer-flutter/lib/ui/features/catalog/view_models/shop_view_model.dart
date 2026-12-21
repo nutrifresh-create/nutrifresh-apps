@@ -96,6 +96,43 @@ class ShopViewModel extends ChangeNotifier {
 
   List<CartItem> _cart = const [];
   List<CartItem> get cart => _cart;
+  final Set<String> _deselectedCartIds = {};
+
+  bool isCartItemSelected(String productId) =>
+      !_deselectedCartIds.contains(productId);
+
+  List<CartItem> get selectedCartItems => _cart
+      .where((e) => !_deselectedCartIds.contains(e.productId))
+      .toList(growable: false);
+
+  bool get allCartSelected =>
+      _cart.isNotEmpty &&
+      _cart.every((e) => !_deselectedCartIds.contains(e.productId));
+
+  int get selectedCartItemCount => selectedCartItems.length;
+
+  int get selectedCartSubtotal =>
+      selectedCartItems.fold<int>(0, (s, e) => s + e.subtotal);
+
+  void toggleCartItemSelected(String productId) {
+    if (_deselectedCartIds.contains(productId)) {
+      _deselectedCartIds.remove(productId);
+    } else {
+      _deselectedCartIds.add(productId);
+    }
+    notifyListeners();
+  }
+
+  void toggleSelectAllCart(bool selectAll) {
+    if (selectAll) {
+      _deselectedCartIds.clear();
+    } else {
+      _deselectedCartIds
+        ..clear()
+        ..addAll(_cart.map((e) => e.productId));
+    }
+    notifyListeners();
+  }
 
   String _sessionToken = '';
   bool get hasCloudSession => _sessionToken.isNotEmpty;
@@ -230,6 +267,7 @@ class ShopViewModel extends ChangeNotifier {
     _notifications = const [];
     _reviews = const [];
     _cart = const [];
+    _deselectedCartIds.clear();
     _pendingOrderSig = '';
     _pendingOrderIdemKey = '';
     _pendingParcelSig = '';
@@ -262,18 +300,24 @@ class ShopViewModel extends ChangeNotifier {
   bool get isSelectedVoucherEligible {
     final v = _selectedVoucher;
     if (v == null || v.discountRp <= 0) return false;
-    return v.minSpend <= 0 || cartSubtotal >= v.minSpend;
+    return v.minSpend <= 0 || selectedCartSubtotal >= v.minSpend;
   }
 
   int get voucherDiscount {
     final v = _selectedVoucher;
     if (v == null || v.discountRp <= 0) return 0;
-    if (v.minSpend > 0 && cartSubtotal < v.minSpend) return 0;
-    return v.discountRp > cartSubtotal ? cartSubtotal : v.discountRp;
+    final sub = selectedCartSubtotal;
+    if (v.minSpend > 0 && sub < v.minSpend) return 0;
+    return v.discountRp > sub ? sub : v.discountRp;
   }
 
   int get cartEstimatedTotal {
     final t = cartSubtotal - voucherDiscount;
+    return t < 0 ? 0 : t;
+  }
+
+  int get selectedCartEstimatedTotal {
+    final t = selectedCartSubtotal - voucherDiscount;
     return t < 0 ? 0 : t;
   }
 
@@ -290,7 +334,7 @@ class ShopViewModel extends ChangeNotifier {
     final roadKm = (straight * 1.28).clamp(0.1, 200.0);
     return activeBranch.estimateShipping(
       roadKm,
-      cartEstimatedTotal,
+      selectedCartEstimatedTotal,
       globalFreeMinOrder: _settings.freeShippingMinOrder,
     );
   }
@@ -710,10 +754,13 @@ class ShopViewModel extends ChangeNotifier {
     final idx = next.indexWhere((e) => e.productId == nextItem.productId);
     if (nextItem.qty <= 0) {
       if (idx >= 0) next.removeAt(idx);
+      _deselectedCartIds.remove(nextItem.productId);
     } else if (idx >= 0) {
       next[idx] = nextItem;
+      _deselectedCartIds.remove(nextItem.productId);
     } else {
       next.add(nextItem);
+      _deselectedCartIds.remove(nextItem.productId);
     }
     _cart = next;
     notifyListeners();
@@ -721,6 +768,7 @@ class ShopViewModel extends ChangeNotifier {
   }
 
   Future<void> removeCartItem(String productId) async {
+    _deselectedCartIds.remove(productId);
     _cart = _cart.where((e) => e.productId != productId).toList(growable: false);
     notifyListeners();
     await _repository.saveCart(_cart);
@@ -776,6 +824,7 @@ class ShopViewModel extends ChangeNotifier {
 
   Future<void> clearCart() async {
     _cart = const [];
+    _deselectedCartIds.clear();
     _selectedVoucher = null;
     notifyListeners();
     await _repository.saveCart(_cart);
@@ -1551,6 +1600,10 @@ class ShopViewModel extends ChangeNotifier {
     if (_cart.isEmpty) {
       throw Exception('Keranjang belanja masih kosong.');
     }
+    final checkoutItems = selectedCartItems;
+    if (checkoutItems.isEmpty) {
+      throw Exception('Pilih minimal 1 buah di keranjang untuk di-checkout.');
+    }
     if (customerName.trim().length < 2) {
       throw Exception('Nama pemesan wajib diisi.');
     }
@@ -1566,7 +1619,8 @@ class ShopViewModel extends ChangeNotifier {
       throw Exception(quote.label);
     }
 
-    final sig = '$customerPhone|$deliveryMode|$paymentMethod|$cartEstimatedTotal|${_cart.map((e) => '${e.productId}:${e.qty}').join(',')}';
+    final estTotal = selectedCartEstimatedTotal;
+    final sig = '$customerPhone|$deliveryMode|$paymentMethod|$estTotal|${checkoutItems.map((e) => '${e.productId}:${e.qty}').join(',')}';
     if (_pendingOrderSig != sig || _pendingOrderIdemKey.isEmpty) {
       _pendingOrderSig = sig;
       _pendingOrderIdemKey = 'ORD-${DateTime.now().millisecondsSinceEpoch}';
@@ -1580,11 +1634,11 @@ class ShopViewModel extends ChangeNotifier {
       final res = await _repository.submitOrder(
         customerName: customerName,
         customerPhone: customerPhone,
-        items: _cart,
+        items: checkoutItems,
         deliveryMode: deliveryMode,
         address: address,
         paymentMethod: paymentMethod,
-        estimatedTotal: cartEstimatedTotal,
+        estimatedTotal: estTotal,
         voucherCode: eligibleVoucher?.voucherCode ?? '',
         voucherTitle: eligibleVoucher?.title ?? '',
         branchId: activeBranch.id,
@@ -1598,7 +1652,18 @@ class ShopViewModel extends ChangeNotifier {
       );
       _pendingOrderSig = '';
       _pendingOrderIdemKey = '';
-      await clearCart();
+      final checkedIds = checkoutItems.map((e) => e.productId).toSet();
+      if (checkedIds.length == _cart.length) {
+        await clearCart();
+      } else {
+        _cart = _cart
+            .where((e) => !checkedIds.contains(e.productId))
+            .toList(growable: false);
+        _deselectedCartIds.removeAll(checkedIds);
+        _selectedVoucher = null;
+        notifyListeners();
+        await _repository.saveCart(_cart);
+      }
       await refreshOrders(phone: customerPhone, silent: true);
       return res;
     } finally {
