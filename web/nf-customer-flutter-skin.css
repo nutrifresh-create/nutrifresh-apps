@@ -1,0 +1,540 @@
+/* ==========================================================================
+   NUTRIFRESH CUSTOMER WEB — FLUTTER BOTANICAL MODERN SKIN (v2.6.2)
+   Selaras 100% dengan aplikasi resmi Customer Flutter (`id.my.nutrifresh.app`)
+   Dimuat eksklusif di web/index.html (tidak memengaruhi POS/Staff/Office).
+   ========================================================================== */
+
+:root {
+    color-scheme: light dark;
+    --nf-brand: #0D7A4B;
+    --nf-brand-dark: #1B4332;
+    --nf-brand-deep: #0E2B1E;
+    --nf-brand-accent: #00A859;
+    --nf-brand-soft: #ECF8F1;
+    --nf-brand-border: #C5E4D3;
+    --nf-surface: #F6F8F5;
+    --nf-card: #FFFFFF;
+    --nf-border: #DDE5DF;
+    --nf-ink-bot: #102218;
+    --nf-muted-bot: #5F7167;
+
+    /* Default Mood: Emerald Segar (identik NfCategoryMood.all) */
+    --nf-mood-top: #ECF8F1;
+    --nf-mood-mid: #F6F8F5;
+    --nf-mood-accent: #0D7A4B;
+    --nf-mood-accent-strong: #1B4332;
+    --nf-mood-deep: #0E2B1E;
+    --nf-mood-tint: rgba(13, 122, 75, 0.11);
+    --nf-mood-border: rgba(13, 122, 75, 0.28);
+    --nf-mood-glass: rgba(246, 248, 245, 0.92);
+    --nf-mood-dark-top: #0B1E16;
+    --nf-mood-dark-mid: #0A1410;
+    --nf-mood-dark-accent: #95D5B2;
+    --nf-mood-dark-glass: rgba(18, 33, 27, 0.90);
+    accent-color: var(--nf-mood-accent);
+}
+
+html[data-theme="natural"] {
+    color-scheme: light;
+}
+
+html[data-theme="dark"] {
+    color-scheme: dark;
+    --nf-surface: #0A1410;
+    --nf-card: #12211B;
+    --nf-border: #243B31;
+    --nf-ink-bot: #F0F7F3;
+    --nf-muted-bot: #95ABA0;
+}
+
+/* ---------- 8 Mood Kategori + 4 Mood Kebun Alami 10 Detik (NfCategoryMood) ---------- */
+html[data-cat-mood="obral"] {
+    --nf-mood-top: #FFF3EB;
+    --nf-mood-mid: #F6F8F5;
+    --nf-mood-accent: #EA580C;
+    --nf-mood-accent-strong: #C2410C;
+    --nf-mood-deep: #431407;
+    --nf-mood-tint: rgba(234, 88, 12, 0.12);
+    --nf-mood-border: rgba(234, 88, 12, 0.30);
+    --nf-mood-dark-top: #21120B;
+    --nf-mood-dark-accent: #FDBA74;
+}
+html[data-cat-mood="lokal"] {
+    --nf-mood-top: #ECFDF3;
+    --nf-mood-mid: #F6F8F5;
+    --nf-mood-accent: #16A34A;
+    --nf-mood-accent-strong: #15803D;
+    --nf-mood-deep: #14532D;
+    --nf-mood-tint: rgba(22, 163, 74, 0.12);
+    --nf-mood-border: rgba(22, 163, 74, 0.28);
+    --nf-mood-dark-top: #0C1F15;
+    --nf-mood-dark-accent: #86EFAC;
+}
+html[data-cat-mood="impor"] {
+    --nf-mood-top: #F5F1FE;
+    --nf-mood-mid: #F6F8F5;
+    --nf-mood-accent: #7C3AED;
+    --nf-mood-accent-strong: #6D28D9;
+    --nf-mood-deep: #2E1065;
+    --nf-mood-tint: rgba(124, 58, 237, 0.11);
+    --nf-mood-border: rgba(124, 58, 237, 0.28);
+    --nf-mood-dark-top: #181124;
+    --nf-mood-dark-accent: #C4B5FD;
+}
+html[data-cat-mood="jus"] {
+    --nf-mood-top: #FFF7E8;
+    --nf-mood-mid: #F6F8F5;
+    --nf-mood-accent: #D97706;
+    --nf-mood-accent-strong: #B45309;
+    --nf-mood-deep: #451A03;
+    --nf-mood-tint: rgba(217, 119, 6, 0.12);
+    --nf-mood-border: rgba(217, 119, 6, 0.30);
+    --nf-mood-dark-top: #211709;
+    --nf-mood-dark-accent: #FCD34D;
+}
+html[data-cat-mood="durian"] {
+    --nf-mood-top: #FEFBE8;
+    --nf-mood-mid: #F6F8F5;
+    --nf-mood-accent: #CA8A04;
+    --nf-mood-accent-strong: #A16207;
+    --nf-mood-deep: #422006;
+    --nf-mood-tint: rgba(202, 138, 4, 0.13);
+    --nf-mood-border: rgba(202, 138, 4, 0.30);
+    --nf-mood-dark-top: #201A08;
+    --nf-mood-dark-accent: #FDE047;
+}
+html[data-cat-mood="potong"] {
+    --nf-mood-top: #ECFEFB;
+    --nf-mood-mid: #F6F8F5;
+    --nf-mood-accent: #0D9488;
+    --nf-mood-accent-strong: #0F766E;
+    --nf-mood-deep: #0B2E2A;
+    --nf-mood-tint: rgba(13, 148, 136, 0.12);
+    --nf-mood-border: rgba(13, 148, 136, 0.28);
+    --nf-mood-dark-top: #0A1F1D;
+    --nf-mood-dark-accent: #5EEAD4;
+}
+html[data-cat-mood="parsel"] {
+    --nf-mood-top: #EDF8FE;
+    --nf-mood-mid: #F6F8F5;
+    --nf-mood-accent: #0284C7;
+    --nf-mood-accent-strong: #0369A1;
+    --nf-mood-deep: #0C4A6E;
+    --nf-mood-tint: rgba(2, 132, 199, 0.11);
+    --nf-mood-border: rgba(2, 132, 199, 0.28);
+    --nf-mood-dark-top: #0B1C24;
+    --nf-mood-dark-accent: #7DD3FC;
+}
+/* 4 Palet Ambient Alami 10 Detik (NfCategoryMood.naturalAmbient) */
+html[data-cat-mood="natural_mango"] {
+    --nf-mood-top: #FFF7E8;
+    --nf-mood-accent: #D97706;
+    --nf-mood-accent-strong: #B45309;
+    --nf-mood-deep: #451A03;
+    --nf-mood-tint: rgba(217, 119, 6, 0.11);
+    --nf-mood-border: rgba(217, 119, 6, 0.28);
+    --nf-mood-dark-top: #211709;
+    --nf-mood-dark-accent: #FCD34D;
+}
+html[data-cat-mood="natural_avocado"] {
+    --nf-mood-top: #F0F9EB;
+    --nf-mood-accent: #3E8E41;
+    --nf-mood-accent-strong: #2B6B2E;
+    --nf-mood-deep: #143318;
+    --nf-mood-tint: rgba(62, 142, 65, 0.12);
+    --nf-mood-border: rgba(62, 142, 65, 0.28);
+    --nf-mood-dark-top: #0E2012;
+    --nf-mood-dark-accent: #A7F3D0;
+}
+html[data-cat-mood="natural_citrus"] {
+    --nf-mood-top: #FFF3EA;
+    --nf-mood-accent: #C85A17;
+    --nf-mood-accent-strong: #9A3412;
+    --nf-mood-deep: #431407;
+    --nf-mood-tint: rgba(200, 90, 23, 0.12);
+    --nf-mood-border: rgba(200, 90, 23, 0.28);
+    --nf-mood-dark-top: #22130A;
+    --nf-mood-dark-accent: #FDBA74;
+}
+html[data-cat-mood="natural_forest"] {
+    --nf-mood-top: #EBF7F2;
+    --nf-mood-accent: #1B6B4F;
+    --nf-mood-accent-strong: #134E3A;
+    --nf-mood-deep: #0B2B20;
+    --nf-mood-tint: rgba(27, 107, 79, 0.12);
+    --nf-mood-border: rgba(27, 107, 79, 0.28);
+    --nf-mood-dark-top: #0B1D17;
+    --nf-mood-dark-accent: #95D5B2;
+}
+
+/* ---------- Canvas & Deep Botanical Obsidian Dark Mode ---------- */
+html[data-theme="natural"] body {
+    background: linear-gradient(180deg, var(--nf-mood-top) 0%, #F6F8F5 36%, #F6F8F5 100%) !important;
+    color: #102218 !important;
+}
+html[data-theme="dark"] body {
+    background: linear-gradient(180deg, var(--nf-mood-dark-top) 0%, #0A1410 38%, #0A1410 100%) !important;
+    color: #F0F7F3 !important;
+}
+html[data-theme="dark"] body .bg-white,
+html[data-theme="dark"] body #customerCartModal > div,
+html[data-theme="dark"] body #catalogSettingsModal > div,
+html[data-theme="dark"] body #memberModal > div,
+html[data-theme="dark"] body #customerOrdersModal > div,
+html[data-theme="dark"] body #parcelPreOrderModal > div,
+html[data-theme="dark"] body #customerItemModal > div,
+html[data-theme="dark"] body #custAddressBookModal > div,
+html[data-theme="dark"] body #custBranchPickerModal > div,
+html[data-theme="dark"] body #custLiveMapModal > div {
+    background-color: #12211B !important;
+    border-color: #243B31 !important;
+}
+html[data-theme="dark"] body .bg-gray-50,
+html[data-theme="dark"] body .bg-slate-50,
+html[data-theme="dark"] body .bg-gray-100,
+html[data-theme="dark"] body .bg-slate-100 {
+    background-color: #192E25 !important;
+    border-color: #243B31 !important;
+}
+
+/* ---------- Splash Screen Opsi C (Botanical Kinetic Gradient ala Flutter v2.6.1) ---------- */
+html[data-theme] body #appSplashLoader {
+    background: linear-gradient(155deg, #0E3B28 0%, #166534 52%, #0D7A4B 100%) !important;
+}
+html[data-theme="dark"] body #appSplashLoader {
+    background: linear-gradient(155deg, #07120D 0%, #0F261C 52%, #0E231A 100%) !important;
+}
+html[data-theme] body #appSplashLoader .nf-splash-logo-wrap {
+    border-radius: 24px !important;
+    padding: 12px 18px !important;
+    box-shadow: 0 20px 44px rgba(0, 0, 0, 0.28) !important;
+}
+
+/* ---------- Header & Category Chips Berwarna (Grab x Flutter) ---------- */
+html[data-theme="natural"] body #customerHeader {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--nf-mood-top) 94%, #FFFFFF) 0%, rgba(246, 248, 245, 0.92) 100%) !important;
+    border-bottom: 1px solid rgba(221, 229, 223, 0.85) !important;
+    transition: background 0.9s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+html[data-theme="dark"] body #customerHeader {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--nf-mood-dark-top) 94%, #0A1410) 0%, rgba(10, 20, 16, 0.92) 100%) !important;
+    border-bottom: 1px solid #243B31 !important;
+    transition: background 0.9s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+html[data-theme="natural"] body #custSearchInput {
+    background: #FFFFFF !important;
+    border: 1.5px solid #DDE5DF !important;
+    border-radius: 9999px !important;
+    color: #102218 !important;
+}
+html[data-theme="dark"] body #custSearchInput {
+    background: #192E25 !important;
+    border: 1.5px solid #243B31 !important;
+    border-radius: 9999px !important;
+    color: #F0F7F3 !important;
+}
+html[data-theme] body #custSearchInput:focus {
+    border-color: var(--nf-mood-accent) !important;
+    box-shadow: 0 0 0 3px var(--nf-mood-tint) !important;
+}
+
+/* Chip Kategori Berwarna (selaras NfCategoryMood) */
+html[data-theme] body #stickyCategoryChipsBar .cust-chip-pill {
+    border-radius: 9999px !important;
+    font-weight: 800 !important;
+    transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.24s ease, border-color 0.24s ease, color 0.24s ease !important;
+}
+html[data-theme] body #stickyCategoryChipsBar .cust-chip-pill:active {
+    transform: scale(0.95) !important;
+}
+html[data-theme="natural"] body #stickyCategoryChipsBar .cust-chip-pill:not(.nf-chip-active) {
+    background: #FFFFFF !important;
+    border: 1px solid #DDE5DF !important;
+    color: #102218 !important;
+}
+html[data-theme="dark"] body #stickyCategoryChipsBar .cust-chip-pill:not(.nf-chip-active) {
+    background: #12211B !important;
+    border: 1px solid #243B31 !important;
+    color: #F0F7F3 !important;
+}
+html[data-theme] body #stickyCategoryChipsBar #chipCat-Obral:not(.nf-chip-active) i { color: #EA580C !important; }
+html[data-theme] body #stickyCategoryChipsBar #chipCat-Durian:not(.nf-chip-active) i { color: #CA8A04 !important; }
+html[data-theme] body #stickyCategoryChipsBar .cust-chip-pill[id*="Lokal"]:not(.nf-chip-active) i { color: #16A34A !important; }
+html[data-theme] body #stickyCategoryChipsBar .cust-chip-pill[id*="Impor"]:not(.nf-chip-active) i { color: #7C3AED !important; }
+html[data-theme] body #stickyCategoryChipsBar .cust-chip-pill[id*="Jus"]:not(.nf-chip-active) i { color: #D97706 !important; }
+html[data-theme] body #stickyCategoryChipsBar .cust-chip-pill[id*="Potong"]:not(.nf-chip-active) i { color: #0D9488 !important; }
+html[data-theme] body #stickyCategoryChipsBar .cust-chip-pill[id*="Parsel"]:not(.nf-chip-active) i { color: #0284C7 !important; }
+
+html[data-theme] body #stickyCategoryChipsBar .cust-chip-pill.nf-chip-active {
+    background: var(--nf-mood-accent) !important;
+    border-color: var(--nf-mood-accent) !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 8px 18px -8px var(--nf-mood-accent) !important;
+}
+html[data-theme] body #stickyCategoryChipsBar .cust-chip-pill.nf-chip-active i {
+    color: #FFFFFF !important;
+}
+
+/* ---------- Kartu Sapaan & Alamat Terpadu ---------- */
+html[data-theme="natural"] body #custUnifiedAccountAddressCard {
+    background: #FFFFFF !important;
+    border: 1px solid #DDE5DF !important;
+    border-radius: 24px !important;
+    box-shadow: 0 12px 26px -14px rgba(16, 34, 24, 0.14) !important;
+}
+html[data-theme="dark"] body #custUnifiedAccountAddressCard {
+    background: #12211B !important;
+    border: 1px solid #243B31 !important;
+    border-radius: 24px !important;
+}
+
+/* ---------- Obral Super Deals (Grab Peach Card ala Flutter v2.5.1) ---------- */
+html[data-theme="natural"] body #obralSection {
+    background: #FFF5EB !important;
+    border: 1px solid #FED7AA !important;
+    border-radius: 26px !important;
+    padding: 14px !important;
+    box-shadow: 0 12px 28px -16px rgba(234, 88, 12, 0.24) !important;
+}
+html[data-theme="dark"] body #obralSection {
+    background: #24160C !important;
+    border: 1px solid rgba(249, 115, 22, 0.34) !important;
+    border-radius: 26px !important;
+    padding: 14px !important;
+}
+html[data-theme] body #obralSection > div:first-child {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 2px 2px 10px !important;
+}
+html[data-theme="natural"] body #obralSection > div:first-child h2,
+html[data-theme="natural"] body #obralSection > div:first-child p {
+    color: #7C2D12 !important;
+}
+html[data-theme="dark"] body #obralSection > div:first-child h2,
+html[data-theme="dark"] body #obralSection > div:first-child p {
+    color: #FFEDD5 !important;
+}
+html[data-theme] body #obralCountdownBadge {
+    background: #EA580C !important;
+    color: #FFFFFF !important;
+    border: 0 !important;
+    border-radius: 9999px !important;
+}
+
+/* ---------- Kartu Produk (Crisp Border & Spring Feel) ---------- */
+html[data-theme="natural"] body .modern-prod-card {
+    background: #FFFFFF !important;
+    border: 1px solid #DDE5DF !important;
+    border-radius: 22px !important;
+    box-shadow: 0 8px 22px -14px rgba(16, 34, 24, 0.14) !important;
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.22s ease !important;
+}
+html[data-theme="dark"] body .modern-prod-card {
+    background: #12211B !important;
+    border: 1px solid #243B31 !important;
+    border-radius: 22px !important;
+}
+html[data-theme] body .modern-prod-card:active {
+    transform: scale(0.978) !important;
+}
+html[data-theme] body .modern-prod-card.nf-in-cart {
+    border: 2px solid var(--nf-mood-accent) !important;
+    box-shadow: 0 10px 24px -12px var(--nf-mood-accent) !important;
+}
+html[data-theme] body .modern-prod-card .nf-card-fab {
+    background: var(--nf-mood-accent) !important;
+    color: #FFFFFF !important;
+}
+
+/* ---------- Bottom Dock & Floating Cart/Order Pills (Selaras Flutter) ---------- */
+html[data-theme="natural"] body #customerBottomNav .nf-alan-dock-pill,
+html[data-theme="natural"] body #mobNav-cart.nf-alan-side-cart {
+    background: rgba(255, 255, 255, 0.92) !important;
+    border: 1px solid rgba(221, 229, 223, 0.96) !important;
+    box-shadow: 0 14px 32px -10px rgba(16, 34, 24, 0.18) !important;
+}
+html[data-theme="dark"] body #customerBottomNav .nf-alan-dock-pill,
+html[data-theme="dark"] body #mobNav-cart.nf-alan-side-cart {
+    background: rgba(18, 33, 27, 0.92) !important;
+    border: 1px solid #243B31 !important;
+    box-shadow: 0 16px 36px -10px rgba(0, 0, 0, 0.60) !important;
+}
+html[data-theme] body #customerBottomNav .nf-dock-capsule {
+    background: var(--nf-mood-tint) !important;
+}
+html[data-theme] body #customerBottomNav button.nf-dock-active {
+    color: var(--nf-mood-accent) !important;
+}
+html[data-theme="dark"] body #customerBottomNav button.nf-dock-active {
+    color: var(--nf-mood-dark-accent) !important;
+}
+html[data-theme] body #customerFloatingOrderPill > button {
+    background: #102218 !important;
+    border-color: rgba(190, 242, 100, 0.45) !important;
+}
+html[data-theme] body #customerFloatingCartBar > button {
+    background: linear-gradient(135deg, var(--nf-mood-accent) 0%, var(--nf-mood-accent-strong) 100%) !important;
+    border-radius: 9999px !important;
+    box-shadow: 0 14px 28px -10px var(--nf-mood-accent) !important;
+}
+
+/* ---------- Floating Dark Capsule Toast (Persis Flutter NfToast v2.6.1) ---------- */
+html[data-theme] body #nutriToast {
+    top: auto !important;
+    bottom: calc(92px + env(safe-area-inset-bottom, 0px)) !important;
+    background: rgba(20, 28, 24, 0.96) !important;
+    border: 1px solid rgba(255, 255, 255, 0.15) !important;
+    padding: 10px 16px !important;
+    border-radius: 9999px !important;
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.34) !important;
+}
+@media (min-width: 768px) {
+    html[data-theme] body #nutriToast {
+        bottom: 28px !important;
+    }
+}
+html[data-theme] body #nutriToast > span:first-child {
+    background: rgba(74, 222, 128, 0.18) !important;
+    color: #4ADE80 !important;
+}
+
+/* ---------- Bar Undo di Dalam Keranjang (Persis Flutter v2.6.2) ---------- */
+#cartUndoBar {
+    margin: 8px 14px 12px;
+    padding: 10px 12px 10px 14px;
+    border-radius: 18px;
+    background: #141C18;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 12px 26px rgba(0, 0, 0, 0.28);
+    color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+#cartUndoBar .nf-undo-ic {
+    color: #4ADE80;
+    font-size: 14px;
+    flex-shrink: 0;
+}
+#cartUndoBar #cartUndoText {
+    font-size: 12.2px;
+    font-weight: 700;
+    color: #FFFFFF;
+}
+#cartUndoBar.hidden {
+    display: none !important;
+}
+#cartUndoBar.is-empty-cart {
+    margin-bottom: calc(34px + env(safe-area-inset-bottom, 0px));
+}
+#cartUndoBar .nf-undo-btn {
+    padding: 5px 12px;
+    border-radius: 9999px;
+    background: rgba(74, 222, 128, 0.18);
+    border: 1px solid rgba(74, 222, 128, 0.45);
+    color: #86EFAC;
+    font-size: 12px;
+    font-weight: 800;
+    flex-shrink: 0;
+}
+
+/* ---------- Kartu Member (Gradien Mood Adaptif ala Flutter v2.6) ---------- */
+html[data-theme] body #memPortalSummaryCard {
+    background: linear-gradient(135deg, var(--nf-mood-accent) 0%, var(--nf-mood-deep, #0E2B1E) 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.16) !important;
+    border-radius: 26px !important;
+    box-shadow: 0 18px 36px -14px var(--nf-mood-accent) !important;
+    transition: background 0.9s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.9s ease !important;
+}
+
+/* ---------- Kartu Tentang Toko Footer — Bergaya Kartu Member Flutter v2.6.2 ---------- */
+html[data-theme] body #customerView > footer {
+    margin: 32px 14px calc(108px + env(safe-area-inset-bottom, 0px)) !important;
+    padding: 22px 18px !important;
+    border-radius: 28px !important;
+    border: 1px solid rgba(255, 255, 255, 0.16) !important;
+    background: linear-gradient(135deg, var(--nf-mood-accent) 0%, var(--nf-mood-deep, #0E2B1E) 100%) !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 22px 44px -18px rgba(14, 43, 30, 0.45) !important;
+    position: relative;
+    overflow: hidden;
+    transition: background 0.9s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+@media (min-width: 768px) {
+    html[data-theme] body #customerView > footer {
+        max-width: 1248px !important;
+        margin: 44px auto 48px !important;
+        padding: 28px 28px !important;
+    }
+}
+html[data-theme] body #customerView > footer img[src*="logo.png"] {
+    background: #FFFFFF !important;
+    padding: 8px 12px !important;
+    border-radius: 18px !important;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18) !important;
+}
+html[data-theme] body #customerView > footer p,
+html[data-theme] body #customerView > footer span,
+html[data-theme] body #customerView > footer a {
+    color: rgba(255, 255, 255, 0.92) !important;
+}
+html[data-theme] body #customerView > footer .bg-gray-50 {
+    background: rgba(255, 255, 255, 0.12) !important;
+    border: 1px solid rgba(255, 255, 255, 0.18) !important;
+    border-radius: 20px !important;
+    padding: 14px !important;
+}
+html[data-theme] body #customerView > footer .border-gray-200,
+html[data-theme] body #customerView > footer .border-gray-200\/80,
+html[data-theme] body #customerView > footer .border-gray-200\/70 {
+    border-color: rgba(255, 255, 255, 0.18) !important;
+}
+html[data-theme] body #customerView > footer .bg-green-100 {
+    background: #BEF264 !important;
+    color: #14532D !important;
+}
+html[data-theme] body #customerView > footer .bg-green-100 i {
+    color: #14532D !important;
+}
+html[data-theme] body #customerView > footer .bg-gray-100 {
+    background: rgba(255, 255, 255, 0.14) !important;
+    border-color: rgba(255, 255, 255, 0.22) !important;
+}
+html[data-theme] body #customerView > footer .nf-theme-pill.nf-theme-pill-active {
+    background: #FFFFFF !important;
+    color: #102218 !important;
+}
+html[data-theme] body #customerView > footer .nf-theme-pill.nf-theme-pill-active span,
+html[data-theme] body #customerView > footer .nf-theme-pill.nf-theme-pill-active i {
+    color: #102218 !important;
+}
+html[data-theme] body #customerView > footer #footerAppBtn {
+    background: #FFFFFF !important;
+    color: #102218 !important;
+    border-radius: 9999px !important;
+    box-shadow: 0 12px 26px rgba(0, 0, 0, 0.22) !important;
+}
+html[data-theme] body #customerView > footer #footerAppBtn span,
+html[data-theme] body #customerView > footer #footerAppBtn i {
+    color: #102218 !important;
+}
+
+/* Sembunyikan strip PNG alan-fruits-3d lama di footer (selaras Opsi C bersih) */
+html[data-theme] body .nf-alan-3d-footer {
+    display: none !important;
+}
+
+/* ---------- Tombol Utama Bulat & Warna Botani ---------- */
+html[data-theme] body #btnGoCartStep2,
+html[data-theme] body #btnCheckoutAppDirect,
+html[data-theme] body #btnSubmitCustItemCart,
+html[data-theme] body #btnSubmitParcelPreOrder,
+html[data-theme] body #btnMemLoginPin,
+html[data-theme] body #btnMemRegPin {
+    background: linear-gradient(135deg, #1B4332 0%, #0D7A4B 100%) !important;
+    color: #FFFFFF !important;
+    border-radius: 9999px !important;
+    box-shadow: 0 10px 24px -8px rgba(13, 122, 75, 0.45) !important;
+}

@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="color-scheme" content="light dark">
     <script>
         (function() {
             try {
@@ -31,7 +32,7 @@
     <title>NutriFresh - Fresh & Premium Fruits</title>
     <link rel="icon" type="image/png" href="icon.png">
     <link rel="apple-touch-icon" href="icon.png">
-    <meta name="theme-color" content="#4f8a2b">
+    <meta name="theme-color" content="#1B4332">
 <!-- PRATINJAU KARTU LINK WHATSAPP / MEDIA SOSIAL -->
 <meta name="description" content="Pesan buah segar lokal & impor, jus buah dingin alami, buah potong, dan parsel buah premium di NutriFresh. Ditimbang jujur & siap antar!">
 <meta property="og:type" content="website">
@@ -5935,6 +5936,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             }
         }
     </style>
+    <link rel="stylesheet" href="./nf-customer-flutter-skin.css?v=165.0">
 </head>
 <body class="text-gray-800 h-screen flex flex-col overflow-hidden">
 
@@ -7502,6 +7504,12 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 <!-- LANGKAH 1: DAFTAR ISI KERANJANG PENUH -->
                 <div id="customerCartStep1Wrap" class="flex-1 flex flex-col min-h-0">
                     <div id="customerCartItems" class="flex-1 overflow-y-auto p-3.5 space-y-2.5"></div>
+                    <!-- Bar Undo di Dalam Keranjang (Persis Customer Flutter v2.6.2) -->
+                    <div id="cartUndoBar" class="hidden flex-shrink-0" role="status" aria-live="polite">
+                        <i class="fa-solid fa-trash-arrow-up nf-undo-ic" aria-hidden="true"></i>
+                        <span id="cartUndoText" class="truncate flex-1">Buah dihapus</span>
+                        <button type="button" onclick="app.restoreDeletedCartItem()" class="nf-undo-btn">Urungkan</button>
+                    </div>
                     <!-- Sticky Bottom Bar Langkah 1 -->
                     <div id="cartStep1Footer" class="bg-white border-t border-gray-200 flex-shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                         <div id="custCartFreeShipBanner" class="px-4 py-2 bg-[#eef6e7] border-b border-green-200/70 text-[11px] text-nutri-dark font-bold space-y-1.5">
@@ -10071,15 +10079,43 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                 this.persistCustomerCart(); this.updateCustomerCartBadge(); this.renderCustomerProducts(); this.showCustomerCartModal();
             },
             removeCustomerCartItem(id) {
+                const deleted = this.state.customerCart.find(i => i.id === id);
                 const doRemove = () => {
                     this.state.customerCart = this.state.customerCart.filter(i => i.id !== id);
                     this.persistCustomerCart(); this.updateCustomerCartBadge(); this.renderCustomerProducts(); this.showCustomerCartModal();
+                    if (deleted) {
+                        this._lastDeletedCartItem = { ...deleted };
+                        const bar = document.getElementById('cartUndoBar');
+                        const txt = document.getElementById('cartUndoText');
+                        if (bar && txt) {
+                            txt.textContent = `"${deleted.name || 'Buah'}" dihapus`;
+                            bar.classList.toggle('is-empty-cart', this.state.customerCart.length === 0);
+                            bar.classList.remove('hidden');
+                            clearTimeout(this._cartUndoTimer);
+                            this._cartUndoTimer = setTimeout(() => {
+                                bar.classList.add('hidden');
+                                this._lastDeletedCartItem = null;
+                            }, 5200);
+                        }
+                    }
                 };
                 if (window.nfMotion && typeof window.nfMotion.animateLayout === 'function') {
                     window.nfMotion.animateLayout('#customerCartItems', doRemove);
                 } else {
                     doRemove();
                 }
+            },
+            restoreDeletedCartItem() {
+                const item = this._lastDeletedCartItem;
+                if (!item) return;
+                clearTimeout(this._cartUndoTimer);
+                this._lastDeletedCartItem = null;
+                document.getElementById('cartUndoBar')?.classList.add('hidden');
+                const exists = this.state.customerCart.find(i => i.id === item.id);
+                if (exists) exists.qty = item.qty;
+                else this.state.customerCart.push(item);
+                this.persistCustomerCart(); this.updateCustomerCartBadge(); this.renderCustomerProducts(); this.showCustomerCartModal();
+                if (typeof this.showCustomerToast === 'function') this.showCustomerToast(`"${item.name || 'Buah'}" dikembalikan ke keranjang`);
             },
             editCustomerCartItem(id) {
                 if (window.nfMotion) window.nfMotion.closeModal('customerCartModal');
@@ -16181,7 +16217,7 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
             function updateMetaThemeColor(mode) {
                 try {
                     var meta = document.querySelector('meta[name="theme-color"]');
-                    if (meta) meta.setAttribute('content', mode === 'dark' ? '#0f2217' : '#4f8a2b');
+                    if (meta) meta.setAttribute('content', mode === 'dark' ? '#0A1410' : '#1B4332');
                     if (window.__nfSyncNativeSystemBars) window.__nfSyncNativeSystemBars(mode);
                 } catch (e) {}
             }
@@ -16339,7 +16375,22 @@ Akun Member Setia Anda sudah aktif dengan saldo ${res.member.points || 0} Poin.`
             const m = window.nfMotion;
             if (!m) return;
             m.whenReady(() => window.__nutriReadyApp && typeof window.__nutriReadyApp.submitAppDirectOrder === 'function' ? window.__nutriReadyApp : null, (app) => {
-                m.observeStaggerContainers(['#customerOrdersList', '#memRewardsGrid', '#memVoucherList']);
+                m.observeStaggerContainers(['#custOrdersListContainer', '#memRewardsListContainer', '#memVouchersListContainer']);
+                // Rotasi mood kebun alami tiap 10 detik saat di Beranda kategori "Semua" (persis Flutter v2.6.0)
+                (function startCustomerWebAmbientMood() {
+                    const moods = ['all', 'natural_mango', 'natural_avocado', 'natural_citrus', 'natural_forest'];
+                    let idx = 0;
+                    const reduced = () => document.documentElement.getAttribute('data-reduced-motion') === '1'
+                        || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+                    setInterval(() => {
+                        if (document.hidden || reduced()) return;
+                        if (document.body.classList.contains('nf-nonhome-tab')) return;
+                        const curCat = (app && app.state && app.state.customerActiveCategory) ? String(app.state.customerActiveCategory) : 'Semua';
+                        if (curCat && curCat !== 'Semua') return;
+                        idx = (idx + 1) % moods.length;
+                        document.documentElement.setAttribute('data-cat-mood', moods[idx]);
+                    }, 10000);
+                })();
                 m.observeRollingNumbers([
                     'customerCartTotal', 'floatCartTotalText', 'cartStep2TotalMirror',
                     'custModalEstimatedSubtotal', 'memPortalPointsValue', 'memPortalPointsWorth',

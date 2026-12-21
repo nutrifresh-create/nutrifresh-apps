@@ -3,11 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="color-scheme" content="light dark">
     <script>
         (function() {
             try {
                 var raw = localStorage.getItem('nutri_ui_theme');
-                var savedTheme = (raw === 'glass' || raw === 'dark' || raw === 'natural') ? raw : 'natural';
+                var savedTheme = (raw === 'dark') ? 'dark' : 'natural';
                 document.documentElement.setAttribute('data-theme', savedTheme);
             } catch (e) {
                 document.documentElement.setAttribute('data-theme', 'natural');
@@ -17,202 +18,319 @@
     <title>Install Aplikasi NutriFresh (Android &amp; iPhone)</title>
     <link rel="icon" type="image/png" href="icon.png">
     <link rel="apple-touch-icon" href="icon.png">
-    <meta name="theme-color" content="#7cb342">
+    <meta name="theme-color" content="#1B4332">
 
-    <!-- PRATINJAU KARTU LINK WHATSAPP -->
     <meta name="description" content="Pasang aplikasi resmi NutriFresh di HP Android maupun iPhone untuk belanja buah segar, jus alami, dan kumpulkan poin Member Setia.">
     <meta property="og:type" content="website">
     <meta property="og:title" content="📲 Install Aplikasi Resmi NutriFresh (Android &amp; iPhone)">
-    <meta property="og:description" content="Ringan &amp; gratis! Belanja buah segar, pantau timbangan langsung, dan kumpulkan poin Member Setia dari layar utama HP Anda.">
+    <meta property="og:description" content="Ringan &amp; gratis! Belanja buah segar, pantau timbangan langsung, lacak kurir di peta, dan kumpulkan poin Member Setia.">
     <meta property="og:image" content="https://nutrifresh.my.id/og-banner.jpg">
     <meta property="og:url" content="https://nutrifresh.my.id/download">
 
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="vendor/tailwind.min.css">
+    <link rel="stylesheet" href="vendor/fa/css/all.min.css">
     <link rel="stylesheet" href="./nf-motion.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
     <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        'nutri-green': '#7cb342',
-                        'nutri-dark': '#558b2f',
-                        'nutri-brown': '#936C38',
-                        'nutri-light': '#f4f9f1'
-                    }
+        (function () {
+            try {
+                var faReady = getComputedStyle(document.documentElement).getPropertyValue("--nf-fa-local").trim();
+                if (faReady !== "1" && navigator.onLine !== false) {
+                    var l = document.createElement("link");
+                    l.rel = "stylesheet";
+                    l.href = "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css";
+                    document.head.appendChild(l);
                 }
-            }
-        };
+            } catch (_e) {}
+        })();
     </script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
-        body { font-family: 'Inter', sans-serif; background: linear-gradient(160deg, #f4f9f1 0%, #ffffff 55%, #eef7e8 100%); }
-        html[data-theme="dark"] body { background: linear-gradient(160deg, #0b1120 0%, #0f172a 100%); color: #f1f5f9; }
-        html[data-theme="dark"] .dl-card { background: #111827 !important; border-color: #1f2937 !important; color: #f1f5f9; }
-        html[data-theme="dark"] .dl-soft { background: #1e293b !important; border-color: #334155 !important; }
-        html[data-theme="dark"] .dl-muted { color: #94a3b8 !important; }
-        html[data-theme="dark"] .dl-title { color: #f8fafc !important; }
+        :root {
+            color-scheme: light dark;
+            --nf-bg: #F6F8F5;
+            --nf-surface: #FFFFFF;
+            --nf-elevated: #F2F6F2;
+            --nf-ink: #102218;
+            --nf-muted: #5F7167;
+            --nf-hairline: #DDE5DF;
+            accent-color: #0D7A4B;
+        }
+        html[data-theme="natural"] { color-scheme: light; }
+        html[data-theme="dark"] {
+            color-scheme: dark;
+            --nf-bg: #0A1410;
+            --nf-surface: #12211B;
+            --nf-elevated: #192E25;
+            --nf-ink: #F0F7F3;
+            --nf-muted: #95ABA0;
+            --nf-hairline: #243B31;
+        }
+        body {
+            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+            background:
+                radial-gradient(96% 40% at 15% 0%, rgba(13, 122, 75, 0.16) 0%, transparent 62%),
+                linear-gradient(180deg, #ECF8F1 0%, var(--nf-bg) 42%, var(--nf-bg) 100%);
+            color: var(--nf-ink);
+            min-height: 100dvh;
+            transition: background-color 0.3s ease, color 0.25s ease;
+        }
+        html[data-theme="dark"] body {
+            background:
+                radial-gradient(96% 40% at 15% 0%, rgba(0, 168, 89, 0.18) 0%, transparent 62%),
+                linear-gradient(180deg, #0B1E16 0%, #0A1410 48%, #070E0B 100%);
+        }
+        .dl-card { background: var(--nf-surface); border: 1px solid var(--nf-hairline); border-radius: 28px; box-shadow: 0 20px 44px -20px rgba(16, 34, 24, 0.18); }
+        html[data-theme="dark"] .dl-card { box-shadow: 0 22px 48px -18px rgba(0, 0, 0, 0.62); }
+        .dl-hero { background: linear-gradient(135deg, #0D7A4B 0%, #1B4332 58%, #0E2B1E 100%); position: relative; overflow: hidden; }
+        .dl-hero::before { content: ''; position: absolute; top: -48px; right: -36px; width: 170px; height: 170px; border-radius: 9999px; background: rgba(255, 255, 255, 0.09); pointer-events: none; }
+        .dl-hero-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0.11; }
+        .dl-hero-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.05em; background: #BEF264; color: #14532D; padding: 4px 12px; border-radius: 9999px; }
+        .dl-hero-title { font-size: 24px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.15; }
+        .dl-hero-sub { font-size: 12.2px; color: rgba(255, 255, 255, 0.86); line-height: 1.5; }
+        .dl-device-pill { background: rgba(0, 0, 0, 0.26); border: 1px solid rgba(255, 255, 255, 0.22); }
+        .dl-ic-lime { color: #BEF264; }
+        .dl-ic-accent { color: #0D7A4B; }
+        html[data-theme="dark"] .dl-ic-accent { color: #95D5B2; }
+        .dl-soft { background: var(--nf-elevated); border: 1px solid var(--nf-hairline); }
+        .dl-title { color: var(--nf-ink); }
+        .dl-muted { color: var(--nf-muted); }
+        .dl-sub-note { font-size: 11.2px; }
+        .dl-step-num { width: 24px; height: 24px; border-radius: 9999px; background: #1B4332; color: #FFFFFF; font-weight: 900; font-size: 11px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px; }
+        .dl-step-num-ios { background: #102218; }
+        .dl-ios-notice { border-radius: 16px; padding: 14px; font-size: 11.5px; line-height: 1.5; background: #FFF5EB; border: 1px solid #FED7AA; color: #7C2D12; }
+        html[data-theme="dark"] .dl-ios-notice { background: #24160C; border-color: rgba(249, 115, 22, 0.36); color: #FFEDD5; }
+        .dl-safari-btn { background: #102218; color: #FFFFFF; box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.35); transition: opacity 0.2s ease, transform 0.14s ease; }
+        .dl-safari-btn:active { transform: scale(0.98); }
+        .dl-footer-bar { border-top: 1px solid var(--nf-hairline); }
+        .dl-tab { color: var(--nf-muted); transition: background-color 0.22s ease, color 0.22s ease, box-shadow 0.22s ease, transform 0.14s ease; }
+        .dl-tab.is-active { background: #1B4332; color: #FFFFFF; box-shadow: 0 8px 18px -8px rgba(27, 67, 50, 0.55); }
+        html[data-theme="dark"] .dl-tab.is-active { background: #0D7A4B; }
+        .dl-tab:active { transform: scale(0.97); }
+        .dl-primary-btn { background: linear-gradient(135deg, #1B4332 0%, #0D7A4B 100%); color: #FFFFFF; box-shadow: 0 14px 28px -10px rgba(13, 122, 75, 0.48); transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease; }
+        .dl-primary-btn:active { transform: scale(0.975); }
+        .dl-pane { opacity: 1; translate: 0 0; transition: opacity 0.24s ease-out, translate 0.24s ease-out, display 0.24s; transition-behavior: allow-discrete; }
+        @starting-style { .dl-pane { opacity: 0; translate: 0 8px; } }
+        .dl-pane.hidden { display: none !important; opacity: 0; }
+        .dl-badge-accent { background: rgba(0, 168, 89, 0.14); color: #0D7A4B; }
+        html[data-theme="dark"] .dl-badge-accent { background: rgba(149, 213, 178, 0.16); color: #95D5B2; }
+        .dl-toast { position: fixed; bottom: 28px; left: 50%; transform: translate(-50%, 12px); z-index: 50; background: rgba(20, 28, 24, 0.96); border: 1px solid rgba(255, 255, 255, 0.15); color: #FFFFFF; padding: 10px 16px; border-radius: 9999px; box-shadow: 0 18px 36px rgba(0, 0, 0, 0.38); font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 8px; opacity: 0; pointer-events: none; transition: opacity 0.24s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1); }
+        .dl-toast.is-shown { opacity: 1; transform: translate(-50%, 0); }
+        .dl-toast-ic { color: #4ADE80; font-size: 14px; }
+        a:focus-visible, button:focus-visible { outline: 2px solid #0D7A4B; outline-offset: 2px; }
     </style>
 </head>
-<body class="min-h-screen text-slate-800 py-6 px-4 flex flex-col items-center justify-center">
-    <main class="w-full max-w-md space-y-4">
-        <!-- HERO CARD -->
-        <div class="dl-card bg-white rounded-3xl shadow-xl border border-green-100 overflow-hidden">
-            <div class="bg-gradient-to-br from-nutri-dark via-nutri-green to-emerald-600 p-6 text-white text-center relative overflow-hidden">
-                <div class="w-20 h-20 mx-auto rounded-3xl bg-white shadow-lg p-2.5 flex items-center justify-center mb-3 relative z-10">
+<body class="py-5 px-4 flex flex-col items-center justify-center antialiased">
+    <main class="w-full max-w-[440px] space-y-4">
+        <div class="flex items-center justify-between px-1">
+            <a href="bio.html" class="dl-soft inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11.5px] font-extrabold dl-title transition">
+                <i class="fa-solid fa-arrow-left text-[10px]" aria-hidden="true"></i>
+                <span>NutriFresh Bio</span>
+            </a>
+            <button type="button" onclick="toggleDlTheme()" aria-label="Ganti tema tampilan" class="dl-soft w-9 h-9 rounded-full inline-flex items-center justify-center text-xs transition active:scale-95">
+                <i id="dlThemeIcon" class="fa-solid fa-moon text-amber-500" aria-hidden="true"></i>
+            </button>
+        </div>
+
+        <div class="dl-card overflow-hidden">
+            <div class="dl-hero p-6 text-white text-center">
+                <svg class="dl-hero-svg" viewBox="0 0 420 250" fill="none" aria-hidden="true">
+                    <path d="M315 16C348 8 386 30 392 64C354 70 322 50 315 16Z" stroke="white" stroke-width="2"/>
+                    <circle cx="54" cy="192" r="42" stroke="white" stroke-width="1.6" stroke-dasharray="6 6"/>
+                </svg>
+
+                <div class="w-20 h-20 mx-auto rounded-[24px] bg-white shadow-xl p-2.5 flex items-center justify-center mb-3.5 relative z-10">
                     <img src="icon.png" alt="NutriFresh" class="w-full h-full object-contain" onerror="this.src='logo.png'">
                 </div>
-                <span class="inline-block text-[10px] font-black uppercase tracking-wider bg-white/20 backdrop-blur-sm border border-white/30 px-3 py-0.5 rounded-full mb-1.5 relative z-10">Aplikasi Resmi Pelanggan</span>
-                <h1 class="text-2xl font-black tracking-tight relative z-10">NutriFresh</h1>
-                <p class="text-xs text-green-50 mt-1 leading-relaxed relative z-10">Pesan buah segar &amp; jus alami, pantau timbangan secara real-time, chat kasir/kurir, dan kumpulkan poin Member Setia.</p>
-                <div id="deviceDetectedPill" class="mt-3 inline-flex items-center gap-1.5 bg-black/20 border border-white/25 px-3 py-1 rounded-full text-[11px] font-bold relative z-10">
-                    <i class="fa-solid fa-mobile-screen-button"></i>
+
+                <div class="dl-hero-badge mb-2 relative z-10">
+                    <i class="fa-solid fa-star text-[9px]" aria-hidden="true"></i>
+                    <span id="apkVersionBadge">Aplikasi Resmi Pelanggan · Native</span>
+                </div>
+
+                <h1 class="dl-hero-title relative z-10">NutriFresh</h1>
+                <p class="dl-hero-sub mt-1.5 relative z-10 max-w-xs mx-auto">
+                    Pesan buah segar &amp; jus alami, pantau timbangan real-time, lacak kurir di peta, dan kumpulkan poin Member Setia.
+                </p>
+
+                <div class="mt-3.5 flex flex-wrap items-center justify-center gap-1.5 relative z-10">
+                    <span class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 text-[10.5px] font-bold">60–120fps Mulus</span>
+                    <span class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 text-[10.5px] font-bold">Notif Instan</span>
+                    <span class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 text-[10.5px] font-bold">Update Dalam App</span>
+                </div>
+
+                <div id="deviceDetectedPill" class="dl-device-pill mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold relative z-10">
+                    <i class="fa-solid fa-mobile-screen-button dl-ic-lime" aria-hidden="true"></i>
                     <span id="deviceDetectedText">Mendeteksi perangkat Anda...</span>
                 </div>
             </div>
 
-            <!-- SWITCH TAB ANDROID / IPHONE -->
             <div class="p-4 pb-2">
-                <div class="dl-soft grid grid-cols-2 gap-1.5 bg-slate-100 p-1.5 rounded-2xl border border-slate-200/80">
-                    <button type="button" id="tabBtn-android" onclick="selectPlatformTab('android')" class="py-2.5 px-3 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 bg-nutri-green text-white shadow-sm transition">
-                        <i class="fa-brands fa-android text-base"></i> <span>Android (.APK)</span>
+                <div role="tablist" aria-label="Pilih perangkat" class="dl-soft grid grid-cols-2 gap-1.5 p-1.5 rounded-2xl">
+                    <button type="button" role="tab" aria-selected="true" id="tabBtn-android" onclick="selectPlatformTab('android')" class="dl-tab is-active py-2.5 px-3 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5">
+                        <i class="fa-brands fa-android text-base" aria-hidden="true"></i>
+                        <span>Android (.APK)</span>
                     </button>
-                    <button type="button" id="tabBtn-ios" onclick="selectPlatformTab('ios')" class="py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-900 transition">
-                        <i class="fa-brands fa-apple text-base"></i> <span>iPhone / iPad</span>
+                    <button type="button" role="tab" aria-selected="false" id="tabBtn-ios" onclick="selectPlatformTab('ios')" class="dl-tab py-2.5 px-3 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5">
+                        <i class="fa-brands fa-apple text-base" aria-hidden="true"></i>
+                        <span>iPhone / iPad</span>
                     </button>
                 </div>
             </div>
 
-            <!-- PANEL ANDROID -->
-            <section id="pane-android" class="p-5 pt-3 space-y-4 text-xs">
+            <section id="pane-android" class="dl-pane p-5 pt-3 space-y-4 text-xs">
                 <div class="text-center space-y-2">
                     <a id="btnDownloadApk" href="https://github.com/nutrifresh-create/nutrifresh-apps/releases/download/latest-apks/NutriFresh.apk"
-                       class="w-full inline-flex items-center justify-center gap-2.5 bg-gradient-to-r from-nutri-dark to-nutri-green hover:opacity-95 active:scale-[0.98] text-white font-black text-sm py-3.5 px-5 rounded-2xl shadow-lg shadow-green-600/25 transition">
-                        <i class="fa-solid fa-download text-base"></i>
-                        <span>Download NutriFresh.apk (Terbaru)</span>
+                       class="dl-primary-btn w-full inline-flex items-center justify-center gap-2.5 font-extrabold text-sm py-3.5 px-5 rounded-full">
+                        <i class="fa-solid fa-download text-base" aria-hidden="true"></i>
+                        <span id="btnDownloadApkLabel">Download NutriFresh.apk</span>
                     </a>
-                    <p class="dl-muted text-[11px] text-slate-500">Gratis • Aplikasi Native baru (lebih cepat &amp; mulus) • Langsung menimpa aplikasi lama tanpa hapus data.</p>
+                    <p id="apkNotesSub" class="dl-muted dl-sub-note leading-relaxed">
+                        Gratis · Langsung menimpa aplikasi lama tanpa hapus data · Update berikutnya otomatis dari dalam aplikasi.
+                    </p>
                 </div>
 
                 <div class="space-y-2.5 pt-1">
-                    <h2 class="dl-title font-black text-slate-900 text-xs uppercase tracking-wider flex items-center gap-1.5">
-                        <i class="fa-solid fa-list-ol text-nutri-green"></i> Langkah Pemasangan di Android
+                    <h2 class="dl-title font-extrabold text-[11.5px] uppercase tracking-wider flex items-center gap-1.5">
+                        <i class="fa-solid fa-list-ol dl-ic-accent" aria-hidden="true"></i>
+                        <span>Langkah Pemasangan (30 Detik)</span>
                     </h2>
 
-                    <div class="dl-soft bg-slate-50 border border-slate-200/80 rounded-2xl p-3 flex items-start gap-3">
-                        <span class="w-6 h-6 rounded-full bg-nutri-green text-white font-black text-[11px] flex items-center justify-center flex-shrink-0 mt-0.5">1</span>
+                    <div class="dl-soft rounded-2xl p-3 flex items-start gap-3">
+                        <span class="dl-step-num">1</span>
                         <div>
-                            <div class="dl-title font-extrabold text-slate-900">Unduh File APK</div>
-                            <p class="dl-muted text-slate-600 mt-0.5 leading-relaxed">Ketuk tombol hijau <strong>Download NutriFresh.apk</strong> di atas. Jika muncul konfirmasi <em>"File mungkin berbahaya"</em>, ketuk <strong>Tetap download</strong> (aman — aplikasi resmi NutriFresh).</p>
+                            <div class="dl-title font-extrabold text-[12.5px]">Unduh File APK Resmi</div>
+                            <p class="dl-muted mt-0.5 leading-relaxed">Ketuk tombol <strong>Download NutriFresh.apk</strong> di atas. Jika browser menampilkan <em>"File mungkin berbahaya"</em>, ketuk <strong>Tetap download</strong> (aman — rilis resmi NutriFresh).</p>
                         </div>
                     </div>
 
-                    <div class="dl-soft bg-slate-50 border border-slate-200/80 rounded-2xl p-3 flex items-start gap-3">
-                        <span class="w-6 h-6 rounded-full bg-nutri-green text-white font-black text-[11px] flex items-center justify-center flex-shrink-0 mt-0.5">2</span>
+                    <div class="dl-soft rounded-2xl p-3 flex items-start gap-3">
+                        <span class="dl-step-num">2</span>
                         <div>
-                            <div class="dl-title font-extrabold text-slate-900">Buka &amp; Instal Aplikasi</div>
-                            <p class="dl-muted text-slate-600 mt-0.5 leading-relaxed">Ketuk file <strong>NutriFresh.apk</strong> yang selesai diunduh. Jika HP meminta izin, buka <strong>Setelan → aktifkan "Izinkan dari sumber ini"</strong> lalu tekan <strong>Instal</strong>.</p>
+                            <div class="dl-title font-extrabold text-[12.5px]">Buka &amp; Instal Aplikasi</div>
+                            <p class="dl-muted mt-0.5 leading-relaxed">Ketuk file <strong>NutriFresh.apk</strong> yang selesai diunduh. Jika HP meminta izin, aktifkan <strong>"Izinkan dari sumber ini"</strong> lalu tekan <strong>Instal / Update</strong>.</p>
                         </div>
                     </div>
 
-                    <div class="dl-soft bg-slate-50 border border-slate-200/80 rounded-2xl p-3 flex items-start gap-3">
-                        <span class="w-6 h-6 rounded-full bg-nutri-green text-white font-black text-[11px] flex items-center justify-center flex-shrink-0 mt-0.5">3</span>
+                    <div class="dl-soft rounded-2xl p-3 flex items-start gap-3">
+                        <span class="dl-step-num">3</span>
                         <div>
-                            <div class="dl-title font-extrabold text-slate-900">Aktifkan Notifikasi Pesanan</div>
-                            <p class="dl-muted text-slate-600 mt-0.5 leading-relaxed">Buka <strong>NutriFresh</strong>. Izinkan <strong>Notifikasi</strong> saat pertama masuk agar kabar timbangan buah, chat kasir, dan posisi kurir langsung masuk meski aplikasi sedang ditutup.</p>
+                            <div class="dl-title font-extrabold text-[12.5px]">Izinkan Notifikasi Pesanan</div>
+                            <p class="dl-muted mt-0.5 leading-relaxed">Buka <strong>NutriFresh</strong> dan izinkan <strong>Notifikasi</strong> saat pertama masuk agar kabar timbangan buah, chat kasir, dan posisi kurir masuk instan walau aplikasi ditutup.</p>
                         </div>
                     </div>
                 </div>
             </section>
 
-            <!-- PANEL IPHONE / IPAD (SAFARI PWA) -->
-            <section id="pane-ios" class="hidden p-5 pt-3 space-y-4 text-xs">
-                <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-amber-950 text-[11px] leading-relaxed">
+            <section id="pane-ios" class="dl-pane hidden p-5 pt-3 space-y-4 text-xs">
+                <div class="dl-ios-notice">
                     <strong><i class="fa-brands fa-apple mr-1"></i> Khusus iPhone &amp; iPad:</strong> Tidak perlu App Store dan 100% gratis! Pasang langsung dari browser <strong>Safari</strong> agar tampil layar penuh seperti aplikasi asli.
                 </div>
 
                 <div class="text-center">
                     <a href="https://nutrifresh.my.id/"
-                       class="w-full inline-flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-white font-black text-sm py-3.5 px-5 rounded-2xl shadow-lg transition">
-                        <i class="fa-brands fa-safari text-base text-sky-400"></i>
+                       class="dl-safari-btn w-full inline-flex items-center justify-center gap-2 font-extrabold text-sm py-3.5 px-5 rounded-full">
+                        <i class="fa-brands fa-safari text-base dl-ic-lime" aria-hidden="true"></i>
                         <span>Buka NutriFresh di Safari</span>
                     </a>
                 </div>
 
                 <div class="space-y-2.5 pt-1">
-                    <h2 class="dl-title font-black text-slate-900 text-xs uppercase tracking-wider flex items-center gap-1.5">
-                        <i class="fa-solid fa-list-ol text-nutri-green"></i> Langkah Pasang di iPhone (10 Detik)
+                    <h2 class="dl-title font-extrabold text-[11.5px] uppercase tracking-wider flex items-center gap-1.5">
+                        <i class="fa-solid fa-list-ol dl-ic-accent" aria-hidden="true"></i>
+                        <span>Langkah Pasang di iPhone (10 Detik)</span>
                     </h2>
 
-                    <div class="dl-soft bg-slate-50 border border-slate-200/80 rounded-2xl p-3 flex items-start gap-3">
-                        <span class="w-6 h-6 rounded-full bg-slate-900 text-white font-black text-[11px] flex items-center justify-center flex-shrink-0 mt-0.5">1</span>
+                    <div class="dl-soft rounded-2xl p-3 flex items-start gap-3">
+                        <span class="dl-step-num dl-step-num-ios">1</span>
                         <div>
-                            <div class="dl-title font-extrabold text-slate-900">Buka di Browser Safari</div>
-                            <p class="dl-muted text-slate-600 mt-0.5 leading-relaxed">Ketuk tombol <strong>Buka NutriFresh di Safari</strong> di atas. Jika link ini dibuka dari WhatsApp/Instagram, ketuk ikon <strong>Kompas Safari</strong> di pojok kanan bawah terlebih dahulu.</p>
+                            <div class="dl-title font-extrabold text-[12.5px]">Buka di Browser Safari</div>
+                            <p class="dl-muted mt-0.5 leading-relaxed">Ketuk <strong>Buka NutriFresh di Safari</strong> di atas. Jika link dibuka dari WhatsApp/Instagram, ketuk ikon <strong>Kompas Safari</strong> di pojok kanan bawah terlebih dahulu.</p>
                         </div>
                     </div>
 
-                    <div class="dl-soft bg-slate-50 border border-slate-200/80 rounded-2xl p-3 flex items-start gap-3">
-                        <span class="w-6 h-6 rounded-full bg-slate-900 text-white font-black text-[11px] flex items-center justify-center flex-shrink-0 mt-0.5">2</span>
+                    <div class="dl-soft rounded-2xl p-3 flex items-start gap-3">
+                        <span class="dl-step-num dl-step-num-ios">2</span>
                         <div>
-                            <div class="dl-title font-extrabold text-slate-900">Ketuk Tombol Bagikan (Share)</div>
-                            <p class="dl-muted text-slate-600 mt-0.5 leading-relaxed">Ketuk ikon <strong>Bagikan</strong> <i class="fa-solid fa-arrow-up-from-bracket text-blue-600 mx-0.5"></i> (kotak dengan panah ke atas) di bagian tengah bawah layar Safari.</p>
+                            <div class="dl-title font-extrabold text-[12.5px]">Ketuk Tombol Bagikan (Share)</div>
+                            <p class="dl-muted mt-0.5 leading-relaxed">Ketuk ikon <strong>Bagikan</strong> <i class="fa-solid fa-arrow-up-from-bracket text-sky-600 mx-0.5"></i> (kotak dengan panah ke atas) di bagian tengah bawah layar Safari.</p>
                         </div>
                     </div>
 
-                    <div class="dl-soft bg-slate-50 border border-slate-200/80 rounded-2xl p-3 flex items-start gap-3">
-                        <span class="w-6 h-6 rounded-full bg-slate-900 text-white font-black text-[11px] flex items-center justify-center flex-shrink-0 mt-0.5">3</span>
+                    <div class="dl-soft rounded-2xl p-3 flex items-start gap-3">
+                        <span class="dl-step-num dl-step-num-ios">3</span>
                         <div>
-                            <div class="dl-title font-extrabold text-slate-900">Tambah ke Layar Utama</div>
-                            <p class="dl-muted text-slate-600 mt-0.5 leading-relaxed">Geser menu ke bawah lalu pilih <strong>Tambah ke Layar Utama (Add to Home Screen)</strong> → ketuk <strong>Tambah</strong>. Ikon NutriFresh langsung muncul di layar depan iPhone Anda!</p>
+                            <div class="dl-title font-extrabold text-[12.5px]">Tambah ke Layar Utama</div>
+                            <p class="dl-muted mt-0.5 leading-relaxed">Geser menu ke bawah lalu pilih <strong>Tambah ke Layar Utama (Add to Home Screen)</strong> → ketuk <strong>Tambah</strong>. Ikon NutriFresh langsung muncul di layar depan iPhone!</p>
                         </div>
                     </div>
                 </div>
             </section>
 
-            <!-- FOOTER QUICK LINK -->
-            <div class="px-5 pb-5 pt-1 flex flex-col sm:flex-row items-center justify-between gap-2 border-t border-slate-100 text-xs">
-                <a href="index.html" class="w-full sm:w-auto text-center py-2.5 px-4 rounded-xl bg-nutri-light hover:bg-green-100 text-nutri-dark font-extrabold border border-green-200 transition">
-                    <i class="fa-solid fa-store mr-1.5"></i> Buka Katalog Web Langsung
+            <div class="dl-footer-bar px-5 pb-5 pt-3 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
+                <a href="index.html" class="dl-badge-accent w-full sm:w-auto text-center py-2.5 px-4 rounded-full font-extrabold transition">
+                    <i class="fa-solid fa-store mr-1.5" aria-hidden="true"></i> Buka Katalog Web
                 </a>
-                <button type="button" onclick="copyShareLink()" id="btnCopyLink" class="w-full sm:w-auto py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold transition">
-                    <i class="fa-solid fa-share-nodes mr-1.5"></i> Salin Link Ini
+                <button type="button" onclick="copyShareLink()" id="btnCopyLink" class="dl-soft dl-title w-full sm:w-auto py-2.5 px-4 rounded-full font-extrabold transition active:scale-95">
+                    <i class="fa-solid fa-share-nodes mr-1.5" aria-hidden="true"></i> Salin Link Ini
                 </button>
             </div>
         </div>
 
-        <p class="text-center text-[11px] text-slate-400 font-semibold">NutriFresh • Fresh &amp; Premium Fruits</p>
+        <p class="text-center text-[11px] dl-muted font-semibold">NutriFresh · Fresh &amp; Premium Fruits · nutrifresh.my.id</p>
     </main>
 
+    <div id="dlToast" role="status" aria-live="polite" class="dl-toast">
+        <i class="fa-solid fa-circle-check dl-toast-ic" aria-hidden="true"></i>
+        <span id="dlToastText">Link disalin</span>
+    </div>
+
     <script>
+        function syncDlTheme() {
+            var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            var ico = document.getElementById('dlThemeIcon');
+            if (ico) ico.className = isDark ? 'fa-solid fa-sun text-amber-300' : 'fa-solid fa-moon text-amber-500';
+        }
+        function toggleDlTheme() {
+            var cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'natural';
+            var next = cur === 'dark' ? 'natural' : 'dark';
+            document.documentElement.setAttribute('data-theme', next);
+            try { localStorage.setItem('nutri_ui_theme', next); } catch (e) {}
+            syncDlTheme();
+        }
+        function showDlToast(msg) {
+            var el = document.getElementById('dlToast');
+            var txt = document.getElementById('dlToastText');
+            if (!el || !txt) return;
+            txt.textContent = msg;
+            el.classList.add('is-shown');
+            clearTimeout(window.__dlToastT);
+            window.__dlToastT = setTimeout(function() { el.classList.remove('is-shown'); }, 2200);
+        }
         function selectPlatformTab(platform) {
             var isIos = platform === 'ios';
             document.getElementById('pane-android').classList.toggle('hidden', isIos);
             document.getElementById('pane-ios').classList.toggle('hidden', !isIos);
             var bAnd = document.getElementById('tabBtn-android');
             var bIos = document.getElementById('tabBtn-ios');
-            bAnd.className = !isIos
-                ? 'py-2.5 px-3 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 bg-nutri-green text-white shadow-sm transition'
-                : 'py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-900 transition';
-            bIos.className = isIos
-                ? 'py-2.5 px-3 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 bg-slate-900 text-white shadow-sm transition'
-                : 'py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-900 transition';
+            bAnd.classList.toggle('is-active', !isIos);
+            bIos.classList.toggle('is-active', isIos);
+            bAnd.setAttribute('aria-selected', !isIos ? 'true' : 'false');
+            bIos.setAttribute('aria-selected', isIos ? 'true' : 'false');
         }
-
         function copyShareLink() {
             var url = window.location.href;
-            var btn = document.getElementById('btnCopyLink');
             if (navigator.clipboard && navigator.clipboard.writeText) {
                 navigator.clipboard.writeText(url).then(function() {
-                    btn.innerHTML = '<i class="fa-solid fa-check text-green-600 mr-1.5"></i> Link Tersalin!';
-                    setTimeout(function() { btn.innerHTML = '<i class="fa-solid fa-share-nodes mr-1.5"></i> Salin Link Ini'; }, 2000);
+                    showDlToast('Link download NutriFresh disalin');
                 }).catch(function() { prompt('Salin link ini:', url); });
             } else {
                 prompt('Salin link ini:', url);
             }
         }
-
-        (function() {
+        (function initDownloadPage() {
+            syncDlTheme();
             var ua = navigator.userAgent || '';
             var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
             var isAndroid = /Android/i.test(ua);
@@ -221,12 +339,22 @@
                 det.textContent = 'Terdeteksi: iPhone / iPad (iOS)';
                 selectPlatformTab('ios');
             } else if (isAndroid) {
-                det.textContent = 'Terdeteksi: HP Android • Siap Unduh APK';
+                det.textContent = 'Terdeteksi: HP Android · Siap Unduh APK';
                 selectPlatformTab('android');
             } else {
                 det.textContent = 'Pilih panduan Android atau iPhone di bawah';
                 selectPlatformTab('android');
             }
+            fetch('https://github.com/nutrifresh-create/nutrifresh-apps/releases/download/latest-apks/update-customer.json')
+                .then(function(r) { return r.ok ? r.json() : null; })
+                .then(function(d) {
+                    if (!d || !d.versionName) return;
+                    var badge = document.getElementById('apkVersionBadge');
+                    var lbl = document.getElementById('btnDownloadApkLabel');
+                    if (badge) badge.textContent = 'Resmi Pelanggan · v' + d.versionName + ' Native';
+                    if (lbl) lbl.textContent = 'Download NutriFresh v' + d.versionName + ' (.APK)';
+                })
+                .catch(function() {});
         })();
     </script>
     <script src="./nf-motion.js"></script>

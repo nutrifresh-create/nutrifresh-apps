@@ -21,7 +21,7 @@
     <title>NutriFresh — Buah Segar, Jus Alami &amp; Parsel</title>
     <link rel="icon" type="image/png" href="icon.png">
     <link rel="apple-touch-icon" href="icon.png">
-    <meta name="theme-color" content="#4f8a2b">
+    <meta name="theme-color" content="#1B4332">
 
     <!-- Pratinjau Kartu Link WhatsApp / Instagram / TikTok (Open Graph) -->
     <meta name="description" content="Belanja buah segar lokal &amp; impor, durian pilihan, jus dingin alami, dan parsel buah custom di NutriFresh Cilacap. Ditimbang jujur &amp; siap antar.">
@@ -29,7 +29,7 @@
     <meta property="og:site_name" content="NutriFresh">
     <meta property="og:url" content="https://nutrifresh.my.id/bio">
     <meta property="og:title" content="NutriFresh — Buah Segar, Jus Alami &amp; Parsel">
-    <meta property="og:description" content="Cek stok &amp; harga buah segar hari ini, pesan parsel custom, download aplikasi, atau ikuti Instagram &amp; TikTok resmi NutriFresh.">
+    <meta property="og:description" content="Cek stok &amp; harga buah segar hari ini, pesan parsel custom, download aplikasi resmi, atau ikuti Instagram &amp; TikTok NutriFresh.">
     <meta property="og:image" content="https://nutrifresh.my.id/og-banner.jpg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
@@ -39,7 +39,7 @@
     <link rel="stylesheet" href="./nf-motion.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
     <script>
         (function () {
             try {
@@ -59,153 +59,178 @@
         img, svg, video { max-width: 100%; height: auto; }
     </style>
     <style>
+        /* NutriFresh Botanical Modern Tokens — selaras 100% dengan Customer Flutter v2.6.2 */
         :root {
+            color-scheme: light dark;
             --nf-sat: env(safe-area-inset-top, 0px);
             --nf-sab: env(safe-area-inset-bottom, 0px);
-            --nf-accent: #3f7a20;
-            --nf-accent-strong: #2e5e15;
-            --in-oklab: ;
+            --nf-forest: #1B4332;
+            --nf-emerald: #00A859;
+            --nf-mint: #95D5B2;
+            --nf-lime: #BEF264;
+            --nf-mood-accent: #0D7A4B;
+            --nf-mood-deep: #0E2B1E;
+            --nf-mood-tint-light: #ECF8F1;
+            --nf-mood-tint-dark: #0B1E16;
+            --nf-bg: #F6F8F5;
+            --nf-surface: #FFFFFF;
+            --nf-elevated: #F2F6F2;
+            --nf-ink: #102218;
+            --nf-muted: #5F7167;
+            --nf-hairline: #DDE5DF;
+            --nf-shadow: 0 12px 30px -14px rgba(16, 34, 24, 0.14);
+            accent-color: var(--nf-mood-accent);
         }
-        @supports (background: linear-gradient(in oklab, white, black)) {
-            :root {
-                --in-oklab: in oklab;
-            }
+        html[data-theme="natural"] { color-scheme: light; }
+        html[data-theme="dark"] {
+            color-scheme: dark;
+            --nf-bg: #0A1410;
+            --nf-surface: #12211B;
+            --nf-elevated: #192E25;
+            --nf-ink: #F0F7F3;
+            --nf-muted: #95ABA0;
+            --nf-hairline: #243B31;
+            --nf-shadow: 0 16px 34px -14px rgba(0, 0, 0, 0.56);
         }
-        html, body {
-            overscroll-behavior-y: none;
-            -webkit-tap-highlight-color: transparent;
-        }
+
+        html, body { overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
         body {
             font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
             min-height: 100dvh;
+            background-color: var(--nf-bg);
+            color: var(--nf-ink);
             position: relative;
             overflow-x: hidden;
-            transition: background-color 0.25s ease, color 0.2s ease;
+            transition: background-color 0.35s ease, color 0.25s ease;
         }
-        html[data-theme="natural"] body {
-            background-color: #f4faf0;
-            color: #0f172a;
-        }
-        html[data-theme="dark"] body {
-            background-color: #090f1a;
-            color: #f1f5f9;
-        }
+        ::selection { background: rgba(0, 168, 89, 0.22); }
         .nf-num { font-variant-numeric: tabular-nums; }
+        .nf-shell { max-width: 460px; margin-inline: auto; padding-inline: 16px; }
+        @media (min-width: 1024px) { .nf-shell { max-width: 980px; } }
+        .nf-top-pad { padding-top: max(14px, var(--nf-sat)); padding-bottom: 8px; }
+        .nf-main-pad { padding-top: 8px; padding-bottom: max(2rem, var(--nf-sab)); }
 
-        /* Ambient Alan x NutriFresh Backdrop */
+        /* Ambient Botanical Canvas (10s fruit-garden shift) */
         .nf-bio-canvas {
             position: fixed;
             inset: 0;
             z-index: -2;
             pointer-events: none;
-            overflow: hidden;
-        }
-        html[data-theme="natural"] .nf-bio-canvas {
             background:
-                radial-gradient(92% 48% at 15% -6%, rgba(163, 230, 53, 0.26) 0%, transparent 62%),
-                radial-gradient(85% 42% at 88% 6%, rgba(52, 211, 153, 0.16) 0%, transparent 60%),
-                linear-gradient(180deg var(--in-oklab), #ebf6e2 0%, #f7fbf3 38%, #f8fafc 100%);
+                radial-gradient(96% 42% at 18% -4%, color-mix(in srgb, var(--nf-mood-accent) 22%, transparent) 0%, transparent 66%),
+                radial-gradient(82% 38% at 88% 8%, color-mix(in srgb, var(--nf-mood-accent) 13%, transparent) 0%, transparent 62%),
+                linear-gradient(180deg, var(--nf-mood-tint-light) 0%, var(--nf-bg) 42%, var(--nf-bg) 100%);
+            transition: background 0.9s cubic-bezier(0.4, 0, 0.2, 1);
         }
         html[data-theme="dark"] .nf-bio-canvas {
             background:
-                radial-gradient(90% 44% at 18% -6%, rgba(101, 163, 13, 0.22) 0%, transparent 62%),
-                radial-gradient(80% 40% at 85% 4%, rgba(16, 185, 129, 0.14) 0%, transparent 60%),
-                linear-gradient(180deg var(--in-oklab), #111f16 0%, #0b1220 42%, #070b14 100%);
-        }
-        .nf-bio-bg-halo {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 360px;
-            z-index: -1;
-            pointer-events: none;
-            overflow: hidden;
-            opacity: 0.22;
-            -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.95) 0%, transparent 100%);
-            mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.95) 0%, transparent 100%);
-        }
-        html[data-theme="dark"] .nf-bio-bg-halo {
-            opacity: 0.18;
-        }
-        .nf-bio-bg-halo img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            filter: blur(18px) saturate(1.25);
-            transform: scale(1.12);
+                radial-gradient(96% 42% at 18% -4%, color-mix(in srgb, var(--nf-mood-accent) 26%, transparent) 0%, transparent 66%),
+                radial-gradient(82% 38% at 88% 8%, color-mix(in srgb, var(--nf-mood-accent) 14%, transparent) 0%, transparent 62%),
+                linear-gradient(180deg, var(--nf-mood-tint-dark) 0%, #0A1410 46%, #070E0B 100%);
         }
 
-        /* Frosted Surface Cards (Natural & Dark) */
+        /* Top Frosted Pills */
         .nf-bio-pill {
-            backdrop-filter: blur(16px) saturate(175%);
-            -webkit-backdrop-filter: blur(16px) saturate(175%);
-            transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.14s ease;
+            background: color-mix(in srgb, var(--nf-surface) 88%, transparent);
+            border: 1px solid var(--nf-hairline);
+            color: var(--nf-ink);
+            box-shadow: 0 4px 14px -6px rgba(16, 34, 24, 0.14);
+            backdrop-filter: blur(14px) saturate(160%);
+            -webkit-backdrop-filter: blur(14px) saturate(160%);
+            transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
         }
-        html[data-theme="natural"] .nf-bio-pill {
-            background: rgba(255, 255, 255, 0.86);
-            border: 1px solid rgba(255, 255, 255, 0.96);
-            color: #1e293b;
-            box-shadow: 0 4px 14px -6px rgba(15, 23, 42, 0.12);
-        }
-        html[data-theme="dark"] .nf-bio-pill {
-            background: rgba(22, 32, 50, 0.84);
-            border: 1px solid rgba(148, 163, 184, 0.22);
-            color: #e2e8f0;
-            box-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.45);
-        }
+        .nf-bio-pill:active { transform: scale(0.95); }
 
+        /* Surface Cards (24px Flutter radius) */
         .nf-bio-card {
-            border-radius: 22px;
-            transition: transform 0.18s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+            background: var(--nf-surface);
+            border: 1px solid var(--nf-hairline);
+            border-radius: 24px;
+            color: var(--nf-ink);
+            box-shadow: var(--nf-shadow);
+            transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
         }
-        html[data-theme="natural"] .nf-bio-card {
-            background: rgba(255, 255, 255, 0.94);
-            border: 1px solid rgba(226, 232, 240, 0.92);
-            color: #0f172a;
-            box-shadow: 0 10px 26px -14px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.96);
-        }
-        html[data-theme="dark"] .nf-bio-card {
-            background: rgba(17, 25, 40, 0.92);
-            border: 1px solid rgba(51, 65, 85, 0.72);
-            color: #f1f5f9;
-            box-shadow: 0 14px 30px -14px rgba(0, 0, 0, 0.56);
-        }
-        .nf-bio-card-link:active { transform: scale(0.985); }
+        .nf-bio-card-link:active { transform: scale(0.982); }
         @media (hover: hover) {
             .nf-bio-card-link:hover {
                 transform: translateY(-2px);
-            }
-            html[data-theme="natural"] .nf-bio-card-link:hover {
-                border-color: rgba(79, 138, 43, 0.42);
-                box-shadow: 0 16px 32px -14px rgba(63, 122, 32, 0.20);
-            }
-            html[data-theme="dark"] .nf-bio-card-link:hover {
-                border-color: rgba(163, 230, 53, 0.42);
-                background: rgba(23, 33, 52, 0.98);
+                border-color: color-mix(in srgb, var(--nf-mood-accent) 42%, var(--nf-hairline));
             }
         }
 
-        /* Featured Vibrant Gradient Hero CTA Card */
-        .nf-bio-hero-card {
+        /* Hero Brand & Store Card — Bergaya Kartu Member Flutter v2.6.2 */
+        .nf-bio-hero {
             position: relative;
             overflow: hidden;
-            border-radius: 26px;
-            background: linear-gradient(135deg var(--in-oklab), #4e8c28 0%, #2d6219 54%, #184e35 100%);
-            color: #ffffff;
-            border: 1px solid rgba(255, 255, 255, 0.22);
-            box-shadow: 0 20px 38px -16px rgba(45, 98, 25, 0.55);
-            transition: transform 0.18s ease, box-shadow 0.2s ease;
+            border-radius: 28px;
+            background: linear-gradient(135deg, var(--nf-mood-accent) 0%, var(--nf-mood-deep) 100%);
+            color: #FFFFFF;
+            box-shadow: 0 22px 44px -18px color-mix(in srgb, var(--nf-mood-accent) 52%, #000000);
+            transition: background 0.9s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.9s ease;
         }
-        .nf-bio-hero-card:active { transform: scale(0.988); }
-        @media (hover: hover) {
-            .nf-bio-hero-card:hover {
-                transform: translateY(-2px);
-                box-shadow: 0 24px 44px -16px rgba(45, 98, 25, 0.65);
-            }
+        .nf-bio-hero::before {
+            content: '';
+            position: absolute;
+            top: -54px;
+            right: -44px;
+            width: 196px;
+            height: 196px;
+            border-radius: 9999px;
+            background: rgba(255, 255, 255, 0.09);
+            pointer-events: none;
         }
+        .nf-bio-hero::after {
+            content: '';
+            position: absolute;
+            bottom: -64px;
+            left: -46px;
+            width: 170px;
+            height: 170px;
+            border-radius: 9999px;
+            background: rgba(190, 242, 100, 0.08);
+            pointer-events: none;
+        }
+        .nf-hero-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0.11; }
+        .nf-hero-logo-box { width: 62px; height: 62px; border-radius: 20px; background: #FFFFFF; padding: 8px; box-shadow: 0 12px 24px rgba(0,0,0,0.20); display: flex; align-items: center; justify-content: center; }
+        .nf-hero-check { position: absolute; bottom: -4px; right: -4px; width: 20px; height: 20px; border-radius: 9999px; background: #BEF264; color: #14532D; border: 2px solid #0E2B1E; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 900; }
+        .nf-hero-brand { font-size: 22px; font-weight: 800; letter-spacing: -0.025em; line-height: 1; color: #FFFFFF; }
+        .nf-hero-open-pill { display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px; border-radius: 9999px; background: #BEF264; color: #14532D; font-size: 10px; font-weight: 900; letter-spacing: 0.04em; text-transform: uppercase; }
+        .nf-hero-open-dot { width: 6px; height: 6px; border-radius: 9999px; background: #14532D; }
+        .nf-hero-eyebrow { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #BEF264; display: block; }
+        .nf-hero-headline { font-size: 17px; font-weight: 800; letter-spacing: -0.015em; line-height: 1.3; color: #FFFFFF; margin-top: 2px; }
+        .nf-hero-glass { background: rgba(255, 255, 255, 0.13); border: 1px solid rgba(255, 255, 255, 0.18); }
+        .nf-hero-cta {
+            background: #FFFFFF;
+            color: #102218;
+            box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.28);
+            transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+        }
+        .nf-hero-cta:active { transform: scale(0.97); }
+        @media (hover: hover) { .nf-hero-cta:hover { transform: translateY(-1px); } }
+        .nf-ic-emerald { color: #0D7A4B; }
+        .nf-ic-lime { color: #BEF264; }
+        .nf-ic-pink { color: #F9A8D4; }
+        .nf-ic-cyan { color: #67E8F9; }
 
-        /* Quick Category Chips (Uber Eats Pill Style) */
+        /* Grab-Inspired Peach Super Deals Strip */
+        .nf-bio-deals {
+            border-radius: 22px;
+            background: #FFF5EB;
+            border: 1px solid #FED7AA;
+            color: #7C2D12;
+            transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        html[data-theme="dark"] .nf-bio-deals {
+            background: #24160C;
+            border-color: rgba(249, 115, 22, 0.36);
+            color: #FFEDD5;
+        }
+        .nf-bio-deals:active { transform: scale(0.985); }
+        .nf-deals-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.05em; padding: 4px 10px; border-radius: 9999px; background: #EA580C; color: #FFFFFF; flex-shrink: 0; }
+        .nf-deals-cta { font-size: 12px; font-weight: 900; color: #EA580C; display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
+        .nf-deals-title { font-size: 12.8px; font-weight: 800; }
+
+        /* Colorful Category Chips */
         .nf-bio-chip {
             display: inline-flex;
             align-items: center;
@@ -214,85 +239,65 @@
             padding: 0 13px;
             border-radius: 9999px;
             font-size: 12px;
-            font-weight: 700;
+            font-weight: 800;
             white-space: nowrap;
-            transition: transform 0.14s ease, background-color 0.2s ease, border-color 0.2s ease;
+            background: var(--nf-elevated);
+            border: 1px solid var(--nf-hairline);
+            color: var(--nf-ink);
+            transition: transform 0.14s ease, border-color 0.2s ease, background-color 0.2s ease;
         }
         .nf-bio-chip:active { transform: scale(0.95); }
-        html[data-theme="natural"] .nf-bio-chip {
-            background: rgba(255, 255, 255, 0.90);
-            border: 1px solid rgba(203, 213, 225, 0.72);
-            color: #334155;
-            box-shadow: 0 2px 8px -4px rgba(15, 23, 42, 0.08);
-        }
-        html[data-theme="natural"] .nf-bio-chip:hover {
-            background: #eef6e7;
-            border-color: #65a30d;
-            color: #2e5e15;
-        }
-        html[data-theme="dark"] .nf-bio-chip {
-            background: rgba(30, 41, 59, 0.85);
-            border: 1px solid rgba(148, 163, 184, 0.22);
-            color: #e2e8f0;
-        }
-        html[data-theme="dark"] .nf-bio-chip:hover {
-            background: rgba(132, 204, 22, 0.16);
-            border-color: rgba(163, 230, 53, 0.45);
-            color: #dcfce7;
-        }
+        @media (hover: hover) { .nf-bio-chip:hover { border-color: var(--nf-mood-accent); } }
+
+        /* Semantic Category Colors */
+        .nf-c-obral { color: #EA580C; }
+        .nf-c-lokal { color: #16A34A; }
+        .nf-c-impor { color: #7C3AED; }
+        .nf-c-jus { color: #D97706; }
+        .nf-c-potong { color: #0D9488; }
+        .nf-c-parsel { color: #0284C7; }
+        .nf-c-wa { color: #00A859; }
+        .nf-badge-impor { background: rgba(124, 58, 237, 0.90); color: #FFFFFF; }
+        .nf-badge-lokal { background: rgba(22, 163, 74, 0.90); color: #FFFFFF; }
+        .nf-badge-jus { background: rgba(217, 119, 6, 0.90); color: #FFFFFF; }
+        .nf-badge-parsel { background: rgba(2, 132, 199, 0.90); color: #FFFFFF; }
 
         /* Showcase Product Tiles */
         .nf-showcase-tile {
-            border-radius: 18px;
+            border-radius: 20px;
             overflow: hidden;
-            transition: transform 0.18s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+            background: var(--nf-elevated);
+            border: 1px solid var(--nf-hairline);
+            transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease;
         }
-        html[data-theme="natural"] .nf-showcase-tile {
-            background: #ffffff;
-            border: 1px solid #e2e8f0;
-            box-shadow: 0 4px 12px -6px rgba(15, 23, 42, 0.09);
-        }
-        html[data-theme="dark"] .nf-showcase-tile {
-            background: #162032;
-            border: 1px solid #263348;
-            box-shadow: 0 8px 18px -8px rgba(0, 0, 0, 0.45);
-        }
-        .nf-showcase-tile:active { transform: scale(0.98); }
-        .nf-showcase-tile img {
-            transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-        }
+        .nf-showcase-tile:active { transform: scale(0.975); }
+        .nf-showcase-tile img { transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1); }
         @media (hover: hover) {
             .nf-showcase-tile:hover img { transform: scale(1.05); }
-            .nf-showcase-tile:hover { border-color: #65a30d; }
+            .nf-showcase-tile:hover { border-color: var(--nf-mood-accent); }
         }
 
-        /* Social Tabs + Smooth Entry/Exit Panel Switch */
-        html[data-theme="natural"] .nf-social-track {
-            background: #eef2ec;
+        /* Icon Badges (Rounded-15 matching Flutter) */
+        .nf-icon-box { width: 44px; height: 44px; border-radius: 15px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .nf-icon-box-sm { width: 40px; height: 40px; border-radius: 13px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .nf-ib-sky { background: rgba(2, 132, 199, 0.14); color: #0284C7; }
+        .nf-ib-amber { background: rgba(217, 119, 6, 0.14); color: #D97706; }
+        .nf-ib-wa { background: rgba(0, 168, 89, 0.14); color: #00A859; }
+        .nf-ib-emerald { background: rgba(13, 122, 75, 0.14); color: #0D7A4B; }
+        .nf-ib-teal { background: rgba(13, 148, 136, 0.14); color: #0D9488; }
+        .nf-pill-sky { background: rgba(2, 132, 199, 0.14); color: #0284C7; }
+        .nf-pill-emerald { background: rgba(13, 122, 75, 0.14); color: #0D7A4B; }
+        html[data-theme="dark"] .nf-ib-emerald, html[data-theme="dark"] .nf-pill-emerald { color: #95D5B2; }
+
+        /* Social Sliding Segment Track */
+        .nf-social-track { background: var(--nf-elevated); border: 1px solid var(--nf-hairline); }
+        .nf-social-tab { color: var(--nf-muted); transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease; }
+        .nf-social-tab[aria-selected="true"] {
+            background: var(--nf-mood-accent);
+            color: #FFFFFF;
+            box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--nf-mood-accent) 60%, #000);
         }
-        html[data-theme="dark"] .nf-social-track {
-            background: #0f172a;
-            border: 1px solid #1e293b;
-        }
-        .nf-social-tab {
-            transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
-        }
-        html[data-theme="natural"] .nf-social-tab[aria-selected="true"] {
-            background: #ffffff;
-            color: #0f172a;
-            box-shadow: 0 2px 8px -3px rgba(15, 23, 42, 0.14);
-        }
-        html[data-theme="natural"] .nf-social-tab[aria-selected="false"] {
-            color: #475569;
-        }
-        html[data-theme="dark"] .nf-social-tab[aria-selected="true"] {
-            background: #3f7a20;
-            color: #ffffff;
-            box-shadow: 0 2px 10px -2px rgba(63, 122, 32, 0.45);
-        }
-        html[data-theme="dark"] .nf-social-tab[aria-selected="false"] {
-            color: #94a3b8;
-        }
+        .nf-social-tab[aria-selected="true"] i { color: #FFFFFF !important; }
 
         .nf-social-panel {
             opacity: 1;
@@ -300,31 +305,47 @@
             transition: opacity 0.24s ease-out, translate 0.24s ease-out, display 0.24s;
             transition-behavior: allow-discrete;
         }
-        @starting-style {
-            .nf-social-panel {
-                opacity: 0;
-                translate: 0 8px;
-            }
-        }
-        .nf-social-panel.hidden {
-            display: none !important;
+        @starting-style { .nf-social-panel { opacity: 0; translate: 0 8px; } }
+        .nf-social-panel.hidden { display: none !important; opacity: 0; }
+        .nf-tt-btn { background: #102218; color: #FFFFFF; transition: opacity 0.2s ease; }
+        .nf-tt-btn:hover { opacity: 0.92; }
+
+        .nf-title { color: var(--nf-ink); }
+        .nf-muted { color: var(--nf-muted); }
+        .nf-sub-txt { font-size: 11.4px; }
+        .nf-bio-accent { color: var(--nf-mood-accent); }
+        html[data-theme="dark"] .nf-bio-accent { color: var(--nf-mint); }
+        .nf-sub-surface { background: var(--nf-elevated); border: 1px solid var(--nf-hairline); color: var(--nf-ink); }
+        .nf-live-pill { background: rgba(0, 168, 89, 0.13); }
+        .nf-footer-line { border-top: 1px solid var(--nf-hairline); }
+        .nf-footer-dot { width: 8px; height: 8px; border-radius: 9999px; background: #00A859; }
+
+        /* Floating Dark Capsule Toast (Persis Flutter NfToast v2.6.1) */
+        .nf-toast {
+            position: fixed;
+            bottom: 28px;
+            left: 50%;
+            transform: translate(-50%, 12px);
+            z-index: 50;
+            background: rgba(20, 28, 24, 0.96);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: #FFFFFF;
+            padding: 10px 16px;
+            border-radius: 9999px;
+            box-shadow: 0 18px 36px rgba(0, 0, 0, 0.38);
+            font-size: 12px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
             opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.24s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
         }
+        .nf-toast.is-shown { opacity: 1; transform: translate(-50%, 0); }
+        .nf-toast-ic { color: #4ADE80; font-size: 14px; }
 
-        /* Theme text utility helpers inside Natural & Dark */
-        html[data-theme="natural"] .nf-muted { color: #475569; }
-        html[data-theme="dark"] .nf-muted { color: #94a3b8; }
-        html[data-theme="natural"] .nf-title { color: #0f172a; }
-        html[data-theme="dark"] .nf-title { color: #f8fafc; }
-        html[data-theme="natural"] .nf-bio-accent { color: #3f7a20; }
-        html[data-theme="dark"] .nf-bio-accent { color: #a3e635; }
-        html[data-theme="dark"] .nf-sub-surface {
-            background: #0f172a !important;
-            border-color: #1e293b !important;
-            color: #e2e8f0 !important;
-        }
-
-        /* Staggered sibling entrance (compositor-only opacity + translate, respects prefers-reduced-motion) */
+        /* Staggered Entrance (compositor-only, respects reduced motion) */
         @keyframes nfBioReveal {
             from { opacity: 0; translate: 0 12px; }
             to { opacity: 1; translate: 0 0; }
@@ -336,211 +357,170 @@
                 animation-delay: calc(var(--sibling-index, 1) * var(--stagger-step));
             }
             @supports (animation-delay: calc(sibling-index() * 0.1s)) {
-                .nf-stagger > .nf-stagger-item {
-                    animation-delay: calc(sibling-index() * var(--stagger-step));
-                }
+                .nf-stagger > .nf-stagger-item { animation-delay: calc(sibling-index() * var(--stagger-step)); }
             }
             @supports not (animation-delay: calc(sibling-index() * 0.1s)) {
-                .nf-stagger > .nf-stagger-item:nth-child(1) { animation-delay: 40ms; }
-                .nf-stagger > .nf-stagger-item:nth-child(2) { animation-delay: 95ms; }
-                .nf-stagger > .nf-stagger-item:nth-child(3) { animation-delay: 150ms; }
-                .nf-stagger > .nf-stagger-item:nth-child(4) { animation-delay: 205ms; }
-                .nf-stagger > .nf-stagger-item:nth-child(5) { animation-delay: 260ms; }
+                .nf-stagger > .nf-stagger-item:nth-child(1) { animation-delay: 35ms; }
+                .nf-stagger > .nf-stagger-item:nth-child(2) { animation-delay: 90ms; }
+                .nf-stagger > .nf-stagger-item:nth-child(3) { animation-delay: 145ms; }
+                .nf-stagger > .nf-stagger-item:nth-child(4) { animation-delay: 200ms; }
+                .nf-stagger > .nf-stagger-item:nth-child(5) { animation-delay: 255ms; }
             }
         }
         @media (prefers-reduced-motion: reduce) {
-            .nf-social-panel {
-                translate: none;
-                transition-duration: 0.1s;
-            }
-            @starting-style {
-                .nf-social-panel {
-                    translate: none;
-                }
-            }
+            .nf-social-panel { translate: none; transition-duration: 0.1s; }
+            @starting-style { .nf-social-panel { translate: none; } }
         }
 
-        /* Bottom 3D Fruit Accent */
-        .nf-bio-3d-footer {
-            position: relative;
-            overflow: hidden;
-            margin-top: 22px;
-            padding-top: 4px;
-            text-align: center;
-        }
-        .nf-bio-3d-footer img {
-            width: min(560px, 100%);
-            max-height: 126px;
-            object-fit: cover;
-            object-position: center bottom;
-            margin: 8px auto 0;
-            display: block;
-            pointer-events: none;
-            user-select: none;
-            filter: drop-shadow(0 -6px 18px rgba(15, 23, 42, 0.12));
-        }
-        html[data-theme="dark"] .nf-bio-3d-footer img {
-            opacity: 0.90;
-            filter: drop-shadow(0 -6px 22px rgba(0, 0, 0, 0.48));
-        }
-
-        a:focus-visible, button:focus-visible {
-            outline: 2px solid #84cc16;
-            outline-offset: 2px;
-        }
-
+        a:focus-visible, button:focus-visible { outline: 2px solid var(--nf-mood-accent); outline-offset: 2px; }
         .no-scrollbar::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
         .no-scrollbar { -ms-overflow-style: none !important; scrollbar-width: none !important; }
     </style>
 </head>
-<body class="antialiased selection:bg-lime-400/30">
+<body class="antialiased">
 
-    <!-- AMBIENT CANVAS + SUBTLE FRUIT HALO -->
+    <!-- AMBIENT BOTANICAL CANVAS -->
     <div class="nf-bio-canvas" aria-hidden="true"></div>
-    <div class="nf-bio-bg-halo" aria-hidden="true">
-        <img
-            src="assets/bio-bg.jpg"
-            alt=""
-            fetchpriority="low"
-            decoding="async"
-            onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://nutrifresh.my.id/assets/bio-bg.jpg';}else{this.style.display='none';}"
-        >
-    </div>
 
     <!-- TOP UTILITY BAR -->
-    <header class="max-w-[440px] lg:max-w-[980px] mx-auto px-4 pt-[max(14px,var(--nf-sat))] pb-2 flex items-center justify-between gap-2">
-        <div id="bioStatusPill" class="nf-bio-pill inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[11.5px] font-bold min-w-0">
-            <span id="bioStatusDot" class="w-2 h-2 rounded-full bg-[#65a30d] flex-shrink-0"></span>
+    <header class="nf-shell nf-top-pad flex items-center justify-between gap-2">
+        <div id="bioStatusPill" class="nf-bio-pill inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[11.5px] font-extrabold min-w-0">
+            <span id="bioStatusDot" class="w-2 h-2 rounded-full bg-emerald-500 flex-shrink-0"></span>
             <span id="bioStatusText" class="nf-num truncate">Buka · 07.00–21.00 WIB</span>
         </div>
 
         <div class="flex items-center gap-2 flex-shrink-0">
-            <button type="button" id="btnBioTheme" onclick="toggleBioTheme()" aria-label="Ganti tema tampilan" class="nf-bio-pill inline-flex items-center justify-center w-9 h-9 rounded-full text-xs active:scale-[0.95]">
+            <button type="button" id="btnBioTheme" onclick="toggleBioTheme()" aria-label="Ganti tema tampilan" class="nf-bio-pill inline-flex items-center justify-center w-9 h-9 rounded-full text-xs">
                 <i id="bioThemeIcon" class="fa-solid fa-moon text-amber-500" aria-hidden="true"></i>
             </button>
-            <button type="button" id="btnShareBio" onclick="shareBioPage()" aria-label="Bagikan halaman bio NutriFresh" class="nf-bio-pill inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-full text-[11.5px] font-bold active:scale-[0.96]">
+            <button type="button" id="btnShareBio" onclick="shareBioPage()" aria-label="Bagikan halaman bio NutriFresh" class="nf-bio-pill inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-full text-[11.5px] font-extrabold">
                 <i class="fa-solid fa-arrow-up-from-bracket text-[11px]" aria-hidden="true"></i>
                 <span>Bagikan</span>
             </button>
         </div>
     </header>
 
-    <!-- MAIN BIO SHELL (1-KOLOM MOBILE, 2-KOLOM BENTO DESKTOP) -->
-    <main class="max-w-[440px] lg:max-w-[980px] mx-auto px-4 pt-2 pb-[max(1.25rem,var(--nf-sab))]">
+    <!-- MAIN BIO SHELL -->
+    <main class="nf-shell nf-main-pad">
 
-        <!-- 1. PROFILE BRAND HEADER -->
-        <section class="pb-5 text-center flex flex-col items-center">
-            <div class="relative inline-flex items-center justify-center">
-                <div class="w-[84px] h-[84px] rounded-[24px] bg-white p-2 shadow-[0_14px_30px_-10px_rgba(15,23,42,0.22)] border border-white flex items-center justify-center">
-                    <img
-                        src="logo.png"
-                        alt="Logo NutriFresh"
-                        fetchpriority="high"
-                        decoding="async"
-                        class="w-full h-full object-contain"
-                        onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://nutrifresh.my.id/logo.png';}else{this.style.display='none';}"
-                    >
-                </div>
-                <span class="absolute -bottom-1.5 -right-1.5 w-6 h-6 rounded-full bg-[#3f7a20] text-white border-2 border-white flex items-center justify-center text-[10px] shadow-sm" title="Gerai Resmi NutriFresh">
-                    <i class="fa-solid fa-check" aria-hidden="true"></i>
-                </span>
-            </div>
-
-            <h1 class="nf-title mt-3.5 text-[23px] font-extrabold tracking-[-0.025em] leading-tight">
-                NutriFresh
-            </h1>
-            <p class="nf-muted mt-1 text-[13px] font-medium leading-snug max-w-sm">
-                Buah Segar Pilihan · Jus Dingin Alami · Parsel &amp; Paket Custom
-            </p>
-
-            <!-- Compact Trust Chips + Social Handles -->
-            <div class="mt-3 flex flex-wrap items-center justify-center gap-1.5">
-                <a id="bioMiniMapsLink" href="https://maps.app.goo.gl/kx6SCtu4TwH8Bnzn8" target="_blank" rel="noopener noreferrer" class="nf-bio-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold">
-                    <i class="fa-solid fa-location-dot text-[#4f8a2b] text-[10.5px]" aria-hidden="true"></i>
-                    <span id="bioShortLocText">Sidanegara, Cilacap</span>
-                </a>
-                <a href="https://instagram.com/nutrifresh.id" target="_blank" rel="noopener noreferrer" aria-label="Instagram NutriFresh" class="nf-bio-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold">
-                    <i class="fa-brands fa-instagram text-rose-500 text-[12px]" aria-hidden="true"></i>
-                    <span>@nutrifresh.id</span>
-                </a>
-                <a href="https://tiktok.com/@nutri.fresh.id" target="_blank" rel="noopener noreferrer" aria-label="TikTok NutriFresh" class="nf-bio-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold">
-                    <i class="fa-brands fa-tiktok text-[11px]" aria-hidden="true"></i>
-                    <span>@nutri.fresh.id</span>
-                </a>
-            </div>
-        </section>
-
-        <!-- GRID 2-KOLOM RESPONSIF (BENTO) -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
-            <!-- KOLOM KIRI: HERO PROMO + ETALASE SEGAR + LINK BENTO -->
+            <!-- KOLOM KIRI -->
             <div class="lg:col-span-7 space-y-4 nf-stagger">
 
-                <!-- 2. HERO CTA CARD ALA ALAN (VIBRANT GRADIENT + LIVE COUNT + 3D FRUITS) -->
-                <a href="index.html" data-rel-href="index.html" class="nf-stagger-item nf-bio-hero-card block p-5 sm:p-6">
-                    <div class="relative z-10 flex items-center justify-between gap-4">
-                        <div class="min-w-0 flex-1 space-y-2">
-                            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.18] border border-white/25 text-[10px] font-extrabold uppercase tracking-wider">
-                                <i class="fa-solid fa-basket-shopping text-lime-200" aria-hidden="true"></i>
-                                <span>Katalog Toko Resmi</span>
-                            </div>
-                            <h2 class="text-[20px] sm:text-[22px] font-extrabold tracking-[-0.02em] leading-snug">
-                                Belanja Buah Segar &amp; Cek Harga Hari Ini
-                            </h2>
-                            <p id="bioLiveCountBadge" class="text-[12.5px] text-white/90 font-medium nf-num">
-                                Ditimbang jujur · Jus alami tanpa pengawet · Siap antar
-                            </p>
-                            <div class="pt-1.5">
-                                <span class="inline-flex items-center gap-2 bg-white text-[#234d12] font-extrabold text-xs px-4 py-2.5 rounded-full shadow-md">
-                                    <span>Buka Katalog &amp; Pesan</span>
-                                    <i class="fa-solid fa-arrow-right text-[11px]" aria-hidden="true"></i>
+                <!-- 1. HERO BRAND & KATALOG CARD (Gaya Kartu Member & Tentang Toko Flutter v2.6.2) -->
+                <section class="nf-stagger-item nf-bio-hero p-5 sm:p-6">
+                    <svg class="nf-hero-svg" viewBox="0 0 420 260" fill="none" aria-hidden="true">
+                        <path d="M310 20C345 10 382 32 390 66C352 74 318 54 310 20Z" stroke="white" stroke-width="2"/>
+                        <path d="M312 22L386 64" stroke="white" stroke-width="1.5"/>
+                        <circle cx="358" cy="185" r="46" stroke="white" stroke-width="1.8" stroke-dasharray="6 6"/>
+                        <path d="M18 210C48 188 86 198 100 228C66 244 28 236 18 210Z" stroke="white" stroke-width="1.8"/>
+                    </svg>
+
+                    <div class="relative z-10 space-y-4">
+                        <div class="flex items-center gap-3.5">
+                            <div class="relative flex-shrink-0">
+                                <div class="nf-hero-logo-box">
+                                    <img
+                                        src="logo.png"
+                                        alt="Logo NutriFresh"
+                                        fetchpriority="high"
+                                        decoding="async"
+                                        class="w-full h-full object-contain"
+                                        onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://nutrifresh.my.id/logo.png';}else{this.style.display='none';}"
+                                    >
+                                </div>
+                                <span class="nf-hero-check" title="Gerai Resmi NutriFresh">
+                                    <i class="fa-solid fa-check" aria-hidden="true"></i>
                                 </span>
                             </div>
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <h1 class="nf-hero-brand">NutriFresh</h1>
+                                    <span id="bioHeroOpenPill" class="nf-hero-open-pill">
+                                        <span class="nf-hero-open-dot"></span>
+                                        <span id="bioHeroOpenText">BUKA</span>
+                                    </span>
+                                </div>
+                                <p class="text-[12.5px] text-white/90 font-semibold mt-1 leading-snug">
+                                    Buah Segar Pilihan · Jus Alami · Parsel Custom
+                                </p>
+                            </div>
                         </div>
 
-                        <div class="hidden sm:flex w-28 h-28 flex-shrink-0 items-center justify-center rounded-2xl bg-white/[0.12] border border-white/20 p-2 backdrop-blur-sm">
-                            <img
-                                src="assets/catalog/anggur-muscat-pack.jpg"
-                                alt="Buah Segar NutriFresh"
-                                fetchpriority="high"
-                                decoding="async"
-                                class="w-full h-full object-cover rounded-xl shadow"
-                                onerror="this.style.display='none';"
-                            >
+                        <!-- Panel Frosted Info + CTA Utama -->
+                        <div class="nf-hero-glass rounded-2xl p-4 space-y-3">
+                            <div>
+                                <span class="nf-hero-eyebrow">Katalog Toko Resmi</span>
+                                <h2 class="nf-hero-headline">Belanja Buah Segar &amp; Cek Harga Hari Ini</h2>
+                                <p id="bioLiveCountBadge" class="text-xs text-white/90 font-medium mt-1 nf-num">
+                                    Ditimbang jujur · Jus tanpa pengawet · Siap antar
+                                </p>
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-2 pt-0.5">
+                                <a href="index.html" data-rel-href="index.html" class="nf-hero-cta flex-1 sm:flex-none inline-flex items-center justify-center gap-2 font-extrabold text-xs px-4 py-2.5 rounded-full">
+                                    <i class="fa-solid fa-basket-shopping nf-ic-emerald" aria-hidden="true"></i>
+                                    <span>Buka Katalog &amp; Pesan</span>
+                                    <i class="fa-solid fa-arrow-right text-[11px]" aria-hidden="true"></i>
+                                </a>
+                                <a id="bioHeroDownloadBtn" href="download.html" data-rel-href="download.html" class="nf-hero-glass inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-full text-white font-extrabold text-xs transition active:scale-95">
+                                    <i class="fa-solid fa-mobile-screen-button nf-ic-lime" aria-hidden="true"></i>
+                                    <span>Pasang App</span>
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- Quick Frosted Chips -->
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <a id="bioMiniMapsLink" href="https://maps.app.goo.gl/kx6SCtu4TwH8Bnzn8" target="_blank" rel="noopener noreferrer" class="nf-hero-glass inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold text-white transition">
+                                <i class="fa-solid fa-location-dot nf-ic-lime text-[10.5px]" aria-hidden="true"></i>
+                                <span id="bioShortLocText">Sidanegara, Cilacap</span>
+                            </a>
+                            <a href="https://instagram.com/nutrifresh.id" target="_blank" rel="noopener noreferrer" aria-label="Instagram NutriFresh" class="nf-hero-glass inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold text-white transition">
+                                <i class="fa-brands fa-instagram nf-ic-pink text-xs" aria-hidden="true"></i>
+                                <span>@nutrifresh.id</span>
+                            </a>
+                            <a href="https://tiktok.com/@nutri.fresh.id" target="_blank" rel="noopener noreferrer" aria-label="TikTok NutriFresh" class="nf-hero-glass inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold text-white transition">
+                                <i class="fa-brands fa-tiktok nf-ic-cyan text-[11px]" aria-hidden="true"></i>
+                                <span>@nutri.fresh.id</span>
+                            </a>
                         </div>
                     </div>
-                </a>
+                </section>
 
-                <!-- OPTIONAL LIVE PROMO STRIP (IF ACTIVE IN POS) -->
-                <a id="bioPromoCard" href="index.html?cat=obral" data-rel-href="index.html?cat=obral" class="nf-stagger-item hidden nf-bio-card nf-bio-card-link flex items-center justify-between gap-2.5 px-4 py-3 border-l-4 border-l-rose-500">
+                <!-- 2. LIVE PROMO / SUPER DEALS STRIP -->
+                <a id="bioPromoCard" href="index.html?cat=obral" data-rel-href="index.html?cat=obral" class="nf-stagger-item hidden nf-bio-deals flex items-center justify-between gap-2.5 px-4 py-3">
                     <div class="flex items-center gap-2.5 min-w-0">
-                        <span id="bioPromoBadge" class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-rose-500 text-white flex-shrink-0">Promo</span>
-                        <span id="bioPromoTitle" class="nf-title text-[12.5px] font-bold truncate">Promo Spesial NutriFresh</span>
+                        <span id="bioPromoBadge" class="nf-deals-badge">
+                            <i class="fa-solid fa-bolt text-[9px]" aria-hidden="true"></i>
+                            <span>Promo</span>
+                        </span>
+                        <span id="bioPromoTitle" class="nf-deals-title truncate">Promo Spesial NutriFresh</span>
                     </div>
-                    <span class="text-xs font-extrabold text-rose-600 flex items-center gap-1 flex-shrink-0">
+                    <span class="nf-deals-cta">
                         <span>Lihat</span>
                         <i class="fa-solid fa-chevron-right text-[10px]" aria-hidden="true"></i>
                     </span>
                 </a>
 
-                <!-- 3. PILIHAN SEGAR HARI INI (REAL PHOTO SHOWCASE + QUICK CATEGORY CHIPS) -->
+                <!-- 3. ETALASE SEGAR HARI INI + CHIP KATEGORI BERWARNA -->
                 <section class="nf-stagger-item nf-bio-card p-4 space-y-3" aria-label="Pilihan buah segar hari ini">
                     <div class="flex items-center justify-between gap-2">
                         <div>
-                            <h2 class="nf-title text-[14px] font-extrabold tracking-[-0.01em]">Etalase Segar Hari Ini</h2>
-                            <p class="nf-muted text-[11px] font-medium">Ketuk buah untuk langsung cek stok &amp; berat di katalog</p>
+                            <h2 class="nf-title text-sm font-extrabold">Etalase Segar Hari Ini</h2>
+                            <p class="nf-muted nf-sub-txt font-medium">Ketuk buah untuk langsung cek stok &amp; berat di katalog</p>
                         </div>
-                        <a href="index.html" data-rel-href="index.html" class="text-[11.5px] font-extrabold nf-bio-accent hover:underline whitespace-nowrap flex-shrink-0">
+                        <a href="index.html" data-rel-href="index.html" class="text-xs font-extrabold nf-bio-accent hover:underline whitespace-nowrap flex-shrink-0">
                             Semua &rarr;
                         </a>
                     </div>
 
-                    <!-- 2x2 Visual Product Tiles (Hydrated live from inventory with safe static defaults) -->
                     <div id="bioShowcaseGrid" class="grid grid-cols-2 gap-2.5">
                         <a href="index.html?cat=impor" data-rel-href="index.html?cat=impor" class="nf-showcase-tile block">
-                            <div class="aspect-[4/3] bg-slate-100 relative overflow-hidden">
+                            <div class="aspect-[4/3] bg-black/5 relative overflow-hidden">
                                 <img src="assets/catalog/anggur-muscat-pack.jpg" alt="Buah Impor Segar" decoding="async" class="w-full h-full object-cover" onerror="this.src='icon.png';">
-                                <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-slate-900/70 backdrop-blur-sm text-white text-[9.5px] font-bold">Buah Impor</span>
+                                <span class="nf-badge-impor absolute top-2 left-2 px-2 py-0.5 rounded-full text-[9.5px] font-extrabold">Buah Impor</span>
                             </div>
                             <div class="p-2.5">
                                 <div class="nf-title text-xs font-extrabold truncate">Anggur &amp; Buah Impor</div>
@@ -549,9 +529,9 @@
                         </a>
 
                         <a href="index.html?cat=lokal" data-rel-href="index.html?cat=lokal" class="nf-showcase-tile block">
-                            <div class="aspect-[4/3] bg-slate-100 relative overflow-hidden">
+                            <div class="aspect-[4/3] bg-black/5 relative overflow-hidden">
                                 <img src="assets/catalog/durian-bawor.jpg" alt="Durian &amp; Buah Lokal" decoding="async" class="w-full h-full object-cover" onerror="this.src='icon.png';">
-                                <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-slate-900/70 backdrop-blur-sm text-white text-[9.5px] font-bold">Buah Lokal</span>
+                                <span class="nf-badge-lokal absolute top-2 left-2 px-2 py-0.5 rounded-full text-[9.5px] font-extrabold">Buah Lokal</span>
                             </div>
                             <div class="p-2.5">
                                 <div class="nf-title text-xs font-extrabold truncate">Durian &amp; Buah Lokal</div>
@@ -560,9 +540,9 @@
                         </a>
 
                         <a href="index.html?cat=jus" data-rel-href="index.html?cat=jus" class="nf-showcase-tile block">
-                            <div class="aspect-[4/3] bg-slate-100 relative overflow-hidden">
+                            <div class="aspect-[4/3] bg-black/5 relative overflow-hidden">
                                 <img src="assets/catalog/jus-alpukat.jpg" alt="Jus Buah Dingin Alami" loading="lazy" decoding="async" class="w-full h-full object-cover" onerror="this.src='icon.png';">
-                                <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-slate-900/70 backdrop-blur-sm text-white text-[9.5px] font-bold">Aneka Jus</span>
+                                <span class="nf-badge-jus absolute top-2 left-2 px-2 py-0.5 rounded-full text-[9.5px] font-extrabold">Aneka Jus</span>
                             </div>
                             <div class="p-2.5">
                                 <div class="nf-title text-xs font-extrabold truncate">Jus Buah Dingin Alami</div>
@@ -571,9 +551,9 @@
                         </a>
 
                         <a href="index.html?order=parsel" data-rel-href="index.html?order=parsel" class="nf-showcase-tile block">
-                            <div class="aspect-[4/3] bg-slate-100 relative overflow-hidden">
+                            <div class="aspect-[4/3] bg-black/5 relative overflow-hidden">
                                 <img src="assets/catalog/buket-buah.jpg" alt="Parsel &amp; Paket Buah Custom" loading="lazy" decoding="async" class="w-full h-full object-cover" onerror="this.src='icon.png';">
-                                <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-amber-600/90 text-white text-[9.5px] font-bold">Pre-Order</span>
+                                <span class="nf-badge-parsel absolute top-2 left-2 px-2 py-0.5 rounded-full text-[9.5px] font-extrabold">Pre-Order</span>
                             </div>
                             <div class="p-2.5">
                                 <div class="nf-title text-xs font-extrabold truncate">Parsel &amp; Buket Buah</div>
@@ -582,69 +562,69 @@
                         </a>
                     </div>
 
-                    <!-- Horizontal Quick Category Gateways (Uber Eats Pill Style) -->
                     <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1 pb-0.5">
                         <a href="index.html?cat=obral" data-rel-href="index.html?cat=obral" class="nf-bio-chip">
-                            <i class="fa-solid fa-bolt text-rose-500" aria-hidden="true"></i>
+                            <i class="fa-solid fa-bolt nf-c-obral" aria-hidden="true"></i>
                             <span>Obral</span>
                         </a>
-                        <a href="index.html?cat=impor" data-rel-href="index.html?cat=impor" class="nf-bio-chip">
-                            <i class="fa-solid fa-globe text-sky-600" aria-hidden="true"></i>
-                            <span>Buah Impor</span>
-                        </a>
                         <a href="index.html?cat=lokal" data-rel-href="index.html?cat=lokal" class="nf-bio-chip">
-                            <i class="fa-solid fa-seedling text-emerald-600" aria-hidden="true"></i>
+                            <i class="fa-solid fa-seedling nf-c-lokal" aria-hidden="true"></i>
                             <span>Buah Lokal</span>
                         </a>
+                        <a href="index.html?cat=impor" data-rel-href="index.html?cat=impor" class="nf-bio-chip">
+                            <i class="fa-solid fa-globe nf-c-impor" aria-hidden="true"></i>
+                            <span>Buah Impor</span>
+                        </a>
                         <a href="index.html?cat=jus" data-rel-href="index.html?cat=jus" class="nf-bio-chip">
-                            <i class="fa-solid fa-blender text-amber-500" aria-hidden="true"></i>
-                            <span>Aneka Jus</span>
+                            <i class="fa-solid fa-blender nf-c-jus" aria-hidden="true"></i>
+                            <span>Jus Segar</span>
                         </a>
                         <a href="index.html?cat=potong" data-rel-href="index.html?cat=potong" class="nf-bio-chip">
-                            <i class="fa-solid fa-bowl-food text-orange-500" aria-hidden="true"></i>
-                            <span>Buah Potong</span>
+                            <i class="fa-solid fa-bowl-food nf-c-potong" aria-hidden="true"></i>
+                            <span>Potong</span>
+                        </a>
+                        <a href="index.html?order=parsel" data-rel-href="index.html?order=parsel" class="nf-bio-chip">
+                            <i class="fa-solid fa-gift nf-c-parsel" aria-hidden="true"></i>
+                            <span>Parsel</span>
                         </a>
                     </div>
                 </section>
 
-                <!-- 4. BENTO ACTION CARDS (PARSEL, MEMBER, WA, DOWNLOAD, MAPS) -->
+                <!-- 4. MENU TAUTAN UTAMA -->
                 <nav aria-label="Tautan utama NutriFresh" class="nf-stagger-item space-y-2.5">
-                    <!-- Parsel Custom Card -->
                     <a href="index.html?order=parsel" data-rel-href="index.html?order=parsel" class="nf-bio-card nf-bio-card-link flex items-center justify-between gap-3 w-full px-4 py-3.5">
                         <div class="flex items-center gap-3.5 min-w-0">
-                            <span class="w-11 h-11 rounded-2xl bg-amber-500/15 text-amber-600 flex items-center justify-center flex-shrink-0 text-base">
+                            <span class="nf-icon-box nf-ib-sky text-base">
                                 <i class="fa-solid fa-gift" aria-hidden="true"></i>
                             </span>
                             <div class="min-w-0 text-left">
                                 <div class="flex items-center gap-1.5">
                                     <span class="nf-title text-[13.5px] font-extrabold leading-tight truncate">Pesan Parsel &amp; Paket Custom</span>
-                                    <span class="text-[9.5px] font-extrabold uppercase px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-900 flex-shrink-0">Pre-Order</span>
+                                    <span class="nf-pill-sky text-[9.5px] font-black uppercase px-2 py-0.5 rounded-full flex-shrink-0">Pre-Order</span>
                                 </div>
-                                <span class="nf-muted block text-[11.5px] font-medium mt-0.5 truncate">Piringan mulai 50rb · Keranjang 100rb · Buket 200rb</span>
+                                <span class="nf-muted nf-sub-txt block font-medium mt-0.5 truncate">Piringan mulai 50rb · Keranjang 100rb · Buket 200rb</span>
                             </div>
                         </div>
-                        <i class="fa-solid fa-chevron-right text-xs text-slate-400 flex-shrink-0" aria-hidden="true"></i>
+                        <i class="fa-solid fa-chevron-right text-xs nf-muted flex-shrink-0" aria-hidden="true"></i>
                     </a>
 
-                    <!-- Member Loyalty Card -->
                     <a href="index.html?member=1" data-rel-href="index.html?member=1" class="nf-bio-card nf-bio-card-link flex items-center justify-between gap-3 w-full px-4 py-3.5">
                         <div class="flex items-center gap-3.5 min-w-0">
-                            <span class="w-11 h-11 rounded-2xl bg-yellow-500/15 text-amber-500 flex items-center justify-center flex-shrink-0 text-base">
+                            <span class="nf-icon-box nf-ib-amber text-base">
                                 <i class="fa-solid fa-crown" aria-hidden="true"></i>
                             </span>
                             <div class="min-w-0 text-left">
                                 <span class="nf-title block text-[13.5px] font-extrabold leading-tight truncate">Gabung Member Setia (Gratis)</span>
-                                <span class="nf-muted block text-[11.5px] font-medium mt-0.5 truncate">Kumpulkan poin belanja &amp; tukar voucher potongan</span>
+                                <span class="nf-muted nf-sub-txt block font-medium mt-0.5 truncate">Kumpulkan poin belanja &amp; tukar voucher potongan</span>
                             </div>
                         </div>
-                        <i class="fa-solid fa-chevron-right text-xs text-slate-400 flex-shrink-0" aria-hidden="true"></i>
+                        <i class="fa-solid fa-chevron-right text-xs nf-muted flex-shrink-0" aria-hidden="true"></i>
                     </a>
 
-                    <!-- 2-Col Split: WhatsApp + Download App -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <a id="bioWaLink" href="https://wa.me/6289508011241?text=Halo%20NutriFresh%2C%20saya%20dari%20link%20bio%20mau%20tanya%20stok%20%2F%20pesan%20buah%20segar%20hari%20ini" target="_blank" rel="noopener noreferrer" class="nf-bio-card nf-bio-card-link flex items-center justify-between gap-2.5 p-3.5">
                             <div class="flex items-center gap-3 min-w-0">
-                                <span class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-600 flex items-center justify-center flex-shrink-0 text-lg">
+                                <span class="nf-icon-box-sm nf-ib-wa text-lg">
                                     <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
                                 </span>
                                 <div class="min-w-0">
@@ -652,71 +632,68 @@
                                     <span id="bioWaSub" class="nf-muted block text-[11px] font-medium mt-0.5 nf-num truncate">0895-0801-1241</span>
                                 </div>
                             </div>
-                            <i class="fa-solid fa-arrow-up-right-from-square text-[11px] text-slate-400 flex-shrink-0" aria-hidden="true"></i>
+                            <i class="fa-solid fa-arrow-up-right-from-square text-[11px] nf-muted flex-shrink-0" aria-hidden="true"></i>
                         </a>
 
                         <a id="bioDownloadLink" href="download.html" data-rel-href="download.html" class="nf-bio-card nf-bio-card-link flex items-center justify-between gap-2.5 p-3.5">
                             <div class="flex items-center gap-3 min-w-0">
-                                <span class="w-10 h-10 rounded-xl bg-[#4f8a2b]/15 text-[#3f7a20] flex items-center justify-center flex-shrink-0 text-base">
+                                <span class="nf-icon-box-sm nf-ib-emerald text-base">
                                     <i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i>
                                 </span>
                                 <div class="min-w-0">
                                     <div class="flex items-center gap-1.5">
                                         <span class="nf-title text-[13px] font-extrabold truncate">Download App</span>
-                                        <span id="bioDownloadBadge" class="text-[9.5px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-900 flex-shrink-0">Gratis</span>
+                                        <span id="bioDownloadBadge" class="nf-pill-emerald text-[9.5px] font-black px-1.5 py-0.5 rounded-full flex-shrink-0">Native</span>
                                     </div>
                                     <span id="bioDownloadSub" class="nf-muted block text-[11px] font-medium mt-0.5 truncate">Android (.APK) &amp; iPhone</span>
                                 </div>
                             </div>
-                            <i class="fa-solid fa-chevron-right text-[11px] text-slate-400 flex-shrink-0" aria-hidden="true"></i>
+                            <i class="fa-solid fa-chevron-right text-[11px] nf-muted flex-shrink-0" aria-hidden="true"></i>
                         </a>
                     </div>
 
-                    <!-- Maps Location Card -->
                     <a id="bioMapsLink" href="https://maps.app.goo.gl/kx6SCtu4TwH8Bnzn8" target="_blank" rel="noopener noreferrer" class="nf-bio-card nf-bio-card-link flex items-center justify-between gap-3 w-full px-4 py-3.5">
                         <div class="flex items-center gap-3.5 min-w-0">
-                            <span class="w-11 h-11 rounded-2xl bg-sky-500/15 text-sky-600 flex items-center justify-center flex-shrink-0 text-base">
+                            <span class="nf-icon-box nf-ib-teal text-base">
                                 <i class="fa-solid fa-map-location-dot" aria-hidden="true"></i>
                             </span>
                             <div class="min-w-0 text-left">
                                 <span class="nf-title block text-[13.5px] font-extrabold leading-tight truncate">Lokasi Gerai (Google Maps)</span>
-                                <span id="bioAddressSub" class="nf-muted block text-[11.5px] font-medium mt-0.5 truncate">Jl. Rinjani, Perumahan Pertamina, Sidanegara</span>
+                                <span id="bioAddressSub" class="nf-muted nf-sub-txt block font-medium mt-0.5 truncate">Jl. Rinjani, Perumahan Pertamina, Sidanegara</span>
                             </div>
                         </div>
-                        <i class="fa-solid fa-arrow-up-right-from-square text-xs text-slate-400 flex-shrink-0" aria-hidden="true"></i>
+                        <i class="fa-solid fa-arrow-up-right-from-square text-xs nf-muted flex-shrink-0" aria-hidden="true"></i>
                     </a>
                 </nav>
             </div>
 
-            <!-- KOLOM KANAN: AKTIVITAS MEDIA SOSIAL (INSTAGRAM & TIKTOK LIVE EMBED) -->
+            <!-- KOLOM KANAN: AKTIVITAS MEDIA SOSIAL -->
             <div class="lg:col-span-5 lg:sticky lg:top-4 space-y-4">
                 <section class="nf-bio-card p-4 space-y-3" aria-label="Profil resmi Instagram dan TikTok">
                     <div class="flex items-center justify-between gap-2 px-0.5">
                         <div>
-                            <h2 class="nf-title text-[14px] font-extrabold tracking-[-0.01em]">Aktivitas Media Sosial</h2>
-                            <p class="nf-muted text-[11px] font-medium">Update buah panen &amp; parsel harian resmi</p>
+                            <h2 class="nf-title text-sm font-extrabold">Aktivitas Media Sosial</h2>
+                            <p class="nf-muted nf-sub-txt font-medium">Update buah panen &amp; parsel harian resmi</p>
                         </div>
-                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/[0.12] nf-bio-accent text-[10px] font-extrabold">
+                        <span class="nf-live-pill inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full nf-bio-accent text-[10px] font-black">
                             <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                             Live
                         </span>
                     </div>
 
-                    <!-- 2-Tab Switcher: Instagram | TikTok -->
-                    <div role="tablist" aria-label="Pilih media sosial" class="nf-social-track grid grid-cols-2 gap-1 p-1 rounded-xl">
-                        <button type="button" id="tabBtnIg" role="tab" aria-selected="true" aria-controls="panelIg" onclick="switchSocialTab('ig')" class="nf-social-tab min-h-[38px] rounded-lg text-[12px] font-bold flex items-center justify-center gap-1.5">
+                    <div role="tablist" aria-label="Pilih media sosial" class="nf-social-track grid grid-cols-2 gap-1 p-1 rounded-2xl">
+                        <button type="button" id="tabBtnIg" role="tab" aria-selected="true" aria-controls="panelIg" onclick="switchSocialTab('ig')" class="nf-social-tab min-h-[38px] rounded-xl text-[12px] font-extrabold flex items-center justify-center gap-1.5">
                             <i class="fa-brands fa-instagram text-sm text-rose-500" aria-hidden="true"></i>
                             <span>Instagram</span>
                         </button>
-                        <button type="button" id="tabBtnTt" role="tab" aria-selected="false" aria-controls="panelTt" onclick="switchSocialTab('tt')" class="nf-social-tab min-h-[38px] rounded-lg text-[12px] font-bold flex items-center justify-center gap-1.5">
+                        <button type="button" id="tabBtnTt" role="tab" aria-selected="false" aria-controls="panelTt" onclick="switchSocialTab('tt')" class="nf-social-tab min-h-[38px] rounded-xl text-[12px] font-extrabold flex items-center justify-center gap-1.5">
                             <i class="fa-brands fa-tiktok text-xs" aria-hidden="true"></i>
                             <span>TikTok</span>
                         </button>
                     </div>
 
-                    <!-- PANEL INSTAGRAM -->
                     <div id="panelIg" role="tabpanel" aria-labelledby="tabBtnIg" class="nf-social-panel space-y-2.5">
-                        <div class="nf-sub-surface rounded-2xl overflow-hidden border border-slate-200 bg-slate-50">
+                        <div class="nf-sub-surface rounded-2xl overflow-hidden">
                             <div id="igEmbedHost" class="w-full min-h-[420px] relative">
                                 <iframe
                                     id="igEmbedFrame"
@@ -729,16 +706,15 @@
                                 ></iframe>
                             </div>
                         </div>
-                        <a href="https://instagram.com/nutrifresh.id" target="_blank" rel="noopener noreferrer" class="nf-sub-surface flex items-center justify-center gap-2 w-full min-h-[42px] rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[12px] font-bold text-slate-900 transition">
+                        <a href="https://instagram.com/nutrifresh.id" target="_blank" rel="noopener noreferrer" class="nf-sub-surface flex items-center justify-center gap-2 w-full min-h-[42px] rounded-2xl text-[12px] font-extrabold transition">
                             <i class="fa-brands fa-instagram text-rose-500" aria-hidden="true"></i>
                             <span>Ikuti @nutrifresh.id di Instagram</span>
                             <i class="fa-solid fa-arrow-up-right-from-square text-[10px] opacity-65" aria-hidden="true"></i>
                         </a>
                     </div>
 
-                    <!-- PANEL TIKTOK -->
                     <div id="panelTt" role="tabpanel" aria-labelledby="tabBtnTt" class="nf-social-panel hidden space-y-2.5">
-                        <div class="nf-sub-surface rounded-2xl overflow-hidden border border-slate-200 bg-white">
+                        <div class="nf-sub-surface rounded-2xl overflow-hidden">
                             <div id="ttEmbedHost" class="w-full min-h-[340px] flex items-center justify-center p-1">
                                 <blockquote
                                     class="tiktok-embed"
@@ -748,15 +724,15 @@
                                     style="max-width: 100%; min-width: 260px; margin: 0 auto;"
                                 >
                                     <section>
-                                        <a target="_blank" rel="noopener noreferrer" href="https://www.tiktok.com/@nutri.fresh.id?refer=creator_embed" class="text-xs font-semibold text-slate-900 underline">
+                                        <a target="_blank" rel="noopener noreferrer" href="https://www.tiktok.com/@nutri.fresh.id?refer=creator_embed" class="text-xs font-semibold underline">
                                             Memuat profil TikTok @nutri.fresh.id...
                                         </a>
                                     </section>
                                 </blockquote>
                             </div>
                         </div>
-                        <a href="https://tiktok.com/@nutri.fresh.id" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-2 w-full min-h-[42px] rounded-xl bg-slate-900 hover:bg-slate-800 text-[12px] font-bold text-white transition">
-                            <i class="fa-brands fa-tiktok" aria-hidden="true"></i>
+                        <a href="https://tiktok.com/@nutri.fresh.id" target="_blank" rel="noopener noreferrer" class="nf-tt-btn flex items-center justify-center gap-2 w-full min-h-[42px] rounded-2xl text-[12px] font-extrabold">
+                            <i class="fa-brands fa-tiktok nf-ic-cyan" aria-hidden="true"></i>
                             <span>Ikuti @nutri.fresh.id di TikTok</span>
                             <i class="fa-solid fa-arrow-up-right-from-square text-[10px] opacity-75" aria-hidden="true"></i>
                         </a>
@@ -765,30 +741,53 @@
             </div>
         </div>
 
-        <!-- FOOTER & AKSEN BUAH 3D ALA ALAN (RATA BAWAH TANPA CROP) -->
-        <footer class="nf-bio-3d-footer">
-            <p class="nf-muted text-[11px] font-semibold tracking-wide">
+        <footer class="nf-footer-line mt-8 pt-4 text-center space-y-1.5">
+            <div class="inline-flex items-center gap-2 text-[11.5px] font-extrabold nf-title">
+                <span class="nf-footer-dot"></span>
+                <span>NutriFresh · Fresh &amp; Premium Fruits</span>
+            </div>
+            <p class="nf-muted text-[11px] font-medium">
                 nutrifresh.my.id · Buka Setiap Hari 07.00–21.00 WIB · Sidanegara, Cilacap Tengah
             </p>
-            <img
-                src="assets/alan-fruits-3d.png"
-                alt=""
-                loading="lazy"
-                decoding="async"
-                onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://nutrifresh.my.id/assets/alan-fruits-3d.png';}else{this.style.display='none';}"
-            >
         </footer>
     </main>
 
-    <!-- TOAST FEEDBACK -->
-    <div id="bioToast" role="status" aria-live="polite" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-900 border border-white/15 text-white px-4 py-2.5 rounded-full shadow-xl text-xs font-bold flex items-center gap-2 opacity-0 translate-y-2 pointer-events-none transition-all duration-200">
-        <span class="w-2 h-2 rounded-full bg-lime-400"></span>
+    <!-- FLOATING DARK CAPSULE TOAST -->
+    <div id="bioToast" role="status" aria-live="polite" class="nf-toast">
+        <i class="fa-solid fa-circle-check nf-toast-ic" aria-hidden="true"></i>
         <span id="bioToastText">Link disalin</span>
     </div>
 
     <script>
         const BIO_BASE_ORIGIN = 'https://nutrifresh.my.id';
         const IS_LOCAL_PREVIEW = (location.protocol !== 'http:' && location.protocol !== 'https:');
+
+        const NF_MOODS = [
+            { accent: '#0D7A4B', deep: '#0E2B1E', light: '#ECF8F1', dark: '#0B1E16' },
+            { accent: '#D97706', deep: '#451A03', light: '#FFF7E8', dark: '#211709' },
+            { accent: '#3E8E41', deep: '#143318', light: '#F0F9EB', dark: '#0E2012' },
+            { accent: '#C85A17', deep: '#431407', light: '#FFF3EA', dark: '#22130A' },
+            { accent: '#1B6B4F', deep: '#0B2B20', light: '#EBF7F2', dark: '#0B1D17' }
+        ];
+        (function startAmbientMood() {
+            const root = document.documentElement;
+            let idx = 0;
+            function applyMood(m) {
+                root.style.setProperty('--nf-mood-accent', m.accent);
+                root.style.setProperty('--nf-mood-deep', m.deep);
+                root.style.setProperty('--nf-mood-tint-light', m.light);
+                root.style.setProperty('--nf-mood-tint-dark', m.dark);
+            }
+            applyMood(NF_MOODS[0]);
+            const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if (!reduce) {
+                setInterval(() => {
+                    if (document.hidden) return;
+                    idx = (idx + 1) % NF_MOODS.length;
+                    applyMood(NF_MOODS[idx]);
+                }, 10000);
+            }
+        })();
 
         if (!CSS.supports('animation-delay: calc(sibling-index() * 0.1s)')) {
             document.querySelectorAll('.nf-stagger').forEach((wrap) => {
@@ -869,13 +868,9 @@
             const txt = document.getElementById('bioToastText');
             if (!el || !txt) return;
             txt.textContent = msg;
-            el.classList.remove('opacity-0', 'translate-y-2');
-            el.classList.add('opacity-100', 'translate-y-0');
+            el.classList.add('is-shown');
             clearTimeout(window.__bioToastT);
-            window.__bioToastT = setTimeout(() => {
-                el.classList.add('opacity-0', 'translate-y-2');
-                el.classList.remove('opacity-100', 'translate-y-0');
-            }, 2200);
+            window.__bioToastT = setTimeout(() => { el.classList.remove('is-shown'); }, 2400);
         }
 
         window.shareBioPage = async function () {
@@ -885,10 +880,7 @@
                 url: 'https://nutrifresh.my.id/bio'
             };
             if (navigator.share) {
-                try {
-                    await navigator.share(shareData);
-                    return;
-                } catch (_e) {}
+                try { await navigator.share(shareData); return; } catch (_e) {}
             }
             try {
                 await navigator.clipboard.writeText(shareData.url);
@@ -898,6 +890,21 @@
             }
         };
 
+        function applyOpenState(isOpen, openStr, closeStr) {
+            const dot = document.getElementById('bioStatusDot');
+            const txt = document.getElementById('bioStatusText');
+            const heroPill = document.getElementById('bioHeroOpenPill');
+            const heroTxt = document.getElementById('bioHeroOpenText');
+            if (dot && txt) {
+                dot.className = `w-2 h-2 rounded-full flex-shrink-0 ${isOpen ? 'bg-emerald-500' : 'bg-amber-500'}`;
+                txt.textContent = isOpen ? `Buka · ${openStr}–${closeStr} WIB` : `Tutup · Buka ${openStr} WIB`;
+            }
+            if (heroPill && heroTxt) {
+                heroPill.style.background = isOpen ? '#BEF264' : '#FBBF24';
+                heroTxt.textContent = isOpen ? 'BUKA' : 'TUTUP';
+            }
+        }
+
         (function initInstantClockStatus() {
             try {
                 const parts = new Intl.DateTimeFormat('en-GB', {
@@ -905,14 +912,7 @@
                 }).formatToParts(new Date());
                 const h = parseInt(parts.find(p => p.type === 'hour')?.value || '12', 10);
                 const m = parseInt(parts.find(p => p.type === 'minute')?.value || '0', 10);
-                const nowMin = (h * 60) + m;
-                const isOpen = nowMin >= (7 * 60) && nowMin < (21 * 60);
-                const dot = document.getElementById('bioStatusDot');
-                const txt = document.getElementById('bioStatusText');
-                if (dot && txt) {
-                    dot.className = `w-2 h-2 rounded-full flex-shrink-0 ${isOpen ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`;
-                    txt.textContent = isOpen ? 'Buka · 07.00–21.00 WIB' : 'Tutup · Buka 07.00 WIB';
-                }
+                applyOpenState((h * 60) + m >= (7 * 60) && (h * 60) + m < (21 * 60), '07.00', '21.00');
             } catch (_e) {}
         })();
 
@@ -923,12 +923,18 @@
             const subEl = document.getElementById('bioDownloadSub');
             const badgeEl = document.getElementById('bioDownloadBadge');
             if (isAndroid) {
-                if (subEl) subEl.textContent = 'Unduh APK Android';
+                if (subEl) subEl.textContent = 'Unduh APK Native Android';
                 if (badgeEl) badgeEl.textContent = 'Android';
             } else if (isIOS) {
                 if (subEl) subEl.textContent = 'Pasang via Safari iOS';
                 if (badgeEl) badgeEl.textContent = 'iPhone';
             }
+            fetch('https://github.com/nutrifresh-create/nutrifresh-apps/releases/download/latest-apks/update-customer.json')
+                .then(r => r.ok ? r.json() : null)
+                .then(d => {
+                    if (d && d.versionName && badgeEl) badgeEl.textContent = 'v' + d.versionName;
+                })
+                .catch(() => {});
         })();
     </script>
 
@@ -956,19 +962,11 @@
                 .replace(/"/g, '&quot;')
                 .replace(/'/g, '&#39;');
         }
-
-        function formatRp(num) {
-            const n = Math.round(Number(num) || 0);
-            return 'Rp ' + n.toLocaleString('id-ID');
-        }
-
+        function formatRp(num) { return 'Rp ' + Math.round(Number(num) || 0).toLocaleString('id-ID'); }
         function safeImageUrl(raw, fallback) {
             const s = String(raw || '').trim();
-            if (!s) return fallback;
-            if (/^(assets\/|https:\/\/)/i.test(s)) return s;
-            return fallback;
+            return (s && /^(assets\/|https:\/\/)/i.test(s)) ? s : fallback;
         }
-
         function normalizeWa(raw) {
             let d = String(raw || '').replace(/\D/g, '');
             if (!d) return '6289508011241';
@@ -976,13 +974,10 @@
             else if (d.startsWith('8')) d = '62' + d;
             return d;
         }
-
         function formatLocalPhone(wa62) {
             const local = wa62.startsWith('62') ? '0' + wa62.slice(2) : wa62;
-            if (local.length >= 11) return `${local.slice(0, 4)}-${local.slice(4, 8)}-${local.slice(8)}`;
-            return local;
+            return local.length >= 11 ? `${local.slice(0, 4)}-${local.slice(4, 8)}-${local.slice(8)}` : local;
         }
-
         function getWibMinutesNow() {
             try {
                 const parts = new Intl.DateTimeFormat('en-GB', {
@@ -996,7 +991,6 @@
                 return (now.getHours() * 60) + now.getMinutes();
             }
         }
-
         function parseOpenCloseMinutes(hoursText) {
             const matches = String(hoursText || '').match(/(\d{1,2})[.:](\d{2})/g);
             if (matches && matches.length >= 2) {
@@ -1019,13 +1013,7 @@
 
             const { openMin, closeMin, openStr, closeStr } = parseOpenCloseMinutes(hours);
             const nowMin = getWibMinutesNow();
-            const isOpen = nowMin >= openMin && nowMin < closeMin;
-            const dotEl = document.getElementById('bioStatusDot');
-            const txtEl = document.getElementById('bioStatusText');
-            if (dotEl && txtEl) {
-                dotEl.className = `w-2 h-2 rounded-full flex-shrink-0 ${isOpen ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`;
-                txtEl.textContent = isOpen ? `Buka · ${openStr}–${closeStr} WIB` : `Tutup · Buka ${openStr} WIB`;
-            }
+            if (typeof applyOpenState === 'function') applyOpenState(nowMin >= openMin && nowMin < closeMin, openStr, closeStr);
 
             const waMsg = encodeURIComponent('Halo NutriFresh, saya dari link bio mau tanya stok / pesan buah segar hari ini');
             const waLink = document.getElementById('bioWaLink');
@@ -1047,7 +1035,7 @@
             const firstSlide = Array.isArray(s.promoSlides) && s.promoSlides.length > 0 ? s.promoSlides[0] : null;
             const ticker = (s.catalogTicker || '').trim();
             if (promoCard && s.promoActive !== false && (ticker || (firstSlide && firstSlide.title))) {
-                if (promoBadge) promoBadge.textContent = ticker ? 'Info Toko' : 'Promo';
+                if (promoBadge) promoBadge.innerHTML = `<i class="fa-solid fa-bolt text-[9px]" aria-hidden="true"></i><span>${ticker ? 'Info Toko' : 'Obral'}</span>`;
                 if (promoTitle) promoTitle.textContent = ticker || firstSlide.title;
                 promoCard.classList.remove('hidden');
             }
@@ -1085,29 +1073,29 @@
             );
             if (activeItems.length > 0) {
                 const countBadge = document.getElementById('bioLiveCountBadge');
-                if (countBadge) countBadge.textContent = `${activeItems.length} produk segar siap antar hari ini`;
+                if (countBadge) countBadge.textContent = `${activeItems.length} produk segar siap antar hari ini · Ditimbang jujur`;
             }
 
             const slots = [
                 pickShowcaseSlot(activeItems, p => p.category === 'Buah Impor', /muscat|anggur/i, {
                     href: 'index.html?cat=impor', relHref: 'index.html?cat=impor',
                     img: 'assets/catalog/anggur-muscat-pack.jpg', badge: 'Buah Impor',
-                    badgeCls: 'bg-slate-900/70 text-white', title: 'Anggur & Buah Impor', sub: 'Lihat Harga →', lazy: false
+                    badgeCls: 'nf-badge-impor', title: 'Anggur & Buah Impor', sub: 'Lihat Harga →', lazy: false
                 }),
                 pickShowcaseSlot(activeItems, p => p.category === 'Buah Lokal', /bawor|durian/i, {
                     href: 'index.html?cat=lokal', relHref: 'index.html?cat=lokal',
                     img: 'assets/catalog/durian-bawor.jpg', badge: 'Buah Lokal',
-                    badgeCls: 'bg-slate-900/70 text-white', title: 'Durian & Buah Lokal', sub: 'Lihat Harga →', lazy: false
+                    badgeCls: 'nf-badge-lokal', title: 'Durian & Buah Lokal', sub: 'Lihat Harga →', lazy: false
                 }),
                 pickShowcaseSlot(activeItems, p => p.category === '🍹 Aneka Jus Buah', /alpukat|mangga/i, {
                     href: 'index.html?cat=jus', relHref: 'index.html?cat=jus',
                     img: 'assets/catalog/jus-alpukat.jpg', badge: 'Aneka Jus',
-                    badgeCls: 'bg-slate-900/70 text-white', title: 'Jus Buah Dingin Alami', sub: 'Pesan Segar →', lazy: true
+                    badgeCls: 'nf-badge-jus', title: 'Jus Buah Dingin Alami', sub: 'Pesan Segar →', lazy: true
                 }),
                 pickShowcaseSlot(activeItems, p => p.category === 'Parsel & Gift', /buket|keranjang/i, {
                     href: 'index.html?order=parsel', relHref: 'index.html?order=parsel',
                     img: 'assets/catalog/buket-buah.jpg', badge: 'Pre-Order',
-                    badgeCls: 'bg-amber-600/90 text-white', title: 'Parsel & Buket Buah', sub: 'Custom Paket →', lazy: true
+                    badgeCls: 'nf-badge-parsel', title: 'Parsel & Buket Buah', sub: 'Custom Paket →', lazy: true
                 })
             ];
 
@@ -1119,9 +1107,9 @@
                     : slot.href;
                 return `
                     <a href="${escHtml(finalHref)}" data-rel-href="${escHtml(slot.relHref)}" class="nf-showcase-tile block">
-                        <div class="aspect-[4/3] bg-slate-100 relative overflow-hidden">
+                        <div class="aspect-[4/3] bg-black/5 relative overflow-hidden">
                             <img src="${escHtml(slot.img)}" alt="${escHtml(slot.title)}" ${slot.lazy ? 'loading="lazy" ' : ''}decoding="async" class="w-full h-full object-cover" onerror="this.src='icon.png';">
-                            <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full backdrop-blur-sm text-[9.5px] font-bold ${escHtml(slot.badgeCls)}">${escHtml(slot.badge)}</span>
+                            <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[9.5px] font-extrabold ${escHtml(slot.badgeCls)}">${escHtml(slot.badge)}</span>
                         </div>
                         <div class="p-2.5">
                             <div class="nf-title text-xs font-extrabold truncate">${escHtml(slot.title)}</div>
@@ -1167,22 +1155,5 @@
         })();
     </script>
     <script src="./nf-motion.js"></script>
-    <script>
-        (function wireBioMotion() {
-            function bind() {
-                const m = window.nfMotion;
-                if (!m) return;
-                document.querySelectorAll('main a, .bio-card, .bio-link').forEach((el, idx) => {
-                    if (idx < 12) {
-                        el.style.setProperty('--sibling-index', String(idx + 1));
-                        el.classList.add('nf-stagger-item');
-                    }
-                });
-                m.observeRollingNumbers(['bioLiveCount', 'bioStockCount', 'bioPromoCount']);
-            }
-            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
-            else bind();
-        })();
-    </script>
 </body>
 </html>

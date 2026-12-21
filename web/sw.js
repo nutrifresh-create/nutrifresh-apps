@@ -1,5 +1,5 @@
-const SW_VERSION = 'v164.2';
-const CACHE_NAME = 'nutrifresh-v164.2';
+const SW_VERSION = 'v165.0';
+const CACHE_NAME = 'nutrifresh-v165.0';
 const CDN_CACHE_NAME = 'nutrifresh-cdn-static-v1580';
 const CACHEABLE_CDN_HOSTS = [
   'cdn.tailwindcss.com',
@@ -32,6 +32,7 @@ const CORE_ASSETS = [
   '/supabase-adapter.js',
   '/pos-ops-suite.js',
   '/nutri-theme.css',
+  '/nf-customer-flutter-skin.css',
   '/nf-motion.css',
   '/nf-motion.js',
   '/native-bridge.js',
