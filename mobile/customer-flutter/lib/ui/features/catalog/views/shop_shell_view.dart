@@ -949,7 +949,6 @@ class _ShopShellViewState extends State<ShopShellView> {
     final promos = vm.promoProducts;
     final isSearching = vm.searchQuery.trim().isNotEmpty;
     final cats = NfCategoryMood.listForCatalog(hasDurian: vm.hasDurianInStock);
-    final member = widget.authViewModel.member;
     final hasActivePill = vm.cartItemCount > 0 ||
         vm.orders.any((o) => !o.isCancelled && !o.isCompleted);
 
