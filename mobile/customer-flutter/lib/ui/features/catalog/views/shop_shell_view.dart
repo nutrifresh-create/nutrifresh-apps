@@ -81,6 +81,7 @@ class _ShopShellViewState extends State<ShopShellView>
   Timer? _countdownTimer;
   String _obralCountdown = '';
   String _lastSyncedPushKey = '';
+  String _lastLiveOrderSig = '';
 
   @override
   void initState() {
@@ -89,10 +90,46 @@ class _ShopShellViewState extends State<ShopShellView>
     _searchFocus.addListener(_handleSearchFocus);
     _homeScrollCtrl.addListener(_handleHomeScroll);
     widget.authViewModel.addListener(_handleAuthChanged);
+    widget.shopViewModel.addListener(_handleShopChangedForLiveOrder);
     _updateObralCountdown();
     _bootData();
     _startAmbientTimers();
     WidgetsBinding.instance.addPostFrameCallback((_) => _askNotifOnce());
+  }
+
+  void _handleShopChangedForLiveOrder() {
+    final active = widget.shopViewModel.orders
+        .where((o) => !o.isCancelled && !o.isCompleted)
+        .toList(growable: false);
+    if (active.isEmpty) {
+      if (_lastLiveOrderSig == 'inactive') return;
+      _lastLiveOrderSig = 'inactive';
+      PushNotificationService.instance.syncLiveOrderState({'active': false});
+      return;
+    }
+    final top = active.first;
+    final step = (top.progressStepIndex + 1).clamp(1, 5);
+    final itemsSummary = top.itemSummaries.isNotEmpty
+        ? top.itemSummaries.take(3).join(', ')
+        : 'Pesanan buah segar NutriFresh';
+    final totalText = formatRupiah(top.grandTotal);
+    final sig =
+        '${top.orderId}|${top.orderCode}|${top.status}|$step|$totalText|${top.courierName}';
+    if (sig == _lastLiveOrderSig) return;
+    _lastLiveOrderSig = sig;
+    PushNotificationService.instance.syncLiveOrderState({
+      'active': true,
+      'orderId': top.orderId.isNotEmpty ? top.orderId : top.orderCode,
+      'orderCode': top.orderCode,
+      'receiptToken': top.receiptToken,
+      'customerName': widget.authViewModel.member?.name ?? 'Pelanggan',
+      'status': top.status,
+      'step': step,
+      'itemsSummary': itemsSummary,
+      'totalText': totalText,
+      'courierName': top.courierName,
+      'deliveryMode': top.deliveryMode,
+    });
   }
 
   @override
@@ -251,7 +288,9 @@ class _ShopShellViewState extends State<ShopShellView>
 
   void _handleHomeScroll() {
     if (!_homeScrollCtrl.hasClients) return;
-    final off = _homeScrollCtrl.offset.clamp(0.0, 2000.0);
+    // Biarkan nilai negatif saat tarik-reload (BouncingScrollPhysics) agar bar Search+Kategori
+    // ikut turun mulus menempel di bawah banner tanpa pernah menimpa teks banner!
+    final off = _homeScrollCtrl.offset.clamp(-240.0, 2000.0);
     if ((off - _homeScrollOffset.value).abs() > 0.4) {
       _homeScrollOffset.value = off;
     }
@@ -415,6 +454,7 @@ class _ShopShellViewState extends State<ShopShellView>
     _homeScrollCtrl.removeListener(_handleHomeScroll);
     _searchFocus.removeListener(_handleSearchFocus);
     widget.authViewModel.removeListener(_handleAuthChanged);
+    widget.shopViewModel.removeListener(_handleShopChangedForLiveOrder);
     _searchFocus.dispose();
     _searchCtrl.dispose();
     _homeScrollCtrl.dispose();
@@ -782,8 +822,9 @@ class _ShopShellViewState extends State<ShopShellView>
                 ValueListenableBuilder<double>(
                   valueListenable: _homeScrollOffset,
                   builder: (_, off, child) {
+                    final positiveOff = off.clamp(0.0, 2000.0);
                     final hideShift = (_tabIndex == 0 && !vm.searchQuery.trim().isNotEmpty)
-                        ? -off
+                        ? -positiveOff
                         : (_tabIndex == 0 ? -(topInset + 140.0) : 0.0);
                     return Positioned(
                       top: hideShift,
@@ -1079,13 +1120,13 @@ class _ShopShellViewState extends State<ShopShellView>
     final bannerTotalH = homeTopChromeH + vm.settings.bannerHeight;
     final stickyBarH = isSearching ? 58.0 : 108.0;
 
-    return Stack(
-      children: [
-        NfFruitPullRefresh(
-          color: mood.accent,
-          edgeOffset: topInset + 10,
-          onRefresh: vm.refreshCatalog,
-          child: CustomScrollView(
+    return NfFruitPullRefresh(
+      color: mood.accent,
+      edgeOffset: homeTopChromeH + 10,
+      onRefresh: vm.refreshCatalog,
+      child: Stack(
+        children: [
+          CustomScrollView(
             controller: _homeScrollCtrl,
             physics: const BouncingScrollPhysics(
               parent: AlwaysScrollableScrollPhysics(),
@@ -1312,13 +1353,14 @@ class _ShopShellViewState extends State<ShopShellView>
             ),
         ],
       ),
-    ),
     // Bar sticky tunggal [Search + Cart] + [Kategori]:
-    // Hanya 8px di bawah banner saat di atas, lalu menempel halus tepat di bawah status bar saat di-scroll!
+    // Hanya 8px di bawah banner saat di atas, ikut turun rapi saat tarik-reload, lalu menempel halus di bawah status bar!
     ValueListenableBuilder<double>(
       valueListenable: _homeScrollOffset,
       builder: (_, off, __) {
-        final naturalTop = isSearching ? 0.0 : (bannerTotalH - off).clamp(0.0, bannerTotalH);
+        final naturalTop = isSearching
+            ? 0.0
+            : (bannerTotalH - off).clamp(0.0, bannerTotalH + 240.0);
         final pinProgress = isSearching
             ? 1.0
             : (1.0 - (naturalTop / (topInset + 28.0))).clamp(0.0, 1.0);
@@ -1439,6 +1481,7 @@ class _ShopShellViewState extends State<ShopShellView>
       },
     ),
     ],
+    ),
     );
   }
 

@@ -148,6 +148,18 @@ class PushNotificationService {
     );
   }
 
+  /// Sinkronkan state pesanan aktif ke kartu Live Order Progress Bar Android
+  /// agar otomatis tampil saat pelanggan keluar dari aplikasi (seperti Grab / Gojek / Capacitor).
+  Future<void> syncLiveOrderState(Map<String, dynamic> payload) async {
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      await _nativeChannel.invokeMethod<bool>(
+        'syncLiveOrder',
+        jsonEncode(payload),
+      );
+    } catch (_) {}
+  }
+
   /// Ambil notifikasi yang sempat masuk di background/terminated agar sinkron ke Inbox in-app.
   Future<List<NfIncomingPush>> drainBackgroundInbox() async {
     if (defaultTargetPlatform != TargetPlatform.android) return const [];

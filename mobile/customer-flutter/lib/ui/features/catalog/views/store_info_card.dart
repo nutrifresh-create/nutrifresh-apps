@@ -54,7 +54,6 @@ class NfStoreInfoCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: cardBg,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: hairline),
         boxShadow: isDark
             ? null
             : [
@@ -65,8 +64,13 @@ class NfStoreInfoCard extends StatelessWidget {
                 ),
               ],
       ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
+      foregroundDecoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: hairline),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(22),
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Header strip lembut bernuansa botanical (senada dengan kartu profil akun).
@@ -311,6 +315,7 @@ class NfStoreInfoCard extends StatelessWidget {
             ),
           ),
         ],
+      ),
       ),
     );
   }

@@ -28,8 +28,7 @@ NOTIF_COLORS_XML = '''<?xml version="1.0" encoding="utf-8"?>
 </resources>
 '''
 
-NF_NOTIF_HELPER_KT = r'''__PKG_LINE__import android.app.Notification
-import android.app.NotificationChannel
+NF_NOTIF_HELPER_KT = r'''__PKG_LINE__import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
@@ -37,34 +36,57 @@ import android.content.Intent
 import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.os.Build
+import android.os.Bundle
+import androidx.core.app.NotificationCompat
+import androidx.core.app.Person
+import androidx.core.app.RemoteInput
 import org.json.JSONArray
 import org.json.JSONObject
+import kotlin.math.abs
 
 object NfNotifHelper {
     const val CHANNEL_ID = "nutrifresh_alerts"
     const val CHANNEL_NAME = "Notifikasi & Chat NutriFresh"
+    const val CHANNEL_LIVE_ID = "nutrifresh_alerts_live"
+    const val CHANNEL_LIVE_NAME = "Status Pesanan Aktif (Live)"
+    const val LIVE_ORDER_NOTIF_ID = 904200
+    const val REPLY_KEY = "nf_direct_reply_text"
+    const val DEFAULT_REPLY_URL = "https://dsidhlpgdanmgndrbksx.supabase.co/functions/v1/send-push"
+    const val DEFAULT_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRzaWRobHBnZGFubWduZHJia3N4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUyMzU4MjksImV4cCI6MjExMDgxMTgyOX0.lMPZB67yKcaT55sJjSZG-p0QJuuEc4Tfvez3GA_GA7o"
     val ACCENT_COLOR: Int = 0xFF7CB342.toInt()
+
     private const val PREFS_NAME = "nf_push_native_prefs"
     private const val KEY_DEDUPE = "recent_dedupe_keys"
     private const val KEY_PENDING_INBOX = "pending_bg_inbox"
+    private val activeChatNotifIds = LinkedHashSet<Int>()
 
     fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val mgr = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
-            if (mgr.getNotificationChannel(CHANNEL_ID) != null) return
-            val soundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-            val audioAttrs = AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                .build()
-            val ch = NotificationChannel(CHANNEL_ID, CHANNEL_NAME, NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Status pesanan, chat kasir/kurir, dan promo NutriFresh"
-                enableVibration(true)
-                enableLights(true)
-                setShowBadge(true)
-                setSound(soundUri, audioAttrs)
+            if (mgr.getNotificationChannel(CHANNEL_ID) == null) {
+                val soundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+                val audioAttrs = AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+                val ch = NotificationChannel(CHANNEL_ID, CHANNEL_NAME, NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = "Status pesanan, chat kasir/kurir, dan promo NutriFresh"
+                    enableVibration(true)
+                    enableLights(true)
+                    setShowBadge(true)
+                    setSound(soundUri, audioAttrs)
+                }
+                mgr.createNotificationChannel(ch)
             }
-            mgr.createNotificationChannel(ch)
+            if (mgr.getNotificationChannel(CHANNEL_LIVE_ID) == null) {
+                val chLive = NotificationChannel(CHANNEL_LIVE_ID, CHANNEL_LIVE_NAME, NotificationManager.IMPORTANCE_LOW).apply {
+                    description = "Kartu progres pesanan aktif (Tahap 1/5 - 5/5) saat di luar aplikasi"
+                    setSound(null, null)
+                    enableVibration(false)
+                    setShowBadge(false)
+                }
+                mgr.createNotificationChannel(chLive)
+            }
         }
     }
 
@@ -129,22 +151,18 @@ object NfNotifHelper {
         }
     }
 
-    private fun resolveSmallIcon(context: Context): Int {
+    fun resolveSmallIcon(context: Context): Int {
         val statId = context.resources.getIdentifier("ic_stat_nutrifresh", "drawable", context.packageName)
         if (statId != 0) return statId
         return context.applicationInfo.icon.takeIf { it != 0 } ?: android.R.drawable.ic_dialog_info
     }
 
-    @Suppress("DEPRECATION")
-    fun showNotification(
+    private fun buildLaunchPendingIntent(
         context: Context,
-        title: String,
-        body: String,
+        reqCode: Int,
         orderCode: String,
         eventType: String = ""
-    ) {
-        ensureChannel(context)
-        val mgr = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+    ): PendingIntent {
         val launchIntent = (context.packageManager.getLaunchIntentForPackage(context.packageName)
             ?: Intent(context, MainActivity::class.java)).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK
@@ -161,32 +179,363 @@ object NfNotifHelper {
         } else {
             PendingIntent.FLAG_UPDATE_CURRENT
         }
-        val reqCode = ((System.currentTimeMillis() / 100) and 0x7fffffffL).toInt()
-        val pending = PendingIntent.getActivity(context, reqCode, launchIntent, pendingFlags)
-        val smallIcon = resolveSmallIcon(context)
-        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Notification.Builder(context, CHANNEL_ID)
-        } else {
-            Notification.Builder(context)
-                .setPriority(Notification.PRIORITY_HIGH)
-                .setDefaults(Notification.DEFAULT_ALL)
+        return PendingIntent.getActivity(context, reqCode, launchIntent, pendingFlags)
+    }
+
+    fun saveLiveOrderState(context: Context, jsonStr: String?) {
+        if (jsonStr.isNullOrBlank()) return
+        try {
+            val obj = JSONObject(jsonStr)
+            val active = obj.optBoolean("active", false)
+            val sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            if (!active) {
+                sp.edit().putBoolean("live_active", false).apply()
+                cancelLiveOrderNotification(context)
+                return
+            }
+            val oid = obj.optString("orderId", "").trim()
+            val tok = obj.optString("receiptToken", "").trim()
+            val ed = sp.edit()
+                .putBoolean("live_active", true)
+                .putString("live_order_id", oid)
+                .putString("live_order_code", obj.optString("orderCode", oid))
+                .putString("live_receipt_token", tok)
+                .putString("live_customer_name", obj.optString("customerName", "Pelanggan"))
+                .putString("live_status", obj.optString("status", "Menunggu Timbang"))
+                .putInt("live_step", obj.optInt("step", 1).coerceIn(1, 5))
+                .putString("live_items_summary", obj.optString("itemsSummary", "Pesanan buah segar NutriFresh"))
+                .putString("live_total_text", obj.optString("totalText", "Rp 0"))
+                .putString("live_courier_name", obj.optString("courierName", ""))
+                .putString("live_delivery_mode", obj.optString("deliveryMode", "Kirim ke Rumah"))
+            if (oid.isNotEmpty() && tok.isNotEmpty()) {
+                ed.putString("tok_$oid", tok)
+            }
+            ed.apply()
+            if (!MainActivity.isForeground) {
+                showLiveOrderIfActive(context)
+            }
+        } catch (_: Throwable) {}
+    }
+
+    fun updateLiveOrderFromExtras(context: Context, extras: Bundle) {
+        try {
+            if (extras.getString("skip_live_order") == "1") return
+            var orderId = (extras.getString("order_id") ?: extras.getString("ref_id") ?: "").replace("#", "").trim()
+            if (!orderId.startsWith("ORD-") && !orderId.startsWith("PO-")) return
+
+            val sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val rTok = (extras.getString("receipt_token") ?: "").trim()
+            val apiKey = (extras.getString("reply_apikey") ?: "").trim()
+            val ed = sp.edit()
+            if (rTok.isNotEmpty()) {
+                ed.putString("tok_$orderId", rTok)
+                ed.putString("live_receipt_token", rTok)
+            }
+            if (apiKey.isNotEmpty()) {
+                ed.putString("reply_apikey", apiKey)
+            }
+
+            val status = (extras.getString("order_status") ?: "").trim()
+            if (status.isEmpty()) {
+                ed.apply()
+                return
+            }
+
+            if (status.equals("Selesai", ignoreCase = true) || status.equals("Dibatalkan", ignoreCase = true)) {
+                ed.putBoolean("live_active", false).apply()
+                cancelLiveOrderNotification(context)
+                return
+            }
+
+            val step = (extras.getString("step")?.toIntOrNull() ?: 1).coerceIn(1, 5)
+            val orderCode = (extras.getString("order_code") ?: "").trim().ifEmpty {
+                sp.getString("live_order_code", "")?.takeIf { it.isNotEmpty() } ?: orderId
+            }
+            ed.putBoolean("live_active", true)
+                .putString("live_order_id", orderId)
+                .putString("live_order_code", orderCode)
+                .putString("live_status", status)
+                .putInt("live_step", step)
+
+            val custName = (extras.getString("customer_name") ?: "").trim()
+            if (custName.isNotEmpty()) ed.putString("live_customer_name", custName)
+            val itemsSum = (extras.getString("items_summary") ?: "").trim()
+            if (itemsSum.isNotEmpty()) ed.putString("live_items_summary", itemsSum)
+            val totalTxt = (extras.getString("total_text") ?: "").trim()
+            if (totalTxt.isNotEmpty()) ed.putString("live_total_text", totalTxt)
+            val courierNm = (extras.getString("courier_name") ?: "").trim()
+            if (courierNm.isNotEmpty()) ed.putString("live_courier_name", courierNm)
+            val delMode = (extras.getString("delivery_mode") ?: "").trim()
+            if (delMode.isNotEmpty()) ed.putString("live_delivery_mode", delMode)
+            ed.apply()
+
+            if (!MainActivity.isForeground) {
+                showLiveOrderIfActive(context)
+            }
+        } catch (_: Throwable) {}
+    }
+
+    fun cancelLiveOrderNotification(context: Context) {
+        try {
+            val mgr = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+            mgr.cancel(LIVE_ORDER_NOTIF_ID)
+        } catch (_: Throwable) {}
+    }
+
+    @Synchronized
+    fun clearTrackedChatNotifications(context: Context) {
+        try {
+            val mgr = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+            if (mgr != null) {
+                for (id in activeChatNotifIds) {
+                    mgr.cancel(id)
+                }
+            }
+            activeChatNotifIds.clear()
+            val sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val ed = sp.edit()
+            var changed = false
+            for (k in sp.all.keys) {
+                if (k.startsWith("chat_hist_")) {
+                    ed.remove(k)
+                    changed = true
+                }
+            }
+            if (changed) ed.apply()
+        } catch (_: Throwable) {}
+    }
+
+    fun showLiveOrderIfActive(context: Context) {
+        if (MainActivity.isForeground) return
+        try {
+            val sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            if (!sp.getBoolean("live_active", false)) {
+                cancelLiveOrderNotification(context)
+                return
+            }
+            val status = sp.getString("live_status", "Menunggu Timbang") ?: "Menunggu Timbang"
+            if (status.equals("Selesai", ignoreCase = true) || status.equals("Dibatalkan", ignoreCase = true)) {
+                sp.edit().putBoolean("live_active", false).apply()
+                cancelLiveOrderNotification(context)
+                return
+            }
+            ensureChannel(context)
+            val mgr = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+
+            val orderId = sp.getString("live_order_id", "") ?: ""
+            val orderCode = (sp.getString("live_order_code", "") ?: "").ifEmpty { orderId }
+            val step = sp.getInt("live_step", 1).coerceIn(1, 5)
+            val itemsSummary = sp.getString("live_items_summary", "Pesanan buah segar NutriFresh") ?: "Pesanan buah segar NutriFresh"
+            val totalText = sp.getString("live_total_text", "Rp 0") ?: "Rp 0"
+            val courierName = sp.getString("live_courier_name", "") ?: ""
+
+            val emoji = when {
+                step >= 5 || status.startsWith("Pesanan Diterima") || status.startsWith("Terkirim") -> "✅"
+                step == 4 -> "🛵"
+                step == 3 -> if (status.contains("Persetujuan") || status.contains("Konfirmasi")) "⚖️" else "💳"
+                step == 2 -> "⚖️"
+                else -> "🍐"
+            }
+            val title = "$emoji $status • #$orderCode"
+            val shortLine = "$totalText • $itemsSummary"
+            val big = StringBuilder()
+                .append("Tahap $step/5: $status")
+                .append("\nBuah: $itemsSummary")
+                .append("\nTotal: $totalText")
+            if (courierName.isNotEmpty()) {
+                big.append("\nKurir: $courierName")
+            }
+
+            val pi = buildLaunchPendingIntent(context, LIVE_ORDER_NOTIF_ID, orderId.ifEmpty { orderCode }, "order_status")
+            val notif = NotificationCompat.Builder(context, CHANNEL_LIVE_ID)
+                .setSmallIcon(resolveSmallIcon(context))
+                .setColor(ACCENT_COLOR)
+                .setContentTitle(title)
+                .setContentText(shortLine)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(big.toString()))
+                .setProgress(5, step, false)
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .setSilent(true)
+                .setAutoCancel(false)
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setContentIntent(pi)
+                .build()
+            mgr.notify(LIVE_ORDER_NOTIF_ID, notif)
+        } catch (_: Throwable) {}
+    }
+
+    fun appendChatHistoryLine(context: Context, orderId: String, senderName: String, text: String, isSelf: Boolean) {
+        try {
+            val sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val key = "chat_hist_$orderId"
+            val arr = try {
+                JSONArray(sp.getString(key, "[]") ?: "[]")
+            } catch (_: Throwable) {
+                JSONArray()
+            }
+            val item = JSONObject().apply {
+                put("sender", senderName)
+                put("text", text)
+                put("ts", System.currentTimeMillis())
+                put("self", isSelf)
+            }
+            arr.put(item)
+            val trimmed = JSONArray()
+            val start = (arr.length() - 6).coerceAtLeast(0)
+            for (i in start until arr.length()) {
+                trimmed.put(arr.get(i))
+            }
+            sp.edit().putString(key, trimmed.toString()).apply()
+        } catch (_: Throwable) {}
+    }
+
+    fun showChatNotification(
+        context: Context,
+        notifId: Int,
+        orderId: String,
+        convTitle: String,
+        receiptToken: String,
+        customerName: String,
+        replyApiKey: String,
+        silentUpdate: Boolean
+    ) {
+        try {
+            ensureChannel(context)
+            val mgr = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+            synchronized(activeChatNotifIds) {
+                activeChatNotifIds.add(notifId)
+            }
+
+            val me = Person.Builder().setName("Anda").build()
+            val safeTitle = convTitle.ifBlank { "Chat #$orderId" }
+            val style = NotificationCompat.MessagingStyle(me).setConversationTitle(safeTitle)
+
+            val sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val arr = try {
+                JSONArray(sp.getString("chat_hist_$orderId", "[]") ?: "[]")
+            } catch (_: Throwable) {
+                JSONArray()
+            }
+            var lastText = ""
+            for (i in 0 until arr.length()) {
+                val it = arr.optJSONObject(i) ?: continue
+                val isSelf = it.optBoolean("self", false)
+                val txt = it.optString("text", "")
+                val ts = it.optLong("ts", System.currentTimeMillis())
+                lastText = txt
+                val p = if (isSelf) me else Person.Builder().setName(it.optString("sender", "Toko NutriFresh")).build()
+                style.addMessage(txt, ts, p)
+            }
+
+            val pi = buildLaunchPendingIntent(context, notifId, orderId, "chat")
+            val b = NotificationCompat.Builder(context, CHANNEL_ID)
+                .setSmallIcon(resolveSmallIcon(context))
+                .setColor(ACCENT_COLOR)
+                .setContentTitle(safeTitle)
+                .setContentText(lastText)
+                .setStyle(style)
+                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setAutoCancel(true)
+                .setContentIntent(pi)
+
+            if (silentUpdate) {
+                b.setSilent(true).setOnlyAlertOnce(true)
+            } else {
+                b.setDefaults(NotificationCompat.DEFAULT_ALL)
+            }
+
+            if (orderId.isNotEmpty() && receiptToken.isNotEmpty()) {
+                val remoteInput = RemoteInput.Builder(REPLY_KEY)
+                    .setLabel("Tulis balasan cepat...")
+                    .build()
+                val replyIntent = Intent(context, NfDirectReplyReceiver::class.java).apply {
+                    putExtra("order_id", orderId)
+                    putExtra("receipt_token", receiptToken)
+                    putExtra("sender_name", customerName.ifBlank { "Pelanggan" })
+                    putExtra("reply_apikey", replyApiKey.ifBlank { DEFAULT_ANON_KEY })
+                    putExtra("notif_id", notifId)
+                }
+                val replyFlags = if (Build.VERSION.SDK_INT >= 31) {
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+                } else {
+                    PendingIntent.FLAG_UPDATE_CURRENT
+                }
+                val replyPi = PendingIntent.getBroadcast(context, notifId + 31, replyIntent, replyFlags)
+                val action = NotificationCompat.Action.Builder(
+                    android.R.drawable.ic_menu_send,
+                    "Balas",
+                    replyPi
+                ).addRemoteInput(remoteInput).setAllowGeneratedReplies(true).build()
+                b.addAction(action)
+            }
+
+            mgr.notify(notifId, b.build())
+        } catch (_: Throwable) {}
+    }
+
+    fun showNotification(
+        context: Context,
+        title: String,
+        body: String,
+        orderCode: String,
+        eventType: String = "",
+        extras: Bundle? = null
+    ) {
+        ensureChannel(context)
+        val mgr = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+        val cleanRef = orderCode.replace("#", "").trim()
+        val isChat = eventType.equals("chat", ignoreCase = true) ||
+            title.contains("💬") || title.contains("Pesan dari") || title.contains("Chat dari")
+
+        if (isChat && cleanRef.isNotEmpty()) {
+            val notifId = 700000 + abs(cleanRef.hashCode() % 100000)
+            val sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val senderName = (extras?.getString("sender_name") ?: "").trim().ifEmpty { "Toko NutriFresh" }
+            val chatText = (extras?.getString("chat_text") ?: "").trim().ifEmpty { body }
+            var receiptToken = (extras?.getString("receipt_token") ?: "").trim()
+            if (receiptToken.isNotEmpty()) {
+                sp.edit().putString("tok_$cleanRef", receiptToken).apply()
+            } else {
+                receiptToken = sp.getString("tok_$cleanRef", "") ?: ""
+                if (receiptToken.isEmpty() && cleanRef == (sp.getString("live_order_id", "") ?: "")) {
+                    receiptToken = sp.getString("live_receipt_token", "") ?: ""
+                }
+            }
+            val apiKey = (extras?.getString("reply_apikey") ?: "").trim().ifEmpty {
+                sp.getString("reply_apikey", DEFAULT_ANON_KEY) ?: DEFAULT_ANON_KEY
+            }
+            val custName = (extras?.getString("customer_name") ?: "").trim().ifEmpty {
+                sp.getString("live_customer_name", "Pelanggan") ?: "Pelanggan"
+            }
+            appendChatHistoryLine(context, cleanRef, senderName, chatText, false)
+            showChatNotification(context, notifId, cleanRef, title, receiptToken, custName, apiKey, false)
+            return
         }
+
+        val notifId = when {
+            cleanRef.isNotEmpty() -> 600000 + abs(cleanRef.hashCode() % 100000)
+            else -> 500000 + abs((title + "|" + body).hashCode() % 100000)
+        }
+        val pi = buildLaunchPendingIntent(context, notifId, orderCode, eventType)
         val safeTitle = title.ifBlank { "NutriFresh" }
-        val notif = builder
-            .setSmallIcon(smallIcon)
+        val notif = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(resolveSmallIcon(context))
             .setColor(ACCENT_COLOR)
             .setContentTitle(safeTitle)
             .setContentText(body)
-            .setStyle(Notification.BigTextStyle().bigText(body))
-            .setCategory(Notification.CATEGORY_MESSAGE)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setAutoCancel(true)
-            .setContentIntent(pending)
+            .setContentIntent(pi)
             .build()
-        val notifId = if (orderCode.isNotEmpty() && eventType != "chat") {
-            (orderCode.hashCode() and 0x7fffffff)
-        } else {
-            reqCode
-        }
         mgr.notify(notifId, notif)
     }
 }
@@ -197,12 +546,17 @@ import android.content.Context
 import android.content.Intent
 
 /**
- * Menangkap pesan FCM data-only di background/terminated (kompatibel 100% dengan
- * Edge Function send-push v160.21 maupun versi notification+data terbaru tanpa duplikat).
+ * Menangkap pesan FCM di background/terminated secara instan:
+ * - Memperbarui Kartu Live Order Progress Bar (`Tahap 1/5` - `5/5`).
+ * - Menampilkan notifikasi chat MessagingStyle + tombol Balas (Direct Reply) & notifikasi status pesanan.
+ * - Mencatat ringkasan ke Inbox in-app tanpa duplikat.
  */
 class NfPushDataReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         val extras = intent?.extras ?: return
+
+        // Selalu perbarui kartu Live Order Progress Bar terlebih dahulu (sekalipun silent_live_only)
+        NfNotifHelper.updateLiveOrderFromExtras(context, extras)
         if (extras.getString("silent_live_only") == "1") return
 
         // Jika aplikasi sedang dibuka di foreground, biarkan FirebaseMessaging.onMessage Flutter yang menangani.
@@ -229,22 +583,107 @@ class NfPushDataReceiver : BroadcastReceiver() {
 
         if (NfNotifHelper.isDuplicate(context, dedupeKey)) return
 
-        // Catat ke antrean Inbox lokal agar saat user membuka aplikasi, riwayat notifikasi tetap lengkap.
         NfNotifHelper.enqueueInbox(context, title, body, orderCode, eventType)
 
-        // Bila payload sudah membawa blok `notification` FCM, sistem Android akan menampilkannya sendiri.
-        // Bila payload data-only (seperti update status pesanan & chat dari send-push v160.21), tampilkan langsung!
+        // Bila payload sudah membawa blok `notification` FCM (mis. Broadcast Promo), sistem Android menampilkannya sendiri.
+        // Bila data-only (update status & chat dari send-push), tampilkan lewat NfNotifHelper lengkap dengan Direct Reply!
         val hasSystemNotif = extras.getString("gcm.notification.e") == "1" ||
             !extras.getString("gcm.notification.title").isNullOrBlank() ||
             !extras.getString("gcm.notification.body").isNullOrBlank()
         if (!hasSystemNotif) {
-            NfNotifHelper.showNotification(context, title, body, orderCode, eventType)
+            NfNotifHelper.showNotification(context, title, body, orderCode, eventType, extras)
         }
     }
 }
 '''
 
-MAIN_ACTIVITY_KT = r'''__PKG_LINE__// NF_FCM_V2
+NF_DIRECT_REPLY_RECEIVER_KT = r'''__PKG_LINE__import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import androidx.core.app.RemoteInput
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+
+/**
+ * Mengirim balasan chat langsung dari tombol "Balas" di notifikasi Android
+ * tanpa perlu membuka aplikasi (terverifikasi receipt_token ke send-push).
+ */
+class NfDirectReplyReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent?) {
+        if (intent == null) return
+        val remoteInput = RemoteInput.getResultsFromIntent(intent) ?: return
+        val replyText = remoteInput.getCharSequence(NfNotifHelper.REPLY_KEY)?.toString()?.trim() ?: ""
+        if (replyText.isEmpty()) return
+
+        val orderId = (intent.getStringExtra("order_id") ?: "").replace("#", "").trim()
+        val receiptToken = (intent.getStringExtra("receipt_token") ?: "").trim()
+        val senderName = (intent.getStringExtra("sender_name") ?: "Pelanggan").trim()
+        val apiKey = (intent.getStringExtra("reply_apikey") ?: NfNotifHelper.DEFAULT_ANON_KEY).trim().ifEmpty {
+            NfNotifHelper.DEFAULT_ANON_KEY
+        }
+        val notifId = intent.getIntExtra("notif_id", 700001)
+        if (orderId.isEmpty() || receiptToken.isEmpty()) return
+
+        val pendingResult = goAsync()
+        Thread {
+            var ok = false
+            var httpCode = 0
+            var conn: HttpURLConnection? = null
+            try {
+                val body = JSONObject().apply {
+                    put("action", "direct_reply")
+                    put("order_id", orderId)
+                    put("receipt_token", receiptToken)
+                    put("sender_role", "customer")
+                    put("sender_name", senderName.ifEmpty { "Pelanggan" })
+                    put("message", replyText)
+                }
+                val c = (URL(NfNotifHelper.DEFAULT_REPLY_URL).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    connectTimeout = 15000
+                    readTimeout = 15000
+                    doOutput = true
+                    setRequestProperty("Content-Type", "application/json; charset=UTF-8")
+                    setRequestProperty("apikey", apiKey)
+                    setRequestProperty("Authorization", "Bearer $apiKey")
+                }
+                conn = c
+                c.outputStream.use { os ->
+                    os.write(body.toString().toByteArray(Charsets.UTF_8))
+                    os.flush()
+                }
+                httpCode = c.responseCode
+                ok = httpCode in 200..299
+            } catch (_: Throwable) {
+                ok = false
+            } finally {
+                try { conn?.disconnect() } catch (_: Throwable) {}
+            }
+
+            try {
+                if (ok) {
+                    NfNotifHelper.appendChatHistoryLine(context, orderId, "Anda", "$replyText ✓", true)
+                    NfNotifHelper.showChatNotification(
+                        context, notifId, orderId, "Chat Pesanan #$orderId",
+                        receiptToken, senderName, apiKey, true
+                    )
+                } else {
+                    val errTitle = if (httpCode > 0) "Gagal kirim ($httpCode) • Coba lagi" else "Gagal kirim (Jaringan) • Coba lagi"
+                    NfNotifHelper.showChatNotification(
+                        context, notifId, orderId, errTitle,
+                        receiptToken, senderName, apiKey, true
+                    )
+                }
+            } catch (_: Throwable) {}
+
+            try { pendingResult.finish() } catch (_: Throwable) {}
+        }.start()
+    }
+}
+'''
+
+MAIN_ACTIVITY_KT = r'''__PKG_LINE__// NF_FCM_V3
 import android.content.Intent
 import android.os.Bundle
 import io.flutter.embedding.android.FlutterActivity
@@ -270,11 +709,20 @@ class MainActivity : FlutterActivity() {
     override fun onResume() {
         super.onResume()
         isForeground = true
+        NfNotifHelper.cancelLiveOrderNotification(this)
+        NfNotifHelper.clearTrackedChatNotifications(this)
     }
 
     override fun onPause() {
         isForeground = false
+        NfNotifHelper.showLiveOrderIfActive(this)
         super.onPause()
+    }
+
+    override fun onStop() {
+        isForeground = false
+        NfNotifHelper.showLiveOrderIfActive(this)
+        super.onStop()
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -293,7 +741,12 @@ class MainActivity : FlutterActivity() {
                     val body = call.argument<String>("body") ?: ""
                     val orderCode = call.argument<String>("orderCode") ?: ""
                     val eventType = call.argument<String>("eventType") ?: ""
-                    NfNotifHelper.showNotification(this, title, body, orderCode, eventType)
+                    NfNotifHelper.showNotification(this, title, body, orderCode, eventType, null)
+                    result.success(true)
+                }
+                "syncLiveOrder" -> {
+                    val jsonStr = call.arguments as? String
+                    NfNotifHelper.saveLiveOrderState(this, jsonStr)
                     result.success(true)
                 }
                 "consumeInitialTap" -> {
@@ -348,9 +801,8 @@ def patch_android_resources(android_dir: Path) -> None:
     print("[fcm] Wrote monochrome ic_stat_nutrifresh.xml & nf_notif_colors.xml")
 
 
-def patch_native_kotlin_push(android_dir: Path) -> str:
-    """Tulis NfNotifHelper.kt, NfPushDataReceiver.kt, dan patch MainActivity.kt.
-    Mengembalikan FQN receiver untuk AndroidManifest.xml (mis. id.my.nutrifresh.nutrifresh_customer.NfPushDataReceiver)."""
+def patch_native_kotlin_push(android_dir: Path) -> tuple[str, str]:
+    """Tulis NfNotifHelper.kt, NfPushDataReceiver.kt, NfDirectReplyReceiver.kt, dan patch MainActivity.kt."""
     src_root = android_dir / "app" / "src" / "main"
     kt_candidates = [
         p
@@ -369,7 +821,7 @@ def patch_native_kotlin_push(android_dir: Path) -> str:
             print(f"[fcm] WARNING: Found Java MainActivity ({java_candidates[0]}); skipping Kotlin patch.")
         else:
             print("[fcm] WARNING: MainActivity.kt not found; skipping native push patch.")
-        return ""
+        return "", ""
 
     kt_file = kt_candidates[0]
     raw = kt_file.read_text(encoding="utf-8")
@@ -386,12 +838,18 @@ def patch_native_kotlin_push(android_dir: Path) -> str:
         NF_PUSH_RECEIVER_KT.replace("__PKG_LINE__", pkg_line),
         encoding="utf-8",
     )
+    (pkg_dir / "NfDirectReplyReceiver.kt").write_text(
+        NF_DIRECT_REPLY_RECEIVER_KT.replace("__PKG_LINE__", pkg_line),
+        encoding="utf-8",
+    )
     kt_file.write_text(
         MAIN_ACTIVITY_KT.replace("__PKG_LINE__", pkg_line),
         encoding="utf-8",
     )
-    print(f"[fcm] Patched MainActivity.kt + NfNotifHelper.kt + NfPushDataReceiver.kt in {pkg_dir}")
-    return f"{kt_pkg}.NfPushDataReceiver" if kt_pkg else ".NfPushDataReceiver"
+    print(f"[fcm] Patched MainActivity.kt + NfNotifHelper.kt + NfPushDataReceiver.kt + NfDirectReplyReceiver.kt in {pkg_dir}")
+    push_fqn = f"{kt_pkg}.NfPushDataReceiver" if kt_pkg else ".NfPushDataReceiver"
+    reply_fqn = f"{kt_pkg}.NfDirectReplyReceiver" if kt_pkg else ".NfDirectReplyReceiver"
+    return push_fqn, reply_fqn
 
 
 def main() -> int:
@@ -401,11 +859,9 @@ def main() -> int:
         print("[fcm] android/ directory not found, skipping.")
         return 0
 
-    # Sumber daya ikon status bar + Kotlin channel & receiver tetap dipasang walau env secret kosong
     patch_android_resources(android_dir)
-    receiver_fqn = patch_native_kotlin_push(android_dir)
+    receiver_fqn, reply_fqn = patch_native_kotlin_push(android_dir)
 
-    # Pastikan izin, default FCM channel/icon/color, dan NfPushDataReceiver terdaftar di AndroidManifest.xml
     manifest = android_dir / "app" / "src" / "main" / "AndroidManifest.xml"
     if manifest.exists():
         mt = manifest.read_text(encoding="utf-8")
@@ -449,12 +905,18 @@ def main() -> int:
                 '            </intent-filter>\n'
                 '        </receiver>'
             )
+        if reply_fqn and "NfDirectReplyReceiver" not in mt:
+            meta_blocks.append(
+                '        <receiver\n'
+                f'            android:name="{reply_fqn}"\n'
+                '            android:exported="false" />'
+            )
 
         if meta_blocks and "</application>" in mt:
             inject = "\n" + "\n".join(meta_blocks) + "\n    </application>"
             mt = mt.replace("</application>", inject, 1)
             changed = True
-            print(f"[fcm] Injected {len(meta_blocks)} FCM manifest entries (channel/icon/color/receiver).")
+            print(f"[fcm] Injected {len(meta_blocks)} FCM manifest entries (channel/icon/color/receivers).")
 
         if changed:
             manifest.write_text(mt, encoding="utf-8")
@@ -470,7 +932,6 @@ def main() -> int:
         print(f"[fcm] WARNING: Invalid JSON in FIREBASE_GOOGLE_SERVICES_JSON: {exc}")
         return 1
 
-    # Deteksi package name aktif dari build.gradle.kts / build.gradle
     pkg_id = "id.my.nutrifresh.customer"
     for gp in (android_dir / "app" / "build.gradle.kts", android_dir / "app" / "build.gradle"):
         if gp.exists():
@@ -479,7 +940,6 @@ def main() -> int:
                 pkg_id = m.group(1)
                 break
 
-    # Pastikan entri client untuk package ID Flutter tersedia agar plugin google-services tidak gagal
     clients = parsed.get("client")
     if isinstance(clients, list) and clients:
         has_pkg = any(
@@ -488,7 +948,6 @@ def main() -> int:
             if isinstance(c, dict)
         )
         if not has_pkg:
-            # Pilih client id.my.nutrifresh.app sebagai template utama bila tersedia
             template = clients[0]
             for c in clients:
                 if isinstance(c, dict) and c.get("client_info", {}).get("android_client_info", {}).get("package_name") == "id.my.nutrifresh.app":
@@ -504,7 +963,6 @@ def main() -> int:
     gs_out.write_text(json.dumps(parsed, indent=2), encoding="utf-8")
     print(f"[fcm] Wrote {gs_out}")
 
-    # Tambah plugin com.google.gms.google-services di settings.gradle.kts / build.gradle.kts
     settings_kts = android_dir / "settings.gradle.kts"
     if settings_kts.exists():
         st = settings_kts.read_text(encoding="utf-8")
@@ -531,7 +989,6 @@ def main() -> int:
             app_kts.write_text(at, encoding="utf-8")
             print("[fcm] Applied com.google.gms.google-services in app/build.gradle.kts")
 
-    # Fallback Groovy
     root_gr = android_dir / "build.gradle"
     if root_gr.exists() and not settings_kts.exists():
         rt = root_gr.read_text(encoding="utf-8")

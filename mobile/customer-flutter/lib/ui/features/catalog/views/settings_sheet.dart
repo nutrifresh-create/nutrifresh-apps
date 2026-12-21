@@ -128,7 +128,7 @@ class _CatalogSettingsSheetState extends State<CatalogSettingsSheet> {
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
         content: const Text(
-          'Versi terpasang: NutriFresh Customer v2.4.1 (build 16).\n\n'
+          'Versi terpasang: NutriFresh Customer v2.4.2 (build 17).\n\n'
           'Pastikan rilis berikutnya ditandatangani dengan kunci keystore permanen yang sama agar dapat langsung dipasang (update) tanpa menghapus aplikasi lama atau kehilangan data.',
           style: TextStyle(fontSize: 12.8, height: 1.4),
         ),
@@ -873,7 +873,7 @@ class _CatalogSettingsSheetState extends State<CatalogSettingsSheet> {
                                             ),
                                           ),
                                           subtitle: const Text(
-                                            'Versi saat ini v2.4.1 (build 16)',
+                                            'Versi saat ini v2.4.2 (build 17)',
                                             style: TextStyle(fontSize: 11.4),
                                           ),
                                           trailing:
@@ -938,7 +938,7 @@ class _CatalogSettingsSheetState extends State<CatalogSettingsSheet> {
                                   const SizedBox(height: 14),
                                   Center(
                                     child: Text(
-                                      'NutriFresh Customer • v2.4.1',
+                                      'NutriFresh Customer • v2.4.2',
                                       style: TextStyle(
                                         fontSize: 11,
                                         fontWeight: FontWeight.w600,
