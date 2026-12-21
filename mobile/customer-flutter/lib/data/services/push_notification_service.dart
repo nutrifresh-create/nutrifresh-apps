@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 
 /// Handler background/terminated FCM wajib top-level dengan `@pragma('vm:entry-point')`.
 /// Payload `notification` + `android.priority = "high"` ditampilkan langsung oleh Android
@@ -31,13 +32,18 @@ class NfIncomingPush {
 /// Layanan Firebase Cloud Messaging (FCM) aman:
 /// - Bila `google-services.json` sudah dipasang oleh workflow CI, push tetap masuk
 ///   saat aplikasi ditutup seperti WhatsApp / Grab.
-/// - Bila belum tersedia pada build lokal/uji, seluruh fungsi menjadi no-op tanpa crash.
+/// - Memastikan `NotificationChannel('nutrifresh_alerts', IMPORTANCE_HIGH)` dibuat
+///   di Android 8+ dan pesan foreground tampil sebagai heads-up notification + suara.
 class PushNotificationService {
   PushNotificationService._();
   static final PushNotificationService instance = PushNotificationService._();
 
+  static const MethodChannel _nativeChannel =
+      MethodChannel('id.my.nutrifresh.customer/notif');
+
   bool _initialized = false;
   bool _firebaseReady = false;
+  bool _nativeHandlerBound = false;
   String _lastToken = '';
   StreamSubscription<String>? _tokenSub;
   StreamSubscription<RemoteMessage>? _msgSub;
@@ -46,11 +52,54 @@ class PushNotificationService {
   bool get isReady => _firebaseReady;
   String get currentToken => _lastToken;
 
+  Future<void> ensureAndroidChannel() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      await _nativeChannel.invokeMethod<bool>('ensureChannel');
+    } catch (_) {}
+  }
+
+  Future<bool> showForegroundNotification(NfIncomingPush push) async {
+    if (defaultTargetPlatform != TargetPlatform.android) return false;
+    try {
+      final ok = await _nativeChannel.invokeMethod<bool>('showLocal', {
+        'title': push.title,
+        'body': push.body,
+        'orderCode': push.orderCode,
+      });
+      return ok == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  void _bindNativeTapHandler(ValueChanged<NfIncomingPush> onMessageTap) {
+    if (_nativeHandlerBound || defaultTargetPlatform != TargetPlatform.android) {
+      return;
+    }
+    _nativeHandlerBound = true;
+    _nativeChannel.setMethodCallHandler((call) async {
+      if (call.method == 'onNotifTap') {
+        final code = (call.arguments ?? '').toString().trim();
+        onMessageTap(
+          NfIncomingPush(
+            title: 'NutriFresh',
+            body: '',
+            orderCode: code,
+          ),
+        );
+      }
+    });
+  }
+
   Future<void> initializeSafely({
     required Future<bool> Function(String token) onToken,
     required ValueChanged<NfIncomingPush> onForegroundMessage,
     required ValueChanged<NfIncomingPush> onMessageTap,
   }) async {
+    _bindNativeTapHandler(onMessageTap);
+    await ensureAndroidChannel();
+
     if (_initialized) {
       if (_firebaseReady && _lastToken.isNotEmpty) {
         await onToken(_lastToken);

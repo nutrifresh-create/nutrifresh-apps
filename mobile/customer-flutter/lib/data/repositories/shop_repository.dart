@@ -178,10 +178,13 @@ class ShopRepository {
     await _storage.addOrderRef(code, token: token);
     _catalog.callSendPushEdge({
       'action': 'dispatch_order_push',
-      'event': 'new_parcel',
+      'event_type': 'new_parcel',
+      'target_roles': ['pos'],
       'order_id': code,
-      'customer_name': customerName.trim(),
+      'receipt_token': token,
       'branch_id': branchId,
+      'body':
+          '${customerName.trim()} • PO Parsel baru #$code (${items.length} paket)',
     });
     return code;
   }
@@ -239,10 +242,13 @@ class ShopRepository {
     }
     _catalog.callSendPushEdge({
       'action': 'dispatch_order_push',
-      'event': 'new_order',
+      'event_type': 'new_order',
+      'target_roles': ['pos'],
       'order_id': code,
-      'customer_name': customerName.trim(),
+      'receipt_token': token,
       'branch_id': branchId,
+      'body':
+          '${customerName.trim()} • $paymentMethod • Est. Rp $estimatedTotal',
     });
     return {'code': code, 'token': token};
   }
@@ -274,8 +280,17 @@ class ShopRepository {
   Future<void> approveCodOrder({
     required String orderId,
     required String token,
-  }) =>
-      _catalog.approveCustomerOrder(orderId: orderId, token: token);
+  }) async {
+    await _catalog.approveCustomerOrder(orderId: orderId, token: token);
+    _catalog.callSendPushEdge({
+      'action': 'dispatch_order_push',
+      'event_type': 'customer_approved',
+      'target_roles': ['pos'],
+      'order_id': orderId,
+      'receipt_token': token,
+      'body': 'Pelanggan menyetujui total timbangan pesanan #$orderId.',
+    });
+  }
 
   Future<List<OrderChatMessage>> sendOrderChat({
     required String orderId,
@@ -291,6 +306,19 @@ class ShopRepository {
       senderName: senderName,
       imageUrl: imageUrl,
     );
+    final cleanSender =
+        senderName.trim().isNotEmpty ? senderName.trim() : 'Pelanggan';
+    final cleanMsg = message.trim();
+    _catalog.callSendPushEdge({
+      'action': 'dispatch_order_push',
+      'event_type': 'chat',
+      'target_roles': ['pos', 'staff'],
+      'order_id': orderId,
+      'receipt_token': token,
+      'sender_name': cleanSender,
+      'chat_text': cleanMsg.isNotEmpty ? cleanMsg : 'Mengirim foto lampiran',
+      'body': cleanMsg.isNotEmpty ? cleanMsg : '📷 Mengirim foto lampiran',
+    });
     return rows.map(OrderChatMessage.fromMap).toList(growable: false);
   }
 
@@ -314,8 +342,11 @@ class ShopRepository {
     );
     _catalog.callSendPushEdge({
       'action': 'dispatch_order_push',
-      'event': 'payment_proof',
+      'event_type': 'payment_proof',
+      'target_roles': ['pos'],
       'order_id': orderId,
+      'receipt_token': token,
+      'body': 'Pelanggan sudah mengunggah bukti pembayaran untuk #$orderId.',
     });
     return res;
   }
@@ -416,12 +447,16 @@ class ShopRepository {
       token: token,
       reason: reason,
     );
-    _catalog.callSendPushEdge({
-      'action': 'dispatch_order_push',
-      'event': 'customer_cancelled',
-      'order_id': orderId,
-      'reason': reason,
-    });
+    if (ok) {
+      _catalog.callSendPushEdge({
+        'action': 'dispatch_order_push',
+        'event_type': 'customer_cancelled',
+        'target_roles': ['pos'],
+        'order_id': orderId,
+        'receipt_token': token,
+        'body': 'Pelanggan membatalkan #$orderId. Alasan: ${reason.trim()}',
+      });
+    }
     return ok;
   }
 

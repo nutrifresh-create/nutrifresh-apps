@@ -494,14 +494,14 @@ async function sendToRoleTargets(opts: {
   if (!fcmSaRaw || !sb) return out;
   if (targetRole === "customer" && !targetPhone) return out;
 
-  let q = sb.from("nf_push_devices").select("token, user_email, branch_id").eq("tenant_id", tenantId);
+  let q = sb.from("nf_push_devices").select("token, user_email, branch_id, platform").eq("tenant_id", tenantId);
   if (targetRole) q = q.eq("app_role", targetRole);
   if (targetRole === "customer" && targetPhone) q = q.eq("customer_phone", targetPhone);
   if (targetEmail && targetRole !== "customer") q = q.eq("user_email", targetEmail);
 
   let { data: devs, error: devErr } = await q.limit(150);
   if (devErr && /branch_id/i.test(String(devErr.message || ""))) {
-    let qFb = sb.from("nf_push_devices").select("token, user_email").eq("tenant_id", tenantId);
+    let qFb = sb.from("nf_push_devices").select("token, user_email, platform").eq("tenant_id", tenantId);
     if (targetRole) qFb = qFb.eq("app_role", targetRole);
     if (targetRole === "customer" && targetPhone) qFb = qFb.eq("customer_phone", targetPhone);
     if (targetEmail && targetRole !== "customer") qFb = qFb.eq("user_email", targetEmail);
@@ -525,32 +525,62 @@ async function sendToRoleTargets(opts: {
     out.smartStaffFilterCount = allowSet.size;
   }
 
-  const tokens = Array.from(new Set(filteredDevs.map((d: any) => d.token).filter(Boolean)));
+  const tokenPlatforms = new Map<string, string>();
+  for (const d of filteredDevs) {
+    const t = String(d?.token || "").trim();
+    if (!t) continue;
+    const p = String(d?.platform || "").trim().toLowerCase();
+    // Utamakan penanda 'flutter' bila salah satu entri token berasal dari aplikasi Flutter native.
+    if (!tokenPlatforms.has(t) || p.includes("flutter")) {
+      tokenPlatforms.set(t, p);
+    }
+  }
+  const tokens = Array.from(tokenPlatforms.keys());
   out.tokensFound = tokens.length;
   if (tokens.length === 0) return out;
 
   const sa = JSON.parse(fcmSaRaw);
   const accessToken = await getGoogleAccessToken(sa);
   const fcmUrl = `https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`;
+  const isSilentOnly = fcmData.silent_live_only === "1";
 
   const sends = tokens.map(async (token) => {
     try {
-      const r = await fetch(fcmUrl, {
-        method: "POST",
-        headers: {
-          "Authorization": `Bearer ${accessToken}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          message: {
+      const plat = tokenPlatforms.get(token) || "";
+      const isFlutter = plat.includes("flutter");
+      const message: Record<string, unknown> = isFlutter && !isSilentOnly
+        ? {
+            token,
+            notification: {
+              title: title || "NutriFresh",
+              body: body || "Ada pembaruan pesanan untuk Anda.",
+            },
+            android: {
+              priority: "HIGH",
+              ttl: "3600s",
+              notification: {
+                channel_id: "nutrifresh_alerts",
+                sound: "default",
+              },
+            },
+            data: fcmData,
+          }
+        : {
+            // Tetap data-only untuk aplikasi Capacitor agar plugin notif kustom tidak ganda.
             token,
             android: {
               priority: "HIGH",
               ttl: "3600s",
             },
             data: fcmData,
-          },
-        }),
+          };
+      const r = await fetch(fcmUrl, {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ message }),
       });
       if (r.ok) return true;
       const errTxt = await r.text();
@@ -1788,7 +1818,7 @@ Deno.serve(async (req: Request) => {
       const rawEventType = String(payload.event_type || "order_status").trim().toLowerCase();
       const eventType = staffAuth.ok
         ? rawEventType
-        : (["chat", "new_order", "new_parcel", "payment_proof", "customer_approved"].includes(rawEventType) ? rawEventType : "order_status");
+        : (["chat", "new_order", "new_parcel", "payment_proof", "customer_approved", "customer_cancelled"].includes(rawEventType) ? rawEventType : "order_status");
       const custNameSafe = String(oData.customerName || "Pelanggan").slice(0, 40);
       const ordCodeSafe = String(oData.orderCode || orderId);
       const title = staffAuth.ok
@@ -1803,7 +1833,9 @@ Deno.serve(async (req: Request) => {
                 ? `💳 Bukti Bayar Masuk! #${ordCodeSafe}`
                 : (eventType === "customer_approved"
                   ? `✅ Pelanggan ACC Timbangan! #${ordCodeSafe}`
-                  : `📦 Update Pesanan #${ordCodeSafe}`))))).slice(0, 140);
+                  : (eventType === "customer_cancelled"
+                    ? `❌ Pesanan Dibatalkan Pelanggan #${ordCodeSafe}`
+                    : `📦 Update Pesanan #${ordCodeSafe}`)))))).slice(0, 140);
       const body = String(payload.body || "").slice(0, 500);
       const statusNow = String(oData.orderStatus || payload.order_status || "");
       const dedupeKey = String(payload.dedupe_key || `${eventType}:${orderId}:${statusNow}:${Math.floor(Date.now() / 15000)}`);

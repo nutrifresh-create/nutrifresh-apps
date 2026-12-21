@@ -79,16 +79,37 @@ class _ShopShellViewState extends State<ShopShellView> {
   Timer? _pollTimer;
   Timer? _countdownTimer;
   String _obralCountdown = '';
+  String _lastSyncedPushKey = '';
 
   @override
   void initState() {
     super.initState();
     _searchFocus.addListener(_handleSearchFocus);
     _homeScrollCtrl.addListener(_handleHomeScroll);
+    widget.authViewModel.addListener(_handleAuthChanged);
     _updateObralCountdown();
     _bootData();
     _startAmbientTimers();
     WidgetsBinding.instance.addPostFrameCallback((_) => _askNotifOnce());
+  }
+
+  void _handleAuthChanged() {
+    _syncPushPhoneIfReady();
+  }
+
+  void _syncPushPhoneIfReady({bool force = false}) {
+    final phone = widget.authViewModel.member?.phone.trim() ?? '';
+    final branchId = widget.shopViewModel.activeBranch.id.trim();
+    final key = '$phone|$branchId';
+    if (!force && key == _lastSyncedPushKey) return;
+    if (!PushNotificationService.instance.isReady) return;
+    _lastSyncedPushKey = key;
+    PushNotificationService.instance.syncPhoneToken(
+      (tok) => widget.shopViewModel.registerPushDevice(
+        token: tok,
+        customerPhone: phone,
+      ),
+    );
   }
 
   /// Izin notifikasi hanya diminta 1x saat pertama membuka aplikasi.
@@ -101,11 +122,16 @@ class _ShopShellViewState extends State<ShopShellView> {
         await Permission.notification.request();
       }
       await PushNotificationService.instance.initializeSafely(
-        onToken: (tok) => widget.shopViewModel.registerPushDevice(
-          token: tok,
-          customerPhone: widget.authViewModel.member?.phone ?? '',
-        ),
-        onForegroundMessage: (push) {
+        onToken: (tok) {
+          final phone = widget.authViewModel.member?.phone.trim() ?? '';
+          final branchId = widget.shopViewModel.activeBranch.id.trim();
+          _lastSyncedPushKey = '$phone|$branchId';
+          return widget.shopViewModel.registerPushDevice(
+            token: tok,
+            customerPhone: phone,
+          );
+        },
+        onForegroundMessage: (push) async {
           if (!mounted) return;
           widget.shopViewModel.recordIncomingNotification(
             AppNotificationItem(
@@ -117,6 +143,15 @@ class _ShopShellViewState extends State<ShopShellView> {
               refCode: push.orderCode,
             ),
           );
+          if (push.orderCode.isNotEmpty) {
+            widget.shopViewModel.refreshOrders(
+              phone: widget.authViewModel.member?.phone ?? '',
+              silent: true,
+            );
+          }
+          final shownNative =
+              await PushNotificationService.instance.showForegroundNotification(push);
+          if (!mounted || shownNative) return;
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text('${push.title}: ${push.body}'),
@@ -138,6 +173,7 @@ class _ShopShellViewState extends State<ShopShellView> {
           }
         },
       );
+      _syncPushPhoneIfReady();
     } catch (_) {}
   }
 
@@ -186,6 +222,7 @@ class _ShopShellViewState extends State<ShopShellView> {
         await widget.authViewModel.updateMemberFromPortal(synced);
       }
     }
+    _syncPushPhoneIfReady(force: true);
     _maybeShowBroadcastPopup();
   }
 
@@ -304,6 +341,7 @@ class _ShopShellViewState extends State<ShopShellView> {
     _countdownTimer?.cancel();
     _homeScrollCtrl.removeListener(_handleHomeScroll);
     _searchFocus.removeListener(_handleSearchFocus);
+    widget.authViewModel.removeListener(_handleAuthChanged);
     _searchFocus.dispose();
     _searchCtrl.dispose();
     _homeScrollCtrl.dispose();
@@ -2506,6 +2544,7 @@ class _ShopShellViewState extends State<ShopShellView> {
       },
       onMemberUpdated: (synced) {
         widget.authViewModel.updateMemberFromPortal(synced);
+        _syncPushPhoneIfReady();
       },
     );
   }

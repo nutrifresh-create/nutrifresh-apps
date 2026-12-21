@@ -194,6 +194,11 @@ abstract final class NfTheme {
     );
     return base.copyWith(
       textTheme: _buildTextTheme(base.textTheme, NfColors.inkLight),
+      dividerTheme: const DividerThemeData(
+        color: NfColors.hairlineLight,
+        thickness: 1,
+        space: 1,
+      ),
       appBarTheme: const AppBarTheme(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -235,6 +240,11 @@ abstract final class NfTheme {
     );
     return base.copyWith(
       textTheme: _buildTextTheme(base.textTheme, NfColors.inkDark),
+      dividerTheme: const DividerThemeData(
+        color: NfColors.hairlineDark,
+        thickness: 1,
+        space: 1,
+      ),
       appBarTheme: const AppBarTheme(
         backgroundColor: Colors.transparent,
         elevation: 0,

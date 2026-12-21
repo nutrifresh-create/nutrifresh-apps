@@ -1357,7 +1357,7 @@ class _MemberPortalViewState extends State<MemberPortalView> {
                   borderRadius: BorderRadius.circular(99),
                 ),
                 child: Text(
-                  '${member.tier.toUpperCase()}',
+                  member.tier.toUpperCase(),
                   style: const TextStyle(
                     fontSize: 9.5,
                     fontWeight: FontWeight.w900,

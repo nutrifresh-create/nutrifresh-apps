@@ -54,7 +54,7 @@ class _FakeCatalogService extends CatalogService {
   Future<bool> registerPushDevice({
     required String token,
     String customerPhone = '',
-    String platform = 'android',
+    String? platform,
     String branchId = 'cabang-1',
   }) async =>
       true;

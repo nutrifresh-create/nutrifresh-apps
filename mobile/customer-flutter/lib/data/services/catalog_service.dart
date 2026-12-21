@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/config/supabase_config.dart';
@@ -229,7 +230,7 @@ class CatalogService {
       'nf_customer_approve_order',
       params: {
         'p_order_id': orderId.trim(),
-        'p_receipt_token': token.trim(),
+        'p_token': token.trim(),
         'p_tenant_id': SupabaseConfig.tenantId,
       },
     );
@@ -556,35 +557,34 @@ class CatalogService {
   Future<bool> registerPushDevice({
     required String token,
     String customerPhone = '',
-    String platform = 'android',
+    String? platform,
     String branchId = SupabaseConfig.defaultBranchId,
   }) async {
     final cleanTok = token.trim();
     if (cleanTok.length < 16) return false;
-    final cleanPhone = customerPhone.replaceAll(RegExp(r'\D'), '');
-    final baseParams = <String, dynamic>{
+    final cleanPhone = _normIdPhone(customerPhone);
+    final resolvedPlatform = (platform != null && platform.trim().isNotEmpty)
+        ? platform.trim().toLowerCase()
+        : (defaultTargetPlatform == TargetPlatform.iOS
+            ? 'ios_flutter'
+            : 'android_flutter');
+    final params = <String, dynamic>{
       'p_token': cleanTok,
       'p_app_role': 'customer',
       'p_user_email': '',
       'p_customer_phone': cleanPhone,
-      'p_platform': platform.trim().toLowerCase(),
+      'p_platform': resolvedPlatform,
       'p_tenant_id': SupabaseConfig.tenantId,
+      'p_branch_id': branchId.trim().isNotEmpty
+          ? branchId.trim().toLowerCase()
+          : SupabaseConfig.defaultBranchId,
     };
     try {
-      await _client.rpc(
-        'nf_register_push_device',
-        params: {...baseParams, 'p_branch_id': branchId.trim().toLowerCase()},
-      );
+      // Server live memiliki overload ambigu bila p_branch_id dihilangkan (PGRST203),
+      // jadi p_branch_id WAJIB selalu dikirim.
+      await _client.rpc('nf_register_push_device', params: params);
       return true;
-    } catch (e) {
-      if ('$e'.toLowerCase().contains('p_branch_id')) {
-        try {
-          await _client.rpc('nf_register_push_device', params: baseParams);
-          return true;
-        } catch (_) {
-          return false;
-        }
-      }
+    } catch (_) {
       return false;
     }
   }
