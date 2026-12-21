@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-android-flutter:
@@ -23,6 +23,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0        
 
       - name: Setup Java 21
         uses: actions/setup-java@v4
@@ -197,3 +199,25 @@ jobs:
           name: NutriFresh_Customer_Flutter_APK
           path: mobile/customer-flutter/NutriFresh-Flutter-Preview.apk
           retention-days: 30
+          
+      - name: Build Flutter Web (1:1 iOS & Web Customer App)
+        working-directory: mobile/customer-flutter
+        run: |
+          flutter config --enable-web
+          flutter build web --release --base-href "/" --pwa-strategy=none
+          python3 scripts/sync_flutter_web.py
+
+      - name: Publish Flutter Web to web/ (auto-deploys Cloudflare Pages)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for p in web/index.html web/flutter.js web/flutter_bootstrap.js web/main.dart.js web/version.json web/canvaskit web/assets; do
+          if [ -e "$p" ]; then git add "$p"; fi
+          done
+          if git diff --cached --quiet; then
+            echo "[web] No Flutter Web bundle changes — skipping commit."
+          else
+            git commit -m "chore(web): build & publish Customer Flutter Web (1:1 iOS & Android parity)"
+            git pull --rebase origin main
+            git push origin main
+          fi          
