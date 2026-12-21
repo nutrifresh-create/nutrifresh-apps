@@ -176,6 +176,7 @@ abstract final class NfColors {
   // Netral Dark
   static const Color obsidian = Color(0xFF0A1410);
   static const Color surfaceDark = Color(0xFF12211B);
+  static const Color cardDark = Color(0xFF152720);
   static const Color elevatedDark = Color(0xFF192E25);
   static const Color inkDark = Color(0xFFF0F7F3);
   static const Color mutedDark = Color(0xFF95ABA0);
