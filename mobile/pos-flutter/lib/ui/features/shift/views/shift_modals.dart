@@ -619,12 +619,12 @@ class _CloseShiftSheetState extends State<_CloseShiftSheet> {
                           NfSpringCheckbox(
                             value: _checked.contains(i),
                             activeColor: const Color(0xFF15803D),
-                            onChanged: (v) {
+                            onChanged: () {
                               setState(() {
-                                if (v) {
-                                  _checked.add(i);
-                                } else {
+                                if (_checked.contains(i)) {
                                   _checked.remove(i);
+                                } else {
+                                  _checked.add(i);
                                 }
                               });
                             },

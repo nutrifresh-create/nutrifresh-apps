@@ -1183,7 +1183,7 @@ class _PosPaymentModalState extends State<PosPaymentModal> {
                   NfSpringCheckbox(
                     value: _qrisVerified,
                     activeColor: const Color(0xFF15803D),
-                    onChanged: (v) => setState(() => _qrisVerified = v),
+                    onChanged: () => setState(() => _qrisVerified = !_qrisVerified),
                   ),
                   const SizedBox(width: 10),
                   const Expanded(
