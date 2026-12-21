@@ -54,8 +54,8 @@ class CatalogSettingsSheet extends StatefulWidget {
 
 class _CatalogSettingsSheetState extends State<CatalogSettingsSheet>
     with WidgetsBindingObserver {
-  static const String _currentAppVersion = '2.5.0';
-  static const int _currentBuildNumber = 18;
+  static const String _currentAppVersion = '2.5.1';
+  static const int _currentBuildNumber = 19;
 
   Map<Permission, PermissionStatus> _statuses = {};
   bool _showPermissionsPage = false;

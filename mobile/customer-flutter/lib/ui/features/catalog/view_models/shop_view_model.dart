@@ -1192,9 +1192,58 @@ class ShopViewModel extends ChangeNotifier {
   Future<void> recordIncomingNotification(AppNotificationItem item) =>
       _pushNotification(item);
 
+  String _normNotifRef(String raw) =>
+      raw.trim().replaceFirst(RegExp(r'^#'), '').toUpperCase();
+
+  bool _isGenericStatusDiff(AppNotificationItem n) =>
+      n.id.startsWith('ord_') || n.body.startsWith('Status berubah:');
+
+  DateTime? _parseNotifTime(String iso) => DateTime.tryParse(iso);
+
   Future<void> _pushNotification(AppNotificationItem item) async {
     if (_notifications.any((n) => n.id == item.id)) return;
-    _notifications = [item, ..._notifications].take(50).toList(growable: false);
+
+    final inRef = _normNotifRef(item.refCode);
+    final inTime = _parseNotifTime(item.createdAt) ?? DateTime.now();
+    final inGeneric = _isGenericStatusDiff(item);
+    final nextList = List<AppNotificationItem>.from(_notifications);
+
+    // Deduplikasi: hindari notifikasi kembar antara FCM push kaya & polling selisih status lokal
+    for (var i = 0; i < nextList.length; i++) {
+      final ex = nextList[i];
+      final exTime = _parseNotifTime(ex.createdAt);
+      final deltaSec = exTime != null
+          ? inTime.difference(exTime).inSeconds.abs()
+          : 9999;
+
+      // 1. Judul + isi identik dalam 5 menit (mis. foreground + drain background)
+      if (deltaSec <= 300 &&
+          ex.title.trim() == item.title.trim() &&
+          ex.body.trim() == item.body.trim()) {
+        return;
+      }
+
+      // 2. Pesanan (refCode) sama dalam 90 detik antara FCM push kaya & diff status lokal
+      if (inRef.isNotEmpty &&
+          _normNotifRef(ex.refCode) == inRef &&
+          deltaSec <= 90) {
+        final exGeneric = _isGenericStatusDiff(ex);
+        if (inGeneric && !exGeneric) {
+          // Sudah ada notif FCM kaya untuk pesanan ini -> abaikan diff generik "Status berubah:"
+          return;
+        }
+        if (exGeneric && !inGeneric) {
+          // Ganti diff generik dengan notifikasi FCM yang lebih lengkap & berwarna
+          nextList[i] = item.copyWith(read: ex.read || item.read);
+          _notifications = nextList.take(50).toList(growable: false);
+          notifyListeners();
+          await _repository.saveNotifications(_notifications);
+          return;
+        }
+      }
+    }
+
+    _notifications = [item, ...nextList].take(50).toList(growable: false);
     notifyListeners();
     await _repository.saveNotifications(_notifications);
   }
@@ -1212,6 +1261,7 @@ class ShopViewModel extends ChangeNotifier {
   }
 
   Future<void> markAllNotificationsRead() async {
+    if (!_notifications.any((n) => !n.read)) return;
     _notifications = _notifications
         .map((n) => n.read ? n : n.copyWith(read: true))
         .toList(growable: false);
@@ -1220,9 +1270,49 @@ class ShopViewModel extends ChangeNotifier {
   }
 
   Future<void> markNotificationRead(String id) async {
+    if (!_notifications.any((n) => n.id == id && !n.read)) return;
     _notifications = _notifications
         .map((n) => n.id == id ? n.copyWith(read: true) : n)
         .toList(growable: false);
+    notifyListeners();
+    await _repository.saveNotifications(_notifications);
+  }
+
+  /// Tandai semua notifikasi terkait kode pesanan tertentu sebagai sudah dibaca otomatis.
+  Future<void> markNotificationsReadByRef(String refCode) async {
+    final target = _normNotifRef(refCode);
+    if (target.isEmpty) return;
+    var changed = false;
+    final updated = _notifications.map((n) {
+      if (n.read) return n;
+      final nRef = _normNotifRef(n.refCode);
+      final titleMatch = n.title.toUpperCase().contains(target);
+      if (nRef == target || titleMatch) {
+        changed = true;
+        return n.copyWith(read: true);
+      }
+      return n;
+    }).toList(growable: false);
+    if (!changed) return;
+    _notifications = updated;
+    notifyListeners();
+    await _repository.saveNotifications(_notifications);
+  }
+
+  /// Tandai semua notifikasi dengan tipe tertentu ('order' / 'promo') sebagai sudah dibaca otomatis.
+  Future<void> markNotificationsReadByType(String type) async {
+    final target = type.trim().toLowerCase();
+    if (target.isEmpty) return;
+    var changed = false;
+    final updated = _notifications.map((n) {
+      if (!n.read && n.type.toLowerCase() == target) {
+        changed = true;
+        return n.copyWith(read: true);
+      }
+      return n;
+    }).toList(growable: false);
+    if (!changed) return;
+    _notifications = updated;
     notifyListeners();
     await _repository.saveNotifications(_notifications);
   }

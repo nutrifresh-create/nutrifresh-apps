@@ -227,7 +227,7 @@ class NfGoogleMapView extends StatefulWidget {
     required this.apiKey,
     required this.initialLat,
     required this.initialLng,
-    required this.mapStyle,
+    this.mapStyle = 'grab_clean',
     required this.controller,
     required this.onCameraIdle,
     required this.onPoiDetected,
@@ -237,7 +237,7 @@ class NfGoogleMapView extends StatefulWidget {
   final String apiKey;
   final double initialLat;
   final double initialLng;
-  final String mapStyle; // 'simpel' | 'bersih' | 'satelit'
+  final String mapStyle;
   final NfGoogleMapController controller;
   final void Function(double lat, double lng) onCameraIdle;
   final void Function(String name, String address, double lat, double lng)
@@ -397,42 +397,32 @@ class _NfGoogleMapViewState extends State<NfGoogleMapView> {
   }
   window.gm_authFailure = function(){ post({type:'error',reason:'auth'}); };
   function getStyles(name){
-    if(name==='satelit') return null;
-    if(name==='bersih'){
-      return [
-        {elementType:'geometry',stylers:[{color:'#f8fafc'}]},
-        {elementType:'labels.text.fill',stylers:[{color:'#475569'}]},
-        {elementType:'labels.text.stroke',stylers:[{color:'#ffffff'},{weight:3}]},
-        {featureType:'poi.business',stylers:[{visibility:'off'}]},
-        {featureType:'poi.attraction',stylers:[{visibility:'off'}]},
-        {featureType:'poi.sports_complex',stylers:[{visibility:'off'}]},
-        {featureType:'poi.government',stylers:[{visibility:'off'}]},
-        {featureType:'poi.park',elementType:'geometry.fill',stylers:[{color:'#e9f5e8'}]},
-        {featureType:'transit',stylers:[{visibility:'off'}]},
-        {featureType:'road',elementType:'geometry.fill',stylers:[{color:'#ffffff'}]},
-        {featureType:'road',elementType:'geometry.stroke',stylers:[{color:'#e2e8f0'}]},
-        {featureType:'road.arterial',elementType:'geometry.fill',stylers:[{color:'#f1f5f9'}]},
-        {featureType:'road.highway',elementType:'geometry.fill',stylers:[{color:'#e2e8f0'}]},
-        {featureType:'water',elementType:'geometry.fill',stylers:[{color:'#dbeafe'}]}
-      ];
-    }
+    // Satu tampilan peta bersih & modern ala GrabMaps: latar lembut, jalan putih tegas,
+    // taman mint pastel, air biru lembut, & ikon POI warna-warni rapi tanpa noise transit.
     return [
-      {featureType:'landscape.natural',elementType:'geometry',stylers:[{color:'#f3f6f0'}]},
-      {featureType:'landscape.man_made',elementType:'geometry.fill',stylers:[{color:'#eef2ea'}]},
-      {featureType:'poi.park',elementType:'geometry.fill',stylers:[{color:'#d7edd2'}]},
-      {featureType:'poi.attraction',stylers:[{visibility:'off'}]},
-      {featureType:'poi.business',stylers:[{visibility:'on'}]},
+      {featureType:'landscape.natural',elementType:'geometry.fill',stylers:[{color:'#f5f7f5'}]},
+      {featureType:'landscape.man_made',elementType:'geometry.fill',stylers:[{color:'#eef1ef'}]},
+      {featureType:'landscape.man_made',elementType:'geometry.stroke',stylers:[{color:'#e3e7e5'}]},
+      {elementType:'labels.text.fill',stylers:[{color:'#334155'}]},
+      {elementType:'labels.text.stroke',stylers:[{color:'#ffffff'},{weight:3}]},
+      {featureType:'poi.park',elementType:'geometry.fill',stylers:[{color:'#dff2e2'}]},
+      {featureType:'poi.park',elementType:'labels.text.fill',stylers:[{color:'#15803d'}]},
       {featureType:'poi.medical',stylers:[{visibility:'on'}]},
+      {featureType:'poi.business',stylers:[{visibility:'on'}]},
       {featureType:'poi.school',stylers:[{visibility:'on'}]},
       {featureType:'poi.place_of_worship',stylers:[{visibility:'on'}]},
-      {featureType:'transit.station',stylers:[{visibility:'off'}]},
+      {featureType:'poi.government',stylers:[{visibility:'on'}]},
+      {featureType:'poi.attraction',stylers:[{visibility:'off'}]},
+      {featureType:'transit',stylers:[{visibility:'off'}]},
       {featureType:'road.local',elementType:'geometry.fill',stylers:[{color:'#ffffff'}]},
-      {featureType:'road.local',elementType:'geometry.stroke',stylers:[{color:'#e5e9df'}]},
-      {featureType:'road.arterial',elementType:'geometry.fill',stylers:[{color:'#fdfaf1'}]},
-      {featureType:'road.arterial',elementType:'geometry.stroke',stylers:[{color:'#ebe2cc'}]},
-      {featureType:'road.highway',elementType:'geometry.fill',stylers:[{color:'#fce8b2'}]},
-      {featureType:'road.highway',elementType:'geometry.stroke',stylers:[{color:'#ebd08a'}]},
-      {featureType:'water',elementType:'geometry.fill',stylers:[{color:'#cce4f6'}]}
+      {featureType:'road.local',elementType:'geometry.stroke',stylers:[{color:'#e2e8f0'}]},
+      {featureType:'road.arterial',elementType:'geometry.fill',stylers:[{color:'#f1f5f9'}]},
+      {featureType:'road.arterial',elementType:'geometry.stroke',stylers:[{color:'#cbd5e1'}]},
+      {featureType:'road.highway',elementType:'geometry.fill',stylers:[{color:'#e6edf3'}]},
+      {featureType:'road.highway',elementType:'geometry.stroke',stylers:[{color:'#cbd5e1'}]},
+      {featureType:'road.highway',elementType:'labels.icon',stylers:[{visibility:'off'}]},
+      {featureType:'water',elementType:'geometry.fill',stylers:[{color:'#cae5fb'}]},
+      {featureType:'water',elementType:'labels.text.fill',stylers:[{color:'#0284c7'}]}
     ];
   }
   var map = null;
@@ -811,7 +801,7 @@ class NfGoogleLiveTrackingMap extends StatefulWidget {
     this.courierLat,
     this.courierLng,
     this.courierName = 'Kurir NutriFresh',
-    required this.mapStyle,
+    this.mapStyle = 'grab_clean',
     required this.controller,
     this.onRouteInfo,
     required this.onAuthFailure,
@@ -979,42 +969,32 @@ class _NfGoogleLiveTrackingMapState extends State<NfGoogleLiveTrackingMap> {
   }
   window.gm_authFailure = function(){ post({type:'error',reason:'auth'}); };
   function getStyles(name){
-    if(name==='satelit') return null;
-    if(name==='bersih'){
-      return [
-        {elementType:'geometry',stylers:[{color:'#f8fafc'}]},
-        {elementType:'labels.text.fill',stylers:[{color:'#475569'}]},
-        {elementType:'labels.text.stroke',stylers:[{color:'#ffffff'},{weight:3}]},
-        {featureType:'poi.business',stylers:[{visibility:'off'}]},
-        {featureType:'poi.attraction',stylers:[{visibility:'off'}]},
-        {featureType:'poi.sports_complex',stylers:[{visibility:'off'}]},
-        {featureType:'poi.government',stylers:[{visibility:'off'}]},
-        {featureType:'poi.park',elementType:'geometry.fill',stylers:[{color:'#e9f5e8'}]},
-        {featureType:'transit',stylers:[{visibility:'off'}]},
-        {featureType:'road',elementType:'geometry.fill',stylers:[{color:'#ffffff'}]},
-        {featureType:'road',elementType:'geometry.stroke',stylers:[{color:'#e2e8f0'}]},
-        {featureType:'road.arterial',elementType:'geometry.fill',stylers:[{color:'#f1f5f9'}]},
-        {featureType:'road.highway',elementType:'geometry.fill',stylers:[{color:'#e2e8f0'}]},
-        {featureType:'water',elementType:'geometry.fill',stylers:[{color:'#dbeafe'}]}
-      ];
-    }
+    // Satu tampilan peta bersih & modern ala GrabMaps: latar lembut, jalan putih tegas,
+    // taman mint pastel, air biru lembut, & ikon POI warna-warni rapi tanpa noise transit.
     return [
-      {featureType:'landscape.natural',elementType:'geometry',stylers:[{color:'#f3f6f0'}]},
-      {featureType:'landscape.man_made',elementType:'geometry.fill',stylers:[{color:'#eef2ea'}]},
-      {featureType:'poi.park',elementType:'geometry.fill',stylers:[{color:'#d7edd2'}]},
-      {featureType:'poi.attraction',stylers:[{visibility:'off'}]},
-      {featureType:'poi.business',stylers:[{visibility:'on'}]},
+      {featureType:'landscape.natural',elementType:'geometry.fill',stylers:[{color:'#f5f7f5'}]},
+      {featureType:'landscape.man_made',elementType:'geometry.fill',stylers:[{color:'#eef1ef'}]},
+      {featureType:'landscape.man_made',elementType:'geometry.stroke',stylers:[{color:'#e3e7e5'}]},
+      {elementType:'labels.text.fill',stylers:[{color:'#334155'}]},
+      {elementType:'labels.text.stroke',stylers:[{color:'#ffffff'},{weight:3}]},
+      {featureType:'poi.park',elementType:'geometry.fill',stylers:[{color:'#dff2e2'}]},
+      {featureType:'poi.park',elementType:'labels.text.fill',stylers:[{color:'#15803d'}]},
       {featureType:'poi.medical',stylers:[{visibility:'on'}]},
+      {featureType:'poi.business',stylers:[{visibility:'on'}]},
       {featureType:'poi.school',stylers:[{visibility:'on'}]},
       {featureType:'poi.place_of_worship',stylers:[{visibility:'on'}]},
-      {featureType:'transit.station',stylers:[{visibility:'off'}]},
+      {featureType:'poi.government',stylers:[{visibility:'on'}]},
+      {featureType:'poi.attraction',stylers:[{visibility:'off'}]},
+      {featureType:'transit',stylers:[{visibility:'off'}]},
       {featureType:'road.local',elementType:'geometry.fill',stylers:[{color:'#ffffff'}]},
-      {featureType:'road.local',elementType:'geometry.stroke',stylers:[{color:'#e5e9df'}]},
-      {featureType:'road.arterial',elementType:'geometry.fill',stylers:[{color:'#fdfaf1'}]},
-      {featureType:'road.arterial',elementType:'geometry.stroke',stylers:[{color:'#ebe2cc'}]},
-      {featureType:'road.highway',elementType:'geometry.fill',stylers:[{color:'#fce8b2'}]},
-      {featureType:'road.highway',elementType:'geometry.stroke',stylers:[{color:'#ebd08a'}]},
-      {featureType:'water',elementType:'geometry.fill',stylers:[{color:'#cce4f6'}]}
+      {featureType:'road.local',elementType:'geometry.stroke',stylers:[{color:'#e2e8f0'}]},
+      {featureType:'road.arterial',elementType:'geometry.fill',stylers:[{color:'#f1f5f9'}]},
+      {featureType:'road.arterial',elementType:'geometry.stroke',stylers:[{color:'#cbd5e1'}]},
+      {featureType:'road.highway',elementType:'geometry.fill',stylers:[{color:'#e6edf3'}]},
+      {featureType:'road.highway',elementType:'geometry.stroke',stylers:[{color:'#cbd5e1'}]},
+      {featureType:'road.highway',elementType:'labels.icon',stylers:[{visibility:'off'}]},
+      {featureType:'water',elementType:'geometry.fill',stylers:[{color:'#cae5fb'}]},
+      {featureType:'water',elementType:'labels.text.fill',stylers:[{color:'#0284c7'}]}
     ];
   }
   function makeBadgeIcon(bg, emoji, size){

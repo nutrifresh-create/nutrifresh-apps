@@ -58,7 +58,6 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
   bool _gmapFailed = false;
   bool _locatingGps = false;
   bool _manualAddrDirty = false;
-  String _mapStyle = 'simpel'; // 'simpel' | 'bersih' | 'satelit'
   String? _editingId;
   String _label = 'Rumah';
   bool _isDefault = false;
@@ -1000,7 +999,6 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
                           apiKey: widget.shopVm.settings.googleMapsApiKey,
                           initialLat: _lat,
                           initialLng: _lng,
-                          mapStyle: _mapStyle,
                           controller: _gmapCtrl,
                           onCameraIdle: _triggerReverseGeocode,
                           onPoiDetected: (name, addr, lat, lng) {
@@ -1031,62 +1029,41 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
                             onPositionChanged: _onMapPositionChanged,
                           ),
                           children: [
-                            if (_mapStyle == 'satelit') ...[
-                              TileLayer(
-                                urlTemplate:
-                                    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-                                userAgentPackageName:
-                                    'id.my.nutrifresh.customer',
-                              ),
-                              TileLayer(
-                                urlTemplate:
-                                    'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
-                                userAgentPackageName:
-                                    'id.my.nutrifresh.customer',
-                              ),
-                            ] else if (_mapStyle == 'bersih')
-                              TileLayer(
-                                urlTemplate:
-                                    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
-                                userAgentPackageName:
-                                    'id.my.nutrifresh.customer',
-                              )
-                            else
-                              TileLayer(
-                                urlTemplate:
-                                    'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                                userAgentPackageName:
-                                    'id.my.nutrifresh.customer',
-                              ),
+                            TileLayer(
+                              urlTemplate:
+                                  'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
+                              userAgentPackageName:
+                                  'id.my.nutrifresh.customer',
+                            ),
                           ],
                         ),
                 ),
-                // Pin tengah tetap
+                // Pin tengah tetap ala GrabMaps (biru tegas + bayangan lembut)
                 IgnorePointer(
                   child: Center(
                     child: Padding(
-                      padding: const EdgeInsets.only(bottom: 34),
+                      padding: const EdgeInsets.only(bottom: 36),
                       child: Icon(
                         Icons.location_pin,
-                        size: 42,
-                        color: NfColors.danger,
+                        size: 46,
+                        color: NfColors.sky,
                         shadows: [
                           Shadow(
-                            color: Colors.black.withValues(alpha: 0.35),
-                            blurRadius: 8,
-                            offset: const Offset(0, 3),
+                            color: Colors.black.withValues(alpha: 0.28),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
                           ),
                         ],
                       ),
                     ),
                   ),
                 ),
-                // Tombol Perbesar/Perkecil + Mode Peta (Simpel | Bersih | Satelit)
+                // Tombol Perbesar/Perkecil peta (bersih tanpa tombol mode berlapis)
                 Positioned(
-                  top: 8,
-                  left: 8,
+                  top: 10,
+                  left: 10,
                   child: Material(
-                    color: Colors.white.withValues(alpha: 0.94),
+                    color: Colors.white.withValues(alpha: 0.96),
                     borderRadius: BorderRadius.circular(99),
                     elevation: 2,
                     child: InkWell(
@@ -1095,8 +1072,8 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
                           setState(() => _mapExpanded = !_mapExpanded),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
+                          horizontal: 11,
+                          vertical: 6,
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -1105,14 +1082,14 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
                               _mapExpanded
                                   ? Icons.close_fullscreen_rounded
                                   : Icons.open_in_full_rounded,
-                              size: 12,
+                              size: 13,
                               color: NfColors.inkLight,
                             ),
-                            const SizedBox(width: 4),
+                            const SizedBox(width: 5),
                             Text(
                               _mapExpanded ? 'Perkecil' : 'Perbesar',
                               style: const TextStyle(
-                                fontSize: 10.5,
+                                fontSize: 11,
                                 fontWeight: FontWeight.w800,
                                 color: NfColors.inkLight,
                               ),
@@ -1120,33 +1097,6 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
                           ],
                         ),
                       ),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  top: 8,
-                  right: 8,
-                  child: Container(
-                    width: 198,
-                    decoration: BoxDecoration(
-                      color: (isDark ? NfColors.surfaceDark : Colors.white)
-                          .withValues(alpha: 0.94),
-                      borderRadius: BorderRadius.circular(14),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.16),
-                          blurRadius: 10,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                    child: NfSlidingSegment(
-                      options: const ['simpel', 'bersih', 'satelit'],
-                      labels: const ['Simpel', 'Bersih', 'Satelit'],
-                      selected: _mapStyle,
-                      height: 31,
-                      fontSize: 10.5,
-                      onSelect: (v) => setState(() => _mapStyle = v),
                     ),
                   ),
                 ),
@@ -1396,15 +1346,15 @@ class _MapBtn extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white.withValues(alpha: 0.94),
+      color: Colors.white.withValues(alpha: 0.96),
       elevation: 3,
-      borderRadius: BorderRadius.circular(12),
+      shape: const CircleBorder(),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        customBorder: const CircleBorder(),
         onTap: onTap,
         child: SizedBox(
-          width: 34,
-          height: 34,
+          width: 36,
+          height: 36,
           child: Icon(icon, size: 18, color: NfColors.inkLight),
         ),
       ),

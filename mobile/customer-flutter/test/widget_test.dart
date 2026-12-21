@@ -1416,5 +1416,76 @@ void main() {
       expect(NfTime.formatDate('2026-12-21T06:55:00Z'), contains('/2026'));
       expect(NfTime.formatTime('2026-12-21T06:55:00Z'), contains(':'));
     });
+
+    test('v2.5.1+19 deduplicates FCM vs status-diff notifications & auto-reads by ref/type', () async {
+      final vm = ShopViewModel(
+        repository: ShopRepository(
+          catalogService: _FakeCatalogService(),
+          storage: _FakeStorage(),
+        ),
+      );
+      await vm.initialize();
+      final nowIso = DateTime.now().toIso8601String();
+
+      // 1. Generic status diff arrives first, then richer FCM push replaces it (zero duplicates!)
+      await vm.recordIncomingNotification(
+        AppNotificationItem(
+          id: 'ord_ORD-261221-TEST_1',
+          title: 'Pesanan #ORD-261221-TEST',
+          body: 'Status berubah: Menunggu → Diantar Kurir',
+          createdAt: nowIso,
+          type: 'order',
+          refCode: 'ORD-261221-TEST',
+        ),
+      );
+      await vm.recordIncomingNotification(
+        AppNotificationItem(
+          id: 'fcm_1001',
+          title: '🛵 Pesanan Sedang Diantar! #ORD-261221-TEST',
+          body: 'Kurir sedang menuju alamat Anda.',
+          createdAt: nowIso,
+          type: 'order',
+          refCode: 'ORD-261221-TEST',
+        ),
+      );
+      expect(vm.notifications.length, 1);
+      expect(vm.notifications.first.title, contains('Sedang Diantar'));
+
+      // 2. Subsequent generic status diff for same order is ignored
+      await vm.recordIncomingNotification(
+        AppNotificationItem(
+          id: 'ord_ORD-261221-TEST_2',
+          title: 'Pesanan #ORD-261221-TEST',
+          body: 'Status berubah: Diantar Kurir → Dibatalkan',
+          createdAt: nowIso,
+          type: 'order',
+          refCode: 'ORD-261221-TEST',
+        ),
+      );
+      expect(vm.notifications.length, 1);
+
+      // 3. Promo notification + auto-read by ref & by type
+      await vm.recordIncomingNotification(
+        AppNotificationItem(
+          id: 'fcm_promo_1',
+          title: 'Promo Durian!',
+          body: 'Diskon 30% hari ini',
+          createdAt: nowIso,
+          type: 'promo',
+        ),
+      );
+      expect(vm.unreadNotificationCount, 2);
+
+      await vm.markNotificationsReadByRef('#ORD-261221-TEST');
+      expect(vm.unreadNotificationCount, 1);
+
+      await vm.markNotificationsReadByType('promo');
+      expect(vm.unreadNotificationCount, 0);
+    });
+
+    test('v2.5.1+19 naturalAmbient provides distinct warm fruit accents', () {
+      final accents = NfCategoryMood.naturalAmbient.map((m) => m.accent).toSet();
+      expect(accents.length, greaterThanOrEqualTo(5));
+    });
   });
 }

@@ -24,62 +24,62 @@ class NfCategoryMood {
     key: 'all',
     label: 'Semua',
     icon: Icons.grid_view_rounded,
-    accent: Color(0xFF1B4332),
-    lightBg: Color(0xFFEAF4EC),
-    darkBg: Color(0xFF0D1D16),
+    accent: Color(0xFF0D7A4B),
+    lightBg: Color(0xFFECF8F1),
+    darkBg: Color(0xFF0B1E16),
   );
 
   static const NfCategoryMood promo = NfCategoryMood(
     key: 'promo',
     label: 'Obral',
     icon: Icons.local_offer_rounded,
-    accent: Color(0xFFB4322B),
-    lightBg: Color(0xFFFDF0ED),
-    darkBg: Color(0xFF211010),
+    accent: Color(0xFFEA580C),
+    lightBg: Color(0xFFFFF3EB),
+    darkBg: Color(0xFF21120B),
   );
 
   static const NfCategoryMood lokal = NfCategoryMood(
     key: 'lokal',
     label: 'Lokal',
     icon: Icons.eco_rounded,
-    accent: Color(0xFF2D6A4F),
-    lightBg: Color(0xFFE8F5ED),
-    darkBg: Color(0xFF0C1E17),
+    accent: Color(0xFF16A34A),
+    lightBg: Color(0xFFECFDF3),
+    darkBg: Color(0xFF0C1F15),
   );
 
   static const NfCategoryMood impor = NfCategoryMood(
     key: 'impor',
     label: 'Impor',
     icon: Icons.public_rounded,
-    accent: Color(0xFF5B3A7D),
-    lightBg: Color(0xFFF3EEFA),
-    darkBg: Color(0xFF181123),
+    accent: Color(0xFF7C3AED),
+    lightBg: Color(0xFFF5F1FE),
+    darkBg: Color(0xFF181124),
   );
 
   static const NfCategoryMood jus = NfCategoryMood(
     key: 'jus',
     label: 'Jus Segar',
     icon: Icons.local_drink_rounded,
-    accent: Color(0xFFC2640E),
-    lightBg: Color(0xFFFFF4E8),
-    darkBg: Color(0xFF21160B),
+    accent: Color(0xFFD97706),
+    lightBg: Color(0xFFFFF7E8),
+    darkBg: Color(0xFF211709),
   );
 
   static const NfCategoryMood durian = NfCategoryMood(
     key: 'durian',
     label: 'Durian',
     icon: Icons.workspace_premium_rounded,
-    accent: Color(0xFFB45309),
-    lightBg: Color(0xFFFEF6E7),
-    darkBg: Color(0xFF211709),
+    accent: Color(0xFFCA8A04),
+    lightBg: Color(0xFFFEFBE8),
+    darkBg: Color(0xFF201A08),
   );
 
   static const NfCategoryMood potong = NfCategoryMood(
     key: 'potong',
     label: 'Potong',
     icon: Icons.restaurant_rounded,
-    accent: Color(0xFF0F766E),
-    lightBg: Color(0xFFE9F7F5),
+    accent: Color(0xFF0D9488),
+    lightBg: Color(0xFFECFEFB),
     darkBg: Color(0xFF0A1F1D),
   );
 
@@ -87,9 +87,9 @@ class NfCategoryMood {
     key: 'parsel',
     label: 'Parsel',
     icon: Icons.card_giftcard_rounded,
-    accent: Color(0xFF255F6E),
-    lightBg: Color(0xFFEAF5F8),
-    darkBg: Color(0xFF0D1C21),
+    accent: Color(0xFF0284C7),
+    lightBg: Color(0xFFEDF8FE),
+    darkBg: Color(0xFF0B1C24),
   );
 
   static const List<NfCategoryMood> list = [
@@ -103,26 +103,42 @@ class NfCategoryMood {
     parsel,
   ];
 
-  /// Variasi lembut bernuansa Natural botanical saat di tab "Semua"
-  /// (tanpa melompat ke biru/ungu mencolok yang mengubah karakter alami NutriFresh).
+  /// Variasi warna buah & kebun alami yang terasa hidup saat di tab "Semua"
+  /// (Emerald Segar → Mangga Tropis → Alpukat Hijau → Jeruk Manis → Hutan Segar,
+  /// tetap natural tanpa loncatan biru dingin yang kaku).
   static const List<NfCategoryMood> naturalAmbient = [
     all,
-    lokal,
     NfCategoryMood(
-      key: 'natural_sage',
-      label: 'Segar',
-      icon: Icons.eco_rounded,
-      accent: Color(0xFF235D43),
-      lightBg: Color(0xFFECF6EE),
-      darkBg: Color(0xFF0D1E16),
+      key: 'natural_mango',
+      label: 'Mangga',
+      icon: Icons.wb_sunny_rounded,
+      accent: Color(0xFFD97706),
+      lightBg: Color(0xFFFFF7E8),
+      darkBg: Color(0xFF211709),
     ),
     NfCategoryMood(
-      key: 'natural_leaf',
-      label: 'Daun',
+      key: 'natural_avocado',
+      label: 'Alpukat',
+      icon: Icons.eco_rounded,
+      accent: Color(0xFF3E8E41),
+      lightBg: Color(0xFFF0F9EB),
+      darkBg: Color(0xFF0E2012),
+    ),
+    NfCategoryMood(
+      key: 'natural_citrus',
+      label: 'Jeruk',
+      icon: Icons.local_florist_rounded,
+      accent: Color(0xFFC85A17),
+      lightBg: Color(0xFFFFF3EA),
+      darkBg: Color(0xFF22130A),
+    ),
+    NfCategoryMood(
+      key: 'natural_forest',
+      label: 'Kebun',
       icon: Icons.spa_rounded,
-      accent: Color(0xFF2F6F4E),
-      lightBg: Color(0xFFEEF7F0),
-      darkBg: Color(0xFF0E2118),
+      accent: Color(0xFF1B6B4F),
+      lightBg: Color(0xFFEBF7F2),
+      darkBg: Color(0xFF0B1D17),
     ),
   ];
 
@@ -165,7 +181,13 @@ abstract final class NfColors {
   static const Color mutedDark = Color(0xFF95ABA0);
   static const Color hairlineDark = Color(0xFF243B31);
 
-  // Semantik
+  // Semantik & Aksen Warna Segar
+  static const Color emerald = Color(0xFF00A859);
+  static const Color sky = Color(0xFF0284C7);
+  static const Color coral = Color(0xFFF97316);
+  static const Color gold = Color(0xFFF59E0B);
+  static const Color berry = Color(0xFF7C3AED);
+  static const Color peachBg = Color(0xFFFFF5EB);
   static const Color danger = Color(0xFFD64545);
   static const Color amber = Color(0xFFD97706);
 }

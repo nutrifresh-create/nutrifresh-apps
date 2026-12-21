@@ -57,7 +57,6 @@ class _LiveCourierMapSheetState extends State<LiveCourierMapSheet> {
   final _gmapCtrl = NfGoogleLiveMapController();
   Timer? _pollTimer;
   bool _pollInFlight = false;
-  String _mapStyle = 'simpel';
   bool _sendingPin = false;
   bool _gmapsFailed = false;
   LiveRouteInfo? _roadRouteInfo;
@@ -443,7 +442,6 @@ class _LiveCourierMapSheetState extends State<LiveCourierMapSheet> {
                               courierName: (ord?.courierName ?? '').isNotEmpty
                                   ? ord!.courierName
                                   : 'Kurir NutriFresh',
-                              mapStyle: _mapStyle,
                               controller: _gmapCtrl,
                               onRouteInfo: (info) {
                                 if (mounted) {
@@ -466,33 +464,12 @@ class _LiveCourierMapSheetState extends State<LiveCourierMapSheet> {
                                 minZoom: 5.0,
                               ),
                               children: [
-                                if (_mapStyle == 'satelit') ...[
-                                  TileLayer(
-                                    urlTemplate:
-                                        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-                                    userAgentPackageName:
-                                        'id.my.nutrifresh.customer',
-                                  ),
-                                  TileLayer(
-                                    urlTemplate:
-                                        'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
-                                    userAgentPackageName:
-                                        'id.my.nutrifresh.customer',
-                                  ),
-                                ] else if (_mapStyle == 'bersih')
-                                  TileLayer(
-                                    urlTemplate:
-                                        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
-                                    userAgentPackageName:
-                                        'id.my.nutrifresh.customer',
-                                  )
-                                else
-                                  TileLayer(
-                                    urlTemplate:
-                                        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                                    userAgentPackageName:
-                                        'id.my.nutrifresh.customer',
-                                  ),
+                                TileLayer(
+                                  urlTemplate:
+                                      'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
+                                  userAgentPackageName:
+                                      'id.my.nutrifresh.customer',
+                                ),
                                 if (_osmRoadPoints.length >= 2)
                                   PolylineLayer(
                                     polylines: [
@@ -553,36 +530,6 @@ class _LiveCourierMapSheetState extends State<LiveCourierMapSheet> {
                                 ),
                               ],
                             ),
-                          // Pill mode peta berlatar opak lembut agar selalu terbaca jelas di atas ikon peta/satelit
-                          Positioned(
-                            top: 10,
-                            right: 10,
-                            child: Container(
-                              width: 198,
-                              decoration: BoxDecoration(
-                                color: (isDark
-                                        ? NfColors.surfaceDark
-                                        : Colors.white)
-                                    .withValues(alpha: 0.94),
-                                borderRadius: BorderRadius.circular(14),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.16),
-                                    blurRadius: 10,
-                                    offset: const Offset(0, 3),
-                                  ),
-                                ],
-                              ),
-                              child: NfSlidingSegment(
-                                options: const ['simpel', 'bersih', 'satelit'],
-                                labels: const ['Simpel', 'Bersih', 'Satelit'],
-                                selected: _mapStyle,
-                                height: 32,
-                                fontSize: 10.6,
-                                onSelect: (v) => setState(() => _mapStyle = v),
-                              ),
-                            ),
-                          ),
                           Positioned(
                             right: 10,
                             bottom: 12,

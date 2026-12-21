@@ -60,6 +60,11 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        widget.shopVm.markNotificationsReadByRef(widget.orderCode);
+      }
+    });
     if (_findOrder() == null) {
       _reloadingMissing = true;
       widget.shopVm
