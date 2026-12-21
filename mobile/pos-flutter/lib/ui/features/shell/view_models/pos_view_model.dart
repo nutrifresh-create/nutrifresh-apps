@@ -79,6 +79,7 @@ class PosViewModel extends ChangeNotifier {
   String _pendingIdemSig = '';
 
   RealtimeChannel? _rtChannel;
+  StreamSubscription<AuthState>? _authSub;
   Timer? _offlineFlushTimer;
   bool _flushingQueue = false;
 
@@ -347,7 +348,29 @@ class PosViewModel extends ChangeNotifier {
 
     initializing = false;
     notifyListeners();
+    _listenAuthChanges();
     _startOfflineQueueTimer();
+  }
+
+  void _listenAuthChanges() {
+    _authSub?.cancel();
+    _authSub = Supabase.instance.client.auth.onAuthStateChange.listen((data) async {
+      if (data.event == AuthChangeEvent.signedIn && profile == null) {
+        final user = data.session?.user ?? _supa.currentUser;
+        if (user == null) return;
+        loading = true;
+        authError = null;
+        notifyListeners();
+        try {
+          await _hydrateFromGoogleSession(user);
+        } catch (e) {
+          authError = '$e'.replaceFirst('Exception: ', '');
+        } finally {
+          loading = false;
+          notifyListeners();
+        }
+      }
+    });
   }
 
   Future<void> _hydrateFromGoogleSession(User user) async {
@@ -413,7 +436,12 @@ class PosViewModel extends ChangeNotifier {
     authError = null;
     notifyListeners();
     try {
-      await _supa.signInWithGoogle();
+      final completedNative = await _supa.signInWithGoogle();
+      if (!completedNative) {
+        loading = false;
+        notifyListeners();
+        return false;
+      }
       final user = _supa.currentUser;
       if (user == null) {
         loading = false;
@@ -1491,6 +1519,7 @@ class PosViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
+    _authSub?.cancel();
     _offlineFlushTimer?.cancel();
     _rtChannel?.unsubscribe();
     super.dispose();

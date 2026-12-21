@@ -39,6 +39,16 @@ NF_UPDATER_PATHS_XML = '''<?xml version="1.0" encoding="utf-8"?>
 </paths>
 '''
 
+LAUNCH_BG_XML = '''<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#0F766E" />
+        </shape>
+    </item>
+</layer-list>
+'''
+
 NF_POS_NOTIF_HELPER_KT = r'''__PKG_LINE__import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -530,12 +540,14 @@ class MainActivity : FlutterActivity() {
 
 def patch_android_resources(android_dir: Path) -> None:
     res_dir = android_dir / "app" / "src" / "main" / "res"
-    for sub in ("drawable", "values", "xml"):
+    for sub in ("drawable", "drawable-v21", "values", "xml"):
         (res_dir / sub).mkdir(parents=True, exist_ok=True)
     (res_dir / "drawable" / "ic_stat_nutrifresh.xml").write_text(NOTIF_ICON_XML, encoding="utf-8")
+    (res_dir / "drawable" / "launch_background.xml").write_text(LAUNCH_BG_XML, encoding="utf-8")
+    (res_dir / "drawable-v21" / "launch_background.xml").write_text(LAUNCH_BG_XML, encoding="utf-8")
     (res_dir / "values" / "nf_notif_colors.xml").write_text(NOTIF_COLORS_XML, encoding="utf-8")
     (res_dir / "xml" / "nf_updater_paths.xml").write_text(NF_UPDATER_PATHS_XML, encoding="utf-8")
-    print("[pos-native] Wrote notification icon, colors & updater FileProvider paths.")
+    print("[pos-native] Wrote notification icon, emerald launch_background (#0F766E), colors & updater paths.")
 
 
 def patch_native_kotlin(android_dir: Path) -> str:

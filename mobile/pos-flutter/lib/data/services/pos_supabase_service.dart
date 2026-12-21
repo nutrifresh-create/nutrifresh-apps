@@ -16,14 +16,16 @@ class PosSupabaseService {
   SupabaseClient get _db => Supabase.instance.client;
   User? get currentUser => _db.auth.currentUser;
 
-  /// Login Google Native (Android/iOS) dengan fallback OAuth browser di Web.
-  Future<void> signInWithGoogle() async {
+  /// Login Google Native (Android/iOS) dengan fallback OAuth browser.
+  /// Mengembalikan `true` jika selesai secara native, `false` jika dibatalkan / lanjut via OAuth deep link.
+  Future<bool> signInWithGoogle() async {
     if (kIsWeb) {
       await _db.auth.signInWithOAuth(
         OAuthProvider.google,
         redirectTo: PosConfig.oauthRedirectUrl,
+        queryParams: const {'prompt': 'select_account'},
       );
-      return;
+      return false;
     }
     try {
       final gsi = GoogleSignIn(
@@ -32,7 +34,7 @@ class PosSupabaseService {
       );
       final account = await gsi.signIn();
       if (account == null) {
-        throw Exception('Login Google dibatalkan.');
+        return false;
       }
       final gAuth = await account.authentication;
       final idToken = gAuth.idToken;
@@ -44,15 +46,18 @@ class PosSupabaseService {
         idToken: idToken,
         accessToken: gAuth.accessToken,
       );
+      return true;
     } catch (e) {
-      final msg = '$e';
-      if (msg.contains('dibatalkan')) rethrow;
-      // Fallback ke OAuth browser hanya jika native Credential/Play Services tidak tersedia
+      final msg = '$e'.toLowerCase();
+      if (msg.contains('cancel') || msg.contains('dibatalkan')) return false;
+      // Fallback ke OAuth Chrome Custom Tab jika Android OAuth Client ID uji coba belum didaftarkan di GCP
       await _db.auth.signInWithOAuth(
         OAuthProvider.google,
         redirectTo: PosConfig.oauthRedirectUrl,
         authScreenLaunchMode: LaunchMode.inAppBrowserView,
+        queryParams: const {'prompt': 'select_account'},
       );
+      return false;
     }
   }
 
