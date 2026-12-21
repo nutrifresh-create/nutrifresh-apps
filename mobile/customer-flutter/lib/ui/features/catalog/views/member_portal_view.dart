@@ -1300,7 +1300,7 @@ class _MemberPortalViewState extends State<MemberPortalView> {
             obscureText: hidePin,
             keyboardType: TextInputType.number,
             inputFormatters: fmt,
-            trailing: IconButton(
+            suffix: IconButton(
               onPressed: () => setSheet(() => hidePin = !hidePin),
               icon: Icon(
                 hidePin
@@ -1319,7 +1319,7 @@ class _MemberPortalViewState extends State<MemberPortalView> {
           obscureText: hidePin,
           keyboardType: TextInputType.number,
           inputFormatters: fmt,
-          trailing: hasPin
+          suffix: hasPin
               ? null
               : IconButton(
                   onPressed: () => setSheet(() => hidePin = !hidePin),

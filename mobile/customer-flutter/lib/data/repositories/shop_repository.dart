@@ -495,16 +495,11 @@ class ShopRepository {
 
   Future<List<CatalogProduct>> loadCatalogCache() async {
     final rows = await _storage.readCatalogCache();
-    return rows
-        .map(CatalogProduct.fromMap)
-        .where((p) => p.isVisibleInCatalog)
-        .toList(growable: false);
+    return rows.where((p) => p.isVisibleInCatalog).toList(growable: false);
   }
 
   Future<void> saveCatalogCache(List<CatalogProduct> products) =>
-      _storage.saveCatalogCache(
-        products.map((p) => p.toCacheMap()).toList(growable: false),
-      );
+      _storage.saveCatalogCache(products);
 
   Future<void> saveDismissedTicker(String text) =>
       _storage.saveDismissedTicker(text);

@@ -391,16 +391,16 @@ class _FakeStorage extends SessionStorageService {
   @override
   Future<List<OrderReview>> readReviews() async => _reviews;
 
-  List<Map<String, dynamic>> _catalogCache = const [];
+  List<CatalogProduct> _catalogCache = const [];
   String _dismissedTicker = '';
 
   @override
-  Future<void> saveCatalogCache(List<Map<String, dynamic>> rows) async {
-    _catalogCache = List<Map<String, dynamic>>.from(rows);
+  Future<void> saveCatalogCache(List<CatalogProduct> products) async {
+    _catalogCache = List<CatalogProduct>.from(products);
   }
 
   @override
-  Future<List<Map<String, dynamic>>> readCatalogCache() async => _catalogCache;
+  Future<List<CatalogProduct>> readCatalogCache() async => _catalogCache;
 
   @override
   Future<void> saveDismissedTicker(String text) async {
