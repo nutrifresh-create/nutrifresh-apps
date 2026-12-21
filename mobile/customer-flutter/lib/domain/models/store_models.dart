@@ -890,6 +890,14 @@ class OnlineOrderSummary {
     final d = deliveryMode.toLowerCase();
     return s.contains('ojol') || d.contains('ojol') || d.contains('maxim');
   }
+
+  /// Tombol "Pesanan Sudah Saya Terima" hanya tampil saat driver Ojol/kurir benar-benar mengantar.
+  bool get canConfirmOjolReceived {
+    if (isDoneOrCancelled) return false;
+    final s = status.trim();
+    return s == 'Diantar Ojol' || s == 'Dikirim';
+  }
+
   bool get isCourierDelivery => status.toLowerCase().contains('diantar kurir');
   bool get isParcelPo =>
       orderCode.toUpperCase().startsWith('PO-') ||
@@ -912,7 +920,9 @@ class OnlineOrderSummary {
 
   bool get needsPayment =>
       !isCancelled &&
-      (status == 'Menunggu Pembayaran' || status == 'Menunggu Konfirmasi');
+      (status == 'Menunggu Pembayaran' ||
+          status == 'Menunggu Konfirmasi' ||
+          status == 'Menunggu Persetujuan');
 
   /// Langkah progres pesanan 0..4 untuk stepper visual di Detail Pesanan.
   int get progressStepIndex {
@@ -1002,14 +1012,28 @@ class OnlineOrderSummary {
       deliveryProofUrl: (map['deliveryProofUrl'] ?? map['delivery_proof_url'] ?? nested['deliveryProofUrl'] ?? '').toString().trim(),
       courierName: (map['courierName'] ?? map['courier_name'] ?? nested['courierName'] ?? '').toString().trim(),
       courierLat: () {
-        final v = map['courierLat'] ?? map['courier_lat'] ?? nested['courierLat'];
+        final v = map['courierLiveLat'] ??
+            nested['courierLiveLat'] ??
+            map['courierLat'] ??
+            map['courier_lat'] ??
+            nested['courierLat'];
         return v is num ? v.toDouble() : double.tryParse('$v');
       }(),
       courierLng: () {
-        final v = map['courierLng'] ?? map['courier_lng'] ?? nested['courierLng'];
+        final v = map['courierLiveLng'] ??
+            nested['courierLiveLng'] ??
+            map['courierLng'] ??
+            map['courier_lng'] ??
+            nested['courierLng'];
         return v is num ? v.toDouble() : double.tryParse('$v');
       }(),
-      courierUpdatedAt: (map['courierUpdatedAt'] ?? map['courier_updated_at'] ?? nested['courierUpdatedAt'] ?? '').toString(),
+      courierUpdatedAt: (map['courierLiveAt'] ??
+              nested['courierLiveAt'] ??
+              map['courierUpdatedAt'] ??
+              map['courier_updated_at'] ??
+              nested['courierUpdatedAt'] ??
+              '')
+          .toString(),
       customerLat: () {
         final v = map['customerLat'] ?? map['customer_lat'] ?? nested['customerLat'] ?? nested['lat'];
         return v is num ? v.toDouble() : double.tryParse('$v');

@@ -68,8 +68,12 @@ class _LiveCourierMapSheetState extends State<LiveCourierMapSheet> {
   }
 
   OnlineOrderSummary? _findOrder() {
+    final target = widget.orderCode.trim().toLowerCase();
     for (final o in widget.shopVm.orders) {
-      if (o.orderCode == widget.orderCode) return o;
+      if (o.orderCode.trim().toLowerCase() == target ||
+          o.orderId.trim().toLowerCase() == target) {
+        return o;
+      }
     }
     return null;
   }

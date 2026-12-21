@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
@@ -99,13 +98,6 @@ class _MemberPortalViewState extends State<MemberPortalView> {
     _newPinCtrl.dispose();
     _confirmPinCtrl.dispose();
     super.dispose();
-  }
-
-  Future<void> _openWaCs() async {
-    final uri = Uri.parse(
-      'https://wa.me/${widget.shopVm.settings.cleanWaDigits}?text=${Uri.encodeComponent('Halo NutriFresh, saya member ${widget.member?.name ?? ''} butuh bantuan.')}',
-    );
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
   Future<void> _confirmLogout() async {
@@ -625,18 +617,34 @@ class _MemberPortalViewState extends State<MemberPortalView> {
         Container(
           decoration: BoxDecoration(
             color: cardBg,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(22),
             border: Border.all(
               color: isDark ? NfColors.hairlineDark : NfColors.hairlineLight,
             ),
           ),
+          clipBehavior: Clip.antiAlias,
           child: Column(
             children: [
               ListTile(
-                leading: Icon(Icons.location_on_outlined, color: accent),
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                leading: Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF16A34A)
+                        .withValues(alpha: isDark ? 0.22 : 0.12),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const Icon(
+                    Icons.map_rounded,
+                    color: Color(0xFF16A34A),
+                    size: 21,
+                  ),
+                ),
                 title: const Text(
                   'Buku Alamat & Peta',
-                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.8),
                 ),
                 subtitle: Text(
                   selAddr != null
@@ -649,22 +657,53 @@ class _MemberPortalViewState extends State<MemberPortalView> {
                   style: const TextStyle(fontSize: 11.8),
                 ),
                 trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => AddressBookSheet.show(
-                  context,
-                  shopVm: vm,
-                  memberPhone: member.phone,
-                  onRequestRelogin: widget.onRequestRelogin,
-                ),
+                onTap: () {
+                  NfMotion.tap();
+                  AddressBookSheet.show(
+                    context,
+                    shopVm: vm,
+                    memberPhone: member.phone,
+                    onRequestRelogin: widget.onRequestRelogin,
+                  );
+                },
               ),
-              const Divider(height: 1),
+              const Divider(height: 1, indent: 70, endIndent: 16),
               ListTile(
-                leading: Icon(Icons.support_agent_rounded, color: accent),
-                title: const Text(
-                  'Hubungi CS Toko (WhatsApp)',
-                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                leading: Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF2563EB)
+                        .withValues(alpha: isDark ? 0.22 : 0.12),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const Icon(
+                    Icons.notifications_active_outlined,
+                    color: Color(0xFF2563EB),
+                    size: 21,
+                  ),
                 ),
-                trailing: const Icon(Icons.open_in_new_rounded, size: 17),
-                onTap: _openWaCs,
+                title: const Text(
+                  'Pengaturan & Notifikasi',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.8),
+                ),
+                subtitle: const Text(
+                  'Status push server, izin perangkat & tema',
+                  style: TextStyle(fontSize: 11.8),
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () {
+                  NfMotion.tap();
+                  CatalogSettingsSheet.show(
+                    context,
+                    shopVm: vm,
+                    onToggleTheme: widget.onToggleTheme,
+                    memberPhone: member.phone,
+                    onRequestRelogin: widget.onRequestRelogin,
+                  );
+                },
               ),
             ],
           ),
@@ -1125,7 +1164,7 @@ class _MemberPortalViewState extends State<MemberPortalView> {
                   onRequestRelogin: widget.onRequestRelogin,
                 ),
               ),
-              const Divider(height: 1),
+              const Divider(height: 1, indent: 72, endIndent: 16),
               tile(
                 Icons.manage_accounts_rounded,
                 const Color(0xFF0D9488),
@@ -1133,7 +1172,7 @@ class _MemberPortalViewState extends State<MemberPortalView> {
                 'Nama lengkap, info WhatsApp & Email Google',
                 _openProfileSheet,
               ),
-              const Divider(height: 1),
+              const Divider(height: 1, indent: 72, endIndent: 16),
               tile(
                 Icons.key_rounded,
                 const Color(0xFFB45309),

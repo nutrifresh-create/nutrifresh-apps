@@ -55,6 +55,15 @@ class NfStoreInfoCard extends StatelessWidget {
         color: cardBg,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(color: hairline),
+        boxShadow: isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: NfColors.forest.withValues(alpha: 0.05),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -204,7 +213,12 @@ class NfStoreInfoCard extends StatelessWidget {
               );
             },
           ),
-          Divider(height: 1, indent: compact ? 66 : 70, color: hairline),
+          Divider(
+            height: 1,
+            indent: compact ? 64 : 70,
+            endIndent: compact ? 14 : 16,
+            color: hairline,
+          ),
           _StoreMenuTile(
             icon: Icons.schedule_rounded,
             iconColor: const Color(0xFFD97706),
@@ -214,7 +228,7 @@ class NfStoreInfoCard extends StatelessWidget {
             compact: compact,
           ),
           if (!compact && waDigits.isNotEmpty) ...[
-            Divider(height: 1, indent: 70, color: hairline),
+            Divider(height: 1, indent: 70, endIndent: 16, color: hairline),
             _StoreMenuTile(
               icon: Icons.chat_rounded,
               iconColor: const Color(0xFF0D9488),
@@ -410,11 +424,15 @@ class _SocialChipTile extends StatelessWidget {
     final bg = isDark
         ? Colors.white.withValues(alpha: 0.05)
         : const Color(0xFFF4F8F4);
+    final hairline = isDark ? NfColors.hairlineDark : NfColors.hairlineLight;
     final muted = isDark ? NfColors.mutedDark : NfColors.mutedLight;
 
     return Material(
       color: bg,
-      borderRadius: BorderRadius.circular(14),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: hairline),
+      ),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(14),
@@ -454,6 +472,7 @@ class _SocialChipTile extends StatelessWidget {
                   ],
                 ),
               ),
+              Icon(Icons.north_east_rounded, size: 13, color: muted),
             ],
           ),
         ),

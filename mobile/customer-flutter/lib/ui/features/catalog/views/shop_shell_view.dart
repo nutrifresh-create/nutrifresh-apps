@@ -58,7 +58,8 @@ class ShopShellView extends StatefulWidget {
   State<ShopShellView> createState() => _ShopShellViewState();
 }
 
-class _ShopShellViewState extends State<ShopShellView> {
+class _ShopShellViewState extends State<ShopShellView>
+    with WidgetsBindingObserver {
   int _tabIndex = 0;
   int _prevTabIndex = 0;
   int _bannerPage = 0;
@@ -84,6 +85,7 @@ class _ShopShellViewState extends State<ShopShellView> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _searchFocus.addListener(_handleSearchFocus);
     _homeScrollCtrl.addListener(_handleHomeScroll);
     widget.authViewModel.addListener(_handleAuthChanged);
@@ -91,6 +93,36 @@ class _ShopShellViewState extends State<ShopShellView> {
     _bootData();
     _startAmbientTimers();
     WidgetsBinding.instance.addPostFrameCallback((_) => _askNotifOnce());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      _drainBackgroundInbox();
+      widget.shopViewModel.refreshOrders(
+        phone: widget.authViewModel.member?.phone ?? '',
+        silent: true,
+      );
+    }
+  }
+
+  Future<void> _drainBackgroundInbox() async {
+    final items = await PushNotificationService.instance.drainBackgroundInbox();
+    if (!mounted || items.isEmpty) return;
+    for (final push in items) {
+      await widget.shopViewModel.recordIncomingNotification(
+        AppNotificationItem(
+          id: 'bg_${push.createdAt}_${push.title.hashCode}_${push.body.hashCode}',
+          title: push.title,
+          body: push.body,
+          createdAt: push.createdAt.isNotEmpty
+              ? push.createdAt
+              : DateTime.now().toIso8601String(),
+          type: push.eventType.contains('promo') ? 'promo' : 'order',
+          refCode: push.orderCode,
+        ),
+      );
+    }
   }
 
   void _handleAuthChanged() {
@@ -109,7 +141,51 @@ class _ShopShellViewState extends State<ShopShellView> {
         token: tok,
         customerPhone: phone,
       ),
+      phoneLabel: phone,
     );
+  }
+
+  Future<void> _handlePushTap(NfIncomingPush push) async {
+    if (!mounted) return;
+    final ref = push.orderCode.trim();
+    final up = ref.toUpperCase();
+    if (up.startsWith('PROMO:')) {
+      final act = up.substring(6).toLowerCase();
+      if (act == 'obral') {
+        _selectTab(0);
+        widget.shopViewModel.selectCategory('promo');
+      } else if (act == 'parcel') {
+        _selectTab(1);
+      } else if (act == 'member_rewards') {
+        _selectTab(3);
+      } else {
+        _selectTab(0);
+        await widget.shopViewModel.refreshCatalog();
+        if (mounted) _maybeShowBroadcastPopup();
+      }
+      return;
+    }
+    if (ref.isNotEmpty) {
+      final exists = widget.shopViewModel.orders.any(
+        (o) =>
+            o.orderCode.toLowerCase() == ref.toLowerCase() ||
+            o.orderId.toLowerCase() == ref.toLowerCase(),
+      );
+      if (!exists) {
+        await widget.shopViewModel.refreshOrders(
+          phone: widget.authViewModel.member?.phone ?? '',
+          silent: true,
+        );
+      }
+      if (!mounted) return;
+      _openOrderByCode(ref);
+      return;
+    }
+    if (push.eventType.contains('promo')) {
+      _selectTab(0);
+    } else {
+      _selectTab(2);
+    }
   }
 
   /// Izin notifikasi hanya diminta 1x saat pertama membuka aplikasi.
@@ -121,7 +197,9 @@ class _ShopShellViewState extends State<ShopShellView> {
         await prefs.setBool('nf_notif_asked', true);
         await Permission.notification.request();
       }
+      await _drainBackgroundInbox();
       await PushNotificationService.instance.initializeSafely(
+        currentPhone: widget.authViewModel.member?.phone.trim() ?? '',
         onToken: (tok) {
           final phone = widget.authViewModel.member?.phone.trim() ?? '';
           final branchId = widget.shopViewModel.activeBranch.id.trim();
@@ -143,7 +221,8 @@ class _ShopShellViewState extends State<ShopShellView> {
               refCode: push.orderCode,
             ),
           );
-          if (push.orderCode.isNotEmpty) {
+          if (push.orderCode.isNotEmpty &&
+              !push.orderCode.toUpperCase().startsWith('PROMO:')) {
             widget.shopViewModel.refreshOrders(
               phone: widget.authViewModel.member?.phone ?? '',
               silent: true,
@@ -158,20 +237,13 @@ class _ShopShellViewState extends State<ShopShellView> {
               action: push.orderCode.isNotEmpty
                   ? SnackBarAction(
                       label: 'Lihat',
-                      onPressed: () => _openOrderByCode(push.orderCode),
+                      onPressed: () => _handlePushTap(push),
                     )
                   : null,
             ),
           );
         },
-        onMessageTap: (push) {
-          if (!mounted) return;
-          if (push.orderCode.isNotEmpty) {
-            _openOrderByCode(push.orderCode);
-          } else {
-            _selectTab(2);
-          }
-        },
+        onMessageTap: _handlePushTap,
       );
       _syncPushPhoneIfReady();
     } catch (_) {}
@@ -335,6 +407,7 @@ class _ShopShellViewState extends State<ShopShellView> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _moodTimer?.cancel();
     _bannerTimer?.cancel();
     _pollTimer?.cancel();
@@ -2438,6 +2511,8 @@ class _ShopShellViewState extends State<ShopShellView> {
                               context,
                               order: ord,
                               settings: vm.settings,
+                              shopVm: vm,
+                              memberPhone: member?.phone ?? '',
                             );
                           }
                         },

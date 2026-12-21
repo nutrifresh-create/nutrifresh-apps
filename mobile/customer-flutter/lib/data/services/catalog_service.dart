@@ -214,7 +214,7 @@ class CatalogService {
     await _client.rpc(
       'nf_member_save_addresses',
       params: {
-        'p_phone': phone.replaceAll(RegExp(r'\D'), ''),
+        'p_phone': _normIdPhone(phone),
         'p_addresses': addresses,
         'p_current_pin': authTok,
         'p_tenant_id': SupabaseConfig.tenantId,
@@ -230,7 +230,7 @@ class CatalogService {
       'nf_customer_approve_order',
       params: {
         'p_order_id': orderId.trim(),
-        'p_token': token.trim(),
+        'p_token': token.trim().toUpperCase(),
         'p_tenant_id': SupabaseConfig.tenantId,
       },
     );
@@ -794,7 +794,7 @@ class CatalogService {
     final res = await _client.rpc(
       'nf_member_update_profile',
       params: {
-        'p_phone': phone.replaceAll(RegExp(r'\D'), ''),
+        'p_phone': _normIdPhone(phone),
         'p_name': name.trim(),
         'p_address': address.trim(),
         'p_address_note': addressNote.trim(),
@@ -821,7 +821,7 @@ class CatalogService {
         params: {
           'p_code': clean,
           'p_subtotal': subtotal,
-          'p_phone': phone.replaceAll(RegExp(r'\D'), ''),
+          'p_phone': _normIdPhone(phone),
           'p_tenant_id': SupabaseConfig.tenantId,
         },
       );

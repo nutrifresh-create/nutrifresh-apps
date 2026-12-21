@@ -1116,10 +1116,32 @@ void main() {
       });
       expect(o.isParcelPo, isTrue);
       expect(o.isOjolDelivery, isTrue);
+      expect(o.canConfirmOjolReceived, isFalse);
       expect(o.isDoneOrCancelled, isTrue);
       expect(o.voidReason, 'Stok habis');
       expect(o.discountRp, 15000);
       expect(o.courierLat, -7.705);
+
+      final liveCourier = OnlineOrderSummary.fromMap({
+        'orderCode': 'NF-LIVE-01',
+        'orderStatus': 'Diantar Ojol',
+        'deliveryMode': 'Kirim ke Rumah',
+        'courierLiveLat': -7.711,
+        'courierLiveLng': 109.022,
+        'courierLiveAt': '2026-12-21T05:00:00Z',
+      });
+      expect(liveCourier.canConfirmOjolReceived, isTrue);
+      expect(liveCourier.courierLat, -7.711);
+      expect(liveCourier.courierLng, 109.022);
+      expect(liveCourier.courierUpdatedAt, '2026-12-21T05:00:00Z');
+
+      final codWait = OnlineOrderSummary.fromMap({
+        'orderCode': 'NF-COD-01',
+        'orderStatus': 'Menunggu Persetujuan',
+        'paymentMethod': 'COD / Tunai',
+      });
+      expect(codWait.needsPayment, isTrue);
+      expect(codWait.isCod, isTrue);
     });
 
     testWidgets('NfFruitPullRefresh wraps child cleanly without errors', (

@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/widgets/nf_glass.dart';
+import '../../../../data/services/push_notification_service.dart';
 import '../view_models/shop_view_model.dart';
 import 'address_book_sheet.dart';
 import 'notification_inbox_sheet.dart';
@@ -56,6 +57,7 @@ class _CatalogSettingsSheetState extends State<CatalogSettingsSheet> {
   Map<Permission, PermissionStatus> _statuses = {};
   bool _showPermissionsPage = false;
   bool _refreshing = false;
+  bool _retryingPush = false;
 
   static const _tracked = <Permission>[
     Permission.notification,
@@ -126,7 +128,7 @@ class _CatalogSettingsSheetState extends State<CatalogSettingsSheet> {
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
         content: const Text(
-          'Versi terpasang: NutriFresh Customer v2.4.0 (build 15).\n\n'
+          'Versi terpasang: NutriFresh Customer v2.4.1 (build 16).\n\n'
           'Pastikan rilis berikutnya ditandatangani dengan kunci keystore permanen yang sama agar dapat langsung dipasang (update) tanpa menghapus aplikasi lama atau kehilangan data.',
           style: TextStyle(fontSize: 12.8, height: 1.4),
         ),
@@ -286,7 +288,7 @@ class _CatalogSettingsSheetState extends State<CatalogSettingsSheet> {
                                             Permission.notification,
                                           ),
                                         ),
-                                        const Divider(height: 1),
+                                        const Divider(height: 1, indent: 64, endIndent: 16),
                                         _PermRow(
                                           icon: Icons.my_location_rounded,
                                           title: 'Lokasi GPS',
@@ -302,7 +304,7 @@ class _CatalogSettingsSheetState extends State<CatalogSettingsSheet> {
                                             Permission.locationWhenInUse,
                                           ),
                                         ),
-                                        const Divider(height: 1),
+                                        const Divider(height: 1, indent: 64, endIndent: 16),
                                         _PermRow(
                                           icon: Icons.camera_alt_outlined,
                                           title: 'Kamera',
@@ -318,7 +320,7 @@ class _CatalogSettingsSheetState extends State<CatalogSettingsSheet> {
                                             Permission.camera,
                                           ),
                                         ),
-                                        const Divider(height: 1),
+                                        const Divider(height: 1, indent: 64, endIndent: 16),
                                         _PermRow(
                                           icon: Icons.photo_library_outlined,
                                           title: 'Galeri Foto',
@@ -336,6 +338,189 @@ class _CatalogSettingsSheetState extends State<CatalogSettingsSheet> {
                                         ),
                                       ],
                                     ),
+                                  ),
+                                  const SizedBox(height: 14),
+                                  const _SectionTitle('STATUS PUSH SERVER (FCM)'),
+                                  const SizedBox(height: 8),
+                                  ValueListenableBuilder<PushDiagnostics>(
+                                    valueListenable:
+                                        PushNotificationService.instance.diagnostics,
+                                    builder: (_, diag, __) {
+                                      final ok = diag.isHealthy;
+                                      final stColor =
+                                          ok ? NfColors.leaf : NfColors.amber;
+                                      return Container(
+                                        padding: const EdgeInsets.all(14),
+                                        decoration: BoxDecoration(
+                                          color: cardBg,
+                                          borderRadius: BorderRadius.circular(20),
+                                          border: Border.all(color: hairline),
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Row(
+                                              children: [
+                                                _IconPill(
+                                                  icon: ok
+                                                      ? Icons.cloud_done_rounded
+                                                      : Icons.cloud_sync_rounded,
+                                                  color: stColor,
+                                                ),
+                                                const SizedBox(width: 10),
+                                                Expanded(
+                                                  child: Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment.start,
+                                                    children: [
+                                                      Text(
+                                                        ok
+                                                            ? 'Terhubung ke Server Push ✓'
+                                                            : 'Push Perlu Sinkronisasi',
+                                                        style: const TextStyle(
+                                                          fontSize: 13.2,
+                                                          fontWeight:
+                                                              FontWeight.w800,
+                                                        ),
+                                                      ),
+                                                      Text(
+                                                        ok
+                                                            ? 'WA: ${diag.syncedPhone.isNotEmpty ? diag.syncedPhone : 'Mode Tamu'} • ID ${diag.tokenPreview}'
+                                                            : (diag.lastError.isNotEmpty
+                                                                ? diag.lastError
+                                                                : 'Menunggu pendaftaran token perangkat...'),
+                                                        style: TextStyle(
+                                                          fontSize: 11.2,
+                                                          height: 1.32,
+                                                          color: isDark
+                                                              ? NfColors.mutedDark
+                                                              : NfColors.mutedLight,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 12),
+                                            Row(
+                                              children: [
+                                                Expanded(
+                                                  child: OutlinedButton.icon(
+                                                    style: OutlinedButton.styleFrom(
+                                                      minimumSize:
+                                                          const Size.fromHeight(38),
+                                                      shape: RoundedRectangleBorder(
+                                                        borderRadius:
+                                                            BorderRadius.circular(12),
+                                                      ),
+                                                    ),
+                                                    onPressed: _retryingPush
+                                                        ? null
+                                                        : () async {
+                                                            final messenger =
+                                                                ScaffoldMessenger.of(
+                                                                    context);
+                                                            setState(() =>
+                                                                _retryingPush = true);
+                                                            await Permission
+                                                                .notification
+                                                                .request();
+                                                            await _loadPermissions();
+                                                            final synced =
+                                                                await PushNotificationService
+                                                                    .instance
+                                                                    .syncPhoneToken(
+                                                              (tok) => vm
+                                                                  .registerPushDevice(
+                                                                token: tok,
+                                                                customerPhone:
+                                                                    widget.memberPhone,
+                                                              ),
+                                                              phoneLabel:
+                                                                  widget.memberPhone,
+                                                              forceRefreshToken: true,
+                                                            );
+                                                            if (!mounted) return;
+                                                            setState(() =>
+                                                                _retryingPush = false);
+                                                            messenger.showSnackBar(
+                                                              SnackBar(
+                                                                content: Text(
+                                                                  synced
+                                                                      ? 'Perangkat berhasil terhubung ke Push Server!'
+                                                                      : 'Belum terhubung: ${PushNotificationService.instance.diagnostics.value.lastError}',
+                                                                ),
+                                                              ),
+                                                            );
+                                                          },
+                                                    icon: const Icon(
+                                                      Icons.sync_rounded,
+                                                      size: 16,
+                                                    ),
+                                                    label: Text(
+                                                      _retryingPush
+                                                          ? 'Menyambung...'
+                                                          : 'Hubungkan Ulang',
+                                                      style: const TextStyle(
+                                                        fontSize: 11.5,
+                                                        fontWeight: FontWeight.w700,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 8),
+                                                Expanded(
+                                                  child: FilledButton.tonalIcon(
+                                                    style: FilledButton.styleFrom(
+                                                      minimumSize:
+                                                          const Size.fromHeight(38),
+                                                      shape: RoundedRectangleBorder(
+                                                        borderRadius:
+                                                            BorderRadius.circular(12),
+                                                      ),
+                                                    ),
+                                                    onPressed: () async {
+                                                      NfMotion.tap();
+                                                      await Permission.notification
+                                                          .request();
+                                                      await _loadPermissions();
+                                                      final sent =
+                                                          await PushNotificationService
+                                                              .instance
+                                                              .showTestLocalNotification();
+                                                      if (!mounted) return;
+                                                      ScaffoldMessenger.of(context)
+                                                          .showSnackBar(
+                                                        SnackBar(
+                                                          content: Text(
+                                                            sent
+                                                                ? 'Notifikasi uji dikirim! Cek bilah atas HP Anda.'
+                                                                : 'Saluran notifikasi lokal hanya aktif di Android.',
+                                                          ),
+                                                        ),
+                                                      );
+                                                    },
+                                                    icon: const Icon(
+                                                      Icons.notifications_active_outlined,
+                                                      size: 16,
+                                                    ),
+                                                    label: const Text(
+                                                      'Tes Notif',
+                                                      style: TextStyle(
+                                                        fontSize: 11.5,
+                                                        fontWeight: FontWeight.w700,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                    },
                                   ),
                                   const SizedBox(height: 12),
                                   TextButton.icon(
@@ -648,7 +833,7 @@ class _CatalogSettingsSheetState extends State<CatalogSettingsSheet> {
                                             onTapOrder: widget.onOpenOrderCode,
                                           ),
                                         ),
-                                        const Divider(height: 1),
+                                        const Divider(height: 1, indent: 68, endIndent: 16),
                                         ListTile(
                                           leading: const _IconPill(
                                             icon: Icons.verified_user_outlined,
@@ -662,7 +847,7 @@ class _CatalogSettingsSheetState extends State<CatalogSettingsSheet> {
                                             ),
                                           ),
                                           subtitle: Text(
-                                            '$_grantedCount/4 izin aktif • GPS, Kamera, Galeri & Notif',
+                                            '$_grantedCount/4 izin aktif • Status Push, GPS & Kamera',
                                             style: const TextStyle(fontSize: 11.4),
                                           ),
                                           trailing:
@@ -674,7 +859,7 @@ class _CatalogSettingsSheetState extends State<CatalogSettingsSheet> {
                                             );
                                           },
                                         ),
-                                        const Divider(height: 1),
+                                        const Divider(height: 1, indent: 68, endIndent: 16),
                                         ListTile(
                                           leading: const _IconPill(
                                             icon: Icons.cloud_download_outlined,
@@ -688,7 +873,7 @@ class _CatalogSettingsSheetState extends State<CatalogSettingsSheet> {
                                             ),
                                           ),
                                           subtitle: const Text(
-                                            'Versi saat ini v2.4.0 (build 15)',
+                                            'Versi saat ini v2.4.1 (build 16)',
                                             style: TextStyle(fontSize: 11.4),
                                           ),
                                           trailing:
@@ -753,7 +938,7 @@ class _CatalogSettingsSheetState extends State<CatalogSettingsSheet> {
                                   const SizedBox(height: 14),
                                   Center(
                                     child: Text(
-                                      'NutriFresh Customer • v2.4.0',
+                                      'NutriFresh Customer • v2.4.1',
                                       style: TextStyle(
                                         fontSize: 11,
                                         fontWeight: FontWeight.w600,

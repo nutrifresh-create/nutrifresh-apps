@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -8,29 +9,42 @@ import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/utils/qris_engine.dart';
 import '../../../../core/widgets/nf_glass.dart';
 import '../../../../domain/models/store_models.dart';
+import '../view_models/shop_view_model.dart';
 
 /// Bottom sheet pembayaran yang HANYA muncul saat pesanan selesai ditimbang ("Bayar Sekarang"):
 /// - QRIS Dinamis menampilkan **HANYA 1 QRIS yang aktif di pengaturan POS** (tanpa toggle Mandiri/BRI!).
 /// - Transfer Bank menampilkan **2 rekening resmi NutriFresh** dari foto toko dengan tombol salin cepat.
+/// - Langsung menyediakan tombol Upload Bukti Bayar (Kamera/Galeri) & Konfirmasi WA.
 class OrderPaymentSheet extends StatefulWidget {
   const OrderPaymentSheet({
     super.key,
     required this.order,
     required this.settings,
+    this.shopVm,
+    this.memberPhone = '',
   });
 
   final OnlineOrderSummary order;
   final StoreSettings settings;
+  final ShopViewModel? shopVm;
+  final String memberPhone;
 
   static Future<void> show(
     BuildContext context, {
     required OnlineOrderSummary order,
     required StoreSettings settings,
+    ShopViewModel? shopVm,
+    String memberPhone = '',
   }) {
     return NfMotion.showSmoothSheet<void>(
       context: context,
       barrierColor: Colors.black.withValues(alpha: 0.50),
-      builder: (_) => OrderPaymentSheet(order: order, settings: settings),
+      builder: (_) => OrderPaymentSheet(
+        order: order,
+        settings: settings,
+        shopVm: shopVm,
+        memberPhone: memberPhone,
+      ),
     );
   }
 
@@ -40,6 +54,8 @@ class OrderPaymentSheet extends StatefulWidget {
 
 class _OrderPaymentSheetState extends State<OrderPaymentSheet> {
   late String _tab; // 'qris' | 'transfer'
+  final _picker = ImagePicker();
+  bool _uploading = false;
 
   @override
   void initState() {
@@ -47,6 +63,80 @@ class _OrderPaymentSheetState extends State<OrderPaymentSheet> {
     _tab = widget.order.paymentMethod.toLowerCase().contains('transfer')
         ? 'transfer'
         : 'qris';
+  }
+
+  Future<void> _uploadProofDirect() async {
+    final vm = widget.shopVm;
+    if (vm == null || _uploading) return;
+    final src = await showModalBottomSheet<ImageSource>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        final isDark = Theme.of(ctx).brightness == Brightness.dark;
+        return Container(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
+          decoration: BoxDecoration(
+            color: isDark ? NfColors.surfaceDark : Colors.white,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Pilih Bukti Pembayaran',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 10),
+                ListTile(
+                  leading: const Icon(Icons.photo_library_rounded),
+                  title: const Text('Pilih Screenshot dari Galeri'),
+                  onTap: () => Navigator.of(ctx).pop(ImageSource.gallery),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.camera_alt_rounded),
+                  title: const Text('Foto Bukti dari Kamera'),
+                  onTap: () => Navigator.of(ctx).pop(ImageSource.camera),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (src == null || !mounted) return;
+    setState(() => _uploading = true);
+    try {
+      final file = await _picker.pickImage(
+        source: src,
+        maxWidth: 900,
+        maxHeight: 900,
+        imageQuality: 65,
+      );
+      if (file == null) return;
+      final bytes = await file.readAsBytes();
+      await vm.uploadOrderProof(
+        order: widget.order,
+        bytes: bytes,
+        phone: widget.memberPhone,
+      );
+      if (!mounted) return;
+      NfMotion.success();
+      Navigator.of(context).pop();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Bukti pembayaran terkirim! Kasir segera memverifikasi.'),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal mengunggah bukti: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _uploading = false);
+    }
   }
 
   Future<void> _copyText(String value, String label) async {
@@ -355,10 +445,29 @@ class _OrderPaymentSheetState extends State<OrderPaymentSheet> {
                 ),
               ],
               const SizedBox(height: 16),
-              NfPrimaryButton(
-                label: 'Kirim Bukti Bayar via WhatsApp',
-                onPressed: _confirmViaWa,
-              ),
+              if (widget.shopVm != null) ...[
+                NfPrimaryButton(
+                  label: 'Upload Bukti Bayar Sekarang',
+                  isLoading: _uploading,
+                  onPressed: _uploadProofDirect,
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(44),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  onPressed: _confirmViaWa,
+                  icon: const Icon(Icons.chat_rounded, size: 17),
+                  label: const Text('Atau Konfirmasi via WhatsApp'),
+                ),
+              ] else
+                NfPrimaryButton(
+                  label: 'Kirim Bukti Bayar via WhatsApp',
+                  onPressed: _confirmViaWa,
+                ),
             ],
           ),
         ),

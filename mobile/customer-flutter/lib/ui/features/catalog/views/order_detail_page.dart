@@ -51,6 +51,20 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
   bool _approving = false;
   bool _uploadingProof = false;
   bool _confirmingOjol = false;
+  bool _reloadingMissing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_findOrder() == null) {
+      _reloadingMissing = true;
+      widget.shopVm
+          .refreshOrders(phone: widget.memberPhone, silent: true)
+          .whenComplete(() {
+        if (mounted) setState(() => _reloadingMissing = false);
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -60,8 +74,12 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
   }
 
   OnlineOrderSummary? _findOrder() {
+    final target = widget.orderCode.trim().toLowerCase();
     for (final o in widget.shopVm.orders) {
-      if (o.orderCode == widget.orderCode) return o;
+      if (o.orderCode.trim().toLowerCase() == target ||
+          o.orderId.trim().toLowerCase() == target) {
+        return o;
+      }
     }
     return null;
   }
@@ -548,7 +566,15 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
         if (ord == null) {
           return Scaffold(
             appBar: AppBar(title: Text('#${widget.orderCode}')),
-            body: const Center(child: Text('Pesanan tidak ditemukan.')),
+            body: Center(
+              child: _reloadingMissing
+                  ? NfFruitMorphLoader(
+                      size: 42,
+                      color: solidAccent,
+                      label: 'Memuat detail pesanan...',
+                    )
+                  : const Text('Pesanan tidak ditemukan.'),
+            ),
           );
         }
 
@@ -864,6 +890,8 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                                     context,
                                     order: ord,
                                     settings: widget.shopVm.settings,
+                                    shopVm: widget.shopVm,
+                                    memberPhone: widget.memberPhone,
                                   ),
                                 ),
                                 const SizedBox(height: 8),
@@ -903,7 +931,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                                 ),
                               ),
                             ],
-                            if (ord.isOjolDelivery && !ord.isDoneOrCancelled) ...[
+                            if (ord.canConfirmOjolReceived) ...[
                               const SizedBox(height: 12),
                               if (ord.trackingUrl.startsWith('http'))
                                 OutlinedButton.icon(
