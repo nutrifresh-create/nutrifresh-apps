@@ -703,7 +703,7 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     companion object {
-        private const val METHOD_CHANNEL = "id.my.nutrifresh.customer/notif"
+        private const val METHOD_CHANNEL = "id.my.nutrifresh.app/notif"
         @Volatile
         var isForeground: Boolean = false
     }
@@ -873,6 +873,44 @@ def patch_native_kotlin_push(android_dir: Path) -> tuple[str, str]:
     return push_fqn, reply_fqn
 
 
+def ensure_official_package_id(app_dir: Path, android_dir: Path) -> None:
+    """Pastikan aplikasi Flutter resmi memakai Package ID produksi `id.my.nutrifresh.app`."""
+    official_id = "id.my.nutrifresh.app"
+    for gp in (android_dir / "app" / "build.gradle.kts", android_dir / "app" / "build.gradle"):
+        if not gp.exists():
+            continue
+        txt = gp.read_text(encoding="utf-8")
+        new_txt = re.sub(
+            r'(applicationId\s*=\s*")[^"]+(")',
+            rf'\g<1>{official_id}\2',
+            txt,
+        )
+        new_txt = re.sub(
+            r'(applicationId\s+")[^"]+(")',
+            rf'\g<1>{official_id}\2',
+            new_txt,
+        )
+        if new_txt != txt:
+            gp.write_text(new_txt, encoding="utf-8")
+            print(f"[fcm] Switched Gradle applicationId -> {official_id} in {gp.name}")
+
+    manifest = android_dir / "app" / "src" / "main" / "AndroidManifest.xml"
+    if manifest.exists():
+        mt = manifest.read_text(encoding="utf-8")
+        new_mt = mt.replace('android:scheme="id.my.nutrifresh.customer"', f'android:scheme="{official_id}"')
+        if new_mt != mt:
+            manifest.write_text(new_mt, encoding="utf-8")
+            print(f"[fcm] Switched AndroidManifest OAuth scheme -> {official_id}")
+
+    plist = app_dir / "ios" / "Runner" / "Info.plist"
+    if plist.exists():
+        pt = plist.read_text(encoding="utf-8")
+        new_pt = pt.replace("id.my.nutrifresh.customer", official_id)
+        if new_pt != pt:
+            plist.write_text(new_pt, encoding="utf-8")
+            print(f"[fcm] Switched iOS Info.plist URL scheme -> {official_id}")
+
+
 def main() -> int:
     app_dir = Path(sys.argv[1] if len(sys.argv) > 1 else ".").resolve()
     android_dir = app_dir / "android"
@@ -880,6 +918,7 @@ def main() -> int:
         print("[fcm] android/ directory not found, skipping.")
         return 0
 
+    ensure_official_package_id(app_dir, android_dir)
     patch_android_resources(android_dir)
     receiver_fqn, reply_fqn = patch_native_kotlin_push(android_dir)
 
@@ -996,7 +1035,7 @@ def main() -> int:
         print(f"[fcm] WARNING: Invalid JSON in FIREBASE_GOOGLE_SERVICES_JSON: {exc}")
         return 1
 
-    pkg_id = "id.my.nutrifresh.customer"
+    pkg_id = "id.my.nutrifresh.app"
     for gp in (android_dir / "app" / "build.gradle.kts", android_dir / "app" / "build.gradle"):
         if gp.exists():
             m = re.search(r'applicationId\s*=?\s*"([^"]+)"', gp.read_text(encoding="utf-8"))

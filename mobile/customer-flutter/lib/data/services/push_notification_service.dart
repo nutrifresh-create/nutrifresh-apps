@@ -86,7 +86,7 @@ class PushNotificationService {
   static final PushNotificationService instance = PushNotificationService._();
 
   static const MethodChannel _nativeChannel =
-      MethodChannel('id.my.nutrifresh.customer/notif');
+      MethodChannel('id.my.nutrifresh.app/notif');
 
   final ValueNotifier<PushDiagnostics> diagnostics =
       ValueNotifier<PushDiagnostics>(const PushDiagnostics());
@@ -119,7 +119,7 @@ class PushNotificationService {
     final raw = '$err';
     final up = raw.toUpperCase();
     if (up.contains('FIS_AUTH_ERROR') || up.contains('API_KEY_ANDROID_APP_BLOCKED')) {
-      return 'FIS_AUTH_ERROR: Package id.my.nutrifresh.customer belum terdaftar di Firebase Console / API Key.';
+      return 'FIS_AUTH_ERROR: Package id.my.nutrifresh.app belum terdaftar di Firebase Console / API Key.';
     }
     if (up.contains('SERVICE_NOT_AVAILABLE') || up.contains('TIMEOUT')) {
       return 'Layanan Google Play Services sementara tidak terjangkau. Cek koneksi internet.';

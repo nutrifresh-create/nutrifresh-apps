@@ -13,5 +13,5 @@ abstract final class SupabaseConfig {
   static const String tenantId = 'nutrifresh';
   static const String defaultBranchId = 'cabang-1';
   static const String oauthRedirectUrl =
-      'id.my.nutrifresh.customer://login-callback';
+      'id.my.nutrifresh.app://login-callback';
 }

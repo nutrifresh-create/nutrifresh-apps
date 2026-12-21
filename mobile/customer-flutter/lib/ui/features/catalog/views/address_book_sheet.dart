@@ -1033,7 +1033,7 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
                               urlTemplate:
                                   'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
                               userAgentPackageName:
-                                  'id.my.nutrifresh.customer',
+                                  'id.my.nutrifresh.app',
                             ),
                           ],
                         ),

@@ -426,7 +426,7 @@ class _ShopShellViewState extends State<ShopShellView>
 
   void _startAmbientTimers() {
     _stopAmbientTimers();
-    _moodTimer = Timer.periodic(const Duration(seconds: 6), (_) {
+    _moodTimer = Timer.periodic(const Duration(seconds: 10), (_) {
       if (!mounted || NfMotion.reducedMotion) return;
       if (widget.shopViewModel.activeCategoryKey == 'all') {
         const amb = NfCategoryMood.naturalAmbient;

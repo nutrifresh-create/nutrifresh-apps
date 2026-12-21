@@ -810,22 +810,38 @@ class CatalogService {
     } catch (_) {}
   }
 
-  /// Cek rilis APK terbaru di GitHub Releases (untuk fitur Cek Update di Pengaturan).
+  /// Cek rilis APK terbaru di GitHub Releases (`latest-apks/update-customer.json` resmi).
   Future<Map<String, dynamic>?> fetchLatestReleaseManifest() async {
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 6);
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 7);
     try {
+      // 1. Prioritas: manifest resmi auto-update pelanggan (latest-apks/update-customer.json)
       final req = await client.getUrl(
+        Uri.parse(
+          'https://github.com/nutrifresh-create/nutrifresh-apps/releases/download/latest-apks/update-customer.json',
+        ),
+      );
+      req.headers.set('Accept', 'application/json');
+      req.headers.set('User-Agent', 'NutriFreshCustomerApp/2.6');
+      final res = await req.close();
+      if (res.statusCode >= 200 && res.statusCode < 300) {
+        final body = await res.transform(utf8.decoder).join();
+        final decoded = jsonDecode(body);
+        if (decoded is Map) return Map<String, dynamic>.from(decoded);
+      }
+
+      // 2. Fallback: GitHub Releases latest API
+      final req2 = await client.getUrl(
         Uri.parse(
           'https://api.github.com/repos/nutrifresh-create/nutrifresh-apps/releases/latest',
         ),
       );
-      req.headers.set('Accept', 'application/vnd.github+json');
-      req.headers.set('User-Agent', 'NutriFreshCustomerApp/2.5');
-      final res = await req.close();
-      if (res.statusCode < 200 || res.statusCode >= 300) return null;
-      final body = await res.transform(utf8.decoder).join();
-      final decoded = jsonDecode(body);
-      return decoded is Map ? Map<String, dynamic>.from(decoded) : null;
+      req2.headers.set('Accept', 'application/vnd.github+json');
+      req2.headers.set('User-Agent', 'NutriFreshCustomerApp/2.6');
+      final res2 = await req2.close();
+      if (res2.statusCode < 200 || res2.statusCode >= 300) return null;
+      final body2 = await res2.transform(utf8.decoder).join();
+      final decoded2 = jsonDecode(body2);
+      return decoded2 is Map ? Map<String, dynamic>.from(decoded2) : null;
     } catch (_) {
       return null;
     } finally {

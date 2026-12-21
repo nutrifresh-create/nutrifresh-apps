@@ -467,7 +467,7 @@ class _LiveCourierMapSheetState extends State<LiveCourierMapSheet> {
                                   urlTemplate:
                                       'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
                                   userAgentPackageName:
-                                      'id.my.nutrifresh.customer',
+                                      'id.my.nutrifresh.app',
                                 ),
                                 if (_osmRoadPoints.length >= 2)
                                   PolylineLayer(

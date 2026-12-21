@@ -54,8 +54,8 @@ class CatalogSettingsSheet extends StatefulWidget {
 
 class _CatalogSettingsSheetState extends State<CatalogSettingsSheet>
     with WidgetsBindingObserver {
-  static const String _currentAppVersion = '2.5.1';
-  static const int _currentBuildNumber = 19;
+  static const String _currentAppVersion = '2.6.0';
+  static const int _currentBuildNumber = 20000001;
 
   Map<Permission, PermissionStatus> _statuses = {};
   bool _showPermissionsPage = false;
@@ -160,19 +160,34 @@ class _CatalogSettingsSheetState extends State<CatalogSettingsSheet>
       if (mounted) setState(() => _checkingUpdate = false);
     }
     if (!mounted) return;
-    final tag = '${rel?['tag_name'] ?? ''}'.trim();
+    final remoteCode = rel?['versionCode'] is num
+        ? (rel!['versionCode'] as num).round()
+        : int.tryParse('${rel?['versionCode'] ?? 0}') ?? 0;
+    final remoteVerName = '${rel?['versionName'] ?? ''}'.trim();
+    final remoteNotes = '${rel?['notes'] ?? ''}'.trim();
+    final directApkUrl = '${rel?['apkUrl'] ?? ''}'.trim();
+
+    final tag = remoteVerName.isNotEmpty
+        ? 'v$remoteVerName'
+        : '${rel?['tag_name'] ?? ''}'.trim();
     final htmlUrl = '${rel?['html_url'] ?? ''}'.trim();
-    String apkUrl = '';
-    if (rel?['assets'] is List) {
+    String apkUrl = directApkUrl;
+    if (apkUrl.isEmpty && rel?['assets'] is List) {
       for (final a in (rel!['assets'] as List).whereType<Map>()) {
         final name = '${a['name'] ?? ''}'.toLowerCase();
-        if (name.endsWith('.apk') && (name.contains('customer') || apkUrl.isEmpty)) {
+        if (name.endsWith('.apk') && (name.contains('nutrifresh') || name.contains('customer') || apkUrl.isEmpty)) {
           apkUrl = '${a['browser_download_url'] ?? ''}'.trim();
         }
       }
     }
-    final hasNewer = tag.isNotEmpty && _compareSemver(tag, _currentAppVersion) > 0;
-    final downloadLink = apkUrl.isNotEmpty ? apkUrl : htmlUrl;
+    final hasNewer = remoteCode > 0
+        ? remoteCode > _currentBuildNumber
+        : (tag.isNotEmpty && _compareSemver(tag, _currentAppVersion) > 0);
+    final downloadLink = apkUrl.isNotEmpty
+        ? apkUrl
+        : (htmlUrl.isNotEmpty
+            ? htmlUrl
+            : 'https://nutrifresh.my.id/download');
 
     showDialog<void>(
       context: context,
@@ -184,11 +199,11 @@ class _CatalogSettingsSheetState extends State<CatalogSettingsSheet>
         ),
         content: Text(
           hasNewer
-              ? 'Versi terpasang: v$_currentAppVersion (build $_currentBuildNumber).\n'
-                'Versi terbaru di server: $tag.\n\n'
+              ? 'Versi terpasang: v$_currentAppVersion.\n'
+                'Versi terbaru di server: $tag${remoteNotes.isNotEmpty ? '\n\nCatatan: $remoteNotes' : ''}\n\n'
                 'Unduh dan pasang langsung untuk memperbarui tanpa menghapus data login atau keranjang.'
-              : 'Versi terpasang: NutriFresh Customer v$_currentAppVersion (build $_currentBuildNumber).\n\n'
-                'Rilis APK menggunakan keystore permanen yang sama sehingga pembaruan mendatang langsung menimpa aplikasi tanpa perlu uninstall.',
+              : 'Versi terpasang: NutriFresh v$_currentAppVersion (Resmi).\n\n'
+                'Aplikasi ini menggunakan tanda tangan permanen sehingga pembaruan mendatang langsung menimpa aplikasi tanpa perlu uninstall.',
           style: const TextStyle(fontSize: 12.8, height: 1.4),
         ),
         actions: [
