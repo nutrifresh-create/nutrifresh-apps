@@ -409,27 +409,31 @@ void main() {
         ),
       ];
 
-      final staffXml = utf8.decode(PosReportExporter.buildDurianReportBytes(
+      final staffBytes = PosReportExporter.buildDurianReportBytes(
         branchName: 'Cabang 1',
         period: period,
         periodTxs: txs,
         periodWaste: const [],
         periodHolds: const [],
         includeCost: false,
-      ));
+      );
+      expect(staffBytes.sublist(0, 4), [0x50, 0x4B, 0x03, 0x04]);
+      final staffXml = utf8.decode(staffBytes, allowMalformed: true);
       expect(staffXml.contains('Ringkasan_Durian'), isTrue);
       expect(staffXml.contains('Durian Musang King'), isTrue);
       expect(staffXml.contains('HPP Durian'), isFalse);
       expect(staffXml.contains('Laba Kotor Durian'), isFalse);
 
-      final ownerXml = utf8.decode(PosReportExporter.buildDurianReportBytes(
+      final ownerBytes = PosReportExporter.buildDurianReportBytes(
         branchName: 'Cabang 1',
         period: period,
         periodTxs: txs,
         periodWaste: const [],
         periodHolds: const [],
         includeCost: true,
-      ));
+      );
+      expect(ownerBytes.sublist(0, 4), [0x50, 0x4B, 0x03, 0x04]);
+      final ownerXml = utf8.decode(ownerBytes, allowMalformed: true);
       expect(ownerXml.contains('HPP Durian'), isTrue);
       expect(ownerXml.contains('Laba Kotor Durian'), isTrue);
     });
@@ -1058,6 +1062,173 @@ void main() {
       expect(formatIntThousands(1250), '1.250');
       expect(formatIntThousands(150000), '150.000');
       expect(parseFormattedDecimal('12,5'), 12.5);
+    });
+  });
+
+  group('Gelombang 3 & 4 v2.8.0 — 14-Sheet .xlsx OOXML, Stock Valuation, PO & CRM', () {
+    test('generates valid OOXML .xlsx ZIP with all 14 sheets and strict RBAC filtering', () {
+      final now = DateTime.now().toUtc();
+      final period = PosReportPeriod.fromKey('all');
+      expect(period.label, 'Semua');
+      expect(period.contains(DateTime.utc(2023, 6, 1)), isTrue);
+
+      final products = [
+        const PosProduct(
+          id: 'p1',
+          name: 'Apel Fuji',
+          category: 'Buah Impor',
+          unit: 'Gram',
+          barcode: '20001',
+          price: 40000,
+          cost: 28000,
+          stock: 5000, // 5 Kg -> modal 140k, rev 200k
+          minStock: 1000,
+          active: true,
+        ),
+        const PosProduct(
+          id: 'p2',
+          name: 'Anggur Minus',
+          category: 'Buah Impor',
+          unit: 'Gram',
+          barcode: '20002',
+          price: 65000,
+          cost: 45000,
+          stock: -1000,
+          minStock: 1000,
+          active: true,
+        ),
+      ];
+      final val = PosStockValuation.compute(products);
+      expect(val.totalModalValue, 140000);
+      expect(val.totalPotentialRevenue, 200000);
+      expect(val.activeSkuCount, 2);
+      expect(val.minusSkuCount, 1);
+
+      final txs = [
+        PosTransaction(
+          id: 'TRX-VOID-1',
+          date: now,
+          cashier: 'Kasir A',
+          salesChannel: 'Offline / Toko',
+          paymentMethod: 'Tunai',
+          customerName: 'Test Void',
+          customerPhone: '',
+          buyerMode: 'reguler',
+          items: const [],
+          subtotalItems: 50000,
+          total: 50000,
+          totalCost: 30000,
+          grossProfit: 20000,
+          status: 'cancelled',
+          voidReason: 'Salah ketik qty',
+        ),
+      ];
+      final exps = [
+        PosExpense(
+          id: 'EXP-PRV',
+          date: now,
+          cashier: 'Owner',
+          description: 'Prive Pribadi Owner',
+          amount: 100000,
+          category: 'prive',
+        ),
+      ];
+      final fin = PosFinancialSummary.compute(
+        txs: txs,
+        expenses: exps,
+        wasteLogs: const [],
+        cfdSessions: const [],
+      );
+
+      final ownerXlsx = PosReportExporter.buildFull14SheetWorkbookBytes(
+        branchName: 'Cabang 1',
+        period: period,
+        summary: fin,
+        valuation: val,
+        periodTxs: txs,
+        periodExpenses: exps,
+        periodShifts: const [],
+        periodPurchases: const [],
+        stockFlowRows: const [],
+        periodWasteLogs: const [],
+        periodSupplyUsages: const [],
+        products: products,
+        members: const [],
+        includeCost: true,
+      );
+      expect(ownerXlsx.sublist(0, 4), [0x50, 0x4B, 0x03, 0x04]);
+      final ownerStr = utf8.decode(ownerXlsx, allowMalformed: true);
+      for (final sheet in const [
+        '1_Ringkasan_Keuangan',
+        '2_Penjualan_Nota',
+        '3_Detail_Item_Terjual',
+        '4_Produk_Terlaris',
+        '5_Kas_Keluar_Masuk',
+        '6_Tutup_Shift',
+        '7_Kulakan_Supplier',
+        '8_Buah_Keluar_Masuk',
+        '9_Dapur_Jus_Potong_Parsel',
+        '10_Buah_Rusak_Susut',
+        '11_Pemakaian_Bahan',
+        '12_Stok_Aset_Saat_Ini',
+        '13_Database_Member',
+        '14_Catatan_VOID',
+      ]) {
+        expect(ownerStr.contains(sheet), isTrue, reason: 'Missing sheet $sheet');
+      }
+      expect(ownerStr.contains('LABA BERSIH USAHA'), isTrue);
+      expect(ownerStr.contains('Prive Pribadi Owner'), isTrue);
+      expect(ownerStr.contains('Salah ketik qty'), isTrue);
+
+      final staffXlsx = PosReportExporter.buildFull14SheetWorkbookBytes(
+        branchName: 'Cabang 1',
+        period: period,
+        summary: fin,
+        valuation: val,
+        periodTxs: txs,
+        periodExpenses: exps,
+        periodShifts: const [],
+        periodPurchases: const [],
+        stockFlowRows: const [],
+        periodWasteLogs: const [],
+        periodSupplyUsages: const [],
+        products: products,
+        members: const [],
+        includeCost: false,
+      );
+      final staffStr = utf8.decode(staffXlsx, allowMalformed: true);
+      expect(staffStr.contains('14_Catatan_VOID'), isTrue);
+      expect(staffStr.contains('LABA BERSIH USAHA'), isFalse);
+      expect(staffStr.contains('Prive Pribadi Owner'), isFalse);
+      expect(staffStr.contains('Total Modal Stok Aktif'), isFalse);
+    });
+
+    test('supports PO multi-destination delivered toggle & free_product point reward', () {
+      const dest = PosParcelDestination(
+        recipientName: 'Ibu Sari',
+        recipientPhone: '081234567890',
+        address: 'Jl. Rinjani 12',
+        qty: 2,
+      );
+      expect(dest.delivered, isFalse);
+      final doneDest = dest.copyWith(delivered: true);
+      expect(doneDest.delivered, isTrue);
+      expect(doneDest.recipientName, 'Ibu Sari');
+
+      final reward = PosPointReward.fromRow(const {
+        'id': 'RWD-FREE-1',
+        'title': 'Gratis 1 Cup Jus Mangga',
+        'description': 'Tukarkan langsung di kasir',
+        'reward_type': 'free_product',
+        'points_cost': 150,
+        'product_id': 'PRD-JUS-MANGGA',
+        'product_name': 'Jus Mangga Segar',
+        'valid_days': 30,
+      });
+      expect(reward.rewardType, 'free_product');
+      expect(reward.productId, 'PRD-JUS-MANGGA');
+      expect(reward.productName, 'Jus Mangga Segar');
+      expect(reward.description, 'Tukarkan langsung di kasir');
     });
   });
 }

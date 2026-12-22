@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/utils/qris_engine.dart';
 import '../../../../core/utils/terbilang.dart';
@@ -9,20 +8,23 @@ import '../../../../core/widgets/nf_fruit_loader.dart';
 import '../../../../core/widgets/nf_pull_refresh.dart';
 import '../../../../core/widgets/pos_ui_kit.dart';
 import '../../../../domain/models/pos_models.dart';
+import '../../kasir/views/pos_receipt_modal.dart';
 import '../../shell/view_models/pos_view_model.dart';
-import '../../stok/views/pos_smart_purchase_sheet.dart';
-import '../../stok/views/pos_stock_ops_sheets.dart';
+import '../../shift/views/shift_modals.dart';
+import '../../stok/views/pos_product_picker_sheet.dart';
+import 'pos_laporan_subtabs.dart';
 import 'pos_report_exporter.dart';
 import 'pos_tx_action_sheets.dart';
 
-/// Tab 4: Laporan Lengkap 7 Sub-Tab (Gelombang 4)
-/// 1. Penjualan & Riwayat Nota (Reprint, Retur, VOID, QRIS Verified)
-/// 2. Khusus Nutri Durian (Isolasi proporsional nota campur + Unduh `.xls`)
-/// 3. Kas Keluar & Shift (VOID multi-item safe, Prive hanya untuk Owner)
-/// 4. Buah Keluar-Masuk (Kartu Stok + Log Server + Unduh `.xls`)
-/// 5. Buah Rusak (Waste) & Bahan (VOID dengan pengembalian stok atomik)
-/// 6. Piutang & Tagihan (1-ketuk Pelunasan sinkron Office)
-/// 7. Audit Trail & Ekspor Keuangan (Strict Owner Only!)
+/// Tab 4: Laporan Lengkap 8 Sub-Tab (1:1 Web POS + Staff-Friendly + Ekspor Excel `.xlsx` 14 Sheet)
+/// 1. Penjualan & Retur (4 Quick Filter, Mode Pembeli, 1-ketuk Cek QRIS, Foto Bukti, Aksi Inline)
+/// 2. Kas & Tutup Shift (+ Catat Kas, VOID multi-item safe, Reprint Shift & Owner VOID Shift)
+/// 3. Kulakan & Terlaris (3 KPI, Filter Supplier, 3 Foto, Lunasi Tempo, VOID & Ranking Lengkap)
+/// 4. Buah Keluar-Masuk (4 KPI Volume dari Server Range, Net Periode, Kartu Stok & Log Mutasi)
+/// 5. Produksi Dapur (Log Jus, Buah Potong, Parsel & Obral + VOID Produksi atomik)
+/// 6. Buah Rusak & Bahan (Waste murni bebas Prive/Dapur + VOID Pemakaian Bahan atomik)
+/// 7. Durian & Piutang (Rekap Kg+Butir, Varian Durian, Excel Durian & Piutang + Tagih WA)
+/// 8. Audit Trail & Excel 14 Sheet (Strict Owner Only!)
 class PosLaporanTabView extends StatefulWidget {
   const PosLaporanTabView({super.key, required this.vm});
   final PosViewModel vm;
@@ -32,31 +34,49 @@ class PosLaporanTabView extends StatefulWidget {
 }
 
 class _PosLaporanTabViewState extends State<PosLaporanTabView> {
-  String _periodKey = 'today'; // today | yesterday | 7days | month | custom
+  String _periodKey = 'today'; // today | yesterday | 7days | month | all | custom
   DateTime? _customStartWib;
   DateTime? _customEndWib;
-  int _subTab = 0; // 0..6
+  int _subTab = 0; // 0..7
+
+  // Sub-Tab 1 filters
   String _txSearch = '';
+  String _txQuickFilter = 'all'; // all | qris_unverified | piutang | durian
+  String _buyerFilter = 'all'; // all | member | reseller | karyawan | reguler
+  String _busyQrisTxId = '';
+
+  // Sub-Tab 3 filter
+  String _supplierFilter = 'ALL';
+
+  // Sub-Tab 4 filters
   String _sfFilter = 'moved'; // moved | minus | in | all
   String _sfSearch = '';
 
-  bool _loadingServerLogs = false;
-  bool _missingServerLogsRpc = false;
-  String _loadedLogsSig = '';
-  List<PosStockMovement> _serverLogs = const [];
-  bool _exporting = false;
-
-  // Data rentang tanggal akurat langsung dari server (mengatasi batas cache 200 transaksi)
+  // Server range state (akurat 100%, tidak terpotong cache 250 item)
   bool _loadingRange = false;
   String _loadedRangeSig = '';
   List<PosTransaction>? _rangeTxs;
   List<PosExpense>? _rangeExp;
   List<PosWasteLog>? _rangeWaste;
   List<PosSupplyUsage>? _rangeSupplies;
+  List<PosPurchase>? _rangePurchases;
+  List<PosShiftLog>? _rangeShifts;
+
+  // Server stock movement logs
+  bool _loadingServerLogs = false;
+  bool _missingServerLogsRpc = false;
+  String _loadedLogsSig = '';
+  List<PosStockMovement> _serverLogs = const [];
+
+  // Audit reload & export flags
+  bool _reloadingAudit = false;
+  bool _exporting = false;
+  bool _wasOwnerUnlocked = false;
 
   @override
   void initState() {
     super.initState();
+    _wasOwnerUnlocked = widget.vm.isStrictOwner;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _ensureServerRange();
     });
@@ -81,8 +101,35 @@ class _PosLaporanTabViewState extends State<PosLaporanTabView> {
       _rangeExp = res.expenses;
       _rangeWaste = res.wasteLogs;
       _rangeSupplies = res.supplyUsages;
+      _rangePurchases = res.purchases;
+      _rangeShifts = res.shiftLogs;
       _loadingRange = false;
     });
+  }
+
+  Future<void> _ensureServerLogs({bool force = false}) async {
+    final p = _period;
+    final sig = '${p.key}|${p.startUtc.toIso8601String()}|${p.endUtc.toIso8601String()}|${widget.vm.activeBranchId}';
+    if (!force && _loadedLogsSig == sig) return;
+    if (mounted) setState(() => _loadingServerLogs = true);
+    final res = await widget.vm.loadStockFlowServerLogs(p);
+    if (!mounted) return;
+    setState(() {
+      _loadedLogsSig = sig;
+      _serverLogs = res.rows;
+      _missingServerLogsRpc = res.missingRpc;
+      _loadingServerLogs = false;
+    });
+  }
+
+  Future<void> _reloadAuditLogs() async {
+    if (!widget.vm.isStrictOwner) return;
+    setState(() => _reloadingAudit = true);
+    try {
+      await widget.vm.refreshWave4Data(includeAudit: true);
+    } finally {
+      if (mounted) setState(() => _reloadingAudit = false);
+    }
   }
 
   Future<void> _pickCustomRange() async {
@@ -107,42 +154,67 @@ class _PosLaporanTabViewState extends State<PosLaporanTabView> {
     }
   }
 
-  Future<void> _ensureServerLogs({bool force = false}) async {
-    final p = _period;
-    final sig = '${p.key}|${p.startUtc.toIso8601String()}|${p.endUtc.toIso8601String()}|${widget.vm.activeBranchId}';
-    if (!force && _loadedLogsSig == sig) return;
-    setState(() => _loadingServerLogs = true);
-    final res = await widget.vm.loadStockFlowServerLogs(p);
-    if (mounted) {
-      setState(() {
-        _loadedLogsSig = sig;
-        _serverLogs = res.rows;
-        _missingServerLogsRpc = res.missingRpc;
-        _loadingServerLogs = false;
-      });
-    }
-  }
-
-  Future<void> _exportDurian(
-    List<PosTransaction> pTxs,
-    List<PosWasteLog> pWaste,
-    List<PosDurianHold> pHolds,
-  ) async {
+  Future<void> _exportFull14Sheet({
+    required PosFinancialSummary summary,
+    required PosStockValuation valuation,
+    required List<PosTransaction> pTxs,
+    required List<PosExpense> pExp,
+    required List<PosShiftLog> pShifts,
+    required List<PosPurchase> pPurchases,
+    required List<PosStockFlowRow> flowRows,
+    required List<PosWasteLog> pWaste,
+    required List<PosSupplyUsage> pSupplies,
+  }) async {
     setState(() => _exporting = true);
     try {
-      final bytes = PosReportExporter.buildDurianReportBytes(
-        branchName: widget.vm.activeBranch.name,
+      final vm = widget.vm;
+      final bytes = PosReportExporter.buildFull14SheetWorkbookBytes(
+        branchName: vm.activeBranch.name,
         period: _period,
+        summary: summary,
+        valuation: valuation,
         periodTxs: pTxs,
-        periodWaste: pWaste,
-        periodHolds: pHolds,
-        includeCost: widget.vm.canSeeHpp,
+        periodExpenses: pExp,
+        periodShifts: pShifts,
+        periodPurchases: pPurchases,
+        stockFlowRows: flowRows,
+        periodWasteLogs: pWaste,
+        periodSupplyUsages: pSupplies,
+        products: vm.products,
+        members: vm.members,
+        includeCost: vm.canSeeHpp,
       );
       await PosReportExporter.shareExcelBytes(
         bytes: bytes,
-        baseFileName: 'Laporan_Nutri_Durian_${_periodKey}_${todayStrWib()}',
-        shareMessage: 'Laporan Khusus Nutri Durian (${_period.label}) — ${widget.vm.activeBranch.name}',
+        fileName: 'NutriFresh_Laporan_Lengkap_${_period.key}_${todayStrWib()}.xlsx',
+        shareText: 'Laporan Lengkap 14 Sheet NutriFresh (${_period.label}) — ${vm.activeBranch.name}',
       );
+      if (mounted) PosToast.show(context, 'File Excel 14 Sheet (.xlsx) siap dibagikan!');
+    } catch (e) {
+      if (mounted) PosToast.show(context, 'Gagal ekspor Excel: $e', isError: true);
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
+
+  Future<void> _exportDurian(List<PosTransaction> pTxs, List<PosWasteLog> pWaste) async {
+    setState(() => _exporting = true);
+    try {
+      final vm = widget.vm;
+      final bytes = PosReportExporter.buildDurianReportBytes(
+        branchName: vm.activeBranch.name,
+        period: _period,
+        periodTxs: pTxs,
+        periodWaste: pWaste,
+        periodHolds: vm.durianHolds,
+        includeCost: vm.canSeeHpp,
+      );
+      await PosReportExporter.shareExcelBytes(
+        bytes: bytes,
+        fileName: 'NutriFresh_Durian_${_period.key}_${todayStrWib()}.xlsx',
+        shareText: 'Laporan Khusus Nutri Durian (${_period.label}) — ${vm.activeBranch.name}',
+      );
+      if (mounted) PosToast.show(context, 'File Excel Durian (.xlsx) siap dibagikan!');
     } catch (e) {
       if (mounted) PosToast.show(context, 'Gagal ekspor Durian: $e', isError: true);
     } finally {
@@ -150,18 +222,23 @@ class _PosLaporanTabViewState extends State<PosLaporanTabView> {
     }
   }
 
-  Future<void> _exportStockFlow(List<PosStockFlowRow> rows) async {
+  Future<void> _exportStockFlow(List<PosStockFlowRow> flowRows) async {
     setState(() => _exporting = true);
     try {
+      if (_loadedLogsSig.isEmpty) await _ensureServerLogs(force: true);
+      final vm = widget.vm;
       final bytes = PosReportExporter.buildStockFlowReportBytes(
-        flowRows: rows,
+        branchName: vm.activeBranch.name,
+        period: _period,
+        flowRows: flowRows,
         serverLogs: _serverLogs,
       );
       await PosReportExporter.shareExcelBytes(
         bytes: bytes,
-        baseFileName: 'Laporan_Buah_Keluar_Masuk_${_periodKey}_${todayStrWib()}',
-        shareMessage: 'Laporan Pergerakan Buah Keluar-Masuk (${_period.label}) — ${widget.vm.activeBranch.name}',
+        fileName: 'NutriFresh_KeluarMasuk_${_period.key}_${todayStrWib()}.xlsx',
+        shareText: 'Laporan Buah Keluar-Masuk (${_period.label}) — ${vm.activeBranch.name}',
       );
+      if (mounted) PosToast.show(context, 'File Excel Keluar-Masuk (.xlsx) siap dibagikan!');
     } catch (e) {
       if (mounted) PosToast.show(context, 'Gagal ekspor Keluar-Masuk: $e', isError: true);
     } finally {
@@ -169,32 +246,21 @@ class _PosLaporanTabViewState extends State<PosLaporanTabView> {
     }
   }
 
-  Future<void> _exportFinancial(
-    List<PosTransaction> pTxs,
-    List<PosExpense> pExp,
-    List<PosWasteLog> pWaste,
-    List<PosCfdSession> pCfd,
-  ) async {
-    setState(() => _exporting = true);
+  Future<void> _quickToggleQris(PosTransaction tx) async {
+    setState(() => _busyQrisTxId = tx.id);
     try {
-      final bytes = PosReportExporter.buildFinancialReportBytes(
-        branchName: widget.vm.activeBranch.name,
-        period: _period,
-        txs: pTxs,
-        expenses: pExp,
-        wasteLogs: pWaste,
-        cfdSessions: pCfd,
-        includeCost: widget.vm.canSeeHpp,
-      );
-      await PosReportExporter.shareExcelBytes(
-        bytes: bytes,
-        baseFileName: 'Laporan_Keuangan_NutriFresh_${_periodKey}_${todayStrWib()}',
-        shareMessage: 'Laporan Keuangan NutriFresh (${_period.label}) — ${widget.vm.activeBranch.name}',
-      );
+      await widget.vm.toggleTxQrisVerified(tx);
+      await _ensureServerRange(force: true);
+      if (mounted) {
+        PosToast.show(
+          context,
+          tx.qrisVerified ? 'Status cek QRIS dilepas.' : 'Mutasi QRIS ${tx.id} ditandai cocok ✓',
+        );
+      }
     } catch (e) {
-      if (mounted) PosToast.show(context, 'Gagal ekspor Keuangan: $e', isError: true);
+      if (mounted) PosToast.show(context, '$e', isError: true);
     } finally {
-      if (mounted) setState(() => _exporting = false);
+      if (mounted) setState(() => _busyQrisTxId = '');
     }
   }
 
@@ -205,1396 +271,992 @@ class _PosLaporanTabViewState extends State<PosLaporanTabView> {
     final muted = isDark ? NfColors.mutedDark : NfColors.mutedLight;
     final accent = PosTabMood.laporan.accent;
     final period = _period;
+    final isTablet = MediaQuery.sizeOf(context).width >= 760;
 
-    // Jika cabang berganti, tarik ulang data laporan server secara otomatis
-    final expectedSig = '${period.key}|${period.startUtc.toIso8601String()}|${period.endUtc.toIso8601String()}|${vm.activeBranchId}';
-    if (!_loadingRange && _loadedRangeSig != expectedSig) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _ensureServerRange());
+    // Auto-muat audit logs saat Owner baru membuka kunci PIN
+    if (vm.isStrictOwner && !_wasOwnerUnlocked) {
+      _wasOwnerUnlocked = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _reloadAuditLogs());
+    } else if (!vm.isStrictOwner && _wasOwnerUnlocked) {
+      _wasOwnerUnlocked = false;
+      if (_subTab == 7) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) setState(() => _subTab = 0);
+        });
+      }
     }
 
-    // Jika owner terkunci saat berada di tab Audit (#6), kembali aman ke Penjualan (#0)
-    final safeSubTab = (!vm.isStrictOwner && _subTab == 6) ? 0 : _subTab;
+    // Cek perubahan cabang aktif
+    final expectedSig =
+        '${period.key}|${period.startUtc.toIso8601String()}|${period.endUtc.toIso8601String()}|${vm.activeBranchId}';
+    if (!_loadingRange && _loadedRangeSig.isNotEmpty && _loadedRangeSig != expectedSig) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _ensureServerRange());
+    }
 
     final pTxs = _rangeTxs ?? vm.transactions.where((t) => period.contains(t.date)).toList();
     final pExp = _rangeExp ?? vm.expenses.where((e) => period.contains(e.date)).toList();
     final pWaste = _rangeWaste ?? vm.wasteLogs.where((w) => period.contains(w.date)).toList();
     final pSupplies = _rangeSupplies ?? vm.supplyUsages.where((u) => period.contains(u.date)).toList();
+    final pPurchases = _rangePurchases ?? vm.purchases.where((p) => period.contains(p.date)).toList();
+    final pShifts = _rangeShifts ?? vm.shiftLogs.where((s) => period.contains(s.closedAt)).toList();
     final pCfd = vm.cfdSessions.where((c) {
       final dt = c.closedAt ?? c.departedAt;
       return dt != null && period.contains(dt);
     }).toList();
-    final pHolds = vm.durianHolds.where((h) => period.contains(h.createdAt)).toList();
 
-    final fin = PosFinancialSummary.compute(
+    final summary = PosFinancialSummary.compute(
       txs: pTxs,
       expenses: pExp,
       wasteLogs: pWaste,
       cfdSessions: pCfd,
     );
-    final unpaidPiutang = vm.transactions.where((t) => t.isUnpaidPiutang).toList();
+    final valuation = PosStockValuation.compute(vm.products);
+    final stockFlowRows = vm.computeStockFlowRowsFromData(
+      period: period,
+      rangePurchases: pPurchases,
+      rangeTxs: pTxs,
+      rangeWaste: pWaste,
+      rangeSupplies: pSupplies,
+    );
 
-    final subTabs = [
-      (id: 0, label: 'Penjualan', icon: Icons.receipt_long_rounded, c: accent, badge: '${fin.txCount}'),
-      (id: 1, label: 'Durian', icon: Icons.workspace_premium_rounded, c: const Color(0xFFD97706), badge: null),
-      (id: 2, label: 'Kas & Shift', icon: Icons.account_balance_wallet_rounded, c: const Color(0xFF0F766E), badge: null),
-      (id: 3, label: 'Keluar-Masuk', icon: Icons.swap_vert_rounded, c: const Color(0xFF0284C7), badge: null),
-      (id: 4, label: 'Rusak & Bahan', icon: Icons.delete_sweep_rounded, c: NfColors.danger, badge: null),
-      (
-        id: 5,
-        label: 'Piutang',
-        icon: Icons.pending_actions_rounded,
-        c: const Color(0xFFEA580C),
-        badge: unpaidPiutang.isNotEmpty ? '${unpaidPiutang.length}' : null,
-      ),
-      if (vm.isStrictOwner)
-        (id: 6, label: 'Audit', icon: Icons.shield_rounded, c: const Color(0xFF4F46E5), badge: null),
+    final unverifiedQrisCount = pTxs
+        .where((t) => !t.isCancelled && (t.paymentMethod == 'QRIS' || t.splitQris > 0) && !t.qrisVerified)
+        .length;
+    final unpaidPiutangCount = pTxs.where((t) => t.isUnpaidPiutang).length;
+    final durianCount = pTxs.where((t) => !t.isCancelled && t.hasDurian).length;
+    final prodCount = pWaste.where((w) => !w.isVoided && w.isKitchenProduction).length;
+    final wasteOnlyCount = pWaste.where((w) => w.isTrueWaste).length;
+
+    final tabs = [
+      (idx: 0, label: '1. Penjualan (${summary.txCount})', icon: Icons.receipt_long_rounded),
+      (idx: 1, label: '2. Kas & Shift', icon: Icons.account_balance_wallet_rounded),
+      (idx: 2, label: '3. Kulakan & Terlaris', icon: Icons.local_shipping_rounded),
+      (idx: 3, label: '4. Keluar-Masuk', icon: Icons.swap_vert_rounded),
+      (idx: 4, label: '5. Produksi ($prodCount)', icon: Icons.blender_rounded),
+      (idx: 5, label: '6. Rusak ($wasteOnlyCount) & Bahan', icon: Icons.delete_sweep_rounded),
+      (idx: 6, label: '7. Durian & Piutang', icon: Icons.workspace_premium_rounded),
+      if (vm.isStrictOwner) (idx: 7, label: '8. Audit Trail', icon: Icons.shield_rounded),
     ];
 
     return NfFruitPullRefresh(
+      accentColor: accent,
       onRefresh: () async {
-        await vm.refreshAllData();
-        await _ensureServerRange(force: true);
-        if (safeSubTab == 3) await _ensureServerLogs(force: true);
+        await Future.wait([
+          vm.refreshAllData(),
+          _ensureServerRange(force: true),
+          if (_subTab == 3) _ensureServerLogs(force: true),
+        ]);
       },
       child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-        padding: const EdgeInsets.fromLTRB(14, 14, 14, 120),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 118),
         children: [
-          // 1. Selector Periode Rapi
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final p in const [
-                  (id: 'today', label: 'Hari Ini'),
-                  (id: 'yesterday', label: 'Kemarin'),
-                  (id: '7days', label: '7 Hari'),
-                  (id: 'month', label: 'Bulan Ini'),
-                ]) ...[
-                  PosPillChip(
-                    label: p.label,
-                    selected: _periodKey == p.id,
-                    color: accent,
-                    compact: true,
-                    onTap: () {
-                      setState(() => _periodKey = p.id);
-                      _ensureServerRange(force: true);
-                      if (safeSubTab == 3) _ensureServerLogs(force: true);
-                    },
-                  ),
-                  const SizedBox(width: 6),
-                ],
-                PosPillChip(
-                  label: _periodKey == 'custom' ? period.label : 'Custom',
-                  icon: Icons.date_range_rounded,
-                  selected: _periodKey == 'custom',
-                  color: const Color(0xFF0284C7),
-                  compact: true,
-                  onTap: _pickCustomRange,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-
-          // 2. KPI Header (STRICT RBAC: HPP/Laba 100% tersembunyi untuk Kasir & Kepala Toko!)
-          NfStaggeredEntrance(
-            index: 0,
-            child: Row(
-              children: [
-                Expanded(
-                  child: PosKpiTile(
-                    label: 'Omset (${period.label})',
-                    value: formatRupiah(fin.omsetGross),
-                    priceAmount: fin.omsetGross,
-                    icon: Icons.trending_up_rounded,
-                    color: accent,
-                    subtitle: '${fin.txCount} nota lunas',
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: vm.canSeeHpp
-                      ? PosKpiTile(
-                          label: 'Laba Bersih (Owner)',
-                          value: formatRupiah(fin.netProfit),
-                          priceAmount: fin.netProfit,
-                          icon: Icons.savings_rounded,
-                          color: const Color(0xFF0F766E),
-                          subtitle: 'Kotor ${formatShortRupiah(fin.grossProfit)}',
-                        )
-                      : PosKpiTile(
-                          label: 'Tunai + QRIS',
-                          value: formatShortRupiah(fin.cashSales + fin.qrisSales),
-                          icon: Icons.payments_rounded,
-                          color: const Color(0xFF0284C7),
-                          subtitle:
-                              'Tunai ${formatShortRupiah(fin.cashSales)} • QRIS ${formatShortRupiah(fin.qrisSales)}',
-                        ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-
-          // 3. Navigasi 7 Sub-Tab Laporan
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final t in subTabs) ...[
-                  PosPillChip(
-                    label: t.label,
-                    icon: t.icon,
-                    badge: t.badge,
-                    selected: safeSubTab == t.id,
-                    color: t.c,
-                    compact: true,
-                    onTap: () {
-                      NfMotion.tap();
-                      setState(() => _subTab = t.id);
-                      if (t.id == 3) _ensureServerLogs();
-                    },
-                  ),
-                  const SizedBox(width: 6),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-
-          // 4. Konten Sub-Tab Aktif
-          AnimatedSwitcher(
-            duration: NfMotion.d(NfMotion.medium),
-            child: KeyedSubtree(
-              key: ValueKey('lap_sub_${safeSubTab}_${period.key}'),
-              child: _buildSubTabBody(
-                safeSubTab,
-                vm: vm,
-                period: period,
-                fin: fin,
-                pTxs: pTxs,
-                pExp: pExp,
-                pWaste: pWaste,
-                pSupplies: pSupplies,
-                pCfd: pCfd,
-                pHolds: pHolds,
-                unpaidPiutang: unpaidPiutang,
-                isDark: isDark,
-                muted: muted,
-                accent: accent,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSubTabBody(
-    int tab, {
-    required PosViewModel vm,
-    required PosReportPeriod period,
-    required PosFinancialSummary fin,
-    required List<PosTransaction> pTxs,
-    required List<PosExpense> pExp,
-    required List<PosWasteLog> pWaste,
-    required List<PosSupplyUsage> pSupplies,
-    required List<PosCfdSession> pCfd,
-    required List<PosDurianHold> pHolds,
-    required List<PosTransaction> unpaidPiutang,
-    required bool isDark,
-    required Color muted,
-    required Color accent,
-  }) {
-    switch (tab) {
-      case 1:
-        return _buildDurianSubTab(vm, period, pTxs, pWaste, pHolds, isDark, muted);
-      case 2:
-        return _buildKasShiftSubTab(vm, pExp, isDark, muted);
-      case 3:
-        return _buildStockFlowSubTab(vm, period, isDark, muted);
-      case 4:
-        return _buildWasteAndSupplySubTab(vm, pWaste, pSupplies, isDark, muted);
-      case 5:
-        return _buildPiutangSubTab(vm, unpaidPiutang, isDark, muted);
-      case 6:
-        return _buildAuditOwnerSubTab(vm, pTxs, pExp, pWaste, pCfd, isDark, muted);
-      default:
-        return _buildPenjualanSubTab(vm, fin, pTxs, pExp, pWaste, pCfd, isDark, muted, accent);
-    }
-  }
-
-  // === SUB-TAB 1: PENJUALAN & RIWAYAT NOTA ===
-  Widget _buildPenjualanSubTab(
-    PosViewModel vm,
-    PosFinancialSummary fin,
-    List<PosTransaction> pTxs,
-    List<PosExpense> pExp,
-    List<PosWasteLog> pWaste,
-    List<PosCfdSession> pCfd,
-    bool isDark,
-    Color muted,
-    Color accent,
-  ) {
-    // Hitung Top 5 Produk Terlaris di periode aktif
-    final prodMap = <String, ({String name, String unit, double qty, int omset})>{};
-    for (final tx in pTxs) {
-      if (tx.isCancelled) continue;
-      for (final it in tx.items) {
-        final prev = prodMap[it.name];
-        prodMap[it.name] = (
-          name: it.name,
-          unit: it.unit,
-          qty: (prev?.qty ?? 0) + it.qty,
-          omset: (prev?.omset ?? 0) + it.subtotal,
-        );
-      }
-    }
-    final top5 = prodMap.values.toList()..sort((a, b) => b.omset.compareTo(a.omset));
-
-    final ql = _txSearch.trim().toLowerCase();
-    final filteredTxs = pTxs.where((t) {
-      if (ql.isEmpty) return true;
-      return t.customerName.toLowerCase().contains(ql) ||
-          t.id.toLowerCase().contains(ql) ||
-          t.paymentMethod.toLowerCase().contains(ql);
-    }).toList();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Breakdown Metode Bayar
-        PosCard(
-          padding: const EdgeInsets.all(14),
-          radius: 18,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          // 1. Baris Periode + Status PIN Owner
+          Row(
             children: [
-              Row(
-                children: [
-                  const Expanded(
-                    child: Text('Rincian Metode Pembayaran', style: TextStyle(fontSize: 13.2, fontWeight: FontWeight.w900)),
-                  ),
-                  PosPillChip(
-                    label: _exporting ? 'Menyiapkan...' : 'Unduh .xls',
-                    icon: Icons.download_rounded,
-                    selected: false,
-                    color: accent,
-                    compact: true,
-                    onTap: _exporting ? () {} : () => _exportFinancial(pTxs, pExp, pWaste, pCfd),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              _MetricRow(label: 'Tunai (Laci Kasir)', value: formatRupiah(fin.cashSales), color: const Color(0xFF15803D)),
-              _MetricRow(label: 'QRIS Dinamis', value: formatRupiah(fin.qrisSales), color: const Color(0xFF0F766E)),
-              _MetricRow(label: 'Transfer / Debit EDC', value: formatRupiah(fin.transferSales), color: const Color(0xFF0284C7)),
-              if (fin.piutangUnpaid > 0)
-                _MetricRow(label: 'Piutang Belum Lunas', value: formatRupiah(fin.piutangUnpaid), color: NfColors.danger),
-              if (fin.cfdGross > 0)
-                _MetricRow(label: 'Omset Event CFD', value: formatRupiah(fin.cfdGross), color: const Color(0xFF7C3AED)),
-              if (vm.canSeeHpp) ...[
-                const Divider(height: 14),
-                _MetricRow(label: 'Total HPP Modal (Owner)', value: formatRupiah(fin.totalHpp), color: muted),
-                _MetricRow(label: 'Beban Operasional Murni', value: '-${formatRupiah(fin.operatingExpenses)}', color: NfColors.danger),
-                _MetricRow(label: 'Kerugian Buah Rusak', value: '-${formatRupiah(fin.wasteLossCost)}', color: NfColors.danger),
-                _MetricRow(
-                  label: 'LABA BERSIH OPERASIONAL',
-                  value: formatRupiah(fin.netProfit),
-                  color: fin.netProfit >= 0 ? const Color(0xFF15803D) : NfColors.danger,
-                  bold: true,
-                ),
-                if (fin.priveTotal > 0 || fin.kulakanCashTotal > 0)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Text(
-                      'Info Kas Non-Beban Laba: Kulakan Cash ${formatRupiah(fin.kulakanCashTotal)} • Prive Owner ${formatRupiah(fin.priveTotal)}',
-                      style: TextStyle(fontSize: 10.5, color: muted, fontWeight: FontWeight.w600),
-                    ),
-                  ),
-              ],
-            ],
-          ),
-        ),
-
-        if (top5.isNotEmpty) ...[
-          const SizedBox(height: 14),
-          PosSectionHeader(title: 'Top 5 Buah Terlaris', badge: '${top5.take(5).length}', color: accent),
-          const SizedBox(height: 8),
-          PosCard(
-            padding: const EdgeInsets.all(12),
-            radius: 18,
-            child: Column(
-              children: [
-                for (var i = 0; i < top5.take(5).length; i++)
-                  Padding(
-                    padding: EdgeInsets.only(bottom: i < top5.take(5).length - 1 ? 8 : 0),
-                    child: Row(
-                      children: [
-                        PosStatusBadge(label: '#${i + 1}', color: i == 0 ? const Color(0xFFD97706) : accent, compact: true),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            top5[i].name,
-                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        Text(
-                          '${formatQtyUnit(top5[i].qty, top5[i].unit)} • ',
-                          style: TextStyle(fontSize: 11, color: muted, fontWeight: FontWeight.w700),
-                        ),
-                        Text(
-                          formatRupiah(top5[i].omset),
-                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: accent),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ],
-
-        const SizedBox(height: 14),
-        PosSectionHeader(
-          title: 'Riwayat Nota (Ketuk untuk Aksi)',
-          badge: '${filteredTxs.length}',
-          color: accent,
-        ),
-        const SizedBox(height: 8),
-        TextField(
-          onChanged: (v) => setState(() => _txSearch = v),
-          decoration: const InputDecoration(
-            hintText: 'Cari nama pelanggan, kode TRX, atau metode...',
-            prefixIcon: Icon(Icons.search_rounded, size: 19),
-            isDense: true,
-          ),
-        ),
-        const SizedBox(height: 10),
-        if (filteredTxs.isEmpty)
-          PosEmptyCard(
-            icon: Icons.receipt_long_outlined,
-            title: 'Belum ada transaksi pada periode ini',
-            color: accent,
-          )
-        else
-          for (final tx in filteredTxs.take(60))
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: NfPressScale(
-                scale: 0.985,
-                onTap: () => PosTxDetailActionsSheet.show(context, vm: vm, tx: tx),
-                child: PosCard(
-                  padding: const EdgeInsets.all(12),
-                  radius: 16,
+              Expanded(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
                   child: Row(
                     children: [
-                      PosSquircleIcon(
-                        icon: tx.hasDurian ? Icons.workspace_premium_rounded : Icons.receipt_rounded,
-                        color: tx.isCancelled
-                            ? NfColors.danger
-                            : (tx.hasDurian ? const Color(0xFFD97706) : accent),
-                        size: 38,
-                        iconSize: 19,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    tx.customerName,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontSize: 13.2, fontWeight: FontWeight.w900),
-                                  ),
-                                ),
-                                if (tx.hasDurian)
-                                  const PosStatusBadge(label: 'DURIAN', color: Color(0xFFD97706), compact: true),
-                                if (tx.qrisVerified) ...[
-                                  const SizedBox(width: 4),
-                                  const PosStatusBadge(label: 'QRIS ✓', color: Color(0xFF0F766E), compact: true),
-                                ],
-                              ],
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              '${tx.id} • ${formatClockWib(tx.date)} WIB • ${tx.paymentMethod}',
-                              style: TextStyle(fontSize: 11, color: muted, fontWeight: FontWeight.w600),
-                            ),
-                          ],
+                      for (final p in const [
+                        (k: 'today', l: 'Hari Ini'),
+                        (k: 'yesterday', l: 'Kemarin'),
+                        (k: '7days', l: '7 Hari'),
+                        (k: 'month', l: 'Bulan Ini'),
+                        (k: 'all', l: 'Semua'),
+                      ]) ...[
+                        PosPillChip(
+                          label: p.l,
+                          selected: _periodKey == p.k,
+                          color: accent,
+                          compact: true,
+                          onTap: () {
+                            setState(() => _periodKey = p.k);
+                            _ensureServerRange(force: true);
+                            if (_subTab == 3) _ensureServerLogs(force: true);
+                          },
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(
-                            formatRupiah(tx.total),
-                            style: TextStyle(
-                              fontSize: 13.2,
-                              fontWeight: FontWeight.w900,
-                              decoration: tx.isCancelled ? TextDecoration.lineThrough : null,
-                              color: tx.isCancelled ? NfColors.danger : accent,
-                            ),
-                          ),
-                          Text(
-                            tx.isCancelled ? 'VOID' : '${tx.items.length} item ›',
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              color: tx.isCancelled ? NfColors.danger : muted,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
+                        const SizedBox(width: 6),
+                      ],
+                      PosPillChip(
+                        label: _periodKey == 'custom' ? period.label : 'Pilih Tanggal',
+                        icon: Icons.date_range_rounded,
+                        selected: _periodKey == 'custom',
+                        color: const Color(0xFF4F46E5),
+                        compact: true,
+                        onTap: _pickCustomRange,
                       ),
                     ],
                   ),
                 ),
               ),
-            ),
-      ],
-    );
-  }
+              const SizedBox(width: 8),
+              PosPillChip(
+                label: vm.isStrictOwner ? 'Owner' : 'PIN',
+                icon: vm.isStrictOwner ? Icons.lock_open_rounded : Icons.lock_outline_rounded,
+                selected: vm.isStrictOwner,
+                color: vm.isStrictOwner ? const Color(0xFFD97706) : muted,
+                compact: true,
+                onTap: () => PosShiftModals.showOwnerPinDialog(context, vm),
+              ),
+            ],
+          ),
 
-  // === SUB-TAB 2: KHUSUS NUTRI DURIAN ===
-  Widget _buildDurianSubTab(
-    PosViewModel vm,
-    PosReportPeriod period,
-    List<PosTransaction> pTxs,
-    List<PosWasteLog> pWaste,
-    List<PosDurianHold> pHolds,
-    bool isDark,
-    Color muted,
-  ) {
-    const accent = Color(0xFFD97706);
-    final recap = PosDurianRecap.compute(pTxs);
-    final durTxs = pTxs.where((t) => !t.isCancelled && t.hasDurian).toList();
-    final durWaste = pWaste.where((w) => !w.isVoided && w.isDurian).toList();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        PosCard(
-          padding: const EdgeInsets.all(14),
-          radius: 20,
-          tintColor: accent.withValues(alpha: isDark ? 0.18 : 0.08),
-          borderColor: accent.withValues(alpha: 0.30),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+          if (_loadingRange) ...[
+            const SizedBox(height: 8),
+            PosCard(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              radius: 14,
+              child: Row(
                 children: [
-                  const PosSquircleIcon(icon: Icons.workspace_premium_rounded, color: accent),
+                  const NfFruitMorphLoader(size: 18, strokeWidth: 2),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Menarik laporan akurat "${period.label}" dari server Supabase...',
+                      style: TextStyle(fontSize: 11.4, fontWeight: FontWeight.w700, color: muted),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ] else if (vm.isOfflineSession || vm.offlineQueue.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            PosCard(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              radius: 14,
+              tintColor: const Color(0xFFD97706).withValues(alpha: isDark ? 0.18 : 0.1),
+              child: Row(
+                children: [
+                  const Icon(Icons.cloud_off_rounded, size: 16, color: Color(0xFFD97706)),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      vm.offlineQueue.isNotEmpty
+                          ? '${vm.offlineQueue.length} nota antrean offline belum tersinkron ke server.'
+                          : 'Mode offline aktif — menampilkan data cache lokal.',
+                      style: const TextStyle(fontSize: 11.2, fontWeight: FontWeight.w800, color: Color(0xFFD97706)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+
+          const SizedBox(height: 12),
+
+          // 2. 5 KPI Utama (Omset, Laba Kotor [Owner], Buah Rusak, Kas Keluar, Laba Bersih [Owner])
+          _buildTopKpiGrid(vm, summary, isDark, isTablet, accent),
+          const SizedBox(height: 10),
+
+          // 3. 4 Kartu Metode Pembayaran Permanen (Tunai, QRIS, Transfer/EDC, Piutang)
+          _buildPaymentMethodStrip(summary, isDark, muted),
+          const SizedBox(height: 10),
+
+          // 4. Kartu Valuasi Aset Stok Real-Time (selaras Web POS!)
+          PosCard(
+            padding: const EdgeInsets.all(13),
+            radius: 18,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.inventory_2_rounded, size: 16, color: Color(0xFF0F766E)),
+                    const SizedBox(width: 6),
+                    const Expanded(
+                      child: Text(
+                        'VALUASI ASET STOK SAAT INI',
+                        style: TextStyle(fontSize: 11.2, fontWeight: FontWeight.w900, letterSpacing: 0.4),
+                      ),
+                    ),
+                    PosStatusBadge(
+                      label: 'REAL-TIME • ${valuation.activeSkuCount} SKU',
+                      color: const Color(0xFF0F766E),
+                      compact: true,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    if (vm.canSeeHpp) ...[
+                      Expanded(
+                        child: Container(
+                          padding: const EdgeInsets.all(11),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFD97706).withValues(alpha: isDark ? 0.16 : 0.09),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Total Modal Stok', style: TextStyle(fontSize: 10.6, color: muted, fontWeight: FontWeight.w700)),
+                              const SizedBox(height: 2),
+                              Text(
+                                formatRupiah(valuation.totalModalValue),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w900, color: Color(0xFFD97706)),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+                    Expanded(
+                      child: Container(
+                        padding: const EdgeInsets.all(11),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF15803D).withValues(alpha: isDark ? 0.16 : 0.09),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Potensi Omset Jual', style: TextStyle(fontSize: 10.6, color: muted, fontWeight: FontWeight.w700)),
+                            const SizedBox(height: 2),
+                            Text(
+                              formatRupiah(valuation.totalPotentialRevenue),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w900, color: Color(0xFF15803D)),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+
+          // 5. Rekap Event CFD (tampil otomatis bila ada sesi CFD pada periode)
+          if (pCfd.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            PosCard(
+              padding: const EdgeInsets.all(12),
+              radius: 16,
+              tintColor: const Color(0xFF0284C7).withValues(alpha: isDark ? 0.16 : 0.07),
+              child: Row(
+                children: [
+                  const PosSquircleIcon(icon: Icons.festival_rounded, color: Color(0xFF0284C7), size: 38, iconSize: 19),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Rekap Murni Nutri Durian (${period.label})', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900)),
+                        Text('Rekap Event CFD (${pCfd.length} Sesi)', style: const TextStyle(fontSize: 12.6, fontWeight: FontWeight.w900)),
                         Text(
-                          '${recap.txCount} nota (${recap.mixedTxCount} campur buah lain, terpisah otomatis)',
-                          style: TextStyle(fontSize: 11.2, color: muted),
+                          'Omset CFD: ${formatRupiah(summary.cfdGross)}${vm.canSeeHpp ? ' • Laba Bersih CFD: ${formatRupiah(summary.cfdNetProfit)}' : ''}',
+                          style: TextStyle(fontSize: 11.2, color: muted, fontWeight: FontWeight.w700),
                         ),
                       ],
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
-              NfRollingPrice(
-                amount: recap.totalNet,
-                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: accent),
-              ),
-              const SizedBox(height: 10),
-              _MetricRow(label: 'Tunai Durian', value: formatRupiah(recap.cash), color: const Color(0xFF15803D)),
-              _MetricRow(label: 'QRIS Durian', value: formatRupiah(recap.qris), color: const Color(0xFF0F766E)),
-              _MetricRow(label: 'Transfer / Debit Durian', value: formatRupiah(recap.transfer), color: const Color(0xFF0284C7)),
-              if (recap.piutang > 0)
-                _MetricRow(label: 'Piutang Durian', value: formatRupiah(recap.piutang), color: NfColors.danger),
-              if (vm.canSeeHpp) ...[
-                const Divider(height: 14),
-                _MetricRow(label: 'HPP Modal Durian (Owner)', value: formatRupiah(recap.totalCost), color: muted),
-                _MetricRow(label: 'Laba Kotor Durian (Owner)', value: formatRupiah(recap.totalProfit), color: const Color(0xFF15803D), bold: true),
-              ],
-              const SizedBox(height: 12),
-              PosGradientButton(
-                label: 'Unduh Laporan Khusus Durian (.xls)',
-                icon: Icons.file_download_rounded,
-                colors: const [accent, Color(0xFFB45309)],
-                loading: _exporting,
-                onTap: () => _exportDurian(pTxs, pWaste, pHolds),
-              ),
-            ],
+            ),
+          ],
+
+          const SizedBox(height: 12),
+
+          // 6. Tombol Utama Unduh Excel Lengkap (.xlsx 14 Sheet)
+          PosGradientButton(
+            label: 'Unduh Excel Lengkap (.xlsx • 14 Sheet)',
+            icon: Icons.table_view_rounded,
+            colors: const [Color(0xFF15803D), Color(0xFF0F766E)],
+            loading: _exporting,
+            onTap: () => _exportFull14Sheet(
+              summary: summary,
+              valuation: valuation,
+              pTxs: pTxs,
+              pExp: pExp,
+              pShifts: pShifts,
+              pPurchases: pPurchases,
+              flowRows: stockFlowRows,
+              pWaste: pWaste,
+              pSupplies: pSupplies,
+            ),
           ),
-        ),
-        const SizedBox(height: 14),
-        PosSectionHeader(
-          title: 'Transaksi Durian • ${durWaste.length} Waste • ${pHolds.length} Keep/Garansi',
-          badge: '${durTxs.length}',
-          color: accent,
-        ),
-        const SizedBox(height: 8),
-        if (durTxs.isEmpty)
-          const PosEmptyCard(
-            icon: Icons.workspace_premium_outlined,
-            title: 'Belum ada penjualan Durian pada periode ini',
-            color: accent,
-          )
-        else
-          for (final tx in durTxs.take(40))
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: NfPressScale(
-                onTap: () => PosTxDetailActionsSheet.show(context, vm: vm, tx: tx),
-                child: PosCard(
-                  padding: const EdgeInsets.all(12),
-                  radius: 16,
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(tx.customerName, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900)),
-                            Text(
-                              tx.items.where((i) => i.isDurian).map((i) => '${i.name} (${formatQtyUnit(i.qty, i.unit)})').join(', '),
-                              style: TextStyle(fontSize: 11.2, color: muted),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        formatRupiah(tx.items.where((i) => i.isDurian).fold<int>(0, (s, i) => s + i.subtotal)),
-                        style: const TextStyle(fontSize: 13.2, fontWeight: FontWeight.w900, color: accent),
-                      ),
-                    ],
+
+          const SizedBox(height: 14),
+
+          // 7. 8 Sub-Tab Pill Horizontal
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final t in tabs) ...[
+                  PosPillChip(
+                    label: t.label,
+                    icon: t.icon,
+                    selected: _subTab == t.idx,
+                    color: accent,
+                    compact: true,
+                    onTap: () {
+                      setState(() => _subTab = t.idx);
+                      if (t.idx == 3) _ensureServerLogs();
+                      if (t.idx == 7 && vm.isStrictOwner) _reloadAuditLogs();
+                    },
                   ),
-                ),
-              ),
+                  const SizedBox(width: 6),
+                ],
+              ],
             ),
-      ],
+          ),
+          const SizedBox(height: 12),
+
+          // 8. Isi Sub-Tab Aktif
+          if (_subTab == 0)
+            _buildSalesSubTab(
+              vm: vm,
+              pTxs: pTxs,
+              unverifiedQrisCount: unverifiedQrisCount,
+              unpaidPiutangCount: unpaidPiutangCount,
+              durianCount: durianCount,
+              isDark: isDark,
+              muted: muted,
+              accent: accent,
+            )
+          else if (_subTab == 1)
+            PosLaporanSubTabs.buildCashAndShiftSubTab(
+              context: context,
+              vm: vm,
+              pExp: pExp,
+              pShifts: pShifts,
+              isDark: isDark,
+              muted: muted,
+              onMutated: () => _ensureServerRange(force: true),
+            )
+          else if (_subTab == 2)
+            PosLaporanSubTabs.buildPurchaseAndTopSubTab(
+              context: context,
+              vm: vm,
+              pPurchases: pPurchases,
+              pTxs: pTxs,
+              supplierFilter: _supplierFilter,
+              onSupplierFilterChanged: (v) => setState(() => _supplierFilter = v),
+              isDark: isDark,
+              muted: muted,
+              onMutated: () => _ensureServerRange(force: true),
+            )
+          else if (_subTab == 3)
+            PosLaporanSubTabs.buildStockFlowSubTab(
+              context: context,
+              vm: vm,
+              allRows: stockFlowRows,
+              filter: _sfFilter,
+              search: _sfSearch,
+              onFilterChanged: (v) => setState(() => _sfFilter = v),
+              onSearchChanged: (v) => setState(() => _sfSearch = v),
+              loadingServerLogs: _loadingServerLogs,
+              missingServerLogsRpc: _missingServerLogsRpc,
+              serverLogs: _serverLogs,
+              exporting: _exporting,
+              onReloadServerLogs: () => _ensureServerLogs(force: true),
+              onExportStockFlow: () => _exportStockFlow(stockFlowRows),
+              isDark: isDark,
+              muted: muted,
+            )
+          else if (_subTab == 4)
+            PosLaporanSubTabs.buildKitchenProductionSubTab(
+              context: context,
+              vm: vm,
+              pWaste: pWaste,
+              isDark: isDark,
+              muted: muted,
+              onMutated: () => _ensureServerRange(force: true),
+            )
+          else if (_subTab == 5)
+            PosLaporanSubTabs.buildWasteAndSupplySubTab(
+              context: context,
+              vm: vm,
+              pWaste: pWaste,
+              pSupplies: pSupplies,
+              isDark: isDark,
+              muted: muted,
+              onMutated: () => _ensureServerRange(force: true),
+            )
+          else if (_subTab == 6)
+            PosLaporanSubTabs.buildDurianAndPiutangSubTab(
+              context: context,
+              vm: vm,
+              pTxs: pTxs,
+              exporting: _exporting,
+              onExportDurian: () => _exportDurian(pTxs, pWaste),
+              isDark: isDark,
+              muted: muted,
+              onMutated: () => _ensureServerRange(force: true),
+            )
+          else if (_subTab == 7 && vm.isStrictOwner)
+            PosLaporanSubTabs.buildAuditOwnerSubTab(
+              context: context,
+              vm: vm,
+              exporting: _exporting,
+              reloadingAudit: _reloadingAudit,
+              onReloadAudit: _reloadAuditLogs,
+              onExportFull14Sheet: () => _exportFull14Sheet(
+                summary: summary,
+                valuation: valuation,
+                pTxs: pTxs,
+                pExp: pExp,
+                pShifts: pShifts,
+                pPurchases: pPurchases,
+                flowRows: stockFlowRows,
+                pWaste: pWaste,
+                pSupplies: pSupplies,
+              ),
+              isDark: isDark,
+              muted: muted,
+            ),
+        ],
+      ),
     );
   }
 
-  // === SUB-TAB 3: KAS KELUAR & RIWAYAT TUTUP SHIFT ===
-  Widget _buildKasShiftSubTab(
+  Widget _buildTopKpiGrid(
     PosViewModel vm,
-    List<PosExpense> pExp,
+    PosFinancialSummary summary,
     bool isDark,
-    Color muted,
+    bool isTablet,
+    Color accent,
   ) {
-    const accent = Color(0xFF0F766E);
-    // Strict RBAC: Prive Owner disembunyikan penuh dari Kasir & Kepala Toko!
-    final visibleExp = pExp.where((e) => vm.canSeeHpp || !e.isPrive).toList();
+    final cards = <Widget>[
+      _KpiHeroTile(
+        label: 'Omset (${summary.txCount} Nota)',
+        amount: summary.omsetGross,
+        color: accent,
+        icon: Icons.point_of_sale_rounded,
+        isDark: isDark,
+      ),
+      if (vm.canSeeHpp)
+        _KpiHeroTile(
+          label: 'Laba Kotor',
+          amount: summary.grossProfit,
+          color: const Color(0xFF0284C7),
+          icon: Icons.trending_up_rounded,
+          isDark: isDark,
+        ),
+      _KpiHeroTile(
+        label: 'Kas Keluar Toko',
+        amount: summary.operatingExpenses,
+        color: const Color(0xFFEA580C),
+        icon: Icons.outbox_rounded,
+        isDark: isDark,
+      ),
+      if (vm.canSeeHpp)
+        _KpiHeroTile(
+          label: 'Buah Rusak/Susut',
+          amount: summary.wasteLossCost,
+          color: NfColors.danger,
+          icon: Icons.delete_sweep_rounded,
+          isDark: isDark,
+        ),
+      if (vm.canSeeHpp)
+        _KpiHeroTile(
+          label: 'Laba Bersih Usaha',
+          amount: summary.netProfit,
+          color: const Color(0xFF0F766E),
+          icon: Icons.savings_rounded,
+          isDark: isDark,
+          highlight: true,
+        ),
+    ];
 
+    if (isTablet) {
+      return Row(
+        children: [
+          for (var i = 0; i < cards.length; i++) ...[
+            if (i > 0) const SizedBox(width: 8),
+            Expanded(child: cards[i]),
+          ],
+        ],
+      );
+    }
+
+    // HP: Grid 2 kolom rapi (jika jumlah ganjil, kartu terakhir full-width menonjol!)
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        PosSectionHeader(title: 'Catatan Kas Keluar & Kas Masuk', badge: '${visibleExp.length}', color: accent),
-        const SizedBox(height: 8),
-        if (visibleExp.isEmpty)
-          const PosEmptyCard(
-            icon: Icons.account_balance_wallet_outlined,
-            title: 'Tidak ada kas keluar pada periode ini',
-            color: accent,
-          )
-        else
-          for (final e in visibleExp.take(50))
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: PosCard(
-                padding: const EdgeInsets.all(12),
-                radius: 16,
-                child: Row(
-                  children: [
-                    PosSquircleIcon(
-                      icon: e.isCashIn ? Icons.south_west_rounded : Icons.north_east_rounded,
-                      color: e.isVoided ? muted : (e.isCashIn ? const Color(0xFF15803D) : NfColors.danger),
-                      size: 36,
-                      iconSize: 18,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            e.description.isEmpty ? e.category : e.description,
-                            style: TextStyle(
-                              fontSize: 12.6,
-                              fontWeight: FontWeight.w800,
-                              decoration: e.isVoided ? TextDecoration.lineThrough : null,
-                            ),
-                          ),
-                          Text(
-                            '${formatDateTimeId(e.date)} • ${e.cashier} • ${e.category}${e.linkedPurchaseId.isNotEmpty ? ' [${e.linkedPurchaseId}]' : ''}',
-                            style: TextStyle(fontSize: 10.6, color: muted),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          '${e.isCashIn ? '+' : '-'}${formatRupiah(e.amount)}',
-                          style: TextStyle(
-                            fontSize: 12.6,
-                            fontWeight: FontWeight.w900,
-                            color: e.isVoided
-                                ? muted
-                                : (e.isCashIn ? const Color(0xFF15803D) : NfColors.danger),
-                          ),
-                        ),
-                        if (!e.isVoided && vm.canStoreMgmt)
-                          GestureDetector(
-                            onTap: () async {
-                              final reason = await showPosVoidReasonDialog(
-                                context,
-                                title: 'VOID Kas Keluar?',
-                                description: e.linkedPurchaseId.isNotEmpty
-                                    ? 'Kas ini terhubung ke Faktur Kulakan ${e.linkedPurchaseId}. Seluruh item faktur kulakan juga akan dibalik stoknya secara atomik.'
-                                    : 'Batalkan catatan kas senilai ${formatRupiah(e.amount)}?',
-                              );
-                              if (reason == null || !mounted) return;
-                              try {
-                                await vm.voidExpenseRecord(expense: e, reason: reason);
-                                if (mounted) PosToast.show(context, 'Kas keluar di-VOID!');
-                              } catch (err) {
-                                if (mounted) PosToast.show(context, '$err', isError: true);
-                              }
-                            },
-                            child: const Padding(
-                              padding: EdgeInsets.only(top: 3),
-                              child: Text(
-                                'VOID',
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w900,
-                                  color: NfColors.danger,
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-        const SizedBox(height: 16),
-        PosSectionHeader(title: 'Riwayat Tutup Shift Kasir', badge: '${vm.shiftLogs.length}', color: accent),
-        const SizedBox(height: 8),
-        if (vm.shiftLogs.isEmpty)
-          const PosEmptyCard(
-            icon: Icons.lock_clock_outlined,
-            title: 'Belum ada riwayat tutup shift',
-            color: accent,
-          )
-        else
-          for (final sh in vm.shiftLogs.take(20))
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: PosCard(
-                padding: const EdgeInsets.all(12),
-                radius: 16,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'Shift ${sh.cashier} • ${formatShortDateId(sh.closedAt)}',
-                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900),
-                          ),
-                        ),
-                        PosStatusBadge(
-                          label: sh.status,
-                          color: sh.discrepancy == 0
-                              ? const Color(0xFF15803D)
-                              : (sh.discrepancy < 0 ? NfColors.danger : const Color(0xFF0284C7)),
-                          compact: true,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Tutup ${formatClockWib(sh.closedAt)} WIB • Sistem: ${formatRupiah(sh.expectedCash)} • Fisik: ${formatRupiah(sh.actualCash)}'
-                      '${sh.discrepancy != 0 ? ' (Selisih ${sh.discrepancy > 0 ? '+' : ''}${formatRupiah(sh.discrepancy)})' : ''}',
-                      style: TextStyle(fontSize: 11.2, color: muted, fontWeight: FontWeight.w700),
-                    ),
-                    if (sh.depositToOffice > 0)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 3),
-                        child: Text(
-                          'Setoran ke Office: ${formatRupiah(sh.depositToOffice)}',
-                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: accent),
-                        ),
-                      ),
-                    const SizedBox(height: 8),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: OutlinedButton.icon(
-                        onPressed: () async {
-                          try {
-                            await vm.printShiftReceipt(sh);
-                            if (mounted) {
-                              PosToast.show(context, 'Struk Tutup Shift dicetak ulang ke printer thermal!');
-                            }
-                          } catch (e) {
-                            if (mounted) {
-                              PosToast.show(context, '$e'.replaceFirst('Exception: ', ''), isError: true);
-                            }
-                          }
-                        },
-                        icon: const Icon(Icons.print_rounded, size: 15),
-                        label: const Text('Cetak Ulang Struk Shift', style: TextStyle(fontSize: 11.2, fontWeight: FontWeight.w800)),
-                        style: OutlinedButton.styleFrom(
-                          visualDensity: VisualDensity.compact,
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+        for (var i = 0; i < cards.length; i += 2) ...[
+          if (i > 0) const SizedBox(height: 8),
+          if (i + 1 < cards.length)
+            Row(
+              children: [
+                Expanded(child: cards[i]),
+                const SizedBox(width: 8),
+                Expanded(child: cards[i + 1]),
+              ],
+            )
+          else
+            cards[i],
+        ],
       ],
     );
   }
 
-  // === SUB-TAB 4: BUAH KELUAR-MASUK (KARTU STOK & LOG SERVER) ===
-  Widget _buildStockFlowSubTab(
-    PosViewModel vm,
-    PosReportPeriod period,
-    bool isDark,
-    Color muted,
-  ) {
-    const accent = Color(0xFF0284C7);
-    final allRows = vm.computeStockFlowRows(period);
-    final minusSkus = allRows.where((r) => r.isMinus).length;
-    final movedCount = allRows.where((r) => r.hasMove || r.isMinus).length;
+  Widget _buildPaymentMethodStrip(PosFinancialSummary summary, bool isDark, Color muted) {
+    final items = [
+      (label: 'Tunai', amount: summary.cashSales, color: const Color(0xFF15803D)),
+      (label: 'QRIS', amount: summary.qrisSales, color: const Color(0xFF0284C7)),
+      (label: 'Transfer/EDC', amount: summary.transferSales, color: const Color(0xFF4F46E5)),
+      (label: 'Piutang', amount: summary.piutangUnpaid, color: NfColors.danger),
+    ];
+    return Row(
+      children: [
+        for (var i = 0; i < items.length; i++) ...[
+          if (i > 0) const SizedBox(width: 6),
+          Expanded(
+            child: PosCard(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
+              radius: 14,
+              tintColor: items[i].color.withValues(alpha: isDark ? 0.14 : 0.06),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    items[i].label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: muted),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    formatShortRupiah(items[i].amount),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12.6, fontWeight: FontWeight.w900, color: items[i].color),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
 
-    final ql = _sfSearch.trim().toLowerCase();
-    final shown = allRows.where((r) {
-      if (ql.isNotEmpty && !r.name.toLowerCase().contains(ql) && !r.category.toLowerCase().contains(ql)) {
+  // ============================================================================
+  // SUB-TAB 1: PENJUALAN & RETUR (WEB-STYLE DETAIL + QUICK FILTER + INLINE ACTIONS)
+  // ============================================================================
+  Widget _buildSalesSubTab({
+    required PosViewModel vm,
+    required List<PosTransaction> pTxs,
+    required int unverifiedQrisCount,
+    required int unpaidPiutangCount,
+    required int durianCount,
+    required bool isDark,
+    required Color muted,
+    required Color accent,
+  }) {
+    final q = _txSearch.trim().toLowerCase();
+    final filtered = pTxs.where((t) {
+      if (_txQuickFilter == 'qris_unverified' &&
+          (t.isCancelled || (t.paymentMethod != 'QRIS' && t.splitQris <= 0) || t.qrisVerified)) {
         return false;
       }
-      if (_sfFilter == 'moved') return r.hasMove || r.isMinus;
-      if (_sfFilter == 'minus') return r.isMinus;
-      if (_sfFilter == 'in') return r.inKulak > 0;
+      if (_txQuickFilter == 'piutang' && !t.isUnpaidPiutang) return false;
+      if (_txQuickFilter == 'durian' && (t.isCancelled || !t.hasDurian)) return false;
+      if (_buyerFilter != 'all' && t.buyerMode.toLowerCase() != _buyerFilter) return false;
+
+      if (q.isNotEmpty) {
+        final itemHit = t.items.any((it) => it.name.toLowerCase().contains(q));
+        final match = t.customerName.toLowerCase().contains(q) ||
+            t.id.toLowerCase().contains(q) ||
+            t.cashier.toLowerCase().contains(q) ||
+            t.paymentMethod.toLowerCase().contains(q) ||
+            t.salesChannel.toLowerCase().contains(q) ||
+            itemHit;
+        if (!match) return false;
+      }
       return true;
     }).toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        PosCard(
-          padding: const EdgeInsets.all(14),
-          radius: 18,
-          tintColor: accent.withValues(alpha: isDark ? 0.16 : 0.07),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  const PosSquircleIcon(icon: Icons.swap_vert_rounded, color: accent),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Pergerakan Buah (${period.label})', style: const TextStyle(fontSize: 13.8, fontWeight: FontWeight.w900)),
-                        Text(
-                          '$movedCount buah bergerak • $minusSkus stok minus belum kulak',
-                          style: TextStyle(fontSize: 11.2, color: muted),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: _loadingServerLogs ? null : () => _ensureServerLogs(force: true),
-                      icon: const Icon(Icons.sync_rounded, size: 17),
-                      label: const Text('Muat Log Server', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: PosGradientButton(
-                      label: 'Unduh .xls',
-                      icon: Icons.file_download_rounded,
-                      colors: const [accent, Color(0xFF0369A1)],
-                      height: 40,
-                      loading: _exporting,
-                      onTap: () => _exportStockFlow(allRows),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 10),
-        TextField(
-          onChanged: (v) => setState(() => _sfSearch = v),
-          decoration: const InputDecoration(
-            hintText: 'Cari nama buah...',
-            prefixIcon: Icon(Icons.search_rounded, size: 19),
-            isDense: true,
-          ),
-        ),
-        const SizedBox(height: 8),
+        // 4 Quick Filter Chips dengan Hitungan
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
             children: [
-              for (final f in [
-                (id: 'moved', label: 'Bergerak & Minus ($movedCount)', c: accent),
-                (id: 'minus', label: 'Khusus Minus ($minusSkus)', c: NfColors.danger),
-                (id: 'in', label: 'Masuk Kulak (+)', c: const Color(0xFF15803D)),
-                (id: 'all', label: 'Semua Produk', c: muted),
-              ]) ...[
-                PosPillChip(
-                  label: f.label,
-                  selected: _sfFilter == f.id,
-                  color: f.c,
-                  compact: true,
-                  onTap: () => setState(() => _sfFilter = f.id),
-                ),
-                const SizedBox(width: 6),
-              ],
+              PosPillChip(
+                label: 'Semua (${pTxs.length})',
+                selected: _txQuickFilter == 'all',
+                color: accent,
+                compact: true,
+                onTap: () => setState(() => _txQuickFilter = 'all'),
+              ),
+              const SizedBox(width: 6),
+              PosPillChip(
+                label: '⏳ Cek QRIS ($unverifiedQrisCount)',
+                selected: _txQuickFilter == 'qris_unverified',
+                color: const Color(0xFFD97706),
+                compact: true,
+                onTap: () => setState(() => _txQuickFilter = 'qris_unverified'),
+              ),
+              const SizedBox(width: 6),
+              PosPillChip(
+                label: '🔴 Piutang ($unpaidPiutangCount)',
+                selected: _txQuickFilter == 'piutang',
+                color: NfColors.danger,
+                compact: true,
+                onTap: () => setState(() => _txQuickFilter = 'piutang'),
+              ),
+              const SizedBox(width: 6),
+              PosPillChip(
+                label: '👑 Durian ($durianCount)',
+                selected: _txQuickFilter == 'durian',
+                color: const Color(0xFFB45309),
+                compact: true,
+                onTap: () => setState(() => _txQuickFilter = 'durian'),
+              ),
             ],
           ),
         ),
+        const SizedBox(height: 8),
+
+        // Pencarian + Filter Mode Pembeli
+        Row(
+          children: [
+            Expanded(
+              flex: 3,
+              child: TextField(
+                onChanged: (v) => setState(() => _txSearch = v),
+                decoration: const InputDecoration(
+                  hintText: 'Cari nota, pembeli, kasir, buah...',
+                  prefixIcon: Icon(Icons.search_rounded, size: 18),
+                  isDense: true,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              flex: 2,
+              child: DropdownButtonFormField<String>(
+                key: ValueKey('buyer_$_buyerFilter'),
+                initialValue: _buyerFilter,
+                isExpanded: true,
+                decoration: const InputDecoration(isDense: true, contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 10)),
+                items: const [
+                  DropdownMenuItem(value: 'all', child: Text('Semua Pembeli', style: TextStyle(fontSize: 12))),
+                  DropdownMenuItem(value: 'member', child: Text('Member', style: TextStyle(fontSize: 12))),
+                  DropdownMenuItem(value: 'reseller', child: Text('Reseller', style: TextStyle(fontSize: 12))),
+                  DropdownMenuItem(value: 'karyawan', child: Text('Karyawan', style: TextStyle(fontSize: 12))),
+                  DropdownMenuItem(value: 'reguler', child: Text('Umum', style: TextStyle(fontSize: 12))),
+                ],
+                onChanged: (v) {
+                  if (v != null) setState(() => _buyerFilter = v);
+                },
+              ),
+            ),
+          ],
+        ),
         const SizedBox(height: 10),
-        if (shown.isEmpty)
-          const PosEmptyCard(
-            icon: Icons.swap_vert_rounded,
-            title: 'Belum ada pergerakan buah sesuai filter ini',
-            color: accent,
-          )
-        else
-          for (final r in shown.take(50))
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Builder(builder: (_) {
-                final prod = firstOrNullOf(vm.products.where((p) => p.id == r.productId));
-                return PosCard(
-                  padding: const EdgeInsets.all(12),
-                  radius: 16,
-                  borderColor: r.isMinus ? NfColors.danger.withValues(alpha: 0.40) : null,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(r.name, style: const TextStyle(fontSize: 13.2, fontWeight: FontWeight.w900)),
-                          ),
-                          PosStatusBadge(
-                            label: r.isMinus
-                                ? 'MINUS ${formatQtyUnit(r.currentStock, r.unit)}'
-                                : 'Stok ${formatQtyUnit(r.currentStock, r.unit)}',
-                            color: r.isMinus ? NfColors.danger : const Color(0xFF15803D),
-                            compact: true,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Wrap(
-                        spacing: 10,
-                        runSpacing: 4,
-                        children: [
-                          Text(
-                            'Masuk: +${formatQtyUnit(r.inKulak, r.unit)}',
-                            style: const TextStyle(fontSize: 11.2, fontWeight: FontWeight.w800, color: Color(0xFF15803D)),
-                          ),
-                          Text(
-                            'Terjual: -${formatQtyUnit(r.outSold, r.unit)}',
-                            style: const TextStyle(fontSize: 11.2, fontWeight: FontWeight.w800, color: accent),
-                          ),
-                          if (r.outWaste + r.outOther > 0)
-                            Text(
-                              'Rusak/Lain: -${formatQtyUnit(r.outWaste + r.outOther, r.unit)}',
-                              style: const TextStyle(fontSize: 11.2, fontWeight: FontWeight.w800, color: Color(0xFFD97706)),
-                            ),
-                        ],
-                      ),
-                      if (prod != null) ...[
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            PosPillChip(
-                              label: 'Kartu Stok',
-                              icon: Icons.history_rounded,
-                              selected: false,
-                              color: accent,
-                              compact: true,
-                              onTap: () => PosStockCardSheet.show(context, vm: vm, product: prod),
-                            ),
-                            const SizedBox(width: 6),
-                            PosPillChip(
-                              label: r.isMinus ? '+ Lunasi Minus' : '+ Kulak',
-                              icon: Icons.local_shipping_rounded,
-                              selected: r.isMinus,
-                              color: const Color(0xFFD97706),
-                              compact: true,
-                              onTap: () => PosSmartPurchaseSheet.show(context, vm: vm, initialProduct: prod),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ],
-                  ),
-                );
-              }),
-            ),
 
-        const SizedBox(height: 14),
-        PosSectionHeader(title: 'Log Mutasi Menit-per-Menit (Server)', badge: '${_serverLogs.length}', color: accent),
-        const SizedBox(height: 8),
-        if (_loadingServerLogs)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 28),
-            child: Center(child: NfFruitMorphLoader(size: 32)),
-          )
-        else if (_missingServerLogsRpc)
-          PosCard(
-            padding: const EdgeInsets.all(12),
-            radius: 14,
-            child: Text(
-              'Rekap keluar-masuk per produk di atas sudah aktif penuh. Untuk log server rinci, pastikan migrasi RPC `nf_get_stock_movements_report` aktif di Supabase.',
-              style: TextStyle(fontSize: 11.5, color: muted),
-            ),
-          )
-        else if (_serverLogs.isEmpty)
-          const PosEmptyCard(
-            icon: Icons.history_rounded,
-            title: 'Belum ada log mutasi server di periode ini',
+        if (filtered.isEmpty)
+          PosEmptyCard(
+            icon: Icons.receipt_long_outlined,
+            title: 'Tidak ada nota penjualan',
+            subtitle: 'Coba ubah periode tanggal atau filter pencarian di atas.',
             color: accent,
           )
         else
-          for (final m in _serverLogs.take(40))
+          for (final tx in filtered)
             Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: PosCard(
-                padding: const EdgeInsets.all(10),
-                radius: 14,
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(m.productName, style: const TextStyle(fontSize: 12.4, fontWeight: FontWeight.w900)),
-                          Text('${m.reason} • ${m.actor} • ${formatClockWib(m.createdAt)} WIB', style: TextStyle(fontSize: 10.6, color: muted)),
-                        ],
-                      ),
-                    ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          '${m.deltaQty >= 0 ? '+' : ''}${formatQtyUnit(m.deltaQty, m.unit)}',
-                          style: TextStyle(
-                            fontSize: 12.2,
-                            fontWeight: FontWeight.w900,
-                            color: m.deltaQty >= 0 ? const Color(0xFF15803D) : NfColors.danger,
-                          ),
-                        ),
-                        Text(
-                          'Sisa ${formatQtyUnit(m.stockAfter, m.unit)}',
-                          style: TextStyle(fontSize: 10.2, color: m.stockAfter < 0 ? NfColors.danger : muted),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
+              padding: const EdgeInsets.only(bottom: 10),
+              child: _buildRichTxCard(vm, tx, isDark, muted, accent),
             ),
       ],
     );
   }
 
-  // === SUB-TAB 5: BUAH RUSAK (WASTE) & PEMAKAIAN BAHAN ===
-  Widget _buildWasteAndSupplySubTab(
+  Widget _buildRichTxCard(
     PosViewModel vm,
-    List<PosWasteLog> pWaste,
-    List<PosSupplyUsage> pSupplies,
+    PosTransaction tx,
     bool isDark,
     Color muted,
+    Color accent,
   ) {
-    final totalLoss = pWaste.where((w) => !w.isVoided).fold<int>(0, (s, w) => s + w.lossCost);
+    final isQris = tx.paymentMethod == 'QRIS' || tx.splitQris > 0;
+    final itemsSummary = tx.items
+        .map((it) => '${it.name} (${formatQtyUnit(it.qty, it.unit)})')
+        .join(', ');
+    final buyerBadge = tx.buyerMode == 'member'
+        ? (label: '👑 MEMBER', color: const Color(0xFFD97706))
+        : (tx.buyerMode == 'reseller'
+            ? (label: '🏪 RESELLER', color: const Color(0xFF4F46E5))
+            : (tx.buyerMode == 'karyawan'
+                ? (label: '👤 KARYAWAN', color: const Color(0xFF0284C7))
+                : null));
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        PosSectionHeader(
-          title: 'Catatan Buah Rusak / Susut (Waste)',
-          badge: '${pWaste.length}',
-          color: NfColors.danger,
-          subtitle: vm.canSeeHpp ? 'Total kerugian modal: ${formatRupiah(totalLoss)}' : null,
-        ),
-        const SizedBox(height: 8),
-        if (pWaste.isEmpty)
-          const PosEmptyCard(
-            icon: Icons.eco_outlined,
-            title: 'Tidak ada catatan buah rusak di periode ini',
-            color: NfColors.danger,
-          )
-        else
-          for (final w in pWaste.take(40))
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: PosCard(
-                padding: const EdgeInsets.all(12),
-                radius: 16,
-                child: Row(
-                  children: [
-                    PosSquircleIcon(
-                      icon: Icons.delete_sweep_rounded,
-                      color: w.isVoided ? muted : NfColors.danger,
-                      size: 36,
-                      iconSize: 18,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '${w.productName} (${formatQtyUnit(w.qty, w.unit)})',
-                            style: TextStyle(
-                              fontSize: 12.8,
-                              fontWeight: FontWeight.w900,
-                              decoration: w.isVoided ? TextDecoration.lineThrough : null,
-                            ),
-                          ),
-                          Text(
-                            '${w.reason} • ${w.staffName} • ${formatDateTimeId(w.date)}',
-                            style: TextStyle(fontSize: 10.8, color: muted),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        if (vm.canSeeHpp)
-                          Text(
-                            formatRupiah(w.lossCost),
-                            style: TextStyle(
-                              fontSize: 12.2,
-                              fontWeight: FontWeight.w900,
-                              color: w.isVoided ? muted : NfColors.danger,
-                            ),
-                          ),
-                        if (!w.isVoided && vm.canStoreMgmt)
-                          GestureDetector(
-                            onTap: () async {
-                              final reason = await showPosVoidReasonDialog(
-                                context,
-                                title: 'VOID Catatan Waste?',
-                                description:
-                                    'Stok ${w.productName} (+${formatQtyUnit(w.qty, w.unit)}) akan dikembalikan ke toko.',
-                              );
-                              if (reason == null || !mounted) return;
-                              try {
-                                await vm.voidWasteLog(log: w, reason: reason);
-                                if (mounted) PosToast.show(context, 'Waste dibatalkan & stok kembali!');
-                              } catch (e) {
-                                if (mounted) PosToast.show(context, '$e', isError: true);
-                              }
-                            },
-                            child: const Padding(
-                              padding: EdgeInsets.only(top: 3),
-                              child: Text(
-                                'VOID',
-                                style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: NfColors.danger),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-        const SizedBox(height: 16),
-        PosSectionHeader(
-          title: 'Pemakaian Bahan & Perlengkapan',
-          badge: '${pSupplies.length}',
-          color: const Color(0xFF7C3AED),
-        ),
-        const SizedBox(height: 8),
-        if (pSupplies.isEmpty)
-          const PosEmptyCard(
-            icon: Icons.category_outlined,
-            title: 'Belum ada catatan pemakaian bahan di periode ini',
-            color: Color(0xFF7C3AED),
-          )
-        else
-          for (final u in pSupplies.take(30))
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: PosCard(
-                padding: const EdgeInsets.all(12),
-                radius: 14,
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(u.itemName, style: const TextStyle(fontSize: 12.6, fontWeight: FontWeight.w900)),
-                          Text('${u.note} • ${u.staffName} • ${formatDateTimeId(u.date)}', style: TextStyle(fontSize: 10.6, color: muted)),
-                        ],
-                      ),
-                    ),
-                    Text(
-                      '-${formatQtyUnit(u.qty, u.unit)}',
-                      style: const TextStyle(fontSize: 12.6, fontWeight: FontWeight.w900, color: Color(0xFF7C3AED)),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-      ],
-    );
-  }
-
-  // === SUB-TAB 6: PIUTANG & TAGIHAN ===
-  Widget _buildPiutangSubTab(
-    PosViewModel vm,
-    List<PosTransaction> unpaidPiutang,
-    bool isDark,
-    Color muted,
-  ) {
-    const accent = Color(0xFFEA580C);
-    final totalDue = unpaidPiutang.fold<int>(0, (s, t) => s + t.netDue);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        PosCard(
-          padding: const EdgeInsets.all(14),
-          radius: 18,
-          tintColor: accent.withValues(alpha: isDark ? 0.16 : 0.08),
-          child: Row(
+    return PosCard(
+      onTap: () async {
+        await PosTxDetailActionsSheet.show(context, vm: vm, tx: tx);
+        _ensureServerRange(force: true);
+      },
+      padding: const EdgeInsets.all(13),
+      radius: 18,
+      borderColor: tx.isCancelled
+          ? NfColors.danger.withValues(alpha: 0.4)
+          : (tx.isUnpaidPiutang ? NfColors.danger.withValues(alpha: 0.35) : null),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Baris 1: Tanggal/Kasir + Total & Laba Kotor (Owner)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const PosSquircleIcon(icon: Icons.pending_actions_rounded, color: accent),
-              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Total Piutang Aktif (${unpaidPiutang.length} Nota)', style: TextStyle(fontSize: 11.5, color: muted, fontWeight: FontWeight.w700)),
-                    NfRollingPrice(
-                      amount: totalDue,
-                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: accent),
+                    Text(
+                      '${formatDateTimeId(tx.date)} • ${tx.cashier}',
+                      style: TextStyle(fontSize: 10.8, fontWeight: FontWeight.w700, color: muted),
                     ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        if (unpaidPiutang.isEmpty)
-          const PosEmptyCard(
-            icon: Icons.check_circle_outline_rounded,
-            title: 'Semua Piutang Sudah Lunas!',
-            subtitle: 'Tidak ada tagihan tempo pelanggan yang menggantung saat ini.',
-            color: Color(0xFF15803D),
-          )
-        else
-          for (final tx in unpaidPiutang)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: PosCard(
-                padding: const EdgeInsets.all(12),
-                radius: 16,
-                borderColor: accent.withValues(alpha: 0.30),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(tx.customerName, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900)),
-                          Text(
-                            '${tx.id} • ${formatShortDateId(tx.date)}${tx.piutangDueDate.isNotEmpty ? ' • Tempo: ${tx.piutangDueDate}' : ''}',
-                            style: TextStyle(fontSize: 11, color: muted),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            formatRupiah(tx.netDue),
-                            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: accent),
-                          ),
-                        ],
+                    const SizedBox(height: 2),
+                    Text(
+                      tx.id,
+                      style: TextStyle(
+                        fontSize: 12.6,
+                        fontWeight: FontWeight.w900,
+                        decoration: tx.isCancelled ? TextDecoration.lineThrough : null,
                       ),
                     ),
-                    PosPillChip(
-                      label: 'Lunasi',
-                      icon: Icons.payments_rounded,
-                      selected: true,
-                      color: const Color(0xFF15803D),
-                      compact: true,
-                      onTap: () => PosSettlePiutangSheet.show(context, vm: vm, tx: tx),
-                    ),
                   ],
                 ),
               ),
-            ),
-      ],
-    );
-  }
-
-  // === SUB-TAB 7: AUDIT TRAIL & EKSPOR LENGKAP (STRICT OWNER ONLY!) ===
-  Widget _buildAuditOwnerSubTab(
-    PosViewModel vm,
-    List<PosTransaction> pTxs,
-    List<PosExpense> pExp,
-    List<PosWasteLog> pWaste,
-    List<PosCfdSession> pCfd,
-    bool isDark,
-    Color muted,
-  ) {
-    const accent = Color(0xFF4F46E5);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        PosCard(
-          padding: const EdgeInsets.all(14),
-          radius: 18,
-          tintColor: accent.withValues(alpha: isDark ? 0.16 : 0.08),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Row(
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  PosSquircleIcon(icon: Icons.shield_rounded, color: accent),
-                  SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Jejak Audit & Ekspor Keuangan Owner', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900)),
-                        Text('VOID, Opname, Retur, Edit Harga & Pelunasan Piutang', style: TextStyle(fontSize: 11.2)),
-                      ],
+                  Text(
+                    formatRupiah(tx.total),
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w900,
+                      color: tx.isCancelled ? NfColors.danger : accent,
+                      decoration: tx.isCancelled ? TextDecoration.lineThrough : null,
                     ),
                   ),
+                  if (vm.canSeeHpp)
+                    Text(
+                      'Laba ${formatRupiah(tx.grossProfit)}',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF0284C7),
+                      ),
+                    ),
                 ],
-              ),
-              const SizedBox(height: 12),
-              PosGradientButton(
-                label: 'Unduh Laporan Keuangan Lengkap (.xls)',
-                icon: Icons.file_download_rounded,
-                colors: const [accent, Color(0xFF3730A3)],
-                loading: _exporting,
-                onTap: () => _exportFinancial(pTxs, pExp, pWaste, pCfd),
               ),
             ],
           ),
-        ),
-        const SizedBox(height: 14),
-        PosSectionHeader(title: 'Log Audit Terbaru', badge: '${vm.auditLogs.length}', color: accent),
-        const SizedBox(height: 8),
-        if (vm.auditLogs.isEmpty)
-          const PosEmptyCard(
-            icon: Icons.verified_user_outlined,
-            title: 'Belum ada log audit tercatat',
-            color: accent,
-          )
-        else
-          for (final a in vm.auditLogs.take(50))
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: PosCard(
-                padding: const EdgeInsets.all(12),
-                radius: 14,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        PosStatusBadge(
-                          label: a.action,
-                          color: a.action.contains('VOID') ? NfColors.danger : accent,
-                          compact: true,
-                        ),
-                        const Spacer(),
-                        Text(formatDateTimeId(a.createdAt), style: TextStyle(fontSize: 10.5, color: muted)),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(a.summary, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800)),
-                    Text(
-                      'Oleh: ${a.actorName} (${a.actorRole}) • Alasan: ${a.reason}',
-                      style: TextStyle(fontSize: 10.8, color: muted),
-                    ),
-                  ],
-                ),
+
+          const SizedBox(height: 6),
+          // Baris 2: Badge Status, Pembeli, Kanal, Metode Bayar + 1-Ketuk Cek QRIS + Foto Bukti
+          Wrap(
+            spacing: 5,
+            runSpacing: 5,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (tx.isCancelled)
+                const PosStatusBadge(label: 'VOID', color: NfColors.danger, compact: true),
+              if (tx.hasDurian)
+                const PosStatusBadge(label: 'DURIAN', color: Color(0xFFD97706), compact: true),
+              if (buyerBadge != null)
+                PosStatusBadge(label: buyerBadge.label, color: buyerBadge.color, compact: true),
+              if (tx.isOfflinePending)
+                const PosStatusBadge(label: 'OFFLINE', color: Color(0xFFEA580C), compact: true),
+              if (tx.isUnpaidPiutang)
+                const PosStatusBadge(label: 'PIUTANG', color: NfColors.danger, compact: true),
+              if (tx.returnLogs.isNotEmpty)
+                PosStatusBadge(label: 'RETUR ${tx.returnLogs.length}×', color: const Color(0xFF4F46E5), compact: true),
+              PosStatusBadge(
+                label: '${tx.paymentMethod} • ${tx.salesChannel}',
+                color: const Color(0xFF0F766E),
+                compact: true,
               ),
+              if (!tx.isCancelled && isQris)
+                InkWell(
+                  borderRadius: BorderRadius.circular(99),
+                  onTap: _busyQrisTxId == tx.id ? null : () => _quickToggleQris(tx),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: (tx.qrisVerified ? const Color(0xFF15803D) : const Color(0xFFD97706))
+                          .withValues(alpha: isDark ? 0.25 : 0.14),
+                      borderRadius: BorderRadius.circular(99),
+                      border: Border.all(
+                        color: (tx.qrisVerified ? const Color(0xFF15803D) : const Color(0xFFD97706))
+                            .withValues(alpha: 0.4),
+                      ),
+                    ),
+                    child: Text(
+                      _busyQrisTxId == tx.id
+                          ? '...'
+                          : (tx.qrisVerified ? '✓ QRIS OK' : '⏳ Cek QRIS'),
+                      style: TextStyle(
+                        fontSize: 10.4,
+                        fontWeight: FontWeight.w900,
+                        color: tx.qrisVerified ? const Color(0xFF15803D) : const Color(0xFFB45309),
+                      ),
+                    ),
+                  ),
+                ),
+              if (tx.paymentProofImg.isNotEmpty)
+                InkWell(
+                  borderRadius: BorderRadius.circular(99),
+                  onTap: () => PosImageLightbox.show(
+                    context,
+                    imageUrl: tx.paymentProofImg,
+                    title: 'Bukti Bayar ${tx.id}',
+                  ),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0284C7).withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                    child: const Text(
+                      '📷 Bukti',
+                      style: TextStyle(fontSize: 10.4, fontWeight: FontWeight.w900, color: Color(0xFF0284C7)),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+
+          const SizedBox(height: 6),
+          // Baris 3: Pelanggan & Rincian Item
+          Text(
+            tx.customerName,
+            style: const TextStyle(fontSize: 12.8, fontWeight: FontWeight.w900),
+          ),
+          if (itemsSummary.isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Text(
+              itemsSummary,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 11.4, color: muted, height: 1.35),
             ),
-      ],
+          ],
+          if (tx.isCancelled && tx.voidReason.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              'Alasan VOID: ${tx.voidReason}',
+              style: const TextStyle(fontSize: 11, color: NfColors.danger, fontWeight: FontWeight.w800),
+            ),
+          ],
+
+          const SizedBox(height: 8),
+          // Baris 4: Tombol Aksi Langsung (Cetak, Detail, Retur, Void)
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              PosPillChip(
+                label: 'Cetak / Resi',
+                icon: Icons.print_rounded,
+                selected: false,
+                color: const Color(0xFF0F766E),
+                compact: true,
+                onTap: () => PosReceiptModal.show(context, vm: vm, tx: tx, isReprint: true),
+              ),
+              if (!tx.isCancelled && vm.canStoreMgmt && tx.items.isNotEmpty)
+                PosPillChip(
+                  label: 'Retur',
+                  icon: Icons.assignment_return_rounded,
+                  selected: false,
+                  color: const Color(0xFF4F46E5),
+                  compact: true,
+                  onTap: () async {
+                    await PosCustomerReturnSheet.show(context, vm: vm, tx: tx);
+                    _ensureServerRange(force: true);
+                  },
+                ),
+              if (!tx.isCancelled && vm.canStoreMgmt)
+                PosPillChip(
+                  label: 'Void',
+                  icon: Icons.block_rounded,
+                  selected: false,
+                  color: NfColors.danger,
+                  compact: true,
+                  onTap: () async {
+                    final reason = await showPosVoidReasonDialog(
+                      context,
+                      title: 'VOID Nota ${tx.id}?',
+                      description: 'Stok buah & poin member dari nota ${formatRupiah(tx.total)} akan dikembalikan atomik.',
+                    );
+                    if (reason == null || !mounted) return;
+                    try {
+                      await vm.voidTransaction(tx: tx, reason: reason);
+                      await _ensureServerRange(force: true);
+                      if (mounted) PosToast.show(context, 'Nota ${tx.id} berhasil di-VOID!');
+                    } catch (err) {
+                      if (mounted) PosToast.show(context, '$err'.replaceFirst('Exception: ', ''), isError: true);
+                    }
+                  },
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
 
-class _MetricRow extends StatelessWidget {
-  const _MetricRow({
+class _KpiHeroTile extends StatelessWidget {
+  const _KpiHeroTile({
     required this.label,
-    required this.value,
+    required this.amount,
     required this.color,
-    this.bold = false,
+    required this.icon,
+    required this.isDark,
+    this.highlight = false,
   });
 
   final String label;
-  final String value;
+  final int amount;
   final Color color;
-  final bool bold;
+  final IconData icon;
+  final bool isDark;
+  final bool highlight;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(
+    final muted = isDark ? NfColors.mutedDark : NfColors.mutedLight;
+    return PosCard(
+      padding: const EdgeInsets.all(12),
+      radius: 17,
+      tintColor: highlight
+          ? color.withValues(alpha: isDark ? 0.24 : 0.11)
+          : color.withValues(alpha: isDark ? 0.14 : 0.05),
+      borderColor: highlight ? color.withValues(alpha: 0.42) : color.withValues(alpha: 0.2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: bold ? 12.6 : 12,
-                fontWeight: bold ? FontWeight.w900 : FontWeight.w700,
+          Row(
+            children: [
+              Icon(icon, size: 15, color: color),
+              const SizedBox(width: 5),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 10.8, fontWeight: FontWeight.w800, color: muted),
+                ),
               ),
-            ),
+            ],
           ),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: bold ? 13.5 : 12.4,
-              fontWeight: FontWeight.w900,
-              color: color,
-            ),
+          const SizedBox(height: 5),
+          NfRollingPrice(
+            amount: amount,
+            style: TextStyle(fontSize: highlight ? 17.5 : 15.5, fontWeight: FontWeight.w900, color: color),
           ),
         ],
       ),

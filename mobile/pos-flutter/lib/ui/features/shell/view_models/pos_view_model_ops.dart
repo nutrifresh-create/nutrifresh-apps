@@ -1136,6 +1136,8 @@ extension PosViewModelOps on PosViewModel {
     required String rewardType,
     required int pointsCost,
     int discountRp = 0,
+    String productId = '',
+    String productName = '',
     int minSpend = 0,
     int validDays = 30,
     bool active = true,
@@ -1149,6 +1151,8 @@ extension PosViewModelOps on PosViewModel {
       rewardType: rewardType,
       pointsCost: pointsCost.clamp(1, 9999999),
       discountRp: discountRp.clamp(0, 100000000),
+      productId: productId.trim(),
+      productName: productName.trim(),
       minSpend: minSpend.clamp(0, 100000000),
       validDays: validDays.clamp(1, 3650),
       active: active,
@@ -1167,6 +1171,8 @@ extension PosViewModelOps on PosViewModel {
     required String messageTemplate,
     required int maxBatchCount, // 20 | 50 | 100 | 9999
     String tierFilter = 'ALL', // ALL | MEMBER_ONLY | GUEST_ONLY
+    int minSpend = 0,
+    String imageUrl = '',
   }) async {
     if (!canStoreMgmt) throw Exception('WA Broadcast hanya untuk Owner atau Kepala Toko.');
     if (messageTemplate.trim().length < 5) {
@@ -1174,8 +1180,9 @@ extension PosViewModelOps on PosViewModel {
     }
     final pool = members.where((m) {
       if (normalizePhoneId(m.phone).length < 10) return false;
-      if (tierFilter == 'MEMBER_ONLY') return !m.isGuest;
-      if (tierFilter == 'GUEST_ONLY') return m.isGuest;
+      if (tierFilter == 'MEMBER_ONLY' && m.isGuest) return false;
+      if (tierFilter == 'GUEST_ONLY' && !m.isGuest) return false;
+      if (minSpend > 0 && m.totalSpend < minSpend) return false;
       return true;
     }).take(maxBatchCount).toList();
 
@@ -1184,6 +1191,7 @@ extension PosViewModelOps on PosViewModel {
       targets: pool,
       templateText: messageTemplate.trim(),
       actorName: _actorName,
+      imageUrl: imageUrl.trim(),
     );
     await refreshWave5Data();
     return sent;
@@ -1489,6 +1497,218 @@ extension PosViewModelOps on PosViewModel {
     await refreshInventoryOnly();
     _notify();
     return saved;
+  }
+
+  /// VOID Pemakaian Bahan & Perlengkapan — mengembalikan stok bahan atomik + jejak audit.
+  Future<void> voidSupplyUsageRecord({
+    required PosSupplyUsage usage,
+    required String reason,
+  }) async {
+    if (!canStoreMgmt) {
+      throw Exception('Hanya Owner atau Kepala Toko yang dapat membatalkan pemakaian bahan.');
+    }
+    if (usage.isVoided) return;
+    final cleanReason = reason.trim();
+    if (cleanReason.isEmpty) {
+      throw Exception('Alasan pembatalan wajib diisi demi audit.');
+    }
+    if (usage.itemId.isNotEmpty && usage.qty > 0) {
+      try {
+        await _supa.adjustStockAtomicRpc(
+          productId: usage.itemId,
+          deltaQty: usage.qty,
+          reason: 'VOID Pakai Bahan (${usage.id}): $cleanReason',
+          refId: usage.id,
+          actor: _actorName,
+          branchId: activeBranchId,
+          preventNegative: false,
+        );
+      } catch (e) {
+        if (!'$e'.toUpperCase().contains('PRODUK_TIDAK_DITEMUKAN')) rethrow;
+      }
+    }
+    await _supa.markSupplyUsageVoided(usage, reason: cleanReason, actor: _actorName);
+    supplyUsages = supplyUsages
+        .map((u) => u.id == usage.id
+            ? PosSupplyUsage(
+                id: u.id,
+                date: u.date,
+                branchId: u.branchId,
+                itemId: u.itemId,
+                itemName: u.itemName,
+                unit: u.unit,
+                qty: u.qty,
+                note: u.note,
+                staffName: u.staffName,
+                status: 'voided',
+                voidReason: cleanReason,
+                rawData: u.rawData,
+              )
+            : u)
+        .toList();
+    await refreshInventoryOnly();
+    unawaited(_supa.logAuditEventRpc(
+      action: 'VOID_SUPPLY_USAGE',
+      entityType: 'supply_usages',
+      entityId: usage.id,
+      summary: 'VOID Pemakaian Bahan ${usage.itemName} (+${formatQtyUnit(usage.qty, usage.unit)})',
+      reason: cleanReason,
+      actorName: _actorName,
+      actorRole: _actorRole,
+      branchId: activeBranchId,
+    ));
+    _notify();
+  }
+
+  /// VOID Produksi Dapur (Jus / Buah Potong / Rakit Parsel) — balik stok produk jadi & kembalikan semua bahan baku atomik!
+  Future<void> voidKitchenProductionLog({
+    required PosWasteLog log,
+    required String reason,
+  }) async {
+    if (!canStoreMgmt) {
+      throw Exception('Hanya Owner atau Kepala Toko yang dapat membatalkan log produksi dapur.');
+    }
+    if (log.isVoided) return;
+    final cleanReason = reason.trim();
+    if (cleanReason.isEmpty) {
+      throw Exception('Alasan pembatalan produksi wajib diisi.');
+    }
+    final linkedPoId = asStr(log.rawData['linkedPoId']);
+    final targetProd = firstOrNullOf(products.where((p) => p.id == log.productId)) ??
+        firstOrNullOf(products.where((p) => p.name.toLowerCase() == log.productName.toLowerCase()));
+    final comps = log.recipeSnapshot.isNotEmpty
+        ? log.recipeSnapshot
+        : (targetProd != null
+            ? (targetProd.juiceRecipe.isNotEmpty ? targetProd.juiceRecipe : targetProd.parcelRecipe)
+            : const <PosRecipeIngredient>[]);
+
+    final batch = <Map<String, dynamic>>[];
+    if (linkedPoId.isEmpty && targetProd != null && log.qty > 0) {
+      batch.add({
+        'product_id': targetProd.id,
+        'delta_qty': -log.qty.round(),
+        'reason': 'VOID Produksi (${log.id}): $cleanReason',
+      });
+    }
+    if (log.qty > 0) {
+      for (final c in comps) {
+        if (c.id.isEmpty || c.qty <= 0) continue;
+        batch.add({
+          'product_id': c.id,
+          'delta_qty': (c.qty * log.qty).round(),
+          'reason': 'Pengembalian Bahan VOID (${log.id})',
+        });
+      }
+    }
+    if (batch.isNotEmpty) {
+      try {
+        await _supa.batchAdjustStockAtomicRpc(
+          items: batch,
+          reason: 'VOID Produksi ${log.productName}',
+          refId: log.id,
+          actor: _actorName,
+          branchId: activeBranchId,
+          preventNegative: false,
+        );
+      } catch (e) {
+        if (!'$e'.toUpperCase().contains('PRODUK_TIDAK_DITEMUKAN')) rethrow;
+      }
+    }
+    await _supa.markWasteLogVoided(log, reason: cleanReason, actor: _actorName);
+    wasteLogs = wasteLogs
+        .map((w) => w.id == log.id
+            ? PosWasteLog(
+                id: w.id,
+                date: w.date,
+                branchId: w.branchId,
+                productId: w.productId,
+                productName: w.productName,
+                unit: w.unit,
+                qty: w.qty,
+                lossCost: w.lossCost,
+                reason: w.reason,
+                actionType: w.actionType,
+                logCategory: w.logCategory,
+                voidReason: cleanReason,
+                staffName: w.staffName,
+                status: 'voided',
+                recipeSnapshot: w.recipeSnapshot,
+                rawData: w.rawData,
+              )
+            : w)
+        .toList();
+    await refreshInventoryOnly();
+    unawaited(_supa.logAuditEventRpc(
+      action: 'VOID_PRODUCTION',
+      entityType: 'waste_logs',
+      entityId: log.id,
+      summary: 'VOID Produksi ${log.productName} (${formatQtyUnit(log.qty, log.unit)})',
+      reason: cleanReason,
+      actorName: _actorName,
+      actorRole: _actorRole,
+      branchId: activeBranchId,
+    ));
+    _notify();
+  }
+
+  /// VOID Laporan Tutup Shift (Strict Owner) + sinkron VOID setoran shift di Buku Kas Office (`CB-SHF-<id>`).
+  Future<bool> voidShiftLogRecord({
+    required PosShiftLog log,
+    required String reason,
+  }) async {
+    if (!isStrictOwner) {
+      throw Exception('Pembatalan (VOID) laporan shift khusus Pemilik Toko (Strict Owner).');
+    }
+    if (log.isVoided) return false;
+    final cleanReason = reason.trim();
+    if (cleanReason.isEmpty) {
+      throw Exception('Alasan pembatalan shift wajib diisi.');
+    }
+    final officeVoided = await _supa.markShiftLogVoided(
+      log,
+      reason: cleanReason,
+      actor: _actorName,
+    );
+    shiftLogs = shiftLogs
+        .map((s) => s.id == log.id
+            ? PosShiftLog(
+                id: s.id,
+                openedAt: s.openedAt,
+                closedAt: s.closedAt,
+                cashier: s.cashier,
+                initialCash: s.initialCash,
+                cashSales: s.cashSales,
+                cashInManual: s.cashInManual,
+                cashExpenses: s.cashExpenses,
+                expectedCash: s.expectedCash,
+                actualCash: s.actualCash,
+                discrepancy: s.discrepancy,
+                status: s.status,
+                qrisSales: s.qrisSales,
+                transferSales: s.transferSales,
+                depositToOffice: s.depositToOffice,
+                note: s.note,
+                durianRecap: s.durianRecap,
+                checklist: s.checklist,
+                recordStatus: 'voided',
+                voidReason: cleanReason,
+                voidedBy: _actorName,
+                rawData: s.rawData,
+              )
+            : s)
+        .toList();
+    unawaited(_supa.logAuditEventRpc(
+      action: 'VOID_SHIFT_LOG',
+      entityType: 'shift_logs',
+      entityId: log.id,
+      summary: 'VOID Laporan Shift ${log.id} (${log.cashier})',
+      reason: cleanReason,
+      actorName: _actorName,
+      actorRole: _actorRole,
+      branchId: activeBranchId,
+    ));
+    _notify();
+    return officeVoided;
   }
 
   // === 5. DAPUR: PRODUKSI JUS, BUAH POTONG & RAKIT / BONGKAR PARSEL ===
@@ -2427,23 +2647,30 @@ extension PosViewModelOps on PosViewModel {
         branchId: activeBranchId,
       );
 
-  /// Rekap Pergerakan Buah Keluar-Masuk deterministik per produk untuk periode laporan.
-  List<PosStockFlowRow> computeStockFlowRows(PosReportPeriod period) {
+  /// Rekap Pergerakan Buah Keluar-Masuk deterministik per produk dari data rentang server.
+  List<PosStockFlowRow> computeStockFlowRowsFromData({
+    required PosReportPeriod period,
+    required List<PosPurchase> rangePurchases,
+    required List<PosTransaction> rangeTxs,
+    required List<PosWasteLog> rangeWaste,
+    required List<PosSupplyUsage> rangeSupplies,
+  }) {
     final inMap = <String, double>{};
     final soldMap = <String, double>{};
     final wasteMap = <String, double>{};
     final otherMap = <String, double>{};
 
-    for (final p in purchases) {
+    for (final p in rangePurchases) {
       if (p.isVoided || !period.contains(p.date)) continue;
       for (final it in p.effectiveItems) {
         inMap[it.productId] = (inMap[it.productId] ?? 0) + it.baseQty;
       }
     }
 
-    for (final tx in transactions) {
+    for (final tx in rangeTxs) {
       if (tx.isCancelled || !period.contains(tx.date)) continue;
       for (final it in tx.items) {
+        if (it.isShippingItem) continue;
         if (it.skipStockDeduction && it.juiceRecipe.isNotEmpty) {
           for (final ing in it.juiceRecipe) {
             otherMap[ing.id] = (otherMap[ing.id] ?? 0) + (ing.qty * it.qty);
@@ -2454,13 +2681,23 @@ extension PosViewModelOps on PosViewModel {
       }
     }
 
-    for (final w in wasteLogs) {
+    for (final w in rangeWaste) {
       if (w.isVoided || !period.contains(w.date)) continue;
-      wasteMap[w.productId] = (wasteMap[w.productId] ?? 0) + w.qty;
+      if (w.isKitchenProduction) {
+        for (final ing in w.recipeSnapshot) {
+          if (ing.id.isNotEmpty && ing.qty > 0) {
+            otherMap[ing.id] = (otherMap[ing.id] ?? 0) + (ing.qty * w.qty);
+          }
+        }
+      } else if (w.isPriveOwner) {
+        otherMap[w.productId] = (otherMap[w.productId] ?? 0) + w.qty;
+      } else {
+        wasteMap[w.productId] = (wasteMap[w.productId] ?? 0) + w.qty;
+      }
     }
 
-    for (final u in supplyUsages) {
-      if (!period.contains(u.date)) continue;
+    for (final u in rangeSupplies) {
+      if (u.isVoided || !period.contains(u.date)) continue;
       otherMap[u.itemId] = (otherMap[u.itemId] ?? 0) + u.qty;
     }
 
@@ -2494,4 +2731,14 @@ extension PosViewModelOps on PosViewModel {
     });
     return rows;
   }
+
+  /// Rekap Pergerakan Buah Keluar-Masuk (shortcut cache lokal).
+  List<PosStockFlowRow> computeStockFlowRows(PosReportPeriod period) =>
+      computeStockFlowRowsFromData(
+        period: period,
+        rangePurchases: purchases,
+        rangeTxs: transactions,
+        rangeWaste: wasteLogs,
+        rangeSupplies: supplyUsages,
+      );
 }

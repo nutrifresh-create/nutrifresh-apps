@@ -32,6 +32,7 @@ class PosStorageService {
   static const _kThermalWidth = 'nf_pos_thermal_width';
   static const _kViewMode = 'nf_pos_view_mode';
   static const _kShiftCache = 'nf_pos_shift_cache';
+  static const _kLastBackupAt = 'nf_pos_last_backup_at';
 
   Future<bool> loadDarkMode() async =>
       (await SharedPreferences.getInstance()).getBool(_kDarkMode) ?? false;
@@ -322,5 +323,16 @@ class PosStorageService {
       if (m is Map) return PosShiftState.fromRow(Map<String, dynamic>.from(m));
     } catch (_) {}
     return null;
+  }
+
+  Future<DateTime?> loadLastBackupAt() async {
+    final ms = (await SharedPreferences.getInstance()).getInt(_kLastBackupAt);
+    if (ms == null || ms <= 0) return null;
+    return DateTime.fromMillisecondsSinceEpoch(ms);
+  }
+
+  Future<void> saveLastBackupAt(DateTime dt) async {
+    final sp = await SharedPreferences.getInstance();
+    await sp.setInt(_kLastBackupAt, dt.millisecondsSinceEpoch);
   }
 }

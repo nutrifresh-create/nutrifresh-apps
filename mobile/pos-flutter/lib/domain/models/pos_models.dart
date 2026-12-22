@@ -833,7 +833,7 @@ class PosReseller {
   }
 }
 
-/// Karyawan (`nf_employees`) untuk login PIN Terminal & mode pembeli Karyawan.
+/// Karyawan (`nf_employees`) untuk login PIN Terminal, Daftar Karyawan & mode pembeli Karyawan.
 class PosEmployee {
   const PosEmployee({
     required this.id,
@@ -842,6 +842,11 @@ class PosEmployee {
     required this.role,
     required this.branch,
     required this.status,
+    this.phone = '',
+    this.shiftStart = '',
+    this.shiftEnd = '',
+    this.hasPin = false,
+    this.rawData = const {},
   });
 
   final String id;
@@ -850,6 +855,11 @@ class PosEmployee {
   final String role;
   final String branch;
   final String status;
+  final String phone;
+  final String shiftStart;
+  final String shiftEnd;
+  final bool hasPin;
+  final Map<String, dynamic> rawData;
 
   bool get isDummyTerminalAccount =>
       name.toLowerCase().contains('perangkat kasir');
@@ -862,17 +872,27 @@ class PosEmployee {
         'role': role,
         'branch': branch,
         'status': status,
+        if (phone.isNotEmpty) 'phone': phone,
+        if (shiftStart.isNotEmpty) 'shiftStart': shiftStart,
+        if (shiftEnd.isNotEmpty) 'shiftEnd': shiftEnd,
+        'hasPin': hasPin,
       };
 
   factory PosEmployee.fromRow(Map<String, dynamic> raw) {
     final m = unwrapNfRow(raw);
+    final pinHash = asStr(m['pin_hash'], asStr(m['pinHash'], asStr(m['pin'])));
     return PosEmployee(
       id: asStr(m['id']),
       name: asStr(m['name'], 'Karyawan'),
       email: asStr(m['email']),
       role: asStr(m['role'], 'Kasir & Operasional'),
-      branch: asStr(m['branch'], 'cabang-1'),
+      branch: asStr(m['branch'], asStr(m['branch_id'], 'cabang-1')),
       status: asStr(m['status'], 'Aktif'),
+      phone: normalizePhoneId(asStr(m['phone'], asStr(m['wa']))),
+      shiftStart: asStr(m['shiftStart'], asStr(m['shift_start'])),
+      shiftEnd: asStr(m['shiftEnd'], asStr(m['shift_end'])),
+      hasPin: asBool(m['hasPin']) || pinHash.isNotEmpty,
+      rawData: m,
     );
   }
 }
@@ -1822,6 +1842,8 @@ class PosShiftLog {
     this.checklist = const [],
     this.recordStatus = 'active',
     this.voidReason = '',
+    this.voidedBy = '',
+    this.rawData = const {},
   });
 
   final String id;
@@ -1844,6 +1866,8 @@ class PosShiftLog {
   final List<String> checklist;
   final String recordStatus;
   final String voidReason;
+  final String voidedBy;
+  final Map<String, dynamic> rawData;
 
   bool get isVoided => recordStatus == 'voided' || status.toLowerCase() == 'voided';
 
@@ -1915,6 +1939,8 @@ class PosShiftLog {
       checklist: chk,
       recordStatus: asStr(m['recordStatus'], 'active'),
       voidReason: asStr(m['voidReason']),
+      voidedBy: asStr(m['voidedBy']),
+      rawData: m,
     );
   }
 }
@@ -2380,6 +2406,25 @@ class PosParcelDestination {
   final bool delivered;
   final String cardMessage;
   final String note;
+
+  PosParcelDestination copyWith({
+    String? recipientName,
+    String? recipientPhone,
+    String? address,
+    int? qty,
+    bool? delivered,
+    String? cardMessage,
+    String? note,
+  }) =>
+      PosParcelDestination(
+        recipientName: recipientName ?? this.recipientName,
+        recipientPhone: recipientPhone ?? this.recipientPhone,
+        address: address ?? this.address,
+        qty: qty ?? this.qty,
+        delivered: delivered ?? this.delivered,
+        cardMessage: cardMessage ?? this.cardMessage,
+        note: note ?? this.note,
+      );
 
   Map<String, dynamic> toJson() => {
         'recipientName': recipientName,

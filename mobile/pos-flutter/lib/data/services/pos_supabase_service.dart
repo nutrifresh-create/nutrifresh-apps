@@ -398,21 +398,21 @@ class PosSupabaseService {
         .toList();
   }
 
-  /// Ambil seluruh catatan buah rusak (waste) dalam rentang waktu tertentu dari server.
+  /// Ambil seluruh catatan buah rusak / produksi (waste_logs) dalam rentang waktu tertentu dari server.
   Future<List<PosWasteLog>> fetchWasteLogsInRange({
     required String branchId,
     required DateTime startUtc,
     required DateTime endUtc,
-    int limit = 1000,
+    int limit = 1500,
   }) async {
     final res = await _db
         .from('nf_waste_logs')
         .select()
         .eq('tenant_id', PosConfig.tenantId)
         .eq('branch_id', branchId)
-        .gte('created_at', startUtc.toUtc().toIso8601String())
-        .lte('created_at', endUtc.toUtc().toIso8601String())
-        .order('created_at', ascending: false)
+        .gte('waste_date', startUtc.toUtc().toIso8601String())
+        .lte('waste_date', endUtc.toUtc().toIso8601String())
+        .order('waste_date', ascending: false)
         .limit(limit);
     return (res as List)
         .whereType<Map>()
@@ -425,20 +425,64 @@ class PosSupabaseService {
     required String branchId,
     required DateTime startUtc,
     required DateTime endUtc,
-    int limit = 1000,
+    int limit = 1500,
   }) async {
     final res = await _db
         .from('nf_supply_usages')
         .select()
         .eq('tenant_id', PosConfig.tenantId)
         .eq('branch_id', branchId)
-        .gte('created_at', startUtc.toUtc().toIso8601String())
-        .lte('created_at', endUtc.toUtc().toIso8601String())
-        .order('created_at', ascending: false)
+        .gte('usage_date', startUtc.toUtc().toIso8601String())
+        .lte('usage_date', endUtc.toUtc().toIso8601String())
+        .order('usage_date', ascending: false)
         .limit(limit);
     return (res as List)
         .whereType<Map>()
         .map((e) => PosSupplyUsage.fromRow(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  /// Ambil seluruh faktur kulakan dalam rentang waktu tertentu dari server.
+  Future<List<PosPurchase>> fetchPurchasesInRange({
+    required String branchId,
+    required DateTime startUtc,
+    required DateTime endUtc,
+    int limit = 1500,
+  }) async {
+    final res = await _db
+        .from('nf_purchases')
+        .select()
+        .eq('tenant_id', PosConfig.tenantId)
+        .eq('branch_id', branchId)
+        .gte('purchase_date', startUtc.toUtc().toIso8601String())
+        .lte('purchase_date', endUtc.toUtc().toIso8601String())
+        .order('purchase_date', ascending: false)
+        .limit(limit);
+    return (res as List)
+        .whereType<Map>()
+        .map((e) => PosPurchase.fromRow(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  /// Ambil seluruh log tutup shift dalam rentang waktu tertentu dari server.
+  Future<List<PosShiftLog>> fetchShiftLogsInRange({
+    required String branchId,
+    required DateTime startUtc,
+    required DateTime endUtc,
+    int limit = 500,
+  }) async {
+    final res = await _db
+        .from('nf_shift_logs')
+        .select()
+        .eq('tenant_id', PosConfig.tenantId)
+        .eq('branch_id', branchId)
+        .gte('closed_at', startUtc.toUtc().toIso8601String())
+        .lte('closed_at', endUtc.toUtc().toIso8601String())
+        .order('closed_at', ascending: false)
+        .limit(limit);
+    return (res as List)
+        .whereType<Map>()
+        .map((e) => PosShiftLog.fromRow(Map<String, dynamic>.from(e)))
         .toList();
   }
 
@@ -703,6 +747,22 @@ class PosSupabaseService {
     } catch (_) {}
 
     return savedPo;
+  }
+
+  /// Hapus permanen PO Parsel (`nf_parcel_orders`) beserta cerminnya di `nf_online_orders`.
+  Future<void> deleteParcelOrder(String poId) async {
+    await _db
+        .from('nf_parcel_orders')
+        .delete()
+        .eq('tenant_id', PosConfig.tenantId)
+        .eq('id', poId);
+    try {
+      await _db
+          .from('nf_online_orders')
+          .delete()
+          .eq('tenant_id', PosConfig.tenantId)
+          .eq('id', poId);
+    } catch (_) {}
   }
 
   /// Unggah foto pesanan (timbang / parsel / chat) ke bucket `nutrifresh-media/nutrifresh/order_media/`.

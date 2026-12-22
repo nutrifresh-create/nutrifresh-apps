@@ -537,6 +537,7 @@ class _PosStoreSettingsSheetState extends State<PosStoreSettingsSheet> {
   late final TextEditingController _rpPerPtCtrl;
   late final TextEditingController _redeemUnitCtrl;
   late final TextEditingController _redeemRpCtrl;
+  late final TextEditingController _maxRedeemPctCtrl;
   late final TextEditingController _freeShipCtrl;
   late final TextEditingController _memberDiscValCtrl;
   late String _qrisBank;
@@ -575,6 +576,7 @@ class _PosStoreSettingsSheetState extends State<PosStoreSettingsSheet> {
     _rpPerPtCtrl = TextEditingController(text: '${s.pointsRpPerPoint}');
     _redeemUnitCtrl = TextEditingController(text: '${s.pointsRedeemUnit}');
     _redeemRpCtrl = TextEditingController(text: '${s.pointsRedeemRp}');
+    _maxRedeemPctCtrl = TextEditingController(text: '${s.pointsMaxRedeemPercent}');
     _freeShipCtrl = TextEditingController(text: '${s.freeShippingMinOrder}');
     _memberDiscValCtrl = TextEditingController(
       text: s.memberDiscountValue > 0
@@ -611,6 +613,7 @@ class _PosStoreSettingsSheetState extends State<PosStoreSettingsSheet> {
     _rpPerPtCtrl.dispose();
     _redeemUnitCtrl.dispose();
     _redeemRpCtrl.dispose();
+    _maxRedeemPctCtrl.dispose();
     _freeShipCtrl.dispose();
     _memberDiscValCtrl.dispose();
     super.dispose();
@@ -719,6 +722,7 @@ class _PosStoreSettingsSheetState extends State<PosStoreSettingsSheet> {
         'pointsRpPerPoint': asInt(_rpPerPtCtrl.text, 1000).clamp(100, 1000000),
         'pointsRedeemUnit': asInt(_redeemUnitCtrl.text, 50).clamp(1, 100000),
         'pointsRedeemRp': asInt(_redeemRpCtrl.text, 1000).clamp(100, 1000000),
+        'pointsMaxRedeemPercent': asInt(_maxRedeemPctCtrl.text, 50).clamp(5, 100),
         'memberDiscountType': _memberDiscType,
         'memberDiscountValue': asDouble(_memberDiscValCtrl.text.replaceAll(',', '.')).clamp(0, 10000000),
         'freeShippingMinOrder': asInt(_freeShipCtrl.text).clamp(0, 10000000),
@@ -745,6 +749,7 @@ class _PosStoreSettingsSheetState extends State<PosStoreSettingsSheet> {
     final rpPerPt = asInt(_rpPerPtCtrl.text, 1000).clamp(100, 1000000);
     final redeemUnit = asInt(_redeemUnitCtrl.text, 50).clamp(1, 100000);
     final redeemRp = asInt(_redeemRpCtrl.text, 1000).clamp(100, 1000000);
+    final maxRedeemPct = asInt(_maxRedeemPctCtrl.text, 50).clamp(5, 100);
     final samplePts = (100000 / rpPerPt).floor();
 
     return DraggableScrollableSheet(
@@ -1339,6 +1344,18 @@ class _PosStoreSettingsSheetState extends State<PosStoreSettingsSheet> {
                             ),
                           ],
                         ),
+                        const SizedBox(height: 10),
+                        TextField(
+                          controller: _maxRedeemPctCtrl,
+                          keyboardType: TextInputType.number,
+                          onChanged: (_) => setState(() {}),
+                          decoration: const InputDecoration(
+                            labelText: 'Maks. Potong Poin per Transaksi (%)',
+                            hintText: '50',
+                            suffixText: '%',
+                            prefixIcon: Icon(Icons.percent_rounded, size: 19),
+                          ),
+                        ),
                         const SizedBox(height: 12),
                         Container(
                           width: double.infinity,
@@ -1353,7 +1370,7 @@ class _PosStoreSettingsSheetState extends State<PosStoreSettingsSheet> {
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  'Simulasi: Belanja Rp 100.000 = dapat $samplePts Poin • $redeemUnit Poin dapat ditukar potongan ${formatRupiah(redeemRp)}.',
+                                  'Simulasi: Belanja Rp 100.000 = dapat $samplePts Poin • $redeemUnit Poin = potongan ${formatRupiah(redeemRp)} (maks. $maxRedeemPct% dari total nota).',
                                   style: TextStyle(fontSize: 11.6, fontWeight: FontWeight.w700, color: muted, height: 1.35),
                                 ),
                               ),
@@ -2770,6 +2787,8 @@ class _PosOwnerMaintenanceSheetState extends State<PosOwnerMaintenanceSheet> {
         mimeType: 'application/json',
         text: 'Backup penuh database NutriFresh (${todayStrWib()})',
       );
+      await widget.vm.markBackupCompleted();
+      if (mounted) PosToast.show(context, 'Backup JSON selesai! Pengingat 7 hari direset.');
     } catch (e) {
       if (mounted) PosToast.show(context, 'Gagal unduh backup: $e', isError: true);
     } finally {
@@ -2777,7 +2796,7 @@ class _PosOwnerMaintenanceSheetState extends State<PosOwnerMaintenanceSheet> {
     }
   }
 
-  Future<void> _cleanup({required bool proofs}) async {
+  Future<void> _cleanup({required bool proofs, int months = 6}) async {
     final ok = await NfMotion.showSmoothSheet<bool>(
       context: context,
       builder: (ctx) {
@@ -2791,7 +2810,7 @@ class _PosOwnerMaintenanceSheetState extends State<PosOwnerMaintenanceSheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                proofs ? 'Bersihkan Bukti Bayar > 6 Bulan?' : 'Bersihkan Foto Order > 30 Hari?',
+                proofs ? 'Bersihkan Bukti Bayar > $months Bulan?' : 'Bersihkan Foto Order > 30 Hari?',
                 style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900),
               ),
               const SizedBox(height: 6),
@@ -2828,13 +2847,13 @@ class _PosOwnerMaintenanceSheetState extends State<PosOwnerMaintenanceSheet> {
     if (ok != true || !mounted) return;
     setState(() => _busy = true);
     try {
-      await widget.vm.runStorageCleanup(proofs: proofs, periodValue: proofs ? 6 : 30);
+      await widget.vm.runStorageCleanup(proofs: proofs, periodValue: proofs ? months : 30);
       await _loadStats();
       if (mounted) {
         PosToast.show(
           context,
           proofs
-              ? 'Bukti bayar lama (> 6 bulan) dibersihkan!'
+              ? 'Bukti bayar lama (> $months bulan) dibersihkan!'
               : 'Foto timbang & chat lama (> 30 hari) dibersihkan!',
         );
       }
@@ -3004,25 +3023,39 @@ class _PosOwnerMaintenanceSheetState extends State<PosOwnerMaintenanceSheet> {
                         style: OutlinedButton.styleFrom(
                           foregroundColor: const Color(0xFFD97706),
                           side: BorderSide(color: const Color(0xFFD97706).withValues(alpha: 0.45)),
-                          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+                          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 6),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         ),
-                        icon: const Icon(Icons.cleaning_services_rounded, size: 17),
-                        label: const Text('Foto >30 Hari', style: TextStyle(fontSize: 11.8, fontWeight: FontWeight.w800)),
+                        icon: const Icon(Icons.cleaning_services_rounded, size: 15),
+                        label: const Text('Foto >30Hr', style: TextStyle(fontSize: 11.2, fontWeight: FontWeight.w800)),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 6),
                     Expanded(
                       child: OutlinedButton.icon(
-                        onPressed: _busy ? null : () => _cleanup(proofs: true),
+                        onPressed: _busy ? null : () => _cleanup(proofs: true, months: 6),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: const Color(0xFFEA580C),
+                          side: BorderSide(color: const Color(0xFFEA580C).withValues(alpha: 0.45)),
+                          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 6),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                        icon: const Icon(Icons.auto_delete_rounded, size: 15),
+                        label: const Text('Bukti >6Bln', style: TextStyle(fontSize: 11.2, fontWeight: FontWeight.w800)),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _busy ? null : () => _cleanup(proofs: true, months: 12),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: NfColors.danger,
                           side: BorderSide(color: NfColors.danger.withValues(alpha: 0.45)),
-                          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+                          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 6),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         ),
-                        icon: const Icon(Icons.auto_delete_rounded, size: 17),
-                        label: const Text('Bukti >6 Bln', style: TextStyle(fontSize: 11.8, fontWeight: FontWeight.w800)),
+                        icon: const Icon(Icons.delete_sweep_rounded, size: 15),
+                        label: const Text('Bukti >12Bln', style: TextStyle(fontSize: 11.2, fontWeight: FontWeight.w800)),
                       ),
                     ),
                   ],

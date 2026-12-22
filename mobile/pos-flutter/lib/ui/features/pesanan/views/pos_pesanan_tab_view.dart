@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../../core/config/pos_config.dart';
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/services/nf_file_share.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
@@ -15,6 +16,7 @@ import '../../../../core/widgets/nf_glass.dart';
 import '../../../../core/widgets/nf_pull_refresh.dart';
 import '../../../../core/widgets/pos_ui_kit.dart';
 import '../../../../domain/models/pos_models.dart';
+import '../../kasir/views/pos_receipt_modal.dart';
 import '../../shell/view_models/pos_view_model.dart';
 import '../../stok/views/pos_kitchen_sheet.dart';
 import 'pos_order_modals.dart';
@@ -403,36 +405,126 @@ class _PosPesananTabViewState extends State<PosPesananTabView> {
             const SizedBox(height: 12),
             ..._buildOnlineOrderCards(vm, isDark, muted, accent),
           ] else ...[
-            // Tab PO Parsel
-            PosGradientButton(
-              label: 'Catat PO Parsel Baru',
-              icon: Icons.add_circle_outline_rounded,
-              colors: const [Color(0xFF7C3AED), Color(0xFF4F46E5)],
-              height: 46,
-              onTap: () => PosCreatePoSheet.show(context, vm),
-            ),
-            const SizedBox(height: 10),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
+            // Tab PO Parsel (4 KPI Jadwal + Filter Waktu + Link Form PO + Date Grouping)
+            Builder(builder: (_) {
+              final todayStr = todayStrWib();
+              final tomorrowStr = todayStrWib(DateTime.now().add(const Duration(days: 1)));
+              final next7Str = todayStrWib(DateTime.now().add(const Duration(days: 7)));
+              final todayCount = activePo.where((p) => p.deliveryDate == todayStr).length;
+              final tomorrowCount = activePo.where((p) => p.deliveryDate == tomorrowStr).length;
+              final weekCount = activePo
+                  .where((p) =>
+                      p.deliveryDate.compareTo(todayStr) >= 0 &&
+                      p.deliveryDate.compareTo(next7Str) <= 0)
+                  .length;
+              final activeValue = activePo.fold<int>(0, (s, p) => s + p.totalAmount);
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (final f in [
-                    (id: 'AKTIF', label: 'PO Aktif (${activePo.length})', c: const Color(0xFF7C3AED)),
-                    (id: 'SELESAI', label: 'Selesai', c: const Color(0xFF15803D)),
-                    (id: 'BATAL', label: 'Batal', c: const Color(0xFFDC2626)),
-                  ]) ...[
-                    PosPillChip(
-                      label: f.label,
-                      selected: _poFilter == f.id,
-                      color: f.c,
-                      compact: true,
-                      onTap: () => setState(() => _poFilter = f.id),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _PoKpiBox(
+                          label: 'Hari Ini',
+                          value: '$todayCount PO',
+                          color: const Color(0xFFDC2626),
+                          selected: _poFilter == 'HARI_INI',
+                          onTap: () => setState(() => _poFilter = 'HARI_INI'),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: _PoKpiBox(
+                          label: 'Besok',
+                          value: '$tomorrowCount PO',
+                          color: const Color(0xFFD97706),
+                          selected: _poFilter == 'BESOK',
+                          onTap: () => setState(() => _poFilter = 'BESOK'),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: _PoKpiBox(
+                          label: '7 Hari',
+                          value: '$weekCount PO',
+                          color: const Color(0xFF0284C7),
+                          selected: _poFilter == '7_HARI',
+                          onTap: () => setState(() => _poFilter = '7_HARI'),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: _PoKpiBox(
+                          label: 'Nilai Aktif',
+                          value: formatShortRupiah(activeValue),
+                          color: const Color(0xFF7C3AED),
+                          selected: _poFilter == 'AKTIF',
+                          onTap: () => setState(() => _poFilter = 'AKTIF'),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        flex: 3,
+                        child: PosGradientButton(
+                          label: 'Catat PO Parsel Baru',
+                          icon: Icons.add_circle_outline_rounded,
+                          colors: const [Color(0xFF7C3AED), Color(0xFF4F46E5)],
+                          height: 44,
+                          onTap: () => PosCreatePoSheet.show(context, vm),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      OutlinedButton.icon(
+                        onPressed: () {
+                          final link = '${PosConfig.webOrigin}/?order=parsel';
+                          Clipboard.setData(ClipboardData(text: link));
+                          NfMotion.tap();
+                          PosToast.show(context, 'Link Form PO disalin: $link');
+                        },
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 44),
+                          foregroundColor: const Color(0xFF0284C7),
+                          side: BorderSide(color: const Color(0xFF0284C7).withValues(alpha: 0.45)),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                        icon: const Icon(Icons.link_rounded, size: 17),
+                        label: const Text('Link PO', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final f in [
+                          (id: 'AKTIF', label: 'Semua Aktif (${activePo.length})', c: const Color(0xFF7C3AED)),
+                          (id: 'HARI_INI', label: 'Hari Ini ($todayCount)', c: const Color(0xFFDC2626)),
+                          (id: 'BESOK', label: 'Besok ($tomorrowCount)', c: const Color(0xFFD97706)),
+                          (id: '7_HARI', label: '7 Hari ($weekCount)', c: const Color(0xFF0284C7)),
+                          (id: 'SELESAI', label: 'Selesai', c: const Color(0xFF15803D)),
+                          (id: 'BATAL', label: 'Batal', c: const Color(0xFFDC2626)),
+                        ]) ...[
+                          PosPillChip(
+                            label: f.label,
+                            selected: _poFilter == f.id,
+                            color: f.c,
+                            compact: true,
+                            onTap: () => setState(() => _poFilter = f.id),
+                          ),
+                          const SizedBox(width: 6),
+                        ],
+                      ],
                     ),
-                    const SizedBox(width: 6),
-                  ],
+                  ),
                 ],
-              ),
-            ),
+              );
+            }),
             const SizedBox(height: 12),
             ..._buildParcelOrderCards(vm, isDark, muted),
           ],
@@ -605,34 +697,75 @@ class _PosPesananTabViewState extends State<PosPesananTabView> {
             ),
           ],
 
-          // Daftar buah singkat + Total
+          // Daftar buah lengkap + preferensi berat & catatan per item + catatan pembeli & voucher
           const SizedBox(height: 8),
-          for (final it in ord.effectiveItems.take(4))
+          for (final it in ord.effectiveItems.take(6))
             Padding(
-              padding: const EdgeInsets.only(bottom: 2),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Text(
-                      '• ${it.name} (${formatQtyUnit(it.qty, it.unit)})',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 11.8, fontWeight: FontWeight.w600),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '• ${it.name} (${formatQtyUnit(it.qty, it.unit)})${it.weightPref.isNotEmpty ? ' • ${it.weightPref}' : ''}',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 11.8, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        formatRupiah(it.subtotal),
+                        style: TextStyle(fontSize: 11.6, color: muted, fontWeight: FontWeight.w700),
+                      ),
+                    ],
+                  ),
+                  if (it.itemNote.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 10, top: 1),
+                      child: Text(
+                        '📝 ${it.itemNote}',
+                        style: const TextStyle(fontSize: 10.6, color: Color(0xFFD97706), fontWeight: FontWeight.w700),
+                      ),
                     ),
-                  ),
-                  Text(
-                    formatRupiah(it.subtotal),
-                    style: TextStyle(fontSize: 11.6, color: muted, fontWeight: FontWeight.w700),
-                  ),
                 ],
               ),
             ),
-          if (ord.effectiveItems.length > 4)
+          if (ord.effectiveItems.length > 6)
             Text(
-              '+ ${ord.effectiveItems.length - 4} item lainnya',
+              '+ ${ord.effectiveItems.length - 6} item lainnya',
               style: TextStyle(fontSize: 10.8, color: muted, fontWeight: FontWeight.w700),
             ),
+          if (ord.customerNote.isNotEmpty || ord.voucherCode.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 5,
+              children: [
+                if (ord.voucherCode.isNotEmpty)
+                  PosStatusBadge(
+                    label: '🎟️ ${ord.voucherCode}${ord.voucherDiscount > 0 ? ' (-${formatShortRupiah(ord.voucherDiscount)})' : ''}',
+                    color: const Color(0xFFDB2777),
+                    compact: true,
+                  ),
+                if (ord.customerNote.isNotEmpty)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFD97706).withValues(alpha: isDark ? 0.16 : 0.09),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      'Catatan: ${ord.customerNote}',
+                      style: const TextStyle(fontSize: 10.8, fontWeight: FontWeight.w700, color: Color(0xFFB45309)),
+                    ),
+                  ),
+              ],
+            ),
+          ],
 
           const Divider(height: 16),
           Row(
@@ -892,6 +1025,32 @@ class _PosPesananTabViewState extends State<PosPesananTabView> {
                     }
                   },
                 ),
+                if (ord.linkedTxId.isNotEmpty || ord.receiptToken.isNotEmpty) ...[
+                  const SizedBox(width: 6),
+                  PosPillChip(
+                    label: 'Lihat Resi',
+                    icon: Icons.receipt_long_rounded,
+                    selected: false,
+                    color: const Color(0xFF0284C7),
+                    compact: true,
+                    onTap: () {
+                      final linkedTx = ord.linkedTxId.isNotEmpty
+                          ? firstOrNullOf(vm.transactions.where((t) => t.id == ord.linkedTxId))
+                          : null;
+                      if (linkedTx != null) {
+                        PosReceiptModal.show(context, vm: vm, tx: linkedTx, isReprint: true);
+                      } else {
+                        final tokenParam = ord.receiptToken.isNotEmpty
+                            ? '&token=${Uri.encodeComponent(ord.receiptToken)}'
+                            : '';
+                        nfOpenExternalUrl(
+                          context,
+                          '${PosConfig.webOrigin}/receipt?code=${Uri.encodeComponent(ord.orderCode)}$tokenParam',
+                        );
+                      }
+                    },
+                  ),
+                ],
                 if (ord.customerPhone.length >= 10) ...[
                   const SizedBox(width: 6),
                   PosPillChip(
@@ -931,8 +1090,26 @@ class _PosPesananTabViewState extends State<PosPesananTabView> {
   }
 
   List<Widget> _buildParcelOrderCards(PosViewModel vm, bool isDark, Color muted) {
+    final todayStr = todayStrWib();
+    final tomorrowStr = todayStrWib(DateTime.now().add(const Duration(days: 1)));
+    final next7Str = todayStrWib(DateTime.now().add(const Duration(days: 7)));
+
     final list = vm.parcelOrders.where((po) {
+      if (_q.isNotEmpty) {
+        final destHay = po.items.expand((i) => i.destinations).map((d) => '${d.recipientName} ${d.address}').join(' ');
+        final itemHay = po.items.map((i) => i.title).join(' ');
+        final hay = '${po.orderCode} ${po.customerName} ${po.institution} ${po.customerPhone} $itemHay $destHay'.toLowerCase();
+        if (!hay.contains(_q)) return false;
+      }
       switch (_poFilter) {
+        case 'HARI_INI':
+          return !po.isClosed && po.deliveryDate == todayStr;
+        case 'BESOK':
+          return !po.isClosed && po.deliveryDate == tomorrowStr;
+        case '7_HARI':
+          return !po.isClosed &&
+              po.deliveryDate.compareTo(todayStr) >= 0 &&
+              po.deliveryDate.compareTo(next7Str) <= 0;
         case 'SELESAI':
           return po.isCompleted;
         case 'BATAL':
@@ -944,7 +1121,6 @@ class _PosPesananTabViewState extends State<PosPesananTabView> {
       ..sort((a, b) => '${a.deliveryDate} ${a.deliveryTime}'.compareTo('${b.deliveryDate} ${b.deliveryTime}'));
 
     // Cek jadwal PO untuk besok (peringatan stok & rakit)
-    final tomorrowStr = todayStrWib(DateTime.now().add(const Duration(days: 1)));
     final tomorrowPos = vm.parcelOrders
         .where((po) => !po.isClosed && po.deliveryDate == tomorrowStr)
         .toList();
@@ -1042,16 +1218,53 @@ class _PosPesananTabViewState extends State<PosPesananTabView> {
       return out;
     }
 
-    out.addAll([
-      for (var i = 0; i < list.length && i < 60; i++)
+    // Kelompokkan PO berdasarkan tanggal kirim agar rapi seperti Papan Jadwal Web POS
+    String lastDateHeader = '';
+    for (var i = 0; i < list.length && i < 80; i++) {
+      final po = list[i];
+      if (po.deliveryDate != lastDateHeader) {
+        lastDateHeader = po.deliveryDate;
+        final isToday = po.deliveryDate == todayStr;
+        final isTomorrow = po.deliveryDate == tomorrowStr;
+        final headerText = isToday
+            ? 'HARI INI • ${po.deliveryDate}'
+            : (isTomorrow ? 'BESOK • ${po.deliveryDate}' : 'JADWAL • ${po.deliveryDate}');
+        final hdrColor = isToday
+            ? const Color(0xFFDC2626)
+            : (isTomorrow ? const Color(0xFFD97706) : const Color(0xFF7C3AED));
+        out.add(
+          Padding(
+            padding: const EdgeInsets.only(top: 4, bottom: 7),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: hdrColor.withValues(alpha: isDark ? 0.24 : 0.12),
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  child: Text(
+                    headerText,
+                    style: TextStyle(fontSize: 10.8, fontWeight: FontWeight.w900, color: hdrColor),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(child: Divider(color: hdrColor.withValues(alpha: 0.22))),
+              ],
+            ),
+          ),
+        );
+      }
+      out.add(
         NfStaggeredEntrance(
           index: i.clamp(0, 8),
           child: Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: _buildSinglePoCard(list[i], vm, isDark, muted),
+            child: _buildSinglePoCard(po, vm, isDark, muted, tomorrowStr: tomorrowStr),
           ),
         ),
-    ]);
+      );
+    }
     return out;
   }
 
@@ -1059,11 +1272,16 @@ class _PosPesananTabViewState extends State<PosPesananTabView> {
     PosParcelOrder po,
     PosViewModel vm,
     bool isDark,
-    Color muted,
-  ) {
+    Color muted, {
+    String tomorrowStr = '',
+  }) {
     final stColor = _statusColor(po.orderStatus);
     final mirrorOrd = firstOrNullOf(vm.onlineOrders.where((o) => o.id == po.id));
     final effStatus = mirrorOrd?.orderStatus ?? po.orderStatus;
+    final isPrepTonight = !po.isClosed &&
+        !po.isAssembledReady &&
+        tomorrowStr.isNotEmpty &&
+        po.deliveryDate == tomorrowStr;
 
     return PosCard(
       padding: const EdgeInsets.all(14),
@@ -1098,9 +1316,28 @@ class _PosPesananTabViewState extends State<PosPesananTabView> {
                       ],
                     ),
                     const SizedBox(height: 2),
-                    Text(
-                      'Jadwal: ${po.deliveryDate} ${po.deliveryTime} WIB • #${po.orderCode}',
-                      style: TextStyle(fontSize: 11, color: muted, fontWeight: FontWeight.w800),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          'Jadwal: ${po.deliveryDate} ${po.deliveryTime} WIB • #${po.orderCode}',
+                          style: TextStyle(fontSize: 11, color: muted, fontWeight: FontWeight.w800),
+                        ),
+                        if (isPrepTonight)
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF312E81),
+                              borderRadius: BorderRadius.circular(99),
+                            ),
+                            child: const Text(
+                              '🌙 Rakit Malam Ini',
+                              style: TextStyle(fontSize: 9.8, fontWeight: FontWeight.w900, color: Color(0xFFFCD34D)),
+                            ),
+                          ),
+                      ],
                     ),
                     if (po.institution.isNotEmpty)
                       Text(
@@ -1113,22 +1350,77 @@ class _PosPesananTabViewState extends State<PosPesananTabView> {
             ],
           ),
           const SizedBox(height: 8),
-          for (final it in po.items)
+          for (var itemIdx = 0; itemIdx < po.items.length; itemIdx++) ...[
             Padding(
               padding: const EdgeInsets.only(bottom: 3),
               child: Text(
-                '• ${it.qty}× ${it.title} (${it.deliveryMode}) — ${formatRupiah(it.subtotal)}',
+                '• ${po.items[itemIdx].qty}× ${po.items[itemIdx].title} (${po.items[itemIdx].deliveryMode}) — ${formatRupiah(po.items[itemIdx].subtotal)}',
                 style: const TextStyle(fontSize: 11.8, fontWeight: FontWeight.w700),
               ),
             ),
-          if (po.firstAddress.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(
-              '📍 ${po.firstAddress}',
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 11.2, color: muted),
-            ),
+            if (po.items[itemIdx].cardMessage.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(left: 10, bottom: 3),
+                child: Text(
+                  '💌 Kartu: "${po.items[itemIdx].cardMessage}"',
+                  style: TextStyle(fontSize: 10.6, fontStyle: FontStyle.italic, color: muted),
+                ),
+              ),
+            // Checklist Multi-Tujuan Interaktif (ketuk untuk tandai terkirim!)
+            if (po.hasDelivery && po.items[itemIdx].destinations.isNotEmpty)
+              for (var dIdx = 0; dIdx < po.items[itemIdx].destinations.length; dIdx++) ...[
+                Builder(builder: (_) {
+                  final d = po.items[itemIdx].destinations[dIdx];
+                  if (d.address.isEmpty && d.recipientName.isEmpty) return const SizedBox.shrink();
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: po.isClosed
+                        ? null
+                        : () async {
+                            try {
+                              await vm.toggleParcelDestDelivered(
+                                po: po,
+                                itemIdx: itemIdx,
+                                destIdx: dIdx,
+                              );
+                            } catch (e) {
+                              if (mounted) PosToast.show(context, '$e', isError: true);
+                            }
+                          },
+                    child: Container(
+                      margin: const EdgeInsets.only(top: 3, bottom: 3),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: d.delivered
+                            ? const Color(0xFF15803D).withValues(alpha: isDark ? 0.18 : 0.08)
+                            : (isDark ? Colors.white.withValues(alpha: 0.05) : const Color(0xFFF6F7FB)),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            d.delivered ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
+                            size: 17,
+                            color: d.delivered ? const Color(0xFF15803D) : muted,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              '${d.recipientName.isNotEmpty ? '${d.recipientName} (${d.qty}×): ' : ''}${d.address}',
+                              style: TextStyle(
+                                fontSize: 10.8,
+                                fontWeight: FontWeight.w700,
+                                color: d.delivered ? const Color(0xFF15803D) : muted,
+                                decoration: d.delivered ? TextDecoration.lineThrough : null,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }),
+              ],
           ],
           const Divider(height: 16),
           Row(
@@ -1328,6 +1620,34 @@ class _PosPesananTabViewState extends State<PosPesananTabView> {
                 if (!po.isClosed) ...[
                   const SizedBox(width: 6),
                   PosPillChip(
+                    label: 'Edit PO',
+                    icon: Icons.edit_rounded,
+                    selected: false,
+                    color: const Color(0xFF0284C7),
+                    compact: true,
+                    onTap: () => PosCreatePoSheet.show(context, vm, existingPo: po),
+                  ),
+                ],
+                if (po.customerPhone.length >= 10) ...[
+                  const SizedBox(width: 6),
+                  PosPillChip(
+                    label: 'WA',
+                    icon: Icons.phone_forwarded_rounded,
+                    selected: false,
+                    color: const Color(0xFF15803D),
+                    compact: true,
+                    onTap: () {
+                      final wa = phoneToWa62(po.customerPhone);
+                      final msg = Uri.encodeComponent(
+                        'Halo Kak ${po.customerName}, terkait PO Parsel #${po.orderCode} (jadwal ${po.deliveryDate} ${po.deliveryTime} WIB) di ${vm.settings.storeName}.',
+                      );
+                      nfOpenExternalUrl(context, 'https://wa.me/$wa?text=$msg');
+                    },
+                  ),
+                ],
+                if (!po.isClosed) ...[
+                  const SizedBox(width: 6),
+                  PosPillChip(
                     label: 'Batalkan PO',
                     icon: Icons.cancel_outlined,
                     selected: false,
@@ -1350,6 +1670,33 @@ class _PosPesananTabViewState extends State<PosPesananTabView> {
                       try {
                         await vm.cancelParcelPo(po, reason);
                         if (mounted) PosToast.show(context, 'PO #${po.orderCode} dibatalkan.', isWarning: true);
+                      } catch (e) {
+                        if (mounted) PosToast.show(context, '$e', isError: true);
+                      }
+                    },
+                  ),
+                ],
+                if (vm.canStoreMgmt) ...[
+                  const SizedBox(width: 6),
+                  PosPillChip(
+                    label: 'Hapus',
+                    icon: Icons.delete_outline_rounded,
+                    selected: false,
+                    color: NfColors.danger,
+                    compact: true,
+                    onTap: () async {
+                      final ok = await showPosConfirmSheet(
+                        context,
+                        title: 'Hapus Permanen PO #${po.orderCode}?',
+                        message: 'Data PO Parsel a.n ${po.customerName} (${formatRupiah(po.totalAmount)}) akan dihapus permanen.',
+                        confirmLabel: 'Ya, Hapus PO',
+                        icon: Icons.delete_forever_rounded,
+                        color: NfColors.danger,
+                      );
+                      if (!ok || !mounted) return;
+                      try {
+                        await vm.deleteParcelPo(po);
+                        if (mounted) PosToast.show(context, 'PO #${po.orderCode} berhasil dihapus.');
                       } catch (e) {
                         if (mounted) PosToast.show(context, '$e', isError: true);
                       }
@@ -1387,6 +1734,61 @@ class _PosPesananTabViewState extends State<PosPesananTabView> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _PoKpiBox extends StatelessWidget {
+  const _PoKpiBox({
+    required this.label,
+    required this.value,
+    required this.color,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final String value;
+  final Color color;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final muted = isDark ? NfColors.mutedDark : NfColors.mutedLight;
+    return NfPressScale(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: NfMotion.d(NfMotion.fast),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: selected ? (isDark ? 0.28 : 0.14) : (isDark ? 0.12 : 0.06)),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: selected ? color : color.withValues(alpha: 0.22),
+            width: selected ? 1.5 : 1,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 9.8, fontWeight: FontWeight.w800, color: muted),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12.2, fontWeight: FontWeight.w900, color: color),
+            ),
+          ],
+        ),
       ),
     );
   }

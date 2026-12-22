@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
+import '../../../../core/utils/pos_input_formatters.dart';
 import '../../../../core/utils/qris_engine.dart';
 import '../../../../core/utils/terbilang.dart';
 import '../../../../core/widgets/nf_fruit_loader.dart';
@@ -769,15 +770,20 @@ class _PosOrderChatSheetState extends State<PosOrderChatSheet> {
   }
 }
 
-/// 4. Modal Buat PO Parsel Baru langsung dari Tab Pesanan POS.
+/// 4. Modal Buat & Ubah PO Parsel langsung dari Tab Pesanan POS (WA Auto-Parser, Paket Cepat & Multi-Tujuan).
 class PosCreatePoSheet extends StatefulWidget {
-  const PosCreatePoSheet({super.key, required this.vm});
+  const PosCreatePoSheet({super.key, required this.vm, this.existingPo});
   final PosViewModel vm;
+  final PosParcelOrder? existingPo;
 
-  static Future<void> show(BuildContext context, PosViewModel vm) {
+  static Future<void> show(
+    BuildContext context,
+    PosViewModel vm, {
+    PosParcelOrder? existingPo,
+  }) {
     return NfMotion.showSmoothSheet<void>(
       context: context,
-      builder: (_) => PosCreatePoSheet(vm: vm),
+      builder: (_) => PosCreatePoSheet(vm: vm, existingPo: existingPo),
     );
   }
 
@@ -793,7 +799,7 @@ class _PoItemDraft {
     String card = '',
   })  : titleCtrl = TextEditingController(text: title),
         qtyCtrl = TextEditingController(text: '$qty'),
-        priceCtrl = TextEditingController(text: '$price'),
+        priceCtrl = TextEditingController(text: formatIntThousands(price)),
         cardCtrl = TextEditingController(text: card);
 
   final TextEditingController titleCtrl;
@@ -801,8 +807,8 @@ class _PoItemDraft {
   final TextEditingController priceCtrl;
   final TextEditingController cardCtrl;
 
-  int get qty => int.tryParse(qtyCtrl.text.replaceAll(RegExp(r'\D'), '')) ?? 0;
-  int get price => int.tryParse(priceCtrl.text.replaceAll(RegExp(r'\D'), '')) ?? 0;
+  int get qty => parseFormattedInt(qtyCtrl.text);
+  int get price => parseFormattedInt(priceCtrl.text);
   int get subtotal => qty * price;
 
   void dispose() {
@@ -814,14 +820,19 @@ class _PoItemDraft {
 }
 
 class _PoDestDraft {
-  _PoDestDraft({String recipient = '', String address = '', int qty = 1})
-      : recipientCtrl = TextEditingController(text: recipient),
+  _PoDestDraft({
+    String recipient = '',
+    String address = '',
+    int qty = 1,
+    this.delivered = false,
+  })  : recipientCtrl = TextEditingController(text: recipient),
         addrCtrl = TextEditingController(text: address),
         qtyCtrl = TextEditingController(text: '$qty');
 
   final TextEditingController recipientCtrl;
   final TextEditingController addrCtrl;
   final TextEditingController qtyCtrl;
+  final bool delivered;
 
   void dispose() {
     recipientCtrl.dispose();
@@ -837,8 +848,8 @@ class _PosCreatePoSheetState extends State<PosCreatePoSheet> {
   final _instCtrl = TextEditingController();
   final _dpCtrl = TextEditingController();
 
-  final List<_PoItemDraft> _itemDrafts = [_PoItemDraft()];
-  final List<_PoDestDraft> _destDrafts = [_PoDestDraft()];
+  final List<_PoItemDraft> _itemDrafts = [];
+  final List<_PoDestDraft> _destDrafts = [];
 
   DateTime _delivDate = DateTime.now().add(const Duration(days: 1));
   String _delivTime = '09:00';
@@ -846,6 +857,62 @@ class _PosCreatePoSheetState extends State<PosCreatePoSheet> {
   String _payStatus = 'Belum Bayar';
   int _repeatDays = 1;
   bool _saving = false;
+
+  bool get _isEdit => widget.existingPo != null;
+
+  static const _quickPackages = [
+    (title: 'Parsel Buah 150rb', price: 150000),
+    (title: 'Parsel Buah 200rb', price: 200000),
+    (title: 'Parsel Buah 300rb', price: 300000),
+    (title: 'Parsel Buah 500rb', price: 500000),
+    (title: 'Hampers Premium 750rb', price: 750000),
+  ];
+
+  static const _quickAddons = [
+    '+ Pita & Kartu',
+    '+ Balon',
+    '+ Boneka',
+    '+ Coklat',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    final ex = widget.existingPo;
+    if (ex != null) {
+      _nameCtrl.text = ex.customerName;
+      _phoneCtrl.text = ex.customerPhone;
+      _instCtrl.text = ex.institution;
+      final parsedDt = DateTime.tryParse(ex.deliveryDate);
+      if (parsedDt != null) _delivDate = parsedDt;
+      if (ex.deliveryTime.trim().isNotEmpty) _delivTime = ex.deliveryTime.trim();
+      _delivMode = ex.hasDelivery ? 'Diantar' : 'Diambil';
+      _payStatus = ex.paymentStatus.isEmpty ? 'Belum Bayar' : ex.paymentStatus;
+      if (ex.dpAmount > 0) _dpCtrl.text = formatIntThousands(ex.dpAmount);
+      if (ex.items.isNotEmpty) {
+        for (final it in ex.items) {
+          _itemDrafts.add(_PoItemDraft(
+            title: it.title,
+            qty: it.qty,
+            price: it.unitPrice,
+            card: it.cardMessage,
+          ));
+        }
+        final firstDests = ex.items.first.destinations;
+        for (final d in firstDests) {
+          if (d.address.toUpperCase() == 'DIAMBIL DI TOKO') continue;
+          _destDrafts.add(_PoDestDraft(
+            recipient: d.recipientName,
+            address: d.address,
+            qty: d.qty,
+            delivered: d.delivered,
+          ));
+        }
+      }
+    }
+    if (_itemDrafts.isEmpty) _itemDrafts.add(_PoItemDraft());
+    if (_destDrafts.isEmpty) _destDrafts.add(_PoDestDraft());
+  }
 
   @override
   void dispose() {
@@ -924,7 +991,7 @@ class _PosCreatePoSheetState extends State<PosCreatePoSheet> {
     final priceM = RegExp(r'(?:rp\.?\s*)?(\d{2,4})\s*(k|rb|ribu)\b', caseSensitive: false).firstMatch(raw);
     if (priceM != null) {
       final pVal = (int.tryParse(priceM.group(1)!) ?? 150) * 1000;
-      _itemDrafts.first.priceCtrl.text = '$pVal';
+      _itemDrafts.first.priceCtrl.text = formatIntThousands(pVal);
     }
     final qtyM = RegExp(r'\b(\d{1,3})\s*(?:pcs|paket|box|parsel|parcel|keranjang|buah|x)\b', caseSensitive: false).firstMatch(raw);
     if (qtyM != null) {
@@ -983,7 +1050,8 @@ class _PosCreatePoSheetState extends State<PosCreatePoSheet> {
                   recipientName: d.recipientCtrl.text.trim().isEmpty ? name : d.recipientCtrl.text.trim(),
                   recipientPhone: normalizePhoneId(_phoneCtrl.text),
                   address: d.addrCtrl.text.trim(),
-                  qty: (int.tryParse(d.qtyCtrl.text.replaceAll(RegExp(r'\D'), '')) ?? 1).clamp(1, 999),
+                  qty: parseFormattedInt(d.qtyCtrl.text, 1).clamp(1, 999),
+                  delivered: d.delivered,
                 ))
             .toList();
 
@@ -1016,27 +1084,45 @@ class _PosCreatePoSheetState extends State<PosCreatePoSheet> {
 
     setState(() => _saving = true);
     try {
-      final dp = int.tryParse(_dpCtrl.text.replaceAll(RegExp(r'\D'), '')) ?? 0;
-      final created = await widget.vm.createParcelPoAdvanced(
-        customerName: name,
-        customerPhone: _phoneCtrl.text.trim(),
-        institution: _instCtrl.text.trim(),
-        firstDeliveryDate: _delivDate,
-        deliveryTime: _delivTime,
-        items: builtItems,
-        paymentStatus: _payStatus,
-        dpAmount: dp,
-        repeatDays: _repeatDays,
-      );
-      if (!mounted) return;
-      NfMotion.success();
-      PosToast.show(
-        context,
-        created.length > 1
-            ? '${created.length} jadwal PO Parsel berturut-turut a.n $name dicatat!'
-            : 'PO Parsel a.n $name berhasil dicatat!',
-      );
-      Navigator.of(context).pop();
+      final dp = parseFormattedInt(_dpCtrl.text);
+      if (_isEdit) {
+        await widget.vm.updateParcelPo(
+          existing: widget.existingPo!,
+          customerName: name,
+          customerPhone: _phoneCtrl.text.trim(),
+          institution: _instCtrl.text.trim(),
+          deliveryDate: todayStrWib(_delivDate),
+          deliveryTime: _delivTime,
+          items: builtItems,
+          paymentStatus: _payStatus,
+          dpAmount: dp,
+        );
+        if (!mounted) return;
+        NfMotion.success();
+        PosToast.show(context, 'Perubahan PO #${widget.existingPo!.orderCode} berhasil disimpan!');
+        Navigator.of(context).pop();
+      } else {
+        final created = await widget.vm.createParcelPoAdvanced(
+          customerName: name,
+          customerPhone: _phoneCtrl.text.trim(),
+          institution: _instCtrl.text.trim(),
+          firstDeliveryDate: _delivDate,
+          deliveryTime: _delivTime,
+          items: builtItems,
+          paymentStatus: _payStatus,
+          dpAmount: dp,
+          repeatDays: _repeatDays,
+        );
+        if (!mounted) return;
+        NfMotion.success();
+        PosToast.show(
+          context,
+          created.length > 1
+              ? '${created.length} jadwal PO Parsel berturut-turut a.n $name dicatat!'
+              : 'PO Parsel a.n $name berhasil dicatat!',
+        );
+        Navigator.of(context).pop();
+      }
     } catch (e) {
       if (mounted) {
         setState(() => _saving = false);
@@ -1073,8 +1159,10 @@ class _PosCreatePoSheetState extends State<PosCreatePoSheet> {
                 ),
                 const SizedBox(height: 12),
                 PosSectionHeader(
-                  title: 'Catat PO Parsel (Multi-Item & WA Parser)',
-                  subtitle: 'Total Estimasi: ${formatRupiah(total)}${_repeatDays > 1 ? ' × $_repeatDays hari' : ''}',
+                  title: _isEdit
+                      ? 'Ubah PO Parsel #${widget.existingPo!.orderCode}'
+                      : 'Catat PO Parsel (Multi-Item & WA Parser)',
+                  subtitle: 'Total Estimasi: ${formatRupiah(total)}${!_isEdit && _repeatDays > 1 ? ' × $_repeatDays hari' : ''}',
                   color: const Color(0xFF7C3AED),
                 ),
               ],
@@ -1198,26 +1286,72 @@ class _PosCreatePoSheetState extends State<PosCreatePoSheet> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Text('Ulangi Jadwal:', style: TextStyle(fontSize: 11.4, fontWeight: FontWeight.w800, color: muted)),
-                    const SizedBox(width: 8),
-                    for (final d in const [1, 2, 3, 5]) ...[
-                      PosPillChip(
-                        label: d == 1 ? '1 Hari' : '$d Hari',
-                        selected: _repeatDays == d,
-                        color: const Color(0xFF7C3AED),
-                        compact: true,
-                        onTap: () => setState(() => _repeatDays = d),
-                      ),
-                      const SizedBox(width: 5),
+                if (!_isEdit) ...[
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Text('Ulangi Jadwal:', style: TextStyle(fontSize: 11.4, fontWeight: FontWeight.w800, color: muted)),
+                      const SizedBox(width: 8),
+                      for (final d in const [1, 2, 3, 5]) ...[
+                        PosPillChip(
+                          label: d == 1 ? '1 Hari' : '$d Hari',
+                          selected: _repeatDays == d,
+                          color: const Color(0xFF7C3AED),
+                          compact: true,
+                          onTap: () => setState(() => _repeatDays = d),
+                        ),
+                        const SizedBox(width: 5),
+                      ],
                     ],
-                  ],
-                ),
+                  ),
+                ],
 
                 const SizedBox(height: 14),
-                // 3. MULTI-ITEM PARSEL
+                // 3. PAKET CEPAT & ADDONS + MULTI-ITEM PARSEL
+                Text('Pilih Cepat Paket Parsel:', style: TextStyle(fontSize: 11.4, fontWeight: FontWeight.w800, color: muted)),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final pkg in _quickPackages)
+                      PosPillChip(
+                        label: pkg.title,
+                        selected: _itemDrafts.isNotEmpty && _itemDrafts.last.price == pkg.price,
+                        color: const Color(0xFF7C3AED),
+                        compact: true,
+                        onTap: () {
+                          setState(() {
+                            _itemDrafts.last.titleCtrl.text = pkg.title;
+                            _itemDrafts.last.priceCtrl.text = formatIntThousands(pkg.price);
+                          });
+                        },
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final addon in _quickAddons)
+                      PosPillChip(
+                        label: addon,
+                        selected: false,
+                        color: const Color(0xFF0F766E),
+                        compact: true,
+                        onTap: () {
+                          final cur = _itemDrafts.last.titleCtrl.text.trim();
+                          if (!cur.contains(addon)) {
+                            setState(() {
+                              _itemDrafts.last.titleCtrl.text = '$cur $addon'.trim();
+                            });
+                          }
+                        },
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 10),
                 Row(
                   children: [
                     Expanded(
@@ -1277,6 +1411,7 @@ class _PosCreatePoSheetState extends State<PosCreatePoSheet> {
                               child: TextField(
                                 controller: _itemDrafts[idx].priceCtrl,
                                 keyboardType: TextInputType.number,
+                                inputFormatters: [NfThousandsInputFormatter()],
                                 onChanged: (_) => setState(() {}),
                                 decoration: const InputDecoration(
                                   labelText: 'Harga / Parsel (Rp)',
@@ -1398,6 +1533,7 @@ class _PosCreatePoSheetState extends State<PosCreatePoSheet> {
                   TextField(
                     controller: _dpCtrl,
                     keyboardType: TextInputType.number,
+                    inputFormatters: [NfThousandsInputFormatter()],
                     decoration: const InputDecoration(
                       labelText: 'Nominal DP Diterima (Rp)',
                       prefixText: 'Rp ',
@@ -1413,9 +1549,11 @@ class _PosCreatePoSheetState extends State<PosCreatePoSheet> {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(18, 8, 18, 14),
               child: PosGradientButton(
-                label: _repeatDays > 1
-                    ? 'Simpan $_repeatDays Jadwal PO (${formatRupiah(total)}/hari)'
-                    : 'Simpan PO Parsel (${formatRupiah(total)})',
+                label: _isEdit
+                    ? 'Simpan Perubahan PO (${formatRupiah(total)})'
+                    : (_repeatDays > 1
+                        ? 'Simpan $_repeatDays Jadwal PO (${formatRupiah(total)}/hari)'
+                        : 'Simpan PO Parsel (${formatRupiah(total)})'),
                 icon: Icons.card_giftcard_rounded,
                 colors: const [Color(0xFF7C3AED), Color(0xFF4F46E5)],
                 height: 50,

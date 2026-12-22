@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
+import '../../../../core/utils/pos_input_formatters.dart';
 import '../../../../core/utils/qris_engine.dart';
 import '../../../../core/utils/terbilang.dart';
+import '../../../../core/widgets/nf_fruit_loader.dart';
 import '../../../../core/widgets/pos_ui_kit.dart';
 import '../../../../domain/models/pos_models.dart';
 import '../../shell/view_models/pos_view_model.dart';
+import '../../stok/views/pos_product_picker_sheet.dart';
 
 // ============================================================================
 // HELPER BERSAMA (WARNA TIER, HEADER SHEET, DIALOG KONFIRMASI MODERN)
@@ -1288,9 +1292,16 @@ class _PosPromoVouchersSheetState extends State<PosPromoVouchersSheet> {
   Future<void> _openVoucherForm([PosPromoCode? existing]) async {
     final codeCtrl = TextEditingController(text: existing?.code ?? '');
     final titleCtrl = TextEditingController(text: existing?.title ?? '');
-    final discCtrl = TextEditingController(text: existing != null ? '${existing.discountRp}' : '10000');
-    final minCtrl = TextEditingController(text: existing != null ? '${existing.minSpend}' : '50000');
+    final discCtrl = TextEditingController(
+      text: formatIntThousands(existing != null ? existing.discountRp : 10000),
+    );
+    final minCtrl = TextEditingController(
+      text: formatIntThousands(existing != null ? existing.minSpend : 50000),
+    );
     final maxCtrl = TextEditingController(text: existing != null ? '${existing.maxUses}' : '100');
+    DateTime? expiresDate = (existing != null && existing.expiresAt.trim().isNotEmpty)
+        ? DateTime.tryParse(existing.expiresAt.trim())
+        : null;
     var saving = false;
 
     await NfMotion.showSmoothSheet<void>(
@@ -1303,8 +1314,8 @@ class _PosPromoVouchersSheetState extends State<PosPromoVouchersSheet> {
           final bottomPad = MediaQuery.paddingOf(ctx).bottom;
           final previewCode = codeCtrl.text.trim().isEmpty ? 'SEGAR10' : codeCtrl.text.trim().toUpperCase();
           final previewTitle = titleCtrl.text.trim().isEmpty ? 'Diskon Buah Segar' : titleCtrl.text.trim();
-          final previewDisc = asInt(discCtrl.text, 10000);
-          final previewMin = asInt(minCtrl.text);
+          final previewDisc = parseFormattedInt(discCtrl.text, 10000);
+          final previewMin = parseFormattedInt(minCtrl.text);
 
           return SingleChildScrollView(
             padding: EdgeInsets.fromLTRB(20, 14, 20, bottomInset + bottomPad + 24),
@@ -1372,7 +1383,7 @@ class _PosPromoVouchersSheetState extends State<PosPromoVouchersSheet> {
                               style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w900),
                             ),
                             Text(
-                              previewMin > 0 ? 'Min. belanja ${formatRupiah(previewMin)}' : 'Tanpa minimal belanja',
+                              '${previewMin > 0 ? 'Min. belanja ${formatRupiah(previewMin)}' : 'Tanpa minimal belanja'}${expiresDate != null ? ' • s/d ${formatShortDateId(expiresDate!)}' : ''}',
                               style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 11),
                             ),
                           ],
@@ -1428,10 +1439,10 @@ class _PosPromoVouchersSheetState extends State<PosPromoVouchersSheet> {
                     for (final amt in const [5000, 10000, 15000, 25000, 50000])
                       PosPillChip(
                         label: formatShortRupiah(amt),
-                        selected: asInt(discCtrl.text) == amt,
+                        selected: parseFormattedInt(discCtrl.text) == amt,
                         color: const Color(0xFFDB2777),
                         compact: true,
-                        onTap: () => setS(() => discCtrl.text = '$amt'),
+                        onTap: () => setS(() => discCtrl.text = formatIntThousands(amt)),
                       ),
                   ],
                 ),
@@ -1439,6 +1450,7 @@ class _PosPromoVouchersSheetState extends State<PosPromoVouchersSheet> {
                 TextField(
                   controller: discCtrl,
                   keyboardType: TextInputType.number,
+                  inputFormatters: [NfThousandsInputFormatter()],
                   onChanged: (_) => setS(() {}),
                   decoration: const InputDecoration(labelText: 'Nominal Potongan (Rp) *', prefixText: 'Rp '),
                 ),
@@ -1449,6 +1461,7 @@ class _PosPromoVouchersSheetState extends State<PosPromoVouchersSheet> {
                       child: TextField(
                         controller: minCtrl,
                         keyboardType: TextInputType.number,
+                        inputFormatters: [NfThousandsInputFormatter()],
                         onChanged: (_) => setS(() {}),
                         decoration: const InputDecoration(labelText: 'Min. Belanja', prefixText: 'Rp '),
                       ),
@@ -1463,6 +1476,40 @@ class _PosPromoVouchersSheetState extends State<PosPromoVouchersSheet> {
                     ),
                   ],
                 ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () async {
+                          final now = DateTime.now();
+                          final picked = await showDatePicker(
+                            context: ctx,
+                            initialDate: expiresDate ?? now.add(const Duration(days: 14)),
+                            firstDate: now,
+                            lastDate: now.add(const Duration(days: 730)),
+                          );
+                          if (picked != null) setS(() => expiresDate = picked);
+                        },
+                        icon: const Icon(Icons.event_rounded, size: 17),
+                        label: Text(
+                          expiresDate == null
+                              ? 'Masa Berlaku: Tanpa Batas'
+                              : 'Berlaku s/d: ${formatShortDateId(expiresDate!)}',
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                    ),
+                    if (expiresDate != null) ...[
+                      const SizedBox(width: 6),
+                      IconButton(
+                        tooltip: 'Hapus tanggal kadaluwarsa',
+                        onPressed: () => setS(() => expiresDate = null),
+                        icon: const Icon(Icons.close_rounded, color: NfColors.danger),
+                      ),
+                    ],
+                  ],
+                ),
                 const SizedBox(height: 18),
                 PosGradientButton(
                   label: existing == null ? 'Aktifkan Kode Voucher' : 'Simpan Perubahan',
@@ -1470,21 +1517,28 @@ class _PosPromoVouchersSheetState extends State<PosPromoVouchersSheet> {
                   colors: const [Color(0xFFDB2777), Color(0xFFBE185D)],
                   loading: saving,
                   onTap: () async {
-                    if (codeCtrl.text.trim().isEmpty || asInt(discCtrl.text) <= 0) {
+                    final discVal = parseFormattedInt(discCtrl.text);
+                    if (codeCtrl.text.trim().isEmpty || discVal <= 0) {
                       PosToast.show(ctx, 'Kode voucher & nominal potongan wajib diisi.', isError: true);
                       return;
                     }
                     setS(() => saving = true);
                     try {
+                      final expIso = expiresDate != null
+                          ? DateTime(expiresDate!.year, expiresDate!.month, expiresDate!.day, 23, 59, 59)
+                              .toUtc()
+                              .toIso8601String()
+                          : null;
                       await widget.vm.savePromoCodeItem(
                         id: existing?.id ?? '',
                         code: codeCtrl.text.trim(),
                         title: titleCtrl.text.trim().isEmpty
                             ? 'Promo ${codeCtrl.text.trim().toUpperCase()}'
                             : titleCtrl.text.trim(),
-                        discountRp: asInt(discCtrl.text),
-                        minSpend: asInt(minCtrl.text),
-                        maxUses: asInt(maxCtrl.text),
+                        discountRp: discVal,
+                        minSpend: parseFormattedInt(minCtrl.text),
+                        maxUses: parseFormattedInt(maxCtrl.text),
+                        expiresAt: expIso,
                         active: existing?.active ?? true,
                       );
                       if (ctx.mounted) Navigator.pop(ctx);
@@ -1512,10 +1566,21 @@ class _PosPromoVouchersSheetState extends State<PosPromoVouchersSheet> {
 
   Future<void> _openRewardForm([PosPointReward? existing]) async {
     final titleCtrl = TextEditingController(text: existing?.title ?? '');
+    final descCtrl = TextEditingController(text: existing?.description ?? '');
     final ptsCtrl = TextEditingController(text: '${existing?.pointsCost ?? 100}');
-    final discCtrl = TextEditingController(text: '${existing?.discountRp ?? 10000}');
-    final minCtrl = TextEditingController(text: '${existing?.minSpend ?? 0}');
+    final discCtrl = TextEditingController(
+      text: formatIntThousands(existing?.discountRp ?? 10000),
+    );
+    final minCtrl = TextEditingController(
+      text: formatIntThousands(existing?.minSpend ?? 0),
+    );
     final daysCtrl = TextEditingController(text: '${existing?.validDays ?? 30}');
+    var rewardType = existing?.rewardType == 'free_product' ? 'free_product' : 'voucher_rp';
+    PosProduct? pickedProduct = (existing != null && existing.productId.isNotEmpty)
+        ? firstOrNullOf(widget.vm.products.where((p) => p.id == existing.productId))
+        : null;
+    var productId = existing?.productId ?? '';
+    var productName = existing?.productName ?? '';
     var saving = false;
 
     await NfMotion.showSmoothSheet<void>(
@@ -1552,13 +1617,78 @@ class _PosPromoVouchersSheetState extends State<PosPromoVouchersSheet> {
                     IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close_rounded)),
                   ],
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
+                // Tipe Hadiah: Potongan Rupiah vs Gratis Produk/Buah
+                Row(
+                  children: [
+                    Expanded(
+                      child: PosPillChip(
+                        label: 'Voucher Potongan Rp',
+                        icon: Icons.confirmation_number_rounded,
+                        selected: rewardType == 'voucher_rp',
+                        color: const Color(0xFFD97706),
+                        compact: true,
+                        onTap: () => setS(() => rewardType = 'voucher_rp'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: PosPillChip(
+                        label: 'Gratis Produk/Buah',
+                        icon: Icons.card_giftcard_rounded,
+                        selected: rewardType == 'free_product',
+                        color: const Color(0xFF15803D),
+                        compact: true,
+                        onTap: () => setS(() => rewardType = 'free_product'),
+                      ),
+                    ),
+                  ],
+                ),
+                if (rewardType == 'free_product') ...[
+                  const SizedBox(height: 10),
+                  PosProductPickerTrigger(
+                    selected: pickedProduct,
+                    placeholder: productName.isNotEmpty ? productName : 'Pilih buah/produk gratis hadiah...',
+                    accent: const Color(0xFF15803D),
+                    onTap: () async {
+                      final p = await PosProductPickerSheet.show(
+                        ctx,
+                        products: widget.vm.products.where((e) => e.active && !e.isHiddenInternal).toList(),
+                        selected: pickedProduct,
+                        title: 'Pilih Buah / Produk Hadiah',
+                        accent: const Color(0xFF15803D),
+                      );
+                      if (p != null) {
+                        setS(() {
+                          pickedProduct = p;
+                          productId = p.id;
+                          productName = p.name;
+                          if (titleCtrl.text.trim().isEmpty) {
+                            titleCtrl.text = 'Gratis ${p.name}';
+                          }
+                        });
+                      }
+                    },
+                  ),
+                ],
+                const SizedBox(height: 12),
                 TextField(
                   controller: titleCtrl,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: 'Nama Hadiah *',
-                    hintText: 'Voucher Belanja Rp 10.000',
-                    prefixIcon: Icon(Icons.card_giftcard_rounded, size: 19),
+                    hintText: rewardType == 'free_product'
+                        ? 'Gratis Jus Jeruk Segar / 1 Pack Buah Potong'
+                        : 'Voucher Belanja Rp 10.000',
+                    prefixIcon: const Icon(Icons.card_giftcard_rounded, size: 19),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: descCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Keterangan Singkat (Opsional)',
+                    hintText: 'Tunjukkan kupon saat bayar di kasir / checkout online',
+                    prefixIcon: Icon(Icons.notes_rounded, size: 19),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -1571,7 +1701,7 @@ class _PosPromoVouchersSheetState extends State<PosPromoVouchersSheet> {
                     for (final pt in const [50, 100, 200, 500, 1000])
                       PosPillChip(
                         label: '$pt Poin',
-                        selected: asInt(ptsCtrl.text) == pt,
+                        selected: parseFormattedInt(ptsCtrl.text) == pt,
                         color: const Color(0xFFD97706),
                         compact: true,
                         onTap: () => setS(() => ptsCtrl.text = '$pt'),
@@ -1589,14 +1719,17 @@ class _PosPromoVouchersSheetState extends State<PosPromoVouchersSheet> {
                         decoration: const InputDecoration(labelText: 'Biaya Poin *', suffixText: 'Poin'),
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: TextField(
-                        controller: discCtrl,
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(labelText: 'Nilai Voucher', prefixText: 'Rp '),
+                    if (rewardType == 'voucher_rp') ...[
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: TextField(
+                          controller: discCtrl,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: [NfThousandsInputFormatter()],
+                          decoration: const InputDecoration(labelText: 'Nilai Voucher', prefixText: 'Rp '),
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
                 const SizedBox(height: 10),
@@ -1606,6 +1739,7 @@ class _PosPromoVouchersSheetState extends State<PosPromoVouchersSheet> {
                       child: TextField(
                         controller: minCtrl,
                         keyboardType: TextInputType.number,
+                        inputFormatters: [NfThousandsInputFormatter()],
                         decoration: const InputDecoration(labelText: 'Min. Belanja', prefixText: 'Rp '),
                       ),
                     ),
@@ -1630,16 +1764,23 @@ class _PosPromoVouchersSheetState extends State<PosPromoVouchersSheet> {
                       PosToast.show(ctx, 'Nama hadiah wajib diisi.', isError: true);
                       return;
                     }
+                    if (rewardType == 'free_product' && productId.isEmpty) {
+                      PosToast.show(ctx, 'Pilih buah/produk gratis terlebih dahulu.', isWarning: true);
+                      return;
+                    }
                     setS(() => saving = true);
                     try {
                       await widget.vm.savePointRewardItem(
                         id: existing?.id,
                         title: titleCtrl.text.trim(),
-                        rewardType: 'voucher_rp',
-                        pointsCost: asInt(ptsCtrl.text, 100),
-                        discountRp: asInt(discCtrl.text),
-                        minSpend: asInt(minCtrl.text),
-                        validDays: asInt(daysCtrl.text, 30),
+                        description: descCtrl.text.trim(),
+                        rewardType: rewardType,
+                        pointsCost: parseFormattedInt(ptsCtrl.text, 100),
+                        discountRp: rewardType == 'voucher_rp' ? parseFormattedInt(discCtrl.text) : 0,
+                        productId: rewardType == 'free_product' ? productId : '',
+                        productName: rewardType == 'free_product' ? productName : '',
+                        minSpend: parseFormattedInt(minCtrl.text),
+                        validDays: parseFormattedInt(daysCtrl.text, 30),
                       );
                       if (ctx.mounted) Navigator.pop(ctx);
                       if (mounted) PosToast.show(context, 'Hadiah tukar poin tersimpan!');
@@ -1658,6 +1799,7 @@ class _PosPromoVouchersSheetState extends State<PosPromoVouchersSheet> {
       ),
     );
     titleCtrl.dispose();
+    descCtrl.dispose();
     ptsCtrl.dispose();
     discCtrl.dispose();
     minCtrl.dispose();
@@ -1839,9 +1981,18 @@ class _PosPromoVouchersSheetState extends State<PosPromoVouchersSheet> {
                                     Text(r.title, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w900)),
                                     const SizedBox(height: 3),
                                     Text(
-                                      'Diskon ${formatRupiah(r.discountRp)} • Berlaku ${r.validDays} hari${r.minSpend > 0 ? ' • Min. ${formatShortRupiah(r.minSpend)}' : ''}',
+                                      r.rewardType == 'free_product'
+                                          ? '🎁 Gratis: ${r.productName.isNotEmpty ? r.productName : r.title} • Berlaku ${r.validDays} hari${r.minSpend > 0 ? ' • Min. ${formatShortRupiah(r.minSpend)}' : ''}'
+                                          : 'Diskon ${formatRupiah(r.discountRp)} • Berlaku ${r.validDays} hari${r.minSpend > 0 ? ' • Min. ${formatShortRupiah(r.minSpend)}' : ''}',
                                       style: TextStyle(fontSize: 11.8, color: muted, fontWeight: FontWeight.w600),
                                     ),
+                                    if (r.description.isNotEmpty)
+                                      Text(
+                                        r.description,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(fontSize: 11, color: muted),
+                                      ),
                                   ],
                                 ),
                               ),
@@ -2041,6 +2192,19 @@ class _VoucherTicketCard extends StatelessWidget {
                     ),
                   ],
                 ),
+                if (voucher.expiresAt.trim().isNotEmpty) ...[
+                  const SizedBox(height: 5),
+                  Row(
+                    children: [
+                      const Icon(Icons.event_available_rounded, size: 13, color: Color(0xFFD97706)),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Berlaku s/d ${formatShortDateId(asDateTime(voucher.expiresAt))}',
+                        style: const TextStyle(fontSize: 11.2, fontWeight: FontWeight.w800, color: Color(0xFFD97706)),
+                      ),
+                    ],
+                  ),
+                ],
                 if (voucher.maxUses > 0) ...[
                   const SizedBox(height: 6),
                   ClipRRect(
@@ -2110,14 +2274,45 @@ class _PosWaBroadcastSheetState extends State<PosWaBroadcastSheet> {
   final _msgCtrl = TextEditingController(
     text: 'Halo Kak {nama}! Buah segar & promo spesial baru datang di NutriFresh hari ini. Poin Kakak saat ini: {poin} poin. Yuk mampir atau pesan lewat aplikasi NutriFresh!',
   );
+  int _modeTab = 0; // 0 = Estafet Manual HP (1-per-1), 1 = Antrean Auto-Sender PC
   int _batchLimit = 100; // 20 | 50 | 100 | 9999
   String _tierFilter = 'ALL'; // ALL | MEMBER_ONLY | GUEST_ONLY
+  int _minSpend = 0;
+  String _promoImgUrl = '';
+  bool _uploadingImg = false;
   bool _sending = false;
+  int _relayIdx = 0;
+  final Set<String> _relayDoneIds = {};
 
   @override
   void dispose() {
     _msgCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickPromoPhoto() async {
+    try {
+      final x = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1200,
+        imageQuality: 82,
+      );
+      if (x == null) return;
+      setState(() => _uploadingImg = true);
+      final url = await widget.vm.uploadBroadcastImage(await x.readAsBytes());
+      if (mounted) {
+        setState(() {
+          _promoImgUrl = url;
+          _uploadingImg = false;
+        });
+        PosToast.show(context, 'Foto promo berhasil diunggah!');
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _uploadingImg = false);
+        PosToast.show(context, 'Gagal unggah foto: $e', isError: true);
+      }
+    }
   }
 
   void _insertToken(String token) {
@@ -2132,6 +2327,34 @@ class _PosWaBroadcastSheetState extends State<PosWaBroadcastSheet> {
     setState(() {});
   }
 
+  String _renderForMember(PosMember m) {
+    var txt = _msgCtrl.text
+        .replaceAll('{nama}', m.name)
+        .replaceAll('{poin}', '${m.points}')
+        .replaceAll('{tier}', m.tier);
+    if (_promoImgUrl.isNotEmpty) {
+      txt = '$txt\n\n📸 Flyer Promo: $_promoImgUrl';
+    }
+    return txt;
+  }
+
+  Future<void> _sendNextRelay(List<PosMember> pool) async {
+    if (pool.isEmpty) return;
+    final safeIdx = _relayIdx.clamp(0, pool.length - 1);
+    final m = pool[safeIdx];
+    final wa = phoneToWa62(m.phone);
+    final msg = _renderForMember(m);
+    setState(() {
+      _relayDoneIds.add(m.id);
+      if (safeIdx + 1 < pool.length) _relayIdx = safeIdx + 1;
+    });
+    await nfOpenExternalUrl(
+      context,
+      'https://wa.me/$wa?text=${Uri.encodeComponent(msg)}',
+      fallbackError: 'Gagal membuka WhatsApp untuk ${m.name}.',
+    );
+  }
+
   Future<void> _enqueue() async {
     setState(() => _sending = true);
     try {
@@ -2139,6 +2362,8 @@ class _PosWaBroadcastSheetState extends State<PosWaBroadcastSheet> {
         messageTemplate: _msgCtrl.text.trim(),
         maxBatchCount: _batchLimit,
         tierFilter: _tierFilter,
+        minSpend: _minSpend,
+        imageUrl: _promoImgUrl,
       );
       if (mounted) {
         PosToast.show(context, '$n pesan masuk antrean Auto-Sender WA!');
@@ -2170,13 +2395,16 @@ class _PosWaBroadcastSheetState extends State<PosWaBroadcastSheet> {
           final failedCount = vm.waQueue.where((w) => w.status == 'failed').length;
 
           final eligible = vm.members.where((m) {
-            if (m.phone.trim().isEmpty) return false;
-            if (_tierFilter == 'MEMBER_ONLY') return !m.isGuest;
-            if (_tierFilter == 'GUEST_ONLY') return m.isGuest;
+            if (normalizePhoneId(m.phone).length < 10) return false;
+            if (_tierFilter == 'MEMBER_ONLY' && m.isGuest) return false;
+            if (_tierFilter == 'GUEST_ONLY' && !m.isGuest) return false;
+            if (_minSpend > 0 && m.totalSpend < _minSpend) return false;
             return true;
           }).toList();
           final estCount = eligible.length > _batchLimit ? _batchLimit : eligible.length;
-          final sample = eligible.isNotEmpty ? eligible.first : null;
+          final safeRelayIdx = eligible.isEmpty ? 0 : _relayIdx.clamp(0, eligible.length - 1);
+          final currentTarget = eligible.isNotEmpty ? eligible[safeRelayIdx] : null;
+          final sample = currentTarget;
           final previewMsg = _msgCtrl.text
               .replaceAll('{nama}', sample?.name ?? 'Sandi')
               .replaceAll('{poin}', '${sample?.points ?? 250}')
@@ -2200,32 +2428,66 @@ class _PosWaBroadcastSheetState extends State<PosWaBroadcastSheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('WA Broadcast Auto-Sender', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
-                        Text('Antrean aman dikirim bertahap oleh Auto-Sender PC', style: TextStyle(fontSize: 11.4, color: muted)),
+                        const Text('WA Broadcast Promo', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+                        Text('Mode Estafet Manual HP (1-ketuk) & Antrean Auto-Sender PC', style: TextStyle(fontSize: 11.4, color: muted)),
                       ],
                     ),
                   ),
                   IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
                 ],
               ),
-              const SizedBox(height: 14),
-              Row(
-                children: [
-                  _MiniSummaryBox(label: 'Menunggu', value: '$pendingCount', color: const Color(0xFFD97706), icon: Icons.schedule_rounded),
-                  const SizedBox(width: 8),
-                  _MiniSummaryBox(label: 'Terkirim', value: '$sentCount', color: accent, icon: Icons.done_all_rounded),
-                  const SizedBox(width: 8),
-                  _MiniSummaryBox(label: 'Gagal', value: '$failedCount', color: NfColors.danger, icon: Icons.error_outline_rounded),
-                ],
+              const SizedBox(height: 12),
+              // Switcher Mode: Estafet Manual HP vs Auto-Sender PC
+              Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: isDark ? Colors.white.withValues(alpha: 0.06) : const Color(0xFFF1F5F3),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _SegmentPill(
+                        label: 'Estafet HP (1-Ketuk)',
+                        icon: Icons.touch_app_rounded,
+                        active: _modeTab == 0,
+                        color: accent,
+                        onTap: () => setState(() => _modeTab = 0),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: _SegmentPill(
+                        label: 'Auto-Sender PC ($pendingCount)',
+                        icon: Icons.computer_rounded,
+                        active: _modeTab == 1,
+                        color: const Color(0xFF0284C7),
+                        onTap: () => setState(() => _modeTab = 1),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
+              if (_modeTab == 1) ...[
+                Row(
+                  children: [
+                    _MiniSummaryBox(label: 'Menunggu', value: '$pendingCount', color: const Color(0xFFD97706), icon: Icons.schedule_rounded),
+                    const SizedBox(width: 8),
+                    _MiniSummaryBox(label: 'Terkirim', value: '$sentCount', color: accent, icon: Icons.done_all_rounded),
+                    const SizedBox(width: 8),
+                    _MiniSummaryBox(label: 'Gagal', value: '$failedCount', color: NfColors.danger, icon: Icons.error_outline_rounded),
+                  ],
+                ),
+                const SizedBox(height: 12),
+              ],
               PosCard(
                 padding: const EdgeInsets.all(15),
                 radius: 20,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('1. Pilih Target Penerima', style: TextStyle(fontSize: 13.2, fontWeight: FontWeight.w900)),
+                    Text('1. Filter Target (${eligible.length} Kontak Cocok)', style: const TextStyle(fontSize: 13.2, fontWeight: FontWeight.w900)),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 6,
@@ -2241,37 +2503,68 @@ class _PosWaBroadcastSheetState extends State<PosWaBroadcastSheet> {
                             selected: _tierFilter == t.id,
                             color: accent,
                             compact: true,
-                            onTap: () => setState(() => _tierFilter = t.id),
+                            onTap: () => setState(() {
+                              _tierFilter = t.id;
+                              _relayIdx = 0;
+                            }),
                           ),
                       ],
                     ),
-                    const SizedBox(height: 14),
-                    const Text('2. Batas Aman per Sesi', style: TextStyle(fontSize: 13.2, fontWeight: FontWeight.w900)),
-                    const SizedBox(height: 8),
-                    Row(
+                    const SizedBox(height: 10),
+                    Text('Filter Minimal Total Belanja:', style: TextStyle(fontSize: 11.4, fontWeight: FontWeight.w800, color: muted)),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
                       children: [
-                        for (final b in const [
-                          (n: 20, l: '20'),
-                          (n: 50, l: '50'),
-                          (n: 100, l: '100'),
-                          (n: 9999, l: 'Semua'),
+                        for (final ms in const [
+                          (v: 0, l: 'Semua'),
+                          (v: 50000, l: '≥ 50rb'),
+                          (v: 100000, l: '≥ 100rb'),
+                          (v: 250000, l: '≥ 250rb'),
+                          (v: 500000, l: '≥ 500rb'),
                         ])
-                          Expanded(
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 2.5),
-                              child: PosPillChip(
-                                label: b.l,
-                                selected: _batchLimit == b.n,
-                                color: const Color(0xFF0284C7),
-                                compact: true,
-                                onTap: () => setState(() => _batchLimit = b.n),
+                          PosPillChip(
+                            label: ms.l,
+                            selected: _minSpend == ms.v,
+                            color: const Color(0xFFD97706),
+                            compact: true,
+                            onTap: () => setState(() {
+                              _minSpend = ms.v;
+                              _relayIdx = 0;
+                            }),
+                          ),
+                      ],
+                    ),
+                    if (_modeTab == 1) ...[
+                      const SizedBox(height: 12),
+                      const Text('2. Batas Aman per Sesi PC', style: TextStyle(fontSize: 13.2, fontWeight: FontWeight.w900)),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          for (final b in const [
+                            (n: 20, l: '20'),
+                            (n: 50, l: '50'),
+                            (n: 100, l: '100'),
+                            (n: 9999, l: 'Semua'),
+                          ])
+                            Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 2.5),
+                                child: PosPillChip(
+                                  label: b.l,
+                                  selected: _batchLimit == b.n,
+                                  color: const Color(0xFF0284C7),
+                                  compact: true,
+                                  onTap: () => setState(() => _batchLimit = b.n),
+                                ),
                               ),
                             ),
-                          ),
-                      ],
-                    ),
+                        ],
+                      ),
+                    ],
                     const SizedBox(height: 14),
-                    const Text('3. Tulis Pesan Promo', style: TextStyle(fontSize: 13.2, fontWeight: FontWeight.w900)),
+                    const Text('Tulis Pesan & Foto Promo', style: TextStyle(fontSize: 13.2, fontWeight: FontWeight.w900)),
                     const SizedBox(height: 6),
                     Wrap(
                       spacing: 6,
@@ -2282,7 +2575,42 @@ class _PosWaBroadcastSheetState extends State<PosWaBroadcastSheet> {
                         _LabeledActionChip(icon: Icons.add_rounded, label: 'Tier', color: const Color(0xFF7C3AED), onTap: () => _insertToken('{tier}')),
                       ],
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        if (_promoImgUrl.isNotEmpty) ...[
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: Image.network(
+                              _promoImgUrl,
+                              width: 44,
+                              height: 44,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => const Icon(Icons.image_outlined, size: 32),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                        ],
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: _uploadingImg ? null : _pickPromoPhoto,
+                            icon: _uploadingImg
+                                ? const NfFruitMorphLoader(size: 15, strokeWidth: 1.8)
+                                : const Icon(Icons.add_photo_alternate_rounded, size: 17),
+                            label: Text(
+                              _promoImgUrl.isEmpty ? 'Unggah Foto / Flyer Promo (Opsional)' : 'Ganti Foto Promo',
+                              style: const TextStyle(fontSize: 11.4, fontWeight: FontWeight.w800),
+                            ),
+                          ),
+                        ),
+                        if (_promoImgUrl.isNotEmpty)
+                          IconButton(
+                            onPressed: () => setState(() => _promoImgUrl = ''),
+                            icon: const Icon(Icons.delete_outline_rounded, color: NfColors.danger),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
                     TextField(
                       controller: _msgCtrl,
                       maxLines: 4,
@@ -2328,13 +2656,113 @@ class _PosWaBroadcastSheetState extends State<PosWaBroadcastSheet> {
                       ),
                     ),
                     const SizedBox(height: 14),
-                    PosGradientButton(
-                      label: 'Antrekan ke $estCount Kontak WA',
-                      icon: Icons.send_rounded,
-                      colors: const [accent, Color(0xFF0F766E)],
-                      loading: _sending,
-                      onTap: estCount == 0 ? null : _enqueue,
-                    ),
+                    if (_modeTab == 0) ...[
+                      // ESTAFET MANUAL 1-PER-1 DI HP (AMAN ANTI BANNED!)
+                      if (currentTarget == null)
+                        const PosEmptyCard(
+                          icon: Icons.people_outline_rounded,
+                          title: 'Tidak ada kontak yang sesuai filter',
+                          color: accent,
+                        )
+                      else ...[
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: accent.withValues(alpha: isDark ? 0.16 : 0.08),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: accent.withValues(alpha: 0.3)),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      'Estafet #${safeRelayIdx + 1} / ${eligible.length} • Selesai ${_relayDoneIds.length}',
+                                      style: const TextStyle(fontSize: 11.4, fontWeight: FontWeight.w900, color: accent),
+                                    ),
+                                  ),
+                                  TextButton(
+                                    onPressed: () => setState(() {
+                                      _relayIdx = 0;
+                                      _relayDoneIds.clear();
+                                    }),
+                                    style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                                    child: const Text('Reset', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                                  ),
+                                ],
+                              ),
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(99),
+                                child: LinearProgressIndicator(
+                                  value: eligible.isEmpty ? 0 : (_relayDoneIds.length / eligible.length).clamp(0.0, 1.0),
+                                  minHeight: 6,
+                                  backgroundColor: accent.withValues(alpha: 0.15),
+                                  valueColor: const AlwaysStoppedAnimation(accent),
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          currentTarget.name,
+                                          style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w900),
+                                        ),
+                                        Text(
+                                          '${currentTarget.phone} • ${currentTarget.tier} • ${currentTarget.points} Poin • Belanja ${formatShortRupiah(currentTarget.totalSpend)}',
+                                          style: TextStyle(fontSize: 11, color: muted, fontWeight: FontWeight.w700),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  if (_relayDoneIds.contains(currentTarget.id))
+                                    const PosStatusBadge(label: 'Terkirim ✓', color: accent, compact: true),
+                                ],
+                              ),
+                              const SizedBox(height: 12),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    flex: 3,
+                                    child: PosGradientButton(
+                                      label: 'Kirim WA & Lanjut',
+                                      icon: Icons.send_rounded,
+                                      colors: const [accent, Color(0xFF0F766E)],
+                                      height: 46,
+                                      onTap: () => _sendNextRelay(eligible),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  OutlinedButton(
+                                    onPressed: () => setState(() {
+                                      _relayIdx = (safeRelayIdx + 1) % eligible.length;
+                                    }),
+                                    style: OutlinedButton.styleFrom(
+                                      minimumSize: const Size(0, 46),
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                    ),
+                                    child: const Text('Lewati', style: TextStyle(fontWeight: FontWeight.w800)),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ] else ...[
+                      PosGradientButton(
+                        label: 'Antrekan ke $estCount Kontak WA (PC)',
+                        icon: Icons.send_rounded,
+                        colors: const [Color(0xFF0284C7), Color(0xFF0F766E)],
+                        loading: _sending,
+                        onTap: estCount == 0 ? null : _enqueue,
+                      ),
+                    ],
                   ],
                 ),
               ),

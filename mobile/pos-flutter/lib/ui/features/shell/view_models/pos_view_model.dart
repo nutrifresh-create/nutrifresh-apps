@@ -34,6 +34,15 @@ class PosViewModel extends ChangeNotifier {
   bool isOwnerUnlocked = false;
   bool storeTerminalMode = false;
   bool isOfflineSession = false;
+  DateTime? lastBackupAt;
+
+  /// Pengingat Backup 7 Hari untuk Owner (selaras Web POS).
+  bool get needsBackupReminder =>
+      isStrictOwner &&
+      (lastBackupAt == null || DateTime.now().difference(lastBackupAt!).inDays >= 7);
+
+  int get daysSinceLastBackup =>
+      lastBackupAt == null ? -1 : DateTime.now().difference(lastBackupAt!).inDays;
 
   // --- Data Master & Operasional ---
   String activeBranchId = PosConfig.defaultBranchId;
@@ -473,6 +482,7 @@ class PosViewModel extends ChangeNotifier {
 
     activeBranchId = await _store.loadActiveBranchId();
     storeTerminalMode = await _store.loadTerminalMode();
+    lastBackupAt = await _store.loadLastBackupAt();
     viewMode = await _store.loadViewMode();
     savedPrinter = await _store.loadPrinter();
     printerConnected = false;
@@ -858,13 +868,15 @@ class PosViewModel extends ChangeNotifier {
     } catch (_) {}
   }
 
-  /// Ambil data Laporan langsung dari server Supabase untuk rentang tanggal tertentu
-  /// agar laporan 7 Hari, Bulan Ini, Custom & Ekspor Excel 100% akurat tanpa terpotong batas memori.
+  /// Ambil data Laporan lengkap langsung dari server Supabase untuk rentang tanggal tertentu
+  /// agar laporan Hari Ini, 7 Hari, Bulan Ini, Semua, Custom & Ekspor Excel 14 Sheet 100% akurat.
   Future<({
     List<PosTransaction> txs,
     List<PosExpense> expenses,
     List<PosWasteLog> wasteLogs,
     List<PosSupplyUsage> supplyUsages,
+    List<PosPurchase> purchases,
+    List<PosShiftLog> shiftLogs,
   })> fetchServerReportRange(PosReportPeriod period) async {
     try {
       final res = await Future.wait([
@@ -888,12 +900,24 @@ class PosViewModel extends ChangeNotifier {
           startUtc: period.startUtc,
           endUtc: period.endUtc,
         ),
+        _supa.fetchPurchasesInRange(
+          branchId: activeBranchId,
+          startUtc: period.startUtc,
+          endUtc: period.endUtc,
+        ),
+        _supa.fetchShiftLogsInRange(
+          branchId: activeBranchId,
+          startUtc: period.startUtc,
+          endUtc: period.endUtc,
+        ),
       ]);
       return (
         txs: res[0] as List<PosTransaction>,
         expenses: res[1] as List<PosExpense>,
         wasteLogs: res[2] as List<PosWasteLog>,
         supplyUsages: res[3] as List<PosSupplyUsage>,
+        purchases: res[4] as List<PosPurchase>,
+        shiftLogs: res[5] as List<PosShiftLog>,
       );
     } catch (_) {
       // Fallback aman ke cache lokal jika sedang offline
@@ -902,8 +926,27 @@ class PosViewModel extends ChangeNotifier {
         expenses: expenses.where((e) => period.contains(e.date)).toList(),
         wasteLogs: wasteLogs.where((w) => period.contains(w.date)).toList(),
         supplyUsages: supplyUsages.where((u) => period.contains(u.date)).toList(),
+        purchases: purchases.where((p) => period.contains(p.date)).toList(),
+        shiftLogs: shiftLogs.where((s) => period.contains(s.closedAt)).toList(),
       );
     }
+  }
+
+  /// Aktifkan / nonaktifkan Mode Perangkat Toko (Kiosk PIN Kasir untuk tablet kasir bersama).
+  Future<void> setStoreTerminalMode(bool enabled) async {
+    storeTerminalMode = enabled;
+    await _store.saveTerminalMode(enabled);
+    if (!enabled) {
+      await _store.clearTerminalSession();
+    }
+    notifyListeners();
+  }
+
+  /// Catat tanggal terakhir Owner melakukan unduh backup database penuh.
+  Future<void> markBackupCompleted() async {
+    lastBackupAt = DateTime.now();
+    await _store.saveLastBackupAt(lastBackupAt!);
+    notifyListeners();
   }
 
   Future<void> _registerPushDeviceQuiet() async {
@@ -2576,6 +2619,98 @@ class PosViewModel extends ChangeNotifier {
     }
     unawaited(refreshOrdersOnly());
     return created;
+  }
+
+  /// Ubah PO Parsel existing (jadwal, pemesan, daftar paket, multi-tujuan & DP) + sinkron ke online order!
+  Future<PosParcelOrder> updateParcelPo({
+    required PosParcelOrder existing,
+    required String customerName,
+    required String customerPhone,
+    String institution = '',
+    required String deliveryDate,
+    required String deliveryTime,
+    required List<PosParcelOrderItem> items,
+    required String paymentStatus,
+    int dpAmount = 0,
+  }) async {
+    if (items.isEmpty) {
+      throw Exception('Tambahkan minimal 1 item paket parsel.');
+    }
+    final total = items.fold<int>(0, (s, e) => s + e.subtotal);
+    final cleanDp = paymentStatus == 'Lunas'
+        ? total
+        : (paymentStatus == 'DP' ? dpAmount.clamp(0, total) : 0);
+    final finalPayStatus =
+        cleanDp >= total && total > 0 ? 'Lunas' : paymentStatus;
+    final saved = await _supa.persistParcelOrder(
+      existing,
+      patch: {
+        'customerName': customerName.trim(),
+        'customerPhone': normalizePhoneId(customerPhone),
+        'institution': institution.trim(),
+        'deliveryDate': deliveryDate.trim(),
+        'deliveryTime': deliveryTime.trim(),
+        'items': items.map((e) => e.toJson()).toList(),
+        'totalAmount': total,
+        'dpAmount': cleanDp,
+        'paymentStatus': finalPayStatus,
+      },
+    );
+    _replaceParcelOrderLocal(saved);
+    unawaited(refreshOrdersOnly());
+    return saved;
+  }
+
+  /// Centang / batalkan status terkirim untuk 1 alamat tujuan spesifik pada PO Parsel multi-tujuan.
+  Future<PosParcelOrder> toggleParcelDestDelivered({
+    required PosParcelOrder po,
+    required int itemIdx,
+    required int destIdx,
+  }) async {
+    if (itemIdx < 0 || itemIdx >= po.items.length) return po;
+    final it = po.items[itemIdx];
+    if (destIdx < 0 || destIdx >= it.destinations.length) return po;
+    final nextDests = List<PosParcelDestination>.from(it.destinations);
+    nextDests[destIdx] = nextDests[destIdx].copyWith(delivered: !nextDests[destIdx].delivered);
+    final nextItems = List<PosParcelOrderItem>.from(po.items);
+    nextItems[itemIdx] = PosParcelOrderItem(
+      title: it.title,
+      qty: it.qty,
+      unitPrice: it.unitPrice,
+      subtotal: it.subtotal,
+      deliveryMode: it.deliveryMode,
+      cardMessage: it.cardMessage,
+      notes: it.notes,
+      destinations: nextDests,
+    );
+    final saved = await _supa.persistParcelOrder(
+      po,
+      patch: {'items': nextItems.map((e) => e.toJson()).toList()},
+    );
+    _replaceParcelOrderLocal(saved);
+    return saved;
+  }
+
+  /// Hapus permanen PO Parsel (khusus Owner / Kepala Toko).
+  Future<void> deleteParcelPo(PosParcelOrder po) async {
+    if (!canStoreMgmt) {
+      throw Exception('Hapus permanen PO Parsel hanya untuk Owner atau Kepala Toko.');
+    }
+    await _supa.deleteParcelOrder(po.id);
+    parcelOrders = parcelOrders.where((p) => p.id != po.id).toList();
+    onlineOrders = onlineOrders.where((o) => o.id != po.id).toList();
+    activeOnlineOrdersCount = _computeActiveOrdersBadge();
+    unawaited(_supa.logAuditEventRpc(
+      action: 'DELETE_PARCEL_PO',
+      entityType: 'parcel_orders',
+      entityId: po.id,
+      summary: 'Hapus PO Parsel #${po.orderCode} (${po.customerName} • ${formatRupiah(po.totalAmount)})',
+      reason: 'Hapus PO dari Tab Pesanan',
+      actorName: profile?.name ?? 'Owner',
+      actorRole: isStrictOwner ? 'Owner' : (profile?.role ?? 'Kepala Toko'),
+      branchId: activeBranchId,
+    ));
+    notifyListeners();
   }
 
   /// Batalkan PO Parsel langsung (otomatis cerminkan status Dibatalkan ke online order & notif pelanggan).

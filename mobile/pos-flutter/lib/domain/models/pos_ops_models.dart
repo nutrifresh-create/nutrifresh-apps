@@ -721,6 +721,7 @@ class PosAuditLog {
     required this.reason,
     required this.actorName,
     required this.actorRole,
+    this.actorEmail = '',
     this.branchId = 'cabang-1',
   });
 
@@ -733,6 +734,7 @@ class PosAuditLog {
   final String reason;
   final String actorName;
   final String actorRole;
+  final String actorEmail;
   final String branchId;
 
   factory PosAuditLog.fromRow(Map<String, dynamic> raw) {
@@ -747,7 +749,58 @@ class PosAuditLog {
       reason: asStr(m['reason'], '-'),
       actorName: asStr(m['actor_name'], asStr(m['actorName'], 'Sistem')),
       actorRole: asStr(m['actor_role'], asStr(m['actorRole'])),
+      actorEmail: asStr(m['actor_email'], asStr(m['actorEmail'])),
       branchId: asStr(m['branch_id'], asStr(m['branchId'], 'cabang-1')),
+    );
+  }
+}
+
+/// Valuasi Aset Stok Real-Time (selaras Web POS: Total Modal Stok & Potensi Omset Jual).
+class PosStockValuation {
+  const PosStockValuation({
+    required this.totalModalValue,
+    required this.totalPotentialRevenue,
+    required this.activeSkuCount,
+    required this.positiveStockSkuCount,
+    required this.minusSkuCount,
+  });
+
+  final int totalModalValue;
+  final int totalPotentialRevenue;
+  final int activeSkuCount;
+  final int positiveStockSkuCount;
+  final int minusSkuCount;
+
+  int get potentialGrossProfit => (totalPotentialRevenue - totalModalValue).clamp(0, 999999999999);
+
+  static PosStockValuation compute(List<PosProduct> products) {
+    var modal = 0.0;
+    var revenue = 0.0;
+    var activeCount = 0;
+    var posCount = 0;
+    var minusCount = 0;
+    for (final p in products) {
+      if (!p.active) continue;
+      activeCount++;
+      if (p.stock < 0) {
+        minusCount++;
+        continue;
+      }
+      if (p.stock <= 0) continue;
+      posCount++;
+      final div = unitDivisor(p.unit);
+      final units = p.stock / div;
+      modal += units * p.cost;
+      if (!p.isHiddenInternal) {
+        revenue += units * p.price;
+      }
+    }
+    return PosStockValuation(
+      totalModalValue: modal.round(),
+      totalPotentialRevenue: revenue.round(),
+      activeSkuCount: activeCount,
+      positiveStockSkuCount: posCount,
+      minusSkuCount: minusCount,
     );
   }
 }
@@ -960,6 +1013,13 @@ class PosReportPeriod {
           startUtc: wibMidnightUtc(now.year, now.month, 1),
           endUtc: wibEndOfDayUtc(now.year, now.month, now.day),
         );
+      case 'all':
+        return PosReportPeriod(
+          key: 'all',
+          label: 'Semua',
+          startUtc: wibMidnightUtc(2020, 1, 1),
+          endUtc: wibEndOfDayUtc(now.year, now.month, now.day),
+        );
       case 'custom':
         final s = customStartWib ?? now;
         final e = customEndWib ?? now;
@@ -1084,6 +1144,7 @@ class PosWaBroadcastItem {
     required this.status, // pending | sent | failed | cancelled
     required this.createdAt,
     this.points = 0,
+    this.imageUrl = '',
     this.errorMsg = '',
     this.createdBy = '',
     this.sentAt,
@@ -1095,6 +1156,7 @@ class PosWaBroadcastItem {
   final String customerName;
   final int points;
   final String messageText;
+  final String imageUrl;
   final String status;
   final String errorMsg;
   final String createdBy;
@@ -1113,6 +1175,7 @@ class PosWaBroadcastItem {
       customerName: asStr(m['customer_name'], asStr(m['customerName'], 'Pelanggan')),
       points: asInt(m['points']),
       messageText: asStr(m['message_text'], asStr(m['messageText'])),
+      imageUrl: asStr(m['image_url'], asStr(m['imageUrl'])),
       status: asStr(m['status'], 'pending'),
       errorMsg: asStr(m['error_msg'], asStr(m['errorMsg'])),
       createdBy: asStr(m['created_by'], asStr(m['createdBy'])),

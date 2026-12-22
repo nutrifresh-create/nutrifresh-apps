@@ -1230,3 +1230,304 @@ class _PosErrorLogsSheetState extends State<PosErrorLogsSheet> {
     );
   }
 }
+
+// ============================================================================
+// 4. DAFTAR KARYAWAN, JADWAL SHIFT & RADIUS GPS ABSENSI (STRICT OWNER)
+// ============================================================================
+class PosEmployeesShiftSheet extends StatefulWidget {
+  const PosEmployeesShiftSheet({super.key, required this.vm});
+  final PosViewModel vm;
+
+  static Future<void> show(BuildContext context, {required PosViewModel vm}) =>
+      NfMotion.showSmoothSheet<void>(
+        context: context,
+        builder: (_) => PosEmployeesShiftSheet(vm: vm),
+      );
+
+  @override
+  State<PosEmployeesShiftSheet> createState() => _PosEmployeesShiftSheetState();
+}
+
+class _PosEmployeesShiftSheetState extends State<PosEmployeesShiftSheet> {
+  String _search = '';
+  final _radiusCtrl = TextEditingController(text: '100');
+  bool _savingRadius = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final rawRad = asInt(widget.vm.activeBranch.rawData['attendanceRadiusMeter'], 100);
+    _radiusCtrl.text = '$rawRad';
+  }
+
+  @override
+  void dispose() {
+    _radiusCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _saveAttendanceRadius() async {
+    final rad = asInt(_radiusCtrl.text, 100).clamp(20, 2000);
+    setState(() => _savingRadius = true);
+    try {
+      final b = widget.vm.activeBranch;
+      final nextRaw = Map<String, dynamic>.from(b.rawData);
+      nextRaw['attendanceRadiusMeter'] = rad;
+      final updated = PosBranch(
+        id: b.id,
+        name: b.name,
+        address: b.address,
+        waNumber: b.waNumber,
+        active: b.active,
+        lat: b.lat,
+        lng: b.lng,
+        deliveryChannel: b.deliveryChannel,
+        shippingBaseFee: b.shippingBaseFee,
+        shippingBaseKm: b.shippingBaseKm,
+        shippingPerKmFee: b.shippingPerKmFee,
+        maxDeliveryKm: b.maxDeliveryKm,
+        freeShippingMinOrder: b.freeShippingMinOrder,
+        freeShippingMaxKm: b.freeShippingMaxKm,
+        openHours: b.openHours,
+        mapsUrl: b.mapsUrl,
+        rawData: nextRaw,
+      );
+      await widget.vm.saveBranchProfile(updated);
+      if (mounted) PosToast.show(context, 'Radius absensi GPS cabang disetel ke $rad meter!');
+    } catch (e) {
+      if (mounted) PosToast.show(context, '$e'.replaceFirst('Exception: ', ''), isError: true);
+    } finally {
+      if (mounted) setState(() => _savingRadius = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = widget.vm;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final muted = isDark ? NfColors.mutedDark : NfColors.mutedLight;
+    const accent = Color(0xFF0F766E);
+    final q = _search.trim().toLowerCase();
+
+    final list = vm.employees.where((e) {
+      if (q.isEmpty) return true;
+      return e.name.toLowerCase().contains(q) ||
+          e.role.toLowerCase().contains(q) ||
+          e.email.toLowerCase().contains(q) ||
+          e.branch.toLowerCase().contains(q);
+    }).toList();
+
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.90,
+      maxChildSize: 0.96,
+      minChildSize: 0.55,
+      builder: (_, sc) => ListView(
+        controller: sc,
+        padding: EdgeInsets.fromLTRB(
+          18,
+          12,
+          18,
+          MediaQuery.viewInsetsOf(context).bottom + 28,
+        ),
+        children: [
+          Center(
+            child: Container(
+              width: 42,
+              height: 4.5,
+              decoration: BoxDecoration(
+                color: muted.withValues(alpha: 0.35),
+                borderRadius: BorderRadius.circular(99),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              const PosSquircleIcon(icon: Icons.badge_rounded, color: accent, size: 44, iconSize: 22),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Tim & Karyawan (${vm.employees.length})', style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900)),
+                    Text('Daftar staf aktif, status PIN kasir & radius GPS absensi', style: TextStyle(fontSize: 11.4, color: muted)),
+                  ],
+                ),
+              ),
+              IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
+            ],
+          ),
+          const SizedBox(height: 12),
+
+          // Kartu Pengaturan GPS Absensi Cabang
+          PosCard(
+            padding: const EdgeInsets.all(13),
+            radius: 18,
+            tintColor: accent.withValues(alpha: isDark ? 0.16 : 0.07),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.my_location_rounded, size: 17, color: accent),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'GPS Absensi ${vm.activeBranch.name}',
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        Navigator.pop(context);
+                        PosBranchShippingSheet.show(context, vm: vm);
+                      },
+                      style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                      child: const Text('Ubah Pin GPS', style: TextStyle(fontSize: 11.4, fontWeight: FontWeight.w800)),
+                    ),
+                  ],
+                ),
+                Text(
+                  vm.activeBranch.lat != null
+                      ? 'Titik: ${vm.activeBranch.lat!.toStringAsFixed(5)}, ${vm.activeBranch.lng!.toStringAsFixed(5)}'
+                      : 'Titik GPS gerai belum diatur — atur di Profil Cabang & GPS.',
+                  style: TextStyle(fontSize: 11, color: muted, fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _radiusCtrl,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'Radius Absen Staff',
+                          suffixText: 'meter',
+                          isDense: true,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    FilledButton(
+                      onPressed: _savingRadius ? null : _saveAttendanceRadius,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: accent,
+                        minimumSize: const Size(0, 44),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      child: _savingRadius
+                          ? const NfFruitMorphLoader(size: 16, strokeWidth: 2, color: Colors.white)
+                          : const Text('Simpan', style: TextStyle(fontWeight: FontWeight.w900)),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 12),
+          TextField(
+            onChanged: (v) => setState(() => _search = v),
+            decoration: const InputDecoration(
+              hintText: 'Cari nama staf, jabatan, atau cabang...',
+              prefixIcon: Icon(Icons.search_rounded, size: 19),
+              isDense: true,
+            ),
+          ),
+          const SizedBox(height: 10),
+
+          if (list.isEmpty)
+            const PosEmptyCard(
+              icon: Icons.people_outline_rounded,
+              title: 'Belum ada data karyawan',
+              subtitle: 'Tambahkan & atur gaji/PIN karyawan melalui portal NutriFresh Office.',
+              color: accent,
+            )
+          else
+            for (final emp in list)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: PosCard(
+                  padding: const EdgeInsets.all(12),
+                  radius: 16,
+                  child: Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 20,
+                        backgroundColor: accent.withValues(alpha: isDark ? 0.25 : 0.12),
+                        child: Text(
+                          emp.name.isNotEmpty ? emp.name[0].toUpperCase() : 'S',
+                          style: const TextStyle(fontWeight: FontWeight.w900, color: accent),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    emp.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 13.4, fontWeight: FontWeight.w900),
+                                  ),
+                                ),
+                                PosStatusBadge(
+                                  label: emp.isDummyTerminalAccount ? 'PERANGKAT' : emp.role,
+                                  color: emp.role.toLowerCase().contains('kepala')
+                                      ? const Color(0xFFD97706)
+                                      : accent,
+                                  compact: true,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '${emp.branch}${emp.email.isNotEmpty ? ' • ${emp.email}' : ''}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 10.8, color: muted),
+                            ),
+                            const SizedBox(height: 4),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 4,
+                              children: [
+                                PosStatusBadge(
+                                  label: emp.hasPin ? 'PIN Kasir ✓' : 'Belum Set PIN',
+                                  color: emp.hasPin ? const Color(0xFF15803D) : const Color(0xFFD97706),
+                                  compact: true,
+                                ),
+                                if (emp.shiftStart.isNotEmpty || emp.shiftEnd.isNotEmpty)
+                                  PosStatusBadge(
+                                    label: 'Shift ${emp.shiftStart.isNotEmpty ? emp.shiftStart : '--'}–${emp.shiftEnd.isNotEmpty ? emp.shiftEnd : '--'}',
+                                    color: const Color(0xFF0284C7),
+                                    compact: true,
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (emp.phone.length >= 10)
+                        IconButton(
+                          tooltip: 'Chat WA ${emp.name}',
+                          onPressed: () {
+                            final wa = phoneToWa62(emp.phone);
+                            nfOpenExternalUrl(context, 'https://wa.me/$wa');
+                          },
+                          icon: const Icon(Icons.chat_rounded, color: Color(0xFF15803D), size: 20),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+        ],
+      ),
+    );
+  }
+}

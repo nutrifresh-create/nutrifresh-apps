@@ -15,10 +15,10 @@ String formatIntThousands(num value) {
 }
 
 /// Parsing aman untuk input bilangan bulat bertitik ribuan (`"1.500"` -> `1500`, `"Rp 250.000"` -> `250000`).
-int parseFormattedInt(String raw) {
+int parseFormattedInt(String raw, [int fallback = 0]) {
   final clean = raw.replaceAll(RegExp(r'\D'), '');
-  if (clean.isEmpty) return 0;
-  return int.tryParse(clean) ?? 0;
+  if (clean.isEmpty) return fallback;
+  return int.tryParse(clean) ?? fallback;
 }
 
 /// Parsing aman untuk input desimal/Kg Indonesia:

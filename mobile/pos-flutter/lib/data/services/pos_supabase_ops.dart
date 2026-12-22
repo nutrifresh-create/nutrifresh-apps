@@ -684,6 +684,72 @@ extension PosSupabaseOps on PosSupabaseService {
     return u;
   }
 
+  Future<void> markSupplyUsageVoided(
+    PosSupplyUsage u, {
+    required String reason,
+    required String actor,
+  }) async {
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    final data = Map<String, dynamic>.from(u.rawData);
+    data['id'] = u.id;
+    data['status'] = 'voided';
+    data['voidReason'] = reason;
+    data['voidedBy'] = actor;
+    data['voidedAt'] = nowIso;
+    await _db.from('nf_supply_usages').update({
+      'data': data,
+      'updated_at': nowIso,
+    }).eq('tenant_id', PosConfig.tenantId).eq('id', u.id);
+  }
+
+  /// Tandai Laporan Tutup Shift sebagai VOID + sinkron VOID setoran shift di Buku Kas Office (`CB-SHF-<id>`).
+  Future<bool> markShiftLogVoided(
+    PosShiftLog log, {
+    required String reason,
+    required String actor,
+  }) async {
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    final data = Map<String, dynamic>.from(
+      log.rawData.isNotEmpty ? log.rawData : log.toDataJson(),
+    );
+    data['id'] = log.id;
+    data['recordStatus'] = 'voided';
+    data['voidReason'] = reason;
+    data['voidedBy'] = actor;
+    data['voidedAt'] = nowIso;
+    await _db.from('nf_shift_logs').update({
+      'data': data,
+      'updated_at': nowIso,
+    }).eq('tenant_id', PosConfig.tenantId).eq('id', log.id);
+
+    var officeVoided = false;
+    try {
+      final cbId = 'CB-SHF-${log.id}';
+      final cbRows = await _db
+          .from('nf_office_cashbook')
+          .select('id, data')
+          .eq('tenant_id', PosConfig.tenantId)
+          .eq('id', cbId)
+          .limit(1);
+      if (cbRows.isNotEmpty) {
+        final rawCb = Map<String, dynamic>.from(cbRows.first);
+        final cData = rawCb['data'] is Map
+            ? Map<String, dynamic>.from(rawCb['data'] as Map)
+            : <String, dynamic>{};
+        cData['status'] = 'voided';
+        cData['voidReason'] = 'VOID Tutup Kasir (${log.id}): $reason';
+        cData['voidedBy'] = actor;
+        cData['voidedAt'] = nowIso;
+        await _db.from('nf_office_cashbook').update({
+          'data': cData,
+          'updated_at': nowIso,
+        }).eq('tenant_id', PosConfig.tenantId).eq('id', cbId);
+        officeVoided = true;
+      }
+    } catch (_) {}
+    return officeVoided;
+  }
+
   // === VOID EXPENSE, VOID NOTA, RETUR & PELUNASAN PIUTANG ===
 
   Future<void> markExpenseVoided(PosExpense exp, {required String reason, required String actor}) async {
@@ -1274,9 +1340,11 @@ extension PosSupabaseOps on PosSupabaseService {
     required List<PosMember> targets,
     required String templateText,
     required String actorName,
+    String imageUrl = '',
   }) async {
     final campaignId = generatePosId('WAB');
     final nowIso = DateTime.now().toUtc().toIso8601String();
+    final cleanImg = imageUrl.trim();
     final rows = <Map<String, dynamic>>[];
     for (var i = 0; i < targets.length; i++) {
       final m = targets[i];
@@ -1294,6 +1362,7 @@ extension PosSupabaseOps on PosSupabaseService {
         'customerName': m.name,
         'points': m.points,
         'messageText': msg,
+        if (cleanImg.isNotEmpty) 'imageUrl': cleanImg,
         'status': 'pending',
         'createdBy': actorName,
         'createdAt': nowIso,

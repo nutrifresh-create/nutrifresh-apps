@@ -95,6 +95,49 @@ class _PosKelolaTabViewState extends State<PosKelolaTabView> {
       physics: const BouncingScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 124),
       children: [
+        // Banner Pengingat Backup 7 Hari (Khusus Strict Owner)
+        if (vm.needsBackupReminder) ...[
+          PosCard(
+            padding: const EdgeInsets.all(13),
+            radius: 18,
+            tintColor: const Color(0xFFD97706).withValues(alpha: isDark ? 0.2 : 0.1),
+            borderColor: const Color(0xFFD97706).withValues(alpha: 0.4),
+            child: Row(
+              children: [
+                const PosSquircleIcon(icon: Icons.backup_rounded, color: Color(0xFFD97706), size: 38, iconSize: 19),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Waktunya Backup Data Mingguan!',
+                        style: TextStyle(fontSize: 12.8, fontWeight: FontWeight.w900, color: Color(0xFFB45309)),
+                      ),
+                      Text(
+                        vm.daysSinceLastBackup < 0
+                            ? 'Belum pernah unduh backup JSON di perangkat ini.'
+                            : 'Terakhir backup ${vm.daysSinceLastBackup} hari yang lalu.',
+                        style: TextStyle(fontSize: 11, color: muted, fontWeight: FontWeight.w700),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                PosPillChip(
+                  label: 'Backup',
+                  icon: Icons.download_rounded,
+                  selected: true,
+                  color: const Color(0xFFD97706),
+                  compact: true,
+                  onTap: () => PosOwnerMaintenanceSheet.show(context, vm: vm),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+
         // 1. Kartu Identitas Kasir / Owner Botanical Gradient
         NfStaggeredEntrance(
           index: 0,
@@ -357,6 +400,36 @@ class _PosKelolaTabViewState extends State<PosKelolaTabView> {
                     onTap: () => PosShiftModals.showOpenShift(context, vm),
                   ),
                 ],
+                if (vm.shiftLogs.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: () async {
+                        final lastShift = vm.shiftLogs.first;
+                        try {
+                          await vm.printShiftReceipt(lastShift);
+                          if (context.mounted) {
+                            PosToast.show(context, 'Laporan shift terakhir (${lastShift.cashier}) dicetak!');
+                          }
+                        } catch (e) {
+                          if (context.mounted) {
+                            PosToast.show(context, '$e'.replaceFirst('Exception: ', ''), isError: true);
+                          }
+                        }
+                      },
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(40),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+                      ),
+                      icon: const Icon(Icons.print_rounded, size: 16),
+                      label: Text(
+                        'Cetak Ulang Shift Terakhir (${formatShortDateId(vm.shiftLogs.first.closedAt)})',
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -518,6 +591,14 @@ class _PosKelolaTabViewState extends State<PosKelolaTabView> {
                     onTap: () => _pickBranch(context, vm),
                   ),
                 _KelolaActionCard(
+                  icon: Icons.badge_rounded,
+                  color: const Color(0xFF0F766E),
+                  title: 'Daftar Karyawan & GPS Absen Shift',
+                  subtitle: '${vm.employees.length} staf aktif • Cek status PIN kasir & radius GPS toko',
+                  badge: '${vm.employees.length} Staf',
+                  onTap: () => PosEmployeesShiftSheet.show(context, vm: vm),
+                ),
+                _KelolaActionCard(
                   icon: Icons.admin_panel_settings_rounded,
                   color: const Color(0xFF4F46E5),
                   title: 'PIN Owner, Bersihkan Storage & Backup',
@@ -543,6 +624,29 @@ class _PosKelolaTabViewState extends State<PosKelolaTabView> {
             padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
             child: Column(
               children: [
+                SwitchListTile.adaptive(
+                  secondary: const PosSquircleIcon(icon: Icons.tablet_android_rounded, color: Color(0xFF0F766E)),
+                  title: const Text('Mode Perangkat Toko (PIN Kasir)', style: TextStyle(fontSize: 13.8, fontWeight: FontWeight.w800)),
+                  subtitle: Text(
+                    vm.storeTerminalMode
+                        ? 'Aktif — Kasir bergantian masuk pakai PIN 4 digit di tablet ini'
+                        : 'Nonaktif — 1 akun Google pribadi di HP ini',
+                    style: TextStyle(fontSize: 11.4, color: muted),
+                  ),
+                  value: vm.storeTerminalMode,
+                  onChanged: (v) async {
+                    await vm.setStoreTerminalMode(v);
+                    if (context.mounted) {
+                      PosToast.show(
+                        context,
+                        v
+                            ? 'Mode Perangkat Toko (PIN Kasir) diaktifkan!'
+                            : 'Mode Perangkat Toko dinonaktifkan.',
+                      );
+                    }
+                  },
+                ),
+                const Divider(height: 1, indent: 68),
                 SwitchListTile.adaptive(
                   secondary: const PosSquircleIcon(icon: Icons.dark_mode_rounded, color: Color(0xFF4F46E5)),
                   title: const Text('Mode Gelap (Dark Obsidian)', style: TextStyle(fontSize: 13.8, fontWeight: FontWeight.w800)),
