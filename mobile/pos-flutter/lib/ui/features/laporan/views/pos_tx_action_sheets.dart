@@ -457,11 +457,13 @@ class _PosCustomerReturnSheetState extends State<PosCustomerReturnSheet> {
       _item = const PosTxLineItem(
         id: '',
         name: '-',
+        category: '',
         unit: 'Pcs',
         qty: 1,
         price: 0,
         cost: 0,
         subtotal: 0,
+        totalLineCost: 0,
       );
       return;
     }

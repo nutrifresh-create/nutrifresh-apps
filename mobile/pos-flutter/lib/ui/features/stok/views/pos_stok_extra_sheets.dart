@@ -8,6 +8,7 @@ import '../../../../core/utils/terbilang.dart';
 import '../../../../core/widgets/pos_ui_kit.dart';
 import '../../../../domain/models/pos_models.dart';
 import '../../shell/view_models/pos_view_model.dart';
+import 'pos_barcode_label_sheet.dart';
 import 'pos_smart_purchase_sheet.dart';
 import 'pos_stock_ops_sheets.dart';
 
@@ -138,6 +139,13 @@ class PosStockMenuSheet extends StatelessWidget {
             title: 'Promo Obral & Pecah Grade B',
             subtitle: 'Turunkan harga buah matang optimal atau pisah stok Grade B',
             onTap: () => open(() => PosObralGradeSheet.show(context, vm: vm)),
+          ),
+          _MenuRowCard(
+            icon: Icons.qr_code_rounded,
+            color: const Color(0xFF0284C7),
+            title: 'Cetak Stiker Barcode & Harga Rak',
+            subtitle: 'Cetak massal multi-SKU (ESC/POS, TSPL Label Gap & Unduh PNG)',
+            onTap: () => open(() => PosBarcodeLabelSheet.show(context, vm: vm)),
           ),
 
           const SizedBox(height: 10),

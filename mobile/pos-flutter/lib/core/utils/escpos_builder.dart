@@ -441,6 +441,88 @@ class EscPosBuilder {
     return b.toBytes();
   }
 
+  /// Cetak Stiker Harga Rak & Barcode Code-128 via protokol ESC/POS Thermal (58mm/80mm).
+  static Uint8List buildProductBarcodeEscPos({
+    required PosProduct product,
+    required String storeName,
+    String thermalWidth = '58mm',
+    int copies = 1,
+  }) {
+    final cols = _widthCols(thermalWidth);
+    final codeRaw = product.barcode.trim().isNotEmpty
+        ? product.barcode.trim()
+        : (product.pluCode.trim().isNotEmpty ? product.pluCode.trim() : product.id);
+    final safeCode = codeRaw.replaceAll(RegExp(r'[^A-Za-z0-9\-]'), '');
+    final b = BytesBuilder();
+    final n = copies.clamp(1, 50);
+
+    for (var i = 0; i < n; i++) {
+      b.add(_init);
+      b.add(_alignCenter);
+      _line(b, storeName.toUpperCase());
+      b.add(_boldOn);
+      for (final line in _wrap(product.name, cols)) {
+        _line(b, line);
+      }
+      b.add(_doubleHeight);
+      _line(b, '${formatRupiah(product.price)} / ${product.displayUnitLabel}');
+      b.add(_normalSize);
+      b.add(_boldOff);
+
+      // Native ESC/POS Code-128 Barcode (GS k 73 len {B + data)
+      if (safeCode.isNotEmpty) {
+        final codeBytes = ascii.encode(safeCode);
+        b.add([0x1D, 0x68, 56]); // Barcode height = 56 dots
+        b.add([0x1D, 0x77, 2]); // Module width = 2
+        b.add([0x1D, 0x48, 2]); // HRI text below barcode
+        b.add([0x1D, 0x6B, 73, codeBytes.length + 2, 0x7B, 0x42]);
+        b.add(codeBytes);
+        b.add([0x0A]);
+      }
+      if (product.pluCode.isNotEmpty) {
+        _line(b, 'PLU: ${product.pluCode}');
+      }
+      _dash(b, cols);
+      b.add([0x1B, 0x64, 0x03]);
+      b.add(_partialCut);
+    }
+    return b.toBytes();
+  }
+
+  /// Cetak Stiker Harga Rak & Barcode Code-128 via protokol TSPL Label Gap (`SIZE/GAP/BARCODE/PRINT`).
+  static Uint8List buildProductBarcodeTspl({
+    required PosProduct product,
+    required String storeName,
+    String sizePreset = '40x30',
+    int copies = 1,
+  }) {
+    final parts = sizePreset.split('x');
+    final mmW = int.tryParse(parts.isNotEmpty ? parts[0] : '40') ?? 40;
+    final mmH = int.tryParse(parts.length > 1 ? parts[1] : '30') ?? 30;
+    final codeRaw = product.barcode.trim().isNotEmpty
+        ? product.barcode.trim()
+        : (product.pluCode.trim().isNotEmpty ? product.pluCode.trim() : product.id);
+    final safeCode = codeRaw.replaceAll(RegExp(r'[^A-Za-z0-9\-]'), '');
+    final title = _clean(product.name).replaceAll('"', '');
+    final store = _clean(storeName).replaceAll('"', '');
+    final priceTxt = '${formatRupiah(product.price)}/${product.displayUnitLabel}';
+    final n = copies.clamp(1, 50);
+
+    final sb = StringBuffer()
+      ..write('SIZE $mmW mm,$mmH mm\r\n')
+      ..write('GAP 2 mm,0 mm\r\n')
+      ..write('DIRECTION 1\r\n')
+      ..write('CLS\r\n')
+      ..write('TEXT 16,10,"2",0,1,1,"$store"\r\n')
+      ..write('TEXT 16,36,"3",0,1,1,"${title.length > 22 ? title.substring(0, 22) : title}"\r\n')
+      ..write('TEXT 16,72,"3",0,1,1,"$priceTxt"\r\n');
+    if (safeCode.isNotEmpty) {
+      sb.write('BARCODE 16,110,"128",54,1,0,2,2,"$safeCode"\r\n');
+    }
+    sb.write('PRINT 1,$n\r\n');
+    return Uint8List.fromList(latin1.encode(sb.toString()));
+  }
+
   static List<String> _wrap(String text, int maxCols) {
     final clean = _clean(text);
     final words = clean.split(RegExp(r'\s+'));

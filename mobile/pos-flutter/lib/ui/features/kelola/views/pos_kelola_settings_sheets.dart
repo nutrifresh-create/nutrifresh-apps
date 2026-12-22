@@ -4,6 +4,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/services/nf_file_share.dart';
@@ -15,10 +16,41 @@ import '../../../../core/widgets/nf_wave_painter.dart';
 import '../../../../core/widgets/pos_ui_kit.dart';
 import '../../../../domain/models/pos_models.dart';
 import '../../shell/view_models/pos_view_model.dart';
+import 'pos_kelola_advanced_sheets.dart';
 
 // ============================================================================
 // HELPER BERSAMA: WARNA TEMA & PREVIEW BANNER 1:1 IDENTIK APLIKASI CUSTOMER
 // ============================================================================
+/// Menampilkan gambar banner baik URL HTTP maupun Data URI Base64 buatan Web POS.
+Widget _buildBannerSmartImage(
+  String src, {
+  required BoxFit fit,
+  Alignment alignment = Alignment.center,
+  Widget? errorWidget,
+}) {
+  final s = src.trim();
+  if (s.startsWith('data:image/')) {
+    final comma = s.indexOf(',');
+    if (comma > 0 && comma < s.length - 1) {
+      try {
+        final bytes = base64Decode(s.substring(comma + 1));
+        return Image.memory(
+          bytes,
+          fit: fit,
+          alignment: alignment,
+          errorBuilder: (_, __, ___) => errorWidget ?? const SizedBox.shrink(),
+        );
+      } catch (_) {}
+    }
+  }
+  return Image.network(
+    s,
+    fit: fit,
+    alignment: alignment,
+    errorBuilder: (_, __, ___) => errorWidget ?? const SizedBox.shrink(),
+  );
+}
+
 String _normalizeBannerTheme(String raw) {
   switch (raw.trim().toLowerCase()) {
     case 'rose':
@@ -161,10 +193,9 @@ class _LiveBannerPreviewCard extends StatelessWidget {
                         imageFilter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
                         child: Transform.scale(
                           scale: 1.12,
-                          child: Image.network(
+                          child: _buildBannerSmartImage(
                             imgUrl,
                             fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                           ),
                         ),
                       ),
@@ -191,10 +222,10 @@ class _LiveBannerPreviewCard extends StatelessWidget {
                       bottom: 22,
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(14),
-                        child: Image.network(
+                        child: _buildBannerSmartImage(
                           imgUrl,
                           fit: BoxFit.contain,
-                          errorBuilder: (_, __, ___) => const Center(
+                          errorWidget: const Center(
                             child: Icon(Icons.broken_image_rounded, color: Colors.white54, size: 32),
                           ),
                         ),
@@ -209,10 +240,9 @@ class _LiveBannerPreviewCard extends StatelessWidget {
                       width: boxW * 0.42,
                       child: Transform.scale(
                         scale: (cutoutScale / 100.0).clamp(0.55, 1.65),
-                        child: Image.network(
+                        child: _buildBannerSmartImage(
                           imgUrl,
                           fit: BoxFit.contain,
-                          errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                         ),
                       ),
                     ),
@@ -253,11 +283,10 @@ class _LiveBannerPreviewCard extends StatelessWidget {
                             child: Transform.scale(
                               scale: ((bgZoom / 100.0) * 1.06).clamp(1.06, 1.85),
                               alignment: Alignment(alignX, alignY),
-                              child: Image.network(
+                              child: _buildBannerSmartImage(
                                 imgUrl,
                                 fit: BoxFit.cover,
                                 alignment: Alignment(alignX, alignY),
-                                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                               ),
                             ),
                           ),
@@ -498,17 +527,29 @@ class _PosStoreSettingsSheetState extends State<PosStoreSettingsSheet> {
   late final TextEditingController _nameCtrl;
   late final TextEditingController _addrCtrl;
   late final TextEditingController _waCtrl;
+  late final TextEditingController _hoursCtrl;
+  late final TextEditingController _mapsUrlCtrl;
   late final TextEditingController _subCtrl;
   late final TextEditingController _footerCtrl;
   late final TextEditingController _bankInfoCtrl;
+  late final TextEditingController _qrisMandiriCtrl;
+  late final TextEditingController _qrisBriCtrl;
   late final TextEditingController _rpPerPtCtrl;
   late final TextEditingController _redeemUnitCtrl;
   late final TextEditingController _redeemRpCtrl;
   late final TextEditingController _freeShipCtrl;
+  late final TextEditingController _memberDiscValCtrl;
   late String _qrisBank;
+  late String _qrisStaticImg;
   late String _scaleMode;
+  late String _deliveryChannel;
+  late String _labelProtocol;
+  late String _labelSize;
+  late String _memberDiscType;
   late bool _pointsEnabled;
   late bool _pointsExcludeObral;
+  late bool _showPointRewardsCatalog;
+  bool _uploadingQrisImg = false;
   int _tab = 0; // 0 = Toko & Struk, 1 = QRIS & Bank, 2 = Poin & Ongkir
   bool _saving = false;
 
@@ -519,17 +560,38 @@ class _PosStoreSettingsSheetState extends State<PosStoreSettingsSheet> {
     _nameCtrl = TextEditingController(text: s.storeName);
     _addrCtrl = TextEditingController(text: s.storeAddress);
     _waCtrl = TextEditingController(text: s.waNumber);
+    _hoursCtrl = TextEditingController(text: s.openHours);
+    _mapsUrlCtrl = TextEditingController(text: s.storeMapsUrl);
     _subCtrl = TextEditingController(text: s.receiptHeaderSub);
     _footerCtrl = TextEditingController(text: s.receiptFooterText);
-    _bankInfoCtrl = TextEditingController(text: s.bankTransferInfo);
+    _bankInfoCtrl = TextEditingController(
+      text: s.bankTransferInfo.trim().isNotEmpty
+          ? s.bankTransferInfo
+          : PosBankAccount.defaultTransferInfoText(),
+    );
+    _qrisMandiriCtrl = TextEditingController(text: s.qrisMandiriPayload);
+    _qrisBriCtrl = TextEditingController(text: s.qrisBriPayload);
     _rpPerPtCtrl = TextEditingController(text: '${s.pointsRpPerPoint}');
     _redeemUnitCtrl = TextEditingController(text: '${s.pointsRedeemUnit}');
     _redeemRpCtrl = TextEditingController(text: '${s.pointsRedeemRp}');
     _freeShipCtrl = TextEditingController(text: '${s.freeShippingMinOrder}');
+    _memberDiscValCtrl = TextEditingController(
+      text: s.memberDiscountValue > 0
+          ? (s.memberDiscountValue == s.memberDiscountValue.roundToDouble()
+              ? '${s.memberDiscountValue.round()}'
+              : '${s.memberDiscountValue}')
+          : '0',
+    );
     _qrisBank = s.qrisActiveBank;
+    _qrisStaticImg = s.qrisStaticImg;
     _scaleMode = s.scaleBarcodeMode;
+    _deliveryChannel = s.defaultDeliveryChannel;
+    _labelProtocol = s.labelPrinterProtocol;
+    _labelSize = s.labelSizePreset;
+    _memberDiscType = s.memberDiscountType;
     _pointsEnabled = s.pointsEnabled;
     _pointsExcludeObral = s.pointsExcludeObral;
+    _showPointRewardsCatalog = s.showPointRewardsCatalog;
   }
 
   @override
@@ -537,14 +599,89 @@ class _PosStoreSettingsSheetState extends State<PosStoreSettingsSheet> {
     _nameCtrl.dispose();
     _addrCtrl.dispose();
     _waCtrl.dispose();
+    _hoursCtrl.dispose();
+    _mapsUrlCtrl.dispose();
     _subCtrl.dispose();
     _footerCtrl.dispose();
     _bankInfoCtrl.dispose();
+    _qrisMandiriCtrl.dispose();
+    _qrisBriCtrl.dispose();
     _rpPerPtCtrl.dispose();
     _redeemUnitCtrl.dispose();
     _redeemRpCtrl.dispose();
     _freeShipCtrl.dispose();
+    _memberDiscValCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _uploadQrisStaticImg() async {
+    try {
+      final x = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1000,
+        imageQuality: 85,
+      );
+      if (x == null) return;
+      setState(() => _uploadingQrisImg = true);
+      final url = await widget.vm.uploadQrisStaticImage(await x.readAsBytes());
+      if (mounted) {
+        setState(() {
+          _qrisStaticImg = url;
+          _uploadingQrisImg = false;
+        });
+        PosToast.show(context, 'Gambar QRIS Statis berhasil diunggah!');
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _uploadingQrisImg = false);
+        PosToast.show(context, 'Gagal unggah QRIS: $e', isError: true);
+      }
+    }
+  }
+
+  void _openTestQris1000() {
+    final rawPayload = _qrisBank == 'bri'
+        ? (_qrisBriCtrl.text.trim().isNotEmpty ? _qrisBriCtrl.text.trim() : QrisEngine.defaultBriPayload)
+        : (_qrisMandiriCtrl.text.trim().isNotEmpty ? _qrisMandiriCtrl.text.trim() : QrisEngine.defaultMandiriPayload);
+    final payload1000 = QrisEngine.buildDynamicPayload(rawPayload, 1000);
+    NfMotion.showSmoothSheet<void>(
+      context: context,
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 26),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Tes Scan QRIS ${_qrisBank.toUpperCase()} — Rp 1.000',
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Arahkan kamera m-banking/e-wallet untuk memastikan nominal otomatis muncul Rp 1.000.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: Color(0xFF0F766E), fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: NfColors.hairlineLight),
+              ),
+              child: QrImageView(data: payload1000, size: 220, backgroundColor: Colors.white),
+            ),
+            const SizedBox(height: 14),
+            PosGradientButton(
+              label: 'Tutup Tes QRIS',
+              icon: Icons.check_rounded,
+              colors: const [Color(0xFF0F766E), Color(0xFF15803D)],
+              onTap: () => Navigator.of(ctx).pop(),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _save() async {
@@ -554,16 +691,33 @@ class _PosStoreSettingsSheetState extends State<PosStoreSettingsSheet> {
         'storeName': _nameCtrl.text.trim(),
         'storeAddress': _addrCtrl.text.trim(),
         'waNumber': _waCtrl.text.trim(),
+        'openHours': _hoursCtrl.text.trim(),
+        'shopHours': _hoursCtrl.text.trim(),
+        'storeMapsUrl': _mapsUrlCtrl.text.trim(),
+        'defaultDeliveryChannel': _deliveryChannel,
         'receiptHeaderSub': _subCtrl.text.trim(),
         'receiptFooterText': _footerCtrl.text.trim(),
         'qrisActiveBank': _qrisBank,
+        'qrisMandiriPayload': _qrisMandiriCtrl.text.trim().isNotEmpty
+            ? _qrisMandiriCtrl.text.trim()
+            : QrisEngine.defaultMandiriPayload,
+        'qrisBriPayload': _qrisBriCtrl.text.trim().isNotEmpty
+            ? _qrisBriCtrl.text.trim()
+            : QrisEngine.defaultBriPayload,
+        'qrisImg': _qrisStaticImg,
+        'qrisStaticImg': _qrisStaticImg,
         'scaleBarcodeMode': _scaleMode,
+        'labelPrinterProtocol': _labelProtocol,
+        'labelSizePreset': _labelSize,
         'bankTransferInfo': _bankInfoCtrl.text.trim(),
         'pointsEnabled': _pointsEnabled,
         'pointsExcludeObral': _pointsExcludeObral,
+        'showPointRewardsCatalog': _showPointRewardsCatalog,
         'pointsRpPerPoint': asInt(_rpPerPtCtrl.text, 1000).clamp(100, 1000000),
         'pointsRedeemUnit': asInt(_redeemUnitCtrl.text, 50).clamp(1, 100000),
         'pointsRedeemRp': asInt(_redeemRpCtrl.text, 1000).clamp(100, 1000000),
+        'memberDiscountType': _memberDiscType,
+        'memberDiscountValue': asDouble(_memberDiscValCtrl.text.replaceAll(',', '.')).clamp(0, 10000000),
         'freeShippingMinOrder': asInt(_freeShipCtrl.text).clamp(0, 10000000),
       });
       if (mounted) {
@@ -791,6 +945,55 @@ class _PosStoreSettingsSheetState extends State<PosStoreSettingsSheet> {
                             ],
                           ),
                         ),
+                        const SizedBox(height: 10),
+                        TextField(
+                          controller: _hoursCtrl,
+                          decoration: const InputDecoration(
+                            labelText: 'Jam Operasional Toko',
+                            hintText: '07.00 - 21.00 WIB',
+                            prefixIcon: Icon(Icons.schedule_rounded, size: 19),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        TextField(
+                          controller: _mapsUrlCtrl,
+                          decoration: const InputDecoration(
+                            labelText: 'Link Google Maps Toko (Opsional)',
+                            hintText: 'https://maps.app.goo.gl/...',
+                            prefixIcon: Icon(Icons.map_outlined, size: 19),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          'Mode Pengiriman Utama Toko:',
+                          style: TextStyle(fontSize: 11.8, fontWeight: FontWeight.w800, color: muted),
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: PosPillChip(
+                                label: 'Maxim / Ojol',
+                                icon: Icons.two_wheeler_rounded,
+                                selected: _deliveryChannel == 'ojol',
+                                color: const Color(0xFFD97706),
+                                compact: true,
+                                onTap: () => setState(() => _deliveryChannel = 'ojol'),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: PosPillChip(
+                                label: 'Kurir Staff Internal',
+                                icon: Icons.delivery_dining_rounded,
+                                selected: _deliveryChannel == 'staff',
+                                color: accent,
+                                compact: true,
+                                onTap: () => setState(() => _deliveryChannel = 'staff'),
+                              ),
+                            ),
+                          ],
+                        ),
                       ],
                     ),
                   ),
@@ -801,7 +1004,18 @@ class _PosStoreSettingsSheetState extends State<PosStoreSettingsSheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('QRIS Aktif (Kasir & Checkout Customer)', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900)),
+                        Row(
+                          children: [
+                            const Expanded(
+                              child: Text('QRIS Aktif (Kasir & Customer)', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900)),
+                            ),
+                            TextButton.icon(
+                              onPressed: _openTestQris1000,
+                              icon: const Icon(Icons.qr_code_scanner_rounded, size: 16),
+                              label: const Text('Tes Rp 1.000', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900)),
+                            ),
+                          ],
+                        ),
                         const SizedBox(height: 4),
                         Text(
                           'Pelanggan & kasir otomatis menampilkan 1 QRIS yang aktif di bawah ini.',
@@ -831,6 +1045,63 @@ class _PosStoreSettingsSheetState extends State<PosStoreSettingsSheet> {
                             ),
                           ],
                         ),
+                        const SizedBox(height: 12),
+                        TextField(
+                          controller: _qrisMandiriCtrl,
+                          maxLines: 2,
+                          style: const TextStyle(fontSize: 11.2),
+                          decoration: const InputDecoration(
+                            labelText: 'Payload Mentah QRIS Mandiri (EMVCo)',
+                            isDense: true,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        TextField(
+                          controller: _qrisBriCtrl,
+                          maxLines: 2,
+                          style: const TextStyle(fontSize: 11.2),
+                          decoration: const InputDecoration(
+                            labelText: 'Payload Mentah QRIS BRI (EMVCo)',
+                            isDense: true,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            if (_qrisStaticImg.isNotEmpty) ...[
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(10),
+                                child: Image.network(
+                                  _qrisStaticImg,
+                                  width: 48,
+                                  height: 48,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => const Icon(Icons.qr_code_2_rounded, size: 32),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                            ],
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: _uploadingQrisImg ? null : _uploadQrisStaticImg,
+                                icon: _uploadingQrisImg
+                                    ? const NfFruitMorphLoader(size: 16, strokeWidth: 1.8)
+                                    : const Icon(Icons.upload_rounded, size: 17),
+                                label: Text(
+                                  _qrisStaticImg.isEmpty ? 'Unggah Gambar QRIS Statis' : 'Ganti Gambar QRIS Statis',
+                                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800),
+                                ),
+                              ),
+                            ),
+                            if (_qrisStaticImg.isNotEmpty) ...[
+                              const SizedBox(width: 6),
+                              IconButton(
+                                onPressed: () => setState(() => _qrisStaticImg = ''),
+                                icon: const Icon(Icons.delete_outline_rounded, color: NfColors.danger),
+                              ),
+                            ],
+                          ],
+                        ),
                       ],
                     ),
                   ),
@@ -841,16 +1112,79 @@ class _PosStoreSettingsSheetState extends State<PosStoreSettingsSheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Info Rekening Transfer Bank', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900)),
-                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            const Expanded(
+                              child: Text('Info Rekening Transfer Bank (2 Rekening)', style: TextStyle(fontSize: 13.8, fontWeight: FontWeight.w900)),
+                            ),
+                            TextButton(
+                              onPressed: () {
+                                _bankInfoCtrl.text = PosBankAccount.defaultTransferInfoText();
+                                setState(() {});
+                              },
+                              child: const Text('Isi Default BRI & Mandiri', style: TextStyle(fontSize: 11.2, fontWeight: FontWeight.w800)),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
                         TextField(
                           controller: _bankInfoCtrl,
                           maxLines: 3,
                           decoration: const InputDecoration(
-                            labelText: 'Nomor Rekening & Atas Nama',
-                            hintText: 'BCA 1234567890 a.n. NutriFresh / Mandiri ...',
+                            labelText: 'Nomor Rekening & Atas Nama (1 baris per bank)',
+                            hintText: 'Bank BRI 6670 0101 5597 536 a.n. ETIK PURWANINGSIH',
                             prefixIcon: Icon(Icons.account_balance_rounded, size: 19),
                           ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  PosCard(
+                    padding: const EdgeInsets.all(15),
+                    radius: 20,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Protokol & Ukuran Stiker Barcode / Harga Rak', style: TextStyle(fontSize: 13.8, fontWeight: FontWeight.w900)),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: PosPillChip(
+                                label: 'ESC/POS Thermal',
+                                selected: _labelProtocol == 'escpos',
+                                color: accent,
+                                compact: true,
+                                onTap: () => setState(() => _labelProtocol = 'escpos'),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: PosPillChip(
+                                label: 'TSPL Label Gap',
+                                selected: _labelProtocol == 'tspl',
+                                color: const Color(0xFF0284C7),
+                                compact: true,
+                                onTap: () => setState(() => _labelProtocol = 'tspl'),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            for (final sz in const ['30x20', '40x30', '50x30', '58x40'])
+                              PosPillChip(
+                                label: '$sz mm',
+                                selected: _labelSize == sz,
+                                color: const Color(0xFF4F46E5),
+                                compact: true,
+                                onTap: () => setState(() => _labelSize = sz),
+                              ),
+                          ],
                         ),
                       ],
                     ),
@@ -934,6 +1268,13 @@ class _PosStoreSettingsSheetState extends State<PosStoreSettingsSheet> {
                           value: _pointsExcludeObral,
                           onChanged: (v) => setState(() => _pointsExcludeObral = v),
                         ),
+                        SwitchListTile.adaptive(
+                          contentPadding: EdgeInsets.zero,
+                          title: const Text('Tampilkan Katalog Tukar Poin di Customer', style: TextStyle(fontSize: 13.4, fontWeight: FontWeight.w800)),
+                          subtitle: Text('Pelanggan dapat menukar poin ke voucher/buah gratis di aplikasi', style: TextStyle(fontSize: 11.2, color: muted)),
+                          value: _showPointRewardsCatalog,
+                          onChanged: (v) => setState(() => _showPointRewardsCatalog = v),
+                        ),
                         const SizedBox(height: 8),
                         Row(
                           children: [
@@ -986,6 +1327,52 @@ class _PosStoreSettingsSheetState extends State<PosStoreSettingsSheet> {
                             ],
                           ),
                         ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  PosCard(
+                    padding: const EdgeInsets.all(15),
+                    radius: 20,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Diskon Otomatis Member (Kasir & Struk)', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900)),
+                        const SizedBox(height: 4),
+                        Text('Potongan otomatis saat kasir memilih pembeli Member.', style: TextStyle(fontSize: 11.4, color: muted)),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            for (final d in const [
+                              (id: 'none', l: 'Tidak Aktif'),
+                              (id: 'percent', l: 'Persen (%)'),
+                              (id: 'nominal', l: 'Nominal (Rp)'),
+                            ])
+                              PosPillChip(
+                                label: d.l,
+                                selected: _memberDiscType == d.id,
+                                color: const Color(0xFFDB2777),
+                                compact: true,
+                                onTap: () => setState(() => _memberDiscType = d.id),
+                              ),
+                          ],
+                        ),
+                        if (_memberDiscType != 'none') ...[
+                          const SizedBox(height: 10),
+                          TextField(
+                            controller: _memberDiscValCtrl,
+                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                            decoration: InputDecoration(
+                              labelText: _memberDiscType == 'percent'
+                                  ? 'Besaran Diskon Member (%)'
+                                  : 'Potongan Tetap Member (Rp)',
+                              prefixText: _memberDiscType == 'nominal' ? 'Rp ' : null,
+                              suffixText: _memberDiscType == 'percent' ? '%' : null,
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -1109,6 +1496,8 @@ class _PosBannerStudioSheetState extends State<PosBannerStudioSheet> {
   late List<Map<String, dynamic>> _slides;
   late String _bannerSize;
   late int _autoplaySec;
+  late bool _promoActive;
+  late final TextEditingController _tickerCtrl;
   bool _saving = false;
 
   @override
@@ -1119,6 +1508,14 @@ class _PosBannerStudioSheetState extends State<PosBannerStudioSheet> {
         .toList();
     _bannerSize = widget.vm.settings.bannerSize;
     _autoplaySec = widget.vm.settings.bannerAutoplaySec;
+    _promoActive = widget.vm.settings.promoActive;
+    _tickerCtrl = TextEditingController(text: widget.vm.settings.catalogTicker);
+  }
+
+  @override
+  void dispose() {
+    _tickerCtrl.dispose();
+    super.dispose();
   }
 
   double get _previewHeight {
@@ -1139,15 +1536,24 @@ class _PosBannerStudioSheetState extends State<PosBannerStudioSheet> {
         'promoSlides': _slides,
         'bannerSize': _bannerSize,
         'bannerAutoplaySec': _autoplaySec,
+        'promoActive': _promoActive,
+        'catalogTicker': _tickerCtrl.text.trim(),
       });
       if (mounted && !silent) {
-        PosToast.show(context, 'Banner Katalog Pelanggan diperbarui!');
+        PosToast.show(context, 'Banner & Pengumuman Katalog diperbarui!');
       }
     } catch (e) {
       if (mounted) PosToast.show(context, '$e', isError: true);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  void _duplicateSlide(int index) {
+    final copy = Map<String, dynamic>.from(_slides[index]);
+    copy['title'] = '${asStr(copy['title'], 'Promo')} (Salinan)';
+    setState(() => _slides.insert(index + 1, copy));
+    _saveAll();
   }
 
   void _moveSlide(int index, int delta) {
@@ -1181,6 +1587,8 @@ class _PosBannerStudioSheetState extends State<PosBannerStudioSheet> {
     var cutoutScale = _asDoubleVal(cur['cutoutScale'], 108.0).clamp(55.0, 165.0);
     var cutoutOffsetY = _asDoubleVal(cur['cutoutOffsetY'], 0.0).clamp(-30.0, 30.0);
     var autoOnlyObral = cur['autoOnlyWhenObral'] == true;
+    var startDateStr = asStr(cur['startDate']);
+    var endDateStr = asStr(cur['endDate']);
     var uploading = false;
 
     final activeProducts = widget.vm.products
@@ -1360,6 +1768,46 @@ class _PosBannerStudioSheetState extends State<PosBannerStudioSheet> {
                     ],
                   ],
                 ),
+
+                // AMBIL CEPAT FOTO DARI PRODUK KATALOG
+                if (activeProducts.any((p) => p.imgUrl.isNotEmpty)) ...[
+                  const SizedBox(height: 10),
+                  Text('Atau pakai cepat foto buah dari katalog:', style: TextStyle(fontSize: 11.2, fontWeight: FontWeight.w800, color: muted)),
+                  const SizedBox(height: 6),
+                  SizedBox(
+                    height: 62,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      children: [
+                        for (final prod in activeProducts.where((p) => p.imgUrl.isNotEmpty).take(25))
+                          Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: GestureDetector(
+                              onTap: () => setS(() => imgUrl = prod.imgUrl),
+                              child: Container(
+                                width: 62,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: imgUrl == prod.imgUrl
+                                        ? const Color(0xFFEA580C)
+                                        : muted.withValues(alpha: 0.25),
+                                    width: imgUrl == prod.imgUrl ? 2 : 1,
+                                  ),
+                                ),
+                                clipBehavior: Clip.antiAlias,
+                                child: Image.network(
+                                  prod.imgUrl,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => const Icon(Icons.image_not_supported_outlined, size: 18),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
 
                 // SLIDER PENYESUAIAN POSISI & ZOOM FOTO (IDENTIK CUSTOMER & WEB POS)
                 if (hasImg && visualMode == 'bg_overlay') ...[
@@ -1684,6 +2132,62 @@ class _PosBannerStudioSheetState extends State<PosBannerStudioSheet> {
                   value: autoOnlyObral,
                   onChanged: (v) => setS(() => autoOnlyObral = v),
                 ),
+                const SizedBox(height: 6),
+                Text('5. Jadwal Tampil Banner (Opsional)', style: TextStyle(fontSize: 12.2, fontWeight: FontWeight.w900, color: muted)),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () async {
+                          final picked = await showDatePicker(
+                            context: ctx,
+                            initialDate: DateTime.tryParse(startDateStr) ?? DateTime.now(),
+                            firstDate: DateTime(2024),
+                            lastDate: DateTime(2032),
+                          );
+                          if (picked != null) {
+                            setS(() => startDateStr = '${picked.year}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}');
+                          }
+                        },
+                        icon: const Icon(Icons.event_available_rounded, size: 16),
+                        label: Text(
+                          startDateStr.isEmpty ? 'Mulai (Selalu)' : 'Mulai: $startDateStr',
+                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () async {
+                          final picked = await showDatePicker(
+                            context: ctx,
+                            initialDate: DateTime.tryParse(endDateStr) ?? DateTime.now().add(const Duration(days: 7)),
+                            firstDate: DateTime(2024),
+                            lastDate: DateTime(2032),
+                          );
+                          if (picked != null) {
+                            setS(() => endDateStr = '${picked.year}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}');
+                          }
+                        },
+                        icon: const Icon(Icons.event_busy_rounded, size: 16),
+                        label: Text(
+                          endDateStr.isEmpty ? 'Akhir (Selalu)' : 'Akhir: $endDateStr',
+                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                    ),
+                    if (startDateStr.isNotEmpty || endDateStr.isNotEmpty)
+                      IconButton(
+                        onPressed: () => setS(() {
+                          startDateStr = '';
+                          endDateStr = '';
+                        }),
+                        icon: const Icon(Icons.clear_rounded, size: 18, color: NfColors.danger),
+                      ),
+                  ],
+                ),
 
                 const SizedBox(height: 14),
                 PosGradientButton(
@@ -1728,6 +2232,8 @@ class _PosBannerStudioSheetState extends State<PosBannerStudioSheet> {
         'actionType': actionType,
         'actionTarget': needsTarget ? actionTargetCtrl.text.trim() : '',
         'autoOnlyWhenObral': autoOnlyObral,
+        'startDate': startDateStr,
+        'endDate': endDateStr,
         'imgUrl': imgUrl,
         'imgData': imgUrl,
         'active': cur['active'] != false,
@@ -1800,13 +2306,46 @@ class _PosBannerStudioSheetState extends State<PosBannerStudioSheet> {
           ),
           const SizedBox(height: 14),
 
-          // KARTU PENGATURAN GLOBAL BANNER
+          // KARTU PENGATURAN GLOBAL BANNER + PITA TICKER PENGUMUMAN
           PosCard(
             padding: const EdgeInsets.all(14),
             radius: 20,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Tampilkan Banner Promo di Katalog', style: TextStyle(fontSize: 13.4, fontWeight: FontWeight.w900)),
+                  subtitle: Text('Matikan sementara untuk menyembunyikan semua banner di HP Customer', style: TextStyle(fontSize: 11, color: muted)),
+                  value: _promoActive,
+                  onChanged: (v) {
+                    setState(() => _promoActive = v);
+                    _saveAll();
+                  },
+                ),
+                const Divider(height: 14),
+                const Text('Pita Pengumuman Berjalan (Catalog Ticker)', style: TextStyle(fontSize: 12.8, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _tickerCtrl,
+                        decoration: const InputDecoration(
+                          hintText: 'Misal: Durian Montong baru turun hari ini! Pengiriman mulai 08.00 WIB',
+                          isDense: true,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    FilledButton(
+                      onPressed: _saving ? null : () => _saveAll(),
+                      style: FilledButton.styleFrom(backgroundColor: accent),
+                      child: const Text('Simpan', style: TextStyle(fontWeight: FontWeight.w900)),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
                 const Text('Ukuran Banner di Beranda Customer', style: TextStyle(fontSize: 12.8, fontWeight: FontWeight.w900)),
                 const SizedBox(height: 8),
                 Row(
@@ -1961,6 +2500,13 @@ class _PosBannerStudioSheetState extends State<PosBannerStudioSheet> {
                           const Spacer(),
                         ] else
                           const Spacer(),
+                        IconButton.filledTonal(
+                          visualDensity: VisualDensity.compact,
+                          onPressed: () => _duplicateSlide(i),
+                          icon: const Icon(Icons.copy_all_rounded, size: 17),
+                          tooltip: 'Duplikat Slide',
+                        ),
+                        const SizedBox(width: 6),
                         NfPressScale(
                           onTap: () => _editSlide(i),
                           child: Container(
@@ -2125,6 +2671,7 @@ class PosOwnerMaintenanceSheet extends StatefulWidget {
 }
 
 class _PosOwnerMaintenanceSheetState extends State<PosOwnerMaintenanceSheet> {
+  late final TextEditingController _emailCtrl;
   final _pinCtrl = TextEditingController();
   bool _showPin = false;
   Map<String, dynamic> _stats = const {};
@@ -2134,6 +2681,7 @@ class _PosOwnerMaintenanceSheetState extends State<PosOwnerMaintenanceSheet> {
   @override
   void initState() {
     super.initState();
+    _emailCtrl = TextEditingController(text: widget.vm.profile?.email ?? '');
     _loadStats();
   }
 
@@ -2150,6 +2698,7 @@ class _PosOwnerMaintenanceSheetState extends State<PosOwnerMaintenanceSheet> {
 
   @override
   void dispose() {
+    _emailCtrl.dispose();
     _pinCtrl.dispose();
     super.dispose();
   }
@@ -2161,10 +2710,13 @@ class _PosOwnerMaintenanceSheetState extends State<PosOwnerMaintenanceSheet> {
     }
     setState(() => _busy = true);
     try {
-      await widget.vm.changeOwnerPin(newPin: _pinCtrl.text.trim());
+      await widget.vm.changeOwnerPin(
+        newPin: _pinCtrl.text.trim(),
+        newOwnerEmail: _emailCtrl.text.trim(),
+      );
       if (mounted) {
         _pinCtrl.clear();
-        PosToast.show(context, 'PIN Owner berhasil diperbarui!');
+        PosToast.show(context, 'Email & PIN Owner berhasil diperbarui!');
       }
     } catch (e) {
       if (mounted) PosToast.show(context, '$e'.replaceFirst('Exception: ', ''), isError: true);
@@ -2330,6 +2882,15 @@ class _PosOwnerMaintenanceSheetState extends State<PosOwnerMaintenanceSheet> {
                 ),
                 const SizedBox(height: 12),
                 TextField(
+                  controller: _emailCtrl,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: const InputDecoration(
+                    labelText: 'Gmail Owner Utama',
+                    prefixIcon: Icon(Icons.alternate_email_rounded, size: 19),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
                   controller: _pinCtrl,
                   keyboardType: TextInputType.number,
                   obscureText: !_showPin,
@@ -2471,6 +3032,42 @@ class _PosOwnerMaintenanceSheetState extends State<PosOwnerMaintenanceSheet> {
                   height: 46,
                   loading: _busy,
                   onTap: _exportBackup,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          PosCard(
+            padding: const EdgeInsets.all(15),
+            radius: 20,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Row(
+                  children: [
+                    PosSquircleIcon(icon: Icons.bug_report_rounded, color: NfColors.danger, size: 36, iconSize: 18),
+                    SizedBox(width: 10),
+                    Expanded(
+                      child: Text('Diagnostik & Log Error Klien', style: TextStyle(fontSize: 14.2, fontWeight: FontWeight.w900)),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Pantau catatan error terbaru dari HP pelanggan, kurir & perangkat kasir ($errTotal log tercatat).',
+                  style: TextStyle(fontSize: 11.6, color: muted, height: 1.4),
+                ),
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  onPressed: () => PosErrorLogsSheet.show(context, vm: widget.vm),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(44),
+                    foregroundColor: NfColors.danger,
+                    side: BorderSide(color: NfColors.danger.withValues(alpha: 0.45)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                  icon: const Icon(Icons.receipt_long_rounded, size: 17),
+                  label: const Text('Buka Log Error Sistem', style: TextStyle(fontWeight: FontWeight.w800)),
                 ),
               ],
             ),

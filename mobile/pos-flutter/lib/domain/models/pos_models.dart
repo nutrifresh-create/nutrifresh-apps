@@ -337,6 +337,8 @@ class PosProduct {
 
   double get defaultUnitStep => unit.toLowerCase() == 'gram' ? 100.0 : 1.0;
   double get defaultNewCartQty => unit.toLowerCase() == 'gram' ? 1000.0 : 1.0;
+  String get pluCode => barcode;
+  String get displayUnitLabel => formatPriceUnitLabel(unit);
 
   PosProduct copyWith({
     String? name,

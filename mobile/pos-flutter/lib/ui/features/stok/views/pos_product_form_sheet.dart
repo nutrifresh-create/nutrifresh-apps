@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
+import '../../../../core/utils/pos_image_watermark.dart';
 import '../../../../core/utils/terbilang.dart';
 import '../../../../core/widgets/pos_ui_kit.dart';
 import '../../../../domain/models/pos_models.dart';
@@ -69,6 +70,7 @@ class _PosProductFormSheetState extends State<PosProductFormSheet> {
   late bool _active;
   late bool _isDynamicPrice;
   bool _showAdvanced = false;
+  bool _applyWatermark = true;
   Uint8List? _pickedPhoto;
   bool _saving = false;
 
@@ -134,8 +136,17 @@ class _PosProductFormSheetState extends State<PosProductFormSheet> {
       final picker = ImagePicker();
       final x = await picker.pickImage(source: src, maxWidth: 1080, imageQuality: 82);
       if (x == null) return;
-      final bytes = await x.readAsBytes();
-      if (mounted) setState(() => _pickedPhoto = bytes);
+      final rawBytes = await x.readAsBytes();
+      final isSupplyCat = _category.toLowerCase().contains('bahan');
+      final finalBytes = (_applyWatermark && !isSupplyCat)
+          ? await PosImageWatermark.applyNutriFreshLogo(rawBytes)
+          : rawBytes;
+      if (mounted) {
+        setState(() => _pickedPhoto = finalBytes);
+        if (_applyWatermark && !isSupplyCat) {
+          PosToast.show(context, 'Watermark logo NutriFresh otomatis ditempelkan!');
+        }
+      }
     } catch (e) {
       if (mounted) PosToast.show(context, 'Gagal mengambil foto: $e', isError: true);
     }
@@ -302,11 +313,38 @@ class _PosProductFormSheetState extends State<PosProductFormSheet> {
                       ),
                       Text(
                         _pickedPhoto != null
-                            ? 'Foto baru siap diunggah'
+                            ? (_applyWatermark
+                                ? 'Foto baru + Watermark NutriFresh siap diunggah'
+                                : 'Foto baru siap diunggah')
                             : (existingImg.isNotEmpty
                                 ? 'Foto lama terpasang aman'
                                 : 'Opsional — tampil di Kasir & Katalog'),
                         style: TextStyle(fontSize: 11.2, color: muted),
+                      ),
+                      const SizedBox(height: 4),
+                      GestureDetector(
+                        onTap: () => setState(() => _applyWatermark = !_applyWatermark),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              _applyWatermark
+                                  ? Icons.check_box_rounded
+                                  : Icons.check_box_outline_blank_rounded,
+                              size: 16,
+                              color: _applyWatermark ? const Color(0xFF0F766E) : muted,
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              'Auto-Watermark Logo',
+                              style: TextStyle(
+                                fontSize: 10.8,
+                                fontWeight: FontWeight.w800,
+                                color: _applyWatermark ? const Color(0xFF0F766E) : muted,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                       const SizedBox(height: 8),
                       Wrap(

@@ -15,6 +15,7 @@ import '../../printer/views/pos_printer_sheet.dart';
 import '../../shell/view_models/pos_view_model.dart';
 import '../../shift/views/shift_modals.dart';
 import '../../tabs/views/pos_update_dialog.dart';
+import 'pos_kelola_advanced_sheets.dart';
 import 'pos_kelola_crm_sheets.dart';
 import 'pos_kelola_settings_sheets.dart';
 
@@ -411,25 +412,34 @@ class _PosKelolaTabViewState extends State<PosKelolaTabView> {
                         title: 'Banner Studio',
                         metric: '$activeSlides',
                         metricUnit: 'Slide Aktif',
-                        subtitle: 'Atur promo & flyer katalog',
+                        subtitle: 'Banner, jadwal & ticker',
                         onTap: () => PosBannerStudioSheet.show(context, vm: vm),
                       ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: _KelolaHeroTile(
-                        icon: Icons.campaign_rounded,
-                        color: const Color(0xFF15803D),
-                        title: 'WA Broadcast',
-                        metric: vm.pendingWaBroadcastCount > 0
-                            ? '${vm.pendingWaBroadcastCount}'
-                            : 'Siap',
-                        metricUnit: vm.pendingWaBroadcastCount > 0 ? 'Antre PC' : '20–100/sesi',
-                        subtitle: 'Auto-sender promo WA',
-                        onTap: () => PosWaBroadcastSheet.show(context, vm: vm),
+                        icon: Icons.notifications_active_rounded,
+                        color: const Color(0xFF0284C7),
+                        title: 'Push Notif APK',
+                        metric: 'Gratis',
+                        metricUnit: '+ WA Relay',
+                        subtitle: 'Notif promo ke HP Customer',
+                        onTap: () => PosPushBroadcastSheet.show(context, vm: vm),
                       ),
                     ),
                   ],
+                ),
+                const SizedBox(height: 10),
+                _KelolaActionCard(
+                  icon: Icons.campaign_rounded,
+                  color: const Color(0xFF15803D),
+                  title: 'WA Broadcast Auto-Sender PC',
+                  subtitle: 'Antrekan pesan massal WA dengan variabel {nama}/{poin}',
+                  badge: vm.pendingWaBroadcastCount > 0
+                      ? '${vm.pendingWaBroadcastCount} Antre'
+                      : '20–100/sesi',
+                  onTap: () => PosWaBroadcastSheet.show(context, vm: vm),
                 ),
               ],
               const SizedBox(height: 10),
@@ -478,6 +488,15 @@ class _PosKelolaTabViewState extends State<PosKelolaTabView> {
                 onTap: () => PosPrinterSheet.show(context, vm),
               ),
               if (vm.isStrictOwner) ...[
+                _KelolaActionCard(
+                  icon: Icons.location_on_rounded,
+                  color: const Color(0xFF059669),
+                  title: 'Profil Cabang, Pin GPS & 6 Tarif Ongkir',
+                  subtitle: '${vm.activeBranch.name} • Dasar ${formatShortRupiah(vm.activeBranch.shippingBaseFee)} + ${formatShortRupiah(vm.activeBranch.shippingPerKmFee)}/km',
+                  badge: vm.activeBranch.lat != null ? 'GPS Aktif' : 'Atur GPS',
+                  badgeColor: vm.activeBranch.lat != null ? const Color(0xFF15803D) : const Color(0xFFD97706),
+                  onTap: () => PosBranchShippingSheet.show(context, vm: vm),
+                ),
                 _KelolaActionCard(
                   icon: Icons.travel_explore_rounded,
                   color: const Color(0xFF059669),

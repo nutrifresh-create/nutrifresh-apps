@@ -10,6 +10,7 @@ import '../../../../core/widgets/pos_ui_kit.dart';
 import '../../../../domain/models/pos_models.dart';
 import '../../kasir/views/pos_scanner_page.dart';
 import '../../shell/view_models/pos_view_model.dart';
+import 'pos_barcode_label_sheet.dart';
 import 'pos_product_form_sheet.dart';
 import 'pos_smart_purchase_sheet.dart';
 import 'pos_stock_ops_sheets.dart';
@@ -653,6 +654,15 @@ class _PosStokTabViewState extends State<PosStokTabView> {
                   onTap: () {
                     Navigator.pop(ctx);
                     PosStockCardSheet.show(context, vm: vm, product: p);
+                  },
+                ),
+                _ActionGridTile(
+                  icon: Icons.qr_code_rounded,
+                  label: 'Stiker Barcode',
+                  color: const Color(0xFF0284C7),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    PosBarcodeLabelSheet.show(context, vm: vm, initialProduct: p);
                   },
                 ),
                 if (!p.isSupply)

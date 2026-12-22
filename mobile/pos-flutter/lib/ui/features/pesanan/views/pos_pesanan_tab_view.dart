@@ -1,10 +1,13 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/motion/nf_motion.dart';
+import '../../../../core/services/nf_file_share.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
+import '../../../../core/utils/pos_invoice_pdf.dart';
 import '../../../../core/utils/qris_engine.dart';
 import '../../../../core/utils/terbilang.dart';
 import '../../../../core/widgets/nf_animations.dart';
@@ -939,18 +942,106 @@ class _PosPesananTabViewState extends State<PosPesananTabView> {
     }).toList()
       ..sort((a, b) => '${a.deliveryDate} ${a.deliveryTime}'.compareTo('${b.deliveryDate} ${b.deliveryTime}'));
 
+    // Cek jadwal PO untuk besok (peringatan stok & rakit)
+    final tomorrowStr = todayStrWib(DateTime.now().add(const Duration(days: 1)));
+    final tomorrowPos = vm.parcelOrders
+        .where((po) => !po.isClosed && po.deliveryDate == tomorrowStr)
+        .toList();
+    final tomorrowTotalQty = tomorrowPos.fold<int>(
+      0,
+      (s, p) => s + p.items.fold<int>(0, (isum, it) => isum + it.qty),
+    );
+
+    final out = <Widget>[];
+    if (tomorrowPos.isNotEmpty) {
+      out.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: PosCard(
+            padding: const EdgeInsets.all(12),
+            radius: 16,
+            tintColor: isDark
+                ? Color.lerp(NfColors.cardDark, const Color(0xFFD97706), 0.18)
+                : Color.lerp(Colors.white, const Color(0xFFD97706), 0.09),
+            borderColor: const Color(0xFFD97706).withValues(alpha: 0.35),
+            child: Row(
+              children: [
+                const PosSquircleIcon(
+                  icon: Icons.alarm_on_rounded,
+                  color: Color(0xFFD97706),
+                  size: 38,
+                  iconSize: 20,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Siapkan Stok PO Besok ($tomorrowStr)!',
+                        style: const TextStyle(fontSize: 12.6, fontWeight: FontWeight.w900, color: Color(0xFFD97706)),
+                      ),
+                      Text(
+                        'Ada ${tomorrowPos.length} pesanan ($tomorrowTotalQty paket parsel) jatuh kirim besok.',
+                        style: TextStyle(fontSize: 11.2, color: muted, fontWeight: FontWeight.w700),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (list.isNotEmpty) {
+      out.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: OutlinedButton.icon(
+              onPressed: () {
+                final sb = StringBuffer()
+                  ..writeln('📋 *JADWAL PO PARSEL NUTRIFRESH*')
+                  ..writeln('Cabang: ${vm.activeBranch.name}')
+                  ..writeln('');
+                for (final po in list) {
+                  sb.writeln('• *${po.deliveryDate} ${po.deliveryTime} WIB* — ${po.customerName}${po.institution.isNotEmpty ? ' (${po.institution})' : ''}');
+                  for (final it in po.items) {
+                    sb.writeln('   - ${it.qty}x ${it.title} (${it.deliveryMode})');
+                  }
+                  if (po.firstAddress.isNotEmpty) sb.writeln('   📍 ${po.firstAddress}');
+                  sb.writeln('   💰 ${po.remainingDue > 0 ? '${po.paymentStatus} (Sisa ${formatRupiah(po.remainingDue)})' : 'LUNAS'}');
+                  sb.writeln('');
+                }
+                Clipboard.setData(ClipboardData(text: sb.toString().trim()));
+                NfMotion.tap();
+                PosToast.show(context, 'Rekap ${list.length} jadwal PO disalin — siap tempel ke grup WA!');
+              },
+              icon: const Icon(Icons.copy_rounded, size: 15),
+              label: const Text('Salin Rekap Jadwal WA', style: TextStyle(fontSize: 11.4, fontWeight: FontWeight.w800)),
+              style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact),
+            ),
+          ),
+        ),
+      );
+    }
+
     if (list.isEmpty) {
-      return [
+      out.add(
         const PosEmptyCard(
           icon: Icons.card_giftcard_rounded,
           title: 'Belum ada PO Parsel di filter ini',
           subtitle: 'PO Parsel dari aplikasi Customer maupun yang dicatat di POS muncul rapi berurutan sesuai jadwal kirim.',
           color: Color(0xFF7C3AED),
         ),
-      ];
+      );
+      return out;
     }
 
-    return [
+    out.addAll([
       for (var i = 0; i < list.length && i < 60; i++)
         NfStaggeredEntrance(
           index: i.clamp(0, 8),
@@ -959,7 +1050,8 @@ class _PosPesananTabViewState extends State<PosPesananTabView> {
             child: _buildSinglePoCard(list[i], vm, isDark, muted),
           ),
         ),
-    ];
+    ]);
+    return out;
   }
 
   Widget _buildSinglePoCard(
@@ -1147,6 +1239,63 @@ class _PosPesananTabViewState extends State<PosPesananTabView> {
                     }
                   },
                 ),
+                const SizedBox(width: 6),
+                PosPillChip(
+                  label: 'Invoice A4 PDF',
+                  icon: Icons.picture_as_pdf_rounded,
+                  selected: false,
+                  color: const Color(0xFF0F766E),
+                  compact: true,
+                  onTap: () async {
+                    try {
+                      final bytes = await PosInvoicePdf.buildParcelPoInvoice(
+                        po: po,
+                        settings: vm.settings,
+                        branchName: vm.activeBranch.name,
+                        staffName: vm.profile?.name ?? 'Kasir NutriFresh',
+                      );
+                      await nfShareDocumentBytes(
+                        bytes,
+                        fileName: 'Invoice_PO_${po.orderCode}.pdf',
+                        mimeType: 'application/pdf',
+                        text: 'Invoice PO Parsel ${vm.settings.storeName} — #${po.orderCode} (${formatRupiah(po.totalAmount)})',
+                      );
+                    } catch (e) {
+                      if (mounted) PosToast.show(context, 'Gagal buat Invoice PDF: $e', isError: true);
+                    }
+                  },
+                ),
+                if (!po.isClosed) ...[
+                  const SizedBox(width: 6),
+                  PosPillChip(
+                    label: 'Batalkan PO',
+                    icon: Icons.cancel_outlined,
+                    selected: false,
+                    color: NfColors.danger,
+                    compact: true,
+                    onTap: () async {
+                      final reason = await showPosInputSheet(
+                        context,
+                        title: 'Batalkan PO #${po.orderCode}?',
+                        subtitle: 'PO Parsel a.n ${po.customerName} akan dibatalkan',
+                        labelText: 'Alasan pembatalan PO',
+                        initialValue: 'Dibatalkan atas permintaan pemesan',
+                        confirmLabel: 'Ya, Batalkan PO',
+                        icon: Icons.cancel_rounded,
+                        color: NfColors.danger,
+                        maxLines: 2,
+                        requiredValue: true,
+                      );
+                      if (reason == null || !mounted) return;
+                      try {
+                        await vm.cancelParcelPo(po, reason);
+                        if (mounted) PosToast.show(context, 'PO #${po.orderCode} dibatalkan.', isWarning: true);
+                      } catch (e) {
+                        if (mounted) PosToast.show(context, '$e', isError: true);
+                      }
+                    },
+                  ),
+                ],
                 if (mirrorOrd != null) ...[
                   const SizedBox(width: 6),
                   PosPillChip(

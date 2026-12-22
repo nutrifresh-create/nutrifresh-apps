@@ -793,10 +793,10 @@ class PosViewModel extends ChangeNotifier {
       final body = msg.notification?.body ?? asStr(msg.data['body']);
       if (title.isNotEmpty || body.isNotEmpty) {
         if (!alarmMuted) unawaited(PosAudioBridge.playOrderChime());
-        unawaited(PosNotifBridge.showOrderAlert(
+        unawaited(PosNotifBridge.showLocal(
           title: title.isNotEmpty ? title : 'Notifikasi POS NutriFresh',
           body: body.isNotEmpty ? body : 'Ada pembaruan pesanan masuk.',
-          payload: asStr(msg.data['order_id'], asStr(msg.data['orderId'], 'pesanan')),
+          refId: asStr(msg.data['order_id'], asStr(msg.data['orderId'], 'pesanan')),
         ));
       }
     });
@@ -2356,6 +2356,88 @@ class PosViewModel extends ChangeNotifier {
     return saved;
   }
 
+  /// Buat PO Parsel Lanjutan: mendukung Multi-Item, Multi-Tujuan & Repeat Multi-Hari (`repeatDays`).
+  Future<List<PosParcelOrder>> createParcelPoAdvanced({
+    required String customerName,
+    required String customerPhone,
+    String institution = '',
+    required DateTime firstDeliveryDate,
+    required String deliveryTime,
+    required List<PosParcelOrderItem> items,
+    required String paymentStatus,
+    int dpAmount = 0,
+    int repeatDays = 1,
+  }) async {
+    if (items.isEmpty) {
+      throw Exception('Tambahkan minimal 1 item paket parsel.');
+    }
+    final days = repeatDays.clamp(1, 7);
+    final total = items.fold<int>(0, (s, e) => s + e.subtotal);
+    final cleanDp = paymentStatus == 'Lunas'
+        ? total
+        : (paymentStatus == 'DP' ? dpAmount.clamp(0, total) : 0);
+    final created = <PosParcelOrder>[];
+
+    for (var d = 0; d < days; d++) {
+      final delivDt = firstDeliveryDate.add(Duration(days: d));
+      final id = generatePosId('PO');
+      final po = PosParcelOrder(
+        id: id,
+        branchId: activeBranchId,
+        orderCode: id,
+        receiptToken: generateReceiptToken(),
+        customerName: customerName.trim(),
+        customerPhone: normalizePhoneId(customerPhone),
+        institution: institution.trim(),
+        source: 'pos',
+        deliveryDate: todayStrWib(delivDt),
+        deliveryTime: deliveryTime,
+        totalAmount: total,
+        dpAmount: cleanDp,
+        paymentStatus: paymentStatus,
+        orderStatus: 'Dikonfirmasi',
+        createdAt: DateTime.now().toUtc(),
+        items: items,
+      );
+      final saved = await _supa.persistParcelOrder(po, mirrorOnlineStatus: 'PO Dikonfirmasi');
+      _replaceParcelOrderLocal(saved);
+      created.add(saved);
+    }
+    unawaited(refreshOrdersOnly());
+    return created;
+  }
+
+  /// Batalkan PO Parsel langsung (otomatis cerminkan status Dibatalkan ke online order & notif pelanggan).
+  Future<void> cancelParcelPo(PosParcelOrder po, String reason) async {
+    final cleanReason = reason.trim().isEmpty ? 'Dibatalkan oleh toko' : reason.trim();
+    final saved = await _supa.persistParcelOrder(
+      po,
+      patch: {
+        'orderStatus': 'Dibatalkan',
+        'cancelReason': cleanReason,
+        'cancelledAt': DateTime.now().toUtc().toIso8601String(),
+        'cancelledBy': profile?.name ?? 'Kasir',
+      },
+      mirrorOnlineStatus: 'Dibatalkan',
+      mirrorExtraPatch: {'cancelReason': cleanReason},
+    );
+    _replaceParcelOrderLocal(saved);
+    unawaited(refreshOrdersOnly());
+    if (po.customerPhone.isNotEmpty) {
+      unawaited(_supa.dispatchOrderPush({
+        'order_id': saved.id,
+        'order_code': saved.orderCode,
+        'receipt_token': saved.receiptToken,
+        'branch_id': activeBranchId,
+        'target_roles': ['customer'],
+        'target_phone': saved.customerPhone,
+        'event_type': 'order_status',
+        'title': '❌ PO Parsel Dibatalkan • #${saved.orderCode}',
+        'body': cleanReason,
+      }));
+    }
+  }
+
   Future<PosParcelOrder> confirmParcelPo(PosParcelOrder po) async {
     final saved = await _supa.persistParcelOrder(
       po,
@@ -2617,6 +2699,26 @@ class PosViewModel extends ChangeNotifier {
       settings: _effectivePrintSettings,
       branchName: activeBranch.name,
     );
+    try {
+      await PosPrinterBridge.printBytes(address: p.address, bytes: bytes);
+      if (!printerConnected) {
+        printerConnected = true;
+        notifyListeners();
+      }
+    } catch (_) {
+      if (printerConnected) {
+        printerConnected = false;
+        notifyListeners();
+      }
+      rethrow;
+    }
+  }
+
+  Future<void> printRawThermalBytes(Uint8List bytes) async {
+    final p = savedPrinter;
+    if (p == null) {
+      throw Exception('Pilih printer Bluetooth terlebih dahulu di menu Printer.');
+    }
     try {
       await PosPrinterBridge.printBytes(address: p.address, bytes: bytes);
       if (!printerConnected) {
