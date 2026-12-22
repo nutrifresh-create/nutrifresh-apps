@@ -537,6 +537,8 @@ class PosCartItem {
   double get totalLineCost => (cost * qty) / unitDivisor(unit);
 
   bool get isDurian => isDurianText(name, category);
+  bool get isShippingItem =>
+      productId.startsWith('ONGKIR-') || category.toLowerCase() == 'layanan';
 
   PosCartItem copyWith({
     double? price,
@@ -1429,6 +1431,7 @@ class PosTxLineItem {
     required this.subtotal,
     this.itemDiscount = 0,
     this.itemNote = '',
+    this.normalPrice = 0,
     this.isCustomPrice = false,
     this.skipStockDeduction = false,
     this.juiceRecipe = const [],
@@ -1439,6 +1442,7 @@ class PosTxLineItem {
   final String category;
   final String unit;
   final double price;
+  final double normalPrice;
   final double cost;
   final double totalLineCost;
   final double qty;
@@ -1450,6 +1454,8 @@ class PosTxLineItem {
   final List<PosRecipeIngredient> juiceRecipe;
 
   bool get isDurian => isDurianText(name, category);
+  bool get isShippingItem =>
+      id.startsWith('ONGKIR-') || category.toLowerCase() == 'layanan';
 
   factory PosTxLineItem.fromJson(Map<String, dynamic> m) {
     final qty = asDouble(m['qty'], 1);
@@ -1473,6 +1479,7 @@ class PosTxLineItem {
       category: asStr(m['category']),
       unit: unit,
       price: asDouble(m['price']),
+      normalPrice: asDouble(m['normalPrice'], asDouble(m['price'])),
       cost: cost,
       totalLineCost: tlc,
       qty: qty,
@@ -1681,8 +1688,10 @@ class PosTransaction {
       paymentProofImg: asStr(m['paymentProofImg']),
       voucherId: asStr(m['voucherId'], asStr(m['voucher_id'])),
       voidReason: asStr(m['voidReason'], asStr(m['cancelReason'])),
-      returnLogs: m['returnLogs'] is List
-          ? (m['returnLogs'] as List)
+      returnLogs: (m['returns'] is List
+              ? m['returns']
+              : (m['returnLogs'] is List ? m['returnLogs'] : null)) is List
+          ? ((m['returns'] is List ? m['returns'] : m['returnLogs']) as List)
               .whereType<Map>()
               .map((e) => Map<String, dynamic>.from(e))
               .toList()
@@ -1720,12 +1729,17 @@ class PosDurianRecap {
         'txCount': txCount,
         'mixedTxCount': mixedTxCount,
         'totalNet': totalNet,
+        'totalOmset': totalNet,
         'totalCost': totalCost,
         'totalProfit': totalProfit,
         'cash': cash,
+        'cashOmset': cash,
         'qris': qris,
+        'qrisOmset': qris,
         'transfer': transfer,
+        'transferOmset': transfer,
         'piutang': piutang,
+        'piutangOmset': piutang,
       };
 
   static PosDurianRecap compute(List<PosTransaction> txs, {DateTime? since}) {
@@ -1806,6 +1820,8 @@ class PosShiftLog {
     this.note = '',
     this.durianRecap,
     this.checklist = const [],
+    this.recordStatus = 'active',
+    this.voidReason = '',
   });
 
   final String id;
@@ -1826,6 +1842,10 @@ class PosShiftLog {
   final String note;
   final PosDurianRecap? durianRecap;
   final List<String> checklist;
+  final String recordStatus;
+  final String voidReason;
+
+  bool get isVoided => recordStatus == 'voided' || status.toLowerCase() == 'voided';
 
   Map<String, dynamic> toDataJson() => {
         'id': id,
@@ -1857,13 +1877,13 @@ class PosShiftLog {
       dur = PosDurianRecap(
         txCount: asInt(dm['txCount']),
         mixedTxCount: asInt(dm['mixedTxCount']),
-        totalNet: asInt(dm['totalNet']),
+        totalNet: asInt(dm['totalOmset'], asInt(dm['totalNet'])),
         totalCost: asInt(dm['totalCost']),
         totalProfit: asInt(dm['totalProfit']),
-        cash: asInt(dm['cash']),
-        qris: asInt(dm['qris']),
-        transfer: asInt(dm['transfer']),
-        piutang: asInt(dm['piutang']),
+        cash: asInt(dm['cashOmset'], asInt(dm['cash'])),
+        qris: asInt(dm['qrisOmset'], asInt(dm['qris'])),
+        transfer: asInt(dm['transferOmset'], asInt(dm['transfer'])),
+        piutang: asInt(dm['piutangOmset'], asInt(dm['piutang'])),
       );
     }
     final rawChk = m['closingChecklist'];
@@ -1893,6 +1913,8 @@ class PosShiftLog {
       note: asStr(m['note']),
       durianRecap: dur,
       checklist: chk,
+      recordStatus: asStr(m['recordStatus'], 'active'),
+      voidReason: asStr(m['voidReason']),
     );
   }
 }

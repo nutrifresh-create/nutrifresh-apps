@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
+import '../../../../core/utils/pos_input_formatters.dart';
 import '../../../../core/utils/qris_engine.dart';
 import '../../../../core/utils/terbilang.dart';
 import '../../../../core/widgets/nf_animations.dart';
@@ -185,10 +186,9 @@ class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
     final div = unitDivisor(p.unit);
 
     if (_mode == 'import') {
-      final cartons = asDouble(_impCartonsCtrl.text);
-      final pricePerCarton =
-          asDouble(_impPriceCartonCtrl.text.replaceAll(RegExp(r'[^0-9.]'), ''));
-      final netInput = asDouble(_impNetKgCtrl.text);
+      final cartons = parseFormattedDecimal(_impCartonsCtrl.text);
+      final pricePerCarton = parseFormattedInt(_impPriceCartonCtrl.text).toDouble();
+      final netInput = parseFormattedDecimal(_impNetKgCtrl.text);
       final baseQty =
           isGram ? (netInput * 1000).roundToDouble() : netInput.roundToDouble();
       final subtotal = (cartons * pricePerCarton).round();
@@ -209,19 +209,18 @@ class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
 
     if (_mode == 'local') {
       final grossAfterTareKg = _localGrossAfterTareKg;
-      final shrinkVal = asDouble(_shrinkValCtrl.text);
+      final shrinkVal = parseFormattedDecimal(_shrinkValCtrl.text);
       var finalKg = grossAfterTareKg;
       if (_shrinkType == 'percent' && shrinkVal > 0) {
         finalKg = (grossAfterTareKg * (1 - shrinkVal / 100.0)).clamp(0.0, 999999.0);
       } else if (_shrinkType == 'kg' && shrinkVal > 0) {
         finalKg = (grossAfterTareKg - shrinkVal).clamp(0.0, 999999.0);
       }
-      final priceKg =
-          asDouble(_localPriceKgCtrl.text.replaceAll(RegExp(r'[^0-9.]'), ''));
+      final priceKg = parseFormattedInt(_localPriceKgCtrl.text).toDouble();
       final rawSub = (finalKg * priceKg).round();
       final autoRounded = (rawSub ~/ 1000) * 1000;
       final subtotal = _manualRounded
-          ? asInt(_localRoundedCtrl.text)
+          ? parseFormattedInt(_localRoundedCtrl.text)
           : (autoRounded > 0 ? autoRounded : rawSub);
       final baseQty =
           isGram ? (finalKg * 1000).roundToDouble() : finalKg.roundToDouble();
@@ -244,12 +243,13 @@ class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
     }
 
     // Pola 3: Reguler / Kemasan / Roll
-    final rawQty = asDouble(_regQtyCtrl.text);
+    final rawQty = (isGram && _regUnitMode == 'Gram')
+        ? parseFormattedInt(_regQtyCtrl.text).toDouble()
+        : parseFormattedDecimal(_regQtyCtrl.text);
     final baseQty = (isGram && _regUnitMode == 'Kg')
         ? (rawQty * 1000).roundToDouble()
         : rawQty.roundToDouble();
-    final unitCost =
-        asDouble(_regCostCtrl.text.replaceAll(RegExp(r'[^0-9.]'), ''));
+    final unitCost = parseFormattedInt(_regCostCtrl.text).toDouble();
     final subtotal = ((baseQty / div) * unitCost).round();
     return PosPurchaseItem(
       productId: p.id,
@@ -308,11 +308,11 @@ class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
   void _applyPaymentPreset(String kind) {
     final g = _grandTotal;
     if (kind == 'cash') {
-      _cashDrawerCtrl.text = '$g';
+      _cashDrawerCtrl.text = formatIntThousands(g);
       _transferOwnerCtrl.text = '0';
     } else if (kind == 'transfer') {
       _cashDrawerCtrl.text = '0';
-      _transferOwnerCtrl.text = '$g';
+      _transferOwnerCtrl.text = formatIntThousands(g);
     } else {
       _cashDrawerCtrl.text = '0';
       _transferOwnerCtrl.text = '0';
@@ -1249,6 +1249,7 @@ class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
                                 onChanged: (_) => setState(() {}),
                                 style: const TextStyle(fontSize: 12.2, fontWeight: FontWeight.w800),
                                 keyboardType: TextInputType.number,
+                                inputFormatters: const [NfThousandsInputFormatter()],
                                 decoration: const InputDecoration(
                                   labelText: 'Harga / Karton',
                                   prefixText: 'Rp ',
@@ -1444,6 +1445,7 @@ class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
                                 onChanged: (_) => setState(() => _manualRounded = false),
                                 style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
                                 keyboardType: TextInputType.number,
+                                inputFormatters: const [NfThousandsInputFormatter()],
                                 decoration: const InputDecoration(
                                   labelText: 'Harga Beli / Kg',
                                   prefixText: 'Rp ',
@@ -1459,6 +1461,7 @@ class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
                                 onChanged: (v) => setState(() => _manualRounded = v.trim().isNotEmpty),
                                 style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900),
                                 keyboardType: TextInputType.number,
+                                inputFormatters: const [NfThousandsInputFormatter()],
                                 decoration: const InputDecoration(
                                   labelText: 'Total Bulat (Opsional)',
                                   prefixText: 'Rp ',
@@ -1479,7 +1482,12 @@ class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
                                 controller: _regQtyCtrl,
                                 onChanged: (_) => setState(() {}),
                                 style: const TextStyle(fontSize: 12.2, fontWeight: FontWeight.w800),
-                                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                keyboardType: (isGram && _regUnitMode == 'Gram')
+                                    ? TextInputType.number
+                                    : const TextInputType.numberWithOptions(decimal: true),
+                                inputFormatters: (isGram && _regUnitMode == 'Gram')
+                                    ? const [NfThousandsInputFormatter(maxDigits: 7)]
+                                    : null,
                                 decoration: const InputDecoration(
                                   labelText: 'Jml Masuk',
                                   hintText: '25',
@@ -1535,6 +1543,7 @@ class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
                                 onChanged: (_) => setState(() {}),
                                 style: const TextStyle(fontSize: 12.2, fontWeight: FontWeight.w800),
                                 keyboardType: TextInputType.number,
+                                inputFormatters: const [NfThousandsInputFormatter()],
                                 decoration: InputDecoration(
                                   labelText: 'Harga / ${formatPriceUnitLabel(p?.unit ?? 'Gram')}',
                                   prefixText: 'Rp ',
@@ -1731,6 +1740,7 @@ class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
                               onChanged: (_) => setState(() {}),
                               style: const TextStyle(fontSize: 11.8, fontWeight: FontWeight.w800),
                               keyboardType: TextInputType.number,
+                              inputFormatters: const [NfThousandsInputFormatter()],
                               decoration: const InputDecoration(
                                 labelText: 'Cash Laci',
                                 prefixText: 'Rp ',
@@ -1746,6 +1756,7 @@ class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
                               onChanged: (_) => setState(() {}),
                               style: const TextStyle(fontSize: 11.8, fontWeight: FontWeight.w800),
                               keyboardType: TextInputType.number,
+                              inputFormatters: const [NfThousandsInputFormatter()],
                               decoration: const InputDecoration(
                                 labelText: 'TF Owner',
                                 prefixText: 'Rp ',

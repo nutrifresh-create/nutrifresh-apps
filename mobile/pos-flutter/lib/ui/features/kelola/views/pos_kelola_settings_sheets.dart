@@ -1209,7 +1209,7 @@ class _PosStoreSettingsSheetState extends State<PosStoreSettingsSheet> {
                           spacing: 6,
                           runSpacing: 6,
                           children: [
-                            for (final sz in const ['30x20', '40x30', '50x30', '58x40'])
+                            for (final sz in const ['30x20', '40x30', '50x35', '58x40'])
                               PosPillChip(
                                 label: '$sz mm',
                                 selected: _labelSize == sz,

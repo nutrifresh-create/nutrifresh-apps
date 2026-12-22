@@ -45,7 +45,7 @@ class PosBarcodeLabelSheet extends StatefulWidget {
 class _PosBarcodeLabelSheetState extends State<PosBarcodeLabelSheet> {
   final _previewKey = GlobalKey();
   late String _protocol; // 'escpos' | 'tspl'
-  late String _sizePreset; // '30x20' | '40x30' | '50x30' | '58x40'
+  late String _sizePreset; // '30x20' | '40x30' | '50x35' | '58x40'
   String _search = '';
   final Map<String, int> _copiesById = {};
   bool _printing = false;
@@ -55,7 +55,8 @@ class _PosBarcodeLabelSheetState extends State<PosBarcodeLabelSheet> {
   void initState() {
     super.initState();
     _protocol = widget.vm.settings.labelPrinterProtocol;
-    _sizePreset = widget.vm.settings.labelSizePreset;
+    final rawSz = widget.vm.settings.labelSizePreset;
+    _sizePreset = rawSz == '50x30' ? '50x35' : rawSz;
     if (widget.initialProduct != null) {
       _copiesById[widget.initialProduct!.id] = 1;
     }
@@ -323,7 +324,7 @@ class _PosBarcodeLabelSheetState extends State<PosBarcodeLabelSheet> {
                         spacing: 6,
                         runSpacing: 6,
                         children: [
-                          for (final sz in const ['30x20', '40x30', '50x30', '58x40'])
+                          for (final sz in const ['30x20', '40x30', '50x35', '58x40'])
                             PosPillChip(
                               label: '$sz mm',
                               selected: _sizePreset == sz,
@@ -338,8 +339,42 @@ class _PosBarcodeLabelSheetState extends State<PosBarcodeLabelSheet> {
                 ),
                 const SizedBox(height: 12),
 
-                // 3. PILIH PRODUK & JUMLAH COPY
+                // 3. PILIH PRODUK & JUMLAH COPY (+ Preset Cepat Jus, Potong & Parsel + Reset)
                 if (widget.initialProduct == null) ...[
+                  Wrap(
+                    spacing: 7,
+                    runSpacing: 7,
+                    children: [
+                      PosPillChip(
+                        label: 'Pilih Jus, Potong & Parsel',
+                        icon: Icons.auto_awesome_rounded,
+                        selected: false,
+                        color: const Color(0xFF15803D),
+                        compact: true,
+                        onTap: () {
+                          setState(() {
+                            for (final p in _allSelectable) {
+                              final c = p.category.toLowerCase();
+                              if (p.active &&
+                                  p.stock > 0 &&
+                                  (c.contains('jus') || c.contains('potong') || c.contains('parsel'))) {
+                                _copiesById[p.id] = p.stock.round().clamp(1, 50);
+                              }
+                            }
+                          });
+                        },
+                      ),
+                      PosPillChip(
+                        label: 'Reset (0)',
+                        icon: Icons.restart_alt_rounded,
+                        selected: false,
+                        color: NfColors.danger,
+                        compact: true,
+                        onTap: () => setState(() => _copiesById.clear()),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
                   TextField(
                     onChanged: (v) => setState(() => _search = v),
                     decoration: const InputDecoration(
@@ -443,25 +478,76 @@ class _PosBarcodeLabelSheetState extends State<PosBarcodeLabelSheet> {
   }
 }
 
+/// Encoder CODE128B ISO/IEC 15417 ASLI (Start B = 104, Checksum Mod 103, Stop = 106)
+/// agar gambar PNG stiker 100% dapat dipindai oleh mesin barcode scanner maupun kamera!
 class _Code128PreviewPainter extends CustomPainter {
   const _Code128PreviewPainter({required this.code});
   final String code;
 
+  /// Tabel 107 pola modul resmi ISO/IEC 15417 CODE 128 (0..106).
+  static const List<String> _patterns = [
+    '212222', '222122', '222221', '121223', '121322', '131222', '122213', '122312',
+    '132212', '221213', '221312', '231212', '112232', '122132', '122231', '113222',
+    '123122', '123221', '223211', '221132', '221231', '213212', '223112', '312131',
+    '311222', '321122', '321221', '312212', '322112', '322211', '212123', '212321',
+    '232121', '111323', '131123', '131321', '112313', '132113', '132311', '211313',
+    '231113', '231311', '112133', '112331', '132131', '113123', '113321', '133121',
+    '313121', '211331', '231131', '213113', '213311', '213131', '311123', '311321',
+    '331121', '312113', '312311', '332111', '314111', '221411', '431111', '111224',
+    '111422', '121124', '121421', '141122', '141221', '112214', '112412', '122114',
+    '122411', '142112', '142211', '241211', '221114', '413111', '241112', '134111',
+    '111242', '121142', '121241', '114212', '124112', '124211', '411212', '421112',
+    '421211', '212141', '214121', '412121', '111143', '111341', '131141', '114113',
+    '114311', '411113', '411311', '113141', '114131', '311141', '411131', '211412',
+    '211214', '211232', '2331112',
+  ];
+
+  static List<int> encodeCode128B(String raw) {
+    final clean = raw.trim().isEmpty ? '00000' : raw.trim();
+    final values = <int>[104]; // Start Code B
+    var checksum = 104;
+    var pos = 1;
+    for (var i = 0; i < clean.length; i++) {
+      final cp = clean.codeUnitAt(i);
+      if (cp < 32 || cp > 126) continue;
+      final val = cp - 32;
+      values.add(val);
+      checksum += val * pos;
+      pos++;
+    }
+    if (values.length == 1) {
+      values.add(16); // '0'
+      checksum += 16;
+    }
+    values.add(checksum % 103);
+    values.add(106); // Stop
+    return values;
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()..color = Colors.black;
-    final chars = code.isEmpty ? '000000' : code;
-    final totalBars = chars.length * 6 + 10;
-    final barW = size.width / totalBars;
-    var x = 0.0;
-    for (var i = 0; i < totalBars; i++) {
-      final hash = (i < 4 || i > totalBars - 5)
-          ? (i % 2 == 0)
-          : (((chars.codeUnitAt(i % chars.length) + i * 7) % 3) != 0);
-      if (hash) {
-        canvas.drawRect(Rect.fromLTWH(x, 0, barW * 0.82, size.height), paint);
+    final values = encodeCode128B(code);
+    // Hitung total modul termasuk quiet zone kiri & kanan (10 modul tiap sisi)
+    const quiet = 10;
+    var totalModules = quiet * 2;
+    for (final v in values) {
+      final pat = _patterns[v];
+      for (var i = 0; i < pat.length; i++) {
+        totalModules += pat.codeUnitAt(i) - 48;
       }
-      x += barW;
+    }
+    final modW = size.width / totalModules;
+    var x = quiet * modW;
+    for (final v in values) {
+      final pat = _patterns[v];
+      for (var i = 0; i < pat.length; i++) {
+        final w = (pat.codeUnitAt(i) - 48) * modW;
+        if (i.isEven) {
+          canvas.drawRect(Rect.fromLTWH(x, 0, w, size.height), paint);
+        }
+        x += w;
+      }
     }
   }
 

@@ -210,6 +210,15 @@ class EscPosBuilder {
     _dash(b, cols);
 
     for (final it in tx.items) {
+      if (it.isShippingItem) {
+        b.add(_boldOn);
+        _lr(b, it.name, formatRupiah(it.subtotal), cols);
+        b.add(_boldOff);
+        if (it.itemNote.trim().isNotEmpty) {
+          _line(b, '  *${it.itemNote.trim()}');
+        }
+        continue;
+      }
       b.add(_boldOn);
       _line(b, it.name);
       b.add(_boldOff);

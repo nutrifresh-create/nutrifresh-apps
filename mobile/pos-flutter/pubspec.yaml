@@ -1,7 +1,7 @@
 name: nutrifresh_pos
 description: NutriFresh POS Native (Android Tablet/HP, iOS & Web) — Kasir, Durian, QRIS Dinamis, Printer Thermal Bluetooth & Operasional Toko.
 publish_to: "none"
-version: 2.6.3+20000018
+version: 2.7.0+20000019
 
 environment:
   sdk: ">=3.5.0 <4.0.0"

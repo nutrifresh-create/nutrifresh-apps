@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/config/pos_config.dart';
 import '../../../../core/motion/nf_motion.dart';
@@ -47,9 +48,53 @@ class PosReceiptModal extends StatefulWidget {
 
 class _PosReceiptModalState extends State<PosReceiptModal> {
   final _captureKey = GlobalKey();
+  late final TextEditingController _waPhoneCtrl;
   bool _printing = false;
   bool _sharing = false;
   bool _exportingPdf = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _waPhoneCtrl = TextEditingController(text: widget.tx.customerPhone);
+  }
+
+  @override
+  void dispose() {
+    _waPhoneCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _sendDirectWa() async {
+    final phone62 = phoneToWa62(_waPhoneCtrl.text.trim());
+    if (phone62.length < 10) {
+      PosToast.show(context, 'Masukkan nomor WhatsApp pelanggan minimal 10 digit.', isWarning: true);
+      return;
+    }
+    final tx = widget.tx;
+    final itemsTxt = tx.items.map((it) {
+      if (it.isShippingItem) return '• ${it.name}: ${formatRupiah(it.subtotal)}';
+      return '• ${it.name} (${formatQtyUnit(it.qty, it.unit)}): ${formatRupiah(it.subtotal)}';
+    }).join('\n');
+    final msg = [
+      'Halo ${tx.customerName}, terima kasih sudah berbelanja di *${widget.vm.settings.storeName}* 🍏',
+      '',
+      '🧾 *Nota:* ${tx.id}',
+      '💳 *Bayar:* ${tx.paymentMethod}',
+      itemsTxt,
+      '',
+      '💰 *TOTAL: ${formatRupiah(tx.total)}*',
+      '',
+      'Lihat Resi Digital Anda:',
+      _verifyUrl,
+    ].join('\n');
+    final uri = Uri.parse('https://wa.me/$phone62?text=${Uri.encodeComponent(msg)}');
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } else if (mounted) {
+      PosToast.show(context, 'WhatsApp tidak tersedia di perangkat ini.', isWarning: true);
+    }
+  }
 
   String get _verifyUrl =>
       '${PosConfig.webOrigin}/?resi=${widget.tx.id}&k=${widget.tx.receiptToken}';
@@ -212,37 +257,65 @@ class _PosReceiptModalState extends State<PosReceiptModal> {
                     for (final item in tx.items)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 7),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              item.name,
-                              style: const TextStyle(fontWeight: FontWeight.w800),
-                            ),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  '${formatQtyUnit(item.qty, item.unit)} × ${formatRupiah(item.price)}/${formatPriceUnitLabel(item.unit)}',
-                                  style: const TextStyle(fontSize: 11.2, color: Color(0xFF64748B)),
-                                ),
-                                Text(
-                                  formatRupiah(item.subtotal),
-                                  style: const TextStyle(fontWeight: FontWeight.w800),
-                                ),
-                              ],
-                            ),
-                            if (item.itemNote.isNotEmpty)
-                              Text(
-                                '* ${item.itemNote}',
-                                style: const TextStyle(
-                                  fontSize: 10.8,
-                                  fontStyle: FontStyle.italic,
-                                  color: Color(0xFF64748B),
-                                ),
+                        child: item.isShippingItem
+                            ? Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        item.name,
+                                        style: const TextStyle(fontWeight: FontWeight.w800),
+                                      ),
+                                      Text(
+                                        formatRupiah(item.subtotal),
+                                        style: const TextStyle(fontWeight: FontWeight.w800),
+                                      ),
+                                    ],
+                                  ),
+                                  if (item.itemNote.isNotEmpty)
+                                    Text(
+                                      '* ${item.itemNote}',
+                                      style: const TextStyle(
+                                        fontSize: 10.8,
+                                        fontStyle: FontStyle.italic,
+                                        color: Color(0xFF64748B),
+                                      ),
+                                    ),
+                                ],
+                              )
+                            : Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    item.name,
+                                    style: const TextStyle(fontWeight: FontWeight.w800),
+                                  ),
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        '${formatQtyUnit(item.qty, item.unit)} × ${formatRupiah(item.price)}/${formatPriceUnitLabel(item.unit)}',
+                                        style: const TextStyle(fontSize: 11.2, color: Color(0xFF64748B)),
+                                      ),
+                                      Text(
+                                        formatRupiah(item.subtotal),
+                                        style: const TextStyle(fontWeight: FontWeight.w800),
+                                      ),
+                                    ],
+                                  ),
+                                  if (item.itemNote.isNotEmpty)
+                                    Text(
+                                      '* ${item.itemNote}',
+                                      style: const TextStyle(
+                                        fontSize: 10.8,
+                                        fontStyle: FontStyle.italic,
+                                        color: Color(0xFF64748B),
+                                      ),
+                                    ),
+                                ],
                               ),
-                          ],
-                        ),
                       ),
                     const Divider(height: 18, color: Color(0xFFCBD5E1)),
                     _kv('Subtotal', formatRupiah(tx.subtotalItems)),
@@ -306,7 +379,35 @@ class _PosReceiptModalState extends State<PosReceiptModal> {
             ),
           ),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
+          // Kirim Resi Langsung ke WhatsApp Pelanggan
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _waPhoneCtrl,
+                  keyboardType: TextInputType.phone,
+                  decoration: const InputDecoration(
+                    labelText: 'No. WA Pelanggan (08...)',
+                    prefixIcon: Icon(Icons.phone_outlined, size: 18),
+                    isDense: true,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              FilledButton.icon(
+                onPressed: _sendDirectWa,
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFF16A34A),
+                  minimumSize: const Size(116, 46),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+                icon: const Icon(Icons.send_rounded, size: 16),
+                label: const Text('Kirim WA', style: TextStyle(fontWeight: FontWeight.w900)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
           Row(
             children: [
               Expanded(

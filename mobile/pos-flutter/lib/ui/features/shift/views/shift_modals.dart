@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
+import '../../../../core/utils/pos_input_formatters.dart';
 import '../../../../core/utils/qris_engine.dart';
 import '../../../../core/utils/terbilang.dart';
 import '../../../../core/widgets/nf_animations.dart';
@@ -135,10 +136,10 @@ class _OpenShiftSheetState extends State<_OpenShiftSheet> {
               for (final p in _presets)
                 PosPillChip(
                   label: formatRupiah(p),
-                  selected: _ctrl.text.replaceAll(RegExp(r'\D'), '') == '$p',
+                  selected: parseFormattedInt(_ctrl.text) == p,
                   color: const Color(0xFF0F766E),
                   compact: true,
-                  onTap: () => setState(() => _ctrl.text = '$p'),
+                  onTap: () => setState(() => _ctrl.text = formatIntThousands(p)),
                 ),
             ],
           ),
@@ -146,6 +147,7 @@ class _OpenShiftSheetState extends State<_OpenShiftSheet> {
           TextField(
             controller: _ctrl,
             keyboardType: TextInputType.number,
+            inputFormatters: const [NfThousandsInputFormatter()],
             decoration: const InputDecoration(
               labelText: 'Nominal Modal Awal Laci (Rp)',
               prefixText: 'Rp ',
@@ -283,6 +285,7 @@ class _CashMovementSheetState extends State<_CashMovementSheet> {
           TextField(
             controller: _amtCtrl,
             keyboardType: TextInputType.number,
+            inputFormatters: const [NfThousandsInputFormatter()],
             decoration: const InputDecoration(
               labelText: 'Nominal (Rp)',
               prefixText: 'Rp ',
@@ -334,18 +337,17 @@ class _CloseShiftSheetState extends State<_CloseShiftSheet> {
   @override
   void initState() {
     super.initState();
-    final live = widget.vm.liveShiftComputed;
-    _actualCtrl.text = '${live.expectedCash}';
-    final autoDep = (live.expectedCash - live.initialCash).clamp(0, 999999999);
-    _depositCtrl.text = '$autoDep';
+    // Audit keamanan: sengaja kosongkan Uang Fisik agar kasir wajib menghitung fisik laci (anti auto-klop!)
+    _actualCtrl.text = '';
+    _depositCtrl.text = '';
     _actualCtrl.addListener(_onActualChanged);
   }
 
   void _onActualChanged() {
     if (!_depositTouched) {
-      final act = int.tryParse(_actualCtrl.text.replaceAll(RegExp(r'\D'), '')) ?? 0;
+      final act = parseFormattedInt(_actualCtrl.text);
       final autoDep = (act - widget.vm.liveShiftComputed.initialCash).clamp(0, 999999999);
-      _depositCtrl.text = '$autoDep';
+      _depositCtrl.text = autoDep > 0 ? formatIntThousands(autoDep) : '';
     }
     if (mounted) setState(() {});
   }
@@ -369,8 +371,16 @@ class _CloseShiftSheetState extends State<_CloseShiftSheet> {
       );
       return;
     }
-    final act = int.tryParse(_actualCtrl.text.replaceAll(RegExp(r'\D'), '')) ?? 0;
-    final dep = int.tryParse(_depositCtrl.text.replaceAll(RegExp(r'\D'), '')) ?? 0;
+    if (_actualCtrl.text.trim().isEmpty) {
+      PosToast.show(
+        context,
+        'Hitung & masukkan jumlah Uang Fisik di Laci terlebih dahulu.',
+        isWarning: true,
+      );
+      return;
+    }
+    final act = parseFormattedInt(_actualCtrl.text);
+    final dep = parseFormattedInt(_depositCtrl.text);
     setState(() => _saving = true);
     try {
       final doneList = [
@@ -579,8 +589,10 @@ class _CloseShiftSheetState extends State<_CloseShiftSheet> {
           TextField(
             controller: _actualCtrl,
             keyboardType: TextInputType.number,
+            inputFormatters: const [NfThousandsInputFormatter()],
             decoration: const InputDecoration(
-              labelText: 'Uang Fisik Dihitung di Laci (Rp)',
+              labelText: 'Uang Fisik Dihitung di Laci (Rp) *',
+              hintText: 'Hitung fisik uang di laci...',
               prefixText: 'Rp ',
             ),
             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
@@ -594,6 +606,7 @@ class _CloseShiftSheetState extends State<_CloseShiftSheet> {
           TextField(
             controller: _depositCtrl,
             keyboardType: TextInputType.number,
+            inputFormatters: const [NfThousandsInputFormatter()],
             onChanged: (_) => _depositTouched = true,
             decoration: const InputDecoration(
               labelText: 'Setoran Kas ke Office (Rp) — otomatis sinkron Office',

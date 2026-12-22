@@ -202,32 +202,168 @@ class PosViewModel extends ChangeNotifier {
     return out;
   }
 
-  // === KALKULASI KERANJANG & DISKON ===
+  // === KALKULASI KERANJANG, ONGKIR MAXIM & DISKON ===
+  bool cartShippingPaidFromDrawer = false;
+
   int get cartItemCount => cart.length;
+  int get cartGoodsCount => cart.where((it) => !it.isShippingItem).length;
+  PosCartItem? get cartShippingItem =>
+      firstOrNullOf(cart.where((it) => it.isShippingItem));
+  int get cartShippingFee =>
+      cart.where((it) => it.isShippingItem).fold<int>(0, (s, it) => s + it.subtotal);
+  int get cartItemsSubtotal =>
+      cart.where((it) => !it.isShippingItem).fold<int>(0, (s, it) => s + it.subtotal);
   int get cartSubtotal => cart.fold<int>(0, (s, it) => s + it.subtotal);
+
+  void setCartShippingFee({
+    required int amount,
+    required String courierLabel, // 'Maxim' | 'Kurir Toko' | 'GoSend / Grab' | 'Ongkir Lainnya'
+    String note = '',
+    bool paidFromDrawer = false,
+  }) {
+    final cleanAmt = roundToThousand(amount);
+    final next = cart.where((it) => !it.isShippingItem).toList();
+    if (cleanAmt > 0) {
+      final cleanCourier = courierLabel.trim().isEmpty ? 'Maxim' : courierLabel.trim();
+      final isThirdParty = !cleanCourier.toLowerCase().contains('toko');
+      final pid = cleanCourier.toLowerCase().contains('maxim')
+          ? 'ONGKIR-MAXIM'
+          : (isThirdParty ? 'ONGKIR-OJOL' : 'ONGKIR-TOKO');
+      next.add(PosCartItem(
+        productId: pid,
+        name: cleanCourier.toLowerCase().startsWith('ongkir')
+            ? cleanCourier
+            : 'Ongkir $cleanCourier',
+        category: 'Layanan',
+        unit: 'Paket',
+        price: cleanAmt.toDouble(),
+        normalPrice: cleanAmt.toDouble(),
+        // Kurir pihak ketiga (Maxim/GoSend/Grab) dibayar ke driver -> cost = fee agar tidak jadi laba palsu!
+        cost: isThirdParty ? cleanAmt.toDouble() : 0,
+        qty: 1,
+        isCustomPrice: true,
+        customNominal: cleanAmt,
+        itemNote: note.trim(),
+      ));
+      cartShippingPaidFromDrawer = paidFromDrawer;
+    } else {
+      cartShippingPaidFromDrawer = false;
+    }
+    cart = next;
+    _resetIdempotency();
+    _store.saveCartDraft(cart);
+    notifyListeners();
+  }
+
+  void clearCartShippingFee() {
+    cartShippingPaidFromDrawer = false;
+    cart = cart.where((it) => !it.isShippingItem).toList();
+    _resetIdempotency();
+    _store.saveCartDraft(cart);
+    notifyListeners();
+  }
+
+  /// Validasi sebelum modal pembayaran dibuka agar kasir tidak perlu isi nominal dulu baru ditolak.
+  String? validatePreCheckout() {
+    if (!shift.isOpen) {
+      return 'Shift kasir belum dibuka! Ketuk "Buka Kasir" di bagian atas terlebih dahulu.';
+    }
+    if (cart.isEmpty) {
+      return 'Keranjang masih kosong.';
+    }
+    if (buyerMode == 'member' && normalizePhoneId(customerPhone).length < 10) {
+      return 'Mode Member wajib memilih atau mengisi nomor WA Member minimal 10 digit.';
+    }
+    if (buyerMode == 'karyawan' && selectedBuyerEmployee == null) {
+      return 'Pilih nama Karyawan pembeli terlebih dahulu di atas keranjang.';
+    }
+    if (buyerMode == 'reseller' && selectedBuyerReseller == null) {
+      return 'Pilih nama Reseller terlebih dahulu di atas keranjang.';
+    }
+    final po = activeLinkedParcelOrder;
+    if (isSettlingLinkedOrder && po != null && !po.isAssembledReady) {
+      return 'PO Parsel #${po.orderCode} belum ditandai Selesai Dirakit.';
+    }
+    return null;
+  }
+
+  /// Generate PLU 5-digit terstruktur selaras Web POS (`pos.html:12566-12576`).
+  String autoGenerateBarcode(String category) {
+    final c = category.toLowerCase();
+    final String prefix;
+    if (c.contains('impor')) {
+      prefix = '2';
+    } else if (c.contains('potong')) {
+      prefix = '3';
+    } else if (c.contains('durian')) {
+      prefix = '4';
+    } else if (c.contains('jus')) {
+      prefix = '5';
+    } else if (c.contains('parsel') || c.contains('gift') || c.contains('hamper')) {
+      prefix = '60';
+    } else if (c.contains('bahan') || c.contains('perlengkapan')) {
+      prefix = '7';
+    } else {
+      prefix = '1';
+    }
+    final existing = products.map((p) => p.barcode.trim()).toSet();
+    final padLen = 5 - prefix.length;
+    final maxNum = padLen == 3 ? 999 : 9999;
+    for (var n = 1; n <= maxNum; n++) {
+      final candidate = '$prefix${n.toString().padLeft(padLen, '0')}';
+      if (!existing.contains(candidate)) return candidate;
+    }
+    return '$prefix${(DateTime.now().millisecondsSinceEpoch % 10000).toString().padLeft(4, '0')}';
+  }
+
+  bool isBarcodeDuplicate(String code, {String? excludeProductId}) {
+    final clean = code.trim().toLowerCase();
+    if (clean.isEmpty) return false;
+    return products.any(
+      (p) =>
+          p.id != excludeProductId &&
+          p.barcode.trim().toLowerCase() == clean,
+    );
+  }
+
+  /// Tandai PO Parsel "Diambil di Toko" menjadi "Siap Diambil" (fix bug PO ambil di toko stuck!).
+  Future<void> markParcelPoReadyPickup(PosParcelOrder po) async {
+    await _supa.persistParcelOrder(
+      po,
+      patch: {
+        'orderStatus': 'Siap Diambil',
+        'readyPickupAt': DateTime.now().toUtc().toIso8601String(),
+        'readyPickupBy': profile?.name ?? 'Kasir',
+      },
+    );
+    await refreshOrdersOnly();
+  }
 
   int get memberDiscountAmount {
     if (buyerMode != 'member' || activeMember == null) return 0;
     if (settings.memberDiscountType == 'none' || settings.memberDiscountValue <= 0) {
       return 0;
     }
+    final base = cartItemsSubtotal;
     if (settings.memberDiscountType == 'percent') {
-      return roundToThousand(cartSubtotal * (settings.memberDiscountValue / 100.0));
+      return roundToThousand(base * (settings.memberDiscountValue / 100.0));
     }
-    return roundToThousand(settings.memberDiscountValue.clamp(0, cartSubtotal));
+    return roundToThousand(settings.memberDiscountValue.clamp(0, base));
   }
 
   int get pointsRedeemDiscount {
     if (buyerMode != 'member' || activeMember == null || pointsToRedeem <= 0) return 0;
+    final base = cartItemsSubtotal;
     final units = pointsToRedeem ~/ settings.pointsRedeemUnit;
     final raw = units * settings.pointsRedeemRp;
-    final maxAllowed = (cartSubtotal * (settings.pointsMaxRedeemPercent / 100.0)).round();
-    return roundToThousand(raw.clamp(0, maxAllowed).clamp(0, cartSubtotal));
+    final maxAllowed = (base * (settings.pointsMaxRedeemPercent / 100.0)).round();
+    return roundToThousand(raw.clamp(0, maxAllowed).clamp(0, base));
   }
 
   int get maxRedeemablePoints {
     if (buyerMode != 'member' || activeMember == null || !settings.pointsEnabled) return 0;
-    final maxRp = (cartSubtotal * (settings.pointsMaxRedeemPercent / 100.0)).floor();
+    final base = cartItemsSubtotal;
+    final maxRp = (base * (settings.pointsMaxRedeemPercent / 100.0)).floor();
     final maxUnitsByBill = settings.pointsRedeemRp > 0 ? maxRp ~/ settings.pointsRedeemRp : 0;
     final maxPtsByBill = maxUnitsByBill * settings.pointsRedeemUnit;
     final availUnits = activeMember!.points ~/ settings.pointsRedeemUnit;
@@ -238,17 +374,19 @@ class PosViewModel extends ChangeNotifier {
   int get voucherDiscountAmount {
     final v = appliedVoucher;
     if (v == null) return 0;
-    if (cartSubtotal < v.minSpend) return 0;
-    return roundToThousand(v.discountRp.clamp(0, cartSubtotal));
+    final base = cartItemsSubtotal;
+    if (base < v.minSpend) return 0;
+    return roundToThousand(v.discountRp.clamp(0, base));
   }
 
   int get overallDiscountAmount {
-    if (overallDiscInput <= 0 || cartSubtotal <= 0) return 0;
+    final base = cartItemsSubtotal;
+    if (overallDiscInput <= 0 || base <= 0) return 0;
     if (overallDiscType == 'percent') {
       final pct = overallDiscInput.clamp(0, 100);
-      return roundToThousand(cartSubtotal * (pct / 100.0));
+      return roundToThousand(base * (pct / 100.0));
     }
-    return roundToThousand(overallDiscInput.clamp(0, cartSubtotal));
+    return roundToThousand(overallDiscInput.clamp(0, base));
   }
 
   int get totalDiscountAmount =>
@@ -258,8 +396,8 @@ class PosViewModel extends ChangeNotifier {
       overallDiscountAmount;
 
   int get cartGrandTotal {
-    final raw = (cartSubtotal - totalDiscountAmount).clamp(0, cartSubtotal);
-    return roundToThousand(raw);
+    final goodsNet = (cartItemsSubtotal - totalDiscountAmount).clamp(0, cartItemsSubtotal);
+    return roundToThousand(goodsNet) + cartShippingFee;
   }
 
   int get cartNetDue => (cartGrandTotal - prepaidDp).clamp(0, cartGrandTotal);
@@ -267,9 +405,10 @@ class PosViewModel extends ChangeNotifier {
   int get estimatedPointsEarned {
     if (buyerMode != 'member' || !settings.pointsEnabled) return 0;
     final obralSum = settings.pointsExcludeObral
-        ? cart.where((e) => e.isObral).fold<int>(0, (s, e) => s + e.subtotal)
+        ? cart.where((e) => e.isObral && !e.isShippingItem).fold<int>(0, (s, e) => s + e.subtotal)
         : 0;
-    final eligible = (cartGrandTotal - obralSum).clamp(0, cartGrandTotal);
+    final goodsGrand = (cartGrandTotal - cartShippingFee).clamp(0, cartGrandTotal);
+    final eligible = (goodsGrand - obralSum).clamp(0, goodsGrand);
     return settings.pointsRpPerPoint > 0 ? eligible ~/ settings.pointsRpPerPoint : 0;
   }
 
@@ -1094,6 +1233,7 @@ class PosViewModel extends ChangeNotifier {
     pointsToRedeem = 0;
     appliedVoucher = null;
     prepaidDp = 0;
+    cartShippingPaidFromDrawer = false;
     activeLinkedOnlineOrder = null;
     activeLinkedParcelOrder = null;
     isSettlingLinkedOrder = false;
@@ -1360,6 +1500,8 @@ class PosViewModel extends ChangeNotifier {
           prod.isMadeToOrderJuice &&
           prod.stock < item.qty &&
           item.juiceRecipe.isNotEmpty;
+      // Item ongkir / layanan tidak mengurangi stok inventori
+      final isShip = item.isShippingItem;
       // Durian fleksibel Berat/Butir: bila kasir menjual dengan satuan berbeda dari master
       // (mis. master Gram dijual Butir, atau master Pcs dijual Gram), jangan kurangi stok mentah
       // lintas satuan agar saldo stok master tidak korup.
@@ -1368,7 +1510,7 @@ class PosViewModel extends ChangeNotifier {
           (item.unit.toLowerCase() == 'gram') != (prod.unit.toLowerCase() == 'gram');
 
       txItemsJson.add(
-        item.toTxItemJson(skipStockDeduction: isFreshJuice || isDurianCrossUnit),
+        item.toTxItemJson(skipStockDeduction: isFreshJuice || isDurianCrossUnit || isShip),
       );
       totalCost += item.totalLineCost;
 
@@ -1380,7 +1522,7 @@ class PosViewModel extends ChangeNotifier {
             'reason': 'Bahan Jus Otomatis ($txId)',
           });
         }
-      } else if (!isDurianCrossUnit) {
+      } else if (!isDurianCrossUnit && !isShip) {
         deductions.add({
           'product_id': item.productId,
           'delta_qty': -item.qty.round(),
@@ -1437,6 +1579,10 @@ class PosViewModel extends ChangeNotifier {
       },
       'overallDiscount': overallDiscountAmount,
       'totalDiscount': totalDiscountAmount,
+      if (cartShippingFee > 0) ...{
+        'shippingFee': cartShippingFee,
+        'shippingLabel': cartShippingItem?.name ?? 'Ongkir',
+      },
       'total': total,
       'totalCost': totalCost.round(),
       'grossProfit': grossProfit,
@@ -1546,6 +1692,20 @@ class PosViewModel extends ChangeNotifier {
           name: finalCustName,
           phone: finalCustPhone,
         ));
+      }
+      // Jika kasir mencentang "Talangi ongkir Maxim dari laci kas" -> otomatis catat Kas Keluar Ongkir
+      if (cartShippingPaidFromDrawer && cartShippingFee > 0) {
+        try {
+          final shipName = cartShippingItem?.name ?? 'Ongkir Maxim';
+          final exp = await _supa.saveExpenseRecord(
+            branchId: activeBranchId,
+            cashier: profile?.name ?? 'Kasir',
+            description: '$shipName ($txId • $finalCustName)',
+            amount: cartShippingFee,
+            category: 'ongkir_maxim',
+          );
+          expenses = [exp, ...expenses];
+        } catch (_) {}
       }
     } catch (err) {
       // Fallback ke Antrean Offline agar kasir tetap lancar!

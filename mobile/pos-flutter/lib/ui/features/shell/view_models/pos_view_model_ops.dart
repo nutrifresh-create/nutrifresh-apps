@@ -538,14 +538,28 @@ extension PosViewModelOps on PosViewModel {
     String phone = '',
     String address = '',
     String note = '',
+    String picName = '',
+    String commodities = '',
+    String bankName = '',
+    String bankAccount = '',
+    String bankHolder = '',
   }) async {
     if (name.trim().isEmpty) throw Exception('Nama supplier wajib diisi.');
+    final existing = (id != null && id.isNotEmpty)
+        ? firstOrNullOf(suppliers.where((s) => s.id == id))
+        : null;
     final saved = await _supa.saveSupplierRecord(
       id: id,
       name: name.trim(),
       phone: phone,
       address: address,
       note: note,
+      picName: picName.isNotEmpty ? picName : (existing?.picName ?? ''),
+      commodities: commodities.isNotEmpty ? commodities : (existing?.commodities ?? ''),
+      bankName: bankName.isNotEmpty ? bankName : (existing?.bankName ?? ''),
+      bankAccount: bankAccount.isNotEmpty ? bankAccount : (existing?.bankAccount ?? ''),
+      bankHolder: bankHolder.isNotEmpty ? bankHolder : (existing?.bankHolder ?? ''),
+      existingRawData: existing?.rawData ?? const {},
     );
     final next = suppliers.where((s) => s.id != saved.id).toList()..add(saved);
     next.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
@@ -641,15 +655,13 @@ extension PosViewModelOps on PosViewModel {
     await refreshInventoryOnly();
   }
 
-  /// Ambil ke Rumah / Prive Buah (STRICT OWNER ONLY! Potong stok fisik tanpa mengganggu omset).
+  /// Ambil ke Rumah / Prive Buah (bisa dicatat staf saat Owner ambil buah ke rumah —
+  /// tercatat logCategory `prive_owner` agar TIDAK memotong Laba Bersih & sinkron ke Office!).
   Future<void> submitPriveStockTake({
     required PosProduct product,
     required double baseQty,
     required String note,
   }) async {
-    if (!isStrictOwner) {
-      throw Exception('Ambil ke Rumah / Prive Buah khusus Pemilik (Strict Owner)!');
-    }
     if (baseQty <= 0) throw Exception('Jumlah ambil harus lebih dari 0.');
     final refId = generatePosId('PRV');
     final cleanNote = note.trim().isEmpty ? 'Ambil ke rumah Owner' : note.trim();
@@ -674,6 +686,8 @@ extension PosViewModelOps on PosViewModel {
       qty: baseQty,
       lossCost: estHpp,
       reason: 'Prive / Ke Rumah Owner ($cleanNote)',
+      actionType: '🏠 Prive / Ke Rumah Owner ($cleanNote)',
+      logCategory: 'prive_owner',
       staffName: _actorName,
     ));
     wasteLogs = [w, ...wasteLogs];
@@ -1032,6 +1046,8 @@ extension PosViewModelOps on PosViewModel {
         qty: absQty,
         lossCost: loss,
         reason: cleanNote,
+        actionType: 'Susut Alami / Timbang Ulang ($cleanNote)',
+        logCategory: 'waste',
         staffName: _actorName,
       ));
       wasteLogs = [w, ...wasteLogs];
@@ -1084,6 +1100,8 @@ extension PosViewModelOps on PosViewModel {
       qty: wasteBaseQty,
       lossCost: loss,
       reason: reason.trim().isEmpty ? 'Busuk / Rusak' : reason.trim(),
+      actionType: '🗑️ Buah Rusak (${reason.trim().isEmpty ? 'Busuk / Rusak' : reason.trim()})',
+      logCategory: 'waste',
       staffName: _actorName,
       recipeSnapshot: product.juiceRecipe.isNotEmpty ? product.juiceRecipe : product.parcelRecipe,
     ));
@@ -1180,7 +1198,7 @@ extension PosViewModelOps on PosViewModel {
     return saved;
   }
 
-  // === 5. DAPUR: PRODUKSI JUS & RAKIT / BONGKAR PARSEL ===
+  // === 5. DAPUR: PRODUKSI JUS, BUAH POTONG & RAKIT / BONGKAR PARSEL ===
 
   Future<void> produceKitchenBatch({
     required PosProduct targetProduct,
@@ -1192,7 +1210,8 @@ extension PosViewModelOps on PosViewModel {
     if (buildCount <= 0) throw Exception('Jumlah produksi minimal 1.');
     if (ingredients.isEmpty) throw Exception('Tambahkan minimal 1 bahan baku.');
 
-    var unitCost = serviceFeePerUnit.toDouble();
+    // HPP murni modal bahan baku (biaya jasa hanya untuk Saran Harga Jual, selaras Web POS!)
+    var unitCost = 0.0;
     final batchItems = <Map<String, dynamic>>[];
 
     for (final ing in ingredients) {
@@ -1224,16 +1243,51 @@ extension PosViewModelOps on PosViewModel {
       preventNegative: false,
     );
 
+    final nextRaw = Map<String, dynamic>.from(targetProduct.rawData);
+    if (isParcel) {
+      nextRaw['parcelServiceFee'] = serviceFeePerUnit;
+    } else {
+      nextRaw['juiceServiceFee'] = serviceFeePerUnit;
+    }
+
     // Simpan resep terbaru ke master produk agar produksi berikutnya 1-tap otomatis terisi!
     await _supa.saveProductMaster(
       product: targetProduct.copyWith(
         active: true,
         juiceRecipe: isParcel ? targetProduct.juiceRecipe : ingredients,
         parcelRecipe: isParcel ? ingredients : targetProduct.parcelRecipe,
+        rawData: nextRaw,
       ),
       isNew: false,
       branchId: activeBranchId,
     );
+
+    // Catat ke nf_waste_logs dengan logCategory `kitchen_production` & totalLoss: 0 agar tampil di Laporan Produksi Dapur!
+    final jasaTxt = serviceFeePerUnit > 0 ? ' | Jasa ${formatRupiah(serviceFeePerUnit)}' : '';
+    final actionText = isParcel
+        ? '🎁 Rakit Parsel (+$buildCount ${targetProduct.unit}$jasaTxt)'
+        : '🍹 Produksi Jus (+$buildCount ${targetProduct.unit}$jasaTxt)';
+    final prodLog = await _supa.saveWasteLogRecord(PosWasteLog(
+      id: refId,
+      date: DateTime.now().toUtc(),
+      branchId: activeBranchId,
+      productId: targetProduct.id,
+      productName: targetProduct.name,
+      unit: targetProduct.unit,
+      qty: buildCount.toDouble(),
+      lossCost: 0,
+      reason: actionText,
+      actionType: actionText,
+      logCategory: 'kitchen_production',
+      staffName: _actorName,
+      recipeSnapshot: ingredients,
+      rawData: {
+        'serviceFee': serviceFeePerUnit,
+        'costPrice': unitCost.round(),
+      },
+    ));
+    wasteLogs = [prodLog, ...wasteLogs];
+
     await refreshInventoryOnly();
     unawaited(_supa.logAuditEventRpc(
       action: isParcel ? 'ASSEMBLE_PARCEL' : 'PRODUCE_JUICE',
@@ -1245,6 +1299,169 @@ extension PosViewModelOps on PosViewModel {
       actorRole: _actorRole,
       branchId: activeBranchId,
     ));
+  }
+
+  /// Produksi Buah Potong Mika (1 Mika 1 Jenis / 1 Mika Mix Campur dari buah kualitas turun)
+  /// + opsional pencatatan bagian busuk/kupas terbuang (Gram) agar stok & susut akurat 100%!
+  Future<PosProduct> produceCutFruitBatch({
+    PosProduct? existingProduct,
+    String newProductName = '',
+    required double sellPrice,
+    required int buildCount,
+    required List<PosRecipeIngredient> ingredientsPerMika,
+    required String cutFruitMode, // 'single' | 'mix'
+    required String sourceQuality, // 'turun_grade' | 'segar'
+    int serviceFeePerMika = 0,
+    PosProduct? trimWasteProduct,
+    double trimWasteBaseQty = 0,
+  }) async {
+    if (buildCount <= 0) throw Exception('Jumlah mika produksi minimal 1.');
+    if (ingredientsPerMika.isEmpty) {
+      throw Exception('Tambahkan minimal 1 buah / kemasan mika.');
+    }
+
+    var target = existingProduct;
+    if (target == null) {
+      final cleanName = newProductName.trim();
+      if (cleanName.isEmpty) {
+        throw Exception('Nama menu Buah Potong baru wajib diisi.');
+      }
+      target = await saveProductItem(
+        name: cleanName,
+        category: 'Buah Potong / Pack',
+        unit: 'Pack',
+        barcode: autoGenerateBarcode('Buah Potong / Pack'),
+        price: sellPrice > 0 ? sellPrice : 10000,
+        cost: 0,
+        initialStock: 0,
+        minStock: 3,
+        active: true,
+      );
+    }
+
+    // HPP murni modal buah + kemasan mika (jasa kupas hanya untuk saran harga jual)
+    var unitCost = 0.0;
+    final batchItems = <Map<String, dynamic>>[];
+
+    for (final ing in ingredientsPerMika) {
+      final p = firstOrNullOf(products.where((x) => x.id == ing.id));
+      final div = p != null ? unitDivisor(p.unit) : 1.0;
+      if (p != null) {
+        unitCost += (ing.qty / div) * p.cost;
+      }
+      batchItems.add({
+        'product_id': ing.id,
+        'delta_qty': -(ing.qty * buildCount).round(),
+        'reason': 'Produksi Buah Potong: ${target.name} ($buildCount Pack)',
+      });
+    }
+
+    if (trimWasteProduct != null && trimWasteBaseQty > 0) {
+      batchItems.add({
+        'product_id': trimWasteProduct.id,
+        'delta_qty': -trimWasteBaseQty.round(),
+        'reason': 'Buang Busuk Kupas Buah Potong (${target.name})',
+      });
+    }
+
+    batchItems.insert(0, {
+      'product_id': target.id,
+      'delta_qty': buildCount,
+      'new_unit_cost': unitCost.round().toDouble(),
+      'reason': 'Produksi Buah Potong ($buildCount Pack)',
+    });
+
+    final refId = generatePosId('PTG');
+    await _supa.batchAdjustStockAtomicRpc(
+      items: batchItems,
+      reason: 'Produksi Buah Potong (${target.name})',
+      refId: refId,
+      actor: _actorName,
+      branchId: activeBranchId,
+      preventNegative: false,
+    );
+
+    final nextRaw = Map<String, dynamic>.from(target.rawData);
+    nextRaw['cutFruitType'] = cutFruitMode;
+    nextRaw['cutFruitRecipe'] = ingredientsPerMika.map((e) => e.toJson()).toList();
+    nextRaw['cutFruitServiceFee'] = serviceFeePerMika;
+    nextRaw['sourceCondition'] = sourceQuality;
+
+    await _supa.saveProductMaster(
+      product: target.copyWith(
+        active: true,
+        price: sellPrice > 0 ? sellPrice : target.price,
+        cost: unitCost.round().toDouble(),
+        rawData: nextRaw,
+      ),
+      isNew: false,
+      branchId: activeBranchId,
+    );
+
+    final modeTxt = cutFruitMode == 'mix' ? 'Mix Campur' : '1 Jenis';
+    final qualTxt = sourceQuality == 'turun_grade' ? 'Kualitas Turun' : 'Segar';
+    final jasaTxt = serviceFeePerMika > 0 ? ' | Jasa ${formatRupiah(serviceFeePerMika)}' : '';
+    final actionText =
+        '🥗 Produksi Buah Potong (+$buildCount Pack | $modeTxt • $qualTxt$jasaTxt)';
+
+    final prodLog = await _supa.saveWasteLogRecord(PosWasteLog(
+      id: refId,
+      date: DateTime.now().toUtc(),
+      branchId: activeBranchId,
+      productId: target.id,
+      productName: target.name,
+      unit: target.unit,
+      qty: buildCount.toDouble(),
+      lossCost: 0,
+      reason: actionText,
+      actionType: actionText,
+      logCategory: 'kitchen_production',
+      staffName: _actorName,
+      recipeSnapshot: ingredientsPerMika,
+      rawData: {
+        'cutFruitMode': cutFruitMode,
+        'sourceQuality': sourceQuality,
+        'serviceFee': serviceFeePerMika,
+        'costPrice': unitCost.round(),
+      },
+    ));
+    wasteLogs = [prodLog, ...wasteLogs];
+
+    if (trimWasteProduct != null && trimWasteBaseQty > 0) {
+      final trimLoss =
+          ((trimWasteBaseQty / unitDivisor(trimWasteProduct.unit)) * trimWasteProduct.cost).round();
+      final trimAct =
+          '🗑️ Busuk Kupas Buah Potong (${target.name} • ${formatQtyUnit(trimWasteBaseQty, trimWasteProduct.unit)})';
+      final trimLog = await _supa.saveWasteLogRecord(PosWasteLog(
+        id: generatePosId('WST'),
+        date: DateTime.now().toUtc(),
+        branchId: activeBranchId,
+        productId: trimWasteProduct.id,
+        productName: trimWasteProduct.name,
+        unit: trimWasteProduct.unit,
+        qty: trimWasteBaseQty,
+        lossCost: trimLoss,
+        reason: trimAct,
+        actionType: trimAct,
+        logCategory: 'waste',
+        staffName: _actorName,
+      ));
+      wasteLogs = [trimLog, ...wasteLogs];
+    }
+
+    await refreshInventoryOnly();
+    unawaited(_supa.logAuditEventRpc(
+      action: 'PRODUCE_CUT_FRUIT',
+      entityType: 'inventory',
+      entityId: target.id,
+      summary:
+          'Produksi $buildCount Pack ${target.name} ($modeTxt, ${ingredientsPerMika.length} bahan)',
+      reason: qualTxt,
+      actorName: _actorName,
+      actorRole: _actorRole,
+      branchId: activeBranchId,
+    ));
+    return target;
   }
 
   Future<void> disassembleParcelBatch({
@@ -1691,8 +1908,17 @@ extension PosViewModelOps on PosViewModel {
     if (!canStoreMgmt) {
       throw Exception('Retur & Refund Pelanggan hanya untuk Owner atau Kepala Toko.');
     }
-    if (returnQty <= 0 || returnQty > item.qty) {
-      throw Exception('Jumlah retur harus di antara 0 dan ${formatQtyUnit(item.qty, item.unit)}.');
+    final alreadyReturned = tx.returnLogs
+        .where((r) => asStr(r['itemId'], asStr(r['productId'])) == item.id)
+        .fold<double>(0, (s, r) => s + asDouble(r['qty']));
+    final remainingQty = (item.qty - alreadyReturned).clamp(0.0, item.qty);
+    if (remainingQty <= 0) {
+      throw Exception('Item ${item.name} pada nota ini sudah diretur seluruhnya.');
+    }
+    if (returnQty <= 0 || returnQty > remainingQty + 0.001) {
+      throw Exception(
+        'Jumlah retur melebihi sisa yang dapat diretur (${formatQtyUnit(remainingQty, item.unit)}).',
+      );
     }
     final cleanReason = reason.trim().isEmpty ? 'Retur pelanggan' : reason.trim();
     final retId = generatePosId('RET');
@@ -1719,6 +1945,8 @@ extension PosViewModelOps on PosViewModel {
         qty: returnQty,
         lossCost: loss,
         reason: 'Retur Rusak (${tx.id}): $cleanReason',
+        actionType: '🗑️ Retur Rusak (${tx.id}): $cleanReason',
+        logCategory: 'waste',
         staffName: _actorName,
       ));
       wasteLogs = [w, ...wasteLogs];
@@ -1753,7 +1981,7 @@ extension PosViewModelOps on PosViewModel {
     ];
     await _supa.updateTransactionRecord(
       tx,
-      patch: {'returnLogs': nextLogs},
+      patch: {'returns': nextLogs, 'returnLogs': nextLogs},
     );
 
     transactions = await _supa.fetchRecentTransactions(activeBranchId);

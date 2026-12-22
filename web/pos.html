@@ -17747,7 +17747,7 @@ Transaksi tunai & cetak struk berjalan normal — data otomatis terkirim ke serv
 
                 let totalOmset = 0, totalLabaKotor = 0, trxCount = 0;
                 periodTx.forEach(t => { trxCount++; totalOmset += (Number(t.total) || 0); totalLabaKotor += (t.grossProfit !== undefined ? Number(t.grossProfit) : ((Number(t.total) || 0) - (Number(t.totalCost) || 0) - (Number(t.platformFee) || 0))); });
-                const isProdLog = (w) => (w.actionType || '').includes('Dapur Jus') || (w.actionType || '').includes('Produksi Jus') || (w.actionType || '').includes('Rakit Parsel') || (w.actionType || '').includes('Promo');
+                const isProdLog = (w) => (w.logCategory === 'kitchen_production') || (w.actionType || '').includes('Dapur Jus') || (w.actionType || '').includes('Produksi Jus') || (w.actionType || '').includes('Produksi Buah Potong') || (w.actionType || '').includes('Rakit Parsel') || (w.actionType || '').includes('Promo');
                 const juiceAndPromoLogs = periodWasteActive.filter(w => isProdLog(w)), wasteOnlyLogs = periodWasteActive.filter(w => !isProdLog(w)), totalSusut = wasteOnlyLogs.reduce((s, w) => s + (Number(w.totalLoss) || 0), 0), totalKasKeluar = periodExp.reduce((s, e) => s + (Number(e.amount) || 0), 0);
 
                 // Kumpulkan seluruh data VOID / BATAL ke sheet terpisah khusus audit agar tidak mencemari angka laporan aktif
@@ -20953,7 +20953,7 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
 
                 this.populateSupplierDropdowns();
                 const fWaste = this.state.wasteLogs.filter(w => this.filterDateByPeriod(w.date));
-                const isProd = (w) => (w.actionType || '').includes('Dapur Jus') || (w.actionType || '').includes('Produksi Jus') || (w.actionType || '').includes('Rakit Parsel') || (w.actionType || '').includes('Promo');
+                const isProd = (w) => (w.logCategory === 'kitchen_production') || (w.actionType || '').includes('Dapur Jus') || (w.actionType || '').includes('Produksi Jus') || (w.actionType || '').includes('Produksi Buah Potong') || (w.actionType || '').includes('Rakit Parsel') || (w.actionType || '').includes('Promo');
                 const wOnly = fWaste.filter(w => !isProd(w));
                 const wOnlyActive = wOnly.filter(w => w.status !== 'voided' && w.logCategory !== 'prive_owner');
                 const wLoss = wOnlyActive.reduce((s, w) => s + (Number(w.totalLoss) || 0), 0);

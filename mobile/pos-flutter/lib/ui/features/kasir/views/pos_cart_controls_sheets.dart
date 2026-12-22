@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
+import '../../../../core/utils/pos_input_formatters.dart';
 import '../../../../core/utils/qris_engine.dart';
 import '../../../../core/utils/terbilang.dart';
 import '../../../../core/widgets/nf_glass.dart';
@@ -730,8 +731,13 @@ class _PosDiscountVoucherSheetState extends State<PosDiscountVoucherSheet> {
                         child: TextField(
                           controller: _discCtrl,
                           keyboardType: TextInputType.number,
+                          inputFormatters: vm.overallDiscType == 'nominal'
+                              ? const [NfThousandsInputFormatter()]
+                              : null,
                           onChanged: (v) {
-                            final parsed = double.tryParse(v.replaceAll(',', '.')) ?? 0;
+                            final parsed = vm.overallDiscType == 'nominal'
+                                ? parseFormattedInt(v).toDouble()
+                                : parseFormattedDecimal(v);
                             vm.setOverallDiscount(type: vm.overallDiscType, value: parsed);
                           },
                           decoration: InputDecoration(
@@ -753,10 +759,10 @@ class _PosDiscountVoucherSheetState extends State<PosDiscountVoucherSheet> {
                           accentColor: const Color(0xFF15803D),
                           height: 48,
                           onSelect: (t) {
-                            vm.setOverallDiscount(
-                              type: t,
-                              value: double.tryParse(_discCtrl.text) ?? 0,
-                            );
+                            final v = t == 'nominal'
+                                ? parseFormattedInt(_discCtrl.text).toDouble()
+                                : parseFormattedDecimal(_discCtrl.text);
+                            vm.setOverallDiscount(type: t, value: v);
                           },
                         ),
                       ),
@@ -783,7 +789,11 @@ class _PosDiscountVoucherSheetState extends State<PosDiscountVoucherSheet> {
                           color: const Color(0xFF15803D),
                           compact: true,
                           onTap: () {
-                            _discCtrl.text = qp.val > 0 ? '${qp.val.round()}' : '';
+                            _discCtrl.text = qp.val > 0
+                                ? (qp.type == 'nominal'
+                                    ? formatIntThousands(qp.val.round())
+                                    : '${qp.val.round()}')
+                                : '';
                             vm.setOverallDiscount(type: qp.type, value: qp.val);
                           },
                         ),
@@ -807,6 +817,242 @@ class _PosDiscountVoucherSheetState extends State<PosDiscountVoucherSheet> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Sheet Tambah Ongkos Kirim (Maxim / Kurir Toko / GoSend-Grab) untuk pesanan WhatsApp / Delivery
+/// agar ongkir langsung tercetak jelas di Struk Thermal, Resi Digital PNG, dan Invoice PDF!
+class PosShippingFeeSheet extends StatefulWidget {
+  const PosShippingFeeSheet({super.key, required this.vm});
+  final PosViewModel vm;
+
+  static Future<void> show(BuildContext context, PosViewModel vm) {
+    return NfMotion.showSmoothSheet<void>(
+      context: context,
+      builder: (_) => PosShippingFeeSheet(vm: vm),
+    );
+  }
+
+  @override
+  State<PosShippingFeeSheet> createState() => _PosShippingFeeSheetState();
+}
+
+class _PosShippingFeeSheetState extends State<PosShippingFeeSheet> {
+  String _courier = 'Maxim';
+  bool _paidFromDrawer = false;
+  late final TextEditingController _feeCtrl;
+  late final TextEditingController _noteCtrl;
+
+  static const _couriers = [
+    (id: 'Maxim', label: 'Maxim', icon: Icons.two_wheeler_rounded, color: Color(0xFFD97706)),
+    (id: 'Kurir Toko', label: 'Kurir Toko', icon: Icons.local_shipping_rounded, color: Color(0xFF0F766E)),
+    (id: 'GoSend / Grab', label: 'GoSend / Grab', icon: Icons.delivery_dining_rounded, color: Color(0xFF15803D)),
+    (id: 'Ongkir Lainnya', label: 'Lainnya', icon: Icons.route_rounded, color: Color(0xFF0284C7)),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    final ex = widget.vm.cartShippingItem;
+    if (ex != null) {
+      final low = ex.name.toLowerCase();
+      if (low.contains('maxim')) {
+        _courier = 'Maxim';
+      } else if (low.contains('toko')) {
+        _courier = 'Kurir Toko';
+      } else if (low.contains('gosend') || low.contains('grab')) {
+        _courier = 'GoSend / Grab';
+      } else {
+        _courier = 'Ongkir Lainnya';
+      }
+    }
+    _paidFromDrawer = widget.vm.cartShippingPaidFromDrawer;
+    _feeCtrl = TextEditingController(
+      text: ex != null && ex.subtotal > 0 ? formatIntThousands(ex.subtotal) : '',
+    );
+    _noteCtrl = TextEditingController(text: ex?.itemNote ?? '');
+    _feeCtrl.addListener(() {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _feeCtrl.dispose();
+    _noteCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final muted = isDark ? NfColors.mutedDark : NfColors.mutedLight;
+    final bottom = MediaQuery.viewInsetsOf(context).bottom;
+    final feeVal = parseFormattedInt(_feeCtrl.text);
+    final hasExisting = widget.vm.cartShippingFee > 0;
+    final isThirdParty = _courier != 'Kurir Toko';
+
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(18, 12, 18, bottom + 24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Center(
+            child: Container(
+              width: 42,
+              height: 4.5,
+              decoration: BoxDecoration(
+                color: muted.withValues(alpha: 0.35),
+                borderRadius: BorderRadius.circular(99),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          const PosSectionHeader(
+            title: 'Tambah Ongkir (Maxim / Kurir)',
+            subtitle: 'Tercetak rapi di struk thermal, resi PNG & total tagihan WA',
+            color: Color(0xFF4F46E5),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 7,
+            runSpacing: 7,
+            children: [
+              for (final c in _couriers)
+                PosPillChip(
+                  label: c.label,
+                  icon: c.icon,
+                  selected: _courier == c.id,
+                  color: c.color,
+                  compact: true,
+                  onTap: () => setState(() {
+                    _courier = c.id;
+                    if (_courier == 'Kurir Toko') _paidFromDrawer = false;
+                  }),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 7,
+            runSpacing: 7,
+            children: [
+              for (final nom in const [5000, 8000, 10000, 12000, 15000, 20000, 25000])
+                PosPillChip(
+                  label: formatShortRupiah(nom),
+                  selected: feeVal == nom,
+                  color: const Color(0xFF4F46E5),
+                  compact: true,
+                  onTap: () => _feeCtrl.text = formatIntThousands(nom),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _feeCtrl,
+            keyboardType: TextInputType.number,
+            inputFormatters: const [NfThousandsInputFormatter()],
+            decoration: InputDecoration(
+              labelText: 'Nominal Ongkos Kirim (Rp)',
+              hintText: 'Mis. 15.000',
+              prefixText: 'Rp ',
+              suffixIcon: _feeCtrl.text.isNotEmpty
+                  ? IconButton(
+                      icon: const Icon(Icons.close_rounded, size: 18),
+                      onPressed: () => _feeCtrl.clear(),
+                    )
+                  : null,
+            ),
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _noteCtrl,
+            decoration: const InputDecoration(
+              labelText: 'Catatan Pengiriman (opsional, mis. Maxim Motor / Perumahan X)',
+              isDense: true,
+            ),
+          ),
+          if (isThirdParty) ...[
+            const SizedBox(height: 10),
+            PosCard(
+              tintColor: const Color(0xFFD97706).withValues(alpha: isDark ? 0.14 : 0.07),
+              borderColor: const Color(0xFFD97706).withValues(alpha: 0.28),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              radius: 14,
+              child: CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                controlAffinity: ListTileControlAffinity.leading,
+                activeColor: const Color(0xFFD97706),
+                value: _paidFromDrawer,
+                onChanged: (v) => setState(() => _paidFromDrawer = v ?? false),
+                title: const Text(
+                  'Ditalangi dari Laci Kas (catat otomatis di Kas Keluar)',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                ),
+                subtitle: Text(
+                  'Centang jika kasir bayar driver $_courier pakai uang laci toko agar kas tidak selisih.',
+                  style: TextStyle(fontSize: 10.6, color: muted),
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              if (hasExisting) ...[
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () {
+                      widget.vm.clearCartShippingFee();
+                      Navigator.of(context).pop();
+                      PosToast.show(context, 'Ongkir dihapus dari nota.');
+                    },
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: NfColors.danger,
+                      side: BorderSide(color: NfColors.danger.withValues(alpha: 0.45)),
+                      minimumSize: const Size.fromHeight(48),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    ),
+                    icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                    label: const Text('Hapus', style: TextStyle(fontWeight: FontWeight.w800)),
+                  ),
+                ),
+                const SizedBox(width: 10),
+              ],
+              Expanded(
+                flex: 2,
+                child: PosGradientButton(
+                  label: feeVal > 0
+                      ? 'Pasang Ongkir (${formatRupiah(roundToThousand(feeVal))})'
+                      : 'Masukkan Nominal Ongkir',
+                  icon: Icons.two_wheeler_rounded,
+                  colors: const [Color(0xFF4F46E5), Color(0xFF0284C7)],
+                  disabled: feeVal <= 0,
+                  height: 48,
+                  onTap: () {
+                    widget.vm.setCartShippingFee(
+                      amount: feeVal,
+                      courierLabel: _courier,
+                      note: _noteCtrl.text.trim(),
+                      paidFromDrawer: isThirdParty && _paidFromDrawer,
+                    );
+                    NfMotion.success();
+                    Navigator.of(context).pop();
+                    PosToast.show(
+                      context,
+                      'Ongkir $_courier (${formatRupiah(roundToThousand(feeVal))}) ditambahkan ke nota!',
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

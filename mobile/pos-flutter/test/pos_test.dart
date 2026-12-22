@@ -1,9 +1,11 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nutrifresh_pos/core/config/pos_config.dart';
 import 'package:nutrifresh_pos/core/utils/escpos_builder.dart';
+import 'package:nutrifresh_pos/core/utils/pos_input_formatters.dart';
 import 'package:nutrifresh_pos/core/utils/qris_engine.dart';
 import 'package:nutrifresh_pos/core/utils/terbilang.dart';
 import 'package:nutrifresh_pos/data/services/pos_storage_service.dart';
@@ -806,6 +808,161 @@ void main() {
       final asciiStr = String.fromCharCodes(receipt.where((c) => c >= 32 && c < 127 || c == 10));
       expect(asciiStr.contains('75.000/Btr'), isTrue);
       expect(asciiStr.contains('110.000/Kg'), isTrue);
+    });
+
+    test('v2.7.0 formatter & Web-Flutter parity fixes (thousands, shipping, prive/prod, transfer, supplier, shift)', () {
+      // 1. Auto titik ribuan & parser aman (fix bug 1.500 terbaca 1.5!)
+      expect(formatIntThousands(1500), '1.500');
+      expect(formatIntThousands(250000), '250.000');
+      expect(parseFormattedInt('1.500'), 1500);
+      expect(parseFormattedInt('Rp 250.000'), 250000);
+      expect(parseFormattedDecimal('1.500'), 1500.0);
+      expect(parseFormattedDecimal('250.000'), 250000.0);
+      expect(parseFormattedDecimal('1,5'), 1.5);
+      expect(parseFormattedDecimal('1.250,5'), 1250.5);
+      expect(parseFormattedDecimal('1.5'), 1.5);
+
+      const fmt = NfThousandsInputFormatter();
+      final resFmt = fmt.formatEditUpdate(
+        const TextEditingValue(text: '150', selection: TextSelection.collapsed(offset: 3)),
+        const TextEditingValue(text: '1500', selection: TextSelection.collapsed(offset: 4)),
+      );
+      expect(resFmt.text, '1.500');
+      expect(resFmt.selection.baseOffset, 5);
+
+      // 2. Prive & Produksi Dapur TIDAK mengurangi Laba Bersih di PosFinancialSummary
+      final wasteTrue = PosWasteLog.fromRow(const {
+        'id': 'WST-1',
+        'productName': 'Semangka',
+        'qty': 500,
+        'totalLoss': 5000,
+        'actionType': '🗑️ Buah Rusak (Busuk)',
+        'logCategory': 'waste',
+      });
+      final wastePrive = PosWasteLog.fromRow(const {
+        'id': 'PRV-1',
+        'productName': 'Durian Bawor',
+        'qty': 1000,
+        'totalLoss': 90000,
+        'actionType': '🏠 Prive / Ke Rumah Owner',
+        'logCategory': 'prive_owner',
+      });
+      final wasteProd = PosWasteLog.fromRow(const {
+        'id': 'PTG-1',
+        'productName': 'Buah Potong Mix',
+        'qty': 5,
+        'totalLoss': 25000,
+        'actionType': '🥗 Produksi Buah Potong (+5 Pack)',
+        'logCategory': 'kitchen_production',
+      });
+      expect(wasteTrue.isTrueWaste, isTrue);
+      expect(wastePrive.isPriveOwner, isTrue);
+      expect(wastePrive.isTrueWaste, isFalse);
+      expect(wasteProd.isKitchenProduction, isTrue);
+      expect(wasteProd.isTrueWaste, isFalse);
+
+      final fin = PosFinancialSummary.compute(
+        txs: const [],
+        expenses: const [],
+        wasteLogs: [wasteTrue, wastePrive, wasteProd],
+        cfdSessions: const [],
+      );
+      expect(fin.wasteLossCost, 5000);
+
+      // 3. Transfer Cabang toJson menyertakan receivedQty
+      const trItem = PosStockTransferItem(
+        productId: 'p1',
+        name: 'Apel Fuji',
+        unit: 'Gram',
+        qty: 4850,
+        cost: 30000,
+      );
+      final trJson = trItem.toJson();
+      expect(trJson['receivedQty'], 4850);
+      expect(trJson['received_qty'], 4850);
+
+      // 4. Supplier membaca key Web 'commodity' & mempertahankan rawData
+      final sup = PosSupplier.fromRow(const {
+        'id': 'SUP-1',
+        'name': 'Agen Buah A',
+        'commodity': 'Apel, Anggur',
+        'bankName': 'BRI',
+        'bankAccount': '123456',
+      });
+      expect(sup.commodities, 'Apel, Anggur');
+      expect(sup.bankAccount, '123456');
+
+      // 5. Retur membaca key Web 'returns' & Shift membaca 'totalOmset' + 'recordStatus'
+      final txRet = PosTransaction.fromRow(const {
+        'id': 'TRX-R1',
+        'total': 50000,
+        'returns': [
+          {'itemId': 'p1', 'qty': 500}
+        ],
+      });
+      expect(txRet.returnLogs.length, 1);
+
+      final shVoid = PosShiftLog.fromRow(const {
+        'id': 'SHF-1',
+        'recordStatus': 'voided',
+        'voidReason': 'Dobel input',
+        'durianRecap': {'txCount': 2, 'totalOmset': 300000, 'cashOmset': 150000},
+      });
+      expect(shVoid.isVoided, isTrue);
+      expect(shVoid.durianRecap?.totalNet, 300000);
+      expect(shVoid.durianRecap?.cash, 150000);
+
+      // 6. Ongkir Maxim tercetak bersih 1 baris di struk thermal
+      final shipReceipt = EscPosBuilder.buildSalesReceipt(
+        tx: PosTransaction(
+          id: 'TRX-SHIP-1',
+          date: DateTime(2026, 12, 22, 23, 0),
+          cashier: 'Kasir',
+          branchId: 'cabang-1',
+          salesChannel: 'WhatsApp',
+          buyerMode: 'reguler',
+          customerName: 'Bu Ani',
+          customerPhone: '081234567890',
+          paymentMethod: 'Transfer',
+          status: 'success',
+          subtotalItems: 65000,
+          total: 65000,
+          totalCost: 45000,
+          grossProfit: 20000,
+          items: const [
+            PosTxLineItem(
+              id: 'NF-APEL',
+              name: 'Apel Fuji',
+              category: 'Buah Impor',
+              unit: 'Gram',
+              qty: 1000,
+              price: 50000,
+              cost: 30000,
+              subtotal: 50000,
+              totalLineCost: 30000,
+            ),
+            PosTxLineItem(
+              id: 'ONGKIR-MAXIM',
+              name: 'Ongkir Maxim',
+              category: 'Layanan',
+              unit: 'Paket',
+              qty: 1,
+              price: 15000,
+              cost: 15000,
+              subtotal: 15000,
+              totalLineCost: 15000,
+              skipStockDeduction: true,
+            ),
+          ],
+        ),
+        settings: const PosStoreSettings(thermalWidth: '58mm'),
+        branchName: 'Cabang 1',
+        branchAddress: 'Jl. Rinjani',
+        branchWa: '6289508011241',
+      );
+      final shipAscii = String.fromCharCodes(shipReceipt.where((c) => c >= 32 && c < 127 || c == 10));
+      expect(shipAscii.contains('Ongkir Maxim'), isTrue);
+      expect(shipAscii.contains('15.000/Paket'), isFalse);
     });
   });
 }

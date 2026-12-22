@@ -22,6 +22,7 @@ import '../../laporan/views/pos_laporan_tab_view.dart';
 import '../../pesanan/views/pos_pesanan_tab_view.dart';
 import '../../printer/views/pos_printer_sheet.dart';
 import '../../shift/views/shift_modals.dart';
+import '../../stok/views/pos_stock_ops_sheets.dart';
 import '../../stok/views/pos_stok_tab_view.dart';
 import '../../tabs/views/pos_update_dialog.dart';
 import '../view_models/pos_view_model.dart';
@@ -330,238 +331,565 @@ class _PosShellViewState extends State<PosShellView>
               ),
             ),
             Padding(
-              padding: EdgeInsets.fromLTRB(14, topPad + 8, 14, 12),
+              padding: EdgeInsets.fromLTRB(
+                14,
+                topPad + (isTablet ? 6 : 8),
+                14,
+                isTablet ? 8 : 12,
+              ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Baris 1: Pil Identitas Kaca Melayang + Tombol Cepat Printer, Owner PIN, Sync
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: isDark ? 0.14 : 0.18),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: Colors.white.withValues(alpha: 0.26)),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 34,
-                          height: 34,
-                          padding: const EdgeInsets.all(4),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(11),
+                  if (isTablet)
+                    // TABLET LANDSCAPE: 1 Baris Ramping Terpadu (Hemat Tinggi Layar Kasir!)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6.5),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: isDark ? 0.14 : 0.18),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: Colors.white.withValues(alpha: 0.26)),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 32,
+                            height: 32,
+                            padding: const EdgeInsets.all(3.5),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Image.asset('assets/images/logo.png', fit: BoxFit.contain),
                           ),
-                          child: Image.asset('assets/images/logo.png', fit: BoxFit.contain),
-                        ),
-                        const SizedBox(width: 9),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
+                          const SizedBox(width: 9),
+                          Expanded(
+                            child: Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    vm.profile?.name ?? 'Kasir POS',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 13.4,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                                  decoration: BoxDecoration(
+                                    color: vm.isStrictOwner
+                                        ? const Color(0xFFF59E0B)
+                                        : Colors.white.withValues(alpha: 0.24),
+                                    borderRadius: BorderRadius.circular(99),
+                                  ),
+                                  child: Text(
+                                    vm.isStrictOwner ? 'OWNER' : 'POS',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 9.2,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Flexible(
+                                  child: GestureDetector(
+                                    onTap: vm.isStrictOwner && vm.settings.branches.length > 1
+                                        ? () => _showQuickBranchSwitcher(context, vm)
+                                        : null,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                      decoration: BoxDecoration(
+                                        color: Colors.black.withValues(alpha: 0.18),
+                                        borderRadius: BorderRadius.circular(99),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          const Icon(Icons.storefront_rounded, color: Colors.white, size: 12),
+                                          const SizedBox(width: 4),
+                                          Flexible(
+                                            child: Text(
+                                              vm.activeBranch.name,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 10.8,
+                                                fontWeight: FontWeight.w800,
+                                              ),
+                                            ),
+                                          ),
+                                          if (vm.isStrictOwner && vm.settings.branches.length > 1)
+                                            const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white, size: 14),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          NfPressScale(
+                            onTap: () {
+                              if (liveShift.isOpen) {
+                                PosShiftModals.showCloseShift(context, vm);
+                              } else {
+                                PosShiftModals.showOpenShift(context, vm);
+                              }
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.22),
+                                borderRadius: BorderRadius.circular(11),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
                                 children: [
+                                  Container(
+                                    width: 7.5,
+                                    height: 7.5,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: liveShift.isOpen
+                                          ? const Color(0xFF4ADE80)
+                                          : const Color(0xFFFBBF24),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    liveShift.isOpen
+                                        ? 'Laci: ${formatShortRupiah(liveShift.expectedCash)}'
+                                        : 'Shift Tutup • Buka',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 11.2,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          if (liveShift.isOpen) ...[
+                            const SizedBox(width: 6),
+                            NfPressScale(
+                              scale: 0.95,
+                              onTap: () => PosShiftModals.showCashMovement(context, vm),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFEF3C7).withValues(alpha: 0.96),
+                                  borderRadius: BorderRadius.circular(11),
+                                ),
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.outbox_rounded, color: Color(0xFFB45309), size: 13.5),
+                                    SizedBox(width: 4),
+                                    Text(
+                                      'Kas Keluar',
+                                      style: TextStyle(
+                                        color: Color(0xFF92400E),
+                                        fontSize: 10.8,
+                                        fontWeight: FontWeight.w900,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                          if (vm.offlineQueue.isNotEmpty) ...[
+                            const SizedBox(width: 6),
+                            NfPressScale(
+                              onTap: () => _showOfflineQueueSheet(context, vm),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFD97706).withValues(alpha: 0.92),
+                                  borderRadius: BorderRadius.circular(11),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(Icons.cloud_off_rounded, color: Colors.white, size: 13),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      '${vm.offlineQueue.length}',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w900,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                          const SizedBox(width: 6),
+                          const _PosLiveWibClockPill(),
+                          const SizedBox(width: 8),
+                          _heroIconBtn(
+                            icon: Icons.print_rounded,
+                            dotColor: vm.printerConnected
+                                ? const Color(0xFF4ADE80)
+                                : (vm.savedPrinter != null ? const Color(0xFFFBBF24) : null),
+                            tooltip: vm.printerConnected
+                                ? 'Printer Terhubung (${vm.savedPrinter?.name ?? ''})'
+                                : (vm.savedPrinter != null
+                                    ? 'Printer Belum Terhubung (${vm.savedPrinter!.name})'
+                                    : 'Printer Bluetooth'),
+                            onTap: () => PosPrinterSheet.show(context, vm),
+                          ),
+                          const SizedBox(width: 5),
+                          _heroIconBtn(
+                            icon: vm.isStrictOwner ? Icons.lock_open_rounded : Icons.lock_rounded,
+                            dotColor: vm.isStrictOwner ? const Color(0xFFF59E0B) : null,
+                            tooltip: vm.isStrictOwner ? 'Kunci Akses Owner' : 'Buka PIN Owner',
+                            onTap: () => PosShiftModals.showOwnerPinDialog(context, vm),
+                          ),
+                          const SizedBox(width: 5),
+                          _heroIconBtn(
+                            icon: Icons.refresh_rounded,
+                            child: vm.loading
+                                ? const NfFruitMorphLoader(
+                                    size: 16,
+                                    strokeWidth: 1.8,
+                                    color: Colors.white,
+                                  )
+                                : null,
+                            tooltip: 'Segarkan Data Cloud',
+                            onTap: () => vm.refreshAllData(),
+                          ),
+                        ],
+                      ),
+                    )
+                  else ...[
+                    // HP PORTRAIT: Baris 1 Identitas + Aksi, Baris 2 Laci Kas + Kas Keluar + Jam WIB
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: isDark ? 0.14 : 0.18),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: Colors.white.withValues(alpha: 0.26)),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 34,
+                            height: 34,
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(11),
+                            ),
+                            child: Image.asset('assets/images/logo.png', fit: BoxFit.contain),
+                          ),
+                          const SizedBox(width: 9),
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: vm.isStrictOwner && vm.settings.branches.length > 1
+                                  ? () => _showQuickBranchSwitcher(context, vm)
+                                  : null,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          vm.profile?.name ?? 'Kasir POS',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 13.5,
+                                            fontWeight: FontWeight.w900,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                                        decoration: BoxDecoration(
+                                          color: vm.isStrictOwner
+                                              ? const Color(0xFFF59E0B)
+                                              : Colors.white.withValues(alpha: 0.24),
+                                          borderRadius: BorderRadius.circular(99),
+                                        ),
+                                        child: Text(
+                                          vm.isStrictOwner ? 'OWNER' : 'POS',
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 9.2,
+                                            fontWeight: FontWeight.w900,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  Text(
+                                    '${vm.profile?.role ?? 'Kasir'} • ${vm.activeBranch.name}${vm.isStrictOwner && vm.settings.branches.length > 1 ? ' ▾' : ''}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: Colors.white.withValues(alpha: 0.86),
+                                      fontSize: 10.6,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          _heroIconBtn(
+                            icon: Icons.print_rounded,
+                            dotColor: vm.printerConnected
+                                ? const Color(0xFF4ADE80)
+                                : (vm.savedPrinter != null ? const Color(0xFFFBBF24) : null),
+                            tooltip: vm.printerConnected
+                                ? 'Printer Terhubung (${vm.savedPrinter?.name ?? ''})'
+                                : (vm.savedPrinter != null
+                                    ? 'Printer Belum Terhubung (${vm.savedPrinter!.name})'
+                                    : 'Printer Bluetooth'),
+                            onTap: () => PosPrinterSheet.show(context, vm),
+                          ),
+                          const SizedBox(width: 6),
+                          _heroIconBtn(
+                            icon: vm.isStrictOwner ? Icons.lock_open_rounded : Icons.lock_rounded,
+                            dotColor: vm.isStrictOwner ? const Color(0xFFF59E0B) : null,
+                            tooltip: vm.isStrictOwner ? 'Kunci Akses Owner' : 'Buka PIN Owner',
+                            onTap: () => PosShiftModals.showOwnerPinDialog(context, vm),
+                          ),
+                          const SizedBox(width: 6),
+                          _heroIconBtn(
+                            icon: Icons.refresh_rounded,
+                            child: vm.loading
+                                ? const NfFruitMorphLoader(
+                                    size: 16,
+                                    strokeWidth: 1.8,
+                                    color: Colors.white,
+                                  )
+                                : null,
+                            tooltip: 'Segarkan Data Cloud',
+                            onTap: () => vm.refreshAllData(),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: NfPressScale(
+                            onTap: () {
+                              if (liveShift.isOpen) {
+                                PosShiftModals.showCloseShift(context, vm);
+                              } else {
+                                PosShiftModals.showOpenShift(context, vm);
+                              }
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.18),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 7.5,
+                                    height: 7.5,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: liveShift.isOpen
+                                          ? const Color(0xFF4ADE80)
+                                          : const Color(0xFFFBBF24),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
                                   Flexible(
                                     child: Text(
-                                      vm.profile?.name ?? 'Kasir POS',
+                                      liveShift.isOpen
+                                          ? 'Laci: ${formatShortRupiah(liveShift.expectedCash)}'
+                                          : 'Shift Tutup • Buka',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
                                         color: Colors.white,
-                                        fontSize: 13.5,
-                                        fontWeight: FontWeight.w900,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-                                    decoration: BoxDecoration(
-                                      color: vm.isStrictOwner
-                                          ? const Color(0xFFF59E0B)
-                                          : Colors.white.withValues(alpha: 0.24),
-                                      borderRadius: BorderRadius.circular(99),
-                                    ),
-                                    child: Text(
-                                      vm.isStrictOwner ? 'OWNER' : 'POS',
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 9.2,
-                                        fontWeight: FontWeight.w900,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w800,
                                       ),
                                     ),
                                   ),
                                 ],
                               ),
-                              Text(
-                                '${vm.profile?.role ?? 'Kasir'} • ${vm.activeBranch.name}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: Colors.white.withValues(alpha: 0.86),
-                                  fontSize: 10.6,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
+                            ),
                           ),
                         ),
-                        _heroIconBtn(
-                          icon: Icons.print_rounded,
-                          dotColor: vm.printerConnected
-                              ? const Color(0xFF4ADE80)
-                              : (vm.savedPrinter != null ? const Color(0xFFFBBF24) : null),
-                          tooltip: vm.printerConnected
-                              ? 'Printer Terhubung (${vm.savedPrinter?.name ?? ''})'
-                              : (vm.savedPrinter != null
-                                  ? 'Printer Belum Terhubung (${vm.savedPrinter!.name})'
-                                  : 'Printer Bluetooth'),
-                          onTap: () => PosPrinterSheet.show(context, vm),
-                        ),
-                        const SizedBox(width: 6),
-                        _heroIconBtn(
-                          icon: vm.isStrictOwner ? Icons.lock_open_rounded : Icons.lock_rounded,
-                          dotColor: vm.isStrictOwner ? const Color(0xFFF59E0B) : null,
-                          tooltip: vm.isStrictOwner ? 'Kunci Akses Owner' : 'Buka PIN Owner',
-                          onTap: () => PosShiftModals.showOwnerPinDialog(context, vm),
-                        ),
-                        const SizedBox(width: 6),
-                        _heroIconBtn(
-                          icon: Icons.refresh_rounded,
-                          child: vm.loading
-                              ? const NfFruitMorphLoader(
-                                  size: 16,
-                                  strokeWidth: 1.8,
-                                  color: Colors.white,
-                                )
-                              : null,
-                          tooltip: 'Segarkan Data Cloud',
-                          onTap: () => vm.refreshAllData(),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  const SizedBox(height: 8),
-                  // Baris 2: Strip Status Kontekstual — Shift Laci Kas Live + Tombol Cepat Kas Keluar + Jam WIB
-                  Row(
-                    children: [
-                      Expanded(
-                        child: NfPressScale(
-                          onTap: () {
-                            if (liveShift.isOpen) {
-                              PosShiftModals.showCloseShift(context, vm);
-                            } else {
-                              PosShiftModals.showOpenShift(context, vm);
-                            }
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: 0.18),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Container(
-                                  width: 7.5,
-                                  height: 7.5,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: liveShift.isOpen
-                                        ? const Color(0xFF4ADE80)
-                                        : const Color(0xFFFBBF24),
+                        if (liveShift.isOpen) ...[
+                          const SizedBox(width: 6),
+                          NfPressScale(
+                            scale: 0.95,
+                            onTap: () => PosShiftModals.showCashMovement(context, vm),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFEF3C7).withValues(alpha: 0.95),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.outbox_rounded,
+                                    color: Color(0xFFB45309),
+                                    size: 13.5,
                                   ),
-                                ),
-                                const SizedBox(width: 6),
-                                Flexible(
-                                  child: Text(
-                                    liveShift.isOpen
-                                        ? 'Laci: ${formatShortRupiah(liveShift.expectedCash)}'
-                                        : 'Shift Tutup • Buka',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
+                                  SizedBox(width: 4),
+                                  Text(
+                                    'Kas Keluar',
+                                    style: TextStyle(
+                                      color: Color(0xFF92400E),
+                                      fontSize: 10.8,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                        if (vm.offlineQueue.isNotEmpty) ...[
+                          const SizedBox(width: 6),
+                          NfPressScale(
+                            onTap: () => _showOfflineQueueSheet(context, vm),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFD97706).withValues(alpha: 0.92),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.cloud_off_rounded, color: Colors.white, size: 13),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    '${vm.offlineQueue.length}',
                                     style: const TextStyle(
                                       color: Colors.white,
                                       fontSize: 11,
-                                      fontWeight: FontWeight.w800,
+                                      fontWeight: FontWeight.w900,
                                     ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
+                        ],
+                        const SizedBox(width: 6),
+                        const _PosLiveWibClockPill(),
+                      ],
+                    ),
+                  ],
+                  // Strip Pengingat Global Event CFD LIVE (agar tidak lupa tutup sesi CFD!)
+                  if (vm.activeCfdCount > 0) ...[
+                    const SizedBox(height: 6),
+                    NfPressScale(
+                      onTap: () => PosCfdEventSheet.show(context, vm: vm),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5.5),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF0F766E).withValues(alpha: 0.92),
+                          borderRadius: BorderRadius.circular(11),
+                          border: Border.all(color: Colors.white.withValues(alpha: 0.30)),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.festival_rounded, color: Color(0xFFFDE047), size: 14),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                '${vm.activeCfdCount} Event CFD sedang berlangsung — ketuk untuk Input Pulang',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10.8,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                            const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 14),
+                          ],
                         ),
                       ),
-                      if (liveShift.isOpen) ...[
-                        const SizedBox(width: 6),
-                        NfPressScale(
-                          scale: 0.95,
-                          onTap: () => PosShiftModals.showCashMovement(context, vm),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFEF3C7).withValues(alpha: 0.95),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: const Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.outbox_rounded,
-                                  color: Color(0xFFB45309),
-                                  size: 13.5,
-                                ),
-                                SizedBox(width: 4),
-                                Text(
-                                  'Kas Keluar',
-                                  style: TextStyle(
-                                    color: Color(0xFF92400E),
-                                    fontSize: 10.8,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                      if (vm.offlineQueue.isNotEmpty) ...[
-                        const SizedBox(width: 6),
-                        NfPressScale(
-                          onTap: () => _showOfflineQueueSheet(context, vm),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFD97706).withValues(alpha: 0.92),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(Icons.cloud_off_rounded, color: Colors.white, size: 13),
-                                const SizedBox(width: 4),
-                                Text(
-                                  '${vm.offlineQueue.length}',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                      const SizedBox(width: 6),
-                      const _PosLiveWibClockPill(),
-                    ],
-                  ),
+                    ),
+                  ],
                 ],
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showQuickBranchSwitcher(BuildContext context, PosViewModel vm) {
+    NfMotion.showSmoothSheet<void>(
+      context: context,
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(18, 14, 18, 28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const PosSectionHeader(
+              title: 'Ganti Cabang Aktif (Owner)',
+              subtitle: 'Stok, pesanan, dan laporan otomatis mengikuti cabang terpilih',
+              color: Color(0xFF0F766E),
+            ),
+            const SizedBox(height: 12),
+            for (final b in vm.settings.branches)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: ListTile(
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  tileColor: b.id == vm.activeBranchId
+                      ? const Color(0xFF0F766E).withValues(alpha: 0.12)
+                      : null,
+                  leading: Icon(
+                    Icons.storefront_rounded,
+                    color: b.id == vm.activeBranchId
+                        ? const Color(0xFF0F766E)
+                        : Colors.grey,
+                  ),
+                  title: Text(b.name, style: const TextStyle(fontWeight: FontWeight.w900)),
+                  subtitle: b.address.isNotEmpty ? Text(b.address, maxLines: 1, overflow: TextOverflow.ellipsis) : null,
+                  trailing: b.id == vm.activeBranchId
+                      ? const Icon(Icons.check_circle_rounded, color: Color(0xFF0F766E))
+                      : null,
+                  onTap: () async {
+                    Navigator.of(ctx).pop();
+                    if (b.id != vm.activeBranchId) {
+                      await vm.switchActiveBranch(b.id);
+                      if (context.mounted) {
+                        PosToast.show(context, 'Pindah ke cabang ${b.name}!');
+                      }
+                    }
+                  },
+                ),
+              ),
           ],
         ),
       ),

@@ -1183,6 +1183,49 @@ class _PosPesananTabViewState extends State<PosPesananTabView> {
                 height: 44,
                 onTap: () => _handleSettle(mirrorOrd, po: po),
               )
+            else if (!po.hasDelivery)
+              po.orderStatus == 'Siap Diambil'
+                  ? PosGradientButton(
+                      label: 'Pembeli Ambil — Bayar & Selesai',
+                      icon: Icons.receipt_long_rounded,
+                      colors: const [Color(0xFF0F766E), Color(0xFF15803D)],
+                      height: 44,
+                      onTap: () {
+                        final ordRef = mirrorOrd ??
+                            PosOnlineOrder(
+                              id: po.id,
+                              branchId: po.branchId,
+                              orderCode: po.orderCode,
+                              receiptToken: po.receiptToken,
+                              customerName: po.customerName,
+                              customerPhone: po.customerPhone,
+                              deliveryMode: 'Ambil di Toko',
+                              address: po.firstAddress,
+                              paymentMethod:
+                                  po.paymentStatus == 'Lunas' ? 'Transfer' : 'Tunai / COD',
+                              paymentStatus: po.paymentStatus,
+                              orderStatus: 'Siap Diambil',
+                              estimatedTotal: po.totalAmount,
+                              finalTotal: po.totalAmount,
+                              shippingFee: 0,
+                              isParcelOrder: true,
+                              createdAt: po.createdAt,
+                            );
+                        _handleSettle(ordRef, po: po);
+                      },
+                    )
+                  : PosGradientButton(
+                      label: 'Tandai Siap Diambil di Toko',
+                      icon: Icons.storefront_rounded,
+                      colors: const [Color(0xFF0284C7), Color(0xFF0F766E)],
+                      height: 42,
+                      onTap: () async {
+                        await vm.markParcelPoReadyPickup(po);
+                        if (mounted) {
+                          PosToast.show(context, 'PO #${po.orderCode} ditandai Siap Diambil!');
+                        }
+                      },
+                    )
             else if (po.hasDelivery)
               PosGradientButton(
                 label: po.courierName.isNotEmpty ? 'Ganti Kurir (${po.courierName})' : 'Kirim Parsel ke Kurir / Ojol',

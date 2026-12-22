@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
+import '../../../../core/utils/pos_input_formatters.dart';
 import '../../../../core/utils/qris_engine.dart';
 import '../../../../core/utils/terbilang.dart';
 import '../../../../core/widgets/nf_animations.dart';
@@ -113,35 +114,43 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
     }
 
     _qtyCtrl = TextEditingController(
-      text: (initQty - initQty.round()).abs() < 0.001
-          ? '${initQty.round()}'
-          : initQty.toStringAsFixed(1),
+      text: _isGram
+          ? formatIntThousands(initQty.round())
+          : ((initQty - initQty.round()).abs() < 0.001
+              ? formatIntThousands(initQty.round())
+              : initQty.toStringAsFixed(1)),
     );
-    _nomCtrl = TextEditingController(text: initNom > 0 ? '$initNom' : '');
+    _nomCtrl = TextEditingController(
+      text: initNom > 0 ? formatIntThousands(initNom) : '',
+    );
 
     if (p.isDurian) {
       // Untuk Durian baru: kosongkan harga agar kasir langsung ketik harga manual tanpa hapus angka lama.
       // Saat edit item keranjang: isi ulang harga manual yang sudah disimpan.
       _priceCtrl = TextEditingController(
         text: (ex != null && ex.price > 0 && ex.customNominal <= 0)
-            ? '${ex.price.round()}'
+            ? formatIntThousands(ex.price.round())
             : '',
       );
       _lumpSumCtrl = TextEditingController(
-        text: (ex != null && ex.customNominal > 0) ? '${ex.customNominal}' : '',
+        text: (ex != null && ex.customNominal > 0)
+            ? formatIntThousands(ex.customNominal)
+            : '',
       );
     } else {
       final initPrice = ex?.price ?? widget.vm.defaultPriceForCurrentBuyer(p);
-      _priceCtrl = TextEditingController(text: '${initPrice.round()}');
+      _priceCtrl = TextEditingController(text: formatIntThousands(initPrice.round()));
       _lumpSumCtrl = TextEditingController(
         text: (ex != null && ex.customNominal > 0 && p.isDynamicPrice)
-            ? '${ex.customNominal}'
+            ? formatIntThousands(ex.customNominal)
             : '',
       );
     }
 
     _discCtrl = TextEditingController(
-      text: (ex != null && ex.itemDiscount > 0) ? '${ex.itemDiscount}' : '',
+      text: (ex != null && ex.itemDiscount > 0)
+          ? formatIntThousands(ex.itemDiscount)
+          : '',
     );
     _noteCtrl = TextEditingController(text: ex?.itemNote ?? '');
 
@@ -170,7 +179,7 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
     NfMotion.tap();
     setState(() {
       _selectedUnit = unit;
-      _qtyCtrl.text = unit == 'Gram' ? '1000' : '1';
+      _qtyCtrl.text = unit == 'Gram' ? formatIntThousands(1000) : '1';
       // Bersihkan harga per satuan saat pindah Berat <-> Butir agar harga /Kg tidak terbawa ke /Butir
       if (_durianPriceMode == 'unit') {
         _priceCtrl.clear();
@@ -222,7 +231,9 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
           .roundToDouble()
           .clamp(1.0, 9999999.0);
     }
-    final parsed = double.tryParse(_qtyCtrl.text.replaceAll(',', '.').trim()) ?? 0;
+    final parsed = _isGram
+        ? parseFormattedInt(_qtyCtrl.text).toDouble()
+        : parseFormattedDecimal(_qtyCtrl.text);
     return parsed < 0 ? 0 : parsed;
   }
 
@@ -248,7 +259,9 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
   }
 
   int get _discountAmount {
-    final val = double.tryParse(_discCtrl.text.replaceAll(',', '.').trim()) ?? 0;
+    final val = _discType == 'percent'
+        ? parseFormattedDecimal(_discCtrl.text)
+        : parseFormattedInt(_discCtrl.text).toDouble();
     if (val <= 0 || _grossAmount <= 0) return 0;
     if (_discType == 'percent') {
       return roundToThousand(_grossAmount * (val.clamp(0, 100) / 100.0));
@@ -265,14 +278,14 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
       if (_isDurian) {
         _selectedUnit =
             widget.product.unit.toLowerCase() == 'gram' ? 'Gram' : 'Butir';
-        _qtyCtrl.text = '${widget.product.bundleQty}';
+        _qtyCtrl.text = formatIntThousands(widget.product.bundleQty);
         _durianPriceMode = 'deal';
-        _lumpSumCtrl.text = '${widget.product.bundlePrice.round()}';
+        _lumpSumCtrl.text = formatIntThousands(widget.product.bundlePrice.round());
         _priceCtrl.clear();
       } else {
-        _qtyCtrl.text = '${widget.product.bundleQty}';
+        _qtyCtrl.text = formatIntThousands(widget.product.bundleQty);
         _lumpSumCtrl.clear();
-        _priceCtrl.text = '${widget.product.price.round()}';
+        _priceCtrl.text = formatIntThousands(widget.product.price.round());
       }
     });
   }
@@ -574,8 +587,9 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
                                 selected: (_effectiveQty - pr.qty).abs() < 0.01,
                                 color: accent,
                                 compact: true,
-                                onTap: () =>
-                                    setState(() => _qtyCtrl.text = '${pr.qty.round()}'),
+                                onTap: () => setState(
+                                  () => _qtyCtrl.text = formatIntThousands(pr.qty.round()),
+                                ),
                               ),
                           ],
                         ),
@@ -589,7 +603,12 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
                 Expanded(
                   child: TextField(
                     controller: _qtyCtrl,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    keyboardType: _isGram
+                        ? TextInputType.number
+                        : const TextInputType.numberWithOptions(decimal: true),
+                    inputFormatters: _isGram
+                        ? const [NfThousandsInputFormatter(maxDigits: 7)]
+                        : null,
                     decoration: InputDecoration(
                       labelText:
                           _isGram ? 'Berat Aktual (Gram)' : 'Jumlah ($_activeUnit)',
@@ -597,7 +616,7 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
                           ? '= ${formatQtyUnit(_effectiveQty, _activeUnit)}'
                           : _activeUnit,
                     ),
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+                    style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -606,7 +625,9 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
                   onTap: () {
                     final next = (_effectiveQty - _unitStep)
                         .clamp(_unitStep, 999999.0);
-                    _qtyCtrl.text = '${next.round()}';
+                    _qtyCtrl.text = _isGram
+                        ? formatIntThousands(next.round())
+                        : '${next.round()}';
                   },
                 ),
                 const SizedBox(width: 6),
@@ -614,7 +635,9 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
                   icon: Icons.add_rounded,
                   onTap: () {
                     final next = _effectiveQty + _unitStep;
-                    _qtyCtrl.text = '${next.round()}';
+                    _qtyCtrl.text = _isGram
+                        ? formatIntThousands(next.round())
+                        : '${next.round()}';
                   },
                 ),
               ],
@@ -630,7 +653,7 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
                     selected: _nomCtrl.text.replaceAll(RegExp(r'\D'), '') == '$nom',
                     color: accent,
                     compact: true,
-                    onTap: () => setState(() => _nomCtrl.text = '$nom'),
+                    onTap: () => setState(() => _nomCtrl.text = formatIntThousands(nom)),
                   ),
               ],
             ),
@@ -638,6 +661,7 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
             TextField(
               controller: _nomCtrl,
               keyboardType: TextInputType.number,
+              inputFormatters: const [NfThousandsInputFormatter()],
               decoration: InputDecoration(
                 labelText: 'Nominal Beli (Rp)',
                 prefixText: 'Rp ',
@@ -709,13 +733,14 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
                               TextField(
                                 controller: _priceCtrl,
                                 keyboardType: TextInputType.number,
+                                inputFormatters: const [NfThousandsInputFormatter()],
                                 decoration: InputDecoration(
                                   labelText: _isGram
                                       ? 'Harga Manual per Kg (Rp)'
                                       : 'Harga Manual per Butir (Rp)',
                                   hintText: _isGram
-                                      ? 'Mis. 120000'
-                                      : 'Mis. 150000',
+                                      ? 'Mis. 120.000'
+                                      : 'Mis. 150.000',
                                   prefixText: 'Rp ',
                                   suffixIcon: _priceCtrl.text.isNotEmpty
                                       ? IconButton(
@@ -742,7 +767,7 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
                                   color: accent,
                                   compact: true,
                                   onTap: () => setState(
-                                    () => _priceCtrl.text = '${p.price.round()}',
+                                    () => _priceCtrl.text = formatIntThousands(p.price.round()),
                                   ),
                                 ),
                               ],
@@ -755,10 +780,11 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
                               TextField(
                                 controller: _lumpSumCtrl,
                                 keyboardType: TextInputType.number,
+                                inputFormatters: const [NfThousandsInputFormatter()],
                                 decoration: InputDecoration(
                                   labelText:
                                       'Total Deal untuk ${formatQtyUnit(_effectiveQty > 0 ? _effectiveQty : (_isGram ? 1000 : 1), _activeUnit)} (Rp)',
-                                  hintText: 'Mis. 150000',
+                                  hintText: 'Mis. 150.000',
                                   prefixText: 'Rp ',
                                   suffixIcon: _lumpSumCtrl.text.isNotEmpty
                                       ? IconButton(
@@ -819,6 +845,7 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
                   TextField(
                     controller: _priceCtrl,
                     keyboardType: TextInputType.number,
+                    inputFormatters: const [NfThousandsInputFormatter()],
                     decoration: InputDecoration(
                       labelText: 'Harga Satuan per ${formatPriceUnitLabel(_activeUnit)} (Rp)',
                       prefixText: 'Rp ',
@@ -830,6 +857,7 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
                     TextField(
                       controller: _lumpSumCtrl,
                       keyboardType: TextInputType.number,
+                      inputFormatters: const [NfThousandsInputFormatter()],
                       decoration: const InputDecoration(
                         labelText: 'Atau Harga Borongan Total (opsional)',
                         prefixText: 'Rp ',
@@ -884,6 +912,9 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
                 child: TextField(
                   controller: _discCtrl,
                   keyboardType: TextInputType.number,
+                  inputFormatters: _discType == 'nominal'
+                      ? const [NfThousandsInputFormatter()]
+                      : null,
                   decoration: InputDecoration(
                     labelText: _discType == 'percent' ? 'Diskon Item (%)' : 'Diskon Item (Rp)',
                     prefixText: _discType == 'percent' ? null : 'Rp ',

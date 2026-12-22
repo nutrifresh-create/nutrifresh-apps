@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
+import '../../../../core/utils/pos_input_formatters.dart';
 import '../../../../core/utils/qris_engine.dart';
 import '../../../../core/utils/terbilang.dart';
+import '../../../../core/widgets/nf_glass.dart';
 import '../../../../core/widgets/pos_ui_kit.dart';
 import '../../../../domain/models/pos_models.dart';
 import '../../shell/view_models/pos_view_model.dart';
 import 'pos_barcode_label_sheet.dart';
+import 'pos_cut_fruit_sheet.dart';
 import 'pos_smart_purchase_sheet.dart';
 import 'pos_stock_ops_sheets.dart';
 
@@ -165,24 +169,37 @@ class PosStockMenuSheet extends StatelessWidget {
             subtitle: 'Catat buah busuk/susut dan pemakaian plastik, mika & wrapping',
             onTap: () => open(() => PosWasteAndSupplySheet.show(context, vm: vm)),
           ),
-          if (vm.isStrictOwner)
-            _MenuRowCard(
-              icon: Icons.home_rounded,
-              color: const Color(0xFF7C3AED),
-              title: 'Ambil ke Rumah / Prive Buah (Owner)',
-              subtitle: 'Potong stok fisik tanpa mengganggu omset kasir (sinkron Office)',
-              onTap: () => open(() => PosPriveStockSheet.show(context, vm: vm)),
-            ),
+          _MenuRowCard(
+            icon: Icons.home_rounded,
+            color: const Color(0xFF7C3AED),
+            title: 'Ambil ke Rumah / Prive Buah Owner',
+            subtitle: 'Potong stok fisik tanpa mengganggu omset kasir (sinkron Office)',
+            onTap: () => open(() => PosPriveStockSheet.show(context, vm: vm)),
+          ),
 
           const SizedBox(height: 10),
           // KELOMPOK 4: DAPUR, DURIAN & EVENT
           _GroupLabel(label: '4. DAPUR, DURIAN & EVENT', muted: muted),
           _MenuRowCard(
+            icon: Icons.restaurant_rounded,
+            color: const Color(0xFFEA580C),
+            title: 'Produksi Buah Potong Mika',
+            subtitle: 'Olah buah kualitas turun jadi mika 1 jenis atau mix + catat busuk kupas',
+            onTap: () => open(() => PosCutFruitSheet.show(context, vm: vm)),
+          ),
+          _MenuRowCard(
             icon: Icons.blender_rounded,
+            color: const Color(0xFF16A34A),
+            title: 'Buat Jus Buah Segar',
+            subtitle: 'Olah buah menjadi cup jus & otomatis potong resep bahan',
+            onTap: () => open(() => PosKitchenSheet.show(context, vm: vm, initialMode: 0)),
+          ),
+          _MenuRowCard(
+            icon: Icons.card_giftcard_rounded,
             color: const Color(0xFF7C3AED),
-            title: 'Produksi Jus & Rakit / Bongkar Parsel',
-            subtitle: 'Olah buah menjadi cup jus atau rakit paket parsel otomatis potong bahan',
-            onTap: () => open(() => PosKitchenSheet.show(context, vm: vm)),
+            title: 'Rakit & Bongkar Parsel',
+            subtitle: 'Rakit paket parsel buah otomatis potong bahan atau bongkar kembali',
+            onTap: () => open(() => PosKitchenSheet.show(context, vm: vm, initialMode: 1)),
           ),
           _MenuRowCard(
             icon: Icons.workspace_premium_rounded,
@@ -1052,10 +1069,17 @@ class PosSuppliersSheet extends StatefulWidget {
 }
 
 class _PosSuppliersSheetState extends State<PosSuppliersSheet> {
+  String _search = '';
+
   Future<void> _openForm([PosSupplier? existing]) async {
     final nameCtrl = TextEditingController(text: existing?.name ?? '');
+    final picCtrl = TextEditingController(text: existing?.picName ?? '');
     final phoneCtrl = TextEditingController(text: existing?.phone ?? '');
+    final commCtrl = TextEditingController(text: existing?.commodities ?? '');
     final addrCtrl = TextEditingController(text: existing?.address ?? '');
+    final bankNameCtrl = TextEditingController(text: existing?.bankName ?? '');
+    final bankAccCtrl = TextEditingController(text: existing?.bankAccount ?? '');
+    final bankHolderCtrl = TextEditingController(text: existing?.bankHolder ?? '');
     final noteCtrl = TextEditingController(text: existing?.note ?? '');
 
     final ok = await NfMotion.showSmoothSheet<bool>(
@@ -1091,12 +1115,12 @@ class _PosSuppliersSheetState extends State<PosSuppliersSheet> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          existing == null ? 'Tambah Supplier Baru' : 'Edit Supplier',
+                          existing == null ? 'Tambah Supplier Baru' : 'Edit Data Supplier',
                           style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900),
                         ),
                         Text(
-                          'Simpan kontak agen / petani untuk Smart Kulakan',
-                          style: TextStyle(fontSize: 11.4, color: muted),
+                          'Data kontak, komoditas & rekening bank tersinkron 100% dengan Web POS',
+                          style: TextStyle(fontSize: 11.2, color: muted),
                         ),
                       ],
                     ),
@@ -1104,36 +1128,94 @@ class _PosSuppliersSheetState extends State<PosSuppliersSheet> {
                   IconButton(onPressed: () => Navigator.pop(ctx, false), icon: const Icon(Icons.close_rounded)),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
               TextField(
                 controller: nameCtrl,
                 decoration: const InputDecoration(
                   labelText: 'Nama Agen / Petani *',
-                  prefixIcon: Icon(Icons.person_outline_rounded, size: 19),
+                  prefixIcon: Icon(Icons.storefront_outlined, size: 19),
                 ),
               ),
               const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: picCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Nama PIC / Sales',
+                        prefixIcon: Icon(Icons.person_outline_rounded, size: 18),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: TextField(
+                      controller: phoneCtrl,
+                      keyboardType: TextInputType.phone,
+                      decoration: const InputDecoration(
+                        labelText: 'No. WhatsApp',
+                        prefixIcon: Icon(Icons.phone_outlined, size: 18),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
               TextField(
-                controller: phoneCtrl,
-                keyboardType: TextInputType.phone,
+                controller: commCtrl,
                 decoration: const InputDecoration(
-                  labelText: 'No. WhatsApp',
-                  prefixIcon: Icon(Icons.phone_outlined, size: 19),
+                  labelText: 'Komoditas Utama (mis. Apel, Anggur, Durian)',
+                  prefixIcon: Icon(Icons.eco_outlined, size: 19),
                 ),
               ),
               const SizedBox(height: 10),
               TextField(
                 controller: addrCtrl,
                 decoration: const InputDecoration(
-                  labelText: 'Alamat / Pasar',
+                  labelText: 'Alamat / Pasar / Cabang',
                   prefixIcon: Icon(Icons.location_on_outlined, size: 19),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    flex: 2,
+                    child: TextField(
+                      controller: bankNameCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Nama Bank',
+                        hintText: 'BRI / BCA / Mandiri',
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    flex: 3,
+                    child: TextField(
+                      controller: bankAccCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'No. Rekening',
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: bankHolderCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Atas Nama Rekening',
+                  prefixIcon: Icon(Icons.account_balance_outlined, size: 19),
                 ),
               ),
               const SizedBox(height: 10),
               TextField(
                 controller: noteCtrl,
                 decoration: const InputDecoration(
-                  labelText: 'Komoditas / Catatan',
+                  labelText: 'Catatan / Syarat Tempo',
                   prefixIcon: Icon(Icons.notes_rounded, size: 19),
                 ),
               ),
@@ -1154,18 +1236,28 @@ class _PosSuppliersSheetState extends State<PosSuppliersSheet> {
         await widget.vm.addQuickSupplier(
           id: existing?.id,
           name: nameCtrl.text.trim(),
+          picName: picCtrl.text.trim(),
           phone: phoneCtrl.text.trim(),
+          commodities: commCtrl.text.trim(),
           address: addrCtrl.text.trim(),
+          bankName: bankNameCtrl.text.trim(),
+          bankAccount: bankAccCtrl.text.trim(),
+          bankHolder: bankHolderCtrl.text.trim(),
           note: noteCtrl.text.trim(),
         );
-        if (mounted) PosToast.show(context, 'Data supplier disimpan!');
+        if (mounted) PosToast.show(context, 'Data supplier disimpan lengkap!');
       } catch (e) {
         if (mounted) PosToast.show(context, '$e', isError: true);
       }
     }
     nameCtrl.dispose();
+    picCtrl.dispose();
     phoneCtrl.dispose();
+    commCtrl.dispose();
     addrCtrl.dispose();
+    bankNameCtrl.dispose();
+    bankAccCtrl.dispose();
+    bankHolderCtrl.dispose();
     noteCtrl.dispose();
   }
 
@@ -1178,115 +1270,194 @@ class _PosSuppliersSheetState extends State<PosSuppliersSheet> {
 
     return DraggableScrollableSheet(
       expand: false,
-      initialChildSize: 0.82,
+      initialChildSize: 0.86,
       maxChildSize: 0.94,
       minChildSize: 0.50,
       builder: (_, scrollCtrl) => AnimatedBuilder(
         animation: vm,
-        builder: (_, __) => ListView(
-          controller: scrollCtrl,
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
-          children: [
-            Center(
-              child: Container(
-                width: 42,
-                height: 4.5,
-                decoration: BoxDecoration(
-                  color: muted.withValues(alpha: 0.35),
-                  borderRadius: BorderRadius.circular(99),
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                const PosSquircleIcon(icon: Icons.storefront_rounded, color: accent),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Data Supplier & Petani (${vm.suppliers.length})', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
-                      Text('Kontak agen buah & pemasok bahan', style: TextStyle(fontSize: 11.2, color: muted)),
-                    ],
+        builder: (_, __) {
+          final q = _search.trim().toLowerCase();
+          final activeSups = vm.suppliers.where((s) {
+            if (s.archived) return false;
+            if (q.isEmpty) return true;
+            return s.name.toLowerCase().contains(q) ||
+                s.picName.toLowerCase().contains(q) ||
+                s.commodities.toLowerCase().contains(q) ||
+                s.bankName.toLowerCase().contains(q) ||
+                s.address.toLowerCase().contains(q);
+          }).toList();
+
+          return ListView(
+            controller: scrollCtrl,
+            padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
+            children: [
+              Center(
+                child: Container(
+                  width: 42,
+                  height: 4.5,
+                  decoration: BoxDecoration(
+                    color: muted.withValues(alpha: 0.35),
+                    borderRadius: BorderRadius.circular(99),
                   ),
                 ),
-                PosPillChip(
-                  label: 'Tambah',
-                  icon: Icons.add_rounded,
-                  selected: true,
-                  color: accent,
-                  compact: true,
-                  onTap: () => _openForm(),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            if (vm.suppliers.isEmpty)
-              const PosEmptyCard(
-                icon: Icons.storefront_outlined,
-                title: 'Belum ada supplier tersimpan',
-                subtitle: 'Tambahkan nama agen atau petani agar mudah dipilih saat Smart Kulakan.',
-                color: accent,
-              )
-            else
-              for (final s in vm.suppliers)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: PosCard(
-                    padding: const EdgeInsets.all(12),
-                    radius: 16,
-                    child: Row(
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  const PosSquircleIcon(icon: Icons.storefront_rounded, color: accent),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(s.name, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900)),
-                              if (s.phone.isNotEmpty)
-                                Text(s.phone, style: const TextStyle(fontSize: 11.4, color: Color(0xFF15803D), fontWeight: FontWeight.w700)),
-                              if (s.address.isNotEmpty || s.note.isNotEmpty)
-                                Text(
-                                  [if (s.address.isNotEmpty) s.address, if (s.note.isNotEmpty) s.note].join(' • '),
-                                  style: TextStyle(fontSize: 11, color: muted),
-                                ),
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: () => _openForm(s),
-                          icon: const Icon(Icons.edit_rounded, size: 19, color: accent),
-                        ),
-                        if (vm.canStoreMgmt)
-                          IconButton(
-                            onPressed: () async {
-                              final ok = await showPosConfirmSheet(
-                                context,
-                                title: 'Hapus Supplier "${s.name}"?',
-                                message: 'Data kontak supplier ini akan dihapus permanen dari daftar kulakan.',
-                                confirmLabel: 'Ya, Hapus Supplier',
-                                icon: Icons.delete_outline_rounded,
-                                color: NfColors.danger,
-                              );
-                              if (!ok || !mounted) return;
-                              await vm.deleteSupplier(s.id);
-                              if (mounted) PosToast.show(context, 'Supplier ${s.name} dihapus.');
-                            },
-                            icon: const Icon(Icons.delete_outline_rounded, size: 19, color: NfColors.danger),
-                          ),
+                        Text('Data Supplier & Petani (${activeSups.length})', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+                        Text('Kontak agen buah, komoditas & rekening transfer', style: TextStyle(fontSize: 11.2, color: muted)),
                       ],
                     ),
                   ),
+                  PosPillChip(
+                    label: 'Tambah',
+                    icon: Icons.add_rounded,
+                    selected: true,
+                    color: accent,
+                    compact: true,
+                    onTap: () => _openForm(),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                onChanged: (v) => setState(() => _search = v),
+                decoration: const InputDecoration(
+                  hintText: 'Cari nama agen, komoditas, bank, alamat...',
+                  prefixIcon: Icon(Icons.search_rounded, size: 19),
+                  isDense: true,
                 ),
-          ],
-        ),
+              ),
+              const SizedBox(height: 12),
+              if (activeSups.isEmpty)
+                const PosEmptyCard(
+                  icon: Icons.storefront_outlined,
+                  title: 'Belum ada supplier cocok',
+                  subtitle: 'Tambahkan nama agen atau petani agar mudah dipilih saat Smart Kulakan.',
+                  color: accent,
+                )
+              else
+                for (final s in activeSups)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: PosCard(
+                      padding: const EdgeInsets.all(12),
+                      radius: 16,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(s.name, style: const TextStyle(fontSize: 13.8, fontWeight: FontWeight.w900)),
+                                    if (s.picName.isNotEmpty || s.phone.isNotEmpty)
+                                      Text(
+                                        [
+                                          if (s.picName.isNotEmpty) 'PIC: ${s.picName}',
+                                          if (s.phone.isNotEmpty) s.phone,
+                                        ].join(' • '),
+                                        style: const TextStyle(fontSize: 11.4, color: Color(0xFF15803D), fontWeight: FontWeight.w700),
+                                      ),
+                                    if (s.commodities.isNotEmpty)
+                                      Text(
+                                        'Komoditas: ${s.commodities}',
+                                        style: TextStyle(fontSize: 11.2, color: muted, fontWeight: FontWeight.w700),
+                                      ),
+                                    if (s.bankAccount.isNotEmpty)
+                                      Text(
+                                        '${s.bankName.isNotEmpty ? s.bankName : 'Bank'} ${s.bankAccount}${s.bankHolder.isNotEmpty ? ' (a.n. ${s.bankHolder})' : ''}',
+                                        style: const TextStyle(fontSize: 11.2, color: Color(0xFF0284C7), fontWeight: FontWeight.w800),
+                                      ),
+                                    if (s.address.isNotEmpty || s.note.isNotEmpty)
+                                      Text(
+                                        [if (s.address.isNotEmpty) s.address, if (s.note.isNotEmpty) s.note].join(' • '),
+                                        style: TextStyle(fontSize: 10.8, color: muted),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                              IconButton(
+                                onPressed: () => _openForm(s),
+                                icon: const Icon(Icons.edit_rounded, size: 19, color: accent),
+                              ),
+                              if (vm.canStoreMgmt)
+                                IconButton(
+                                  onPressed: () async {
+                                    final ok = await showPosConfirmSheet(
+                                      context,
+                                      title: 'Hapus Supplier "${s.name}"?',
+                                      message: 'Data kontak supplier ini akan dihapus permanen dari daftar kulakan.',
+                                      confirmLabel: 'Ya, Hapus Supplier',
+                                      icon: Icons.delete_outline_rounded,
+                                      color: NfColors.danger,
+                                    );
+                                    if (!ok || !mounted) return;
+                                    await vm.deleteSupplier(s.id);
+                                    if (mounted) PosToast.show(context, 'Supplier ${s.name} dihapus.');
+                                  },
+                                  icon: const Icon(Icons.delete_outline_rounded, size: 19, color: NfColors.danger),
+                                ),
+                            ],
+                          ),
+                          if (s.phone.isNotEmpty || s.bankAccount.isNotEmpty) ...[
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: [
+                                if (s.phone.isNotEmpty)
+                                  PosPillChip(
+                                    label: 'Chat WA',
+                                    icon: Icons.chat_rounded,
+                                    selected: false,
+                                    color: const Color(0xFF15803D),
+                                    compact: true,
+                                    onTap: () async {
+                                      final uri = Uri.parse('https://wa.me/${phoneToWa62(s.phone)}');
+                                      if (await canLaunchUrl(uri)) {
+                                        await launchUrl(uri, mode: LaunchMode.externalApplication);
+                                      }
+                                    },
+                                  ),
+                                if (s.bankAccount.isNotEmpty)
+                                  PosPillChip(
+                                    label: 'Salin Rek',
+                                    icon: Icons.copy_rounded,
+                                    selected: false,
+                                    color: const Color(0xFF0284C7),
+                                    compact: true,
+                                    onTap: () {
+                                      final clean = s.bankAccount.replaceAll(RegExp(r'\D'), '');
+                                      Clipboard.setData(ClipboardData(text: clean.isNotEmpty ? clean : s.bankAccount));
+                                      PosToast.show(context, 'Rekening ${s.name} disalin!');
+                                    },
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+            ],
+          );
+        },
       ),
     );
   }
 }
 
 // ============================================================================
-// 5. AMBIL KE RUMAH / PRIVE BUAH (STRICT OWNER ONLY!)
+// 5. AMBIL KE RUMAH / PRIVE BUAH (TERBUKA UNTUK STAF, HPP HANYA UNTUK OWNER!)
 // ============================================================================
 class PosPriveStockSheet extends StatefulWidget {
   const PosPriveStockSheet({super.key, required this.vm, this.initialProduct});
@@ -1309,6 +1480,8 @@ class PosPriveStockSheet extends StatefulWidget {
 
 class _PosPriveStockSheetState extends State<PosPriveStockSheet> {
   PosProduct? _prod;
+  String _unitMode = 'Gram'; // 'Gram' | 'Kg'
+  String _search = '';
   final _qtyCtrl = TextEditingController();
   final _noteCtrl = TextEditingController(text: 'Untuk keluarga di rumah');
   bool _saving = false;
@@ -1317,7 +1490,7 @@ class _PosPriveStockSheetState extends State<PosPriveStockSheet> {
   void initState() {
     super.initState();
     _prod = widget.initialProduct ??
-        firstOrNullOf(widget.vm.products.where((p) => p.active && !p.isSupply));
+        firstOrNullOf(widget.vm.products.where((p) => p.active && !p.isSupply && p.stock > 0));
   }
 
   @override
@@ -1327,11 +1500,20 @@ class _PosPriveStockSheetState extends State<PosPriveStockSheet> {
     super.dispose();
   }
 
+  double _computeBaseQty(PosProduct? p) {
+    if (p == null) return 0;
+    final isGram = p.unit.toLowerCase() == 'gram';
+    if (isGram && _unitMode == 'Gram') {
+      return parseFormattedInt(_qtyCtrl.text).toDouble();
+    }
+    final dec = parseFormattedDecimal(_qtyCtrl.text);
+    return isGram ? (dec * 1000).roundToDouble() : dec.roundToDouble();
+  }
+
   Future<void> _submit() async {
     final p = _prod;
     if (p == null) return;
-    final raw = asDouble(_qtyCtrl.text.replaceAll(',', '.'));
-    final baseQty = p.unit.toLowerCase() == 'gram' ? (raw * 1000).roundToDouble() : raw.roundToDouble();
+    final baseQty = _computeBaseQty(p);
     setState(() => _saving = true);
     try {
       await widget.vm.submitPriveStockTake(
@@ -1355,14 +1537,22 @@ class _PosPriveStockSheetState extends State<PosPriveStockSheet> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final muted = isDark ? NfColors.mutedDark : NfColors.mutedLight;
     const accent = Color(0xFF7C3AED);
-    final fruits = widget.vm.products.where((p) => p.active && !p.isSupply).toList();
+    final q = _search.trim().toLowerCase();
+    final fruits = widget.vm.products.where((p) {
+      if (!p.active || p.isSupply) return false;
+      if (q.isNotEmpty && !p.name.toLowerCase().contains(q)) return false;
+      return true;
+    }).toList()
+      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    if (_prod != null && !fruits.any((x) => x.id == _prod!.id)) {
+      _prod = fruits.isNotEmpty ? fruits.first : null;
+    }
     final p = _prod;
     final isGram = p?.unit.toLowerCase() == 'gram';
-    final raw = asDouble(_qtyCtrl.text.replaceAll(',', '.'));
-    final baseQty = isGram ? raw * 1000 : raw;
+    final baseQty = _computeBaseQty(p);
     final estHpp = p != null ? ((baseQty / unitDivisor(p.unit)) * p.cost).round() : 0;
 
-    return Padding(
+    return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
         18,
         12,
@@ -1393,18 +1583,29 @@ class _PosPriveStockSheetState extends State<PosPriveStockSheet> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text('Ambil ke Rumah / Prive Buah', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
-                    Text('Potong stok fisik tanpa masuk omset kasir (Khusus Owner)', style: TextStyle(fontSize: 11.2, color: muted)),
+                    Text('Potong stok fisik tanpa mengganggu omset & laba toko', style: TextStyle(fontSize: 11.2, color: muted)),
                   ],
                 ),
               ),
             ],
           ),
           const SizedBox(height: 12),
+          TextField(
+            onChanged: (v) => setState(() => _search = v),
+            decoration: const InputDecoration(
+              hintText: 'Cari nama buah...',
+              prefixIcon: Icon(Icons.search_rounded, size: 18),
+              isDense: true,
+            ),
+          ),
+          const SizedBox(height: 8),
           DropdownButtonFormField<String>(
-            initialValue: p?.id,
+            key: ValueKey('prive_pick_${p?.id ?? ''}_${fruits.length}'),
+            initialValue: fruits.take(80).any((x) => x.id == p?.id) ? p?.id : null,
             isExpanded: true,
             decoration: const InputDecoration(labelText: 'Pilih Buah'),
             items: fruits
+                .take(80)
                 .map((x) => DropdownMenuItem(
                       value: x.id,
                       child: Text('${x.name} (${formatQtyUnit(x.stock, x.unit)})', overflow: TextOverflow.ellipsis),
@@ -1412,26 +1613,51 @@ class _PosPriveStockSheetState extends State<PosPriveStockSheet> {
                 .toList(),
             onChanged: (id) => setState(() => _prod = firstOrNullOf(fruits.where((x) => x.id == id))),
           ),
+          if (isGram) ...[
+            const SizedBox(height: 10),
+            NfSlidingSegment(
+              options: const ['Gram', 'Kg'],
+              labels: const ['Gram (gr)', 'Kilogram (Kg)'],
+              selected: _unitMode,
+              accentColor: accent,
+              height: 36,
+              fontSize: 11.6,
+              onSelect: (m) => setState(() {
+                _unitMode = m;
+                _qtyCtrl.clear();
+              }),
+            ),
+          ],
           const SizedBox(height: 10),
           TextField(
             controller: _qtyCtrl,
             onChanged: (_) => setState(() {}),
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: InputDecoration(labelText: 'Jumlah Diambil (${isGram ? 'Kg' : (p?.unit ?? 'Pcs')}) *'),
+            keyboardType: (isGram && _unitMode == 'Gram')
+                ? TextInputType.number
+                : const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: (isGram && _unitMode == 'Gram')
+                ? const [NfThousandsInputFormatter(maxDigits: 7)]
+                : null,
+            decoration: InputDecoration(
+              labelText: 'Jumlah Diambil (${isGram ? _unitMode : (p?.unit ?? 'Pcs')}) *',
+              suffixText: (isGram && _unitMode == 'Gram' && baseQty >= 1000)
+                  ? '= ${formatQtyUnit(baseQty, 'Gram')}'
+                  : null,
+            ),
           ),
           const SizedBox(height: 10),
           TextField(
             controller: _noteCtrl,
             decoration: const InputDecoration(labelText: 'Keterangan'),
           ),
-          if (estHpp > 0) ...[
+          if (widget.vm.canSeeHpp && estHpp > 0) ...[
             const SizedBox(height: 10),
             PosCard(
               padding: const EdgeInsets.all(10),
               radius: 14,
               tintColor: accent.withValues(alpha: isDark ? 0.16 : 0.08),
               child: Text(
-                'Estimasi Nilai Modal Prive (dicatat di Office): ${formatRupiah(estHpp)}',
+                'Estimasi Nilai Modal Prive (Owner, sinkron Office): ${formatRupiah(estHpp)}',
                 style: const TextStyle(fontSize: 11.8, fontWeight: FontWeight.w900, color: accent),
               ),
             ),

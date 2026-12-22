@@ -524,7 +524,9 @@ extension PosSupabaseOps on PosSupabaseService {
 
   Future<PosWasteLog> saveWasteLogRecord(PosWasteLog log) async {
     final nowIso = DateTime.now().toUtc().toIso8601String();
+    final act = log.actionType.trim().isNotEmpty ? log.actionType.trim() : log.reason;
     final data = <String, dynamic>{
+      ...log.rawData,
       'id': log.id,
       'date': log.date.toUtc().toIso8601String(),
       'branchId': log.branchId,
@@ -535,10 +537,15 @@ extension PosSupabaseOps on PosSupabaseService {
       'totalLoss': log.lossCost,
       'lossCost': log.lossCost,
       'reason': log.reason,
+      'actionType': act,
+      if (log.logCategory.isNotEmpty) 'logCategory': log.logCategory,
       'staffName': log.staffName,
+      'cashier': log.staffName,
       'status': log.status,
-      if (log.recipeSnapshot.isNotEmpty)
+      if (log.recipeSnapshot.isNotEmpty) ...{
         'recipeSnapshot': log.recipeSnapshot.map((e) => e.toJson()).toList(),
+        'recipeComponents': log.recipeSnapshot.map((e) => e.toJson()).toList(),
+      },
       'updatedAt': nowIso,
     };
     await _db.from('nf_waste_logs').upsert({
@@ -873,16 +880,29 @@ extension PosSupabaseOps on PosSupabaseService {
     String phone = '',
     String address = '',
     String note = '',
+    String picName = '',
+    String commodities = '',
+    String bankName = '',
+    String bankAccount = '',
+    String bankHolder = '',
+    Map<String, dynamic> existingRawData = const {},
   }) async {
     final docId = (id != null && id.isNotEmpty) ? id : generatePosId('SUP');
     final nowIso = DateTime.now().toUtc().toIso8601String();
     final normPhone = normalizePhoneId(phone);
-    final data = {
+    final data = <String, dynamic>{
+      ...existingRawData,
       'id': docId,
       'name': name.trim(),
       'phone': normPhone,
       'address': address.trim(),
       'note': note.trim(),
+      'picName': picName.trim(),
+      'commodity': commodities.trim(),
+      'commodities': commodities.trim(),
+      'bankName': bankName.trim(),
+      'bankAccount': bankAccount.trim(),
+      'bankHolder': bankHolder.trim(),
       'updatedAt': nowIso,
     };
     await _db.from('nf_suppliers').upsert({
@@ -893,13 +913,7 @@ extension PosSupabaseOps on PosSupabaseService {
       'data': data,
       'updated_at': nowIso,
     });
-    return PosSupplier(
-      id: docId,
-      name: name.trim(),
-      phone: normPhone,
-      address: address.trim(),
-      note: note.trim(),
-    );
+    return PosSupplier.fromRow({'id': docId, 'name': name.trim(), 'phone': normPhone, 'data': data});
   }
 
   Future<void> deleteSupplierRecord(String id) async {

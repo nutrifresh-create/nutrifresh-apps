@@ -15,6 +15,7 @@ class PosSupplier {
     this.bankHolder = '',
     this.commodities = '',
     this.archived = false,
+    this.rawData = const {},
   });
 
   final String id;
@@ -28,6 +29,7 @@ class PosSupplier {
   final String bankHolder;
   final String commodities;
   final bool archived;
+  final Map<String, dynamic> rawData;
 
   bool get hasDetailStrip =>
       picName.isNotEmpty ||
@@ -48,8 +50,9 @@ class PosSupplier {
       bankName: asStr(m['bankName'], asStr(m['bank_name'])),
       bankAccount: asStr(m['bankAccount'], asStr(m['bank_account'])),
       bankHolder: asStr(m['bankHolder'], asStr(m['bank_holder'])),
-      commodities: asStr(m['commodities']),
+      commodities: asStr(m['commodity'], asStr(m['commodities'])),
       archived: m['archived'] == true,
+      rawData: m,
     );
   }
 }
@@ -222,6 +225,9 @@ class PosWasteLog {
     required this.qty,
     required this.lossCost,
     required this.reason,
+    this.actionType = '',
+    this.logCategory = '',
+    this.voidReason = '',
     this.staffName = 'Staf',
     this.status = 'active',
     this.recipeSnapshot = const [],
@@ -237,6 +243,9 @@ class PosWasteLog {
   final double qty;
   final int lossCost;
   final String reason;
+  final String actionType;
+  final String logCategory; // '' | 'prive_owner' | 'kitchen_production' | 'waste'
+  final String voidReason;
   final String staffName;
   final String status; // 'active' | 'voided'
   final List<PosRecipeIngredient> recipeSnapshot;
@@ -244,10 +253,31 @@ class PosWasteLog {
 
   bool get isVoided => status == 'voided';
   bool get isDurian => isDurianText(productName);
+  bool get isPriveOwner {
+    final lc = logCategory.toLowerCase();
+    final act = '${actionType.toLowerCase()} ${reason.toLowerCase()}';
+    return lc == 'prive_owner' || act.contains('prive') || act.contains('ke rumah');
+  }
+  bool get isKitchenProduction {
+    final lc = logCategory.toLowerCase();
+    final act = '${actionType.toLowerCase()} ${reason.toLowerCase()}';
+    return lc == 'kitchen_production' ||
+        act.contains('dapur jus') ||
+        act.contains('produksi jus') ||
+        act.contains('produksi buah potong') ||
+        act.contains('rakit parsel') ||
+        act.contains('promo obral');
+  }
+  bool get isTrueWaste => !isVoided && !isPriveOwner && !isKitchenProduction;
+  String get displayReason => actionType.trim().isNotEmpty ? actionType.trim() : reason;
 
   factory PosWasteLog.fromRow(Map<String, dynamic> raw) {
     final m = unwrapNfRow(raw);
-    final rawRec = m['recipeSnapshot'] ?? m['juiceRecipe'] ?? m['parcelRecipe'];
+    final rawRec = m['recipeComponents'] ??
+        m['recipeSnapshot'] ??
+        m['juiceRecipe'] ??
+        m['parcelRecipe'] ??
+        m['cutFruitRecipe'];
     final recipe = <PosRecipeIngredient>[];
     if (rawRec is List) {
       for (final r in rawRec) {
@@ -256,6 +286,8 @@ class PosWasteLog {
         }
       }
     }
+    final act = asStr(m['actionType']);
+    final rsn = asStr(m['reason'], act.isNotEmpty ? act : 'Busuk / Rusak');
     return PosWasteLog(
       id: asStr(m['id']),
       date: asDateTime(m['date'] ?? m['waste_date']),
@@ -265,7 +297,10 @@ class PosWasteLog {
       unit: asStr(m['unit'], 'Gram'),
       qty: asDouble(m['qty']),
       lossCost: asInt(m['totalLoss'], asInt(m['loss_cost'], asInt(m['lossCost']))),
-      reason: asStr(m['reason'], 'Busuk / Rusak'),
+      reason: rsn,
+      actionType: act,
+      logCategory: asStr(m['logCategory']),
+      voidReason: asStr(m['voidReason']),
       staffName: asStr(m['staffName'], asStr(m['cashier'], 'Staf')),
       status: asStr(m['status'], 'active'),
       recipeSnapshot: recipe,
@@ -286,6 +321,9 @@ class PosSupplyUsage {
     required this.qty,
     this.note = '',
     this.staffName = 'Staf',
+    this.status = 'active',
+    this.voidReason = '',
+    this.rawData = const {},
   });
 
   final String id;
@@ -297,6 +335,11 @@ class PosSupplyUsage {
   final double qty;
   final String note;
   final String staffName;
+  final String status;
+  final String voidReason;
+  final Map<String, dynamic> rawData;
+
+  bool get isVoided => status == 'voided';
 
   factory PosSupplyUsage.fromRow(Map<String, dynamic> raw) {
     final m = unwrapNfRow(raw);
@@ -310,6 +353,9 @@ class PosSupplyUsage {
       qty: asDouble(m['qty']),
       note: asStr(m['note'], asStr(m['reason'])),
       staffName: asStr(m['staffName'], asStr(m['cashier'], 'Staf')),
+      status: asStr(m['status'], 'active'),
+      voidReason: asStr(m['voidReason']),
+      rawData: m,
     );
   }
 }
@@ -385,6 +431,8 @@ class PosStockTransferItem {
         'name': name,
         'unit': unit,
         'qty': qty.round(),
+        'receivedQty': qty.round(),
+        'received_qty': qty.round(),
         'cost': cost.round(),
       };
 
@@ -393,7 +441,10 @@ class PosStockTransferItem {
         productId: asStr(m['product_id'], asStr(m['productId'])),
         name: asStr(m['name'], asStr(m['productName'], 'Produk')),
         unit: asStr(m['unit'], 'Gram'),
-        qty: asDouble(m['qty'], asDouble(m['received_qty'])),
+        qty: asDouble(
+          m['receivedQty'] ?? m['received_qty'] ?? m['qty'],
+          asDouble(m['qty']),
+        ),
         cost: asDouble(m['cost']),
       );
 }
@@ -807,7 +858,7 @@ class PosFinancialSummary {
 
     var wasteLoss = 0;
     for (final w in wasteLogs) {
-      if (!w.isVoided) wasteLoss += w.lossCost;
+      if (w.isTrueWaste) wasteLoss += w.lossCost;
     }
 
     var cfdGross = 0;

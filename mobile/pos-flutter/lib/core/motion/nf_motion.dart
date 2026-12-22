@@ -62,6 +62,7 @@ abstract final class NfMotion {
     bool enableDrag = true,
     Color? barrierColor,
     Color? backgroundColor,
+    double? maxWidth,
   }) {
     light();
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -70,6 +71,7 @@ abstract final class NfMotion {
       isScrollControlled: isScrollControlled,
       useSafeArea: useSafeArea,
       enableDrag: enableDrag,
+      constraints: maxWidth != null ? BoxConstraints(maxWidth: maxWidth) : null,
       backgroundColor: backgroundColor ??
           (isDark ? NfColors.surfaceDark : Colors.white),
       shape: const RoundedRectangleBorder(

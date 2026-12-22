@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/utils/pos_image_watermark.dart';
+import '../../../../core/utils/pos_input_formatters.dart';
 import '../../../../core/utils/terbilang.dart';
 import '../../../../core/widgets/pos_ui_kit.dart';
 import '../../../../domain/models/pos_models.dart';
@@ -46,12 +47,12 @@ class _PosProductFormSheetState extends State<PosProductFormSheet> {
     'Buah Impor',
     'Durian',
     '🍹 Aneka Jus Buah',
-    '🍉 Buah Potong',
-    '🎁 Parsel & Hampers',
+    'Buah Potong / Pack',
+    'Parsel & Gift',
     '📦 Bahan & Perlengkapan',
   ];
 
-  static const _units = ['Gram', 'Pcs', 'Pack', 'Cup', 'Box', 'Paket', 'ml', 'Ikat'];
+  static const _units = ['Gram', 'Butir', 'Pcs', 'Pack', 'Cup', 'Box', 'ml', 'Paket', 'Ikat'];
 
   late final TextEditingController _nameCtrl;
   late final TextEditingController _barcodeCtrl;
@@ -83,8 +84,12 @@ class _PosProductFormSheetState extends State<PosProductFormSheet> {
     final p = widget.existing;
     _nameCtrl = TextEditingController(text: p?.name ?? '');
     _barcodeCtrl = TextEditingController(text: p?.barcode ?? '');
-    _priceCtrl = TextEditingController(text: p != null && p.price > 0 ? '${p.price.round()}' : '');
-    _costCtrl = TextEditingController(text: p != null && p.cost > 0 ? '${p.cost.round()}' : '');
+    _priceCtrl = TextEditingController(
+      text: p != null && p.price > 0 ? formatIntThousands(p.price.round()) : '',
+    );
+    _costCtrl = TextEditingController(
+      text: p != null && p.cost > 0 ? formatIntThousands(p.cost.round()) : '',
+    );
     _initStockCtrl = TextEditingController(text: '0');
     final minDisplay = p == null
         ? 0.0
@@ -97,12 +102,15 @@ class _PosProductFormSheetState extends State<PosProductFormSheet> {
           : '',
     );
     _bundleQtyCtrl = TextEditingController(text: p != null && p.bundleQty > 0 ? '${p.bundleQty}' : '');
-    _bundlePriceCtrl =
-        TextEditingController(text: p != null && p.bundlePrice > 0 ? '${p.bundlePrice.round()}' : '');
-    _resellerCtrl =
-        TextEditingController(text: p != null && p.resellerPrice > 0 ? '${p.resellerPrice.round()}' : '');
-    _employeeCtrl =
-        TextEditingController(text: p != null && p.employeePrice > 0 ? '${p.employeePrice.round()}' : '');
+    _bundlePriceCtrl = TextEditingController(
+      text: p != null && p.bundlePrice > 0 ? formatIntThousands(p.bundlePrice.round()) : '',
+    );
+    _resellerCtrl = TextEditingController(
+      text: p != null && p.resellerPrice > 0 ? formatIntThousands(p.resellerPrice.round()) : '',
+    );
+    _employeeCtrl = TextEditingController(
+      text: p != null && p.employeePrice > 0 ? formatIntThousands(p.employeePrice.round()) : '',
+    );
     _priceNoteCtrl = TextEditingController(text: p?.priceNote ?? '');
 
     _category = (p != null && _categories.contains(p.category))
@@ -158,13 +166,23 @@ class _PosProductFormSheetState extends State<PosProductFormSheet> {
       PosToast.show(context, 'Nama produk wajib diisi.', isWarning: true);
       return;
     }
-    final price = asDouble(_priceCtrl.text.replaceAll(RegExp(r'[^0-9.]'), ''));
+    final barcode = _barcodeCtrl.text.trim();
+    if (barcode.isNotEmpty &&
+        widget.vm.isBarcodeDuplicate(barcode, excludeProductId: widget.existing?.id)) {
+      PosToast.show(
+        context,
+        'Kode PLU/Barcode "$barcode" sudah dipakai produk lain!',
+        isWarning: true,
+      );
+      return;
+    }
+    final price = parseFormattedInt(_priceCtrl.text).toDouble();
     final cost = widget.vm.canSeeHpp
-        ? asDouble(_costCtrl.text.replaceAll(RegExp(r'[^0-9.]'), ''))
+        ? parseFormattedInt(_costCtrl.text).toDouble()
         : (widget.existing?.cost ?? 0);
-    final rawMin = asDouble(_minStockCtrl.text.replaceAll(',', '.'));
+    final rawMin = parseFormattedDecimal(_minStockCtrl.text);
     final minBase = _isGram ? (rawMin * 1000).roundToDouble() : rawMin.roundToDouble();
-    final rawInit = asDouble(_initStockCtrl.text.replaceAll(',', '.'));
+    final rawInit = parseFormattedDecimal(_initStockCtrl.text);
     final initBase = _isGram ? (rawInit * 1000).roundToDouble() : rawInit.roundToDouble();
 
     setState(() => _saving = true);
@@ -174,17 +192,17 @@ class _PosProductFormSheetState extends State<PosProductFormSheet> {
         name: name,
         category: _category,
         unit: _unit,
-        barcode: _barcodeCtrl.text.trim(),
+        barcode: barcode,
         price: price,
         cost: cost,
         initialStock: _isEdit ? null : initBase,
         minStock: minBase,
         active: _active,
         isDynamicPrice: _isDynamicPrice,
-        bundleQty: asInt(_bundleQtyCtrl.text),
-        bundlePrice: asDouble(_bundlePriceCtrl.text.replaceAll(RegExp(r'[^0-9.]'), '')),
-        resellerPrice: asDouble(_resellerCtrl.text.replaceAll(RegExp(r'[^0-9.]'), '')),
-        employeePrice: asDouble(_employeeCtrl.text.replaceAll(RegExp(r'[^0-9.]'), '')),
+        bundleQty: parseFormattedInt(_bundleQtyCtrl.text),
+        bundlePrice: parseFormattedInt(_bundlePriceCtrl.text).toDouble(),
+        resellerPrice: parseFormattedInt(_resellerCtrl.text).toDouble(),
+        employeePrice: parseFormattedInt(_employeeCtrl.text).toDouble(),
         priceNote: _priceNoteCtrl.text.trim(),
         newPhotoBytes: _pickedPhoto,
       );
@@ -432,6 +450,7 @@ class _PosProductFormSheetState extends State<PosProductFormSheet> {
                 child: TextField(
                   controller: _priceCtrl,
                   keyboardType: TextInputType.number,
+                  inputFormatters: const [NfThousandsInputFormatter()],
                   decoration: InputDecoration(
                     labelText: 'Harga Jual / ${formatPriceUnitLabel(_unit)}',
                     prefixText: 'Rp ',
@@ -444,6 +463,7 @@ class _PosProductFormSheetState extends State<PosProductFormSheet> {
                   child: TextField(
                     controller: _costCtrl,
                     keyboardType: TextInputType.number,
+                    inputFormatters: const [NfThousandsInputFormatter()],
                     decoration: InputDecoration(
                       labelText: 'HPP Modal (Owner)',
                       prefixText: 'Rp ',
@@ -460,22 +480,31 @@ class _PosProductFormSheetState extends State<PosProductFormSheet> {
           Row(
             children: [
               Expanded(
+                flex: 3,
                 child: TextField(
                   controller: _barcodeCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Barcode / PLU Timbangan',
-                    hintText: 'Opsional (mis. 00125)',
-                    prefixIcon: Icon(Icons.qr_code_rounded, size: 18),
+                  decoration: InputDecoration(
+                    labelText: 'Barcode / PLU',
+                    hintText: 'Mis. 10001',
+                    prefixIcon: const Icon(Icons.qr_code_rounded, size: 18),
+                    suffixIcon: TextButton(
+                      onPressed: () {
+                        final gen = widget.vm.autoGenerateBarcode(_category);
+                        setState(() => _barcodeCtrl.text = gen);
+                      },
+                      child: const Text('Auto', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900)),
+                    ),
                   ),
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
+                flex: 2,
                 child: TextField(
                   controller: _minStockCtrl,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   decoration: InputDecoration(
-                    labelText: 'Batas Kritis (${_isGram ? 'Kg' : _unit})',
+                    labelText: 'Min (${_isGram ? 'Kg' : _unit})',
                     hintText: 'Mis. 5',
                   ),
                 ),

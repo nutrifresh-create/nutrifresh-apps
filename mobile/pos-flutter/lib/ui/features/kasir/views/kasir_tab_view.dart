@@ -19,6 +19,7 @@ import 'pos_item_modal.dart';
 import 'pos_payment_modal.dart';
 import 'pos_quick_sheets.dart';
 import 'pos_scanner_page.dart';
+import '../../stok/views/pos_stok_extra_sheets.dart';
 
 /// Tab 1: Kasir POS Adaptif —
 /// - Tablet Landscape (`width >= 900`): 2-Kolom berdampingan (Katalog 58% | Keranjang Live 42%)
@@ -647,8 +648,8 @@ class _KasirTabViewState extends State<KasirTabView> {
                       _toolSquircle(
                         icon: Icons.price_change_rounded,
                         color: const Color(0xFFD97706),
-                        tooltip: 'Daftar Harga 1-Layar',
-                        onTap: () => PosPricelistSheet.show(context, vm),
+                        tooltip: 'Daftar Harga Cepat & Edit Massal',
+                        onTap: () => PosQuickPricelistSheet.show(context, vm: vm),
                       ),
                       if (vm.heldBills.isNotEmpty) ...[
                         const SizedBox(width: 6),
@@ -1381,25 +1382,44 @@ class _KasirTabViewState extends State<KasirTabView> {
                     final prod = firstOrNullOf(vm.products.where((p) => p.id == item.productId));
                     return InkWell(
                       borderRadius: BorderRadius.circular(16),
-                      onTap: prod == null
-                          ? null
-                          : () => PosItemInputModal.show(
-                                ctx,
-                                vm: vm,
-                                product: prod,
-                                existingItem: item,
-                                replaceIndex: i,
-                              ),
+                      onTap: item.isShippingItem
+                          ? () => PosShippingFeeSheet.show(ctx, vm)
+                          : (prod == null
+                              ? null
+                              : () => PosItemInputModal.show(
+                                    ctx,
+                                    vm: vm,
+                                    product: prod,
+                                    existingItem: item,
+                                    replaceIndex: i,
+                                  )),
                       child: Container(
                         padding: const EdgeInsets.all(11),
                         decoration: BoxDecoration(
-                          color: isDark
-                              ? Colors.white.withValues(alpha: 0.05)
-                              : const Color(0xFFF6FAF7),
+                          color: item.isShippingItem
+                              ? const Color(0xFF4F46E5).withValues(alpha: isDark ? 0.16 : 0.08)
+                              : (isDark
+                                  ? Colors.white.withValues(alpha: 0.05)
+                                  : const Color(0xFFF6FAF7)),
                           borderRadius: BorderRadius.circular(16),
+                          border: item.isShippingItem
+                              ? Border.all(
+                                  color: const Color(0xFF4F46E5).withValues(alpha: 0.25),
+                                )
+                              : null,
                         ),
                         child: Row(
                           children: [
+                            if (item.isShippingItem) ...[
+                              const PosSquircleIcon(
+                                icon: Icons.two_wheeler_rounded,
+                                color: Color(0xFF4F46E5),
+                                size: 32,
+                                iconSize: 16,
+                                radius: 10,
+                              ),
+                              const SizedBox(width: 9),
+                            ],
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1412,7 +1432,11 @@ class _KasirTabViewState extends State<KasirTabView> {
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    '${formatQtyUnit(item.qty, item.unit)} × ${formatRupiah(item.price)}/${formatPriceUnitLabel(item.unit)}${item.isDurian ? (item.customNominal > 0 ? ' • Deal' : ' • Manual') : ''}',
+                                    item.isShippingItem
+                                        ? (vm.cartShippingPaidFromDrawer
+                                            ? 'Ongkir • Talang Kas Laci otomatis'
+                                            : 'Biaya kirim • Ketuk untuk ubah')
+                                        : '${formatQtyUnit(item.qty, item.unit)} × ${formatRupiah(item.price)}/${formatPriceUnitLabel(item.unit)}${item.isDurian ? (item.customNominal > 0 ? ' • Deal' : ' • Manual') : ''}',
                                     style: TextStyle(fontSize: 11.2, color: muted, fontWeight: FontWeight.w700),
                                   ),
                                   if (item.netDiscount > 0 || item.itemNote.isNotEmpty)
@@ -1435,10 +1459,12 @@ class _KasirTabViewState extends State<KasirTabView> {
                               children: [
                                 Text(
                                   formatRupiah(item.subtotal),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 13.2,
                                     fontWeight: FontWeight.w900,
-                                    color: Color(0xFF0F766E),
+                                    color: item.isShippingItem
+                                        ? const Color(0xFF4F46E5)
+                                        : const Color(0xFF0F766E),
                                   ),
                                 ),
                                 const SizedBox(height: 4),
@@ -1449,25 +1475,31 @@ class _KasirTabViewState extends State<KasirTabView> {
                                       Icons.delete_outline_rounded,
                                       () {
                                         NfMotion.tap();
-                                        vm.removeCartItem(i);
+                                        if (item.isShippingItem) {
+                                          vm.clearCartShippingFee();
+                                        } else {
+                                          vm.removeCartItem(i);
+                                        }
                                       },
                                     ),
-                                    const SizedBox(width: 6),
-                                    _miniStep(
-                                      Icons.remove_rounded,
-                                      () => vm.stepCartItemQty(
-                                        i,
-                                        -(item.unit.toLowerCase() == 'gram' ? 100.0 : 1.0),
+                                    if (!item.isShippingItem) ...[
+                                      const SizedBox(width: 6),
+                                      _miniStep(
+                                        Icons.remove_rounded,
+                                        () => vm.stepCartItemQty(
+                                          i,
+                                          -(item.unit.toLowerCase() == 'gram' ? 100.0 : 1.0),
+                                        ),
                                       ),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    _miniStep(
-                                      Icons.add_rounded,
-                                      () => vm.stepCartItemQty(
-                                        i,
-                                        item.unit.toLowerCase() == 'gram' ? 100.0 : 1.0,
+                                      const SizedBox(width: 6),
+                                      _miniStep(
+                                        Icons.add_rounded,
+                                        () => vm.stepCartItemQty(
+                                          i,
+                                          item.unit.toLowerCase() == 'gram' ? 100.0 : 1.0,
+                                        ),
                                       ),
-                                    ),
+                                    ],
                                   ],
                                 ),
                               ],
@@ -1555,64 +1587,117 @@ class _KasirTabViewState extends State<KasirTabView> {
           ),
           child: Column(
             children: [
-              // Baris Diskon Nota, Voucher & Poin Member di luar layar Bayar!
-              NfPressScale(
-                scale: 0.98,
-                onTap: () => PosDiscountVoucherSheet.show(context, vm),
-                child: Container(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                  decoration: BoxDecoration(
-                    color: vm.totalDiscountAmount > 0
-                        ? const Color(0xFF15803D).withValues(alpha: isDark ? 0.22 : 0.11)
-                        : (isDark
-                            ? Colors.white.withValues(alpha: 0.06)
-                            : const Color(0xFFF3F7F4)),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: vm.totalDiscountAmount > 0
-                          ? const Color(0xFF15803D).withValues(alpha: 0.35)
-                          : (isDark
-                              ? Colors.white.withValues(alpha: 0.08)
-                              : Colors.black.withValues(alpha: 0.06)),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.local_offer_rounded,
-                        size: 16,
-                        color: vm.totalDiscountAmount > 0
-                            ? const Color(0xFF15803D)
-                            : muted,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          vm.totalDiscountAmount > 0
-                              ? 'Diskon / Voucher Aktif (-${formatRupiah(vm.totalDiscountAmount)})'
-                              : 'Tambah Diskon Nota, Voucher / Poin',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 11.8,
-                            fontWeight: FontWeight.w800,
+              // Baris Cepat: Diskon/Voucher/Poin & Ongkir Maxim berdampingan rapi!
+              Row(
+                children: [
+                  Expanded(
+                    child: NfPressScale(
+                      scale: 0.98,
+                      onTap: () => PosDiscountVoucherSheet.show(context, vm),
+                      child: Container(
+                        margin: const EdgeInsets.only(bottom: 10),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8.5),
+                        decoration: BoxDecoration(
+                          color: vm.totalDiscountAmount > 0
+                              ? const Color(0xFF15803D).withValues(alpha: isDark ? 0.22 : 0.11)
+                              : (isDark
+                                  ? Colors.white.withValues(alpha: 0.06)
+                                  : const Color(0xFFF3F7F4)),
+                          borderRadius: BorderRadius.circular(13),
+                          border: Border.all(
                             color: vm.totalDiscountAmount > 0
-                                ? const Color(0xFF15803D)
-                                : (isDark ? NfColors.inkDark : NfColors.inkLight),
+                                ? const Color(0xFF15803D).withValues(alpha: 0.35)
+                                : (isDark
+                                    ? Colors.white.withValues(alpha: 0.08)
+                                    : Colors.black.withValues(alpha: 0.06)),
                           ),
                         ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.local_offer_rounded,
+                              size: 15,
+                              color: vm.totalDiscountAmount > 0
+                                  ? const Color(0xFF15803D)
+                                  : muted,
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                vm.totalDiscountAmount > 0
+                                    ? 'Diskon -${formatShortRupiah(vm.totalDiscountAmount)}'
+                                    : 'Diskon / Poin',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11.4,
+                                  fontWeight: FontWeight.w800,
+                                  color: vm.totalDiscountAmount > 0
+                                      ? const Color(0xFF15803D)
+                                      : (isDark ? NfColors.inkDark : NfColors.inkLight),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      Icon(
-                        Icons.chevron_right_rounded,
-                        size: 18,
-                        color: vm.totalDiscountAmount > 0
-                            ? const Color(0xFF15803D)
-                            : muted,
-                      ),
-                    ],
+                    ),
                   ),
-                ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: NfPressScale(
+                      scale: 0.98,
+                      onTap: () => PosShippingFeeSheet.show(context, vm),
+                      child: Container(
+                        margin: const EdgeInsets.only(bottom: 10),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8.5),
+                        decoration: BoxDecoration(
+                          color: vm.cartShippingFee > 0
+                              ? const Color(0xFF4F46E5).withValues(alpha: isDark ? 0.22 : 0.11)
+                              : (isDark
+                                  ? Colors.white.withValues(alpha: 0.06)
+                                  : const Color(0xFFF3F5FA)),
+                          borderRadius: BorderRadius.circular(13),
+                          border: Border.all(
+                            color: vm.cartShippingFee > 0
+                                ? const Color(0xFF4F46E5).withValues(alpha: 0.38)
+                                : (isDark
+                                    ? Colors.white.withValues(alpha: 0.08)
+                                    : Colors.black.withValues(alpha: 0.06)),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.two_wheeler_rounded,
+                              size: 15.5,
+                              color: vm.cartShippingFee > 0
+                                  ? const Color(0xFF4F46E5)
+                                  : muted,
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                vm.cartShippingFee > 0
+                                    ? '${vm.cartShippingItem?.name ?? 'Ongkir'} +${formatShortRupiah(vm.cartShippingFee)}'
+                                    : '+ Ongkir / Maxim',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11.4,
+                                  fontWeight: FontWeight.w800,
+                                  color: vm.cartShippingFee > 0
+                                      ? const Color(0xFF4F46E5)
+                                      : (isDark ? NfColors.inkDark : NfColors.inkLight),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,

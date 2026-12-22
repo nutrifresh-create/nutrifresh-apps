@@ -11,6 +11,7 @@ import '../../../../domain/models/pos_models.dart';
 import '../../kasir/views/pos_scanner_page.dart';
 import '../../shell/view_models/pos_view_model.dart';
 import 'pos_barcode_label_sheet.dart';
+import 'pos_cut_fruit_sheet.dart';
 import 'pos_product_form_sheet.dart';
 import 'pos_smart_purchase_sheet.dart';
 import 'pos_stock_ops_sheets.dart';
@@ -38,7 +39,6 @@ class _PosStokTabViewState extends State<PosStokTabView> {
   // Filter Kategori persis Web POS: 'SEMUA' atau nama kategori
   String _categoryFilter = 'SEMUA';
   String _q = '';
-  bool _showQuickMenuGrid = true;
   final _searchCtrl = TextEditingController();
 
   @override
@@ -1513,196 +1513,125 @@ class _PosStokTabViewState extends State<PosStokTabView> {
             ),
           ],
 
-          const SizedBox(height: 9),
-
-          // 3. SEMUA MENU OPERASIONAL STOK — TOMBOL KECIL & LENGKAP (4 KOLOM HP / 8 KOLOM TABLET)
-          NfStaggeredEntrance(
-            index: 2,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+          // 2B. Strip Event CFD LIVE (agar tidak lupa Input Pulang CFD!)
+          if (vm.activeCfdCount > 0) ...[
+            const SizedBox(height: 8),
+            NfPressScale(
+              onTap: () => PosCfdEventSheet.show(context, vm: vm),
+              child: PosCard(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                radius: 14,
+                tintColor: const Color(0xFF0F766E).withValues(alpha: isDark ? 0.22 : 0.09),
+                borderColor: const Color(0xFF0F766E).withValues(alpha: 0.35),
+                child: Row(
                   children: [
-                    Text(
-                      'Menu Operasional Stok',
-                      style: TextStyle(fontSize: 11.4, fontWeight: FontWeight.w900, color: muted),
+                    const PosSquircleIcon(
+                      icon: Icons.festival_rounded,
+                      color: Color(0xFF0F766E),
+                      size: 28,
+                      iconSize: 15,
+                      radius: 9,
                     ),
-                    const Spacer(),
-                    InkWell(
-                      onTap: () => setState(() => _showQuickMenuGrid = !_showQuickMenuGrid),
-                      borderRadius: BorderRadius.circular(8),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              _showQuickMenuGrid ? 'Ringkas' : 'Tampilkan Semua',
-                              style: TextStyle(fontSize: 10.6, fontWeight: FontWeight.w800, color: accent),
-                            ),
-                            Icon(
-                              _showQuickMenuGrid
-                                  ? Icons.keyboard_arrow_up_rounded
-                                  : Icons.keyboard_arrow_down_rounded,
-                              size: 16,
-                              color: accent,
-                            ),
-                          ],
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        '${vm.activeCfdCount} Event CFD sedang berlangsung — ketuk untuk Input Pulang',
+                        style: const TextStyle(
+                          fontSize: 11.4,
+                          fontWeight: FontWeight.w900,
+                          color: Color(0xFF0F766E),
                         ),
                       ),
                     ),
+                    const Icon(Icons.arrow_forward_rounded, size: 16, color: Color(0xFF0F766E)),
                   ],
                 ),
-                const SizedBox(height: 6),
-                Builder(
-                  builder: (_) {
-                    final allMenus = <({
-                      IconData icon,
-                      String label,
-                      Color color,
-                      String? badge,
-                      VoidCallback onTap,
-                    })>[
-                      (
-                        icon: Icons.local_shipping_rounded,
-                        label: 'Kulakan',
-                        color: const Color(0xFFD97706),
-                        badge: minusItems.isNotEmpty ? '${minusItems.length}' : null,
-                        onTap: () => PosSmartPurchaseSheet.show(context, vm: vm),
-                      ),
-                      if (vm.canStoreMgmt)
-                        (
-                          icon: Icons.add_box_rounded,
-                          label: '+ Produk',
-                          color: const Color(0xFF0F766E),
-                          badge: null,
-                          onTap: () => PosProductFormSheet.show(context, vm: vm),
-                        ),
-                      (
-                        icon: Icons.bolt_rounded,
-                        label: 'Harga Cepat',
-                        color: const Color(0xFF15803D),
-                        badge: null,
-                        onTap: () => PosQuickPricelistSheet.show(context, vm: vm),
-                      ),
-                      (
-                        icon: Icons.compare_arrows_rounded,
-                        label: 'Transfer',
-                        color: const Color(0xFF4F46E5),
-                        badge: vm.pendingTransfersCount > 0 ? '${vm.pendingTransfersCount}' : null,
-                        onTap: () => PosBranchTransferSheet.show(context, vm: vm),
-                      ),
-                      (
-                        icon: Icons.scale_rounded,
-                        label: 'Timbang',
-                        color: const Color(0xFF0284C7),
-                        badge: null,
-                        onTap: () => PosOpnameSheet.show(context, vm: vm),
-                      ),
-                      (
-                        icon: Icons.delete_sweep_rounded,
-                        label: 'Rusak/Bahan',
-                        color: NfColors.danger,
-                        badge: null,
-                        onTap: () => PosWasteAndSupplySheet.show(context, vm: vm),
-                      ),
-                      (
-                        icon: Icons.local_offer_rounded,
-                        label: 'Obral/Grade',
-                        color: const Color(0xFFDB2777),
-                        badge: null,
-                        onTap: () => PosObralGradeSheet.show(context, vm: vm),
-                      ),
-                      (
-                        icon: Icons.assignment_late_rounded,
-                        label: 'Minta Kulak',
-                        color: const Color(0xFFE11D48),
-                        badge: reqCount > 0 ? '$reqCount' : null,
-                        onTap: () => PosRestockRequestSheet.show(context, vm: vm),
-                      ),
-                      (
-                        icon: Icons.blender_rounded,
-                        label: 'Buat Jus',
-                        color: const Color(0xFF16A34A),
-                        badge: null,
-                        onTap: () => PosKitchenSheet.show(context, vm: vm, initialMode: 0),
-                      ),
-                      (
-                        icon: Icons.card_giftcard_rounded,
-                        label: 'Rakit Parsel',
-                        color: const Color(0xFF7C3AED),
-                        badge: null,
-                        onTap: () => PosKitchenSheet.show(context, vm: vm, initialMode: 1),
-                      ),
-                      (
-                        icon: Icons.qr_code_rounded,
-                        label: 'Barcode',
-                        color: const Color(0xFF0369A1),
-                        badge: null,
-                        onTap: () => PosBarcodeLabelSheet.show(context, vm: vm),
-                      ),
-                      (
-                        icon: Icons.storefront_rounded,
-                        label: 'Supplier',
-                        color: const Color(0xFFEA580C),
-                        badge: null,
-                        onTap: () => PosSuppliersSheet.show(context, vm: vm),
-                      ),
-                      (
-                        icon: Icons.workspace_premium_rounded,
-                        label: 'Keep Durian',
-                        color: const Color(0xFFB45309),
-                        badge: vm.activeDurianHoldsCount > 0 ? '${vm.activeDurianHoldsCount}' : null,
-                        onTap: () => PosDurianHoldsSheet.show(context, vm: vm),
-                      ),
-                      (
-                        icon: Icons.festival_rounded,
-                        label: 'Event CFD',
-                        color: const Color(0xFF0D9488),
-                        badge: vm.activeCfdCount > 0 ? 'LIVE' : null,
-                        onTap: () => PosCfdEventSheet.show(context, vm: vm),
-                      ),
-                      if (vm.isStrictOwner)
-                        (
-                          icon: Icons.home_rounded,
-                          label: 'Prive Rumah',
-                          color: const Color(0xFF6D28D9),
-                          badge: null,
-                          onTap: () => PosPriveStockSheet.show(context, vm: vm),
-                        ),
-                      (
-                        icon: Icons.layers_rounded,
-                        label: '4 Kelompok',
-                        color: accent,
-                        badge: menuBadgeCount > 0 ? '$menuBadgeCount' : null,
-                        onTap: () => PosStockMenuSheet.show(context, vm: vm),
-                      ),
-                    ];
-                    final visible = _showQuickMenuGrid ? allMenus : allMenus.take(4).toList();
-                    return GridView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: isWide ? 8 : 4,
-                        mainAxisSpacing: 6,
-                        crossAxisSpacing: 6,
-                        childAspectRatio: isWide ? 1.35 : 1.32,
-                      ),
-                      itemCount: visible.length,
-                      itemBuilder: (_, i) {
-                        final m = visible[i];
-                        return _CompactStockMenuBtn(
-                          icon: m.icon,
-                          label: m.label,
-                          color: m.color,
-                          badge: m.badge,
-                          onTap: m.onTap,
-                        );
-                      },
+              ),
+            ),
+          ],
+
+          const SizedBox(height: 10),
+
+          // 3. MENU UTAMA STOK BERGAYA WEB (Rapi & Tidak Membingungkan Staf Awam!):
+          // Urutan persis prioritas harian: 1. Kulakan, 2. +Produk, 3. Parsel, 4. Jus, 5. Buah Potong, 6. Menu Stok
+          NfStaggeredEntrance(
+            index: 2,
+            child: Builder(
+              builder: (_) {
+                final primaryMenus = <({
+                  IconData icon,
+                  String label,
+                  Color color,
+                  String? badge,
+                  VoidCallback onTap,
+                })>[
+                  (
+                    icon: Icons.local_shipping_rounded,
+                    label: 'Kulakan',
+                    color: const Color(0xFFD97706),
+                    badge: minusItems.isNotEmpty ? '${minusItems.length}' : null,
+                    onTap: () => PosSmartPurchaseSheet.show(context, vm: vm),
+                  ),
+                  if (vm.canStoreMgmt)
+                    (
+                      icon: Icons.add_box_rounded,
+                      label: '+ Produk',
+                      color: const Color(0xFF0F766E),
+                      badge: null,
+                      onTap: () => PosProductFormSheet.show(context, vm: vm),
+                    ),
+                  (
+                    icon: Icons.card_giftcard_rounded,
+                    label: 'Parsel',
+                    color: const Color(0xFF7C3AED),
+                    badge: null,
+                    onTap: () => PosKitchenSheet.show(context, vm: vm, initialMode: 1),
+                  ),
+                  (
+                    icon: Icons.blender_rounded,
+                    label: 'Jus',
+                    color: const Color(0xFF16A34A),
+                    badge: null,
+                    onTap: () => PosKitchenSheet.show(context, vm: vm, initialMode: 0),
+                  ),
+                  (
+                    icon: Icons.restaurant_rounded,
+                    label: 'Buah Potong',
+                    color: const Color(0xFFEA580C),
+                    badge: null,
+                    onTap: () => PosCutFruitSheet.show(context, vm: vm),
+                  ),
+                  (
+                    icon: Icons.layers_rounded,
+                    label: 'Menu Stok',
+                    color: const Color(0xFF0284C7),
+                    badge: menuBadgeCount > 0 ? '$menuBadgeCount' : null,
+                    onTap: () => PosStockMenuSheet.show(context, vm: vm),
+                  ),
+                ];
+
+                return GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: isWide ? primaryMenus.length : 3,
+                    mainAxisSpacing: 7,
+                    crossAxisSpacing: 7,
+                    mainAxisExtent: isWide ? 58 : 60,
+                  ),
+                  itemCount: primaryMenus.length,
+                  itemBuilder: (_, i) {
+                    final m = primaryMenus[i];
+                    return _CompactStockMenuBtn(
+                      icon: m.icon,
+                      label: m.label,
+                      color: m.color,
+                      badge: m.badge,
+                      onTap: m.onTap,
                     );
                   },
-                ),
-              ],
+                );
+              },
             ),
           ),
 
