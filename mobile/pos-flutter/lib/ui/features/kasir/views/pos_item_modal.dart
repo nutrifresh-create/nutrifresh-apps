@@ -236,6 +236,13 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
     );
 
     widget.vm.upsertCartItem(item, replaceIndex: widget.replaceIndex);
+    NfMotion.success();
+    PosToast.show(
+      context,
+      widget.existingItem != null
+          ? '${p.name} diperbarui di keranjang.'
+          : '${p.name} (${formatQtyUnit(qty, p.unit)}) masuk keranjang!',
+    );
     Navigator.of(context).pop();
   }
 

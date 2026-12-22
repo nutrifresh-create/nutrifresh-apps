@@ -49,6 +49,17 @@ LAUNCH_BG_XML = '''<?xml version="1.0" encoding="utf-8"?>
 </layer-list>
 '''
 
+PROGUARD_RULES = '''# Preserve Google ML Kit Barcode Scanner & AndroidX CameraX classes in Release R8 builds
+-keep class com.google.mlkit.** { *; }
+-keep class com.google.android.gms.internal.mlkit_vision_barcode.** { *; }
+-keep class com.google.android.gms.vision.** { *; }
+-keep class androidx.camera.** { *; }
+-keep class dev.steenbakker.mobile_scanner.** { *; }
+-dontwarn com.google.mlkit.**
+-dontwarn androidx.camera.**
+-dontwarn com.google.android.gms.**
+'''
+
 NF_POS_NOTIF_HELPER_KT = r'''__PKG_LINE__import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -178,7 +189,9 @@ class NfPosPushDataReceiver : BroadcastReceiver() {
 MAIN_ACTIVITY_KT = r'''__PKG_LINE__import android.Manifest
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
+import android.bluetooth.BluetoothSocket
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -280,6 +293,25 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    @SuppressLint("MissingPermission")
+    private fun openRfcommSocket(device: BluetoothDevice): BluetoothSocket {
+        val primary = device.createRfcommSocketToServiceRecord(SPP_UUID)
+        return try {
+            primary.connect()
+            primary
+        } catch (firstErr: Throwable) {
+            try { primary.close() } catch (_: Throwable) {}
+            try {
+                val m = device.javaClass.getMethod("createRfcommSocket", Int::class.javaPrimitiveType)
+                val fallback = m.invoke(device, 1) as BluetoothSocket
+                fallback.connect()
+                fallback
+            } catch (_: Throwable) {
+                throw firstErr
+            }
+        }
+    }
+
     @SuppressLint("MissingPermission", "BatteryLife")
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -305,6 +337,10 @@ class MainActivity : FlutterActivity() {
                         result.success(true)
                     }
                 }
+                "isBluetoothEnabled" -> {
+                    val adapter = resolveBluetoothAdapter()
+                    result.success(adapter != null && adapter.isEnabled)
+                }
                 "listBondedPrinters" -> {
                     if (!hasBluetoothPerms()) {
                         result.success("[]")
@@ -315,13 +351,46 @@ class MainActivity : FlutterActivity() {
                         val arr = JSONArray()
                         adapter?.bondedDevices?.forEach { dev ->
                             arr.put(JSONObject().apply {
-                                put("name", dev.name ?: "Printer Bluetooth")
+                                put("name", dev.name ?: "Perangkat Bluetooth")
                                 put("address", dev.address ?: "")
+                                put("majorClass", dev.bluetoothClass?.majorDeviceClass ?: 0)
                             })
                         }
                         result.success(arr.toString())
                     } catch (_: Throwable) {
                         result.success("[]")
+                    }
+                }
+                "testConnect" -> {
+                    val address = (call.argument<String>("address") ?: "").trim()
+                    if (address.isEmpty()) {
+                        result.success("Alamat Bluetooth printer tidak valid.")
+                        return@setMethodCallHandler
+                    }
+                    if (!hasBluetoothPerms()) {
+                        result.success("Izin Bluetooth belum diberikan. Aktifkan di Pengaturan Printer.")
+                        return@setMethodCallHandler
+                    }
+                    printExecutor.execute {
+                        var outcome = "OK"
+                        try {
+                            val adapter = resolveBluetoothAdapter()
+                            if (adapter == null || !adapter.isEnabled) {
+                                outcome = "Bluetooth HP/Tablet sedang mati. Nyalakan Bluetooth terlebih dahulu."
+                            } else {
+                                try { adapter.cancelDiscovery() } catch (_: Throwable) {}
+                                val device = adapter.getRemoteDevice(address)
+                                val socket = openRfcommSocket(device)
+                                try {
+                                    Thread.sleep(80)
+                                } finally {
+                                    try { socket.close() } catch (_: Throwable) {}
+                                }
+                            }
+                        } catch (_: Throwable) {
+                            outcome = "Printer tidak merespons (mati / di luar jangkauan). Pastikan printer menyala & dekat perangkat."
+                        }
+                        mainHandler.post { result.success(outcome) }
                     }
                 }
                 "printBase64" -> {
@@ -345,9 +414,8 @@ class MainActivity : FlutterActivity() {
                             } else {
                                 try { adapter.cancelDiscovery() } catch (_: Throwable) {}
                                 val device = adapter.getRemoteDevice(address)
-                                val socket = device.createRfcommSocketToServiceRecord(SPP_UUID)
+                                val socket = openRfcommSocket(device)
                                 try {
-                                    socket.connect()
                                     val out = socket.outputStream
                                     val chunkSize = 512
                                     var offset = 0
@@ -364,8 +432,8 @@ class MainActivity : FlutterActivity() {
                                     try { socket.close() } catch (_: Throwable) {}
                                 }
                             }
-                        } catch (e: Throwable) {
-                            outcome = "Gagal cetak Bluetooth: ${e.message ?: "Pastikan printer menyala & dekat"}"
+                        } catch (_: Throwable) {
+                            outcome = "Gagal mencetak: printer tidak merespons. Pastikan printer menyala & berada di dekat perangkat."
                         }
                         mainHandler.post { result.success(outcome) }
                     }
@@ -804,6 +872,36 @@ def patch_ios_plist(app_dir: Path) -> None:
     plist.write_text(p, encoding="utf-8")
 
 
+def patch_proguard(android_dir: Path) -> None:
+    rules = android_dir / "app" / "proguard-rules.pro"
+    rules.parent.mkdir(parents=True, exist_ok=True)
+    rules.write_text(PROGUARD_RULES, encoding="utf-8")
+
+    kts = android_dir / "app" / "build.gradle.kts"
+    if kts.exists():
+        txt = kts.read_text(encoding="utf-8")
+        if "proguard-rules.pro" not in txt:
+            txt = re.sub(
+                r"(release\s*\{)",
+                r'\1\n            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")',
+                txt,
+                count=1,
+            )
+            kts.write_text(txt, encoding="utf-8")
+    groovy = android_dir / "app" / "build.gradle"
+    if groovy.exists():
+        txt = groovy.read_text(encoding="utf-8")
+        if "proguard-rules.pro" not in txt:
+            txt = re.sub(
+                r"(release\s*\{)",
+                r"\1\n            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'",
+                txt,
+                count=1,
+            )
+            groovy.write_text(txt, encoding="utf-8")
+    print("[pos-native] Wrote proguard-rules.pro for ML Kit Barcode Scanner & CameraX.")
+
+
 def main() -> int:
     app_dir = Path(sys.argv[1] if len(sys.argv) > 1 else ".").resolve()
     patch_ios_plist(app_dir)
@@ -811,6 +909,7 @@ def main() -> int:
     if not android_dir.exists():
         return 0
     ensure_package_id(android_dir)
+    patch_proguard(android_dir)
     patch_android_resources(android_dir)
     kt_pkg = patch_native_kotlin(android_dir)
     patch_manifest(android_dir, kt_pkg)

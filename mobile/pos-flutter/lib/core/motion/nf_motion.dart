@@ -98,6 +98,7 @@ abstract final class NfToast {
     BuildContext context,
     String message, {
     bool isError = false,
+    bool isWarning = false,
     bool isSuccess = false,
     bool? bottomCapsule,
     Duration duration = const Duration(milliseconds: 2400),
@@ -117,8 +118,8 @@ abstract final class NfToast {
     }
 
     // Sukses/tambah buah/klaim voucher tampil sebagai kapsul gelap mengambang di bawah (ala Video 3),
-    // sedangkan pesan error tetap di atas agar tidak tertutup keyboard!
-    final useBottomCapsule = bottomCapsule ?? (isSuccess && !isError);
+    // sedangkan pesan error/peringatan tetap di atas agar tidak tertutup keyboard & modal sheet!
+    final useBottomCapsule = bottomCapsule ?? (isSuccess && !isError && !isWarning);
 
     late OverlayEntry entry;
     entry = OverlayEntry(
@@ -129,16 +130,20 @@ abstract final class NfToast {
         final isDark = Theme.of(ctx).brightness == Brightness.dark;
         final bg = isError
             ? const Color(0xFFB91C1C)
-            : (useBottomCapsule
-                ? const Color(0xFF141C18)
-                : (isSuccess
-                    ? NfColors.forest
-                    : (isDark ? NfColors.elevatedDark : const Color(0xFF1A2A23))));
+            : (isWarning
+                ? const Color(0xFFD97706)
+                : (useBottomCapsule
+                    ? const Color(0xFF141C18)
+                    : (isSuccess
+                        ? NfColors.forest
+                        : (isDark ? NfColors.elevatedDark : const Color(0xFF1A2A23)))));
         final icon = isError
             ? Icons.error_outline_rounded
-            : (isSuccess
-                ? Icons.check_circle_rounded
-                : Icons.info_outline_rounded);
+            : (isWarning
+                ? Icons.warning_amber_rounded
+                : (isSuccess
+                    ? Icons.check_circle_rounded
+                    : Icons.info_outline_rounded));
 
         final capsule = TweenAnimationBuilder<double>(
           duration: NfMotion.d(const Duration(milliseconds: 280)),

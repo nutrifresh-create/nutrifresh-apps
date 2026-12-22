@@ -50,6 +50,7 @@ class PosViewModel extends ChangeNotifier {
   String selectedCategory = 'Semua';
   String searchQuery = '';
   PosBluetoothPrinter? savedPrinter;
+  bool printerConnected = false;
   bool autoPrint = true;
   bool alarmMuted = false;
   String thermalWidth = '58mm';
@@ -297,12 +298,13 @@ class PosViewModel extends ChangeNotifier {
     storeTerminalMode = await _store.loadTerminalMode();
     viewMode = await _store.loadViewMode();
     savedPrinter = await _store.loadPrinter();
+    printerConnected = false;
     autoPrint = await _store.loadAutoPrint();
     alarmMuted = await _store.loadAlarmMuted();
     thermalWidth = await _store.loadThermalWidth();
-    cart = await _store.loadCartDraft();
-    heldBills = await _store.loadHeldBills();
-    offlineQueue = await _store.loadOfflineQueue();
+    cart = List<PosCartItem>.from(await _store.loadCartDraft());
+    heldBills = List<PosHeldBill>.from(await _store.loadHeldBills());
+    offlineQueue = List<PosOfflineQueueEntry>.from(await _store.loadOfflineQueue());
     employees = await _store.loadCachedEmployees();
     products = await _store.loadCachedInventory();
     final cachedShift = await _store.loadShiftCache();
@@ -832,10 +834,11 @@ class PosViewModel extends ChangeNotifier {
   }
 
   void upsertCartItem(PosCartItem item, {int? replaceIndex}) {
-    if (replaceIndex != null && replaceIndex >= 0 && replaceIndex < cart.length) {
-      cart[replaceIndex] = item;
+    final next = List<PosCartItem>.from(cart);
+    if (replaceIndex != null && replaceIndex >= 0 && replaceIndex < next.length) {
+      next[replaceIndex] = item;
     } else {
-      final idx = cart.indexWhere(
+      final idx = next.indexWhere(
         (e) =>
             e.productId == item.productId &&
             !e.isCustomPrice &&
@@ -845,11 +848,12 @@ class PosViewModel extends ChangeNotifier {
             item.customNominal == 0,
       );
       if (idx >= 0) {
-        cart[idx] = cart[idx].copyWith(qty: cart[idx].qty + item.qty);
+        next[idx] = next[idx].copyWith(qty: next[idx].qty + item.qty);
       } else {
-        cart.add(item);
+        next.add(item);
       }
     }
+    cart = next;
     _resetIdempotency();
     _store.saveCartDraft(cart);
     notifyListeners();
@@ -857,13 +861,15 @@ class PosViewModel extends ChangeNotifier {
 
   void stepCartItemQty(int index, double delta) {
     if (index < 0 || index >= cart.length) return;
-    final curr = cart[index];
+    final next = List<PosCartItem>.from(cart);
+    final curr = next[index];
     final nextQty = curr.qty + delta;
     if (nextQty <= 0) {
-      cart.removeAt(index);
+      next.removeAt(index);
     } else {
-      cart[index] = curr.copyWith(qty: nextQty, customNominal: 0);
+      next[index] = curr.copyWith(qty: nextQty, customNominal: 0);
     }
+    cart = next;
     _resetIdempotency();
     _store.saveCartDraft(cart);
     notifyListeners();
@@ -871,7 +877,8 @@ class PosViewModel extends ChangeNotifier {
 
   void removeCartItem(int index) {
     if (index < 0 || index >= cart.length) return;
-    cart.removeAt(index);
+    final next = List<PosCartItem>.from(cart)..removeAt(index);
+    cart = next;
     _resetIdempotency();
     _store.saveCartDraft(cart);
     notifyListeners();
@@ -1436,8 +1443,42 @@ class PosViewModel extends ChangeNotifier {
   }
 
   // === PRINTER THERMAL BLUETOOTH SPP ===
+  /// Uji koneksi Bluetooth RFCOMM sungguhan terlebih dahulu; hanya simpan & tandai Terhubung jika merespons.
+  Future<void> connectAndSavePrinter(PosBluetoothPrinter dev) async {
+    try {
+      await PosPrinterBridge.testConnection(dev.address);
+      savedPrinter = dev;
+      printerConnected = true;
+      await _store.savePrinter(dev);
+      notifyListeners();
+    } catch (_) {
+      if (savedPrinter?.address == dev.address) {
+        printerConnected = false;
+        notifyListeners();
+      }
+      rethrow;
+    }
+  }
+
+  Future<void> verifySavedPrinter() async {
+    final p = savedPrinter;
+    if (p == null) {
+      throw Exception('Belum ada printer Bluetooth yang tersimpan.');
+    }
+    try {
+      await PosPrinterBridge.testConnection(p.address);
+      printerConnected = true;
+      notifyListeners();
+    } catch (_) {
+      printerConnected = false;
+      notifyListeners();
+      rethrow;
+    }
+  }
+
   Future<void> selectPrinter(PosBluetoothPrinter? p) async {
     savedPrinter = p;
+    printerConnected = false;
     await _store.savePrinter(p);
     notifyListeners();
   }
@@ -1488,7 +1529,19 @@ class PosViewModel extends ChangeNotifier {
       branchAddress: br.address.isNotEmpty ? br.address : settings.storeAddress,
       branchWa: br.waNumber.isNotEmpty ? br.waNumber : settings.waNumber,
     );
-    await PosPrinterBridge.printBytes(address: p.address, bytes: bytes);
+    try {
+      await PosPrinterBridge.printBytes(address: p.address, bytes: bytes);
+      if (!printerConnected) {
+        printerConnected = true;
+        notifyListeners();
+      }
+    } catch (_) {
+      if (printerConnected) {
+        printerConnected = false;
+        notifyListeners();
+      }
+      rethrow;
+    }
   }
 
   Future<void> printShiftReceipt(PosShiftLog log) async {
@@ -1501,7 +1554,19 @@ class PosViewModel extends ChangeNotifier {
       settings: _effectivePrintSettings,
       branchName: activeBranch.name,
     );
-    await PosPrinterBridge.printBytes(address: p.address, bytes: bytes);
+    try {
+      await PosPrinterBridge.printBytes(address: p.address, bytes: bytes);
+      if (!printerConnected) {
+        printerConnected = true;
+        notifyListeners();
+      }
+    } catch (_) {
+      if (printerConnected) {
+        printerConnected = false;
+        notifyListeners();
+      }
+      rethrow;
+    }
   }
 
   Future<void> printTestReceipt() async {
@@ -1514,7 +1579,19 @@ class PosViewModel extends ChangeNotifier {
       thermalWidth: thermalWidth,
       storeName: settings.storeName,
     );
-    await PosPrinterBridge.printBytes(address: p.address, bytes: bytes);
+    try {
+      await PosPrinterBridge.printBytes(address: p.address, bytes: bytes);
+      if (!printerConnected) {
+        printerConnected = true;
+        notifyListeners();
+      }
+    } catch (_) {
+      if (printerConnected) {
+        printerConnected = false;
+        notifyListeners();
+      }
+      rethrow;
+    }
   }
 
   @override

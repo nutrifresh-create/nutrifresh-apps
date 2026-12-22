@@ -844,8 +844,10 @@ class _PosKelolaTabViewState extends State<PosKelolaTabView> {
                   ),
                   subtitle: Text(
                     vm.savedPrinter != null
-                        ? '${vm.savedPrinter!.name} • ${vm.thermalWidth} • ${vm.autoPrint ? 'Auto-Print' : 'Manual'}'
-                        : 'Belum terhubung • Ketuk untuk pilih printer',
+                        ? (vm.printerConnected
+                            ? 'Terhubung: ${vm.savedPrinter!.name} • ${vm.thermalWidth} • ${vm.autoPrint ? 'Auto-Print' : 'Manual'}'
+                            : 'Tersimpan: ${vm.savedPrinter!.name} (Belum terhubung)')
+                        : 'Belum ada printer • Ketuk untuk hubungkan',
                     style: TextStyle(fontSize: 11.2, color: muted),
                   ),
                   trailing: const Icon(Icons.chevron_right_rounded),

@@ -4,6 +4,8 @@ import 'package:nutrifresh_pos/core/utils/qris_engine.dart';
 import 'package:nutrifresh_pos/core/utils/terbilang.dart';
 import 'package:nutrifresh_pos/data/services/pos_storage_service.dart';
 import 'package:nutrifresh_pos/domain/models/pos_models.dart';
+import 'package:nutrifresh_pos/ui/features/shell/view_models/pos_view_model.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   group('QRIS EMVCo Dynamic Engine', () {
@@ -144,6 +146,56 @@ void main() {
     test('formats negative gram stock accurately', () {
       expect(formatQtyUnit(-2500, 'Gram'), '-2,5 Kg');
       expect(formatQtyUnit(500, 'Gram'), '500 gr');
+    });
+  });
+
+  group('Mutable Cart & Bluetooth Printer Classification', () {
+    test('upsertCartItem works even if cart starts from empty storage or const list', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      SharedPreferences.setMockInitialValues({});
+      final vm = PosViewModel();
+      // Simulasikan state pasca-loadCartDraft & bahkan const [] sekalipun
+      vm.cart = await PosStorageService.instance.loadCartDraft();
+      const item = PosCartItem(
+        productId: 'prod-blueberry',
+        name: 'Blueberry',
+        category: 'Buah Impor',
+        unit: 'Pack',
+        price: 50000,
+        normalPrice: 50000,
+        cost: 35000,
+        qty: 1,
+      );
+      vm.upsertCartItem(item);
+      expect(vm.cartItemCount, 1);
+      expect(vm.cartGrandTotal, 50000);
+
+      // Pastikan juga kebal jika list sempat berisi const []
+      vm.cart = const [];
+      vm.upsertCartItem(item);
+      expect(vm.cartItemCount, 1);
+      vm.stepCartItemQty(0, 1);
+      expect(vm.cart.first.qty, 2);
+      vm.removeCartItem(0);
+      expect(vm.cartItemCount, 0);
+      vm.dispose();
+    });
+
+    test('separates real thermal printers from earbuds, watch & PC', () {
+      const rpp = PosBluetoothPrinter(name: 'RPP02N', address: '00:11:22:33:44:55', majorClass: 1536);
+      const genericImaging = PosBluetoothPrinter(name: 'BT-Device', address: '00:11:22:33:44:56', majorClass: 1536);
+      const earbuds = PosBluetoothPrinter(name: 'Haylou-GT1_R', address: '00:11:22:33:44:57', majorClass: 1024);
+      const watch = PosBluetoothPrinter(name: 'HUAWEI Band 11 Pro-511', address: '00:11:22:33:44:58', majorClass: 1792);
+      const pc = PosBluetoothPrinter(name: 'DESKTOP-7OG8NN7', address: '00:11:22:33:44:59', majorClass: 256);
+
+      expect(rpp.isLikelyPrinter, isTrue);
+      expect(genericImaging.isLikelyPrinter, isTrue);
+      expect(earbuds.isLikelyPrinter, isFalse);
+      expect(earbuds.isAudioDevice, isTrue);
+      expect(watch.isLikelyPrinter, isFalse);
+      expect(watch.isWearable, isTrue);
+      expect(pc.isLikelyPrinter, isFalse);
+      expect(pc.isComputerOrPhone, isTrue);
     });
   });
 }

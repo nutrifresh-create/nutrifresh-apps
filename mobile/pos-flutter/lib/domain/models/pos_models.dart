@@ -1495,17 +1495,38 @@ class PosShiftLog {
       };
 }
 
-/// Perangkat printer Bluetooth paired.
+/// Perangkat printer Bluetooth paired beserta klasifikasi tipe perangkat.
 class PosBluetoothPrinter {
-  const PosBluetoothPrinter({required this.name, required this.address});
+  const PosBluetoothPrinter({
+    required this.name,
+    required this.address,
+    this.majorClass = 0,
+  });
+
   final String name;
   final String address;
+  final int majorClass; // Android BluetoothClass.Device.Major (1536 = IMAGING/Printer)
 
-  Map<String, dynamic> toJson() => {'name': name, 'address': address};
+  static final RegExp _printerNameRegex = RegExp(
+    r'(rpp|pos|mpt|thermal|print|xp-|ep-|zj-|pt-|gp-|vsc|panda|kassen|iware|blueprint|innerprinter|sunmi|imin|epson|bixolon|star|mtp|spp|58mm|80mm)',
+    caseSensitive: false,
+  );
+
+  bool get isLikelyPrinter => majorClass == 1536 || _printerNameRegex.hasMatch(name);
+  bool get isAudioDevice => majorClass == 1024;
+  bool get isWearable => majorClass == 1792;
+  bool get isComputerOrPhone => majorClass == 256 || majorClass == 512;
+
+  Map<String, dynamic> toJson() => {
+        'name': name,
+        'address': address,
+        'majorClass': majorClass,
+      };
 
   factory PosBluetoothPrinter.fromJson(Map<String, dynamic> m) => PosBluetoothPrinter(
-        name: asStr(m['name'], 'Printer Bluetooth'),
+        name: asStr(m['name'], 'Perangkat Bluetooth'),
         address: asStr(m['address']),
+        majorClass: asInt(m['majorClass']),
       );
 }
 

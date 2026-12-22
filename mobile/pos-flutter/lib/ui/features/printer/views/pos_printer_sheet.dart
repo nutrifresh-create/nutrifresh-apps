@@ -9,7 +9,7 @@ import '../../../../data/services/pos_native_bridges.dart';
 import '../../../../domain/models/pos_models.dart';
 import '../../shell/view_models/pos_view_model.dart';
 
-/// Sheet Pengaturan Printer Thermal Bluetooth SPP + Auto-Print + Alarm Order.
+/// Sheet Pengaturan Printer Thermal Bluetooth SPP + Uji Koneksi RFCOMM Real + Auto-Print + Alarm.
 class PosPrinterSheet extends StatefulWidget {
   const PosPrinterSheet({super.key, required this.vm});
   final PosViewModel vm;
@@ -30,6 +30,9 @@ class _PosPrinterSheetState extends State<PosPrinterSheet> {
   bool _loadingList = false;
   bool _testing = false;
   bool _hasPerm = true;
+  bool _btEnabled = true;
+  bool _showOtherDevices = false;
+  String? _connectingAddr;
 
   @override
   void initState() {
@@ -43,6 +46,7 @@ class _PosPrinterSheetState extends State<PosPrinterSheet> {
       var ok = await PosPrinterBridge.hasPermissions();
       if (!ok) ok = await PosPrinterBridge.requestPermissions();
       _hasPerm = ok;
+      _btEnabled = await PosPrinterBridge.isBluetoothEnabled();
       if (ok) {
         _devices = await PosPrinterBridge.listBondedPrinters();
       }
@@ -50,18 +54,87 @@ class _PosPrinterSheetState extends State<PosPrinterSheet> {
     if (mounted) setState(() => _loadingList = false);
   }
 
+  Future<void> _connectDevice(PosBluetoothPrinter dev) async {
+    if (_connectingAddr != null) return;
+    NfMotion.tap();
+    setState(() => _connectingAddr = dev.address);
+    try {
+      await widget.vm.connectAndSavePrinter(dev);
+      if (mounted) {
+        NfMotion.success();
+        PosToast.show(context, 'Printer ${dev.name} berhasil terhubung!');
+      }
+    } catch (e) {
+      if (mounted) {
+        PosToast.show(
+          context,
+          '$e'.replaceFirst('Exception: ', ''),
+          isError: true,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _connectingAddr = null);
+    }
+  }
+
+  Future<void> _verifyCurrent() async {
+    final p = widget.vm.savedPrinter;
+    if (p == null || _connectingAddr != null) return;
+    setState(() => _connectingAddr = p.address);
+    try {
+      await widget.vm.verifySavedPrinter();
+      if (mounted) {
+        NfMotion.success();
+        PosToast.show(context, 'Printer ${p.name} aktif & siap cetak!');
+      }
+    } catch (e) {
+      if (mounted) {
+        PosToast.show(
+          context,
+          '$e'.replaceFirst('Exception: ', ''),
+          isError: true,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _connectingAddr = null);
+    }
+  }
+
   Future<void> _testPrint() async {
     setState(() => _testing = true);
     try {
       await widget.vm.printTestReceipt();
-      if (mounted) PosToast.show(context, 'Tes cetak berhasil dikirim ke printer!');
+      if (mounted) {
+        NfMotion.success();
+        PosToast.show(context, 'Tes cetak berhasil dikirim ke printer!');
+      }
     } catch (e) {
       if (mounted) {
-        PosToast.show(context, '$e'.replaceFirst('Exception: ', ''), isError: true);
+        PosToast.show(
+          context,
+          '$e'.replaceFirst('Exception: ', ''),
+          isError: true,
+        );
       }
     } finally {
       if (mounted) setState(() => _testing = false);
     }
+  }
+
+  IconData _deviceIcon(PosBluetoothPrinter dev) {
+    if (dev.isLikelyPrinter) return Icons.print_rounded;
+    if (dev.isAudioDevice) return Icons.headphones_rounded;
+    if (dev.isWearable) return Icons.watch_rounded;
+    if (dev.isComputerOrPhone) return Icons.computer_rounded;
+    return Icons.bluetooth_rounded;
+  }
+
+  String _deviceTypeHint(PosBluetoothPrinter dev) {
+    if (dev.isLikelyPrinter) return 'Printer Thermal • ${dev.address}';
+    if (dev.isAudioDevice) return 'Perangkat Audio • ${dev.address}';
+    if (dev.isWearable) return 'Smartwatch / Band • ${dev.address}';
+    if (dev.isComputerOrPhone) return 'Komputer / HP • ${dev.address}';
+    return dev.address;
   }
 
   @override
@@ -70,12 +143,24 @@ class _PosPrinterSheetState extends State<PosPrinterSheet> {
     final muted = isDark ? NfColors.mutedDark : NfColors.mutedLight;
     final vm = widget.vm;
 
+    final printers = _devices.where((d) => d.isLikelyPrinter).toList();
+    final others = _devices.where((d) => !d.isLikelyPrinter).toList();
+
+    final String headerSubtitle;
+    if (vm.savedPrinter != null && vm.printerConnected) {
+      headerSubtitle = 'Terhubung Aktif: ${vm.savedPrinter!.name}';
+    } else if (vm.savedPrinter != null) {
+      headerSubtitle = 'Tersimpan (Belum Terhubung): ${vm.savedPrinter!.name}';
+    } else {
+      headerSubtitle = 'Nyalakan printer, pasangkan di Bluetooth HP, lalu ketuk untuk hubungkan';
+    }
+
     return AnimatedBuilder(
       animation: vm,
       builder: (_, __) => DraggableScrollableSheet(
         expand: false,
-        initialChildSize: 0.78,
-        maxChildSize: 0.92,
+        initialChildSize: 0.80,
+        maxChildSize: 0.94,
         minChildSize: 0.50,
         builder: (_, scrollCtrl) => ListView(
           controller: scrollCtrl,
@@ -94,14 +179,14 @@ class _PosPrinterSheetState extends State<PosPrinterSheet> {
             const SizedBox(height: 14),
             PosSectionHeader(
               title: 'Printer Thermal Bluetooth & Suara',
-              subtitle: vm.savedPrinter != null
-                  ? 'Terhubung: ${vm.savedPrinter!.name}'
-                  : 'Pasangkan printer di Pengaturan Bluetooth HP lalu pilih di sini',
-              color: const Color(0xFF0F766E),
+              subtitle: headerSubtitle,
+              color: vm.printerConnected
+                  ? const Color(0xFF15803D)
+                  : (vm.savedPrinter != null ? const Color(0xFFD97706) : const Color(0xFF0F766E)),
               trailing: IconButton(
                 onPressed: _loadingList ? null : _loadDevices,
                 icon: const Icon(Icons.refresh_rounded),
-                tooltip: 'Muat ulang perangkat paired',
+                tooltip: 'Muat ulang perangkat Bluetooth',
               ),
             ),
             const SizedBox(height: 14),
@@ -171,10 +256,40 @@ class _PosPrinterSheetState extends State<PosPrinterSheet> {
               ),
             ),
 
+            if (PosPrinterBridge.isSupported && !_btEnabled) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFD97706).withValues(alpha: isDark ? 0.22 : 0.12),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFD97706).withValues(alpha: 0.35)),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(Icons.bluetooth_disabled_rounded, color: Color(0xFFD97706), size: 20),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Bluetooth perangkat sedang mati. Nyalakan Bluetooth terlebih dahulu sebelum menghubungkan printer.',
+                        style: TextStyle(
+                          color: Color(0xFFB45309),
+                          fontSize: 11.6,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+
             const SizedBox(height: 16),
-            const PosSectionHeader(
-              title: 'Daftar Printer Bluetooth Terpasang',
-              color: Color(0xFF0284C7),
+            PosSectionHeader(
+              title: 'Printer Thermal Terdeteksi',
+              badge: '${printers.length}',
+              subtitle: 'Ketuk nama printer untuk menguji sambungan Bluetooth langsung',
+              color: const Color(0xFF0284C7),
             ),
             const SizedBox(height: 10),
             if (!PosPrinterBridge.isSupported)
@@ -213,47 +328,67 @@ class _PosPrinterSheetState extends State<PosPrinterSheet> {
                 subtitle: 'Pasangkan (Pair) printer thermal Anda di Pengaturan Bluetooth Android dulu, lalu ketuk muat ulang.',
                 color: Color(0xFF0284C7),
               )
-            else
-              PosCard(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Column(
-                  children: [
-                    for (var i = 0; i < _devices.length; i++) ...[
-                      if (i > 0) const Divider(height: 1, indent: 64),
-                      Builder(builder: (_) {
-                        final dev = _devices[i];
-                        final active = vm.savedPrinter?.address == dev.address;
-                        return ListTile(
-                          leading: PosSquircleIcon(
-                            icon: Icons.print_rounded,
-                            color: active ? const Color(0xFF15803D) : const Color(0xFF0284C7),
-                            size: 38,
-                            iconSize: 19,
+            else ...[
+              if (printers.isEmpty)
+                const PosEmptyCard(
+                  icon: Icons.print_outlined,
+                  title: 'Belum ada printer thermal terdeteksi',
+                  subtitle: 'Jika nama printer Anda tidak standar, buka daftar "Perangkat Bluetooth Lainnya" di bawah.',
+                  color: Color(0xFF0284C7),
+                )
+              else
+                _buildDeviceCard(printers, vm, muted),
+
+              if (others.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                NfPressScale(
+                  scale: 0.98,
+                  onTap: () => setState(() => _showOtherDevices = !_showOtherDevices),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? Colors.white.withValues(alpha: 0.06)
+                          : const Color(0xFFF1F5F2),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.devices_other_rounded, size: 18, color: muted),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Perangkat Bluetooth Lainnya (${others.length})',
+                            style: TextStyle(
+                              fontSize: 12.2,
+                              fontWeight: FontWeight.w800,
+                              color: muted,
+                            ),
                           ),
-                          title: Text(
-                            dev.name,
-                            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
-                          ),
-                          subtitle: Text(
-                            dev.address,
-                            style: TextStyle(fontSize: 11.2, color: muted),
-                          ),
-                          trailing: active
-                              ? const PosStatusBadge(label: 'Aktif', color: Color(0xFF15803D))
-                              : const Icon(Icons.chevron_right_rounded),
-                          onTap: () async {
-                            NfMotion.tap();
-                            await vm.selectPrinter(dev);
-                            if (context.mounted) {
-                              PosToast.show(context, 'Printer ${dev.name} disimpan.');
-                            }
-                          },
-                        );
-                      }),
-                    ],
-                  ],
+                        ),
+                        Icon(
+                          _showOtherDevices
+                              ? Icons.keyboard_arrow_up_rounded
+                              : Icons.keyboard_arrow_down_rounded,
+                          color: muted,
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
+                AnimatedCrossFade(
+                  duration: NfMotion.d(NfMotion.fast),
+                  crossFadeState: _showOtherDevices
+                      ? CrossFadeState.showSecond
+                      : CrossFadeState.showFirst,
+                  firstChild: const SizedBox.shrink(),
+                  secondChild: Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: _buildDeviceCard(others, vm, muted),
+                  ),
+                ),
+              ],
+            ],
 
             if (vm.savedPrinter != null) ...[
               const SizedBox(height: 16),
@@ -261,7 +396,14 @@ class _PosPrinterSheetState extends State<PosPrinterSheet> {
                 children: [
                   Expanded(
                     child: OutlinedButton.icon(
-                      onPressed: () => vm.selectPrinter(null),
+                      onPressed: _connectingAddr != null
+                          ? null
+                          : () async {
+                              await vm.selectPrinter(null);
+                              if (context.mounted) {
+                                PosToast.show(context, 'Printer diputus.');
+                              }
+                            },
                       style: OutlinedButton.styleFrom(
                         foregroundColor: NfColors.danger,
                         side: BorderSide(color: NfColors.danger.withValues(alpha: 0.45)),
@@ -275,19 +417,118 @@ class _PosPrinterSheetState extends State<PosPrinterSheet> {
                   const SizedBox(width: 10),
                   Expanded(
                     flex: 2,
-                    child: PosGradientButton(
-                      label: 'Tes Cetak Struk',
-                      icon: Icons.receipt_long_rounded,
-                      colors: const [Color(0xFF0F766E), Color(0xFF15803D)],
-                      loading: _testing,
-                      onTap: _testPrint,
-                    ),
+                    child: vm.printerConnected
+                        ? PosGradientButton(
+                            label: 'Tes Cetak Struk',
+                            icon: Icons.receipt_long_rounded,
+                            colors: const [Color(0xFF0F766E), Color(0xFF15803D)],
+                            loading: _testing,
+                            onTap: _testPrint,
+                          )
+                        : PosGradientButton(
+                            label: 'Hubungkan Ulang',
+                            icon: Icons.bluetooth_connected_rounded,
+                            colors: const [Color(0xFFD97706), Color(0xFFEA580C)],
+                            loading: _connectingAddr == vm.savedPrinter?.address,
+                            onTap: _verifyCurrent,
+                          ),
                   ),
                 ],
               ),
+              if (!vm.printerConnected) ...[
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: _testing ? null : _testPrint,
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(44),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                  icon: const Icon(Icons.receipt_long_rounded, size: 18),
+                  label: Text(
+                    _testing ? 'Mencoba mencetak...' : 'Coba Tes Cetak Struk Langsung',
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ],
             ],
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildDeviceCard(
+    List<PosBluetoothPrinter> list,
+    PosViewModel vm,
+    Color muted,
+  ) {
+    return PosCard(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Column(
+        children: [
+          for (var i = 0; i < list.length; i++) ...[
+            if (i > 0) const Divider(height: 1, indent: 64),
+            Builder(builder: (_) {
+              final dev = list[i];
+              final isSaved = vm.savedPrinter?.address == dev.address;
+              final isLive = isSaved && vm.printerConnected;
+              final isConnecting = _connectingAddr == dev.address;
+
+              final Color iconTone = isLive
+                  ? const Color(0xFF15803D)
+                  : (isSaved
+                      ? const Color(0xFFD97706)
+                      : (dev.isLikelyPrinter ? const Color(0xFF0284C7) : muted));
+
+              Widget trailing;
+              if (isConnecting) {
+                trailing = const NfFruitMorphLoader(
+                  size: 20,
+                  strokeWidth: 2.0,
+                  color: Color(0xFF0F766E),
+                );
+              } else if (isLive) {
+                trailing = const PosStatusBadge(
+                  label: 'Terhubung',
+                  color: Color(0xFF15803D),
+                  compact: true,
+                );
+              } else if (isSaved) {
+                trailing = const PosStatusBadge(
+                  label: 'Terputus',
+                  color: Color(0xFFD97706),
+                  compact: true,
+                );
+              } else {
+                trailing = const Icon(Icons.chevron_right_rounded);
+              }
+
+              return ListTile(
+                enabled: _connectingAddr == null,
+                leading: PosSquircleIcon(
+                  icon: _deviceIcon(dev),
+                  color: iconTone,
+                  size: 38,
+                  iconSize: 19,
+                ),
+                title: Text(
+                  dev.name,
+                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
+                ),
+                subtitle: Text(
+                  isConnecting ? 'Menguji koneksi Bluetooth...' : _deviceTypeHint(dev),
+                  style: TextStyle(
+                    fontSize: 11.2,
+                    color: isConnecting ? const Color(0xFF0F766E) : muted,
+                    fontWeight: isConnecting ? FontWeight.w700 : FontWeight.w500,
+                  ),
+                ),
+                trailing: trailing,
+                onTap: () => _connectDevice(dev),
+              );
+            }),
+          ],
+        ],
       ),
     );
   }

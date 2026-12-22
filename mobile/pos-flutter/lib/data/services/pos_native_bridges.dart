@@ -30,6 +30,15 @@ class PosPrinterBridge {
     }
   }
 
+  static Future<bool> isBluetoothEnabled() async {
+    if (!isSupported) return false;
+    try {
+      return await _ch.invokeMethod<bool>('isBluetoothEnabled') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   static Future<List<PosBluetoothPrinter>> listBondedPrinters() async {
     if (!isSupported) return const [];
     try {
@@ -43,6 +52,19 @@ class PosPrinterBridge {
           .toList();
     } catch (_) {
       return const [];
+    }
+  }
+
+  /// Uji koneksi RFCOMM SPP sungguhan ke printer Bluetooth fisik sebelum menandai "Terhubung".
+  static Future<void> testConnection(String address) async {
+    if (!isSupported) {
+      throw Exception('Koneksi Bluetooth SPP langsung hanya tersedia di Android.');
+    }
+    final res = await _ch.invokeMethod<String>('testConnect', {'address': address});
+    if (res != 'OK') {
+      throw Exception(
+        res ?? 'Printer tidak merespons. Pastikan printer menyala & berada di dekat perangkat.',
+      );
     }
   }
 

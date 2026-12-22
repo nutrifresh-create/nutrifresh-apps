@@ -204,7 +204,7 @@ class PosStorageService {
 
   Future<List<PosEmployee>> loadCachedEmployees() async {
     final raw = (await SharedPreferences.getInstance()).getString(_kCachedEmployees);
-    if (raw == null || raw.isEmpty) return const [];
+    if (raw == null || raw.isEmpty) return <PosEmployee>[];
     try {
       final list = jsonDecode(raw);
       if (list is List) {
@@ -214,7 +214,7 @@ class PosStorageService {
             .toList();
       }
     } catch (_) {}
-    return const [];
+    return <PosEmployee>[];
   }
 
   Future<void> saveCachedInventory(List<PosProduct> list) async {
@@ -227,7 +227,7 @@ class PosStorageService {
 
   Future<List<PosProduct>> loadCachedInventory() async {
     final raw = (await SharedPreferences.getInstance()).getString(_kCachedInventory);
-    if (raw == null || raw.isEmpty) return const [];
+    if (raw == null || raw.isEmpty) return <PosProduct>[];
     try {
       final list = jsonDecode(raw);
       if (list is List) {
@@ -237,7 +237,7 @@ class PosStorageService {
             .toList();
       }
     } catch (_) {}
-    return const [];
+    return <PosProduct>[];
   }
 
   Future<void> saveCartDraft(List<PosCartItem> items) async {
@@ -250,7 +250,7 @@ class PosStorageService {
 
   Future<List<PosCartItem>> loadCartDraft() async {
     final raw = (await SharedPreferences.getInstance()).getString(_kCartDraft);
-    if (raw == null || raw.isEmpty) return const [];
+    if (raw == null || raw.isEmpty) return <PosCartItem>[];
     try {
       final list = jsonDecode(raw);
       if (list is List) {
@@ -260,7 +260,7 @@ class PosStorageService {
             .toList();
       }
     } catch (_) {}
-    return const [];
+    return <PosCartItem>[];
   }
 
   Future<void> saveHeldBills(List<PosHeldBill> bills) async {
@@ -273,7 +273,7 @@ class PosStorageService {
 
   Future<List<PosHeldBill>> loadHeldBills() async {
     final raw = (await SharedPreferences.getInstance()).getString(_kHeldBills);
-    if (raw == null || raw.isEmpty) return const [];
+    if (raw == null || raw.isEmpty) return <PosHeldBill>[];
     try {
       final list = jsonDecode(raw);
       if (list is List) {
@@ -283,7 +283,7 @@ class PosStorageService {
             .toList();
       }
     } catch (_) {}
-    return const [];
+    return <PosHeldBill>[];
   }
 
   Future<void> saveOfflineQueue(List<PosOfflineQueueEntry> list) async {
@@ -296,7 +296,7 @@ class PosStorageService {
 
   Future<List<PosOfflineQueueEntry>> loadOfflineQueue() async {
     final raw = (await SharedPreferences.getInstance()).getString(_kOfflineQueue);
-    if (raw == null || raw.isEmpty) return const [];
+    if (raw == null || raw.isEmpty) return <PosOfflineQueueEntry>[];
     try {
       final list = jsonDecode(raw);
       if (list is List) {
@@ -306,7 +306,7 @@ class PosStorageService {
             .toList();
       }
     } catch (_) {}
-    return const [];
+    return <PosOfflineQueueEntry>[];
   }
 
   Future<void> saveShiftCache(PosShiftState shift) async {

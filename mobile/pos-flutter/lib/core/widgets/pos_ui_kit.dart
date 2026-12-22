@@ -733,7 +733,7 @@ class PosStatusBadge extends StatelessWidget {
   }
 }
 
-/// Toast mengambang modern NutriFresh POS.
+/// Toast mengambang modern NutriFresh POS — selalu tampil di atas modal bottom sheet (`rootOverlay: true`).
 class PosToast {
   static void show(
     BuildContext context,
@@ -741,39 +741,13 @@ class PosToast {
     bool isError = false,
     bool isWarning = false,
   }) {
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    if (messenger == null) return;
-    messenger.hideCurrentSnackBar();
-    final bg = isError
-        ? const Color(0xFFDC2626)
-        : (isWarning ? const Color(0xFFD97706) : const Color(0xFF0F766E));
-    final icon = isError
-        ? Icons.error_outline_rounded
-        : (isWarning ? Icons.warning_amber_rounded : Icons.check_circle_rounded);
-    messenger.showSnackBar(
-      SnackBar(
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: bg,
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 18),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        duration: Duration(milliseconds: isError ? 3600 : 2500),
-        content: Row(
-          children: [
-            Icon(icon, color: Colors.white, size: 19),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                message,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 12.6,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+    NfToast.show(
+      context,
+      message,
+      isError: isError,
+      isWarning: isWarning,
+      isSuccess: !isError && !isWarning,
+      duration: Duration(milliseconds: isError ? 3800 : 2500),
     );
   }
 }

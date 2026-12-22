@@ -203,7 +203,10 @@ class _PosShellViewState extends State<PosShellView>
                                     },
                                     child: KeyedSubtree(
                                       key: ValueKey('pos_tab_$_tabIndex'),
-                                      child: _buildActiveBody(vm, mood),
+                                      child: ColoredBox(
+                                        color: bgCanvas,
+                                        child: _buildActiveBody(vm, mood),
+                                      ),
                                     ),
                                   ),
                                   if (!isTablet)
@@ -389,10 +392,14 @@ class _PosShellViewState extends State<PosShellView>
                         ),
                         _heroIconBtn(
                           icon: Icons.print_rounded,
-                          dotColor: vm.savedPrinter != null
+                          dotColor: vm.printerConnected
                               ? const Color(0xFF4ADE80)
-                              : const Color(0xFFFBBF24),
-                          tooltip: 'Printer Bluetooth',
+                              : (vm.savedPrinter != null ? const Color(0xFFFBBF24) : null),
+                          tooltip: vm.printerConnected
+                              ? 'Printer Terhubung (${vm.savedPrinter?.name ?? ''})'
+                              : (vm.savedPrinter != null
+                                  ? 'Printer Belum Terhubung (${vm.savedPrinter!.name})'
+                                  : 'Printer Bluetooth'),
                           onTap: () => PosPrinterSheet.show(context, vm),
                         ),
                         const SizedBox(width: 6),
