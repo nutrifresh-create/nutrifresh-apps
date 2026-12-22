@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       release_notes:
-        description: 'Catatan rilis APK POS Flutter'
+        description: 'Catatan rilis APK POS'
         required: false
         default: ''
       force_update:
@@ -54,7 +54,7 @@ jobs:
           if [ ! -d android ] || [ ! -d ios ]; then
             TMP_DIR="$(mktemp -d)"
             flutter create \
-              --org id.my.nutrifresh.pos \
+              --org id.my.nutrifresh \
               --project-name nutrifresh_pos \
               --platforms android,ios \
               "$TMP_DIR/nf_pos_shell"
@@ -95,10 +95,10 @@ jobs:
         working-directory: mobile/pos-flutter
         run: |
           flutter build apk --release --target-platform android-arm64
-          cp build/app/outputs/flutter-apk/app-release.apk NutriFresh_POS_Flutter.apk
-          ls -lh NutriFresh_POS_Flutter.apk
+          cp build/app/outputs/flutter-apk/app-release.apk NutriFresh_POS_Tablet.apk
+          ls -lh NutriFresh_POS_Tablet.apk
 
-      - name: Publish Signed POS Flutter APK & update-pos-flutter.json to GitHub Releases
+      - name: Publish Signed POS APK & update-pos.json to GitHub Releases
         working-directory: mobile/pos-flutter
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -117,36 +117,39 @@ jobs:
 
           pub = Path("pubspec.yaml").read_text(encoding="utf-8")
           m = re.search(r"^version:\s*([0-9.]+)\+(\d+)", pub, re.M)
-          ver_name = m.group(1) if m else "2.0.0"
-          ver_code = int(m.group(2)) if m else 20000001
+          ver_name = m.group(1) if m else "2.6.0"
+          ver_code = int(m.group(2)) if m else 20000015
           repo = os.environ["GITHUB_REPOSITORY"]
           inp_notes = (os.environ.get("INPUT_NOTES") or "").strip()
           cmsg = (os.environ.get("COMMIT_MSG") or "").strip().splitlines()[0] if (os.environ.get("COMMIT_MSG") or "").strip() else ""
           out = {
-              "appRole": "pos_flutter",
-              "packageId": "id.my.nutrifresh.pos.flutter",
+              "appRole": "pos",
+              "packageId": "id.my.nutrifresh.pos",
               "versionCode": ver_code,
               "versionName": ver_name,
-              "apkFileName": "NutriFresh_POS_Flutter.apk",
-              "apkUrl": f"https://github.com/{repo}/releases/download/latest-apks/NutriFresh_POS_Flutter.apk",
-              "notes": inp_notes or cmsg or f"v{ver_name} - NutriFresh POS Flutter Native.",
+              "apkFileName": "NutriFresh_POS_Tablet.apk",
+              "apkUrl": f"https://github.com/{repo}/releases/download/latest-apks/NutriFresh_POS_Tablet.apk",
+              "notes": inp_notes or cmsg or f"v{ver_name} - NutriFresh POS Flutter Native Permanen.",
               "force": str(os.environ.get("FORCE_UPDATE", "false")).lower() == "true",
               "publishedAt": datetime.datetime.now(datetime.timezone.utc).isoformat()
           }
-          Path("update-pos-flutter.json").write_text(json.dumps(out, indent=2, ensure_ascii=False), encoding="utf-8")
+          Path("update-pos.json").write_text(json.dumps(out, indent=2, ensure_ascii=False), encoding="utf-8")
           PYEOF
 
           gh release view latest-apks >/dev/null 2>&1 || gh release create latest-apks --title "NutriFresh Android APKs (Auto-Update)" --notes "Rilis otomatis APK NutriFresh." || true
+          uploaded=0
           for i in 1 2 3 4 5; do
-            if gh release upload latest-apks "NutriFresh_POS_Flutter.apk" "update-pos-flutter.json" --clobber; then
+            if gh release upload latest-apks "NutriFresh_POS_Tablet.apk" "update-pos.json" --clobber; then
+              uploaded=1
               break
             fi
             sleep $((i * 4))
           done
+          if [ "$uploaded" -ne 1 ]; then exit 1; fi
 
-      - name: Upload NutriFresh POS Flutter APK artifact
+      - name: Upload NutriFresh POS APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: NutriFresh_POS_Flutter_APK
-          path: mobile/pos-flutter/NutriFresh_POS_Flutter.apk
+          name: NutriFresh_POS_Tablet_APK
+          path: mobile/pos-flutter/NutriFresh_POS_Tablet.apk
           retention-days: 30
