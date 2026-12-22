@@ -9,53 +9,25 @@ import '../../../../domain/models/pos_models.dart';
 import '../../kasir/views/pos_receipt_modal.dart';
 import '../../shell/view_models/pos_view_model.dart';
 
-/// Dialog konfirmasi VOID standar dengan input alasan wajib (untuk Audit Trail).
+/// Sheet konfirmasi VOID modern dengan input alasan wajib (untuk Audit Trail).
 Future<String?> showPosVoidReasonDialog(
   BuildContext context, {
   required String title,
   required String description,
   String confirmLabel = 'Ya, Batalkan (VOID)',
-}) async {
-  final ctrl = TextEditingController();
-  final res = await showDialog<String?>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(description, style: const TextStyle(fontSize: 12.5, height: 1.4)),
-          const SizedBox(height: 12),
-          TextField(
-            controller: ctrl,
-            autofocus: true,
-            decoration: const InputDecoration(
-              labelText: 'Alasan Pembatalan (Wajib Audit) *',
-              hintText: 'Contoh: Salah timbang / salah metode bayar',
-            ),
-          ),
-        ],
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, null), child: const Text('Tutup')),
-        FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: NfColors.danger),
-          onPressed: () {
-            if (ctrl.text.trim().isEmpty) {
-              PosToast.show(ctx, 'Alasan pembatalan wajib diisi.', isWarning: true);
-              return;
-            }
-            Navigator.pop(ctx, ctrl.text.trim());
-          },
-          child: Text(confirmLabel),
-        ),
-      ],
-    ),
-  );
-  ctrl.dispose();
-  return res;
-}
+}) =>
+    showPosInputSheet(
+      context,
+      title: title,
+      subtitle: description,
+      labelText: 'Alasan Pembatalan (Wajib Audit) *',
+      hintText: 'Contoh: Salah timbang / salah metode bayar',
+      confirmLabel: confirmLabel,
+      icon: Icons.delete_forever_rounded,
+      color: NfColors.danger,
+      maxLines: 2,
+      requiredValue: true,
+    );
 
 /// Sheet Detail & Aksi Nota dari Tab Laporan:
 /// Cetak Ulang / Kirim WA, Verifikasi QRIS, Pelunasan Piutang, Retur Pelanggan, & VOID Nota!
@@ -302,16 +274,17 @@ class _PosTxDetailActionsSheetState extends State<PosTxDetailActionsSheet> {
                     color: const Color(0xFF0F766E),
                     onTap: _busy ? () {} : _doToggleQris,
                   ),
-                PosPillChip(
-                  label: 'Retur Pelanggan',
-                  icon: Icons.assignment_return_rounded,
-                  selected: false,
-                  color: const Color(0xFF4F46E5),
-                  onTap: () {
-                    Navigator.pop(context);
-                    PosCustomerReturnSheet.show(context, vm: vm, tx: tx);
-                  },
-                ),
+                if (vm.canStoreMgmt && tx.items.isNotEmpty)
+                  PosPillChip(
+                    label: 'Retur Pelanggan',
+                    icon: Icons.assignment_return_rounded,
+                    selected: false,
+                    color: const Color(0xFF4F46E5),
+                    onTap: () {
+                      Navigator.pop(context);
+                      PosCustomerReturnSheet.show(context, vm: vm, tx: tx);
+                    },
+                  ),
                 if (vm.canStoreMgmt)
                   PosPillChip(
                     label: 'Batalkan (VOID) Nota',
@@ -474,6 +447,24 @@ class _PosCustomerReturnSheetState extends State<PosCustomerReturnSheet> {
   @override
   void initState() {
     super.initState();
+    if (widget.tx.items.isEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          PosToast.show(context, 'Nota ini tidak memiliki item untuk diretur.', isWarning: true);
+          Navigator.of(context).pop();
+        }
+      });
+      _item = const PosTxLineItem(
+        id: '',
+        name: '-',
+        unit: 'Pcs',
+        qty: 1,
+        price: 0,
+        cost: 0,
+        subtotal: 0,
+      );
+      return;
+    }
     _item = widget.tx.items.first;
     _prefillItem();
   }

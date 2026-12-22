@@ -742,6 +742,7 @@ class PosMember {
     this.totalSpend = 0,
     this.isGuest = false,
     this.activeVouchers = const [],
+    this.rawData = const {},
   });
 
   final String id;
@@ -755,6 +756,7 @@ class PosMember {
   final int totalSpend;
   final bool isGuest;
   final List<PosMemberVoucher> activeVouchers;
+  final Map<String, dynamic> rawData;
 
   factory PosMember.fromRow(Map<String, dynamic> raw) {
     final m = unwrapNfRow(raw);
@@ -777,6 +779,7 @@ class PosMember {
       totalSpend: asInt(m['total_spend'], asInt(m['totalSpend'])),
       isGuest: asBool(m['isGuest'], asBool(m['isGuestCustomer'])),
       activeVouchers: vouchers,
+      rawData: m,
     );
   }
 }
@@ -792,6 +795,7 @@ class PosReseller {
     this.status = 'Aktif',
     this.totalOrders = 0,
     this.totalSpend = 0,
+    this.rawData = const {},
   });
 
   final String id;
@@ -802,6 +806,7 @@ class PosReseller {
   final String status;
   final int totalOrders;
   final int totalSpend;
+  final Map<String, dynamic> rawData;
 
   String get displayLabel => shopName.isNotEmpty ? '$name ($shopName)' : name;
 
@@ -816,6 +821,7 @@ class PosReseller {
       status: asStr(m['status'], 'Aktif'),
       totalOrders: asInt(m['total_orders'], asInt(m['totalOrders'])),
       totalSpend: asInt(m['total_spend'], asInt(m['totalSpend'])),
+      rawData: m,
     );
   }
 }
@@ -864,6 +870,44 @@ class PosEmployee {
   }
 }
 
+/// Rekening transfer resmi NutriFresh (sinkron dengan Customer Flutter).
+class PosBankAccount {
+  const PosBankAccount({
+    required this.bankName,
+    required this.accountNumber,
+    required this.formattedNumber,
+    required this.accountHolder,
+  });
+
+  final String bankName;
+  final String accountNumber;
+  final String formattedNumber;
+  final String accountHolder;
+
+  bool get isBri => bankName.toUpperCase().contains('BRI');
+  bool get isMandiri => bankName.toUpperCase().contains('MANDIRI');
+
+  String get summaryLine => '$bankName $formattedNumber a.n. $accountHolder';
+
+  static const List<PosBankAccount> defaults = [
+    PosBankAccount(
+      bankName: 'Bank BRI',
+      accountNumber: '667001015597536',
+      formattedNumber: '6670 0101 5597 536',
+      accountHolder: 'ETIK PURWANINGSIH',
+    ),
+    PosBankAccount(
+      bankName: 'Bank Mandiri',
+      accountNumber: '1350021037211',
+      formattedNumber: '1350 0210 3721 1',
+      accountHolder: 'BILHUDA FAUZU YUSUF',
+    ),
+  ];
+
+  static String defaultTransferInfoText() =>
+      defaults.map((e) => e.summaryLine).join('\n');
+}
+
 /// Konfigurasi cabang toko (`store_settings.branches[]`).
 class PosBranch {
   const PosBranch({
@@ -872,6 +916,18 @@ class PosBranch {
     this.address = '',
     this.waNumber = '',
     this.active = true,
+    this.lat,
+    this.lng,
+    this.deliveryChannel = 'ojol',
+    this.shippingBaseFee = 5000,
+    this.shippingBaseKm = 2.0,
+    this.shippingPerKmFee = 2500,
+    this.maxDeliveryKm = 10.0,
+    this.freeShippingMinOrder = 0,
+    this.freeShippingMaxKm = 5.0,
+    this.openHours = '',
+    this.mapsUrl = '',
+    this.rawData = const {},
   });
 
   final String id;
@@ -879,14 +935,105 @@ class PosBranch {
   final String address;
   final String waNumber;
   final bool active;
+  final double? lat;
+  final double? lng;
+  final String deliveryChannel; // 'ojol' | 'staff'
+  final int shippingBaseFee;
+  final double shippingBaseKm;
+  final int shippingPerKmFee;
+  final double maxDeliveryKm;
+  final int freeShippingMinOrder;
+  final double freeShippingMaxKm;
+  final String openHours;
+  final String mapsUrl;
+  final Map<String, dynamic> rawData;
 
-  factory PosBranch.fromJson(Map<String, dynamic> m) => PosBranch(
-        id: asStr(m['id'], 'cabang-1'),
-        name: asStr(m['name'], 'Cabang 1 - Cilacap Tengah'),
-        address: asStr(m['address']),
-        waNumber: asStr(m['waNumber'], asStr(m['wa'])),
-        active: m.containsKey('active') ? asBool(m['active'], true) : true,
+  Map<String, dynamic> toJson() => {
+        ...rawData,
+        'id': id,
+        'name': name,
+        'address': address,
+        'waNumber': waNumber,
+        'active': active,
+        if (lat != null) 'lat': lat,
+        if (lng != null) 'lng': lng,
+        'deliveryChannel': deliveryChannel,
+        'shippingBaseFee': shippingBaseFee,
+        'shippingBaseKm': shippingBaseKm,
+        'shippingPerKmFee': shippingPerKmFee,
+        'maxDeliveryKm': maxDeliveryKm,
+        'freeShippingMinOrder': freeShippingMinOrder,
+        'freeShippingMaxKm': freeShippingMaxKm,
+        if (openHours.isNotEmpty) 'openHours': openHours,
+        if (mapsUrl.isNotEmpty) 'mapsUrl': mapsUrl,
+      };
+
+  PosBranch copyWith({
+    String? name,
+    String? address,
+    String? waNumber,
+    bool? active,
+    double? lat,
+    double? lng,
+    String? deliveryChannel,
+    int? shippingBaseFee,
+    double? shippingBaseKm,
+    int? shippingPerKmFee,
+    double? maxDeliveryKm,
+    int? freeShippingMinOrder,
+    double? freeShippingMaxKm,
+    String? openHours,
+    String? mapsUrl,
+  }) =>
+      PosBranch(
+        id: id,
+        name: name ?? this.name,
+        address: address ?? this.address,
+        waNumber: waNumber ?? this.waNumber,
+        active: active ?? this.active,
+        lat: lat ?? this.lat,
+        lng: lng ?? this.lng,
+        deliveryChannel: deliveryChannel ?? this.deliveryChannel,
+        shippingBaseFee: shippingBaseFee ?? this.shippingBaseFee,
+        shippingBaseKm: shippingBaseKm ?? this.shippingBaseKm,
+        shippingPerKmFee: shippingPerKmFee ?? this.shippingPerKmFee,
+        maxDeliveryKm: maxDeliveryKm ?? this.maxDeliveryKm,
+        freeShippingMinOrder: freeShippingMinOrder ?? this.freeShippingMinOrder,
+        freeShippingMaxKm: freeShippingMaxKm ?? this.freeShippingMaxKm,
+        openHours: openHours ?? this.openHours,
+        mapsUrl: mapsUrl ?? this.mapsUrl,
+        rawData: rawData,
       );
+
+  factory PosBranch.fromJson(Map<String, dynamic> m) {
+    final rawLat = m['lat'];
+    final rawLng = m['lng'];
+    final parsedLat = rawLat == null || '$rawLat'.trim().isEmpty
+        ? null
+        : double.tryParse('$rawLat'.replaceAll(',', '.'));
+    final parsedLng = rawLng == null || '$rawLng'.trim().isEmpty
+        ? null
+        : double.tryParse('$rawLng'.replaceAll(',', '.'));
+    return PosBranch(
+      id: asStr(m['id'], 'cabang-1'),
+      name: asStr(m['name'], 'Cabang 1 - Cilacap Tengah'),
+      address: asStr(m['address']),
+      waNumber: asStr(m['waNumber'], asStr(m['wa'])),
+      active: m.containsKey('active') ? asBool(m['active'], true) : true,
+      lat: parsedLat,
+      lng: parsedLng,
+      deliveryChannel: asStr(m['deliveryChannel'], 'ojol') == 'staff' ? 'staff' : 'ojol',
+      shippingBaseFee: asInt(m['shippingBaseFee'], 5000),
+      shippingBaseKm: asDouble(m['shippingBaseKm'], 2.0),
+      shippingPerKmFee: asInt(m['shippingPerKmFee'], 2500),
+      maxDeliveryKm: asDouble(m['maxDeliveryKm'], 10.0),
+      freeShippingMinOrder: asInt(m['freeShippingMinOrder']),
+      freeShippingMaxKm: asDouble(m['freeShippingMaxKm'], 5.0),
+      openHours: asStr(m['openHours'], asStr(m['shopHours'])),
+      mapsUrl: asStr(m['mapsUrl'], asStr(m['storeMapsUrl'])),
+      rawData: Map<String, dynamic>.from(m),
+    );
+  }
 }
 
 /// Pengaturan toko global dari `nf_settings(id = 'store_settings')`.
@@ -895,25 +1042,34 @@ class PosStoreSettings {
     this.storeName = 'NutriFresh Buah & Parsel',
     this.storeAddress = 'Jl. Rinjani, Perumahan Pertamina, Sidanegara, Cilacap Tengah',
     this.waNumber = '6281338082277',
+    this.openHours = '07.00 - 21.00 WIB',
+    this.storeMapsUrl = '',
     this.receiptHeaderSub = 'Buah Segar Pilihan & Parsel',
     this.receiptFooterText = 'Terima kasih sudah berbelanja di NutriFresh!',
     this.thermalWidth = '58mm',
+    this.labelPrinterProtocol = 'escpos', // 'escpos' | 'tspl'
+    this.labelSizePreset = '40x30', // '30x20' | '40x30' | '50x30' | '58x40'
     this.scaleBarcodeMode = 'weight', // 'weight' | 'price10' | 'price100'
     this.qrisActiveBank = 'mandiri',
     this.qrisMandiriPayload = QrisEngine.defaultMandiriPayload,
     this.qrisBriPayload = QrisEngine.defaultBriPayload,
+    this.qrisStaticImg = '',
     this.bankTransferInfo = '',
+    this.defaultDeliveryChannel = 'ojol', // 'ojol' | 'staff'
     this.pointsEnabled = true,
     this.pointsRpPerPoint = 1000,
     this.pointsRedeemUnit = 50,
     this.pointsRedeemRp = 1000,
     this.pointsMaxRedeemPercent = 50,
     this.pointsExcludeObral = true,
+    this.showPointRewardsCatalog = true,
     this.memberDiscountType = 'none', // 'none' | 'percent' | 'nominal'
     this.memberDiscountValue = 0,
     this.tomtomApiKey = '',
     this.googleMapsApiKey = '',
     this.freeShippingMinOrder = 0,
+    this.promoActive = true,
+    this.catalogTicker = '',
     this.bannerAutoplaySec = 5,
     this.bannerSize = 'normal',
     this.promoSlides = const [],
@@ -941,30 +1097,74 @@ class PosStoreSettings {
   final String storeName;
   final String storeAddress;
   final String waNumber;
+  final String openHours;
+  final String storeMapsUrl;
   final String receiptHeaderSub;
   final String receiptFooterText;
   final String thermalWidth;
+  final String labelPrinterProtocol;
+  final String labelSizePreset;
   final String scaleBarcodeMode;
   final String qrisActiveBank;
   final String qrisMandiriPayload;
   final String qrisBriPayload;
+  final String qrisStaticImg;
   final String bankTransferInfo;
+  final String defaultDeliveryChannel;
   final bool pointsEnabled;
   final int pointsRpPerPoint;
   final int pointsRedeemUnit;
   final int pointsRedeemRp;
   final int pointsMaxRedeemPercent;
   final bool pointsExcludeObral;
+  final bool showPointRewardsCatalog;
   final String memberDiscountType;
   final double memberDiscountValue;
   final String tomtomApiKey;
   final String googleMapsApiKey;
   final int freeShippingMinOrder;
+  final bool promoActive;
+  final String catalogTicker;
   final int bannerAutoplaySec;
   final String bannerSize;
   final List<Map<String, dynamic>> promoSlides;
   final List<String> closingChecklistItems;
   final List<PosBranch> branches;
+
+  /// Parsing dinamis `bankTransferInfo` dengan fallback 2 rekening resmi BRI & Mandiri.
+  List<PosBankAccount> get bankAccounts {
+    final raw = bankTransferInfo.trim();
+    if (raw.isEmpty) return PosBankAccount.defaults;
+    final lines = raw
+        .split(RegExp(r'[\n;|]+'))
+        .map((s) => s.trim())
+        .where((s) => s.isNotEmpty)
+        .toList();
+    final parsed = <PosBankAccount>[];
+    final numRe = RegExp(r'(\d[\d\s-]{7,22}\d)');
+    for (final line in lines) {
+      final m = numRe.firstMatch(line);
+      if (m == null) continue;
+      final formatted = m.group(1)!.replaceAll(RegExp(r'\s+'), ' ').trim();
+      final digits = formatted.replaceAll(RegExp(r'\D'), '');
+      if (digits.length < 8) continue;
+      final before = line.substring(0, m.start).replaceAll(RegExp(r'[:\-•]+$'), '').trim();
+      final after = line.substring(m.end).replaceAll(RegExp(r'^[\s\-•:()]+'), '').trim();
+      final holder = after
+          .replaceFirst(RegExp(r'^a\.?\s*n\.?\s*', caseSensitive: false), '')
+          .replaceAll(RegExp(r'[()]+$'), '')
+          .trim();
+      parsed.add(
+        PosBankAccount(
+          bankName: before.isNotEmpty ? before : 'Rekening Toko',
+          accountNumber: digits,
+          formattedNumber: formatted,
+          accountHolder: holder.isNotEmpty ? holder : 'NUTRIFRESH',
+        ),
+      );
+    }
+    return parsed.isNotEmpty ? parsed : PosBankAccount.defaults;
+  }
 
   String payloadForBank(String bank) {
     if (bank == 'bri') {
@@ -1005,25 +1205,36 @@ class PosStoreSettings {
       storeName: asStr(m['storeName'], 'NutriFresh Buah & Parsel'),
       storeAddress: asStr(m['storeAddress'], 'Jl. Rinjani, Perumahan Pertamina, Sidanegara, Cilacap Tengah'),
       waNumber: asStr(m['waNumber'], '6281338082277'),
+      openHours: asStr(m['openHours'], asStr(m['shopHours'], '07.00 - 21.00 WIB')),
+      storeMapsUrl: asStr(m['storeMapsUrl'], asStr(m['mapsUrl'])),
       receiptHeaderSub: asStr(m['receiptHeaderSub'], 'Buah Segar Pilihan & Parsel'),
       receiptFooterText: asStr(m['receiptFooterText'], 'Terima kasih sudah berbelanja di NutriFresh!'),
       thermalWidth: asStr(m['thermalWidth'], '58mm'),
+      labelPrinterProtocol: asStr(m['labelPrinterProtocol'], 'escpos') == 'tspl' ? 'tspl' : 'escpos',
+      labelSizePreset: asStr(m['labelSizePreset'], '40x30'),
       scaleBarcodeMode: asStr(m['scaleBarcodeMode'], 'weight'),
       qrisActiveBank: asStr(m['qrisActiveBank'], 'mandiri').toLowerCase() == 'bri' ? 'bri' : 'mandiri',
       qrisMandiriPayload: asStr(m['qrisMandiriPayload'], QrisEngine.defaultMandiriPayload),
       qrisBriPayload: asStr(m['qrisBriPayload'], QrisEngine.defaultBriPayload),
+      qrisStaticImg: asStr(m['qrisImg'], asStr(m['qrisStaticImg'])),
       bankTransferInfo: asStr(m['bankTransferInfo']),
+      defaultDeliveryChannel: asStr(m['defaultDeliveryChannel'], 'ojol') == 'staff' ? 'staff' : 'ojol',
       pointsEnabled: m.containsKey('pointsEnabled') ? asBool(m['pointsEnabled'], true) : true,
       pointsRpPerPoint: asInt(m['pointsRpPerPoint'], 1000).clamp(100, 1000000),
       pointsRedeemUnit: asInt(m['pointsRedeemUnit'], 50).clamp(1, 100000),
       pointsRedeemRp: asInt(m['pointsRedeemRp'], 1000).clamp(100, 1000000),
       pointsMaxRedeemPercent: asInt(m['pointsMaxRedeemPercent'], 50).clamp(5, 100),
       pointsExcludeObral: m.containsKey('pointsExcludeObral') ? asBool(m['pointsExcludeObral'], true) : true,
+      showPointRewardsCatalog: m.containsKey('showPointRewardsCatalog')
+          ? asBool(m['showPointRewardsCatalog'], true)
+          : true,
       memberDiscountType: asStr(m['memberDiscountType'], 'none'),
       memberDiscountValue: asDouble(m['memberDiscountValue']),
       tomtomApiKey: asStr(m['tomtomApiKey'], asStr(m['tomtom_api_key'])),
       googleMapsApiKey: asStr(m['googleMapsApiKey']),
       freeShippingMinOrder: asInt(m['freeShippingMinOrder']),
+      promoActive: m.containsKey('promoActive') ? asBool(m['promoActive'], true) : true,
+      catalogTicker: asStr(m['catalogTicker']),
       bannerAutoplaySec: asInt(m['bannerAutoplaySec'], 5).clamp(2, 20),
       bannerSize: asStr(m['bannerSize'], 'normal'),
       promoSlides: m['promoSlides'] is List
@@ -1709,6 +1920,9 @@ class PosOfflineQueueEntry {
     this.memberPayload,
     this.resellerId = '',
     this.piutangBridge,
+    this.linkedOnlineId,
+    this.linkedPoIds = const [],
+    this.lastError = '',
     this.retryCount = 0,
   });
 
@@ -1720,9 +1934,12 @@ class PosOfflineQueueEntry {
   final Map<String, dynamic>? memberPayload;
   final String resellerId;
   final Map<String, dynamic>? piutangBridge;
+  final String? linkedOnlineId;
+  final List<String> linkedPoIds;
+  final String lastError;
   final int retryCount;
 
-  PosOfflineQueueEntry incrementRetry() => PosOfflineQueueEntry(
+  PosOfflineQueueEntry incrementRetry([String? errorMsg]) => PosOfflineQueueEntry(
         txId: txId,
         branchId: branchId,
         createdAt: createdAt,
@@ -1731,6 +1948,11 @@ class PosOfflineQueueEntry {
         memberPayload: memberPayload,
         resellerId: resellerId,
         piutangBridge: piutangBridge,
+        linkedOnlineId: linkedOnlineId,
+        linkedPoIds: linkedPoIds,
+        lastError: (errorMsg != null && errorMsg.trim().isNotEmpty)
+            ? errorMsg.trim()
+            : lastError,
         retryCount: retryCount + 1,
       );
 
@@ -1743,6 +1965,10 @@ class PosOfflineQueueEntry {
         'memberPayload': memberPayload,
         'resellerId': resellerId,
         'piutangBridge': piutangBridge,
+        if (linkedOnlineId != null && linkedOnlineId!.isNotEmpty)
+          'linkedOnlineId': linkedOnlineId,
+        if (linkedPoIds.isNotEmpty) 'linkedPoIds': linkedPoIds,
+        if (lastError.isNotEmpty) 'lastError': lastError,
         'retryCount': retryCount,
       };
 
@@ -1766,6 +1992,11 @@ class PosOfflineQueueEntry {
         piutangBridge: m['piutangBridge'] is Map
             ? Map<String, dynamic>.from(m['piutangBridge'] as Map)
             : null,
+        linkedOnlineId: asStr(m['linkedOnlineId']).isEmpty ? null : asStr(m['linkedOnlineId']),
+        linkedPoIds: m['linkedPoIds'] is List
+            ? (m['linkedPoIds'] as List).map((e) => '$e').where((e) => e.isNotEmpty).toList()
+            : const [],
+        lastError: asStr(m['lastError']),
         retryCount: asInt(m['retryCount']),
       );
 }

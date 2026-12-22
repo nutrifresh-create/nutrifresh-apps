@@ -1,6 +1,8 @@
 import 'dart:typed_data';
+import 'dart:ui' show FontFeature;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
@@ -47,6 +49,8 @@ class PosPaymentModal extends StatefulWidget {
 
 class _PosPaymentModalState extends State<PosPaymentModal> {
   String _method = 'Tunai';
+  String _splitSecondChannel = 'qris'; // 'qris' | 'transfer' | 'debit'
+  int _selectedBankIdx = 0;
   late String _qrisBank;
   bool _qrisStatic = false;
   bool _qrisVerified = false;
@@ -154,8 +158,24 @@ class _PosPaymentModalState extends State<PosPaymentModal> {
   Future<void> _commit() async {
     final vm = widget.vm;
     final cashVal = int.tryParse(_cashCtrl.text.replaceAll(RegExp(r'\D'), '')) ?? 0;
-    final spQris = int.tryParse(_splitQrisCtrl.text.replaceAll(RegExp(r'\D'), '')) ?? 0;
+    final spNonCash = int.tryParse(_splitQrisCtrl.text.replaceAll(RegExp(r'\D'), '')) ?? 0;
     final spCash = int.tryParse(_splitCashCtrl.text.replaceAll(RegExp(r'\D'), '')) ?? 0;
+    final spQris = (_method == 'Split' && _splitSecondChannel == 'qris') ? spNonCash : 0;
+    final spTransfer = (_method == 'Split' && _splitSecondChannel != 'qris') ? spNonCash : 0;
+
+    final accounts = vm.settings.bankAccounts;
+    final chosenBank = accounts.isNotEmpty
+        ? accounts[_selectedBankIdx.clamp(0, accounts.length - 1)]
+        : null;
+    final rawRef = _refCtrl.text.trim();
+    String finalRef = rawRef;
+    if ((_method == 'Transfer' || (_method == 'Split' && _splitSecondChannel == 'transfer')) &&
+        chosenBank != null) {
+      final tag = '${chosenBank.bankName} (${chosenBank.accountHolder})';
+      finalRef = rawRef.isEmpty ? tag : '$tag • $rawRef';
+    } else if (_method == 'Split' && _splitSecondChannel == 'debit') {
+      finalRef = rawRef.isEmpty ? 'Split Tunai + Debit EDC' : 'Debit EDC • $rawRef';
+    }
 
     setState(() => _submitting = true);
     try {
@@ -164,8 +184,9 @@ class _PosPaymentModalState extends State<PosPaymentModal> {
         cashReceived: cashVal,
         splitCash: spCash,
         splitQris: spQris,
+        splitTransfer: spTransfer,
         qrisVerified: _qrisVerified,
-        referenceNote: _refCtrl.text.trim(),
+        referenceNote: finalRef,
         proofPhotoBytes: _proofBytes,
         piutangName: _piutangNameCtrl.text.trim(),
         piutangPhone: _piutangPhoneCtrl.text.trim(),
@@ -601,7 +622,7 @@ class _PosPaymentModalState extends State<PosPaymentModal> {
     if (_method == 'Tunai') {
       final ceil50 = ((due / 50000).ceil() * 50000).clamp(50000, 999999999);
       final ceil100 = ((due / 100000).ceil() * 100000).clamp(100000, 999999999);
-      final next100 = ceil100 == due ? ceil100 + 50000 : ceil100 + 50000;
+      final next100 = ceil100 == due ? ceil100 + 50000 : ceil100 + 100000;
       final quickPills = <int>{due, ceil50, ceil100, next100}.toList()..sort();
 
       return Column(
@@ -663,10 +684,40 @@ class _PosPaymentModalState extends State<PosPaymentModal> {
     }
 
     if (_method == 'QRIS' || _method == 'Split') {
+      final showQrisArea = _method == 'QRIS' || _splitSecondChannel == 'qris';
+      final showTransferArea = _method == 'Split' && _splitSecondChannel == 'transfer';
+      final secondLabel = _splitSecondChannel == 'qris'
+          ? 'QRIS'
+          : (_splitSecondChannel == 'transfer' ? 'Transfer' : 'Debit EDC');
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (_method == 'Split') ...[
+            Text(
+              'Kombinasi Tunai + Non-Tunai:',
+              style: TextStyle(fontSize: 11.4, fontWeight: FontWeight.w800, color: muted),
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final ch in const [
+                  (id: 'qris', label: 'Tunai + QRIS', icon: Icons.qr_code_2_rounded, color: Color(0xFF0F766E)),
+                  (id: 'transfer', label: 'Tunai + Transfer', icon: Icons.account_balance_rounded, color: Color(0xFF0284C7)),
+                  (id: 'debit', label: 'Tunai + Debit', icon: Icons.credit_card_rounded, color: Color(0xFF7C3AED)),
+                ])
+                  PosPillChip(
+                    label: ch.label,
+                    icon: ch.icon,
+                    selected: _splitSecondChannel == ch.id,
+                    color: ch.color,
+                    compact: true,
+                    onTap: () => setState(() => _splitSecondChannel = ch.id),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
             Wrap(
               spacing: 6,
               runSpacing: 6,
@@ -681,7 +732,7 @@ class _PosPaymentModalState extends State<PosPaymentModal> {
                 for (final q in const [30000, 50000, 100000])
                   if (q < due)
                     PosPillChip(
-                      label: 'QRIS ${formatShortRupiah(q)}',
+                      label: '$secondLabel ${formatShortRupiah(q)}',
                       selected: spQris == q,
                       color: const Color(0xFF4F46E5),
                       compact: true,
@@ -704,8 +755,8 @@ class _PosPaymentModalState extends State<PosPaymentModal> {
                       _syncingSplit = false;
                       setState(() {});
                     },
-                    decoration: const InputDecoration(
-                      labelText: 'Porsi QRIS (Rp)',
+                    decoration: InputDecoration(
+                      labelText: 'Porsi $secondLabel (Rp)',
                       prefixText: 'Rp ',
                       isDense: true,
                     ),
@@ -737,105 +788,127 @@ class _PosPaymentModalState extends State<PosPaymentModal> {
             ),
             if (!splitValid) ...[
               const SizedBox(height: 6),
-              const Text(
-                'Porsi QRIS + Tunai wajib > Rp 0 dan total pas sesuai tagihan.',
-                style: TextStyle(color: NfColors.danger, fontSize: 11.2, fontWeight: FontWeight.w800),
+              Text(
+                'Porsi $secondLabel + Tunai wajib > Rp 0 dan total pas sesuai tagihan.',
+                style: const TextStyle(color: NfColors.danger, fontSize: 11.2, fontWeight: FontWeight.w800),
               ),
             ],
             const SizedBox(height: 12),
           ],
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              PosPillChip(
-                label: 'QRIS Mandiri',
-                icon: Icons.qr_code_2_rounded,
-                selected: _qrisBank == 'mandiri',
-                color: const Color(0xFF0F766E),
-                compact: true,
-                onTap: () => setState(() => _qrisBank = 'mandiri'),
-              ),
-              const SizedBox(width: 8),
-              PosPillChip(
-                label: 'QRIS BRI',
-                icon: Icons.qr_code_2_rounded,
-                selected: _qrisBank == 'bri',
-                color: const Color(0xFF0284C7),
-                compact: true,
-                onTap: () => setState(() => _qrisBank = 'bri'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          if (qrisPayload.isNotEmpty)
-            Center(
-              child: GestureDetector(
-                onTap: () => _openFullscreenQris(qrisPayload, qrisAmount),
-                child: Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: NfColors.hairlineLight),
-                  ),
-                  child: Column(
-                    children: [
-                      QrImageView(
-                        data: qrisPayload,
-                        size: 185,
-                        backgroundColor: Colors.white,
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        _qrisStatic
-                            ? 'Mode Statis • Ketuk untuk Perbesar'
-                            : 'Dinamis ${formatRupiah(qrisAmount)} • Ketuk Perbesar',
-                        style: const TextStyle(
-                          color: Color(0xFF0F766E),
-                          fontSize: 11.2,
-                          fontWeight: FontWeight.w900,
+          if (showTransferArea) ...[
+            _buildBankAccountsPicker(isDark, muted),
+            const SizedBox(height: 10),
+          ],
+          if (showQrisArea) ...[
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                PosPillChip(
+                  label: 'QRIS Mandiri',
+                  icon: Icons.qr_code_2_rounded,
+                  selected: _qrisBank == 'mandiri',
+                  color: const Color(0xFF0F766E),
+                  compact: true,
+                  onTap: () => setState(() => _qrisBank = 'mandiri'),
+                ),
+                const SizedBox(width: 8),
+                PosPillChip(
+                  label: 'QRIS BRI',
+                  icon: Icons.qr_code_2_rounded,
+                  selected: _qrisBank == 'bri',
+                  color: const Color(0xFF0284C7),
+                  compact: true,
+                  onTap: () => setState(() => _qrisBank = 'bri'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            if (qrisPayload.isNotEmpty)
+              Center(
+                child: GestureDetector(
+                  onTap: () => _openFullscreenQris(qrisPayload, qrisAmount),
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: NfColors.hairlineLight),
+                    ),
+                    child: Column(
+                      children: [
+                        if (_qrisStatic && widget.vm.settings.qrisStaticImg.isNotEmpty)
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: Image.network(
+                              widget.vm.settings.qrisStaticImg,
+                              width: 185,
+                              height: 185,
+                              fit: BoxFit.contain,
+                              errorBuilder: (_, __, ___) => QrImageView(
+                                data: qrisPayload,
+                                size: 185,
+                                backgroundColor: Colors.white,
+                              ),
+                            ),
+                          )
+                        else
+                          QrImageView(
+                            data: qrisPayload,
+                            size: 185,
+                            backgroundColor: Colors.white,
+                          ),
+                        const SizedBox(height: 4),
+                        Text(
+                          _qrisStatic
+                              ? 'Mode Statis • Ketuk untuk Perbesar'
+                              : 'Dinamis ${formatRupiah(qrisAmount)} • Ketuk Perbesar',
+                          style: const TextStyle(
+                            color: Color(0xFF0F766E),
+                            fontSize: 11.2,
+                            fontWeight: FontWeight.w900,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          const SizedBox(height: 8),
-          Center(
-            child: TextButton.icon(
-              onPressed: () => setState(() => _qrisStatic = !_qrisStatic),
-              icon: const Icon(Icons.tune_rounded, size: 17),
-              label: Text(
-                _qrisStatic ? 'Ubah ke Dinamis (Pas)' : 'Ubah ke Statis (Manual)',
-                style: const TextStyle(fontSize: 11.8, fontWeight: FontWeight.w800),
+            const SizedBox(height: 8),
+            Center(
+              child: TextButton.icon(
+                onPressed: () => setState(() => _qrisStatic = !_qrisStatic),
+                icon: const Icon(Icons.tune_rounded, size: 17),
+                label: Text(
+                  _qrisStatic ? 'Ubah ke Dinamis (Pas)' : 'Ubah ke Statis (Manual)',
+                  style: const TextStyle(fontSize: 11.8, fontWeight: FontWeight.w800),
+                ),
               ),
             ),
-          ),
-          InkWell(
-            borderRadius: BorderRadius.circular(12),
-            onTap: () => setState(() => _qrisVerified = !_qrisVerified),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Row(
-                children: [
-                  NfSpringCheckbox(
-                    value: _qrisVerified,
-                    activeColor: const Color(0xFF15803D),
-                    onChanged: () => setState(() => _qrisVerified = !_qrisVerified),
-                  ),
-                  const SizedBox(width: 10),
-                  const Expanded(
-                    child: Text(
-                      'Notifikasi dana masuk merchant sudah dicek',
-                      style: TextStyle(fontSize: 12.2, fontWeight: FontWeight.w800),
+            InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () => setState(() => _qrisVerified = !_qrisVerified),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
+                  children: [
+                    NfSpringCheckbox(
+                      value: _qrisVerified,
+                      activeColor: const Color(0xFF15803D),
+                      onChanged: () => setState(() => _qrisVerified = !_qrisVerified),
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 10),
+                    const Expanded(
+                      child: Text(
+                        'Notifikasi dana masuk merchant sudah dicek',
+                        style: TextStyle(fontSize: 12.2, fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 8),
+            const SizedBox(height: 8),
+          ],
           _buildNonCashProofRow(muted),
         ],
       );
@@ -845,18 +918,8 @@ class _PosPaymentModalState extends State<PosPaymentModal> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (_method == 'Transfer' && widget.vm.settings.bankTransferInfo.isNotEmpty) ...[
-            Container(
-              padding: const EdgeInsets.all(11),
-              decoration: BoxDecoration(
-                color: const Color(0xFF0284C7).withValues(alpha: 0.10),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                widget.vm.settings.bankTransferInfo,
-                style: const TextStyle(fontSize: 11.8, fontWeight: FontWeight.w700, height: 1.4),
-              ),
-            ),
+          if (_method == 'Transfer') ...[
+            _buildBankAccountsPicker(isDark, muted),
             const SizedBox(height: 10),
           ],
           _buildNonCashProofRow(muted),
@@ -909,6 +972,158 @@ class _PosPaymentModalState extends State<PosPaymentModal> {
             isDense: true,
           ),
         ),
+      ],
+    );
+  }
+
+  Widget _buildBankAccountsPicker(bool isDark, Color muted) {
+    final accounts = widget.vm.settings.bankAccounts;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Pilih Rekening Tujuan Transfer (Ketuk Salin untuk kirim ke pelanggan):',
+          style: TextStyle(fontSize: 11.3, color: muted, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 8),
+        for (var i = 0; i < accounts.length; i++) ...[
+          Builder(
+            builder: (_) {
+              final acc = accounts[i];
+              final selected = _selectedBankIdx == i;
+              final bankColor = acc.isBri
+                  ? const Color(0xFF00529C)
+                  : (acc.isMandiri ? const Color(0xFF0F4C81) : const Color(0xFF0284C7));
+              final displayColor = isDark
+                  ? Color.lerp(bankColor, Colors.white, 0.45)!
+                  : bankColor;
+              return Padding(
+                padding: EdgeInsets.only(bottom: i == accounts.length - 1 ? 0 : 8),
+                child: NfPressScale(
+                  scale: 0.985,
+                  onTap: () => setState(() => _selectedBankIdx = i),
+                  child: AnimatedContainer(
+                    duration: NfMotion.d(NfMotion.fast),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: selected
+                          ? bankColor.withValues(alpha: isDark ? 0.24 : 0.09)
+                          : (isDark ? NfColors.surfaceDark : const Color(0xFFF7F9FA)),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: selected
+                            ? displayColor
+                            : muted.withValues(alpha: 0.22),
+                        width: selected ? 1.8 : 1.0,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: bankColor.withValues(alpha: isDark ? 0.34 : 0.14),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(
+                            selected
+                                ? Icons.check_circle_rounded
+                                : Icons.account_balance_rounded,
+                            color: displayColor,
+                            size: 20,
+                          ),
+                        ),
+                        const SizedBox(width: 11),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: bankColor,
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: Text(
+                                      acc.bankName,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w900,
+                                      ),
+                                    ),
+                                  ),
+                                  if (selected) ...[
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      'Tujuan Dipilih',
+                                      style: TextStyle(
+                                        fontSize: 10.2,
+                                        fontWeight: FontWeight.w900,
+                                        color: displayColor,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                acc.formattedNumber,
+                                style: const TextStyle(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: 0.4,
+                                  fontFeatures: [FontFeature.tabularFigures()],
+                                ),
+                              ),
+                              Text(
+                                'a.n. ${acc.accountHolder}',
+                                style: TextStyle(
+                                  fontSize: 11.2,
+                                  color: muted,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        OutlinedButton.icon(
+                          onPressed: () {
+                            Clipboard.setData(ClipboardData(text: acc.accountNumber));
+                            NfMotion.tap();
+                            PosToast.show(
+                              context,
+                              'No. Rek ${acc.bankName} (${acc.accountNumber}) disalin!',
+                            );
+                          },
+                          style: OutlinedButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                            side: BorderSide(color: displayColor.withValues(alpha: 0.45)),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+                          ),
+                          icon: Icon(Icons.copy_rounded, size: 14, color: displayColor),
+                          label: Text(
+                            'Salin',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w900,
+                              color: displayColor,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
       ],
     );
   }

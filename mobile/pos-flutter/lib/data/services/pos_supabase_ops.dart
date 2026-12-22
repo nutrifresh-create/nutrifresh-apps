@@ -930,12 +930,18 @@ extension PosSupabaseOps on PosSupabaseService {
     String email = '',
     String tier = 'Fresh',
     int points = 0,
+    Map<String, dynamic> existingRawData = const {},
   }) async {
     final norm = normalizePhoneId(phone);
     final docId = (id != null && id.isNotEmpty) ? id : 'MEM-$norm';
     final nowIso = DateTime.now().toUtc().toIso8601String();
-    final memberCode = 'MEM-${norm.length >= 6 ? norm.substring(norm.length - 6) : norm}';
-    final data = {
+    final existingCode = asStr(existingRawData['memberCode'], asStr(existingRawData['member_code']));
+    final memberCode = existingCode.isNotEmpty
+        ? existingCode
+        : 'MEM-${norm.length >= 6 ? norm.substring(norm.length - 6) : norm}';
+    // Preservasi seluruh metadata JSONB bawaan Web/Customer (joined, visits, totalSpend, activeVouchers, pinHash, dll.)
+    final data = <String, dynamic>{
+      ...existingRawData,
       'id': docId,
       'name': name.trim(),
       'phone': norm,
@@ -943,7 +949,7 @@ extension PosSupabaseOps on PosSupabaseService {
       'tier': tier,
       'points': points,
       'memberCode': memberCode,
-      'isGuest': false,
+      'isGuest': asBool(existingRawData['isGuest'], false),
       'updatedAt': nowIso,
     };
     await _db.from('nf_members').upsert({
@@ -984,11 +990,14 @@ extension PosSupabaseOps on PosSupabaseService {
     required String phone,
     String address = '',
     String status = 'Aktif',
+    Map<String, dynamic> existingRawData = const {},
   }) async {
     final docId = (id != null && id.isNotEmpty) ? id : generatePosId('RSL');
     final norm = normalizePhoneId(phone);
     final nowIso = DateTime.now().toUtc().toIso8601String();
-    final data = {
+    // Preservasi seluruh metadata JSONB reseller (totalOrders, totalSpend, catatan lama, dll.)
+    final data = <String, dynamic>{
+      ...existingRawData,
       'id': docId,
       'name': name.trim(),
       'shopName': shopName.trim(),
@@ -1265,6 +1274,23 @@ extension PosSupabaseOps on PosSupabaseService {
     final res = await _db.rpc('nf_export_full_backup');
     if (res is Map) return Map<String, dynamic>.from(res);
     return {'data': res};
+  }
+
+  /// Ambil log error klien terbaru (`nf_error_logs`) khusus Owner Diagnostik.
+  Future<List<Map<String, dynamic>>> fetchErrorLogs({int limit = 80}) async {
+    try {
+      final res = await _db
+          .from('nf_error_logs')
+          .select()
+          .order('created_at', ascending: false)
+          .limit(limit);
+      return (res as List)
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+    } catch (_) {
+      return const [];
+    }
   }
 
   Future<void> logAuditEventRpc({

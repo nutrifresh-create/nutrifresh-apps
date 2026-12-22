@@ -448,7 +448,10 @@ class _PosEmptyCardState extends State<PosEmptyCard>
     _ctrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 2400),
-    )..repeat(reverse: true);
+    );
+    if (!NfMotion.reducedMotion) {
+      _ctrl.repeat(reverse: true);
+    }
   }
 
   @override
@@ -840,4 +843,206 @@ class PosNumericKeypad extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Sheet konfirmasi modern seragam (pengganti AlertDialog kaku di seluruh aplikasi POS).
+Future<bool> showPosConfirmSheet(
+  BuildContext context, {
+  required String title,
+  required String message,
+  String confirmLabel = 'Ya, Lanjutkan',
+  String cancelLabel = 'Batal',
+  IconData icon = Icons.help_outline_rounded,
+  Color color = NfColors.danger,
+}) async {
+  final res = await NfMotion.showSmoothSheet<bool>(
+    context: context,
+    builder: (ctx) {
+      final isDark = Theme.of(ctx).brightness == Brightness.dark;
+      final muted = isDark ? NfColors.mutedDark : NfColors.mutedLight;
+      return Padding(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          12,
+          20,
+          MediaQuery.viewInsetsOf(ctx).bottom + 24,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 42,
+                height: 4.5,
+                decoration: BoxDecoration(
+                  color: muted.withValues(alpha: 0.35),
+                  borderRadius: BorderRadius.circular(99),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Center(
+              child: PosSquircleIcon(
+                icon: icon,
+                color: color,
+                size: 52,
+                iconSize: 26,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12.8, color: muted, height: 1.45),
+            ),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.of(ctx).pop(false),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    child: Text(cancelLabel, style: const TextStyle(fontWeight: FontWeight.w800)),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  flex: 2,
+                  child: PosGradientButton(
+                    label: confirmLabel,
+                    icon: icon,
+                    colors: [color, Color.lerp(color, Colors.black, 0.14)!],
+                    onTap: () => Navigator.of(ctx).pop(true),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+    },
+  );
+  return res == true;
+}
+
+/// Sheet input 1 baris / alasan modern (pengganti AlertDialog input kaku).
+Future<String?> showPosInputSheet(
+  BuildContext context, {
+  required String title,
+  String subtitle = '',
+  required String labelText,
+  String hintText = '',
+  String initialValue = '',
+  String confirmLabel = 'Simpan',
+  IconData icon = Icons.edit_note_rounded,
+  Color color = const Color(0xFF0F766E),
+  int maxLines = 1,
+  bool requiredValue = false,
+}) async {
+  final ctrl = TextEditingController(text: initialValue);
+  final res = await NfMotion.showSmoothSheet<String?>(
+    context: context,
+    builder: (ctx) {
+      final isDark = Theme.of(ctx).brightness == Brightness.dark;
+      final muted = isDark ? NfColors.mutedDark : NfColors.mutedLight;
+      return Padding(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          12,
+          20,
+          MediaQuery.viewInsetsOf(ctx).bottom + 24,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 42,
+                height: 4.5,
+                decoration: BoxDecoration(
+                  color: muted.withValues(alpha: 0.35),
+                  borderRadius: BorderRadius.circular(99),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                PosSquircleIcon(icon: icon, color: color, size: 42, iconSize: 22),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: const TextStyle(fontSize: 16.2, fontWeight: FontWeight.w900),
+                      ),
+                      if (subtitle.isNotEmpty)
+                        Text(
+                          subtitle,
+                          style: TextStyle(fontSize: 11.8, color: muted, height: 1.35),
+                        ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => Navigator.of(ctx).pop(null),
+                  icon: const Icon(Icons.close_rounded),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: ctrl,
+              autofocus: true,
+              maxLines: maxLines,
+              textInputAction: maxLines == 1 ? TextInputAction.done : TextInputAction.newline,
+              onSubmitted: maxLines == 1
+                  ? (v) {
+                      if (requiredValue && v.trim().isEmpty) {
+                        PosToast.show(ctx, 'Isian ini wajib diisi.', isWarning: true);
+                        return;
+                      }
+                      Navigator.of(ctx).pop(v.trim());
+                    }
+                  : null,
+              decoration: InputDecoration(
+                labelText: labelText,
+                hintText: hintText,
+              ),
+            ),
+            const SizedBox(height: 16),
+            PosGradientButton(
+              label: confirmLabel,
+              icon: Icons.check_rounded,
+              colors: [color, Color.lerp(color, Colors.black, 0.14)!],
+              onTap: () {
+                if (requiredValue && ctrl.text.trim().isEmpty) {
+                  PosToast.show(ctx, 'Isian ini wajib diisi.', isWarning: true);
+                  return;
+                }
+                Navigator.of(ctx).pop(ctrl.text.trim());
+              },
+            ),
+          ],
+        ),
+      );
+    },
+  );
+  ctrl.dispose();
+  return res;
 }

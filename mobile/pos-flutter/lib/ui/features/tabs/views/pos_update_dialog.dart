@@ -54,56 +54,86 @@ class PosUpdateDialog extends StatefulWidget {
     final dispVer = localVersionName.startsWith('v')
         ? localVersionName
         : 'v$localVersionName';
-    return showDialog<void>(
+    return NfMotion.showSmoothSheet<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: Row(
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: NfColors.emerald.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(12),
+      builder: (ctx) {
+        final isDark = Theme.of(ctx).brightness == Brightness.dark;
+        final muted = isDark ? NfColors.mutedDark : NfColors.mutedLight;
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 26),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 42,
+                  height: 4.5,
+                  decoration: BoxDecoration(
+                    color: muted.withValues(alpha: 0.35),
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
               ),
-              child: const Icon(
-                Icons.verified_rounded,
-                color: NfColors.emerald,
-                size: 20,
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: NfColors.emerald.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: const Icon(
+                      Icons.verified_rounded,
+                      color: NfColors.emerald,
+                      size: 24,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Aplikasi Sudah Terbaru',
+                          style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900),
+                        ),
+                        Text(
+                          'NutriFresh POS $dispVer (build $localVersionCode)',
+                          style: TextStyle(fontSize: 12, color: muted, fontWeight: FontWeight.w700),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            ),
-            const SizedBox(width: 10),
-            const Expanded(
-              child: Text(
-                'Aplikasi Sudah Terbaru',
-                style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900),
+              const SizedBox(height: 12),
+              Text(
+                'Saat versi baru tersedia, popout pembaruan akan muncul otomatis dan langsung terpasang di dalam aplikasi tanpa perlu uninstall.',
+                style: TextStyle(fontSize: 12.8, color: muted, height: 1.45),
               ),
-            ),
-          ],
-        ),
-        content: Text(
-          'Versi terpasang: NutriFresh POS $dispVer (build $localVersionCode).\n\n'
-          'Saat versi baru tersedia, popout pembaruan akan muncul otomatis dan langsung terpasang di dalam aplikasi tanpa perlu uninstall.',
-          style: const TextStyle(fontSize: 12.8, height: 1.45),
-        ),
-        actions: [
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: NfColors.forest,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(99),
+              const SizedBox(height: 18),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: NfColors.forest,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text(
+                  'Mengerti',
+                  style: TextStyle(fontWeight: FontWeight.w800),
+                ),
               ),
-            ),
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text(
-              'Oke',
-              style: TextStyle(fontWeight: FontWeight.w800),
-            ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 

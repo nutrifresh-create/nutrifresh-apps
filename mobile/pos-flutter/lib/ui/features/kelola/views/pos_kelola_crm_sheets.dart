@@ -581,125 +581,146 @@ class _PosMembersSheetState extends State<PosMembersSheet> {
             return true;
           }).toList();
 
-          return ListView(
+          return CustomScrollView(
             controller: scrollCtrl,
-            padding: const EdgeInsets.fromLTRB(18, 12, 18, 30),
-            children: [
-              _SheetTopHandle(muted: muted),
-              Row(
-                children: [
-                  const PosSquircleIcon(icon: Icons.card_membership_rounded, color: accent, size: 44, iconSize: 22),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text('Member & Pelanggan', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
-                        Text('Kelola poin, level member & bantu reset PIN', style: TextStyle(fontSize: 11.6, color: muted)),
-                      ],
-                    ),
-                  ),
-                  NfPressScale(
-                    onTap: () => _openForm(),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(colors: [Color(0xFF0F766E), Color(0xFF15803D)]),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(18, 12, 18, 14),
+                sliver: SliverToBoxAdapter(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _SheetTopHandle(muted: muted),
+                      Row(
                         children: [
-                          Icon(Icons.person_add_alt_1_rounded, color: Colors.white, size: 16),
-                          SizedBox(width: 5),
-                          Text('Baru', style: TextStyle(color: Colors.white, fontSize: 12.2, fontWeight: FontWeight.w900)),
+                          const PosSquircleIcon(icon: Icons.card_membership_rounded, color: accent, size: 44, iconSize: 22),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text('Member & Pelanggan', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+                                Text('Kelola poin, level member & bantu reset PIN', style: TextStyle(fontSize: 11.6, color: muted)),
+                              ],
+                            ),
+                          ),
+                          NfPressScale(
+                            onTap: () => _openForm(),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(colors: [Color(0xFF0F766E), Color(0xFF15803D)]),
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.person_add_alt_1_rounded, color: Colors.white, size: 16),
+                                  SizedBox(width: 5),
+                                  Text('Baru', style: TextStyle(color: Colors.white, fontSize: 12.2, fontWeight: FontWeight.w900)),
+                                ],
+                              ),
+                            ),
+                          ),
                         ],
                       ),
+                      const SizedBox(height: 14),
+                      Row(
+                        children: [
+                          _MiniSummaryBox(
+                            label: 'Member Resmi',
+                            value: '$officialCount',
+                            color: const Color(0xFF0F766E),
+                            icon: Icons.verified_rounded,
+                          ),
+                          const SizedBox(width: 8),
+                          _MiniSummaryBox(
+                            label: 'Tamu',
+                            value: '$guestCount',
+                            color: const Color(0xFF0284C7),
+                            icon: Icons.person_outline_rounded,
+                          ),
+                          const SizedBox(width: 8),
+                          _MiniSummaryBox(
+                            label: 'Total Poin',
+                            value: _fmtInt(totalPoints),
+                            color: const Color(0xFFD97706),
+                            icon: Icons.stars_rounded,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        onChanged: (v) => setState(() => _search = v),
+                        decoration: InputDecoration(
+                          hintText: 'Cari nama, nomor WA, atau kode member...',
+                          prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                          filled: true,
+                          fillColor: isDark ? NfColors.surfaceDark : const Color(0xFFF3F6F4),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            borderSide: BorderSide.none,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            for (final f in [
+                              (id: 'ALL', l: 'Semua (${vm.members.length})'),
+                              (id: 'MEMBER', l: 'Member Resmi ($officialCount)'),
+                              (id: 'GUEST', l: 'Pelanggan Tamu ($guestCount)'),
+                            ]) ...[
+                              PosPillChip(
+                                label: f.l,
+                                selected: _filter == f.id,
+                                color: accent,
+                                compact: true,
+                                onTap: () => setState(() => _filter = f.id),
+                              ),
+                              const SizedBox(width: 6),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (shown.isEmpty)
+                const SliverPadding(
+                  padding: EdgeInsets.fromLTRB(18, 0, 18, 30),
+                  sliver: SliverToBoxAdapter(
+                    child: PosEmptyCard(
+                      icon: Icons.people_outline_rounded,
+                      title: 'Tidak ada data member yang cocok',
+                      subtitle: 'Coba ubah kata kunci pencarian atau tambah member baru.',
+                      color: accent,
                     ),
                   ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              Row(
-                children: [
-                  _MiniSummaryBox(
-                    label: 'Member Resmi',
-                    value: '$officialCount',
-                    color: const Color(0xFF0F766E),
-                    icon: Icons.verified_rounded,
-                  ),
-                  const SizedBox(width: 8),
-                  _MiniSummaryBox(
-                    label: 'Tamu',
-                    value: '$guestCount',
-                    color: const Color(0xFF0284C7),
-                    icon: Icons.person_outline_rounded,
-                  ),
-                  const SizedBox(width: 8),
-                  _MiniSummaryBox(
-                    label: 'Total Poin',
-                    value: _fmtInt(totalPoints),
-                    color: const Color(0xFFD97706),
-                    icon: Icons.stars_rounded,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                onChanged: (v) => setState(() => _search = v),
-                decoration: InputDecoration(
-                  hintText: 'Cari nama, nomor WA, atau kode member...',
-                  prefixIcon: const Icon(Icons.search_rounded, size: 20),
-                  filled: true,
-                  fillColor: isDark ? NfColors.surfaceDark : const Color(0xFFF3F6F4),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: BorderSide.none,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 10),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    for (final f in [
-                      (id: 'ALL', l: 'Semua (${vm.members.length})'),
-                      (id: 'MEMBER', l: 'Member Resmi ($officialCount)'),
-                      (id: 'GUEST', l: 'Pelanggan Tamu ($guestCount)'),
-                    ]) ...[
-                      PosPillChip(
-                        label: f.l,
-                        selected: _filter == f.id,
-                        color: accent,
-                        compact: true,
-                        onTap: () => setState(() => _filter = f.id),
-                      ),
-                      const SizedBox(width: 6),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(height: 14),
-              if (shown.isEmpty)
-                const PosEmptyCard(
-                  icon: Icons.people_outline_rounded,
-                  title: 'Tidak ada data member yang cocok',
-                  subtitle: 'Coba ubah kata kunci pencarian atau tambah member baru.',
-                  color: accent,
                 )
               else
-                for (final m in shown.take(80))
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: _MemberModernCard(
-                      member: m,
-                      canStoreMgmt: vm.canStoreMgmt,
-                      onChatWa: () => _openWhatsApp(m.phone, m.name),
-                      onEdit: () => _openForm(m),
-                      onResetPin: () => _resetPin(m),
-                    ),
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(18, 0, 18, 30),
+                  sliver: SliverList.builder(
+                    itemCount: shown.length,
+                    itemBuilder: (_, idx) {
+                      final m = shown[idx];
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: _MemberModernCard(
+                          member: m,
+                          canStoreMgmt: vm.canStoreMgmt,
+                          onChatWa: () => _openWhatsApp(m.phone, m.name),
+                          onEdit: () => _openForm(m),
+                          onResetPin: () => _resetPin(m),
+                        ),
+                      );
+                    },
                   ),
+                ),
             ],
           );
         },
@@ -860,12 +881,13 @@ class _MemberModernCard extends StatelessWidget {
                   color: const Color(0xFF15803D),
                   onTap: onChatWa,
                 ),
-              _LabeledActionChip(
-                icon: Icons.edit_rounded,
-                label: 'Edit',
-                color: const Color(0xFF0F766E),
-                onTap: onEdit,
-              ),
+              if (canStoreMgmt)
+                _LabeledActionChip(
+                  icon: Icons.edit_rounded,
+                  label: 'Edit',
+                  color: const Color(0xFF0F766E),
+                  onTap: onEdit,
+                ),
               if (canStoreMgmt && !member.isGuest)
                 _LabeledActionChip(
                   icon: Icons.key_rounded,
@@ -2332,6 +2354,15 @@ class _PosWaBroadcastSheetState extends State<PosWaBroadcastSheet> {
                       label: 'Batal Pending',
                       color: NfColors.danger,
                       onTap: () async {
+                        final ok = await showPosConfirmSheet(
+                          context,
+                          title: 'Batalkan $pendingCount Antrean Pending?',
+                          message: 'Semua pesan WA yang belum terkirim akan dibatalkan dari antrean Auto-Sender PC.',
+                          confirmLabel: 'Ya, Batalkan Pending',
+                          icon: Icons.cancel_outlined,
+                          color: NfColors.danger,
+                        );
+                        if (!ok || !mounted) return;
                         await vm.cancelPendingWaQueue();
                         if (mounted) PosToast.show(context, 'Semua antrean pending dibatalkan.');
                       },

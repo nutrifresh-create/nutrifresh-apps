@@ -1256,21 +1256,107 @@ class _PosBranchTransferSheetState extends State<PosBranchTransferSheet> {
                                 ),
                               if (t.isInTransit && t.toBranchId.toLowerCase() == curBranch)
                                 PosPillChip(
-                                  label: 'Terima Barang',
-                                  icon: Icons.check_circle_rounded,
+                                  label: 'Timbang & Terima',
+                                  icon: Icons.scale_rounded,
                                   selected: true,
                                   color: const Color(0xFF15803D),
                                   compact: true,
                                   onTap: _busy
                                       ? () {}
-                                      : () => _runAction(
-                                            () => vm.receiveStockTransfer(
-                                              transfer: t,
-                                              receivedItems: t.items,
-                                              note: 'Diterima lengkap di POS',
+                                      : () async {
+                                          final ctrls = <TextEditingController>[
+                                            for (final it in t.items)
+                                              TextEditingController(
+                                                text: it.unit.toLowerCase() == 'gram'
+                                                    ? (it.qty / 1000.0).toStringAsFixed(2)
+                                                    : '${it.qty.round()}',
+                                              ),
+                                          ];
+                                          final noteCtrl = TextEditingController(
+                                            text: 'Diterima & ditimbang ulang di POS',
+                                          );
+                                          final ok = await NfMotion.showSmoothSheet<bool>(
+                                            context: context,
+                                            builder: (ctx) => SingleChildScrollView(
+                                              padding: EdgeInsets.fromLTRB(
+                                                18,
+                                                14,
+                                                18,
+                                                MediaQuery.viewInsetsOf(ctx).bottom + 24,
+                                              ),
+                                              child: Column(
+                                                mainAxisSize: MainAxisSize.min,
+                                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                                children: [
+                                                  PosSectionHeader(
+                                                    title: 'Timbang Ulang Terima Mutasi',
+                                                    subtitle: 'Sesuaikan qty aktual jika ada buah susut di perjalanan (${t.transferCode})',
+                                                    color: const Color(0xFF15803D),
+                                                  ),
+                                                  const SizedBox(height: 12),
+                                                  for (var idx = 0; idx < t.items.length; idx++) ...[
+                                                    TextField(
+                                                      controller: ctrls[idx],
+                                                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                                      decoration: InputDecoration(
+                                                        labelText: '${t.items[idx].name} (Dikirim ${formatQtyUnit(t.items[idx].qty, t.items[idx].unit)})',
+                                                        suffixText: t.items[idx].unit.toLowerCase() == 'gram' ? 'Kg' : t.items[idx].unit,
+                                                        isDense: true,
+                                                      ),
+                                                    ),
+                                                    const SizedBox(height: 8),
+                                                  ],
+                                                  TextField(
+                                                    controller: noteCtrl,
+                                                    decoration: const InputDecoration(
+                                                      labelText: 'Catatan Penerimaan',
+                                                      isDense: true,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 14),
+                                                  PosGradientButton(
+                                                    label: 'Konfirmasi Terima Stok Aktual',
+                                                    icon: Icons.check_circle_rounded,
+                                                    colors: const [Color(0xFF15803D), Color(0xFF0F766E)],
+                                                    onTap: () => Navigator.of(ctx).pop(true),
+                                                  ),
+                                                ],
+                                              ),
                                             ),
-                                            'Stok mutasi ${t.transferCode} masuk cabang ini!',
-                                          ),
+                                          );
+                                          final received = <PosStockTransferItem>[];
+                                          if (ok == true) {
+                                            for (var idx = 0; idx < t.items.length; idx++) {
+                                              final orig = t.items[idx];
+                                              final v = asDouble(ctrls[idx].text.replaceAll(',', '.'));
+                                              final baseQty = orig.unit.toLowerCase() == 'gram'
+                                                  ? (v * 1000.0).roundToDouble()
+                                                  : v.roundToDouble();
+                                              received.add(PosStockTransferItem(
+                                                productId: orig.productId,
+                                                name: orig.name,
+                                                unit: orig.unit,
+                                                qty: baseQty < 0 ? 0 : baseQty,
+                                                cost: orig.cost,
+                                              ));
+                                            }
+                                          }
+                                          final noteText = noteCtrl.text.trim();
+                                          for (final c in ctrls) {
+                                            c.dispose();
+                                          }
+                                          noteCtrl.dispose();
+                                          if (ok == true && mounted) {
+                                            await _runAction(
+                                              () => vm.receiveStockTransfer(
+                                                transfer: t,
+                                                receivedItems: received,
+                                                note: noteText.isEmpty ? 'Diterima di POS' : noteText,
+                                              ),
+                                              'Stok mutasi ${t.transferCode} masuk cabang ini!',
+                                            );
+                                          }
+                                        },
                                 ),
                               if (t.isRequested || t.isInTransit)
                                 PosPillChip(

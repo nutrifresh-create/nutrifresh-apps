@@ -91,28 +91,18 @@ class _PosPesananTabViewState extends State<PosPesananTabView> {
   }
 
   Future<void> _confirmCancel(PosOnlineOrder ord) async {
-    final ctrl = TextEditingController(text: 'Stok sedang kosong / dibatalkan oleh toko');
-    final reason = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: Text('Batalkan #${ord.orderCode}?', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
-        content: TextField(
-          controller: ctrl,
-          maxLines: 2,
-          decoration: const InputDecoration(labelText: 'Alasan pembatalan'),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Kembali')),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(ctrl.text.trim()),
-            style: FilledButton.styleFrom(backgroundColor: NfColors.danger),
-            child: const Text('Ya, Batalkan', style: TextStyle(fontWeight: FontWeight.w900)),
-          ),
-        ],
-      ),
+    final reason = await showPosInputSheet(
+      context,
+      title: 'Batalkan #${ord.orderCode}?',
+      subtitle: 'Pesanan akan ditandai dibatalkan dan pelanggan mendapat notifikasi',
+      labelText: 'Alasan pembatalan',
+      initialValue: 'Stok sedang kosong / dibatalkan oleh toko',
+      confirmLabel: 'Ya, Batalkan',
+      icon: Icons.cancel_rounded,
+      color: NfColors.danger,
+      maxLines: 2,
+      requiredValue: true,
     );
-    ctrl.dispose();
     if (reason == null || !mounted) return;
     try {
       await widget.vm.cancelOnlineOrder(ord, reason);
@@ -126,28 +116,19 @@ class _PosPesananTabViewState extends State<PosPesananTabView> {
     final vm = widget.vm;
     var codOk = false;
     if (ord.isWaitingCodDeposit) {
-      final ok = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-          title: const Text('Konfirmasi Setoran COD Kurir', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
-          content: Text(
+      final ok = await showPosConfirmSheet(
+        context,
+        title: 'Konfirmasi Setoran COD Kurir',
+        message:
             'Pastikan uang tunai COD sebesar ${formatRupiah(po != null ? po.remainingDue : ord.grandTotal)} '
             'dari kurir (${ord.courierName.isNotEmpty ? ord.courierName : 'Kurir NutriFresh'}) '
             'sudah diterima langsung di laci kasir.\n\nLanjutkan ke pelunasan & terbitkan resi?',
-            style: const TextStyle(fontSize: 13, height: 1.45),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Belum Setor')),
-            FilledButton(
-              onPressed: () => Navigator.of(ctx).pop(true),
-              style: FilledButton.styleFrom(backgroundColor: const Color(0xFF0F766E)),
-              child: const Text('Uang COD Diterima', style: TextStyle(fontWeight: FontWeight.w900)),
-            ),
-          ],
-        ),
+        confirmLabel: 'Uang COD Diterima',
+        cancelLabel: 'Belum Setor',
+        icon: Icons.payments_rounded,
+        color: const Color(0xFF0F766E),
       );
-      if (ok != true || !mounted) return;
+      if (!ok || !mounted) return;
       codOk = true;
     }
 
@@ -164,21 +145,29 @@ class _PosPesananTabViewState extends State<PosPesananTabView> {
   Future<void> _updatePoPaymentDialog(PosParcelOrder po) async {
     final dpCtrl = TextEditingController(text: '${po.dpAmount > 0 ? po.dpAmount : (po.totalAmount ~/ 2)}');
     String selStatus = po.paymentStatus;
-    final ok = await showDialog<bool>(
+    final ok = await NfMotion.showSmoothSheet<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setS) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-          title: Text('Pembayaran PO #${po.orderCode}', style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900)),
-          content: Column(
+        builder: (ctx, setS) => Padding(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            14,
+            20,
+            MediaQuery.viewInsetsOf(ctx).bottom + 24,
+          ),
+          child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Total PO: ${formatRupiah(po.totalAmount)}', style: const TextStyle(fontWeight: FontWeight.w800)),
-              const SizedBox(height: 10),
+              PosSectionHeader(
+                title: 'Pembayaran PO #${po.orderCode}',
+                subtitle: 'Total PO: ${formatRupiah(po.totalAmount)}',
+                color: const Color(0xFF15803D),
+              ),
+              const SizedBox(height: 12),
               Wrap(
-                spacing: 6,
-                runSpacing: 6,
+                spacing: 8,
+                runSpacing: 8,
                 children: [
                   for (final s in const ['Belum Bayar', 'DP', 'Lunas'])
                     PosPillChip(
@@ -198,16 +187,15 @@ class _PosPesananTabViewState extends State<PosPesananTabView> {
                   decoration: const InputDecoration(labelText: 'Nominal DP (Rp)', prefixText: 'Rp '),
                 ),
               ],
+              const SizedBox(height: 16),
+              PosGradientButton(
+                label: 'Simpan Status Pembayaran',
+                icon: Icons.check_circle_rounded,
+                colors: const [Color(0xFF0F766E), Color(0xFF15803D)],
+                onTap: () => Navigator.of(ctx).pop(true),
+              ),
             ],
           ),
-          actions: [
-            TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Batal')),
-            FilledButton(
-              onPressed: () => Navigator.of(ctx).pop(true),
-              style: FilledButton.styleFrom(backgroundColor: const Color(0xFF0F766E)),
-              child: const Text('Simpan', style: TextStyle(fontWeight: FontWeight.w900)),
-            ),
-          ],
         ),
       ),
     );
@@ -223,28 +211,38 @@ class _PosPesananTabViewState extends State<PosPesananTabView> {
   }
 
   Future<void> _markPoAssembledDialog(PosParcelOrder po) async {
-    final takePhoto = await showDialog<String>(
+    final takePhoto = await NfMotion.showSmoothSheet<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: Text('Parsel #${po.orderCode} Selesai Dirakit?', style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900)),
-        content: const Text(
-          'Tandai selesai dirakit & kabari pelanggan. Anda juga bisa langsung mengambil foto hasil parsel jadi.',
-          style: TextStyle(fontSize: 12.8, height: 1.4),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 26),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            PosSectionHeader(
+              title: 'Parsel #${po.orderCode} Selesai Dirakit?',
+              subtitle: 'Tandai selesai dirakit & kabari pelanggan. Anda dapat langsung mengambil foto hasil jadi.',
+              color: const Color(0xFF0F766E),
+            ),
+            const SizedBox(height: 14),
+            PosGradientButton(
+              label: 'Ambil Foto Hasil & Tandai Selesai',
+              icon: Icons.camera_alt_rounded,
+              colors: const [Color(0xFF0F766E), Color(0xFF15803D)],
+              onTap: () => Navigator.of(ctx).pop('camera'),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.of(ctx).pop('no_photo'),
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 13),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+              icon: const Icon(Icons.check_rounded, size: 17),
+              label: const Text('Tandai Selesai Tanpa Foto', style: TextStyle(fontWeight: FontWeight.w800)),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Batal')),
-          OutlinedButton(
-            onPressed: () => Navigator.of(ctx).pop('no_photo'),
-            child: const Text('Tanpa Foto'),
-          ),
-          FilledButton.icon(
-            onPressed: () => Navigator.of(ctx).pop('camera'),
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xFF0F766E)),
-            icon: const Icon(Icons.camera_alt_rounded, size: 16),
-            label: const Text('Foto & Selesai', style: TextStyle(fontWeight: FontWeight.w900)),
-          ),
-        ],
       ),
     );
     if (takePhoto == null || !mounted) return;

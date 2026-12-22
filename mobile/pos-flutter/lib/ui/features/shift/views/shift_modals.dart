@@ -35,7 +35,7 @@ class PosShiftModals {
   }
 
   static Future<void> showOwnerPinDialog(BuildContext context, PosViewModel vm) {
-    return showDialog<void>(
+    return NfMotion.showSmoothSheet<void>(
       context: context,
       builder: (_) => _OwnerPinDialog(vm: vm),
     );
@@ -268,14 +268,15 @@ class _CashMovementSheetState extends State<_CashMovementSheet> {
             runSpacing: 8,
             children: [
               for (final c in _categories)
-                PosPillChip(
-                  label: c.label,
-                  icon: c.icon,
-                  selected: _category == c.id,
-                  color: c.color,
-                  compact: true,
-                  onTap: () => setState(() => _category = c.id),
-                ),
+                if (c.id != 'prive' || widget.vm.isStrictOwner)
+                  PosPillChip(
+                    label: c.label,
+                    icon: c.icon,
+                    selected: _category == c.id,
+                    color: c.color,
+                    compact: true,
+                    onTap: () => setState(() => _category = c.id),
+                  ),
             ],
           ),
           const SizedBox(height: 14),
@@ -714,123 +715,176 @@ class _OwnerPinDialogState extends State<_OwnerPinDialog> {
     final vm = widget.vm;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    if (vm.isStrictOwner) {
-      return AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: const Text('Kunci Akses Owner?', style: TextStyle(fontWeight: FontWeight.w900)),
-        content: const Text(
-          'Mengunci akses Owner akan langsung menyembunyikan seluruh angka Modal/HPP, Laba, dan Pengaturan Keamanan di layar ini.',
-          style: TextStyle(fontSize: 13, height: 1.45),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            onPressed: () {
-              vm.lockOwnerAccess();
-              Navigator.of(context).pop();
-              PosToast.show(context, 'Akses Owner dikunci kembali (Modal/HPP aman disembunyikan).');
-            },
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFD97706)),
-            child: const Text('Kunci Sekarang', style: TextStyle(fontWeight: FontWeight.w900)),
-          ),
-        ],
-      );
-    }
+    final bottom = MediaQuery.viewInsetsOf(context).bottom;
+    final muted = isDark ? NfColors.mutedDark : NfColors.mutedLight;
 
-    return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 360),
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const PosSquircleIcon(
-                icon: Icons.admin_panel_settings_rounded,
-                color: Color(0xFFD97706),
-                size: 48,
-                iconSize: 24,
-              ),
-              const SizedBox(height: 10),
-              const Text(
-                'Buka Akses Strict Owner',
-                style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Masukkan PIN Owner 4–8 digit untuk membuka HPP, Laba & Cabang',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 11.8,
-                  color: isDark ? NfColors.mutedDark : NfColors.mutedLight,
+    if (vm.isStrictOwner) {
+      return Padding(
+        padding: EdgeInsets.fromLTRB(20, 12, 20, bottom + 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 42,
+                height: 4.5,
+                decoration: BoxDecoration(
+                  color: muted.withValues(alpha: 0.35),
+                  borderRadius: BorderRadius.circular(99),
                 ),
               ),
-              const SizedBox(height: 14),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(6, (idx) {
-                  final filled = idx < _pin.length;
-                  return AnimatedContainer(
-                    duration: NfMotion.d(NfMotion.fast),
-                    margin: const EdgeInsets.symmetric(horizontal: 5),
-                    width: filled ? 14 : 11,
-                    height: filled ? 14 : 11,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: filled
-                          ? const Color(0xFFD97706)
-                          : Colors.grey.withValues(alpha: 0.35),
-                    ),
-                  );
-                }),
+            ),
+            const SizedBox(height: 16),
+            const Center(
+              child: PosSquircleIcon(
+                icon: Icons.lock_rounded,
+                color: Color(0xFFD97706),
+                size: 52,
+                iconSize: 26,
               ),
-              if (_err != null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  _err!,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: NfColors.danger,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Kunci Akses Strict Owner?',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 17.5, fontWeight: FontWeight.w900),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Mengunci akses Owner akan langsung menyembunyikan seluruh angka Modal/HPP, Laba, dan Pengaturan Keamanan di layar ini.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12.8, color: muted, height: 1.45),
+            ),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    ),
+                    child: const Text('Batal', style: TextStyle(fontWeight: FontWeight.w800)),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  flex: 2,
+                  child: PosGradientButton(
+                    label: 'Kunci Sekarang',
+                    icon: Icons.lock_rounded,
+                    colors: const [Color(0xFFD97706), Color(0xFFEA580C)],
+                    onTap: () {
+                      vm.lockOwnerAccess();
+                      Navigator.of(context).pop();
+                      PosToast.show(context, 'Akses Owner dikunci kembali (Modal/HPP aman disembunyikan).');
+                    },
                   ),
                 ),
               ],
-              const SizedBox(height: 14),
-              PosNumericKeypad(
-                accentColor: const Color(0xFFD97706),
-                onDigit: (d) {
-                  if (_pin.length >= 8) return;
-                  setState(() {
-                    _pin += d;
-                    _err = null;
-                  });
-                },
-                onBackspace: () {
-                  if (_pin.isEmpty) return;
-                  setState(() => _pin = _pin.substring(0, _pin.length - 1));
-                },
-                onClear: () => setState(() {
-                  _pin = '';
-                  _err = null;
-                }),
-              ),
-              const SizedBox(height: 8),
-              PosGradientButton(
-                label: 'Verifikasi PIN Owner',
-                icon: Icons.lock_open_rounded,
-                colors: const [Color(0xFFD97706), Color(0xFFEA580C)],
-                loading: _checking,
-                disabled: _pin.length < 4,
-                onTap: _verify,
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
+      );
+    }
+
+    final dotCount = _pin.length > 6 ? 8 : 6;
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(20, 12, 20, bottom + 24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 42,
+            height: 4.5,
+            decoration: BoxDecoration(
+              color: muted.withValues(alpha: 0.35),
+              borderRadius: BorderRadius.circular(99),
+            ),
+          ),
+          const SizedBox(height: 14),
+          const PosSquircleIcon(
+            icon: Icons.admin_panel_settings_rounded,
+            color: Color(0xFFD97706),
+            size: 48,
+            iconSize: 24,
+          ),
+          const SizedBox(height: 10),
+          const Text(
+            'Buka Akses Strict Owner',
+            style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Masukkan PIN Owner 4–8 digit untuk membuka HPP, Laba & Cabang',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 11.8,
+              color: muted,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: List.generate(dotCount, (idx) {
+              final filled = idx < _pin.length;
+              return AnimatedContainer(
+                duration: NfMotion.d(NfMotion.fast),
+                margin: const EdgeInsets.symmetric(horizontal: 4.5),
+                width: filled ? 13 : 10,
+                height: filled ? 13 : 10,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: filled
+                      ? const Color(0xFFD97706)
+                      : Colors.grey.withValues(alpha: 0.35),
+                ),
+              );
+            }),
+          ),
+          if (_err != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              _err!,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: NfColors.danger,
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
+          const SizedBox(height: 14),
+          PosNumericKeypad(
+            accentColor: const Color(0xFFD97706),
+            onDigit: (d) {
+              if (_pin.length >= 8) return;
+              setState(() {
+                _pin += d;
+                _err = null;
+              });
+            },
+            onBackspace: () {
+              if (_pin.isEmpty) return;
+              setState(() => _pin = _pin.substring(0, _pin.length - 1));
+            },
+            onClear: () => setState(() {
+              _pin = '';
+              _err = null;
+            }),
+          ),
+          const SizedBox(height: 8),
+          PosGradientButton(
+            label: 'Verifikasi PIN Owner',
+            icon: Icons.lock_open_rounded,
+            colors: const [Color(0xFFD97706), Color(0xFFEA580C)],
+            loading: _checking,
+            disabled: _pin.length < 4,
+            onTap: _verify,
+          ),
+        ],
       ),
     );
   }

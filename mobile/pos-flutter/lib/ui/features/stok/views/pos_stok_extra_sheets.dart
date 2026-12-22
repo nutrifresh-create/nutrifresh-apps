@@ -890,7 +890,8 @@ class _PosRestockRequestSheetState extends State<PosRestockRequestSheet> {
                 child: Column(
                   children: [
                     DropdownButtonFormField<String>(
-                      initialValue: _pick?.id,
+                      key: ValueKey('low_stock_pick_${_pick?.id ?? ''}_${available.length}'),
+                      initialValue: available.any((x) => x.id == _pick?.id) ? _pick?.id : null,
                       isExpanded: true,
                       decoration: const InputDecoration(labelText: 'Pilih Buah / Bahan Menipis', isDense: true),
                       items: available
@@ -948,6 +949,15 @@ class _PosRestockRequestSheetState extends State<PosRestockRequestSheet> {
                       color: NfColors.danger,
                       compact: true,
                       onTap: () async {
+                        final ok = await showPosConfirmSheet(
+                          context,
+                          title: 'Bersihkan Daftar Minta Kulak?',
+                          message: 'Seluruh ${flagged.length} item di daftar permintaan kulakan akan dikosongkan.',
+                          confirmLabel: 'Ya, Bersihkan',
+                          icon: Icons.clear_all_rounded,
+                          color: NfColors.danger,
+                        );
+                        if (!ok || !mounted) return;
                         await vm.clearAllLowStockRequests();
                         if (mounted) PosToast.show(context, 'Daftar minta kulakan dibersihkan.');
                       },
@@ -1242,6 +1252,15 @@ class _PosSuppliersSheetState extends State<PosSuppliersSheet> {
                         if (vm.canStoreMgmt)
                           IconButton(
                             onPressed: () async {
+                              final ok = await showPosConfirmSheet(
+                                context,
+                                title: 'Hapus Supplier "${s.name}"?',
+                                message: 'Data kontak supplier ini akan dihapus permanen dari daftar kulakan.',
+                                confirmLabel: 'Ya, Hapus Supplier',
+                                icon: Icons.delete_outline_rounded,
+                                color: NfColors.danger,
+                              );
+                              if (!ok || !mounted) return;
                               await vm.deleteSupplier(s.id);
                               if (mounted) PosToast.show(context, 'Supplier ${s.name} dihapus.');
                             },

@@ -1206,11 +1206,16 @@ class _PosStokTabViewState extends State<PosStokTabView> {
 
     return NfFruitPullRefresh(
       onRefresh: () => vm.refreshAllData(),
-      child: ListView(
+      child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-        padding: const EdgeInsets.fromLTRB(14, 14, 14, 124),
-        children: [
-          // 1. Strip KPI Ringkas (semua aktif termasuk bahan!)
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
+            sliver: SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // 1. Strip KPI Ringkas (semua aktif termasuk bahan!)
           NfStaggeredEntrance(
             index: 0,
             child: IntrinsicHeight(
@@ -1523,25 +1528,36 @@ class _PosStokTabViewState extends State<PosStokTabView> {
                 ],
               ),
             ),
+                ],
+              ),
+            ),
+          ),
 
-          // 5. Daftar Barang & Bahan (Urut Abjad A–Z)
+          // 5. Daftar Barang & Bahan (Urut Abjad A–Z, Lazy Builder 120fps)
           if (shown.isEmpty)
-            PosEmptyCard(
-              icon: Icons.check_circle_outline_rounded,
-              title: 'Tidak ada item pada filter ini',
-              subtitle: _statusFilter == 'MINUS'
-                  ? 'Semua saldo stok sudah aman tanpa minus!'
-                  : 'Coba ubah filter Status, Kategori, atau kata kunci pencarian.',
-              color: accent,
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 124),
+              sliver: SliverToBoxAdapter(
+                child: PosEmptyCard(
+                  icon: Icons.check_circle_outline_rounded,
+                  title: 'Tidak ada item pada filter ini',
+                  subtitle: _statusFilter == 'MINUS'
+                      ? 'Semua saldo stok sudah aman tanpa minus!'
+                      : 'Coba ubah filter Status, Kategori, atau kata kunci pencarian.',
+                  color: accent,
+                ),
+              ),
             )
           else
-            for (var i = 0; i < shown.length; i++)
-              NfStaggeredEntrance(
-                index: i.clamp(0, 8),
-                child: isWide
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 124),
+              sliver: SliverList.builder(
+                itemCount: shown.length,
+                itemBuilder: (_, i) => isWide
                     ? _buildWideProductRow(shown[i], vm, accent)
                     : _buildMobileProductCard(shown[i], vm, accent),
               ),
+            ),
         ],
       ),
     );

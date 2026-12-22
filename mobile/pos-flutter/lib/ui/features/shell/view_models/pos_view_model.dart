@@ -115,6 +115,8 @@ class PosViewModel extends ChangeNotifier {
 
   RealtimeChannel? _rtChannel;
   StreamSubscription<AuthState>? _authSub;
+  StreamSubscription<RemoteMessage>? _fcmMsgSub;
+  StreamSubscription<String>? _fcmTokenSub;
   Timer? _offlineFlushTimer;
   bool _flushingQueue = false;
 
@@ -357,6 +359,7 @@ class PosViewModel extends ChangeNotifier {
             profile = termSession;
             isOwnerUnlocked = false;
             await refreshAllData();
+            await _registerPushDeviceQuiet();
           } else {
             // Muat daftar karyawan untuk layar PIN terminal
             employees = await _supa.fetchEmployees();
@@ -549,6 +552,7 @@ class PosViewModel extends ChangeNotifier {
       await _store.saveTerminalMode(true);
       await _store.saveTerminalSession(profile!);
       await refreshAllData();
+      await _registerPushDeviceQuiet();
       loading = false;
       notifyListeners();
       return null;
@@ -704,8 +708,8 @@ class PosViewModel extends ChangeNotifier {
     try {
       final res = await Future.wait([
         _supa.fetchActiveShiftState(),
-        _supa.fetchRecentTransactions(activeBranchId, limit: 150),
-        _supa.fetchRecentExpenses(activeBranchId, limit: 120),
+        _supa.fetchRecentTransactions(activeBranchId, limit: 250),
+        _supa.fetchRecentExpenses(activeBranchId, limit: 200),
       ]);
       shift = res[0] as PosShiftState;
       transactions = res[1] as List<PosTransaction>;
@@ -715,18 +719,98 @@ class PosViewModel extends ChangeNotifier {
     } catch (_) {}
   }
 
+  /// Ambil data Laporan langsung dari server Supabase untuk rentang tanggal tertentu
+  /// agar laporan 7 Hari, Bulan Ini, Custom & Ekspor Excel 100% akurat tanpa terpotong batas memori.
+  Future<({
+    List<PosTransaction> txs,
+    List<PosExpense> expenses,
+    List<PosWasteLog> wasteLogs,
+    List<PosSupplyUsage> supplyUsages,
+  })> fetchServerReportRange(PosReportPeriod period) async {
+    try {
+      final res = await Future.wait([
+        _supa.fetchTransactionsInRange(
+          branchId: activeBranchId,
+          startUtc: period.startUtc,
+          endUtc: period.endUtc,
+        ),
+        _supa.fetchExpensesInRange(
+          branchId: activeBranchId,
+          startUtc: period.startUtc,
+          endUtc: period.endUtc,
+        ),
+        _supa.fetchWasteLogsInRange(
+          branchId: activeBranchId,
+          startUtc: period.startUtc,
+          endUtc: period.endUtc,
+        ),
+        _supa.fetchSupplyUsagesInRange(
+          branchId: activeBranchId,
+          startUtc: period.startUtc,
+          endUtc: period.endUtc,
+        ),
+      ]);
+      return (
+        txs: res[0] as List<PosTransaction>,
+        expenses: res[1] as List<PosExpense>,
+        wasteLogs: res[2] as List<PosWasteLog>,
+        supplyUsages: res[3] as List<PosSupplyUsage>,
+      );
+    } catch (_) {
+      // Fallback aman ke cache lokal jika sedang offline
+      return (
+        txs: transactions.where((t) => period.contains(t.date)).toList(),
+        expenses: expenses.where((e) => period.contains(e.date)).toList(),
+        wasteLogs: wasteLogs.where((w) => period.contains(w.date)).toList(),
+        supplyUsages: supplyUsages.where((u) => period.contains(u.date)).toList(),
+      );
+    }
+  }
+
   Future<void> _registerPushDeviceQuiet() async {
     if (kIsWeb || profile == null) return;
+    _setupFcmForegroundListeners();
     try {
       final tok = await FirebaseMessaging.instance.getToken();
       if (tok != null && tok.isNotEmpty) {
+        final identity = profile!.email.isNotEmpty
+            ? profile!.email
+            : 'terminal-${profile!.employeeId.isNotEmpty ? profile!.employeeId : activeBranchId}@pos.nutrifresh.local';
         await _supa.registerPushToken(
           token: tok,
-          email: profile!.email,
+          email: identity,
           branchId: activeBranchId,
         );
       }
     } catch (_) {}
+  }
+
+  void _setupFcmForegroundListeners() {
+    if (kIsWeb) return;
+    _fcmMsgSub ??= FirebaseMessaging.onMessage.listen((msg) {
+      unawaited(refreshOrdersOnly(playChimeIfIncreased: true));
+      final title = msg.notification?.title ?? asStr(msg.data['title']);
+      final body = msg.notification?.body ?? asStr(msg.data['body']);
+      if (title.isNotEmpty || body.isNotEmpty) {
+        if (!alarmMuted) unawaited(PosAudioBridge.playOrderChime());
+        unawaited(PosNotifBridge.showOrderAlert(
+          title: title.isNotEmpty ? title : 'Notifikasi POS NutriFresh',
+          body: body.isNotEmpty ? body : 'Ada pembaruan pesanan masuk.',
+          payload: asStr(msg.data['order_id'], asStr(msg.data['orderId'], 'pesanan')),
+        ));
+      }
+    });
+    _fcmTokenSub ??= FirebaseMessaging.instance.onTokenRefresh.listen((newTok) {
+      if (newTok.isEmpty || profile == null) return;
+      final identity = profile!.email.isNotEmpty
+          ? profile!.email
+          : 'terminal-${profile!.employeeId.isNotEmpty ? profile!.employeeId : activeBranchId}@pos.nutrifresh.local';
+      unawaited(_supa.registerPushToken(
+        token: newTok,
+        email: identity,
+        branchId: activeBranchId,
+      ));
+    });
   }
 
   // === GANTI CABANG AKTIF (STRICT OWNER ONLY) ===
@@ -763,6 +847,9 @@ class PosViewModel extends ChangeNotifier {
     required int amount,
     required String category,
   }) async {
+    if (category == 'prive' && !isStrictOwner) {
+      throw Exception('Catat Prive Owner hanya diperbolehkan dengan akses Strict Owner.');
+    }
     final rec = await _supa.saveExpenseRecord(
       branchId: activeBranchId,
       cashier: profile?.name ?? 'Kasir',
@@ -1192,6 +1279,7 @@ class PosViewModel extends ChangeNotifier {
     int cashReceived = 0,
     int splitCash = 0,
     int splitQris = 0,
+    int splitTransfer = 0,
     bool qrisVerified = false,
     String referenceNote = '',
     Uint8List? proofPhotoBytes,
@@ -1222,16 +1310,26 @@ class PosViewModel extends ChangeNotifier {
     if (paymentMethod == 'Tunai' && cashReceived < netDue) {
       throw Exception('Uang tunai kurang dari total tagihan (${formatRupiah(netDue)}).');
     }
-    if (paymentMethod == 'Split' &&
-        (splitCash <= 0 || splitQris <= 0 || (splitCash + splitQris) != netDue)) {
-      throw Exception('Split QRIS + Tunai harus berjumlah tepat ${formatRupiah(netDue)}.');
+    if (paymentMethod == 'Split') {
+      final nonZeroParts = (splitCash > 0 ? 1 : 0) +
+          (splitQris > 0 ? 1 : 0) +
+          (splitTransfer > 0 ? 1 : 0);
+      if (splitCash < 0 ||
+          splitQris < 0 ||
+          splitTransfer < 0 ||
+          nonZeroParts < 2 ||
+          (splitCash + splitQris + splitTransfer) != netDue) {
+        throw Exception(
+          'Split Payment wajib minimal 2 metode > Rp 0 dan total pas ${formatRupiah(netDue)}.',
+        );
+      }
     }
     if (paymentMethod == 'Piutang' && piutangName.trim().isEmpty) {
       throw Exception('Nama penanggung jawab Piutang wajib diisi.');
     }
 
     // Kunci idempotensi agar double-tap tidak menggandakan nota
-    final sig = '$total|$paymentMethod|$cashReceived|$splitCash|$splitQris|${cart.map((e) => '${e.productId}:${e.qty}:${e.subtotal}').join(',')}';
+    final sig = '$total|$paymentMethod|$cashReceived|$splitCash|$splitQris|$splitTransfer|${cart.map((e) => '${e.productId}:${e.qty}:${e.subtotal}').join(',')}';
     if (_pendingTxId.isEmpty || _pendingIdemSig != sig) {
       _pendingTxId = generatePosId('TRX');
       _pendingIdemSig = sig;
@@ -1336,8 +1434,14 @@ class PosViewModel extends ChangeNotifier {
       'cash': paymentMethod == 'Tunai' ? cashReceived : (paymentMethod == 'Split' ? splitCash : 0),
       'change': change,
       if (paymentMethod == 'Split')
-        'splitPayments': {'cash': splitCash, 'qris': splitQris, 'transfer': 0},
-      'qrisVerified': (paymentMethod == 'QRIS' || paymentMethod == 'Split') ? qrisVerified : false,
+        'splitPayments': {
+          'cash': splitCash,
+          'qris': splitQris,
+          'transfer': splitTransfer,
+        },
+      'qrisVerified': (paymentMethod == 'QRIS' || (paymentMethod == 'Split' && splitQris > 0))
+          ? qrisVerified
+          : false,
       if (paymentMethod == 'Piutang') ...{
         'piutangStatus': 'belum_lunas',
         'piutangDueDate': piutangDueDate,
@@ -1432,7 +1536,7 @@ class PosViewModel extends ChangeNotifier {
           phone: finalCustPhone,
         ));
       }
-    } catch (_) {
+    } catch (err) {
       // Fallback ke Antrean Offline agar kasir tetap lancar!
       offlineSaved = true;
       final entry = PosOfflineQueueEntry(
@@ -1444,6 +1548,9 @@ class PosViewModel extends ChangeNotifier {
         memberPayload: memberPayload,
         resellerId: resellerId,
         piutangBridge: piutangBridge,
+        linkedOnlineId: linkedOrdRef?.id,
+        linkedPoIds: linkedPoRef != null ? [linkedPoRef.id] : const [],
+        lastError: '$err'.replaceFirst('Exception: ', ''),
       );
       offlineQueue = [...offlineQueue, entry];
       await _store.saveOfflineQueue(offlineQueue);
@@ -1536,6 +1643,8 @@ class PosViewModel extends ChangeNotifier {
             branchId: item.branchId,
             memberPayload: item.memberPayload,
             resellerId: item.resellerId,
+            linkedOnlineId: item.linkedOnlineId,
+            linkedPoIds: item.linkedPoIds,
           );
           if (item.piutangBridge != null) {
             final pb = item.piutangBridge!;
@@ -1551,8 +1660,8 @@ class PosViewModel extends ChangeNotifier {
             );
           }
           synced++;
-        } catch (_) {
-          remaining.add(item.incrementRetry());
+        } catch (err) {
+          remaining.add(item.incrementRetry('$err'.replaceFirst('Exception: ', '')));
         }
       }
       offlineQueue = remaining;
@@ -1565,6 +1674,16 @@ class PosViewModel extends ChangeNotifier {
       _flushingQueue = false;
     }
     return synced;
+  }
+
+  /// Hapus 1 entri antrean offline yang gagal permanen agar tidak memblokir Tutup Shift (Owner/Kepala Toko).
+  Future<void> discardOfflineQueueEntry(String txId) async {
+    if (!canStoreMgmt) {
+      throw Exception('Hapus antrean offline hanya untuk Owner atau Kepala Toko.');
+    }
+    offlineQueue = offlineQueue.where((e) => e.txId != txId).toList();
+    await _store.saveOfflineQueue(offlineQueue);
+    notifyListeners();
   }
 
   void _startOfflineQueueTimer() {
@@ -2541,6 +2660,8 @@ class PosViewModel extends ChangeNotifier {
   @override
   void dispose() {
     _authSub?.cancel();
+    _fcmMsgSub?.cancel();
+    _fcmTokenSub?.cancel();
     _offlineFlushTimer?.cancel();
     _undoCartTimer?.cancel();
     _rtChannel?.unsubscribe();

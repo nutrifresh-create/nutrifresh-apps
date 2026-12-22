@@ -391,7 +391,7 @@ class PosReportExporter {
           i + 1,
           formatDateTimeId(txs[i].date),
           txs[i].id,
-          txs[i].status == 'cancelled' ? 'VOID' : 'LUNAS',
+          txs[i].isCancelled ? 'VOID' : 'LUNAS',
           txs[i].cashier,
           txs[i].customerName,
           txs[i].salesChannel,

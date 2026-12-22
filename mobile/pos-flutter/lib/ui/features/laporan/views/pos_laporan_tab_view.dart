@@ -46,11 +46,44 @@ class _PosLaporanTabViewState extends State<PosLaporanTabView> {
   List<PosStockMovement> _serverLogs = const [];
   bool _exporting = false;
 
+  // Data rentang tanggal akurat langsung dari server (mengatasi batas cache 200 transaksi)
+  bool _loadingRange = false;
+  String _loadedRangeSig = '';
+  List<PosTransaction>? _rangeTxs;
+  List<PosExpense>? _rangeExp;
+  List<PosWasteLog>? _rangeWaste;
+  List<PosSupplyUsage>? _rangeSupplies;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _ensureServerRange();
+    });
+  }
+
   PosReportPeriod get _period => PosReportPeriod.fromKey(
         _periodKey,
         customStartWib: _customStartWib,
         customEndWib: _customEndWib,
       );
+
+  Future<void> _ensureServerRange({bool force = false}) async {
+    final p = _period;
+    final sig = '${p.key}|${p.startUtc.toIso8601String()}|${p.endUtc.toIso8601String()}|${widget.vm.activeBranchId}';
+    if (!force && _loadedRangeSig == sig) return;
+    if (mounted) setState(() => _loadingRange = true);
+    final res = await widget.vm.fetchServerReportRange(p);
+    if (!mounted) return;
+    setState(() {
+      _loadedRangeSig = sig;
+      _rangeTxs = res.txs;
+      _rangeExp = res.expenses;
+      _rangeWaste = res.wasteLogs;
+      _rangeSupplies = res.supplyUsages;
+      _loadingRange = false;
+    });
+  }
 
   Future<void> _pickCustomRange() async {
     final now = nowWib();
@@ -69,6 +102,7 @@ class _PosLaporanTabViewState extends State<PosLaporanTabView> {
         _customStartWib = picked.start;
         _customEndWib = picked.end;
       });
+      _ensureServerRange(force: true);
       if (_subTab == 3) _ensureServerLogs(force: true);
     }
   }
@@ -172,13 +206,19 @@ class _PosLaporanTabViewState extends State<PosLaporanTabView> {
     final accent = PosTabMood.laporan.accent;
     final period = _period;
 
+    // Jika cabang berganti, tarik ulang data laporan server secara otomatis
+    final expectedSig = '${period.key}|${period.startUtc.toIso8601String()}|${period.endUtc.toIso8601String()}|${vm.activeBranchId}';
+    if (!_loadingRange && _loadedRangeSig != expectedSig) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _ensureServerRange());
+    }
+
     // Jika owner terkunci saat berada di tab Audit (#6), kembali aman ke Penjualan (#0)
     final safeSubTab = (!vm.isStrictOwner && _subTab == 6) ? 0 : _subTab;
 
-    final pTxs = vm.transactions.where((t) => period.contains(t.date)).toList();
-    final pExp = vm.expenses.where((e) => period.contains(e.date)).toList();
-    final pWaste = vm.wasteLogs.where((w) => period.contains(w.date)).toList();
-    final pSupplies = vm.supplyUsages.where((u) => period.contains(u.date)).toList();
+    final pTxs = _rangeTxs ?? vm.transactions.where((t) => period.contains(t.date)).toList();
+    final pExp = _rangeExp ?? vm.expenses.where((e) => period.contains(e.date)).toList();
+    final pWaste = _rangeWaste ?? vm.wasteLogs.where((w) => period.contains(w.date)).toList();
+    final pSupplies = _rangeSupplies ?? vm.supplyUsages.where((u) => period.contains(u.date)).toList();
     final pCfd = vm.cfdSessions.where((c) {
       final dt = c.closedAt ?? c.departedAt;
       return dt != null && period.contains(dt);
@@ -213,6 +253,7 @@ class _PosLaporanTabViewState extends State<PosLaporanTabView> {
     return NfFruitPullRefresh(
       onRefresh: () async {
         await vm.refreshAllData();
+        await _ensureServerRange(force: true);
         if (safeSubTab == 3) await _ensureServerLogs(force: true);
       },
       child: ListView(
@@ -237,6 +278,7 @@ class _PosLaporanTabViewState extends State<PosLaporanTabView> {
                     compact: true,
                     onTap: () {
                       setState(() => _periodKey = p.id);
+                      _ensureServerRange(force: true);
                       if (safeSubTab == 3) _ensureServerLogs(force: true);
                     },
                   ),
@@ -900,6 +942,30 @@ class _PosLaporanTabViewState extends State<PosLaporanTabView> {
                           style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: accent),
                         ),
                       ),
+                    const SizedBox(height: 8),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: OutlinedButton.icon(
+                        onPressed: () async {
+                          try {
+                            await vm.printShiftReceipt(sh);
+                            if (mounted) {
+                              PosToast.show(context, 'Struk Tutup Shift dicetak ulang ke printer thermal!');
+                            }
+                          } catch (e) {
+                            if (mounted) {
+                              PosToast.show(context, '$e'.replaceFirst('Exception: ', ''), isError: true);
+                            }
+                          }
+                        },
+                        icon: const Icon(Icons.print_rounded, size: 15),
+                        label: const Text('Cetak Ulang Struk Shift', style: TextStyle(fontSize: 11.2, fontWeight: FontWeight.w800)),
+                        style: OutlinedButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),

@@ -275,9 +275,48 @@ class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
   }
 
   Future<void> _pickPhoto(String kind) async {
+    final source = await NfMotion.showSmoothSheet<ImageSource>(
+      context: context,
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 26),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Pilih Sumber Foto Bukti',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: PosGradientButton(
+                    label: 'Kamera',
+                    icon: Icons.camera_alt_rounded,
+                    colors: const [Color(0xFF0F766E), Color(0xFF15803D)],
+                    onTap: () => Navigator.of(ctx).pop(ImageSource.camera),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: PosGradientButton(
+                    label: 'Galeri',
+                    icon: Icons.photo_library_rounded,
+                    colors: const [Color(0xFF0284C7), Color(0xFF4F46E5)],
+                    onTap: () => Navigator.of(ctx).pop(ImageSource.gallery),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+    if (source == null || !mounted) return;
     try {
       final picker = ImagePicker();
-      final x = await picker.pickImage(source: ImageSource.camera, maxWidth: 1200, imageQuality: 78);
+      final x = await picker.pickImage(source: source, maxWidth: 1200, imageQuality: 78);
       if (x == null) return;
       final b = await x.readAsBytes();
       if (!mounted) return;
@@ -310,32 +349,41 @@ class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
   Future<void> _addQuickSupplierDialog() async {
     final nameCtrl = TextEditingController();
     final phoneCtrl = TextEditingController();
-    final ok = await showDialog<bool>(
+    final ok = await NfMotion.showSmoothSheet<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Tambah Supplier Baru', style: TextStyle(fontWeight: FontWeight.w900)),
-        content: Column(
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          14,
+          20,
+          MediaQuery.viewInsetsOf(ctx).bottom + 24,
+        ),
+        child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            const Text('Tambah Supplier Baru', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 12),
             TextField(
               controller: nameCtrl,
+              autofocus: true,
               decoration: const InputDecoration(labelText: 'Nama Supplier / Petani *'),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             TextField(
               controller: phoneCtrl,
               keyboardType: TextInputType.phone,
               decoration: const InputDecoration(labelText: 'No. WhatsApp (opsional)'),
             ),
+            const SizedBox(height: 16),
+            PosGradientButton(
+              label: 'Simpan Supplier',
+              icon: Icons.check_rounded,
+              colors: const [Color(0xFF0F766E), Color(0xFF15803D)],
+              onTap: () => Navigator.pop(ctx, true),
+            ),
           ],
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Simpan'),
-          ),
-        ],
       ),
     );
     if (ok == true && nameCtrl.text.trim().isNotEmpty) {

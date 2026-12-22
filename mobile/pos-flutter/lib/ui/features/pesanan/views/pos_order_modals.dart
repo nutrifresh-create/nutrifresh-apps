@@ -80,32 +80,18 @@ class _PosProofPreviewSheetState extends State<PosProofPreviewSheet> {
     final vm = widget.vm;
     final ord = widget.order;
     if (vm == null || ord == null || _busy) return;
-    final reasonCtrl = TextEditingController(
-      text: 'Nominal atau bukti transfer belum terbaca, mohon unggah ulang bukti yang jelas.',
+    final reason = await showPosInputSheet(
+      context,
+      title: 'Tolak Bukti Pembayaran?',
+      subtitle: 'Alasan penolakan otomatis dikirim ke chat pelanggan',
+      labelText: 'Alasan penolakan',
+      initialValue: 'Nominal atau bukti transfer belum terbaca, mohon unggah ulang bukti yang jelas.',
+      confirmLabel: 'Tolak Bukti',
+      icon: Icons.cancel_rounded,
+      color: NfColors.danger,
+      maxLines: 3,
+      requiredValue: true,
     );
-    final reason = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: const Text('Tolak Bukti Pembayaran?', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
-        content: TextField(
-          controller: reasonCtrl,
-          maxLines: 3,
-          decoration: const InputDecoration(
-            labelText: 'Alasan penolakan (otomatis dikirim ke chat pelanggan)',
-          ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Batal')),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(reasonCtrl.text.trim()),
-            style: FilledButton.styleFrom(backgroundColor: NfColors.danger),
-            child: const Text('Tolak Bukti', style: TextStyle(fontWeight: FontWeight.w900)),
-          ),
-        ],
-      ),
-    );
-    reasonCtrl.dispose();
     if (reason == null || !mounted) return;
 
     setState(() => _busy = true);

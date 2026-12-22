@@ -318,7 +318,7 @@ class PosSupabaseService {
     }
   }
 
-  Future<List<PosTransaction>> fetchRecentTransactions(String branchId, {int limit = 200}) async {
+  Future<List<PosTransaction>> fetchRecentTransactions(String branchId, {int limit = 250}) async {
     try {
       final res = await _db
           .from('nf_transactions')
@@ -336,7 +336,29 @@ class PosSupabaseService {
     }
   }
 
-  Future<List<PosExpense>> fetchRecentExpenses(String branchId, {int limit = 150}) async {
+  /// Ambil seluruh transaksi cabang dalam rentang waktu tertentu langsung dari server (Laporan akurat tanpa batas 200 baris!).
+  Future<List<PosTransaction>> fetchTransactionsInRange({
+    required String branchId,
+    required DateTime startUtc,
+    required DateTime endUtc,
+    int limit = 2000,
+  }) async {
+    final res = await _db
+        .from('nf_transactions')
+        .select()
+        .eq('tenant_id', PosConfig.tenantId)
+        .eq('branch_id', branchId)
+        .gte('tx_date', startUtc.toUtc().toIso8601String())
+        .lte('tx_date', endUtc.toUtc().toIso8601String())
+        .order('tx_date', ascending: false)
+        .limit(limit);
+    return (res as List)
+        .whereType<Map>()
+        .map((e) => PosTransaction.fromRow(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  Future<List<PosExpense>> fetchRecentExpenses(String branchId, {int limit = 200}) async {
     try {
       final res = await _db
           .from('nf_expenses')
@@ -352,6 +374,72 @@ class PosSupabaseService {
     } catch (_) {
       return const [];
     }
+  }
+
+  /// Ambil seluruh pengeluaran cabang dalam rentang waktu tertentu langsung dari server.
+  Future<List<PosExpense>> fetchExpensesInRange({
+    required String branchId,
+    required DateTime startUtc,
+    required DateTime endUtc,
+    int limit = 1500,
+  }) async {
+    final res = await _db
+        .from('nf_expenses')
+        .select()
+        .eq('tenant_id', PosConfig.tenantId)
+        .eq('branch_id', branchId)
+        .gte('expense_date', startUtc.toUtc().toIso8601String())
+        .lte('expense_date', endUtc.toUtc().toIso8601String())
+        .order('expense_date', ascending: false)
+        .limit(limit);
+    return (res as List)
+        .whereType<Map>()
+        .map((e) => PosExpense.fromRow(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  /// Ambil seluruh catatan buah rusak (waste) dalam rentang waktu tertentu dari server.
+  Future<List<PosWasteLog>> fetchWasteLogsInRange({
+    required String branchId,
+    required DateTime startUtc,
+    required DateTime endUtc,
+    int limit = 1000,
+  }) async {
+    final res = await _db
+        .from('nf_waste_logs')
+        .select()
+        .eq('tenant_id', PosConfig.tenantId)
+        .eq('branch_id', branchId)
+        .gte('created_at', startUtc.toUtc().toIso8601String())
+        .lte('created_at', endUtc.toUtc().toIso8601String())
+        .order('created_at', ascending: false)
+        .limit(limit);
+    return (res as List)
+        .whereType<Map>()
+        .map((e) => PosWasteLog.fromRow(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  /// Ambil pemakaian bahan dalam rentang waktu tertentu dari server.
+  Future<List<PosSupplyUsage>> fetchSupplyUsagesInRange({
+    required String branchId,
+    required DateTime startUtc,
+    required DateTime endUtc,
+    int limit = 1000,
+  }) async {
+    final res = await _db
+        .from('nf_supply_usages')
+        .select()
+        .eq('tenant_id', PosConfig.tenantId)
+        .eq('branch_id', branchId)
+        .gte('created_at', startUtc.toUtc().toIso8601String())
+        .lte('created_at', endUtc.toUtc().toIso8601String())
+        .order('created_at', ascending: false)
+        .limit(limit);
+    return (res as List)
+        .whereType<Map>()
+        .map((e) => PosSupplyUsage.fromRow(Map<String, dynamic>.from(e)))
+        .toList();
   }
 
   /// Ambil daftar Pesanan Online (`nf_online_orders`) cabang aktif (terbaru dulu).
@@ -676,6 +764,49 @@ class PosSupabaseService {
         }),
       );
     } catch (_) {}
+  }
+
+  /// Kirim Broadcast Push Notifikasi Promo massal ke APK Customer via Edge Function `send-push`.
+  Future<Map<String, dynamic>> broadcastCustomerPush({
+    required String title,
+    required String body,
+    String imageUrl = '',
+    String targetAction = 'home',
+    String targetMode = 'all', // 'all' | 'members' | 'phones'
+    List<String> targetPhones = const [],
+  }) async {
+    final token = _db.auth.currentSession?.accessToken ?? PosConfig.supabaseAnonKey;
+    final uri = Uri.parse('${PosConfig.supabaseUrl}/functions/v1/send-push');
+    final resp = await http.post(
+      uri,
+      headers: {
+        'Content-Type': 'application/json',
+        'apikey': PosConfig.supabaseAnonKey,
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode({
+        'tenant_id': PosConfig.tenantId,
+        'action': 'broadcast_customer_push',
+        'title': title.trim(),
+        'body': body.trim(),
+        if (imageUrl.trim().isNotEmpty) 'image_url': imageUrl.trim(),
+        'target_action': targetAction,
+        'target_mode': targetMode,
+        'target_phones': targetPhones,
+      }),
+    );
+    final decoded = jsonDecode(resp.body);
+    if (decoded is Map) {
+      final map = Map<String, dynamic>.from(decoded);
+      if (resp.statusCode >= 400 || map['ok'] == false) {
+        throw Exception(asStr(map['error'], 'Gagal mengirim Push Notifikasi (${resp.statusCode}).'));
+      }
+      return map;
+    }
+    if (resp.statusCode >= 400) {
+      throw Exception('Gagal mengirim Push Notifikasi (${resp.statusCode}).');
+    }
+    return const {'ok': true};
   }
 
   /// Hitung jumlah pesanan online aktif cabang (untuk lencana tab Pesanan & chime order baru).

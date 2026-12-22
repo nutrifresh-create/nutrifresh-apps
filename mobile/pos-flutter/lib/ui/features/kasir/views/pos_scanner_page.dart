@@ -130,39 +130,17 @@ class _PosScannerPageState extends State<PosScannerPage> {
   }
 
   Future<void> _openManualCodeInput() async {
-    final tc = TextEditingController();
-    final res = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: const Text(
-          'Ketik Kode Barcode / PLU',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
-        ),
-        content: TextField(
-          controller: tc,
-          autofocus: true,
-          textInputAction: TextInputAction.done,
-          onSubmitted: (v) => Navigator.of(ctx).pop(v.trim()),
-          decoration: const InputDecoration(
-            hintText: 'Contoh: 0200105005003 / MEM-1234',
-            prefixIcon: Icon(Icons.qr_code_rounded),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(tc.text.trim()),
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xFF0F766E)),
-            child: const Text('Pakai Kode', style: TextStyle(fontWeight: FontWeight.w900)),
-          ),
-        ],
-      ),
+    final res = await showPosInputSheet(
+      context,
+      title: 'Ketik Kode Barcode / PLU',
+      subtitle: 'Mendukung stiker timbangan EAN-13, kode PLU buah & QR Member',
+      labelText: 'Kode Barcode / PLU / Member',
+      hintText: 'Contoh: 0200105005003 / MEM-1234',
+      confirmLabel: 'Pakai Kode',
+      icon: Icons.qr_code_rounded,
+      color: const Color(0xFF0F766E),
+      requiredValue: true,
     );
-    tc.dispose();
     if (mounted && res != null && res.isNotEmpty) {
       _captured = true;
       NfMotion.tap();

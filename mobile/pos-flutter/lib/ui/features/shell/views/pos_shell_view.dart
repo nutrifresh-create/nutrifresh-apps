@@ -50,8 +50,6 @@ class _PosShellViewState extends State<PosShellView>
     with SingleTickerProviderStateMixin {
   int _tabIndex = 0;
   int _ambientIdx = 0;
-  DateTime _now = DateTime.now();
-  Timer? _clockTimer;
   Timer? _ambientTimer;
   late final AnimationController _artCtrl;
   DateTime? _lastBackAt;
@@ -62,10 +60,10 @@ class _PosShellViewState extends State<PosShellView>
     _artCtrl = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 12),
-    )..repeat();
-    _clockTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() => _now = DateTime.now());
-    });
+    );
+    if (!NfMotion.reducedMotion) {
+      _artCtrl.repeat();
+    }
     _ambientTimer = Timer.periodic(const Duration(seconds: 10), (_) {
       if (mounted && _tabIndex == 0 && !NfMotion.reducedMotion) {
         setState(() {
@@ -99,7 +97,6 @@ class _PosShellViewState extends State<PosShellView>
 
   @override
   void dispose() {
-    _clockTimer?.cancel();
     _ambientTimer?.cancel();
     _artCtrl.dispose();
     super.dispose();
@@ -496,23 +493,36 @@ class _PosShellViewState extends State<PosShellView>
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.18),
-                          borderRadius: BorderRadius.circular(13),
-                        ),
-                        child: Text(
-                          '${formatClockWib(_now, withSeconds: true)} WIB',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 11.4,
-                            fontWeight: FontWeight.w900,
-                            fontFeatures: [FontFeature.tabularFigures()],
+                      if (vm.offlineQueue.isNotEmpty) ...[
+                        const SizedBox(width: 6),
+                        NfPressScale(
+                          onTap: () => _showOfflineQueueSheet(context, vm),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFD97706).withValues(alpha: 0.92),
+                              borderRadius: BorderRadius.circular(13),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.cloud_off_rounded, color: Colors.white, size: 13),
+                                const SizedBox(width: 4),
+                                Text(
+                                  '${vm.offlineQueue.length}',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 11.2,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
+                      ],
+                      const SizedBox(width: 8),
+                      const _PosLiveWibClockPill(),
                     ],
                   ),
                 ],
@@ -661,6 +671,246 @@ class _PosShellViewState extends State<PosShellView>
           ),
         ),
       ),
+    );
+  }
+
+  Future<void> _showOfflineQueueSheet(BuildContext context, PosViewModel vm) {
+    return NfMotion.showSmoothSheet<void>(
+      context: context,
+      builder: (_) => _PosOfflineQueueSheet(vm: vm),
+    );
+  }
+}
+
+/// Widget jam WIB terisolasi agar timer 1 detik TIDAK me-rebuild seluruh Shell & Tab Kasir/Laporan.
+class _PosLiveWibClockPill extends StatefulWidget {
+  const _PosLiveWibClockPill();
+
+  @override
+  State<_PosLiveWibClockPill> createState() => _PosLiveWibClockPillState();
+}
+
+class _PosLiveWibClockPillState extends State<_PosLiveWibClockPill> {
+  DateTime _now = DateTime.now();
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() => _now = DateTime.now());
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.18),
+        borderRadius: BorderRadius.circular(13),
+      ),
+      child: Text(
+        '${formatClockWib(_now, withSeconds: true)} WIB',
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 11.4,
+          fontWeight: FontWeight.w900,
+          fontFeatures: [FontFeature.tabularFigures()],
+        ),
+      ),
+    );
+  }
+}
+
+/// Sheet inspeksi & sinkronisasi Antrean Transaksi Offline agar kasir dapat melihat error
+/// atau membuang entri rusak permanen yang menahan Tutup Shift.
+class _PosOfflineQueueSheet extends StatefulWidget {
+  const _PosOfflineQueueSheet({required this.vm});
+  final PosViewModel vm;
+
+  @override
+  State<_PosOfflineQueueSheet> createState() => _PosOfflineQueueSheetState();
+}
+
+class _PosOfflineQueueSheetState extends State<_PosOfflineQueueSheet> {
+  bool _syncing = false;
+
+  Future<void> _syncNow() async {
+    setState(() => _syncing = true);
+    try {
+      final synced = await widget.vm.flushOfflineQueue();
+      if (!mounted) return;
+      PosToast.show(
+        context,
+        synced > 0
+            ? '$synced transaksi offline berhasil tersinkron ke server!'
+            : 'Belum ada transaksi yang berhasil tersinkron — cek koneksi internet.',
+        isWarning: synced == 0,
+      );
+      if (widget.vm.offlineQueue.isEmpty && mounted) {
+        Navigator.of(context).pop();
+      }
+    } finally {
+      if (mounted) setState(() => _syncing = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final muted = isDark ? Colors.white60 : Colors.black54;
+
+    return AnimatedBuilder(
+      animation: widget.vm,
+      builder: (context, _) {
+        final queue = widget.vm.offlineQueue;
+        return Padding(
+          padding: EdgeInsets.fromLTRB(
+            18,
+            12,
+            18,
+            MediaQuery.viewInsetsOf(context).bottom + 24,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 42,
+                  height: 4.5,
+                  decoration: BoxDecoration(
+                    color: muted.withValues(alpha: 0.35),
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              PosSectionHeader(
+                title: 'Antrean Transaksi Offline',
+                subtitle: 'Otomatis dikirim ulang ke server setiap 25 detik',
+                badge: '${queue.length}',
+                color: const Color(0xFFD97706),
+              ),
+              const SizedBox(height: 12),
+              if (queue.isEmpty)
+                const PosEmptyCard(
+                  icon: Icons.cloud_done_rounded,
+                  title: 'Semua Transaksi Sudah Tersinkron',
+                  subtitle: 'Tidak ada antrean offline tersisa. Anda aman untuk Tutup Shift.',
+                  color: Color(0xFF15803D),
+                )
+              else
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 340),
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: queue.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 8),
+                    itemBuilder: (_, i) {
+                      final q = queue[i];
+                      final total = asInt(q.txPayload['total']);
+                      final cust = asStr(q.txPayload['customerName'], 'Pelanggan Umum');
+                      final method = asStr(q.txPayload['paymentMethod'], 'Tunai');
+                      return PosCard(
+                        padding: const EdgeInsets.all(12),
+                        radius: 16,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    '${q.txId} • $cust',
+                                    style: const TextStyle(
+                                      fontSize: 12.6,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                ),
+                                Text(
+                                  formatRupiah(total),
+                                  style: const TextStyle(
+                                    fontSize: 12.8,
+                                    fontWeight: FontWeight.w900,
+                                    color: Color(0xFFD97706),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              '$method • ${formatDateTimeId(q.createdAt)} • Percobaan ke-${q.retryCount}',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: muted,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            if (q.lastError.isNotEmpty) ...[
+                              const SizedBox(height: 5),
+                              Text(
+                                'Error terakhir: ${q.lastError}',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 10.8,
+                                  color: Color(0xFFDC2626),
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                            if (widget.vm.canStoreMgmt) ...[
+                              const SizedBox(height: 6),
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: TextButton.icon(
+                                  onPressed: () async {
+                                    await widget.vm.discardOfflineQueueEntry(q.txId);
+                                    if (context.mounted) {
+                                      PosToast.show(context, 'Entri ${q.txId} dihapus dari antrean offline.');
+                                    }
+                                  },
+                                  icon: const Icon(Icons.delete_outline_rounded, size: 16, color: Color(0xFFDC2626)),
+                                  label: const Text(
+                                    'Buang Entri Gagal',
+                                    style: TextStyle(
+                                      color: Color(0xFFDC2626),
+                                      fontSize: 11.2,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              if (queue.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                PosGradientButton(
+                  label: 'Sinkronkan ke Server Sekarang',
+                  icon: Icons.cloud_upload_rounded,
+                  colors: const [Color(0xFF0F766E), Color(0xFF15803D)],
+                  loading: _syncing,
+                  onTap: _syncNow,
+                ),
+              ],
+            ],
+          ),
+        );
+      },
     );
   }
 }

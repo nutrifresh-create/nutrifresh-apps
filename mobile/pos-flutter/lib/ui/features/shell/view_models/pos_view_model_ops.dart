@@ -236,6 +236,9 @@ extension PosViewModelOps on PosViewModel {
     required bool enableObral,
     required double obralPrice,
   }) async {
+    if (!canStoreMgmt) {
+      throw Exception('Ubah Promo Obral hanya untuk Owner atau Kepala Toko.');
+    }
     final orig = enableObral
         ? (product.originalPrice > 0 ? product.originalPrice : product.price)
         : 0.0;
@@ -273,6 +276,9 @@ extension PosViewModelOps on PosViewModel {
     required double gradeBPrice,
     String newGradeBName = '',
   }) async {
+    if (!canStoreMgmt) {
+      throw Exception('Pecah Grade B hanya untuk Owner atau Kepala Toko.');
+    }
     if (moveBaseQty <= 0) {
       throw Exception('Jumlah buah yang dipindahkan harus lebih dari 0.');
     }
@@ -677,16 +683,24 @@ extension PosViewModelOps on PosViewModel {
     String tier = 'Fresh',
     int points = 0,
   }) async {
+    final isEdit = id != null && id.isNotEmpty;
+    if (isEdit && !canStoreMgmt) {
+      throw Exception('Ubah data Member hanya untuk Owner atau Kepala Toko.');
+    }
     if (name.trim().isEmpty || normalizePhoneId(phone).length < 10) {
       throw Exception('Nama member & nomor WA (minimal 10 digit) wajib diisi.');
     }
+    final existing = isEdit
+        ? firstOrNullOf(members.where((m) => m.id == id))
+        : null;
     final saved = await _supa.saveMemberRecord(
       id: id,
       name: name,
       phone: phone,
       email: email,
       tier: tier,
-      points: points,
+      points: existing != null ? existing.points : points,
+      existingRawData: existing?.rawData ?? const {},
     );
     members = await _supa.fetchMembers();
     _notify();
@@ -730,6 +744,9 @@ extension PosViewModelOps on PosViewModel {
       throw Exception('Kelola Reseller hanya untuk Owner atau Kepala Toko.');
     }
     if (name.trim().isEmpty) throw Exception('Nama reseller wajib diisi.');
+    final existing = (id != null && id.isNotEmpty)
+        ? firstOrNullOf(resellers.where((r) => r.id == id))
+        : null;
     final saved = await _supa.saveResellerRecord(
       id: id,
       name: name,
@@ -737,6 +754,7 @@ extension PosViewModelOps on PosViewModel {
       phone: phone,
       address: address,
       status: status,
+      existingRawData: existing?.rawData ?? const {},
     );
     resellers = await _supa.fetchResellers();
     _notify();
@@ -862,11 +880,78 @@ extension PosViewModelOps on PosViewModel {
   Future<String> uploadBannerImage(Uint8List bytes) =>
       _supa.uploadPosMedia(bytes, folder: 'banners', filePrefix: 'banner');
 
-  Future<void> changeOwnerPin({required String newPin}) async {
+  Future<String> uploadQrisStaticImage(Uint8List bytes) =>
+      _supa.uploadPosMedia(bytes, folder: 'qris', filePrefix: 'qris_static');
+
+  Future<String> uploadBroadcastImage(Uint8List bytes) =>
+      _supa.uploadPosMedia(bytes, folder: 'broadcast', filePrefix: 'push_promo');
+
+  /// Kirim Broadcast Push Notifikasi Massal ke APK Customer (via Edge Function `send-push`).
+  Future<Map<String, dynamic>> sendCustomerPushBroadcast({
+    required String title,
+    required String body,
+    String imageUrl = '',
+    String targetAction = 'home',
+    String targetMode = 'all',
+    List<String> targetPhones = const [],
+  }) async {
+    if (!canStoreMgmt) {
+      throw Exception('Broadcast Push APK hanya untuk Owner atau Kepala Toko.');
+    }
+    if (title.trim().length < 3 || body.trim().length < 5) {
+      throw Exception('Judul minimal 3 karakter & isi pesan minimal 5 karakter.');
+    }
+    final res = await _supa.broadcastCustomerPush(
+      title: title,
+      body: body,
+      imageUrl: imageUrl,
+      targetAction: targetAction,
+      targetMode: targetMode,
+      targetPhones: targetPhones,
+    );
+    unawaited(_supa.logAuditEventRpc(
+      action: 'BROADCAST_PUSH_APK',
+      entityType: 'push',
+      entityId: generatePosId('PSH'),
+      summary: 'Broadcast Push APK "$title" -> ${asInt(res['fcmSent'])}/${asInt(res['tokensFound'])} HP',
+      reason: 'Promo Broadcast',
+      actorName: _actorName,
+      actorRole: _actorRole,
+      branchId: activeBranchId,
+    ));
+    return res;
+  }
+
+  /// Simpan profil & 6 tarif ongkir + pin GPS cabang ke `store_settings.branches[]` (Strict Owner).
+  Future<void> saveBranchProfile(PosBranch updatedBranch) async {
+    if (!isStrictOwner) {
+      throw Exception('Pengaturan profil GPS & tarif ongkir cabang khusus Strict Owner.');
+    }
+    final nextBranches = settings.branches.map((b) {
+      return b.id == updatedBranch.id ? updatedBranch.toJson() : b.toJson();
+    }).toList();
+    settings = await _supa.patchStoreSettings({'branches': nextBranches});
+    _notify();
+  }
+
+  /// Ambil log error klien dari tabel `nf_error_logs` khusus Owner.
+  Future<List<Map<String, dynamic>>> fetchClientErrorLogs({int limit = 80}) async {
+    if (!isStrictOwner) throw Exception('Log Error Sistem khusus Strict Owner.');
+    return _supa.fetchErrorLogs(limit: limit);
+  }
+
+  Future<void> changeOwnerPin({
+    required String newPin,
+    String? newOwnerEmail,
+  }) async {
     if (!isStrictOwner) throw Exception('Buka PIN Owner terlebih dahulu.');
     if (newPin.trim().length < 4) throw Exception('PIN Owner minimal 4 digit.');
-    final email = profile?.email ?? '';
-    if (email.isEmpty) throw Exception('Email akun Owner tidak terdeteksi.');
+    final email = (newOwnerEmail != null && newOwnerEmail.trim().isNotEmpty)
+        ? newOwnerEmail.trim().toLowerCase()
+        : (profile?.email ?? '');
+    if (email.isEmpty || !email.contains('@')) {
+      throw Exception('Email akun Owner tidak valid.');
+    }
     await _supa.setOwnerSecurityRpc(ownerEmail: email, newPin: newPin);
   }
 
@@ -1584,6 +1669,9 @@ extension PosViewModelOps on PosViewModel {
     required bool refundFromCashDrawer,
     required String reason,
   }) async {
+    if (!canStoreMgmt) {
+      throw Exception('Retur & Refund Pelanggan hanya untuk Owner atau Kepala Toko.');
+    }
     if (returnQty <= 0 || returnQty > item.qty) {
       throw Exception('Jumlah retur harus di antara 0 dan ${formatQtyUnit(item.qty, item.unit)}.');
     }
