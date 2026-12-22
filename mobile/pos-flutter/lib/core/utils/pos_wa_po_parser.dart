@@ -252,7 +252,7 @@ class PosWaPoParser {
 
     // 3. Jam kirim (bedakan jelas dengan tanggal/angka titik seperti 25.12.2026 atau 150.000)
     final timeM = RegExp(
-      r'(?:(?:jam|pkl|pukul)\s*([01]?\d|2[0-3])[:.]([0-5]\d)\b|\b([01]?\d|2[0-3]):([0-5]\d)\b|\b([01]?\d|2[0-3])\.([0-5]\d)\s*(?:wib|wita|wit)\b)',
+      r'(?:(?:jam|pkl|pukul)[ \t]*:?[ \t]*([01]?\d|2[0-3])[:.]([0-5]\d)\b|\b([01]?\d|2[0-3]):([0-5]\d)\b|\b([01]?\d|2[0-3])\.([0-5]\d)[ \t]*(?:wib|wita|wit)\b)',
       caseSensitive: false,
     ).firstMatch(cleanBlock);
     if (timeM != null) {
@@ -262,7 +262,7 @@ class PosWaPoParser {
       final mm = (int.tryParse(mStr) ?? 0).clamp(0, 59);
       deliveryTime = '${hh.toString().padLeft(2, '0')}:${mm.toString().padLeft(2, '0')}';
     } else {
-      final hourOnly = RegExp(r'(?:jam|pkl|pukul)\s*(\d{1,2})\b', caseSensitive: false).firstMatch(cleanBlock);
+      final hourOnly = RegExp(r'(?:jam|pkl|pukul)[ \t]*:?[ \t]*(\d{1,2})\b', caseSensitive: false).firstMatch(cleanBlock);
       if (hourOnly != null) {
         final hh = (int.tryParse(hourOnly.group(1)!) ?? 9).clamp(0, 23);
         deliveryTime = '${hh.toString().padLeft(2, '0')}:00';
@@ -286,7 +286,7 @@ class PosWaPoParser {
 
     // 5. Status Pembayaran & DP
     final dpM = RegExp(
-      r'\bdp\s*(?:rp\.?\s*)?(\d+(?:[.,]\d{1,2})?\s*(?:jt|juta)|\d{1,4}\s*(?:k|rb|ribu)|\d{1,3}(?:[.,]\d{3})+|\d{4,8})\b',
+      r'\bdp[ \t]*:?[ \t]*(?:rp\.?[ \t]*)?(\d+(?:[.,]\d{1,2})?[ \t]*(?:jt|juta)|\d{1,4}[ \t]*(?:k|rb|ribu)|\d{1,3}(?:[.,]\d{3})+|\d{4,8})\b',
       caseSensitive: false,
     ).firstMatch(cleanBlock);
     if (dpM != null) {
@@ -315,6 +315,9 @@ class PosWaPoParser {
         cardMessage = val;
       } else if (key.contains('paket') || key.contains('parsel') || key.contains('parcel') || key.contains('pesanan')) {
         parcelTitle = val;
+      } else if (key == 'qty' || key == 'jumlah' || key == 'jml') {
+        final qVal = parseFormattedInt(val);
+        if (qVal > 0) qty = qVal.clamp(1, 999);
       }
     }
 
@@ -327,22 +330,24 @@ class PosWaPoParser {
       }
     }
 
-    // 8. Qty
-    final qtyM = RegExp(
-      r'\b(\d{1,3})\s*(?:x\b|pcs|pack|box|parsel|parcel|buket|hampers|paket|keranjang|piringan)\b',
-      caseSensitive: false,
-    ).firstMatch(cleanBlock);
-    if (qtyM != null) {
-      qty = (int.tryParse(qtyM.group(1)!) ?? 1).clamp(1, 999);
+    // 8. Qty (pakai [ \t]* agar angka akhir baris seperti "15:30" tidak lintas newline ke label "Paket:")
+    if (qty == 1) {
+      final qtyM = RegExp(
+        r'\b(\d{1,3})[ \t]*(?:x\b|pcs|pack|box|parsel|parcel|buket|hampers|paket|keranjang|piringan)\b(?![ \t]*:)',
+        caseSensitive: false,
+      ).firstMatch(cleanBlock);
+      if (qtyM != null) {
+        qty = (int.tryParse(qtyM.group(1)!) ?? 1).clamp(1, 999);
+      }
     }
 
     // 9. Harga satuan (abaikan angka yang didahului "DP", dukung rb/k, jt/juta, & Rp 150.000 / 1.500.000)
     final withoutDp = dpM != null ? cleanBlock.replaceFirst(dpM.group(0)!, ' ') : cleanBlock;
-    final priceJt = RegExp(r'@?\s*(?:rp\.?\s*)?(\d+(?:[.,]\d{1,2})?)\s*(?:jt|juta)\b', caseSensitive: false)
+    final priceJt = RegExp(r'@?[ \t]*(?:rp\.?[ \t]*)?(\d+(?:[.,]\d{1,2})?)[ \t]*(?:jt|juta)\b', caseSensitive: false)
         .firstMatch(withoutDp);
-    final priceK = RegExp(r'@?\s*(?:rp\.?\s*)?(\d{2,4})\s*(?:k|rb|ribu)\b', caseSensitive: false)
+    final priceK = RegExp(r'@?[ \t]*(?:rp\.?[ \t]*)?(\d{2,4})[ \t]*(?:k|rb|ribu)\b', caseSensitive: false)
         .firstMatch(withoutDp);
-    final priceFull = RegExp(r'@?\s*(?:rp\.?\s*)?(\d{1,3}(?:[.,]\d{3})+)\b', caseSensitive: false)
+    final priceFull = RegExp(r'@?[ \t]*(?:rp\.?[ \t]*)?(\d{1,3}(?:[.,]\d{3})+)\b', caseSensitive: false)
         .firstMatch(withoutDp);
     if (priceJt != null) {
       final numJt = double.tryParse(priceJt.group(1)!.replaceAll(',', '.')) ?? 1.0;
