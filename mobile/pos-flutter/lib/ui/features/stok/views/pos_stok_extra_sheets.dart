@@ -28,22 +28,24 @@ class PosStockMenuSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final muted = isDark ? NfColors.mutedDark : NfColors.mutedLight;
-    final minusCount = vm.products.where((p) => p.active && p.stock < 0).length;
 
-    void open(VoidCallback fn) {
-      Navigator.pop(context);
-      fn();
-    }
+    // Jangan tutup PosStockMenuSheet saat membuka sub-menu agar tombol Kembali
+    // otomatis mengembalikan staf ke Menu Stok (bukan menutup menu).
+    void open(VoidCallback fn) => fn();
 
     return DraggableScrollableSheet(
       expand: false,
       initialChildSize: 0.86,
       maxChildSize: 0.94,
       minChildSize: 0.55,
-      builder: (_, scrollCtrl) => ListView(
-        controller: scrollCtrl,
-        padding: const EdgeInsets.fromLTRB(18, 12, 18, 30),
-        children: [
+      builder: (_, scrollCtrl) => AnimatedBuilder(
+        animation: vm,
+        builder: (_, __) {
+          final minusCount = vm.products.where((p) => p.active && p.stock < 0).length;
+          return ListView(
+            controller: scrollCtrl,
+            padding: const EdgeInsets.fromLTRB(18, 12, 18, 30),
+            children: [
           Center(
             child: Container(
               width: 42,
@@ -182,15 +184,17 @@ class PosStockMenuSheet extends StatelessWidget {
             badge: vm.activeDurianHoldsCount > 0 ? '${vm.activeDurianHoldsCount} Aktif' : null,
             onTap: () => open(() => PosDurianHoldsSheet.show(context, vm: vm)),
           ),
-          _MenuRowCard(
-            icon: Icons.festival_rounded,
-            color: const Color(0xFF0F766E),
-            title: 'Event CFD / Bazar (Berangkat & Pulang)',
-            subtitle: 'Pisahkan stok bawaan event, kembalikan sisa & setor hasil ke Office',
-            badge: vm.activeCfdCount > 0 ? 'LIVE' : null,
-            onTap: () => open(() => PosCfdEventSheet.show(context, vm: vm)),
-          ),
-        ],
+            _MenuRowCard(
+              icon: Icons.festival_rounded,
+              color: const Color(0xFF0F766E),
+              title: 'Event CFD / Bazar (Berangkat & Pulang)',
+              subtitle: 'Pisahkan stok bawaan event, kembalikan sisa & setor hasil ke Office',
+              badge: vm.activeCfdCount > 0 ? 'LIVE' : null,
+              onTap: () => open(() => PosCfdEventSheet.show(context, vm: vm)),
+            ),
+          ],
+        );
+        },
       ),
     );
   }
@@ -987,10 +991,11 @@ class _PosRestockRequestSheetState extends State<PosRestockRequestSheet> {
                             selected: true,
                             color: const Color(0xFFD97706),
                             compact: true,
-                            onTap: () {
-                              Navigator.pop(context);
-                              PosSmartPurchaseSheet.show(context, vm: vm, initialProduct: p);
-                            },
+                            onTap: () => PosSmartPurchaseSheet.show(
+                              context,
+                              vm: vm,
+                              initialProduct: p,
+                            ),
                           ),
                           const SizedBox(width: 4),
                           IconButton(
@@ -1035,29 +1040,96 @@ class _PosSuppliersSheetState extends State<PosSuppliersSheet> {
     final addrCtrl = TextEditingController(text: existing?.address ?? '');
     final noteCtrl = TextEditingController(text: existing?.note ?? '');
 
-    final ok = await showDialog<bool>(
+    final ok = await NfMotion.showSmoothSheet<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(existing == null ? 'Tambah Supplier Baru' : 'Edit Supplier', style: const TextStyle(fontWeight: FontWeight.w900)),
-        content: SingleChildScrollView(
+      builder: (ctx) {
+        final isDark = Theme.of(ctx).brightness == Brightness.dark;
+        final muted = isDark ? NfColors.mutedDark : NfColors.mutedLight;
+        final bottomInset = MediaQuery.viewInsetsOf(ctx).bottom;
+        final bottomPad = MediaQuery.paddingOf(ctx).bottom;
+        return SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(20, 12, 20, bottomInset + bottomPad + 24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Nama Agen / Petani *')),
-              const SizedBox(height: 8),
-              TextField(controller: phoneCtrl, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'No. WhatsApp')),
-              const SizedBox(height: 8),
-              TextField(controller: addrCtrl, decoration: const InputDecoration(labelText: 'Alamat / Pasar')),
-              const SizedBox(height: 8),
-              TextField(controller: noteCtrl, decoration: const InputDecoration(labelText: 'Komoditas / Catatan')),
+              Center(
+                child: Container(
+                  width: 42,
+                  height: 4.5,
+                  decoration: BoxDecoration(
+                    color: muted.withValues(alpha: 0.35),
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  const PosSquircleIcon(icon: Icons.storefront_rounded, color: Color(0xFFEA580C)),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          existing == null ? 'Tambah Supplier Baru' : 'Edit Supplier',
+                          style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900),
+                        ),
+                        Text(
+                          'Simpan kontak agen / petani untuk Smart Kulakan',
+                          style: TextStyle(fontSize: 11.4, color: muted),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(onPressed: () => Navigator.pop(ctx, false), icon: const Icon(Icons.close_rounded)),
+                ],
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: nameCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Nama Agen / Petani *',
+                  prefixIcon: Icon(Icons.person_outline_rounded, size: 19),
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: phoneCtrl,
+                keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(
+                  labelText: 'No. WhatsApp',
+                  prefixIcon: Icon(Icons.phone_outlined, size: 19),
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: addrCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Alamat / Pasar',
+                  prefixIcon: Icon(Icons.location_on_outlined, size: 19),
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: noteCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Komoditas / Catatan',
+                  prefixIcon: Icon(Icons.notes_rounded, size: 19),
+                ),
+              ),
+              const SizedBox(height: 18),
+              PosGradientButton(
+                label: existing == null ? 'Simpan Supplier' : 'Simpan Perubahan',
+                icon: Icons.check_circle_rounded,
+                colors: const [Color(0xFFEA580C), Color(0xFFD97706)],
+                onTap: () => Navigator.pop(ctx, true),
+              ),
             ],
           ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Simpan')),
-        ],
-      ),
+        );
+      },
     );
     if (ok == true && nameCtrl.text.trim().isNotEmpty && mounted) {
       try {
