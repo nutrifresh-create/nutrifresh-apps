@@ -536,13 +536,13 @@ void main() {
       expect(vm.cartItemCount, 2);
       expect(vm.canUndoCart, isFalse);
 
-      // 2. Kosongkan keranjang lalu Urungkan
+      // 2. Kosongkan keranjang lalu Urungkan (pembulatan Gram 500gr x 45rb -> 23rb; 35rb + 23rb = 58rb)
       vm.clearCart(allowUndo: true);
       expect(vm.cartItemCount, 0);
       expect(vm.canUndoCart, isTrue);
       vm.undoLastCartRemoval();
       expect(vm.cartItemCount, 2);
-      expect(vm.cartGrandTotal, 57500);
+      expect(vm.cartGrandTotal, 58000);
       vm.dispose();
     });
 
