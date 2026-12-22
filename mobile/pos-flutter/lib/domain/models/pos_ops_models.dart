@@ -9,6 +9,12 @@ class PosSupplier {
     this.phone = '',
     this.address = '',
     this.note = '',
+    this.picName = '',
+    this.bankName = '',
+    this.bankAccount = '',
+    this.bankHolder = '',
+    this.commodities = '',
+    this.archived = false,
   });
 
   final String id;
@@ -16,6 +22,19 @@ class PosSupplier {
   final String phone;
   final String address;
   final String note;
+  final String picName;
+  final String bankName;
+  final String bankAccount;
+  final String bankHolder;
+  final String commodities;
+  final bool archived;
+
+  bool get hasDetailStrip =>
+      picName.isNotEmpty ||
+      address.isNotEmpty ||
+      bankAccount.isNotEmpty ||
+      phone.isNotEmpty ||
+      commodities.isNotEmpty;
 
   factory PosSupplier.fromRow(Map<String, dynamic> raw) {
     final m = unwrapNfRow(raw);
@@ -25,6 +44,12 @@ class PosSupplier {
       phone: normalizePhoneId(asStr(m['phone'])),
       address: asStr(m['address']),
       note: asStr(m['note']),
+      picName: asStr(m['picName'], asStr(m['pic_name'])),
+      bankName: asStr(m['bankName'], asStr(m['bank_name'])),
+      bankAccount: asStr(m['bankAccount'], asStr(m['bank_account'])),
+      bankHolder: asStr(m['bankHolder'], asStr(m['bank_holder'])),
+      commodities: asStr(m['commodities']),
+      archived: m['archived'] == true,
     );
   }
 }

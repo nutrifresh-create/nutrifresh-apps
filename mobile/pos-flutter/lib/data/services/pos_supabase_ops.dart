@@ -352,6 +352,22 @@ extension PosSupabaseOps on PosSupabaseService {
     return product.copyWith(rawData: merged);
   }
 
+  /// Hapus produk dari master `nf_inventory` & stok cabang `nf_branch_inventory`.
+  Future<void> deleteProductMaster(String productId) async {
+    try {
+      await _db
+          .from('nf_branch_inventory')
+          .delete()
+          .eq('tenant_id', PosConfig.tenantId)
+          .eq('product_id', productId);
+    } catch (_) {}
+    await _db
+        .from('nf_inventory')
+        .delete()
+        .eq('tenant_id', PosConfig.tenantId)
+        .eq('id', productId);
+  }
+
   // === PENYESUAIAN STOK ATOMIK (SINGLE & BATCH) ===
 
   Future<Map<String, dynamic>> adjustStockAtomicRpc({

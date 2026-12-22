@@ -174,6 +174,23 @@ extension PosViewModelOps on PosViewModel {
     return saved;
   }
 
+  /// Hapus permanen produk/bahan dari master katalog & stok (khusus Owner / Kepala Toko).
+  Future<void> deleteProductItem(PosProduct p) async {
+    if (!canStoreMgmt) {
+      throw Exception('Hanya Owner atau Kepala Toko yang dapat menghapus produk.');
+    }
+    await _supa.deleteProductMaster(p.id);
+    products = products.where((x) => x.id != p.id).toList();
+    notifyListeners();
+    unawaited(_supa.insertAuditLog(
+      action: 'DELETE_PRODUCT',
+      summary: 'Hapus produk master ${p.name} (${p.category})',
+      actorName: _actorName,
+      actorRole: _actorRole,
+      branchId: activeBranchId,
+    ));
+  }
+
   /// Ubah status Aktif / Non-Aktif produk 1 ketuk langsung dari daftar stok.
   Future<void> toggleProductActive(PosProduct p) async {
     if (!canStoreMgmt) {

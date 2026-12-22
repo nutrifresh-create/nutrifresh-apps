@@ -38,6 +38,7 @@ class _PosStokTabViewState extends State<PosStokTabView> {
   // Filter Kategori persis Web POS: 'SEMUA' atau nama kategori
   String _categoryFilter = 'SEMUA';
   String _q = '';
+  bool _showQuickMenuGrid = true;
   final _searchCtrl = TextEditingController();
 
   @override
@@ -551,7 +552,30 @@ class _PosStokTabViewState extends State<PosStokTabView> {
     noteCtrl.dispose();
   }
 
-  /// Action Sheet kontekstual sesuai jenis item (Buah vs Bahan Internal!).
+  Future<void> _confirmDeleteProduct(PosProduct p) async {
+    if (!widget.vm.canStoreMgmt) {
+      PosToast.show(context, 'Hanya Owner / Kepala Toko yang dapat menghapus produk.', isError: true);
+      return;
+    }
+    final ok = await showPosConfirmSheet(
+      context,
+      title: 'Hapus "${p.name}"?',
+      message:
+          'Produk/bahan ini akan dihapus permanen dari daftar stok & kasir. Jika hanya ingin disembunyikan sementara, gunakan tombol Non-Aktifkan.',
+      confirmLabel: 'Hapus Permanen',
+      icon: Icons.delete_forever_rounded,
+      color: NfColors.danger,
+    );
+    if (!ok || !mounted) return;
+    try {
+      await widget.vm.deleteProductItem(p);
+      if (mounted) PosToast.show(context, '${p.name} berhasil dihapus.');
+    } catch (e) {
+      if (mounted) PosToast.show(context, '$e'.replaceFirst('Exception: ', ''), isError: true);
+    }
+  }
+
+  /// Action Sheet kontekstual LENGKAP (100% Web POS `manageStockActionModal`, grid 4 kolom compact!).
   Future<void> _openProductActions(PosProduct p) async {
     final vm = widget.vm;
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -561,37 +585,45 @@ class _PosStokTabViewState extends State<PosStokTabView> {
     await NfMotion.showSmoothSheet<void>(
       context: context,
       builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(18, 12, 18, MediaQuery.paddingOf(ctx).bottom + 26),
+        padding: EdgeInsets.fromLTRB(16, 10, 16, MediaQuery.paddingOf(ctx).bottom + 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 42,
-              height: 4.5,
+              width: 40,
+              height: 4,
               decoration: BoxDecoration(
                 color: muted.withValues(alpha: 0.35),
                 borderRadius: BorderRadius.circular(99),
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 10),
             Row(
               children: [
-                _buildThumb(p, accent, size: 46),
-                const SizedBox(width: 12),
+                _buildThumb(p, accent, size: 40),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(p.name, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900)),
+                      Text(
+                        p.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 14.2, fontWeight: FontWeight.w900),
+                      ),
                       Text(
                         p.isHiddenInternal
                             ? 'Bahan Internal • Min ${formatQtyUnit(p.minStock, p.unit)}${vm.canSeeHpp ? ' • Modal ${formatRupiah(p.cost)}' : ''}'
                             : '${_cleanCategoryLabel(p.category)} • ${formatRupiah(p.price)}/${formatPriceUnitLabel(p.unit)}${vm.canSeeHpp ? ' • Modal ${formatRupiah(p.cost)}' : ''}',
-                        style: TextStyle(fontSize: 11.4, color: muted, fontWeight: FontWeight.w700),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 10.8, color: muted, fontWeight: FontWeight.w700),
                       ),
                     ],
                   ),
                 ),
+                const SizedBox(width: 6),
                 PosStatusBadge(
                   label: p.stock < 0
                       ? 'MINUS ${formatQtyUnit(p.stock, p.unit)}'
@@ -599,30 +631,61 @@ class _PosStokTabViewState extends State<PosStokTabView> {
                   color: p.stock < 0
                       ? NfColors.danger
                       : (p.isCriticalStock ? const Color(0xFFD97706) : const Color(0xFF15803D)),
+                  compact: true,
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             GridView.count(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              crossAxisCount: 3,
-              mainAxisSpacing: 8,
-              crossAxisSpacing: 8,
-              childAspectRatio: 1.12,
+              crossAxisCount: 4,
+              mainAxisSpacing: 6,
+              crossAxisSpacing: 6,
+              childAspectRatio: 1.04,
               children: [
                 _ActionGridTile(
                   icon: Icons.local_shipping_rounded,
-                  label: p.stock < 0 ? 'Lunasi Minus' : 'Kulak / Restok',
+                  label: p.stock < 0 ? 'Lunasi Minus' : 'Kulak',
                   color: const Color(0xFFD97706),
                   onTap: () {
                     Navigator.pop(ctx);
                     PosSmartPurchaseSheet.show(context, vm: vm, initialProduct: p);
                   },
                 ),
+                if (p.isMadeToOrderJuice)
+                  _ActionGridTile(
+                    icon: Icons.blender_rounded,
+                    label: 'Buat Jus',
+                    color: const Color(0xFF15803D),
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      PosKitchenSheet.show(
+                        context,
+                        vm: vm,
+                        initialMode: 0,
+                        initialProduct: p,
+                      );
+                    },
+                  ),
+                if (p.isParcel)
+                  _ActionGridTile(
+                    icon: Icons.unarchive_rounded,
+                    label: 'Bongkar Parsel',
+                    color: const Color(0xFF7C3AED),
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      PosKitchenSheet.show(
+                        context,
+                        vm: vm,
+                        initialMode: 2,
+                        initialProduct: p,
+                      );
+                    },
+                  ),
                 _ActionGridTile(
                   icon: Icons.scale_rounded,
-                  label: 'Timbang Ulang',
+                  label: 'Timbang',
                   color: const Color(0xFF0284C7),
                   onTap: () {
                     Navigator.pop(ctx);
@@ -631,13 +694,23 @@ class _PosStokTabViewState extends State<PosStokTabView> {
                 ),
                 _ActionGridTile(
                   icon: p.isSupply ? Icons.category_rounded : Icons.delete_sweep_rounded,
-                  label: p.isSupply ? 'Pakai Bahan' : 'Catat Rusak',
+                  label: p.isSupply ? 'Pakai Bahan' : 'Rusak',
                   color: p.isSupply ? const Color(0xFF7C3AED) : NfColors.danger,
                   onTap: () {
                     Navigator.pop(ctx);
                     PosWasteAndSupplySheet.show(context, vm: vm, initialProduct: p);
                   },
                 ),
+                if (vm.isStrictOwner && !p.isSupply)
+                  _ActionGridTile(
+                    icon: Icons.home_rounded,
+                    label: 'Ke Rumah',
+                    color: const Color(0xFF7C3AED),
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      PosPriveStockSheet.show(context, vm: vm, initialProduct: p);
+                    },
+                  ),
                 _ActionGridTile(
                   icon: Icons.assignment_late_rounded,
                   label: p.lowStockRequested ? 'Batal Minta' : 'Minta Kulak',
@@ -645,6 +718,39 @@ class _PosStokTabViewState extends State<PosStokTabView> {
                   onTap: () {
                     Navigator.pop(ctx);
                     _toggleRequestLowStock(p);
+                  },
+                ),
+                if (!p.isSupply)
+                  _ActionGridTile(
+                    icon: Icons.local_offer_rounded,
+                    label: 'Obral/Grade',
+                    color: const Color(0xFFEA580C),
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      PosObralGradeSheet.show(context, vm: vm, initialProduct: p);
+                    },
+                  ),
+                _ActionGridTile(
+                  icon: Icons.compare_arrows_rounded,
+                  label: 'Transfer',
+                  color: const Color(0xFF4F46E5),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    PosBranchTransferSheet.show(
+                      context,
+                      vm: vm,
+                      initialTab: 1,
+                      initialProduct: p,
+                    );
+                  },
+                ),
+                _ActionGridTile(
+                  icon: Icons.qr_code_rounded,
+                  label: 'Barcode',
+                  color: const Color(0xFF0284C7),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    PosBarcodeLabelSheet.show(context, vm: vm, initialProduct: p);
                   },
                 ),
                 _ActionGridTile(
@@ -656,25 +762,6 @@ class _PosStokTabViewState extends State<PosStokTabView> {
                     PosStockCardSheet.show(context, vm: vm, product: p);
                   },
                 ),
-                _ActionGridTile(
-                  icon: Icons.qr_code_rounded,
-                  label: 'Stiker Barcode',
-                  color: const Color(0xFF0284C7),
-                  onTap: () {
-                    Navigator.pop(ctx);
-                    PosBarcodeLabelSheet.show(context, vm: vm, initialProduct: p);
-                  },
-                ),
-                if (!p.isSupply)
-                  _ActionGridTile(
-                    icon: Icons.local_offer_rounded,
-                    label: 'Obral / Grade',
-                    color: const Color(0xFFEA580C),
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      PosObralGradeSheet.show(context, vm: vm, initialProduct: p);
-                    },
-                  ),
                 if (vm.canStoreMgmt && !p.isHiddenInternal)
                   _ActionGridTile(
                     icon: Icons.sell_rounded,
@@ -688,7 +775,7 @@ class _PosStokTabViewState extends State<PosStokTabView> {
                 if (vm.canStoreMgmt)
                   _ActionGridTile(
                     icon: p.active ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                    label: p.active ? 'Non-Aktifkan' : 'Aktifkan',
+                    label: p.active ? 'Arsipkan' : 'Aktifkan',
                     color: p.active ? const Color(0xFF64748B) : const Color(0xFF15803D),
                     onTap: () {
                       Navigator.pop(ctx);
@@ -698,11 +785,21 @@ class _PosStokTabViewState extends State<PosStokTabView> {
                 if (vm.canStoreMgmt)
                   _ActionGridTile(
                     icon: Icons.edit_rounded,
-                    label: p.isSupply ? 'Edit Bahan' : 'Edit Produk',
+                    label: 'Edit',
                     color: const Color(0xFF4F46E5),
                     onTap: () {
                       Navigator.pop(ctx);
                       PosProductFormSheet.show(context, vm: vm, existing: p);
+                    },
+                  ),
+                if (vm.canStoreMgmt)
+                  _ActionGridTile(
+                    icon: Icons.delete_outline_rounded,
+                    label: 'Hapus',
+                    color: NfColors.danger,
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      _confirmDeleteProduct(p);
                     },
                   ),
               ],
@@ -893,38 +990,65 @@ class _PosStokTabViewState extends State<PosStokTabView> {
               ),
             ),
             const SizedBox(width: 8),
-            // Kolom 6: Aksi Cepat (+ Kulak & Menu ⋮)
+            // Kolom 6: Aksi Cepat (+ Kulak / Buat Jus & Menu ⋮) — Compact!
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 NfPressScale(
-                  onTap: () => PosSmartPurchaseSheet.show(context, vm: vm, initialProduct: p),
+                  onTap: () => p.isMadeToOrderJuice
+                      ? PosKitchenSheet.show(context, vm: vm, initialMode: 0, initialProduct: p)
+                      : PosSmartPurchaseSheet.show(context, vm: vm, initialProduct: p),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFD97706).withValues(alpha: isDark ? 0.22 : 0.12),
+                      color: (p.isMadeToOrderJuice
+                              ? const Color(0xFF15803D)
+                              : const Color(0xFFD97706))
+                          .withValues(alpha: isDark ? 0.22 : 0.11),
                       borderRadius: BorderRadius.circular(99),
-                      border: Border.all(color: const Color(0xFFD97706).withValues(alpha: 0.40)),
+                      border: Border.all(
+                        color: (p.isMadeToOrderJuice
+                                ? const Color(0xFF15803D)
+                                : const Color(0xFFD97706))
+                            .withValues(alpha: 0.40),
+                      ),
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.add_rounded, size: 15, color: Color(0xFFB45309)),
-                        SizedBox(width: 3),
+                        Icon(
+                          p.isMadeToOrderJuice ? Icons.blender_rounded : Icons.add_rounded,
+                          size: 13.5,
+                          color: p.isMadeToOrderJuice
+                              ? const Color(0xFF15803D)
+                              : const Color(0xFFB45309),
+                        ),
+                        const SizedBox(width: 3),
                         Text(
-                          'Kulak',
-                          style: TextStyle(fontSize: 11.8, fontWeight: FontWeight.w900, color: Color(0xFFB45309)),
+                          p.isMadeToOrderJuice ? 'Buat' : 'Kulak',
+                          style: TextStyle(
+                            fontSize: 10.8,
+                            fontWeight: FontWeight.w900,
+                            color: p.isMadeToOrderJuice
+                                ? const Color(0xFF15803D)
+                                : const Color(0xFFB45309),
+                          ),
                         ),
                       ],
                     ),
                   ),
                 ),
-                const SizedBox(width: 6),
-                IconButton.filledTonal(
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () => _openProductActions(p),
-                  icon: const Icon(Icons.more_vert_rounded, size: 19),
-                  tooltip: 'Aksi Produk',
+                const SizedBox(width: 4),
+                SizedBox(
+                  width: 30,
+                  height: 30,
+                  child: IconButton.filledTonal(
+                    padding: EdgeInsets.zero,
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => _openProductActions(p),
+                    icon: const Icon(Icons.more_vert_rounded, size: 16),
+                    tooltip: 'Aksi Produk',
+                  ),
                 ),
               ],
             ),
@@ -946,10 +1070,10 @@ class _PosStokTabViewState extends State<PosStokTabView> {
         : (isLow ? const Color(0xFFD97706) : const Color(0xFF15803D));
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: 7),
       child: PosCard(
-        padding: const EdgeInsets.all(13),
-        radius: 20,
+        padding: const EdgeInsets.all(10),
+        radius: 16,
         borderColor: isMinus
             ? NfColors.danger.withValues(alpha: 0.42)
             : (isLow ? const Color(0xFFD97706).withValues(alpha: 0.36) : null),
@@ -960,22 +1084,22 @@ class _PosStokTabViewState extends State<PosStokTabView> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildThumb(p, accent, size: 48),
-                const SizedBox(width: 11),
+                _buildThumb(p, accent, size: 40),
+                const SizedBox(width: 9),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         p.name,
-                        maxLines: 2,
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 14.2, fontWeight: FontWeight.w900, height: 1.2),
+                        style: const TextStyle(fontSize: 13.2, fontWeight: FontWeight.w900, height: 1.2),
                       ),
-                      const SizedBox(height: 5),
+                      const SizedBox(height: 3),
                       Wrap(
-                        spacing: 5,
-                        runSpacing: 4,
+                        spacing: 4,
+                        runSpacing: 3,
                         children: [
                           PosStatusBadge(
                             label: _cleanCategoryLabel(p.category),
@@ -999,11 +1123,11 @@ class _PosStokTabViewState extends State<PosStokTabView> {
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 6),
                 NfPressScale(
                   onTap: vm.canStoreMgmt ? () => _toggleStatusQuick(p) : null,
                   child: PosStatusBadge(
-                    label: p.active ? 'Aktif' : 'Non-Aktif',
+                    label: p.active ? 'Aktif' : 'Arsip',
                     color: p.active ? const Color(0xFF15803D) : const Color(0xFF64748B),
                     compact: true,
                   ),
@@ -1011,26 +1135,21 @@ class _PosStokTabViewState extends State<PosStokTabView> {
               ],
             ),
 
-            const SizedBox(height: 11),
-            // Baris 2: 2 Blok Rapi (Harga Jual / Modal vs Stok & Min.)
+            const SizedBox(height: 7),
+            // Baris 2: 2 Blok Compact (Harga Jual / Modal vs Stok & Min.)
             Row(
               children: [
                 Expanded(
                   flex: 12,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5.5),
                     decoration: BoxDecoration(
                       color: isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF7F9F8),
-                      borderRadius: BorderRadius.circular(13),
+                      borderRadius: BorderRadius.circular(10),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          p.isHiddenInternal ? 'STATUS HARGA' : 'HARGA JUAL',
-                          style: TextStyle(fontSize: 9.2, fontWeight: FontWeight.w800, color: muted, letterSpacing: 0.4),
-                        ),
-                        const SizedBox(height: 2),
                         Text(
                           p.isHiddenInternal
                               ? 'Bahan Internal'
@@ -1038,7 +1157,7 @@ class _PosStokTabViewState extends State<PosStokTabView> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 12.6,
+                            fontSize: 11.8,
                             fontWeight: FontWeight.w900,
                             color: p.isHiddenInternal ? const Color(0xFF4F46E5) : const Color(0xFFB45309),
                           ),
@@ -1048,53 +1167,48 @@ class _PosStokTabViewState extends State<PosStokTabView> {
                             'Modal: ${formatRupiah(p.cost)}/${formatPriceUnitLabel(p.unit)}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 10.6, color: muted, fontWeight: FontWeight.w600),
+                            style: TextStyle(fontSize: 10, color: muted, fontWeight: FontWeight.w600),
                           ),
                       ],
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 6),
                 Expanded(
                   flex: 10,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5.5),
                     decoration: BoxDecoration(
                       color: (isMinus || isLow)
                           ? stockColor.withValues(alpha: isDark ? 0.16 : 0.08)
                           : (isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF7F9F8)),
-                      borderRadius: BorderRadius.circular(13),
+                      borderRadius: BorderRadius.circular(10),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
                           children: [
-                            Text(
-                              'STOK',
-                              style: TextStyle(fontSize: 9.2, fontWeight: FontWeight.w800, color: muted, letterSpacing: 0.4),
-                            ),
-                            if (isMinus || isLow) ...[
-                              const Spacer(),
-                              Text(
-                                isMinus ? 'MINUS' : 'MENIPIS',
-                                style: TextStyle(fontSize: 9.2, fontWeight: FontWeight.w900, color: stockColor),
+                            Expanded(
+                              child: Text(
+                                formatQtyUnit(p.stock, p.unit),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: stockColor),
                               ),
-                            ],
+                            ),
+                            if (isMinus || isLow)
+                              Text(
+                                isMinus ? 'MINUS' : 'TIPIS',
+                                style: TextStyle(fontSize: 8.8, fontWeight: FontWeight.w900, color: stockColor),
+                              ),
                           ],
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          formatQtyUnit(p.stock, p.unit),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 13.2, fontWeight: FontWeight.w900, color: stockColor),
                         ),
                         Text(
                           'Min: ${formatQtyUnit(p.minStock, p.unit)}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 10.6, color: muted, fontWeight: FontWeight.w600),
+                          style: TextStyle(fontSize: 10, color: muted, fontWeight: FontWeight.w600),
                         ),
                       ],
                     ),
@@ -1103,55 +1217,77 @@ class _PosStokTabViewState extends State<PosStokTabView> {
               ],
             ),
 
-            const SizedBox(height: 10),
-            // Baris 3: PLU + Tombol Cepat + Kulak & Aksi
+            const SizedBox(height: 7),
+            // Baris 3: PLU + Tombol Compact (+ Kulak / Buat Jus & Aksi)
             Row(
               children: [
                 if (p.barcode.isNotEmpty)
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                     decoration: BoxDecoration(
                       color: muted.withValues(alpha: 0.10),
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(7),
                     ),
                     child: Text(
                       'PLU ${p.barcode}',
-                      style: TextStyle(fontSize: 10.6, fontWeight: FontWeight.w800, color: muted),
+                      style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: muted),
                     ),
                   )
                 else
                   Text(
-                    'Ketuk Aksi untuk kelola',
-                    style: TextStyle(fontSize: 10.6, color: muted, fontWeight: FontWeight.w600),
+                    'Stok A–Z',
+                    style: TextStyle(fontSize: 10, color: muted, fontWeight: FontWeight.w600),
                   ),
                 const Spacer(),
                 NfPressScale(
-                  onTap: () => PosSmartPurchaseSheet.show(context, vm: vm, initialProduct: p),
+                  onTap: () => p.isMadeToOrderJuice
+                      ? PosKitchenSheet.show(context, vm: vm, initialMode: 0, initialProduct: p)
+                      : PosSmartPurchaseSheet.show(context, vm: vm, initialProduct: p),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFD97706).withValues(alpha: isDark ? 0.22 : 0.12),
+                      color: (p.isMadeToOrderJuice
+                              ? const Color(0xFF15803D)
+                              : const Color(0xFFD97706))
+                          .withValues(alpha: isDark ? 0.22 : 0.11),
                       borderRadius: BorderRadius.circular(99),
-                      border: Border.all(color: const Color(0xFFD97706).withValues(alpha: 0.40)),
+                      border: Border.all(
+                        color: (p.isMadeToOrderJuice
+                                ? const Color(0xFF15803D)
+                                : const Color(0xFFD97706))
+                            .withValues(alpha: 0.40),
+                      ),
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.add_rounded, size: 15, color: Color(0xFFB45309)),
-                        SizedBox(width: 3),
+                        Icon(
+                          p.isMadeToOrderJuice ? Icons.blender_rounded : Icons.add_rounded,
+                          size: 13.5,
+                          color: p.isMadeToOrderJuice
+                              ? const Color(0xFF15803D)
+                              : const Color(0xFFB45309),
+                        ),
+                        const SizedBox(width: 2.5),
                         Text(
-                          'Kulak',
-                          style: TextStyle(fontSize: 11.8, fontWeight: FontWeight.w900, color: Color(0xFFB45309)),
+                          p.isMadeToOrderJuice ? 'Buat' : 'Kulak',
+                          style: TextStyle(
+                            fontSize: 10.8,
+                            fontWeight: FontWeight.w900,
+                            color: p.isMadeToOrderJuice
+                                ? const Color(0xFF15803D)
+                                : const Color(0xFFB45309),
+                          ),
                         ),
                       ],
                     ),
                   ),
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: 5),
                 NfPressScale(
                   onTap: () => _openProductActions(p),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                    padding: const EdgeInsets.symmetric(horizontal: 8.5, vertical: 5),
                     decoration: BoxDecoration(
                       color: accent.withValues(alpha: isDark ? 0.22 : 0.10),
                       borderRadius: BorderRadius.circular(99),
@@ -1159,11 +1295,11 @@ class _PosStokTabViewState extends State<PosStokTabView> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.tune_rounded, size: 14, color: accent),
-                        const SizedBox(width: 4),
+                        Icon(Icons.tune_rounded, size: 12.5, color: accent),
+                        const SizedBox(width: 3),
                         Text(
-                          'Aksi',
-                          style: TextStyle(fontSize: 11.6, fontWeight: FontWeight.w900, color: accent),
+                          'Kelola',
+                          style: TextStyle(fontSize: 10.6, fontWeight: FontWeight.w900, color: accent),
                         ),
                       ],
                     ),
@@ -1225,125 +1361,151 @@ class _PosStokTabViewState extends State<PosStokTabView> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // 1. Strip KPI Ringkas (semua aktif termasuk bahan!)
+                  // 1. Strip KPI Super Ringkas (4 Pill Mini dalam 1 baris tipis!)
           NfStaggeredEntrance(
             index: 0,
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: PosKpiTile(
-                      label: 'Item Aktif',
-                      value: '${activeAll.length}',
-                      icon: Icons.inventory_2_rounded,
-                      color: accent,
-                      subtitle: 'Buah & bahan',
-                      compact: true,
-                      onTap: () => setState(() => _statusFilter = 'AKTIF'),
-                    ),
+            child: Row(
+              children: [
+                for (final kpi in [
+                  (
+                    id: 'AKTIF',
+                    lbl: 'Aktif',
+                    val: '${activeAll.length}',
+                    c: accent,
+                    ic: Icons.inventory_2_rounded,
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: PosKpiTile(
-                      label: 'Stok Minus',
-                      value: '${minusItems.length}',
-                      icon: Icons.warning_amber_rounded,
-                      color: NfColors.danger,
-                      subtitle: 'Belum kulak',
-                      compact: true,
-                      onTap: () => setState(() => _statusFilter = 'MINUS'),
-                    ),
+                  (
+                    id: 'MINUS',
+                    lbl: 'Minus',
+                    val: '${minusItems.length}',
+                    c: NfColors.danger,
+                    ic: Icons.warning_amber_rounded,
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: PosKpiTile(
-                      label: 'Stok Kritis',
-                      value: '${criticalItems.length}',
-                      icon: Icons.trending_down_rounded,
-                      color: const Color(0xFFD97706),
-                      subtitle: 'Menipis / 0',
-                      compact: true,
-                      onTap: () => setState(() => _statusFilter = 'KRITIS'),
-                    ),
+                  (
+                    id: 'KRITIS',
+                    lbl: 'Kritis',
+                    val: '${criticalItems.length}',
+                    c: const Color(0xFFD97706),
+                    ic: Icons.trending_down_rounded,
                   ),
-                ],
-              ),
-            ),
-          ),
-
-          // 2. Banner Peringatan Stok Menipis & Minus (mencakup Wrapping Film & Bahan!)
-          if (alertItems.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            NfStaggeredEntrance(
-              index: 1,
-              child: PosCard(
-                padding: const EdgeInsets.all(13),
-                radius: 20,
-                tintColor: NfColors.danger.withValues(alpha: isDark ? 0.18 : 0.07),
-                borderColor: NfColors.danger.withValues(alpha: 0.30),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const PosSquircleIcon(
-                          icon: Icons.warning_rounded,
-                          color: NfColors.danger,
-                          size: 36,
-                          iconSize: 19,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
+                  (
+                    id: 'MINTA',
+                    lbl: 'Minta',
+                    val: '$reqCount',
+                    c: const Color(0xFFDB2777),
+                    ic: Icons.assignment_late_rounded,
+                  ),
+                ])
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 2.5),
+                      child: NfPressScale(
+                        scale: 0.96,
+                        onTap: () => setState(() => _statusFilter = _statusFilter == kpi.id ? 'SEMUA' : kpi.id),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6.5),
+                          decoration: BoxDecoration(
+                            color: _statusFilter == kpi.id
+                                ? kpi.c.withValues(alpha: isDark ? 0.28 : 0.14)
+                                : (isDark ? NfColors.cardDark : Colors.white),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: _statusFilter == kpi.id
+                                  ? kpi.c
+                                  : kpi.c.withValues(alpha: 0.24),
+                            ),
+                          ),
                           child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                'Perhatian: ${alertItems.length} Item Stok Menipis / Minus!',
-                                style: const TextStyle(
-                                  fontSize: 13.2,
-                                  fontWeight: FontWeight.w900,
-                                  color: NfColors.danger,
-                                ),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(kpi.ic, size: 12.5, color: kpi.c),
+                                  const SizedBox(width: 3),
+                                  Text(
+                                    kpi.val,
+                                    style: TextStyle(fontSize: 13.4, fontWeight: FontWeight.w900, color: kpi.c),
+                                  ),
+                                ],
                               ),
-                              const SizedBox(height: 2),
+                              const SizedBox(height: 1),
                               Text(
-                                alertItems
-                                    .take(3)
-                                    .map((e) => '${e.name} (${formatQtyUnit(e.stock, e.unit)})')
-                                    .join(', '),
-                                maxLines: 2,
+                                kpi.lbl,
+                                maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(fontSize: 11.2, color: muted, fontWeight: FontWeight.w700),
+                                style: TextStyle(fontSize: 9.6, fontWeight: FontWeight.w800, color: muted),
                               ),
                             ],
                           ),
                         ),
-                      ],
+                      ),
                     ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        PosPillChip(
-                          label: 'Lihat Stok Kritis',
-                          selected: true,
+                  ),
+              ],
+            ),
+          ),
+
+          // 2. Banner Peringatan Stok Menipis & Minus Compact (mencakup Wrapping Film & Bahan!)
+          if (alertItems.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            NfStaggeredEntrance(
+              index: 1,
+              child: PosCard(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                radius: 14,
+                tintColor: NfColors.danger.withValues(alpha: isDark ? 0.18 : 0.07),
+                borderColor: NfColors.danger.withValues(alpha: 0.30),
+                child: Row(
+                  children: [
+                    const PosSquircleIcon(
+                      icon: Icons.warning_rounded,
+                      color: NfColors.danger,
+                      size: 28,
+                      iconSize: 15,
+                      radius: 9,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${alertItems.length} Item Menipis / Minus',
+                            style: const TextStyle(
+                              fontSize: 11.6,
+                              fontWeight: FontWeight.w900,
+                              color: NfColors.danger,
+                            ),
+                          ),
+                          Text(
+                            alertItems
+                                .take(3)
+                                .map((e) => '${e.name} (${formatQtyUnit(e.stock, e.unit)})')
+                                .join(', '),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 10.2, color: muted, fontWeight: FontWeight.w700),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    NfPressScale(
+                      onTap: () => setState(() {
+                        _statusFilter = 'KRITIS';
+                        _categoryFilter = 'SEMUA';
+                      }),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                        decoration: BoxDecoration(
                           color: NfColors.danger,
-                          compact: true,
-                          onTap: () => setState(() {
-                            _statusFilter = 'KRITIS';
-                            _categoryFilter = 'SEMUA';
-                          }),
+                          borderRadius: BorderRadius.circular(8),
                         ),
-                        const SizedBox(width: 8),
-                        PosPillChip(
-                          label: 'Minta Kulak ($reqCount)',
-                          icon: Icons.assignment_late_rounded,
-                          selected: false,
-                          color: const Color(0xFFD97706),
-                          compact: true,
-                          onTap: () => PosRestockRequestSheet.show(context, vm: vm),
+                        child: const Text(
+                          'Lihat',
+                          style: TextStyle(fontSize: 10.2, fontWeight: FontWeight.w900, color: Colors.white),
                         ),
-                      ],
+                      ),
                     ),
                   ],
                 ),
@@ -1351,111 +1513,275 @@ class _PosStokTabViewState extends State<PosStokTabView> {
             ),
           ],
 
-          const SizedBox(height: 12),
+          const SizedBox(height: 9),
 
-          // 3. 3 AKSI UTAMA HARIAN
+          // 3. SEMUA MENU OPERASIONAL STOK — TOMBOL KECIL & LENGKAP (4 KOLOM HP / 8 KOLOM TABLET)
           NfStaggeredEntrance(
             index: 2,
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: _PrimaryStockActionCard(
-                    icon: Icons.local_shipping_rounded,
-                    label: 'Kulakan',
-                    sub: '3 Pola',
-                    color: const Color(0xFFD97706),
-                    badge: minusItems.isNotEmpty ? '${minusItems.length}' : null,
-                    onTap: () => PosSmartPurchaseSheet.show(context, vm: vm),
-                  ),
+                Row(
+                  children: [
+                    Text(
+                      'Menu Operasional Stok',
+                      style: TextStyle(fontSize: 11.4, fontWeight: FontWeight.w900, color: muted),
+                    ),
+                    const Spacer(),
+                    InkWell(
+                      onTap: () => setState(() => _showQuickMenuGrid = !_showQuickMenuGrid),
+                      borderRadius: BorderRadius.circular(8),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              _showQuickMenuGrid ? 'Ringkas' : 'Tampilkan Semua',
+                              style: TextStyle(fontSize: 10.6, fontWeight: FontWeight.w800, color: accent),
+                            ),
+                            Icon(
+                              _showQuickMenuGrid
+                                  ? Icons.keyboard_arrow_up_rounded
+                                  : Icons.keyboard_arrow_down_rounded,
+                              size: 16,
+                              color: accent,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _PrimaryStockActionCard(
-                    icon: Icons.bolt_rounded,
-                    label: 'Harga Cepat',
-                    sub: 'Edit Massal',
-                    color: const Color(0xFF15803D),
-                    onTap: () => PosQuickPricelistSheet.show(context, vm: vm),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _PrimaryStockActionCard(
-                    icon: Icons.layers_rounded,
-                    label: 'Menu Stok',
-                    sub: '4 Kelompok',
-                    color: accent,
-                    badge: menuBadgeCount > 0 ? '$menuBadgeCount' : null,
-                    onTap: () => PosStockMenuSheet.show(context, vm: vm),
-                  ),
+                const SizedBox(height: 6),
+                Builder(
+                  builder: (_) {
+                    final allMenus = <({
+                      IconData icon,
+                      String label,
+                      Color color,
+                      String? badge,
+                      VoidCallback onTap,
+                    })>[
+                      (
+                        icon: Icons.local_shipping_rounded,
+                        label: 'Kulakan',
+                        color: const Color(0xFFD97706),
+                        badge: minusItems.isNotEmpty ? '${minusItems.length}' : null,
+                        onTap: () => PosSmartPurchaseSheet.show(context, vm: vm),
+                      ),
+                      if (vm.canStoreMgmt)
+                        (
+                          icon: Icons.add_box_rounded,
+                          label: '+ Produk',
+                          color: const Color(0xFF0F766E),
+                          badge: null,
+                          onTap: () => PosProductFormSheet.show(context, vm: vm),
+                        ),
+                      (
+                        icon: Icons.bolt_rounded,
+                        label: 'Harga Cepat',
+                        color: const Color(0xFF15803D),
+                        badge: null,
+                        onTap: () => PosQuickPricelistSheet.show(context, vm: vm),
+                      ),
+                      (
+                        icon: Icons.compare_arrows_rounded,
+                        label: 'Transfer',
+                        color: const Color(0xFF4F46E5),
+                        badge: vm.pendingTransfersCount > 0 ? '${vm.pendingTransfersCount}' : null,
+                        onTap: () => PosBranchTransferSheet.show(context, vm: vm),
+                      ),
+                      (
+                        icon: Icons.scale_rounded,
+                        label: 'Timbang',
+                        color: const Color(0xFF0284C7),
+                        badge: null,
+                        onTap: () => PosOpnameSheet.show(context, vm: vm),
+                      ),
+                      (
+                        icon: Icons.delete_sweep_rounded,
+                        label: 'Rusak/Bahan',
+                        color: NfColors.danger,
+                        badge: null,
+                        onTap: () => PosWasteAndSupplySheet.show(context, vm: vm),
+                      ),
+                      (
+                        icon: Icons.local_offer_rounded,
+                        label: 'Obral/Grade',
+                        color: const Color(0xFFDB2777),
+                        badge: null,
+                        onTap: () => PosObralGradeSheet.show(context, vm: vm),
+                      ),
+                      (
+                        icon: Icons.assignment_late_rounded,
+                        label: 'Minta Kulak',
+                        color: const Color(0xFFE11D48),
+                        badge: reqCount > 0 ? '$reqCount' : null,
+                        onTap: () => PosRestockRequestSheet.show(context, vm: vm),
+                      ),
+                      (
+                        icon: Icons.blender_rounded,
+                        label: 'Buat Jus',
+                        color: const Color(0xFF16A34A),
+                        badge: null,
+                        onTap: () => PosKitchenSheet.show(context, vm: vm, initialMode: 0),
+                      ),
+                      (
+                        icon: Icons.card_giftcard_rounded,
+                        label: 'Rakit Parsel',
+                        color: const Color(0xFF7C3AED),
+                        badge: null,
+                        onTap: () => PosKitchenSheet.show(context, vm: vm, initialMode: 1),
+                      ),
+                      (
+                        icon: Icons.qr_code_rounded,
+                        label: 'Barcode',
+                        color: const Color(0xFF0369A1),
+                        badge: null,
+                        onTap: () => PosBarcodeLabelSheet.show(context, vm: vm),
+                      ),
+                      (
+                        icon: Icons.storefront_rounded,
+                        label: 'Supplier',
+                        color: const Color(0xFFEA580C),
+                        badge: null,
+                        onTap: () => PosSuppliersSheet.show(context, vm: vm),
+                      ),
+                      (
+                        icon: Icons.workspace_premium_rounded,
+                        label: 'Keep Durian',
+                        color: const Color(0xFFB45309),
+                        badge: vm.activeDurianHoldsCount > 0 ? '${vm.activeDurianHoldsCount}' : null,
+                        onTap: () => PosDurianHoldsSheet.show(context, vm: vm),
+                      ),
+                      (
+                        icon: Icons.festival_rounded,
+                        label: 'Event CFD',
+                        color: const Color(0xFF0D9488),
+                        badge: vm.activeCfdCount > 0 ? 'LIVE' : null,
+                        onTap: () => PosCfdEventSheet.show(context, vm: vm),
+                      ),
+                      if (vm.isStrictOwner)
+                        (
+                          icon: Icons.home_rounded,
+                          label: 'Prive Rumah',
+                          color: const Color(0xFF6D28D9),
+                          badge: null,
+                          onTap: () => PosPriveStockSheet.show(context, vm: vm),
+                        ),
+                      (
+                        icon: Icons.layers_rounded,
+                        label: '4 Kelompok',
+                        color: accent,
+                        badge: menuBadgeCount > 0 ? '$menuBadgeCount' : null,
+                        onTap: () => PosStockMenuSheet.show(context, vm: vm),
+                      ),
+                    ];
+                    final visible = _showQuickMenuGrid ? allMenus : allMenus.take(4).toList();
+                    return GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: isWide ? 8 : 4,
+                        mainAxisSpacing: 6,
+                        crossAxisSpacing: 6,
+                        childAspectRatio: isWide ? 1.35 : 1.32,
+                      ),
+                      itemCount: visible.length,
+                      itemBuilder: (_, i) {
+                        final m = visible[i];
+                        return _CompactStockMenuBtn(
+                          icon: m.icon,
+                          label: m.label,
+                          color: m.color,
+                          badge: m.badge,
+                          onTap: m.onTap,
+                        );
+                      },
+                    );
+                  },
                 ),
               ],
             ),
           ),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
 
-          // 4. Header Stok Produk (Abjad A-Z) + Tombol + Produk
-          PosSectionHeader(
-            title: 'Stok Produk & Bahan',
-            subtitle: 'Urut Abjad A–Z • Item Aktif tampil di Kasir & dipantau alarm stok',
-            badge: '${shown.length}',
-            color: accent,
-            trailing: vm.canStoreMgmt
-                ? PosPillChip(
-                    label: 'Produk',
-                    icon: Icons.add_rounded,
-                    selected: true,
-                    color: accent,
-                    compact: true,
-                    onTap: () => PosProductFormSheet.show(context, vm: vm),
-                  )
-                : null,
+          // 4. Header Stok Produk (Abjad A-Z) + Pencarian & Filter Compact
+          Row(
+            children: [
+              Text(
+                'Daftar Stok (A–Z)',
+                style: const TextStyle(fontSize: 13.4, fontWeight: FontWeight.w900),
+              ),
+              const SizedBox(width: 6),
+              PosStatusBadge(label: '${shown.length}', color: accent, compact: true),
+              const Spacer(),
+              if (_statusFilter != 'SEMUA' || _categoryFilter != 'SEMUA')
+                InkWell(
+                  onTap: () => setState(() {
+                    _statusFilter = 'SEMUA';
+                    _categoryFilter = 'SEMUA';
+                  }),
+                  borderRadius: BorderRadius.circular(99),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    child: Text(
+                      'Reset Filter',
+                      style: TextStyle(fontSize: 10.6, fontWeight: FontWeight.w800, color: NfColors.danger),
+                    ),
+                  ),
+                ),
+            ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 7),
 
-          // Bar Pencarian + Scanner Barcode Kamera
+          // Bar Pencarian Compact + Scanner Barcode Kamera
           Row(
             children: [
               Expanded(
                 child: TextField(
                   controller: _searchCtrl,
                   onChanged: (v) => setState(() => _q = v.trim()),
+                  style: const TextStyle(fontSize: 12.2),
                   decoration: InputDecoration(
                     hintText: 'Cari nama buah, bahan, atau PLU...',
-                    prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                    prefixIcon: const Icon(Icons.search_rounded, size: 18),
                     suffixIcon: _q.isNotEmpty
                         ? IconButton(
+                            visualDensity: VisualDensity.compact,
                             onPressed: () {
                               _searchCtrl.clear();
                               setState(() => _q = '');
                             },
-                            icon: const Icon(Icons.close_rounded, size: 18),
+                            icon: const Icon(Icons.close_rounded, size: 16),
                           )
                         : null,
                     isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
               NfPressScale(
                 onTap: _scanBarcode,
                 child: Container(
-                  width: 46,
-                  height: 46,
+                  width: 39,
+                  height: 39,
                   decoration: BoxDecoration(
-                    color: accent.withValues(alpha: isDark ? 0.22 : 0.13),
-                    borderRadius: BorderRadius.circular(14),
+                    color: accent.withValues(alpha: isDark ? 0.22 : 0.12),
+                    borderRadius: BorderRadius.circular(11),
                     border: Border.all(color: accent.withValues(alpha: 0.28)),
                   ),
-                  child: Icon(Icons.qr_code_scanner_rounded, color: accent, size: 22),
+                  child: Icon(Icons.qr_code_scanner_rounded, color: accent, size: 19),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 7),
 
-          // Filter 2-Kolom Persis Web POS (Status + Kategori) — Modern & Mudah Diketuk!
+          // Filter 2-Kolom Persis Web POS (Status + Kategori) — Compact!
           Row(
             children: [
               Expanded(
@@ -1467,7 +1793,7 @@ class _PosStokTabViewState extends State<PosStokTabView> {
                   onTap: () => _openStatusPicker(allProds, accent),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
               Expanded(
                 child: _DropdownFilterButton(
                   icon: Icons.category_outlined,
@@ -1480,38 +1806,7 @@ class _PosStokTabViewState extends State<PosStokTabView> {
             ],
           ),
 
-          if (_statusFilter != 'SEMUA' || _categoryFilter != 'SEMUA') ...[
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: NfPressScale(
-                onTap: () => setState(() {
-                  _statusFilter = 'SEMUA';
-                  _categoryFilter = 'SEMUA';
-                }),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: muted.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.filter_alt_off_rounded, size: 14, color: muted),
-                      const SizedBox(width: 5),
-                      Text(
-                        'Reset Filter (Tampilkan Semua A–Z)',
-                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: muted),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
-
-          const SizedBox(height: 12),
+          const SizedBox(height: 9),
 
           // Header Kolom Tabel untuk Tablet / Layar Lebar (persis Web POS)
           if (isWide && shown.isNotEmpty)
@@ -1597,34 +1892,34 @@ class _DropdownFilterButton extends StatelessWidget {
       scale: 0.97,
       onTap: onTap,
       child: Container(
-        height: 44,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
+        height: 36,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(
           color: active
               ? color.withValues(alpha: isDark ? 0.22 : 0.10)
               : (isDark ? NfColors.cardDark : Colors.white),
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(11),
           border: Border.all(
             color: active ? color.withValues(alpha: 0.55) : muted.withValues(alpha: 0.24),
           ),
         ),
         child: Row(
           children: [
-            Icon(icon, size: 17, color: active ? color : muted),
-            const SizedBox(width: 7),
+            Icon(icon, size: 15, color: active ? color : muted),
+            const SizedBox(width: 6),
             Expanded(
               child: Text(
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 12.2,
+                  fontSize: 11.4,
                   fontWeight: FontWeight.w800,
                   color: active ? color : null,
                 ),
               ),
             ),
-            Icon(Icons.keyboard_arrow_down_rounded, size: 19, color: active ? color : muted),
+            Icon(Icons.keyboard_arrow_down_rounded, size: 17, color: active ? color : muted),
           ],
         ),
       ),
@@ -1632,11 +1927,10 @@ class _DropdownFilterButton extends StatelessWidget {
   }
 }
 
-class _PrimaryStockActionCard extends StatelessWidget {
-  const _PrimaryStockActionCard({
+class _CompactStockMenuBtn extends StatelessWidget {
+  const _CompactStockMenuBtn({
     required this.icon,
     required this.label,
-    required this.sub,
     required this.color,
     required this.onTap,
     this.badge,
@@ -1644,7 +1938,6 @@ class _PrimaryStockActionCard extends StatelessWidget {
 
   final IconData icon;
   final String label;
-  final String sub;
   final Color color;
   final VoidCallback onTap;
   final String? badge;
@@ -1652,41 +1945,43 @@ class _PrimaryStockActionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final muted = isDark ? NfColors.mutedDark : NfColors.mutedLight;
     return NfPressScale(
-      scale: 0.95,
+      scale: 0.94,
       onTap: () {
         NfMotion.tap();
         onTap();
       },
-      child: PosCard(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-        radius: 20,
-        tintColor: isDark
-            ? Color.lerp(NfColors.cardDark, color, 0.14)
-            : Color.lerp(Colors.white, color, 0.06),
-        borderColor: color.withValues(alpha: isDark ? 0.30 : 0.20),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
+        decoration: BoxDecoration(
+          color: isDark
+              ? Color.lerp(NfColors.cardDark, color, 0.14)
+              : Color.lerp(Colors.white, color, 0.06),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: color.withValues(alpha: isDark ? 0.30 : 0.22)),
+        ),
         child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Stack(
               clipBehavior: Clip.none,
               children: [
-                PosSquircleIcon(icon: icon, color: color, size: 42, iconSize: 21, radius: 14),
+                PosSquircleIcon(icon: icon, color: color, size: 26, iconSize: 14.5, radius: 8),
                 if (badge != null && badge!.isNotEmpty)
                   Positioned(
-                    right: -6,
+                    right: -7,
                     top: -5,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 5.5, vertical: 2),
+                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
                       decoration: BoxDecoration(
                         color: NfColors.danger,
                         borderRadius: BorderRadius.circular(99),
-                        border: Border.all(color: Colors.white, width: 1.4),
+                        border: Border.all(color: Colors.white, width: 1.1),
                       ),
                       child: Text(
                         badge!,
                         style: const TextStyle(
-                          fontSize: 9,
+                          fontSize: 7.8,
                           fontWeight: FontWeight.w900,
                           color: Colors.white,
                         ),
@@ -1695,18 +1990,13 @@ class _PrimaryStockActionCard extends StatelessWidget {
                   ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
             Text(
               label,
+              textAlign: TextAlign.center,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12.6, fontWeight: FontWeight.w900),
-            ),
-            Text(
-              sub,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 10.2, color: muted, fontWeight: FontWeight.w700),
+              style: const TextStyle(fontSize: 9.8, fontWeight: FontWeight.w800),
             ),
           ],
         ),
@@ -1738,23 +2028,23 @@ class _ActionGridTile extends StatelessWidget {
         onTap();
       },
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
         decoration: BoxDecoration(
           color: color.withValues(alpha: isDark ? 0.16 : 0.08),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(color: color.withValues(alpha: 0.22)),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, color: color, size: 22),
-            const SizedBox(height: 6),
+            Icon(icon, color: color, size: 18),
+            const SizedBox(height: 4),
             Text(
               label,
               textAlign: TextAlign.center,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
+              style: const TextStyle(fontSize: 9.8, fontWeight: FontWeight.w800, height: 1.1),
             ),
           ],
         ),

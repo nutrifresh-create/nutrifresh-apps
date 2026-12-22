@@ -469,13 +469,29 @@ class _PosWasteAndSupplySheetState extends State<PosWasteAndSupplySheet> {
 // 3. DAPUR: PRODUKSI JUS, RAKIT PARSEL & BONGKAR PARSEL
 // ============================================================================
 class PosKitchenSheet extends StatefulWidget {
-  const PosKitchenSheet({super.key, required this.vm});
+  const PosKitchenSheet({
+    super.key,
+    required this.vm,
+    this.initialMode = 0,
+    this.initialProduct,
+  });
   final PosViewModel vm;
+  final int initialMode; // 0 = Produksi Jus, 1 = Rakit Parsel, 2 = Bongkar Parsel
+  final PosProduct? initialProduct;
 
-  static Future<bool?> show(BuildContext context, {required PosViewModel vm}) =>
+  static Future<bool?> show(
+    BuildContext context, {
+    required PosViewModel vm,
+    int initialMode = 0,
+    PosProduct? initialProduct,
+  }) =>
       NfMotion.showSmoothSheet<bool>(
         context: context,
-        builder: (_) => PosKitchenSheet(vm: vm),
+        builder: (_) => PosKitchenSheet(
+          vm: vm,
+          initialMode: initialMode,
+          initialProduct: initialProduct,
+        ),
       );
 
   @override
@@ -483,7 +499,7 @@ class PosKitchenSheet extends StatefulWidget {
 }
 
 class _PosKitchenSheetState extends State<PosKitchenSheet> {
-  int _mode = 0; // 0 = Produksi Jus, 1 = Rakit Parsel, 2 = Bongkar Parsel
+  late int _mode; // 0 = Produksi Jus, 1 = Rakit Parsel, 2 = Bongkar Parsel
   PosProduct? _target;
   final _countCtrl = TextEditingController(text: '1');
   final _serviceFeeCtrl = TextEditingController(text: '0');
@@ -501,11 +517,16 @@ class _PosKitchenSheetState extends State<PosKitchenSheet> {
   @override
   void initState() {
     super.initState();
-    _initForMode();
+    _mode = widget.initialMode.clamp(0, 2);
+    _initForMode(preferred: widget.initialProduct);
   }
 
-  void _initForMode() {
-    final t = firstOrNullOf(_targets);
+  void _initForMode({PosProduct? preferred}) {
+    final list = _targets;
+    final matched = preferred != null
+        ? firstOrNullOf(list.where((x) => x.id == preferred.id))
+        : null;
+    final t = matched ?? firstOrNullOf(list);
     _target = t;
     _ings.clear();
     if (t != null) {
@@ -1029,13 +1050,29 @@ class _PosObralGradeSheetState extends State<PosObralGradeSheet> {
 // 5. MUTASI STOK ANTAR CABANG (`send` / `request` / `instant` [Owner Only!])
 // ============================================================================
 class PosBranchTransferSheet extends StatefulWidget {
-  const PosBranchTransferSheet({super.key, required this.vm});
+  const PosBranchTransferSheet({
+    super.key,
+    required this.vm,
+    this.initialTab = 0,
+    this.initialProduct,
+  });
   final PosViewModel vm;
+  final int initialTab;
+  final PosProduct? initialProduct;
 
-  static Future<bool?> show(BuildContext context, {required PosViewModel vm}) =>
+  static Future<bool?> show(
+    BuildContext context, {
+    required PosViewModel vm,
+    int initialTab = 0,
+    PosProduct? initialProduct,
+  }) =>
       NfMotion.showSmoothSheet<bool>(
         context: context,
-        builder: (_) => PosBranchTransferSheet(vm: vm),
+        builder: (_) => PosBranchTransferSheet(
+          vm: vm,
+          initialTab: initialTab,
+          initialProduct: initialProduct,
+        ),
       );
 
   @override
@@ -1043,7 +1080,7 @@ class PosBranchTransferSheet extends StatefulWidget {
 }
 
 class _PosBranchTransferSheetState extends State<PosBranchTransferSheet> {
-  int _tab = 0; // 0 = Daftar Mutasi, 1 = Buat Mutasi Baru
+  late int _tab; // 0 = Daftar Mutasi, 1 = Buat Mutasi Baru
   String _mode = 'send'; // send | request | instant (Owner)
   String _otherBranchId = '';
   PosProduct? _pickProd;
@@ -1055,11 +1092,13 @@ class _PosBranchTransferSheetState extends State<PosBranchTransferSheet> {
   @override
   void initState() {
     super.initState();
+    _tab = widget.initialTab.clamp(0, 1);
     final others = widget.vm.settings.branches
         .where((b) => b.id != widget.vm.activeBranchId)
         .toList();
     if (others.isNotEmpty) _otherBranchId = others.first.id;
-    _pickProd = firstOrNullOf(widget.vm.products.where((p) => p.active && !p.isHiddenInternal));
+    _pickProd = widget.initialProduct ??
+        firstOrNullOf(widget.vm.products.where((p) => p.active && !p.isHiddenInternal));
   }
 
   @override

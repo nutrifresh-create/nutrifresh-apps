@@ -252,7 +252,7 @@ class _MenuRowCard extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final muted = isDark ? NfColors.mutedDark : NfColors.mutedLight;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 7),
+      padding: const EdgeInsets.only(bottom: 5),
       child: NfPressScale(
         scale: 0.985,
         onTap: () {
@@ -260,12 +260,12 @@ class _MenuRowCard extends StatelessWidget {
           onTap();
         },
         child: PosCard(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          radius: 17,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          radius: 14,
           child: Row(
             children: [
-              PosSquircleIcon(icon: icon, color: color, size: 40, iconSize: 20, radius: 13),
-              const SizedBox(width: 11),
+              PosSquircleIcon(icon: icon, color: color, size: 34, iconSize: 17, radius: 10),
+              const SizedBox(width: 9),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -275,25 +275,25 @@ class _MenuRowCard extends StatelessWidget {
                         Expanded(
                           child: Text(
                             title,
-                            style: const TextStyle(fontSize: 13.2, fontWeight: FontWeight.w900),
+                            style: const TextStyle(fontSize: 12.4, fontWeight: FontWeight.w900),
                           ),
                         ),
                         if (badge != null && badge!.isNotEmpty)
                           PosStatusBadge(label: badge!, color: color, compact: true),
                       ],
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 1.5),
                     Text(
                       subtitle,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 11.1, color: muted, height: 1.25),
+                      style: TextStyle(fontSize: 10.6, color: muted, height: 1.22),
                     ),
                   ],
                 ),
               ),
               const SizedBox(width: 4),
-              Icon(Icons.chevron_right_rounded, size: 20, color: muted),
+              Icon(Icons.chevron_right_rounded, size: 18, color: muted),
             ],
           ),
         ),
@@ -1289,13 +1289,18 @@ class _PosSuppliersSheetState extends State<PosSuppliersSheet> {
 // 5. AMBIL KE RUMAH / PRIVE BUAH (STRICT OWNER ONLY!)
 // ============================================================================
 class PosPriveStockSheet extends StatefulWidget {
-  const PosPriveStockSheet({super.key, required this.vm});
+  const PosPriveStockSheet({super.key, required this.vm, this.initialProduct});
   final PosViewModel vm;
+  final PosProduct? initialProduct;
 
-  static Future<bool?> show(BuildContext context, {required PosViewModel vm}) =>
+  static Future<bool?> show(
+    BuildContext context, {
+    required PosViewModel vm,
+    PosProduct? initialProduct,
+  }) =>
       NfMotion.showSmoothSheet<bool>(
         context: context,
-        builder: (_) => PosPriveStockSheet(vm: vm),
+        builder: (_) => PosPriveStockSheet(vm: vm, initialProduct: initialProduct),
       );
 
   @override
@@ -1311,7 +1316,8 @@ class _PosPriveStockSheetState extends State<PosPriveStockSheet> {
   @override
   void initState() {
     super.initState();
-    _prod = firstOrNullOf(widget.vm.products.where((p) => p.active && !p.isSupply));
+    _prod = widget.initialProduct ??
+        firstOrNullOf(widget.vm.products.where((p) => p.active && !p.isSupply));
   }
 
   @override
