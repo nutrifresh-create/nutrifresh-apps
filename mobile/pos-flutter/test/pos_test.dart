@@ -551,39 +551,38 @@ void main() {
         'id': 'prm-1',
         'code': 'ramadhan10',
         'title': 'Promo Ramadhan',
-        'discount_type': 'percent',
-        'discount_value': 10,
-        'min_order': 100000,
-        'max_discount': 25000,
-        'usage_limit': 50,
+        'discount_rp': 15000,
+        'min_spend': 100000,
+        'max_uses': 50,
         'used_count': 3,
         'active': true,
       });
       expect(promo.code, 'RAMADHAN10');
-      expect(promo.summaryLabel, 'Diskon 10%');
+      expect(promo.discountRp, 15000);
+      expect(promo.minSpend, 100000);
 
       final reward = PosPointReward.fromRow({
         'id': 'rwd-1',
         'title': 'Voucher Belanja Rp 10.000',
-        'points_required': 100,
-        'reward_type': 'voucher',
-        'discount_amount': 10000,
-        'stock': 20,
+        'points_cost': 100,
+        'reward_type': 'voucher_rp',
+        'discount_rp': 10000,
         'active': true,
       });
-      expect(reward.pointsRequired, 100);
-      expect(reward.discountAmount, 10000);
+      expect(reward.pointsCost, 100);
+      expect(reward.discountRp, 10000);
 
       final wa = PosWaBroadcastItem.fromRow({
         'id': 'wa-1',
-        'campaign_name': 'Promo Akhir Pekan',
-        'target_name': 'Budi',
-        'target_phone': '08123456789',
+        'campaign_id': 'CMP-1',
+        'customer_name': 'Budi',
+        'phone': '08123456789',
         'message_text': 'Halo Kak Budi',
         'status': 'pending',
+        'created_at': DateTime.now().toIso8601String(),
       });
       expect(wa.isPending, isTrue);
-      expect(wa.targetName, 'Budi');
+      expect(wa.customerName, 'Budi');
     });
   });
 }
