@@ -180,11 +180,13 @@ extension PosViewModelOps on PosViewModel {
       throw Exception('Hanya Owner atau Kepala Toko yang dapat menghapus produk.');
     }
     await _supa.deleteProductMaster(p.id);
-    products = products.where((x) => x.id != p.id).toList();
-    notifyListeners();
-    unawaited(_supa.insertAuditLog(
+    await refreshInventoryOnly();
+    unawaited(_supa.logAuditEventRpc(
       action: 'DELETE_PRODUCT',
+      entityType: 'inventory',
+      entityId: p.id,
       summary: 'Hapus produk master ${p.name} (${p.category})',
+      reason: 'Hapus produk dari Tab Stok POS',
       actorName: _actorName,
       actorRole: _actorRole,
       branchId: activeBranchId,

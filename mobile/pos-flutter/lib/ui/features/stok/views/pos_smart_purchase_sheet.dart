@@ -17,8 +17,8 @@ import '../../shell/view_models/pos_view_model.dart';
 import 'pos_product_form_sheet.dart';
 
 class _PetiRow {
-  _PetiRow({this.gross = '', this.tare = '5'});
-  String gross;
+  _PetiRow({this.tare = '5'});
+  String gross = '';
   String tare;
 
   double get netKg {
