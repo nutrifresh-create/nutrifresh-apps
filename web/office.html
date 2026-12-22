@@ -3779,6 +3779,23 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                             <button type="button" onclick="officeApp.saveGoogleMapsKeyFromOffice()" class="bg-blue-600 hover:bg-blue-700 text-white font-extrabold px-5 py-2.5 rounded-xl text-xs shadow-sm transition inline-flex items-center gap-1.5">
                                 <i class="fa-solid fa-shield-halved"></i><span>Simpan Google Maps Key</span>
                             </button>
+
+                            <hr class="border-slate-200 my-2">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <h3 class="text-sm font-black text-gray-900 flex items-center gap-2"><i class="fa-solid fa-magnifying-glass-location text-emerald-600"></i><span>TomTom Search API Key <span class="text-[11px] font-bold text-emerald-700">(Gratis Rp 0 • Tanpa Kartu Kredit)</span></span></h3>
+                            </div>
+                            <div class="flex gap-2">
+                                <input type="password" id="offSetTomtomApiKey" autocomplete="new-password" class="flex-1 px-3 py-2 border border-emerald-200 rounded-xl bg-emerald-50/30 font-mono text-xs outline-none" placeholder="Tempel Consumer API Key dari developer.tomtom.com">
+                                <button type="button" id="btnOffToggleTomtomVis" onclick="officeApp.toggleOfficeTomtomKeyVis()" class="px-3 py-2 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold"><i class="fa-solid fa-eye"></i></button>
+                            </div>
+                            <p class="text-[11px] text-slate-600 leading-relaxed bg-emerald-50/70 border border-emerald-100 rounded-2xl p-3">
+                                <strong>Cara dapat TomTom API Key gratis (2.500 cari/hari, tanpa deposit):</strong><br>
+                                1. Daftar gratis di <a href="https://developer.tomtom.com" target="_blank" rel="noopener" class="underline font-bold text-emerald-700">developer.tomtom.com</a> (pakai email saja, tidak butuh kartu/topup).<br>
+                                2. Buka <em>Dashboard → Keys</em>, salin <strong>API Key</strong> lalu tempel di sini agar pencarian kantor, bank, hotel &amp; ruko di Cilacap jauh lebih lengkap!
+                            </p>
+                            <button type="button" onclick="officeApp.saveTomtomKeyFromOffice()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-5 py-2.5 rounded-xl text-xs shadow-sm transition inline-flex items-center gap-1.5">
+                                <i class="fa-solid fa-check"></i><span>Simpan TomTom API Key</span>
+                            </button>
                         </div>
 
                         <div class="bg-white rounded-3xl border border-gray-200/80 p-5 shadow-sm space-y-3">
@@ -4881,6 +4898,11 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                     offGInp.value = s.googleMapsApiKey || '';
                     offGInp.type = 'password';
                 }
+                const offTtInp = document.getElementById('offSetTomtomApiKey');
+                if (offTtInp) {
+                    offTtInp.value = s.tomtomApiKey || '';
+                    offTtInp.type = 'password';
+                }
                 const brBox = document.getElementById('offSetBranchesList');
                 if (brBox) {
                     const list = Array.isArray(this.state.branchesList) && this.state.branchesList.length > 0
@@ -5000,6 +5022,27 @@ body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans
                     alert(key ? 'Google Maps API Key berhasil disimpan & disinkronkan ke Katalog & POS!' : 'Google Maps API Key dikosongkan (Katalog menggunakan peta gratis bawaan).');
                 } catch (err) {
                     alert('Gagal menyimpan Google Maps API Key: ' + (err?.message || err));
+                }
+            },
+            toggleOfficeTomtomKeyVis() {
+                if (!this.isStrictVerifiedOwner()) return alert('Hanya Owner yang dapat melihat TomTom API Key.');
+                const inp = document.getElementById('offSetTomtomApiKey');
+                const btn = document.getElementById('btnOffToggleTomtomVis');
+                if (!inp) return;
+                const show = inp.type === 'password';
+                inp.type = show ? 'text' : 'password';
+                if (btn) btn.innerHTML = show ? '<i class="fa-solid fa-eye-slash"></i>' : '<i class="fa-solid fa-eye"></i>';
+            },
+            async saveTomtomKeyFromOffice() {
+                if (!this.isStrictVerifiedOwner()) return alert('Hanya Owner yang dapat mengubah TomTom API Key.');
+                const key = (document.getElementById('offSetTomtomApiKey')?.value || '').trim();
+                try {
+                    await this.persistStoreSettingsPatch({ tomtomApiKey: key });
+                    const inp = document.getElementById('offSetTomtomApiKey');
+                    if (inp) inp.type = 'password';
+                    alert(key ? 'TomTom Search API Key berhasil disimpan! Pencarian alamat di aplikasi Customer langsung lebih akurat.' : 'TomTom API Key dikosongkan.');
+                } catch (err) {
+                    alert('Gagal menyimpan TomTom API Key: ' + (err?.message || err));
                 }
             },
             async loadStorageStatsFromOffice() {

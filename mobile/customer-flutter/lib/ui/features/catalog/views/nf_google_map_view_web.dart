@@ -51,7 +51,7 @@ class GooglePinResolveResult {
   bool get hasAny => name.isNotEmpty || address.isNotEmpty;
 }
 
-/// Informasi rute jalan raya (Google Directions / OSRM) untuk peta Lacak Kurir Live.
+/// Informasi rute jalan raya (OSRM gratis unlimited) untuk peta Lacak Kurir Live.
 class LiveRouteInfo {
   const LiveRouteInfo({
     required this.distanceMeters,
@@ -79,12 +79,16 @@ void _postToIframe(
   } catch (_) {}
 }
 
-/// Controller peta Google Maps & Places Autocomplete untuk Flutter Web / iOS Safari.
+/// Controller peta modern (OpenFreeMap Bright Vector / Google Maps) untuk Flutter Web / iOS Safari.
 class NfGoogleMapController {
   web.HTMLIFrameElement? _iframe;
   String _frameId = '';
   bool _ready = false;
+  String _engine = 'openfreemap';
   bool get isReady => _ready && _iframe != null;
+  bool get isGoogleEngine => _ready && _engine == 'google';
+  String get engine => _engine;
+
   int _seq = 0;
   final Map<int, Completer<List<GooglePlacePrediction>>> _pendingSearch = {};
   final Map<int, Completer<Map<String, dynamic>?>> _pendingPick = {};
@@ -95,8 +99,15 @@ class NfGoogleMapController {
     _frameId = frameId;
   }
 
-  void _markReady(String frameId) {
-    if (_frameId == frameId) _ready = true;
+  void _markReady(String frameId, {String engine = 'openfreemap'}) {
+    if (_frameId == frameId) {
+      _ready = true;
+      _engine = engine;
+    }
+  }
+
+  void _setEngine(String frameId, String engine) {
+    if (_frameId == frameId) _engine = engine;
   }
 
   void _detach(String frameId) {
@@ -116,6 +127,7 @@ class NfGoogleMapController {
     _iframe = null;
     _frameId = '';
     _ready = false;
+    _engine = 'openfreemap';
   }
 
   void _completeSearch(int id, List<GooglePlacePrediction> hits) {
@@ -138,7 +150,7 @@ class NfGoogleMapController {
     required double biasLat,
     required double biasLng,
   }) async {
-    if (!isReady || query.trim().length < 2) return const [];
+    if (!isGoogleEngine || query.trim().length < 2) return const [];
     final id = ++_seq;
     final completer = Completer<List<GooglePlacePrediction>>();
     _pendingSearch[id] = completer;
@@ -159,7 +171,7 @@ class NfGoogleMapController {
   }
 
   Future<GooglePinResolveResult?> resolvePin(double lat, double lng) async {
-    if (!isReady) return null;
+    if (!isGoogleEngine) return null;
     final id = ++_seq;
     final completer = Completer<GooglePinResolveResult?>();
     _pendingResolve[id] = completer;
@@ -179,7 +191,7 @@ class NfGoogleMapController {
   }
 
   Future<Map<String, dynamic>?> pickPlace(String placeId) async {
-    if (!isReady || placeId.trim().isEmpty) return null;
+    if (!isGoogleEngine || placeId.trim().isEmpty) return null;
     final id = ++_seq;
     final completer = Completer<Map<String, dynamic>?>();
     _pendingPick[id] = completer;
@@ -218,7 +230,7 @@ class NfGoogleMapController {
   }
 }
 
-/// Peta Google Maps JS same-origin (`/nf-map-frame.html?mode=picker`) untuk Flutter Web & Safari iOS.
+/// Peta Modern Dual-Engine same-origin (`/nf-map-frame?mode=picker`) untuk Flutter Web & Safari iOS.
 class NfGoogleMapView extends StatefulWidget {
   const NfGoogleMapView({
     super.key,
@@ -230,6 +242,7 @@ class NfGoogleMapView extends StatefulWidget {
     required this.onCameraIdle,
     required this.onPoiDetected,
     this.onReady,
+    this.onEngineChanged,
     required this.onAuthFailure,
   });
 
@@ -242,6 +255,7 @@ class NfGoogleMapView extends StatefulWidget {
   final void Function(String name, String address, double lat, double lng)
       onPoiDetected;
   final VoidCallback? onReady;
+  final ValueChanged<String>? onEngineChanged;
   final VoidCallback onAuthFailure;
 
   @override
@@ -328,8 +342,14 @@ class _NfGoogleMapViewState extends State<NfGoogleMapView> {
       final type = '${raw['type'] ?? ''}';
       if (type == 'frame_ready') {
         _sendInit();
+      } else if (type == 'engine') {
+        final eng = '${raw['engine'] ?? 'openfreemap'}';
+        widget.controller._setEngine(_frameId, eng);
+        widget.onEngineChanged?.call(eng);
       } else if (type == 'ready') {
-        widget.controller._markReady(_frameId);
+        final eng = '${raw['engine'] ?? widget.controller.engine}';
+        widget.controller._markReady(_frameId, engine: eng);
+        widget.onEngineChanged?.call(eng);
         if (!_loaded) widget.onReady?.call();
         if (mounted) setState(() => _loaded = true);
       } else if (type == 'idle') {
@@ -406,7 +426,7 @@ class _NfGoogleMapViewState extends State<NfGoogleMapView> {
                       child: NfFruitMorphLoader(
                         size: 38,
                         color: NfColors.forest,
-                        label: 'Memuat Google Maps...',
+                        label: 'Memuat Peta Modern...',
                       ),
                     ),
                   ),
@@ -422,15 +442,24 @@ class NfGoogleLiveMapController {
   web.HTMLIFrameElement? _iframe;
   String _frameId = '';
   bool _ready = false;
+  String _engine = 'openfreemap';
   bool get isReady => _ready && _iframe != null;
+  bool get isGoogleEngine => _ready && _engine == 'google';
 
   void _attach(web.HTMLIFrameElement iframe, String frameId) {
     _iframe = iframe;
     _frameId = frameId;
   }
 
-  void _markReady(String frameId) {
-    if (_frameId == frameId) _ready = true;
+  void _markReady(String frameId, {String engine = 'openfreemap'}) {
+    if (_frameId == frameId) {
+      _ready = true;
+      _engine = engine;
+    }
+  }
+
+  void _setEngine(String frameId, String engine) {
+    if (_frameId == frameId) _engine = engine;
   }
 
   void _detach(String frameId) {
@@ -438,6 +467,7 @@ class NfGoogleLiveMapController {
     _iframe = null;
     _frameId = '';
     _ready = false;
+    _engine = 'openfreemap';
   }
 
   Future<void> setStyle(String style) async {
@@ -490,7 +520,7 @@ class NfGoogleLiveMapController {
   }
 }
 
-/// Peta Lacak Kurir Live Google Maps same-origin (`/nf-map-frame.html?mode=live`) untuk Web & Safari iOS.
+/// Peta Lacak Kurir Live Dual-Engine same-origin (`/nf-map-frame?mode=live`) untuk Web & Safari iOS.
 class NfGoogleLiveTrackingMap extends StatefulWidget {
   const NfGoogleLiveTrackingMap({
     super.key,
@@ -506,6 +536,7 @@ class NfGoogleLiveTrackingMap extends StatefulWidget {
     required this.controller,
     this.onRouteInfo,
     this.onReady,
+    this.onEngineChanged,
     required this.onAuthFailure,
   });
 
@@ -521,6 +552,7 @@ class NfGoogleLiveTrackingMap extends StatefulWidget {
   final NfGoogleLiveMapController controller;
   final ValueChanged<LiveRouteInfo>? onRouteInfo;
   final VoidCallback? onReady;
+  final ValueChanged<String>? onEngineChanged;
   final VoidCallback onAuthFailure;
 
   @override
@@ -629,8 +661,14 @@ class _NfGoogleLiveTrackingMapState extends State<NfGoogleLiveTrackingMap> {
       final type = '${raw['type'] ?? ''}';
       if (type == 'frame_ready') {
         _sendInit();
+      } else if (type == 'engine') {
+        final eng = '${raw['engine'] ?? 'openfreemap'}';
+        widget.controller._setEngine(_frameId, eng);
+        widget.onEngineChanged?.call(eng);
       } else if (type == 'ready') {
-        widget.controller._markReady(_frameId);
+        final eng = '${raw['engine'] ?? 'openfreemap'}';
+        widget.controller._markReady(_frameId, engine: eng);
+        widget.onEngineChanged?.call(eng);
         if (!_loaded) widget.onReady?.call();
         if (mounted) setState(() => _loaded = true);
       } else if (type == 'routeInfo') {
@@ -669,7 +707,7 @@ class _NfGoogleLiveTrackingMapState extends State<NfGoogleLiveTrackingMap> {
                       child: NfFruitMorphLoader(
                         size: 38,
                         color: NfColors.forest,
-                        label: 'Memuat Google Maps...',
+                        label: 'Memuat Peta Kurir...',
                       ),
                     ),
                   ),

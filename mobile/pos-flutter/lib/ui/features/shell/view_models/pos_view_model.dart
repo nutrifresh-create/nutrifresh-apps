@@ -2297,6 +2297,22 @@ class PosViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> saveMapApiKeys({
+    required String tomtomApiKey,
+    String? googleMapsApiKey,
+  }) async {
+    if (!isStrictOwner) {
+      throw Exception('Buka PIN Owner terlebih dahulu untuk mengubah API Key Peta.');
+    }
+    final patch = <String, dynamic>{
+      'tomtomApiKey': tomtomApiKey.trim(),
+      if (googleMapsApiKey != null) 'googleMapsApiKey': googleMapsApiKey.trim(),
+    };
+    final fresh = await _supa.patchStoreSettings(patch);
+    settings = fresh;
+    notifyListeners();
+  }
+
   // === PRINTER THERMAL BLUETOOTH SPP ===
   /// Uji koneksi Bluetooth RFCOMM sungguhan terlebih dahulu; hanya simpan & tandai Terhubung jika merespons.
   Future<void> connectAndSavePrinter(PosBluetoothPrinter dev) async {

@@ -18,6 +18,8 @@ import '../../kasir/views/pos_receipt_modal.dart';
 import '../../printer/views/pos_printer_sheet.dart';
 import '../../shell/view_models/pos_view_model.dart';
 import '../../shift/views/shift_modals.dart';
+import 'pos_update_dialog.dart';
+export 'pos_update_dialog.dart';
 
 /// Tab 3 (Pantau Stok, Stok Minus & Kritis Live — CRUD & Smart Purchase penuh hadir di Gelombang 4).
 class PosStokTabView extends StatefulWidget {
@@ -553,7 +555,11 @@ class _PosKelolaTabViewState extends State<PosKelolaTabView> {
     if (info != null && info.hasUpdate) {
       await PosUpdateDialog.show(context, info: info);
     } else {
-      PosToast.show(context, 'NutriFresh POS v${PosConfig.appVersion} sudah versi terbaru!');
+      await PosUpdateDialog.showUpToDate(
+        context,
+        localVersionName: info?.localVersionName ?? PosConfig.appVersion,
+        localVersionCode: info?.localVersionCode ?? PosConfig.buildNumber,
+      );
     }
   }
 
@@ -812,6 +818,27 @@ class _PosKelolaTabViewState extends State<PosKelolaTabView> {
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => PosPrinterSheet.show(context, vm),
                 ),
+                if (vm.isStrictOwner) ...[
+                  const Divider(height: 1, indent: 68),
+                  ListTile(
+                    leading: const PosSquircleIcon(
+                      icon: Icons.travel_explore_rounded,
+                      color: Color(0xFF059669),
+                    ),
+                    title: const Text(
+                      'Pencarian Peta TomTom & GMaps (Owner)',
+                      style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
+                    ),
+                    subtitle: Text(
+                      vm.settings.tomtomApiKey.isNotEmpty
+                          ? 'TomTom Search Aktif (2.500 cari/hari gratis) • Ketuk untuk ubah'
+                          : 'Belum diisi • Pasang TomTom API Key gratis (tanpa kartu)',
+                      style: TextStyle(fontSize: 11.2, color: muted),
+                    ),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => _openMapApiKeysSheet(context, vm),
+                  ),
+                ],
                 if (vm.isStrictOwner && vm.settings.branches.length > 1) ...[
                   const Divider(height: 1, indent: 68),
                   ListTile(
@@ -965,6 +992,115 @@ class _PosKelolaTabViewState extends State<PosKelolaTabView> {
     );
   }
 
+  Future<void> _openMapApiKeysSheet(BuildContext context, PosViewModel vm) async {
+    final ttCtrl = TextEditingController(text: vm.settings.tomtomApiKey);
+    final gmCtrl = TextEditingController(text: vm.settings.googleMapsApiKey);
+    var showTt = false;
+    var showGm = false;
+    var saving = false;
+    await NfMotion.showSmoothSheet<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setS) {
+          final isDark = Theme.of(ctx).brightness == Brightness.dark;
+          final muted = isDark ? NfColors.mutedDark : NfColors.mutedLight;
+          final bottomInset = MediaQuery.viewInsetsOf(ctx).bottom;
+          final bottomPad = MediaQuery.paddingOf(ctx).bottom;
+          return SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(18, 16, 18, bottomInset + bottomPad + 22),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'Pengaturan Pencarian Peta (Owner)',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
+                ),
+                const SizedBox(height: 6),
+                Container(
+                  padding: const EdgeInsets.all(11),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF059669).withValues(alpha: isDark ? 0.20 : 0.08),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: const Color(0xFF059669).withValues(alpha: 0.30),
+                    ),
+                  ),
+                  child: Text(
+                    'TomTom Search API 100% gratis 2.500 pencarian/hari tanpa kartu kredit & tanpa deposit! Daftar di developer.tomtom.com → salin API Key lalu tempel di bawah agar pencarian kantor, bank & ruko di aplikasi Customer jauh lebih akurat.',
+                    style: TextStyle(fontSize: 11.4, height: 1.42, color: muted),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: ttCtrl,
+                  obscureText: !showTt,
+                  decoration: InputDecoration(
+                    labelText: 'TomTom Search API Key (Gratis Rp 0)',
+                    hintText: 'Tempel API Key dari developer.tomtom.com',
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                    suffixIcon: IconButton(
+                      icon: Icon(showTt ? Icons.visibility_off_rounded : Icons.visibility_rounded),
+                      onPressed: () => setS(() => showTt = !showTt),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: gmCtrl,
+                  obscureText: !showGm,
+                  decoration: InputDecoration(
+                    labelText: 'Google Maps API Key (Opsional)',
+                    hintText: 'Kosongkan untuk pakai OpenFreeMap Vektor Rp 0',
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                    suffixIcon: IconButton(
+                      icon: Icon(showGm ? Icons.visibility_off_rounded : Icons.visibility_rounded),
+                      onPressed: () => setS(() => showGm = !showGm),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                PosGradientButton(
+                  label: saving ? 'Menyimpan...' : 'Simpan & Sinkronkan ke Katalog',
+                  icon: Icons.check_circle_rounded,
+                  colors: const [Color(0xFF0F766E), Color(0xFF15803D)],
+                  height: 46,
+                  onTap: saving
+                      ? null
+                      : () async {
+                          setS(() => saving = true);
+                          try {
+                            await vm.saveMapApiKeys(
+                              tomtomApiKey: ttCtrl.text,
+                              googleMapsApiKey: gmCtrl.text,
+                            );
+                            if (ctx.mounted) Navigator.of(ctx).pop();
+                            if (context.mounted) {
+                              PosToast.show(
+                                context,
+                                ttCtrl.text.trim().isNotEmpty
+                                    ? 'TomTom Search API Key tersimpan & langsung aktif di aplikasi Customer!'
+                                    : 'Pengaturan API Key Peta berhasil disimpan.',
+                              );
+                            }
+                          } catch (e) {
+                            if (ctx.mounted) {
+                              setS(() => saving = false);
+                              PosToast.show(context, 'Gagal simpan: $e', isError: true);
+                            }
+                          }
+                        },
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+    ttCtrl.dispose();
+    gmCtrl.dispose();
+  }
+
   Future<void> _pickBranch(BuildContext context, PosViewModel vm) async {
     await showModalBottomSheet<void>(
       context: context,
@@ -1001,126 +1137,3 @@ class _PosKelolaTabViewState extends State<PosKelolaTabView> {
   }
 }
 
-/// Dialog Auto-Update APK POS In-App dengan streaming progress bar.
-class PosUpdateDialog extends StatefulWidget {
-  const PosUpdateDialog({super.key, required this.info});
-  final PosUpdateInfo info;
-
-  static Future<void> show(BuildContext context, {required PosUpdateInfo info}) {
-    return showDialog<void>(
-      context: context,
-      barrierDismissible: !info.force,
-      builder: (_) => PosUpdateDialog(info: info),
-    );
-  }
-
-  @override
-  State<PosUpdateDialog> createState() => _PosUpdateDialogState();
-}
-
-class _PosUpdateDialogState extends State<PosUpdateDialog> {
-  bool _downloading = false;
-  bool _cancelled = false;
-  double _progress = 0;
-  String _status = '';
-  String _error = '';
-
-  Future<void> _start() async {
-    setState(() {
-      _downloading = true;
-      _cancelled = false;
-      _error = '';
-      _status = 'Menyiapkan unduhan...';
-    });
-    try {
-      final ok = await PosUpdateService.instance.canRequestPackageInstalls();
-      if (!ok) {
-        await PosUpdateService.instance.openUnknownSourcesSettings();
-        if (mounted) {
-          setState(() {
-            _downloading = false;
-            _error = 'Izinkan "Instal aplikasi tidak dikenal" lalu tekan Perbarui lagi.';
-          });
-        }
-        return;
-      }
-      final path = await PosUpdateService.instance.downloadApk(
-        apkUrl: widget.info.apkUrl,
-        versionName: widget.info.remoteVersionName,
-        isCancelled: () => _cancelled,
-        onProgress: (rx, total) {
-          if (!mounted) return;
-          setState(() {
-            _progress = total > 0 ? (rx / total).clamp(0.0, 1.0) : 0;
-            final mb = (rx / (1024 * 1024)).toStringAsFixed(1);
-            _status = total > 0
-                ? 'Mengunduh $mb MB (${(_progress * 100).round()}%)...'
-                : 'Mengunduh $mb MB...';
-          });
-        },
-      );
-      if (mounted) setState(() => _status = 'Membuka pemasang Android...');
-      await PosUpdateService.instance.installApk(path);
-      if (mounted) Navigator.of(context).pop();
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _downloading = false;
-          _error = '$e'.replaceFirst('Exception: ', '');
-        });
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      title: Text(
-        'Pembaruan ${widget.info.displayRemoteVersion} Tersedia!',
-        style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900),
-      ),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (widget.info.notes.isNotEmpty)
-            Text(widget.info.notes, style: const TextStyle(fontSize: 12.5, height: 1.4)),
-          if (_downloading) ...[
-            const SizedBox(height: 14),
-            LinearProgressIndicator(value: _progress > 0 ? _progress : null),
-            const SizedBox(height: 6),
-            Text(_status, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
-          ],
-          if (_error.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Text(
-              _error,
-              style: const TextStyle(
-                color: NfColors.danger,
-                fontSize: 11.8,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ],
-      ),
-      actions: [
-        if (!widget.info.force)
-          TextButton(
-            onPressed: () {
-              _cancelled = true;
-              PosUpdateService.instance.markDismissed(widget.info.remoteVersionCode);
-              Navigator.of(context).pop();
-            },
-            child: const Text('Nanti'),
-          ),
-        FilledButton(
-          onPressed: _downloading ? null : _start,
-          style: FilledButton.styleFrom(backgroundColor: const Color(0xFF0F766E)),
-          child: const Text('Perbarui Sekarang', style: TextStyle(fontWeight: FontWeight.w900)),
-        ),
-      ],
-    );
-  }
-}

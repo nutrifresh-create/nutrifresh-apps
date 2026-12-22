@@ -84,14 +84,16 @@ class StaffUpdateService {
     final local = await getInstalledVersionInfo();
     try {
       final res = await http.get(
-        Uri.parse(StaffConfig.updateManifestUrl),
+        Uri.parse(
+          '${StaffConfig.updateManifestUrl}?t=${DateTime.now().millisecondsSinceEpoch}',
+        ),
         headers: const {
           'Accept': 'application/json',
           'User-Agent': 'NutriFreshStaffApp/${StaffConfig.appVersion}',
         },
-      ).timeout(const Duration(seconds: 8));
+      ).timeout(const Duration(seconds: 10));
       if (res.statusCode >= 200 && res.statusCode < 300) {
-        final decoded = jsonDecode(res.body);
+        final decoded = jsonDecode(utf8.decode(res.bodyBytes));
         if (decoded is Map) {
           final remoteCode = decoded['versionCode'] is num
               ? (decoded['versionCode'] as num).round()

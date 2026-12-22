@@ -401,6 +401,7 @@ class StoreSettings {
     this.storeLng = 109.014959,
     this.bannerSize = 'normal',
     this.googleMapsApiKey = '',
+    this.tomtomApiKey = '',
     this.promoSlides = const [],
     this.branches = const [],
     this.latestBroadcastPromo,
@@ -431,6 +432,7 @@ class StoreSettings {
   final double storeLng;
   final String bannerSize; // 'compact' | 'normal' | 'large'
   final String googleMapsApiKey;
+  final String tomtomApiKey;
   final List<PromoBannerSlide> promoSlides;
   final List<StoreBranch> branches;
   final BroadcastPromo? latestBroadcastPromo;
@@ -568,6 +570,7 @@ class StoreSettings {
       storeLng: storeLng,
       bannerSize: bannerSize,
       googleMapsApiKey: googleMapsApiKey,
+      tomtomApiKey: tomtomApiKey,
       promoSlides: promoSlides,
       branches: branches,
       latestBroadcastPromo: latestBroadcastPromo,
@@ -621,6 +624,7 @@ class StoreSettings {
       storeLng: storeLng,
       bannerSize: bannerSize,
       googleMapsApiKey: googleMapsApiKey,
+      tomtomApiKey: tomtomApiKey,
       promoSlides: promoSlides,
       branches: branches,
       latestBroadcastPromo: latestBroadcastPromo,
@@ -664,6 +668,7 @@ class StoreSettings {
         storeLng: storeLng,
         bannerSize: bannerSize,
         googleMapsApiKey: googleMapsApiKey,
+        tomtomApiKey: tomtomApiKey,
         promoSlides: promoSlides,
         branches: branches,
         latestBroadcastPromo: latestBroadcastPromo,
@@ -764,6 +769,7 @@ class StoreSettings {
         return (sz == 'compact' || sz == 'large') ? sz : 'normal';
       }(),
       googleMapsApiKey: (map['googleMapsApiKey'] ?? '').toString().trim(),
+      tomtomApiKey: (map['tomtomApiKey'] ?? map['tomtom_api_key'] ?? '').toString().trim(),
       promoSlides: slides,
       branches: brList,
       latestBroadcastPromo: bc,

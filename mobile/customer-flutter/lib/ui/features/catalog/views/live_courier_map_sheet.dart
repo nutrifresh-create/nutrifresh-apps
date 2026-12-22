@@ -58,7 +58,7 @@ class _LiveCourierMapSheetState extends State<LiveCourierMapSheet> {
   Timer? _pollTimer;
   bool _pollInFlight = false;
   bool _sendingPin = false;
-  bool _gmapsFailed = false;
+  bool _vectorMapFailed = false;
   bool _gmapQuotaReady = false;
   bool _gmapQuotaAllowed = true;
   bool _countedGmapLoad = false;
@@ -327,8 +327,11 @@ class _LiveCourierMapSheetState extends State<LiveCourierMapSheet> {
             final ord = _findOrder();
             final br = widget.shopVm.activeBranch;
             final gKey = widget.shopVm.settings.googleMapsApiKey.trim();
-            final useGoogleMaps =
-                _gmapQuotaReady && _gmapQuotaAllowed && gKey.isNotEmpty && !_gmapsFailed;
+            final effectiveApiKey =
+                (_gmapQuotaReady && _gmapQuotaAllowed && gKey.isNotEmpty)
+                    ? gKey
+                    : '';
+            final useVectorMap = _gmapQuotaReady && !_vectorMapFailed;
 
             final storePt = LatLng(br.lat, br.lng);
             final custPt = (ord?.customerLat != null && ord?.customerLng != null)
@@ -339,7 +342,7 @@ class _LiveCourierMapSheetState extends State<LiveCourierMapSheet> {
                 : null;
             final center = courPt ?? custPt ?? storePt;
 
-            if (_gmapQuotaReady && !useGoogleMaps && custPt != null) {
+            if (_gmapQuotaReady && !useVectorMap && custPt != null) {
               _fetchOsmRoadRouteIfNeeded(courPt ?? storePt, custPt);
             }
 
@@ -442,9 +445,9 @@ class _LiveCourierMapSheetState extends State<LiveCourierMapSheet> {
                         children: [
                           if (!_gmapQuotaReady)
                             const ColoredBox(color: Color(0xFFF3F6F0))
-                          else if (useGoogleMaps)
+                          else if (useVectorMap)
                             NfGoogleLiveTrackingMap(
-                              apiKey: gKey,
+                              apiKey: effectiveApiKey,
                               storeLat: br.lat,
                               storeLng: br.lng,
                               customerLat: ord?.customerLat,
@@ -460,14 +463,15 @@ class _LiveCourierMapSheetState extends State<LiveCourierMapSheet> {
                                   setState(() => _roadRouteInfo = info);
                                 }
                               },
-                              onReady: () {
-                                if (_countedGmapLoad) return;
-                                _countedGmapLoad = true;
-                                SessionStorageService().recordGoogleMapsLoad();
+                              onEngineChanged: (eng) {
+                                if (eng == 'google' && !_countedGmapLoad) {
+                                  _countedGmapLoad = true;
+                                  SessionStorageService().recordGoogleMapsLoad();
+                                }
                               },
                               onAuthFailure: () {
                                 if (mounted) {
-                                  setState(() => _gmapsFailed = true);
+                                  setState(() => _vectorMapFailed = true);
                                 }
                               },
                             )
@@ -567,7 +571,7 @@ class _LiveCourierMapSheetState extends State<LiveCourierMapSheet> {
                                       );
                                       return;
                                     }
-                                    if (useGoogleMaps) {
+                                    if (useVectorMap) {
                                       _gmapCtrl.focusCourier();
                                     } else {
                                       _osmCtrl.move(courPt, 16.5);
@@ -583,7 +587,7 @@ class _LiveCourierMapSheetState extends State<LiveCourierMapSheet> {
                                     isDark: isDark,
                                     onTap: () {
                                       NfMotion.tap();
-                                      if (useGoogleMaps) {
+                                      if (useVectorMap) {
                                         _gmapCtrl.focusDestination();
                                       } else {
                                         _osmCtrl.move(custPt, 16.5);
@@ -599,7 +603,7 @@ class _LiveCourierMapSheetState extends State<LiveCourierMapSheet> {
                                   isDark: isDark,
                                   onTap: () {
                                     NfMotion.tap();
-                                    if (useGoogleMaps) {
+                                    if (useVectorMap) {
                                       _gmapCtrl.fitAll();
                                     } else {
                                       _osmCtrl.move(center, 14.5);

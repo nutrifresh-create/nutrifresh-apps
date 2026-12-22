@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/config/supabase_config.dart';
+import '../../core/data/cilacap_places.dart';
 
 /// Saran lokasi dari Photon / Nominatim Indonesia (sama seperti `web/index.html`).
 class PlaceSuggestion {
@@ -269,6 +270,7 @@ class CatalogService {
     double lat,
     double lng, {
     String googleApiKey = '',
+    String tomtomApiKey = '',
   }) async {
     final headers = <String, String>{
       'Accept': 'application/json',
@@ -283,7 +285,7 @@ class CatalogService {
             .get(Uri.parse(url), headers: headers)
             .timeout(const Duration(seconds: 5));
         if (res.statusCode >= 200 && res.statusCode < 300) {
-          final decoded = jsonDecode(res.body);
+          final decoded = jsonDecode(utf8.decode(res.bodyBytes));
           if (decoded is Map) {
             final addr =
                 decoded['address'] is Map ? decoded['address'] as Map : const {};
@@ -318,7 +320,34 @@ class CatalogService {
         }
       } catch (_) {}
 
-      // 2. Fallback Google Geocoding REST hanya bila Nominatim gagal/kosong
+      // 2. Fallback TomTom Reverse Geocode gratis (2.500/hr tanpa kartu kredit) jika Nominatim kosong
+      final ttKey = tomtomApiKey.trim();
+      if (ttKey.isNotEmpty) {
+        try {
+          final ttUrl =
+              'https://api.tomtom.com/search/2/reverseGeocode/$lat,$lng.json?key=${Uri.encodeQueryComponent(ttKey)}&language=id-ID';
+          final ttRes = await http
+              .get(Uri.parse(ttUrl), headers: headers)
+              .timeout(const Duration(seconds: 5));
+          if (ttRes.statusCode >= 200 && ttRes.statusCode < 300) {
+            final ttDecoded = jsonDecode(utf8.decode(ttRes.bodyBytes));
+            if (ttDecoded is Map && ttDecoded['addresses'] is List) {
+              final addrs = ttDecoded['addresses'] as List;
+              if (addrs.isNotEmpty && addrs.first is Map) {
+                final a = (addrs.first as Map)['address'];
+                if (a is Map) {
+                  final fmt = '${a['freeformAddress'] ?? ''}'
+                      .replaceAll(RegExp(r',\s*Indonesia$', caseSensitive: false), '')
+                      .trim();
+                  if (fmt.isNotEmpty) return fmt;
+                }
+              }
+            }
+          }
+        } catch (_) {}
+      }
+
+      // 3. Fallback Google Geocoding REST hanya bila Nominatim & TomTom gagal/kosong
       final gKey = googleApiKey.trim();
       if (gKey.isNotEmpty) {
         final gUrl =
@@ -327,7 +356,7 @@ class CatalogService {
             .get(Uri.parse(gUrl), headers: headers)
             .timeout(const Duration(seconds: 6));
         if (gRes.statusCode >= 200 && gRes.statusCode < 300) {
-          final gDecoded = jsonDecode(gRes.body);
+          final gDecoded = jsonDecode(utf8.decode(gRes.bodyBytes));
           if (gDecoded is Map && gDecoded['results'] is List) {
             final results = gDecoded['results'] as List;
             if (results.isNotEmpty && results.first is Map) {
@@ -345,14 +374,17 @@ class CatalogService {
     }
   }
 
-  /// Pencarian alamat Indonesia **Hemat Kuota ($0)** sekitar gerai aktif:
-  /// 1. Prioritas Photon + Nominatim Indonesia (100% gratis, urut jarak terdekat).
-  /// 2. Fallback Google Places Text Search REST hanya jika hasil gratis kosong & `googleApiKey` diizinkan.
+  /// Pencarian alamat Indonesia **4-Lapis Gratis (Rp 0)** terfokus area Cilacap:
+  /// 1. Direktori Instan Lokasi & Kantor Populer Cilacap (0 ms offline, terverifikasi).
+  /// 2. Opsional TomTom Free Search API (20.000/bulan tanpa kartu kredit) bila `tomtomApiKey` diisi.
+  /// 3. Paralel Photon Komoot (bias GPS Cilacap) + Nominatim Indonesia (viewbox Cilacap).
+  /// 4. Fallback Google Places Text Search REST hanya jika hasil gratis kosong & `googleApiKey` aktif.
   Future<List<PlaceSuggestion>> searchIndonesiaPlaces(
     String query, {
     double biasLat = -7.705366,
     double biasLng = 109.014959,
     String googleApiKey = '',
+    String tomtomApiKey = '',
   }) async {
     final q = query.trim();
     if (q.length < 2) return const [];
@@ -363,25 +395,131 @@ class CatalogService {
     final encoded = Uri.encodeQueryComponent(q);
 
     final out = <PlaceSuggestion>[];
-    final seen = <String>{};
+    final seenNames = <String>{};
+    final curatedHits = <String>{};
+    final tomtomHits = <String>{};
     final reqHeaders = <String, String>{
       'Accept': 'application/json',
       if (!kIsWeb) 'User-Agent': 'NutriFreshCustomerApp/2.6',
     };
 
+    bool isDuplicate(String label, double lat, double lng) {
+      final norm = label.toLowerCase().trim();
+      if (norm.isEmpty || seenNames.contains(norm)) return true;
+      for (final existing in out) {
+        if (_haversineKm(existing.lat, existing.lng, lat, lng) < 0.065) {
+          final aShort = existing.shortName.toLowerCase();
+          final bShort = norm.split(',').first.trim();
+          if (aShort.isNotEmpty &&
+              bShort.isNotEmpty &&
+              (aShort.contains(bShort) || bShort.contains(aShort))) {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    void addCandidate(
+      PlaceSuggestion item, {
+      bool isCurated = false,
+      bool isTomTom = false,
+    }) {
+      if (isDuplicate(item.name, item.lat, item.lng)) return;
+      final key = item.name.toLowerCase().trim();
+      seenNames.add(key);
+      if (isCurated) curatedHits.add(key);
+      if (isTomTom) tomtomHits.add(key);
+      out.add(item);
+    }
+
+    // 1. Direktori Instan Kantor & Lokasi Populer Cilacap (0 ms, offline)
+    final localMatches = CilacapPlacesDirectory.search(
+      q,
+      biasLat: biasLat,
+      biasLng: biasLng,
+      limit: 5,
+    );
+    for (final m in localMatches) {
+      addCandidate(
+        PlaceSuggestion(
+          name: m.place.displayLabel,
+          shortName: m.place.name,
+          lat: m.place.lat,
+          lng: m.place.lng,
+          isPoi: true,
+          distKm: m.distKm,
+        ),
+        isCurated: true,
+      );
+    }
+
     Future<dynamic> getJson(String url) async {
-      final res = await http
-          .get(Uri.parse(url), headers: reqHeaders)
-          .timeout(const Duration(seconds: 7));
-      if (res.statusCode < 200 || res.statusCode >= 300) return null;
-      return jsonDecode(res.body);
+      try {
+        final res = await http
+            .get(Uri.parse(url), headers: reqHeaders)
+            .timeout(const Duration(seconds: 6));
+        if (res.statusCode < 200 || res.statusCode >= 300) return null;
+        return jsonDecode(utf8.decode(res.bodyBytes));
+      } catch (_) {
+        return null;
+      }
     }
 
     try {
-      // 1. Photon Komoot (Gratis $0, cepat & terikat sekitar gerai aktif)
+      final ttKey = tomtomApiKey.trim();
       final photonUrl =
-          'https://photon.komoot.io/api/?q=$encoded&limit=6&lat=$biasLat&lon=$biasLng&bbox=$minLon,$minLat,$maxLon,$maxLat';
-      final pJson = await getJson(photonUrl);
+          'https://photon.komoot.io/api/?q=$encoded&limit=7&lat=$biasLat&lon=$biasLng&bbox=$minLon,$minLat,$maxLon,$maxLat';
+      final nomUrl =
+          'https://nominatim.openstreetmap.org/search?format=json&limit=6&countrycodes=id&viewbox=$minLon,$maxLat,$maxLon,$minLat&bounded=1&accept-language=id&q=$encoded';
+      final ttUrl = ttKey.isNotEmpty
+          ? 'https://api.tomtom.com/search/2/search/${Uri.encodeComponent(q)}.json?key=${Uri.encodeQueryComponent(ttKey)}&typeahead=true&countrySet=ID&lat=$biasLat&lon=$biasLng&radius=35000&limit=7&language=id-ID'
+          : '';
+
+      // Jalankan Photon + Nominatim (+ TomTom opsional) secara paralel agar cepat!
+      final parallel = await Future.wait<dynamic>([
+        getJson(photonUrl),
+        getJson(nomUrl),
+        if (ttUrl.isNotEmpty) getJson(ttUrl) else Future.value(null),
+      ]);
+
+      // 2. TomTom Free Search (jika dikonfigurasi — sangat lengkap untuk kantor/ruko!)
+      final ttJson = parallel[2];
+      if (ttJson is Map && ttJson['results'] is List) {
+        for (final raw in ttJson['results'] as List) {
+          if (raw is! Map) continue;
+          final pos = raw['position'] is Map ? raw['position'] as Map : const {};
+          final lat = (pos['lat'] is num) ? (pos['lat'] as num).toDouble() : null;
+          final lng = (pos['lon'] is num) ? (pos['lon'] as num).toDouble() : null;
+          if (lat == null || lng == null) continue;
+          final poi = raw['poi'] is Map ? raw['poi'] as Map : const {};
+          final addr = raw['address'] is Map ? raw['address'] as Map : const {};
+          final pName = '${poi['name'] ?? ''}'.trim();
+          final freeAddr = '${addr['freeformAddress'] ?? ''}'
+              .replaceAll(RegExp(r',\s*Indonesia$', caseSensitive: false), '')
+              .trim();
+          final label = [
+            if (pName.isNotEmpty) pName,
+            if (freeAddr.isNotEmpty && !freeAddr.toLowerCase().startsWith(pName.toLowerCase()))
+              freeAddr,
+          ].join(', ');
+          if (label.isEmpty) continue;
+          addCandidate(
+            PlaceSuggestion(
+              name: label,
+              shortName: pName.isNotEmpty ? pName : label.split(',').first.trim(),
+              lat: lat,
+              lng: lng,
+              isPoi: pName.isNotEmpty,
+              distKm: _haversineKm(biasLat, biasLng, lat, lng),
+            ),
+            isTomTom: true,
+          );
+        }
+      }
+
+      // 3a. Photon Komoot (Gratis Rp 0, bias Cilacap)
+      final pJson = parallel[0];
       if (pJson is Map && pJson['features'] is List) {
         for (final raw in pJson['features'] as List) {
           if (raw is! Map) continue;
@@ -413,42 +551,35 @@ class CatalogService {
                 '${props[k]}'.trim(),
           ];
           final uniq = parts.toSet().join(', ');
-          if (uniq.isEmpty || seen.contains(uniq.toLowerCase())) continue;
-          seen.add(uniq.toLowerCase());
-          out.add(PlaceSuggestion(
-            name: uniq,
-            shortName: '${props['name'] ?? ''}'.trim(),
-            lat: lat,
-            lng: lng,
-            distKm: _haversineKm(biasLat, biasLng, lat, lng),
-            isPoi: props['osm_key'] != null &&
-                props['osm_key'] != 'highway' &&
-                props['osm_key'] != 'place',
-          ));
+          if (uniq.isEmpty) continue;
+          addCandidate(
+            PlaceSuggestion(
+              name: uniq,
+              shortName: '${props['name'] ?? uniq.split(',').first}'.trim(),
+              lat: lat,
+              lng: lng,
+              distKm: _haversineKm(biasLat, biasLng, lat, lng),
+              isPoi: props['osm_key'] != null &&
+                  props['osm_key'] != 'highway' &&
+                  props['osm_key'] != 'place',
+            ),
+          );
         }
       }
 
-      // 2. Nominatim Indonesia (Gratis $0)
-      if (out.length < 4) {
-        final nomUrl =
-            'https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=id&viewbox=$minLon,$maxLat,$maxLon,$minLat&bounded=1&accept-language=id&q=$encoded';
-        final nJson = await getJson(nomUrl);
-        if (nJson is List) {
-          for (final raw in nJson) {
-            if (raw is! Map) continue;
-            final disp = '${raw['display_name'] ?? ''}'
-                .replaceAll(RegExp(r',\s*Indonesia$', caseSensitive: false), '')
-                .trim();
-            final lat = double.tryParse('${raw['lat'] ?? ''}');
-            final lng = double.tryParse('${raw['lon'] ?? ''}');
-            if (disp.isEmpty ||
-                lat == null ||
-                lng == null ||
-                seen.contains(disp.toLowerCase())) {
-              continue;
-            }
-            seen.add(disp.toLowerCase());
-            out.add(PlaceSuggestion(
+      // 3b. Nominatim Cilacap Bounded (Gratis Rp 0)
+      final nJson = parallel[1];
+      if (nJson is List) {
+        for (final raw in nJson) {
+          if (raw is! Map) continue;
+          final disp = '${raw['display_name'] ?? ''}'
+              .replaceAll(RegExp(r',\s*Indonesia$', caseSensitive: false), '')
+              .trim();
+          final lat = double.tryParse('${raw['lat'] ?? ''}');
+          final lng = double.tryParse('${raw['lon'] ?? ''}');
+          if (disp.isEmpty || lat == null || lng == null) continue;
+          addCandidate(
+            PlaceSuggestion(
               name: disp,
               shortName: '${raw['name'] ?? disp.split(',').first}'.trim(),
               lat: lat,
@@ -457,12 +588,12 @@ class CatalogService {
               isPoi: raw['class'] != null &&
                   raw['class'] != 'highway' &&
                   raw['class'] != 'place',
-            ));
-          }
+            ),
+          );
         }
       }
 
-      // 3. Fallback Google Places Text Search REST hanya jika hasil gratis benar-benar kosong & key diizinkan
+      // 4. Fallback Google Places Text Search REST hanya jika hasil gratis benar-benar kosong & key diizinkan
       final gKey = googleApiKey.trim();
       if (out.isEmpty && gKey.isNotEmpty) {
         try {
@@ -490,9 +621,9 @@ class CatalogService {
               )
               .timeout(const Duration(seconds: 7));
           if (pRes.statusCode >= 200 && pRes.statusCode < 300) {
-            final pJson = jsonDecode(pRes.body);
-            if (pJson is Map && pJson['places'] is List) {
-              for (final raw in pJson['places'] as List) {
+            final gJson = jsonDecode(utf8.decode(pRes.bodyBytes));
+            if (gJson is Map && gJson['places'] is List) {
+              for (final raw in gJson['places'] as List) {
                 if (raw is! Map) continue;
                 final loc =
                     raw['location'] is Map ? raw['location'] as Map : const {};
@@ -514,26 +645,28 @@ class CatalogService {
                   if (disp.isNotEmpty) disp,
                   if (fAddr.isNotEmpty && !fAddr.startsWith(disp)) fAddr,
                 ].join(' — ');
-                if (combined.isEmpty || seen.contains(combined.toLowerCase())) {
-                  continue;
-                }
-                seen.add(combined.toLowerCase());
-                out.add(PlaceSuggestion(
-                  name: combined,
-                  shortName: disp,
-                  lat: lat,
-                  lng: lng,
-                  isPoi: disp.isNotEmpty,
-                  distKm: _haversineKm(biasLat, biasLng, lat, lng),
-                ));
+                if (combined.isEmpty) continue;
+                addCandidate(
+                  PlaceSuggestion(
+                    name: combined,
+                    shortName: disp,
+                    lat: lat,
+                    lng: lng,
+                    isPoi: disp.isNotEmpty,
+                    distKm: _haversineKm(biasLat, biasLng, lat, lng),
+                  ),
+                );
               }
             }
           }
         } catch (_) {}
       }
+
+      // 5. Fallback Indonesia luas via Nominatim jika pencarian spesifik masih kosong
       if (out.isEmpty) {
+        final withCity = q.toLowerCase().contains('cilacap') ? q : '$q Cilacap';
         final fallbackUrl =
-            'https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=id&accept-language=id&q=$encoded';
+            'https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=id&accept-language=id&q=${Uri.encodeQueryComponent(withCity)}';
         final fJson = await getJson(fallbackUrl);
         if (fJson is List) {
           for (final raw in fJson) {
@@ -543,17 +676,16 @@ class CatalogService {
                 .trim();
             final lat = double.tryParse('${raw['lat'] ?? ''}');
             final lng = double.tryParse('${raw['lon'] ?? ''}');
-            if (disp.isEmpty || lat == null || lng == null || seen.contains(disp.toLowerCase())) {
-              continue;
-            }
-            seen.add(disp.toLowerCase());
-            out.add(PlaceSuggestion(
-              name: disp,
-              shortName: '${raw['name'] ?? disp.split(',').first}'.trim(),
-              lat: lat,
-              lng: lng,
-              distKm: _haversineKm(biasLat, biasLng, lat, lng),
-            ));
+            if (disp.isEmpty || lat == null || lng == null) continue;
+            addCandidate(
+              PlaceSuggestion(
+                name: disp,
+                shortName: '${raw['name'] ?? disp.split(',').first}'.trim(),
+                lat: lat,
+                lng: lng,
+                distKm: _haversineKm(biasLat, biasLng, lat, lng),
+              ),
+            );
           }
         }
       }
@@ -561,16 +693,30 @@ class CatalogService {
       // Abaikan error jaringan pencarian alamat agar UI tetap responsif.
     }
 
-    final tokens = q.toLowerCase().split(RegExp(r'\s+')).where((w) => w.length >= 3).toList();
+    final tokens = q
+        .toLowerCase()
+        .split(RegExp(r'\s+'))
+        .where((w) => w.length >= 2 && w != 'cilacap')
+        .toList();
     out.sort((a, b) {
-      final aMatch = tokens.where((t) => a.name.toLowerCase().contains(t)).length;
-      final bMatch = tokens.where((t) => b.name.toLowerCase().contains(t)).length;
-      if (a.distKm <= 50 && b.distKm <= 50 && aMatch != bMatch) {
+      final aKey = a.name.toLowerCase().trim();
+      final bKey = b.name.toLowerCase().trim();
+      final aCur = curatedHits.contains(aKey);
+      final bCur = curatedHits.contains(bKey);
+      if (aCur != bCur) return aCur ? -1 : 1;
+      final aMatch = tokens.where((t) => aKey.contains(t)).length;
+      final bMatch = tokens.where((t) => bKey.contains(t)).length;
+      if (a.distKm <= 40 && b.distKm <= 40 && aMatch != bMatch) {
         return bMatch.compareTo(aMatch);
+      }
+      final aTt = tomtomHits.contains(aKey) && a.distKm <= 35;
+      final bTt = tomtomHits.contains(bKey) && b.distKm <= 35;
+      if (aTt != bTt && (a.distKm - b.distKm).abs() < 8) {
+        return aTt ? -1 : 1;
       }
       return a.distKm.compareTo(b.distKm);
     });
-    return out;
+    return out.take(8).toList(growable: false);
   }
 
   Future<List<Map<String, dynamic>>> fetchPublicPointRewards() async {
@@ -844,7 +990,7 @@ class CatalogService {
     try {
       final res = await http.get(
         Uri.parse(
-          'https://github.com/nutrifresh-create/nutrifresh-apps/releases/download/latest-apks/update-customer.json',
+          'https://github.com/nutrifresh-create/nutrifresh-apps/releases/download/latest-apks/update-customer.json?t=${DateTime.now().millisecondsSinceEpoch}',
         ),
         headers: const {
           'Accept': 'application/json',
@@ -852,7 +998,7 @@ class CatalogService {
         },
       ).timeout(const Duration(seconds: 7));
       if (res.statusCode >= 200 && res.statusCode < 300) {
-        final decoded = jsonDecode(res.body);
+        final decoded = jsonDecode(utf8.decode(res.bodyBytes));
         if (decoded is Map) return Map<String, dynamic>.from(decoded);
       }
 
@@ -866,7 +1012,7 @@ class CatalogService {
         },
       ).timeout(const Duration(seconds: 7));
       if (res2.statusCode < 200 || res2.statusCode >= 300) return null;
-      final decoded2 = jsonDecode(res2.body);
+      final decoded2 = jsonDecode(utf8.decode(res2.bodyBytes));
       return decoded2 is Map ? Map<String, dynamic>.from(decoded2) : null;
     } catch (_) {
       return null;

@@ -860,6 +860,8 @@ class PosStoreSettings {
     this.pointsExcludeObral = true,
     this.memberDiscountType = 'none', // 'none' | 'percent' | 'nominal'
     this.memberDiscountValue = 0,
+    this.tomtomApiKey = '',
+    this.googleMapsApiKey = '',
     this.closingChecklistItems = defaultClosingChecklist,
     this.branches = const [
       PosBranch(
@@ -900,6 +902,8 @@ class PosStoreSettings {
   final bool pointsExcludeObral;
   final String memberDiscountType;
   final double memberDiscountValue;
+  final String tomtomApiKey;
+  final String googleMapsApiKey;
   final List<String> closingChecklistItems;
   final List<PosBranch> branches;
 
@@ -958,6 +962,8 @@ class PosStoreSettings {
       pointsExcludeObral: m.containsKey('pointsExcludeObral') ? asBool(m['pointsExcludeObral'], true) : true,
       memberDiscountType: asStr(m['memberDiscountType'], 'none'),
       memberDiscountValue: asDouble(m['memberDiscountValue']),
+      tomtomApiKey: asStr(m['tomtomApiKey'], asStr(m['tomtom_api_key'])),
+      googleMapsApiKey: asStr(m['googleMapsApiKey']),
       closingChecklistItems: checklist.isEmpty ? defaultClosingChecklist : checklist,
       branches: branches.isEmpty
           ? const [

@@ -53,7 +53,8 @@ class _StaffCourierNavPageState extends State<StaffCourierNavPage> {
   final _gmapCtrl = StaffGmapController();
   final _osmCtrl = MapController();
 
-  bool _useGoogleMaps = false;
+  bool _useVectorMap = false;
+  String _mapEngine = 'openfreemap';
   bool _followCourier = true;
   bool _showAllSteps = false;
   bool _pingingArrived = false;
@@ -74,10 +75,7 @@ class _StaffCourierNavPageState extends State<StaffCourierNavPage> {
   @override
   void initState() {
     super.initState();
-    _useGoogleMaps = !kIsWeb && widget.vm.canUseGoogleMapsThisMonth;
-    if (_useGoogleMaps) {
-      unawaited(widget.vm.recordGoogleMapLoad());
-    }
+    _useVectorMap = !kIsWeb;
     _initCoordinates();
   }
 
@@ -141,7 +139,7 @@ class _StaffCourierNavPageState extends State<StaffCourierNavPage> {
         if (!mounted) return;
         final next = LatLng(pos.latitude, pos.longitude);
         setState(() => _courierPoint = next);
-        if (_followCourier && !_useGoogleMaps) {
+        if (_followCourier && !_useVectorMap) {
           try {
             _osmCtrl.move(next, _osmCtrl.camera.zoom < 16 ? 16.5 : _osmCtrl.camera.zoom);
           } catch (_) {}
@@ -178,7 +176,7 @@ class _StaffCourierNavPageState extends State<StaffCourierNavPage> {
       if (!mounted) return;
       if (res != null) {
         setState(() => _route = res);
-        if (_useGoogleMaps && _gmapCtrl.isReady) {
+        if (_useVectorMap && _gmapCtrl.isReady) {
           unawaited(_gmapCtrl.setRoadRoute(res.points));
         }
       }
@@ -260,10 +258,12 @@ class _StaffCourierNavPageState extends State<StaffCourierNavPage> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          // 1. KANVAS PETA: Google Maps Grab-style (hemat kuota) atau OSM fallback ($0)
-          if (_useGoogleMaps)
+          // 1. KANVAS PETA: OpenFreeMap Bright Vector 60 FPS (Rp 0) / Google Maps, fallback OSM
+          if (_useVectorMap)
             StaffGmapCanvas(
-              apiKey: widget.vm.settings.googleMapsApiKey,
+              apiKey: widget.vm.canUseGoogleMapsThisMonth
+                  ? widget.vm.settings.googleMapsApiKey
+                  : '',
               storeLat: geo.lat,
               storeLng: geo.lng,
               destLat: dest.latitude,
@@ -278,13 +278,19 @@ class _StaffCourierNavPageState extends State<StaffCourierNavPage> {
                   setState(() => _followCourier = false);
                 }
               },
+              onEngineChanged: (eng) {
+                if (mounted) setState(() => _mapEngine = eng);
+                if (eng == 'google') {
+                  unawaited(widget.vm.recordGoogleMapLoad());
+                }
+              },
               onReady: () {
                 if (_route != null && _route!.points.length >= 2) {
                   _gmapCtrl.setRoadRoute(_route!.points);
                 }
               },
               onFailure: () {
-                if (mounted) setState(() => _useGoogleMaps = false);
+                if (mounted) setState(() => _useVectorMap = false);
               },
             )
           else
@@ -432,7 +438,11 @@ class _StaffCourierNavPageState extends State<StaffCourierNavPage> {
                                         borderRadius: BorderRadius.circular(99),
                                       ),
                                       child: Text(
-                                        _useGoogleMaps ? 'GMaps' : 'OSM Hemat',
+                                        _useVectorMap
+                                            ? (_mapEngine == 'google'
+                                                ? 'GMaps'
+                                                : 'Peta Vektor')
+                                            : 'OSM Hemat',
                                         style: const TextStyle(
                                           color: Colors.white,
                                           fontSize: 9.5,

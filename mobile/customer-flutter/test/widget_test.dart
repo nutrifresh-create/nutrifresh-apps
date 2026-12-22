@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:nutrifresh_customer/core/data/cilacap_places.dart';
 import 'package:nutrifresh_customer/core/motion/nf_motion.dart';
 import 'package:nutrifresh_customer/core/services/app_update_service.dart';
+import 'package:nutrifresh_customer/core/services/map_link_resolver.dart';
 import 'package:nutrifresh_customer/core/theme/nutrifresh_theme.dart';
 import 'package:nutrifresh_customer/core/utils/qris_engine.dart';
 import 'package:nutrifresh_customer/core/widgets/nf_animations.dart';
@@ -1639,6 +1641,60 @@ void main() {
       expect(await storage.canUseGoogleMapsThisMonth(cap: 2), isTrue);
       expect(await storage.recordGoogleMapsLoad(), 2);
       expect(await storage.canUseGoogleMapsThisMonth(cap: 2), isFalse);
+    });
+
+    test('v2.6.6 CilacapPlacesDirectory finds offices, hospitals & banks in 0 ms', () {
+      final rsud = CilacapPlacesDirectory.search('rsud');
+      expect(rsud, isNotEmpty);
+      expect(rsud.first.place.name, contains('RSUD'));
+
+      final pemkab = CilacapPlacesDirectory.search('kantor bupati');
+      expect(pemkab, isNotEmpty);
+      expect(pemkab.first.place.name, contains('Bupati'));
+
+      final pertamina = CilacapPlacesDirectory.search('pertamina kilang');
+      expect(pertamina, isNotEmpty);
+      expect(pertamina.first.place.name, contains('Pertamina'));
+
+      final pnc = CilacapPlacesDirectory.search('pnc');
+      expect(pnc, isNotEmpty);
+      expect(pnc.first.place.name, contains('Politeknik'));
+
+      final bri = CilacapPlacesDirectory.search('bank bri');
+      expect(bri, isNotEmpty);
+      expect(bri.first.place.name, contains('BRI'));
+    });
+
+    test('v2.6.6 MapLinkResolver parses !3d/!4d, @lat,lng, ?q= and raw coords', () {
+      final pinUrl = MapLinkResolver.parseGoogleMapsUrl(
+        'https://www.google.com/maps/place/RSUD+Cilacap/@-7.7100,109.0100,16z/data=!3m1!4b1!4m6!3m5!1s0x0!8m2!3d-7.71732!4d109.015834',
+      );
+      expect(pinUrl.hasCoords, isTrue);
+      expect(pinUrl.lat, closeTo(-7.71732, 0.0001));
+      expect(pinUrl.lng, closeTo(109.015834, 0.0001));
+      expect(pinUrl.placeName, 'RSUD Cilacap');
+
+      final waWrap = MapLinkResolver.parseGoogleMapsUrl(
+        'Kirim ke sini kak: https://maps.google.com/?q=-7.725886,109.009527 terima kasih',
+      );
+      expect(waWrap.hasCoords, isTrue);
+      expect(waWrap.lat, closeTo(-7.725886, 0.0001));
+
+      final rawCoords = MapLinkResolver.parseGoogleMapsUrl('-7.705366, 109.014959');
+      expect(rawCoords.hasCoords, isTrue);
+      expect(rawCoords.lng, closeTo(109.014959, 0.0001));
+
+      expect(
+        MapLinkResolver.looksLikeMapLinkOrCoords('https://maps.app.goo.gl/AbCdEf123'),
+        isTrue,
+      );
+      expect(
+        MapLinkResolver.looksLikeMapLinkOrCoords('Jl. Gatot Subroto Cilacap'),
+        isFalse,
+      );
+
+      final sTt = StoreSettings.fromMap({'tomtomApiKey': 'tt-demo-key'});
+      expect(sTt.tomtomApiKey, 'tt-demo-key');
     });
   });
 }

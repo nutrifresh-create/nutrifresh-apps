@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../../../core/motion/nf_motion.dart';
+import '../../../../core/services/map_link_resolver.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/widgets/nf_fruit_loader.dart';
 import '../../../../core/widgets/nf_glass.dart';
@@ -56,7 +58,9 @@ class AddressBookSheet extends StatefulWidget {
 class _AddressBookSheetState extends State<AddressBookSheet> {
   bool _isFormMode = false;
   bool _mapExpanded = false;
-  bool _gmapFailed = false;
+  bool _vectorMapFailed = false;
+  String _activeMapEngine = 'openfreemap';
+  bool _resolvingMapLink = false;
   bool _gmapQuotaReady = false;
   bool _gmapQuotaAllowed = true;
   bool _countedGmapLoad = false;
@@ -127,14 +131,21 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
     super.dispose();
   }
 
-  bool get _useGoogleMaps =>
-      _gmapQuotaReady &&
-      _gmapQuotaAllowed &&
-      widget.shopVm.settings.googleMapsApiKey.trim().isNotEmpty &&
-      !_gmapFailed;
+  bool get _useVectorMap => _gmapQuotaReady && !_vectorMapFailed;
+
+  String get _effectiveGoogleApiKey => (_gmapQuotaReady &&
+          _gmapQuotaAllowed &&
+          widget.shopVm.settings.googleMapsApiKey.trim().isNotEmpty)
+      ? widget.shopVm.settings.googleMapsApiKey.trim()
+      : '';
+
+  bool get _isGoogleActive =>
+      _useVectorMap &&
+      _activeMapEngine == 'google' &&
+      _gmapCtrl.isGoogleEngine;
 
   void _moveActiveMap(double lat, double lng, {double zoom = 17.0}) {
-    if (_useGoogleMaps) {
+    if (_useVectorMap) {
       _gmapCtrl.moveTo(lat, lng, zoom: zoom);
     } else {
       try {
@@ -182,13 +193,18 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
       });
       return;
     }
+    // Deteksi otomatis jika pelanggan menempel link Google Maps / koordinat langsung ke kotak cari!
+    if (MapLinkResolver.looksLikeMapLinkOrCoords(q)) {
+      _applyPastedMapLink(q, fromSearchBar: true);
+      return;
+    }
     setState(() => _searching = true);
     Future<void> runSearch() async {
       final br = widget.shopVm.activeBranch;
       final biasLat = _lat != 0 ? _lat : br.lat;
       final biasLng = _lng != 0 ? _lng : br.lng;
-      // 1. Prioritas Google Places Autocomplete JS SDK (identik 100% dengan web!)
-      if (_useGoogleMaps && _gmapCtrl.isReady) {
+      // 1. Jika Google Maps JS aktif & valid, coba Google Places Autocomplete dulu
+      if (_isGoogleActive) {
         final gHits = await _gmapCtrl.searchPlaces(
           q,
           biasLat: biasLat,
@@ -204,12 +220,12 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
           return;
         }
       }
-      // 2. Fallback Photon + Nominatim Indonesia terikat sekitar gerai aktif ($0 bila mode hemat)
+      // 2. Pencarian Pintar 4-Lapis Rp 0 (Direktori Kantor Cilacap + TomTom opsional + Photon + Nominatim)
       final hits = await widget.shopVm.searchPlaces(
         q,
         biasLat: biasLat,
         biasLng: biasLng,
-        allowGoogleApi: _useGoogleMaps,
+        allowGoogleApi: _isGoogleActive,
       );
       if (!mounted || seq != _searchSeq) return;
       setState(() {
@@ -297,10 +313,10 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
       }
       if (!mounted || seq != _revSeq) return;
       setState(() => _resolvingPin = true);
-      // 1. Prioritas deteksi POI terdaftar (28m) + Geocoder Google Maps JS (identik web!)
+      // 1. Prioritas deteksi POI terdaftar (28m) + Geocoder Google Maps JS (jika engine Google aktif)
       String? resolved;
       String? poiName;
-      if (_useGoogleMaps && _gmapCtrl.isReady) {
+      if (_isGoogleActive) {
         final pinRes = await _gmapCtrl.resolvePin(_lat, _lng);
         if (!mounted || seq != _revSeq) return;
         if (pinRes != null && pinRes.hasAny) {
@@ -310,11 +326,11 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
           }
         }
       }
-      // 2. Fallback Nominatim gratis ($0) — hanya pakai Google Geocoder bila kuota Google aktif
+      // 2. Reverse Geocoding Nominatim Indonesia gratis (Rp 0)
       resolved ??= await widget.shopVm.reverseGeocode(
         _lat,
         _lng,
-        allowGoogleApi: _useGoogleMaps,
+        allowGoogleApi: _isGoogleActive,
       );
       if (!mounted || seq != _revSeq) return;
       setState(() {
@@ -339,13 +355,207 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
   }
 
   void _zoomBy(double delta) {
-    if (_useGoogleMaps) {
+    if (_useVectorMap) {
       _gmapCtrl.zoomBy(delta);
     } else {
       try {
         final nextZoom = (_mapCtrl.camera.zoom + delta).clamp(5.0, 19.0);
         _mapCtrl.move(_mapCtrl.camera.center, nextZoom);
       } catch (_) {}
+    }
+  }
+
+  Future<void> _applyPastedMapLink(
+    String rawText, {
+    bool fromSearchBar = false,
+  }) async {
+    if (_resolvingMapLink) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _resolvingMapLink = true;
+      _searching = false;
+      _suggestions = const [];
+      _googlePreds = const [];
+    });
+    try {
+      final res = await MapLinkResolver.resolve(rawText);
+      if (!mounted) return;
+      if (res.hasCoords) {
+        final targetLat = res.lat!;
+        final targetLng = res.lng!;
+        setState(() {
+          _lat = targetLat;
+          _lng = targetLng;
+          _skipNextReverse = true;
+          _manualAddrDirty = true;
+          _detectedPoiName = null;
+          _detectedPoiAddr = null;
+          if (fromSearchBar) {
+            _searchCtrl.text = res.placeName;
+          }
+        });
+        _moveActiveMap(targetLat, targetLng, zoom: 17.5);
+
+        final street = await widget.shopVm.reverseGeocode(
+          targetLat,
+          targetLng,
+          allowGoogleApi: false,
+        );
+        if (!mounted) return;
+        final combined = [
+          if (res.placeName.isNotEmpty) res.placeName,
+          if (street != null &&
+              street.isNotEmpty &&
+              !street.toLowerCase().startsWith(res.placeName.toLowerCase()))
+            street,
+        ].join(', ');
+        setState(() {
+          _addrCtrl.text = combined.isNotEmpty
+              ? combined
+              : 'Pin Google Maps (${targetLat.toStringAsFixed(5)}, ${targetLng.toStringAsFixed(5)})';
+        });
+        NfMotion.success();
+        NfToast.show(
+          context,
+          res.placeName.isNotEmpty
+              ? 'Pin dipasang tepat di ${res.placeName}!'
+              : 'Pin lokasi dari link Google Maps berhasil dipasang!',
+          isSuccess: true,
+        );
+        return;
+      }
+
+      if (res.hasQuery) {
+        _searchCtrl.text = res.fallbackQuery;
+        _onSearchChanged(res.fallbackQuery, immediate: true);
+        return;
+      }
+
+      NfToast.show(
+        context,
+        res.error.isNotEmpty
+            ? res.error
+            : 'Link Google Maps belum terbaca. Coba salin ulang link lokasi.',
+        isError: true,
+      );
+    } finally {
+      if (mounted) setState(() => _resolvingMapLink = false);
+    }
+  }
+
+  Future<void> _onTapPasteGoogleMapsLink() async {
+    NfMotion.tap();
+    String clipText = '';
+    try {
+      final data = await Clipboard.getData(Clipboard.kTextPlain);
+      clipText = (data?.text ?? '').trim();
+    } catch (_) {}
+
+    if (clipText.isNotEmpty && MapLinkResolver.looksLikeMapLinkOrCoords(clipText)) {
+      await _applyPastedMapLink(clipText);
+      return;
+    }
+
+    if (!mounted) return;
+    final ctrl = TextEditingController(text: clipText);
+    final accent = widget.shopVm.activeMood.accent;
+    final submitted = await showDialog<String>(
+      context: context,
+      builder: (ctx) {
+        final isDark = Theme.of(ctx).brightness == Brightness.dark;
+        final muted = isDark ? NfColors.mutedDark : NfColors.mutedLight;
+        return AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          title: Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Icon(Icons.add_link_rounded, color: accent, size: 20),
+              ),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Text(
+                  'Tempel Link Google Maps',
+                  style: TextStyle(fontSize: 15.8, fontWeight: FontWeight.w900),
+                ),
+              ),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Cocok untuk kirim parsel ke kantor atau rumah teman! Buka Google Maps → pilih tempat → Bagikan → Salin Link, lalu tempel di bawah:',
+                style: TextStyle(fontSize: 11.8, height: 1.42, color: muted),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: ctrl,
+                maxLines: 2,
+                autofocus: true,
+                decoration: InputDecoration(
+                  hintText: 'https://maps.app.goo.gl/... atau -7.717, 109.015',
+                  hintStyle: const TextStyle(fontSize: 12),
+                  filled: true,
+                  fillColor: isDark ? NfColors.elevatedDark : NfColors.ivory,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(
+                      color: isDark ? NfColors.hairlineDark : NfColors.hairlineLight,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () async {
+                    final d = await Clipboard.getData(Clipboard.kTextPlain);
+                    final t = (d?.text ?? '').trim();
+                    if (t.isNotEmpty) ctrl.text = t;
+                  },
+                  icon: const Icon(Icons.content_paste_rounded, size: 15),
+                  label: const Text(
+                    'Tempel dari Clipboard',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: NfColors.forest,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(99),
+                ),
+              ),
+              onPressed: () => Navigator.of(ctx).pop(ctrl.text.trim()),
+              child: const Text(
+                'Pasang Pin',
+                style: TextStyle(fontWeight: FontWeight.w800),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+    ctrl.dispose();
+    if (submitted != null && submitted.isNotEmpty && mounted) {
+      await _applyPastedMapLink(submitted);
     }
   }
 
@@ -884,7 +1094,7 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
                   onSubmitted: (v) => _onSearchChanged(v, immediate: true),
                   decoration: const InputDecoration(
                     border: InputBorder.none,
-                    hintText: 'Cari jalan, perumahan, atau nama tempat...',
+                    hintText: 'Cari kantor, RS, jalan, atau tempel link Maps...',
                   ),
                 ),
               ),
@@ -1001,9 +1211,90 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
                   ),
                 ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
+        // 1b. Tombol Cepat Tempel Link Google Maps (100% akurat untuk kantor/ruko/parsel!)
+        NfPressScale(
+          onTap: _resolvingMapLink ? null : _onTapPasteGoogleMapsLink,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: isDark ? 0.16 : 0.08),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: accent.withValues(alpha: isDark ? 0.36 : 0.24),
+              ),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: isDark ? 0.28 : 0.14),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Center(
+                    child: _resolvingMapLink
+                        ? NfFruitMorphLoader(
+                            size: 16,
+                            strokeWidth: 1.8,
+                            color: isDark ? NfColors.mint : accent,
+                          )
+                        : Icon(
+                            Icons.add_link_rounded,
+                            size: 18,
+                            color: isDark ? NfColors.mint : accent,
+                          ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _resolvingMapLink
+                            ? 'Membaca titik dari Google Maps...'
+                            : 'Tempel Link Google Maps',
+                        style: TextStyle(
+                          fontSize: 12.2,
+                          fontWeight: FontWeight.w800,
+                          color: isDark ? NfColors.mint : NfColors.forest,
+                        ),
+                      ),
+                      Text(
+                        'Kantor / rumah belum muncul? Salin link dari Google Maps lalu tempel di sini.',
+                        style: TextStyle(
+                          fontSize: 10.6,
+                          color: isDark ? NfColors.mutedDark : NfColors.mutedLight,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: NfColors.forest,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  child: const Text(
+                    'Tempel',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 10.8,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
 
-        // 2. Peta Interaktif: **Google Maps asli** (bila `googleMapsApiKey` POS aktif) + fallback OSM/Esri mulus
+        // 2. Peta Interaktif Modern: **OpenFreeMap Bright Vector 60 FPS (Rp 0)** / Google Maps + fallback OSM
         ClipRRect(
           borderRadius: BorderRadius.circular(20),
           child: AnimatedContainer(
@@ -1020,37 +1311,42 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
                           key: ValueKey('map_checking'),
                           color: Color(0xFFF3F6F0),
                         )
-                      : _useGoogleMaps
+                      : _useVectorMap
                           ? NfGoogleMapView(
-                          key: const ValueKey('map_gmaps'),
-                          apiKey: widget.shopVm.settings.googleMapsApiKey,
-                          initialLat: _lat,
-                          initialLng: _lng,
-                          controller: _gmapCtrl,
-                          onCameraIdle: _triggerReverseGeocode,
-                          onPoiDetected: (name, addr, lat, lng) {
-                            if (!mounted) return;
-                            NfMotion.tap();
-                            setState(() {
-                              _lat = lat;
-                              _lng = lng;
-                              _detectedPoiName = name;
-                              _detectedPoiAddr =
-                                  [if (name.isNotEmpty) name, if (addr.isNotEmpty) addr]
-                                      .join(', ');
-                            });
-                          },
-                          onReady: () {
-                            if (_countedGmapLoad) return;
-                            _countedGmapLoad = true;
-                            SessionStorageService().recordGoogleMapsLoad();
-                          },
-                          onAuthFailure: () {
-                            if (!mounted) return;
-                            setState(() => _gmapFailed = true);
-                          },
-                        )
-                      : FlutterMap(
+                              key: const ValueKey('map_vector'),
+                              apiKey: _effectiveGoogleApiKey,
+                              initialLat: _lat,
+                              initialLng: _lng,
+                              controller: _gmapCtrl,
+                              onCameraIdle: _triggerReverseGeocode,
+                              onPoiDetected: (name, addr, lat, lng) {
+                                if (!mounted) return;
+                                NfMotion.tap();
+                                setState(() {
+                                  _lat = lat;
+                                  _lng = lng;
+                                  _detectedPoiName = name;
+                                  _detectedPoiAddr = [
+                                    if (name.isNotEmpty) name,
+                                    if (addr.isNotEmpty) addr,
+                                  ].join(', ');
+                                });
+                              },
+                              onEngineChanged: (eng) {
+                                if (mounted && _activeMapEngine != eng) {
+                                  setState(() => _activeMapEngine = eng);
+                                }
+                                if (eng == 'google' && !_countedGmapLoad) {
+                                  _countedGmapLoad = true;
+                                  SessionStorageService().recordGoogleMapsLoad();
+                                }
+                              },
+                              onAuthFailure: () {
+                                if (!mounted) return;
+                                setState(() => _vectorMapFailed = true);
+                              },
+                            )
+                          : FlutterMap(
                           key: const ValueKey('map_osm'),
                           mapController: _mapCtrl,
                           options: MapOptions(
@@ -1132,9 +1428,9 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
                     ),
                   ),
                 ),
-                // Status reverse geocoding (di atas logo Google Maps agar tidak bertabrakan)
+                // Status reverse geocoding (di atas logo Google bila mode Google)
                 Positioned(
-                  bottom: _useGoogleMaps ? 30 : 10,
+                  bottom: _isGoogleActive ? 30 : 10,
                   left: 10,
                   child: Container(
                     padding: const EdgeInsets.symmetric(
@@ -1287,12 +1583,59 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
         // 3. Label, Alamat Lengkap, Patokan, & Alamat Utama
         Wrap(
           spacing: 8,
+          runSpacing: 8,
           children: [
             for (final lbl in _labelPresets)
-              ChoiceChip(
-                label: Text(lbl),
-                selected: _label == lbl,
-                onSelected: (_) => setState(() => _label = lbl),
+              NfPressScale(
+                onTap: () {
+                  NfMotion.tap();
+                  setState(() => _label = lbl);
+                },
+                child: AnimatedContainer(
+                  duration: NfMotion.d(NfMotion.fast),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _label == lbl
+                        ? accent.withValues(alpha: isDark ? 0.28 : 0.14)
+                        : (isDark ? NfColors.elevatedDark : Colors.white),
+                    borderRadius: BorderRadius.circular(99),
+                    border: Border.all(
+                      width: _label == lbl ? 1.5 : 1,
+                      color: _label == lbl
+                          ? accent
+                          : (isDark
+                              ? NfColors.hairlineDark
+                              : NfColors.hairlineLight),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_label == lbl) ...[
+                        Icon(
+                          Icons.check_rounded,
+                          size: 14,
+                          color: isDark ? NfColors.mint : accent,
+                        ),
+                        const SizedBox(width: 5),
+                      ],
+                      Text(
+                        lbl,
+                        style: TextStyle(
+                          fontSize: 12.2,
+                          fontWeight:
+                              _label == lbl ? FontWeight.w800 : FontWeight.w600,
+                          color: _label == lbl
+                              ? (isDark ? NfColors.mint : NfColors.forest)
+                              : null,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
           ],
         ),
@@ -1311,7 +1654,7 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
               : const SizedBox.shrink(),
         ),
         const SizedBox(height: 12),
-        if (widget.shopVm.settings.googleMapsApiKey.trim().isNotEmpty && _gmapFailed)
+        if (_vectorMapFailed)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Row(
@@ -1320,12 +1663,12 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
                 const SizedBox(width: 6),
                 const Expanded(
                   child: Text(
-                    'Google Maps sedang dialihkan ke peta cadangan.',
+                    'Peta vektor sedang dialihkan ke peta standar.',
                     style: TextStyle(fontSize: 11.2, color: NfColors.amber),
                   ),
                 ),
                 TextButton(
-                  onPressed: () => setState(() => _gmapFailed = false),
+                  onPressed: () => setState(() => _vectorMapFailed = false),
                   child: const Text('Coba lagi', style: TextStyle(fontSize: 11)),
                 ),
               ],

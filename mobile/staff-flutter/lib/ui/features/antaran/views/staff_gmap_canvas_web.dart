@@ -34,6 +34,7 @@ class StaffGmapCanvas extends StatefulWidget {
     required this.controller,
     required this.onUserDrag,
     required this.onReady,
+    this.onEngineChanged,
     required this.onFailure,
   });
 
@@ -49,6 +50,7 @@ class StaffGmapCanvas extends StatefulWidget {
   final StaffGmapController controller;
   final VoidCallback onUserDrag;
   final VoidCallback onReady;
+  final ValueChanged<String>? onEngineChanged;
   final VoidCallback onFailure;
 
   @override

@@ -879,6 +879,7 @@ class ShopViewModel extends ChangeNotifier {
         biasLat: biasLat,
         biasLng: biasLng,
         googleApiKey: allowGoogleApi ? _settings.googleMapsApiKey : '',
+        tomtomApiKey: _settings.tomtomApiKey,
       );
 
   Future<String?> reverseGeocode(
@@ -890,6 +891,7 @@ class ShopViewModel extends ChangeNotifier {
         lat,
         lng,
         googleApiKey: allowGoogleApi ? _settings.googleMapsApiKey : '',
+        tomtomApiKey: _settings.tomtomApiKey,
       );
 
   List<CatalogProduct> relatedProducts(CatalogProduct product, {int max = 6}) {

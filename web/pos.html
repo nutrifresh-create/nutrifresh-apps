@@ -5094,6 +5094,17 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
                                     </div>
                                     <p class="text-[10.5px] text-blue-900 leading-snug"><strong>Keamanan &amp; Kuota:</strong> Key peta memang dibaca oleh browser/APK Katalog pelanggan, jadi aman selama di Google Cloud Console Anda aktifkan <strong>Website restrictions</strong> (<code class="font-mono">https://nutrifresh.my.id/*</code>, <code class="font-mono">https://localhost/*</code>) + <strong>API restrictions</strong> (hanya Maps JS, Places API New/Legacy, Geocoding API) + batas kuota harian.</p>
                                 </div>
+                                <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3 space-y-2">
+                                    <div class="flex flex-wrap items-center justify-between gap-1.5">
+                                        <label for="setTomtomApiKey" class="font-extrabold text-emerald-950 text-[11px] flex items-center gap-1.5"><i class="fa-solid fa-magnifying-glass-location text-emerald-600"></i><span>TomTom Search API Key <span class="font-normal text-emerald-700">(Gratis Rp 0 • Tanpa Kartu)</span></span></label>
+                                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">2.500 cari/hari</span>
+                                    </div>
+                                    <div class="flex gap-1.5">
+                                        <input type="password" id="setTomtomApiKey" autocomplete="new-password" readonly class="flex-1 px-3 py-2 border border-emerald-200 rounded-xl bg-white/80 text-xs font-mono outline-none" placeholder="Tempel API Key dari developer.tomtom.com (Buka PIN Owner)">
+                                        <button type="button" id="btnToggleTomtomKeyVis" onclick="app.toggleTomtomKeyVisibility()" title="Tampilkan / Sembunyikan Key" class="px-3 py-2 rounded-xl bg-white hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold"><i class="fa-solid fa-eye"></i></button>
+                                    </div>
+                                    <p class="text-[10.5px] text-emerald-900 leading-snug">Daftar gratis di <strong>developer.tomtom.com</strong> (tanpa deposit/kartu kredit) agar pencarian kantor, bank, hotel &amp; tempat usaha di aplikasi Customer jauh lebih akurat.</p>
+                                </div>
                                 <div class="pt-2 flex items-center">
                                     <button type="button" onclick="app.saveProfileSettings(false)" class="bg-nutri-green hover:bg-nutri-dark text-white px-5 py-2.5 rounded-xl text-xs font-extrabold shadow transition flex items-center"><i class="fa-solid fa-floppy-disk mr-1.5"></i> Simpan Profil Utama</button>
                                     <span id="saveProfileNotif" class="text-green-600 text-xs font-bold ml-3 hidden"><i class="fa-solid fa-check"></i> Tersimpan!</span>
@@ -19700,6 +19711,17 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                         if (visBtn) visBtn.innerHTML = '<i class="fa-solid fa-eye"></i>';
                     }
                 }
+                const ttInp = document.getElementById('setTomtomApiKey');
+                if (ttInp) {
+                    ttInp.readOnly = !isStrictOwner;
+                    ttInp.classList.toggle('bg-white/80', !isStrictOwner);
+                    ttInp.classList.toggle('bg-white', isStrictOwner);
+                    if (!isStrictOwner) {
+                        ttInp.type = 'password';
+                        const ttBtn = document.getElementById('btnToggleTomtomKeyVis');
+                        if (ttBtn) ttBtn.innerHTML = '<i class="fa-solid fa-eye"></i>';
+                    }
+                }
                 if (gBadge) {
                     gBadge.innerHTML = isStrictOwner
                         ? '<i class="fa-solid fa-unlock mr-1"></i>Dapat Diedit Owner'
@@ -21096,6 +21118,12 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                     gInp.type = 'password';
                     gInp.readOnly = !this.state.isOwnerUnlocked;
                 }
+                if (document.getElementById('setTomtomApiKey')) {
+                    const ttInp = document.getElementById('setTomtomApiKey');
+                    ttInp.value = this.state.settings.tomtomApiKey || '';
+                    ttInp.type = 'password';
+                    ttInp.readOnly = !this.state.isOwnerUnlocked;
+                }
                 if (document.getElementById('setFreeShippingMinOrder')) document.getElementById('setFreeShippingMinOrder').value = Number(this.state.settings.freeShippingMinOrder) || 0;
                 if (document.getElementById('setDefaultDeliveryChannel')) document.getElementById('setDefaultDeliveryChannel').value = this.state.settings.defaultDeliveryChannel || 'ojol';
                 if (document.getElementById('setBankTransferInfo')) document.getElementById('setBankTransferInfo').value = this.state.settings.bankTransferInfo || '';
@@ -21319,6 +21347,17 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                 }
                 const inp = document.getElementById('setGoogleMapsApiKey');
                 const btn = document.getElementById('btnToggleGmapsKeyVis');
+                if (!inp) return;
+                const show = inp.type === 'password';
+                inp.type = show ? 'text' : 'password';
+                if (btn) btn.innerHTML = show ? '<i class="fa-solid fa-eye-slash"></i>' : '<i class="fa-solid fa-eye"></i>';
+            },
+            toggleTomtomKeyVisibility() {
+                if (!this.state.isOwnerUnlocked) {
+                    return this.showAlert('Buka Akses Owner (PIN Owner) terlebih dahulu untuk melihat atau mengubah TomTom API Key.');
+                }
+                const inp = document.getElementById('setTomtomApiKey');
+                const btn = document.getElementById('btnToggleTomtomKeyVis');
                 if (!inp) return;
                 const show = inp.type === 'password';
                 inp.type = show ? 'text' : 'password';
@@ -21827,6 +21866,7 @@ File foto dihapus dari Storage: ${res.storage_files_deleted}`);
                 this.state.settings.shopAddress = document.getElementById('setAddress').value.trim();
                 this.state.settings.shopHours = document.getElementById('setHours').value.trim();
                 if (this.state.isOwnerUnlocked && document.getElementById('setGoogleMapsApiKey')) this.state.settings.googleMapsApiKey = document.getElementById('setGoogleMapsApiKey').value.trim();
+                if (this.state.isOwnerUnlocked && document.getElementById('setTomtomApiKey')) this.state.settings.tomtomApiKey = document.getElementById('setTomtomApiKey').value.trim();
                 if (document.getElementById('setFreeShippingMinOrder')) this.state.settings.freeShippingMinOrder = Math.max(0, Number(document.getElementById('setFreeShippingMinOrder').value) || 0);
                 if (document.getElementById('setDefaultDeliveryChannel')) this.state.settings.defaultDeliveryChannel = document.getElementById('setDefaultDeliveryChannel').value || 'ojol';
                 if (document.getElementById('setBankTransferInfo')) this.state.settings.bankTransferInfo = document.getElementById('setBankTransferInfo').value.trim();

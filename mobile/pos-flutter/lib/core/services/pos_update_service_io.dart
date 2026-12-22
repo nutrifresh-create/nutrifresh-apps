@@ -85,7 +85,7 @@ class PosUpdateService {
       );
       final res = await http.get(uri).timeout(const Duration(seconds: 12));
       if (res.statusCode < 200 || res.statusCode >= 300) return null;
-      final rel = jsonDecode(res.body);
+      final rel = jsonDecode(utf8.decode(res.bodyBytes));
       if (rel is! Map<String, dynamic>) return null;
 
       final remoteCode = rel['versionCode'] is num
@@ -189,40 +189,76 @@ class PosUpdateService {
     if (dirPath == null || dirPath.isEmpty) {
       throw Exception('Folder cache unduhan tidak tersedia.');
     }
+    final dir = Directory(dirPath);
+    if (!await dir.exists()) await dir.create(recursive: true);
+    try {
+      await for (final entity in dir.list()) {
+        if (entity is File &&
+            (entity.path.endsWith('.apk') || entity.path.endsWith('.part'))) {
+          await entity.delete();
+        }
+      }
+    } catch (_) {}
     final safeVer = versionName.replaceAll(RegExp(r'[^0-9A-Za-z._-]'), '_');
+    final partFile = File('$dirPath/NutriFresh_POS_$safeVer.apk.part');
     final file = File('$dirPath/NutriFresh_POS_$safeVer.apk');
-    if (await file.exists()) await file.delete();
 
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
+    IOSink? sink;
     try {
       final req = await client.getUrl(Uri.parse(apkUrl));
+      req.followRedirects = true;
+      req.maxRedirects = 8;
       req.headers.set('User-Agent', 'NutriFresh-POS-Flutter/${PosConfig.appVersion}');
       final resp = await req.close();
       if (resp.statusCode < 200 || resp.statusCode >= 300) {
         throw Exception('Gagal mengunduh APK (HTTP ${resp.statusCode}).');
       }
       final total = resp.contentLength;
-      final sink = file.openWrite();
+      sink = partFile.openWrite();
       var received = 0;
-      try {
-        await for (final chunk in resp) {
-          if (isCancelled?.call() == true) {
-            await sink.close();
-            if (await file.exists()) await file.delete();
-            throw Exception('Unduhan dibatalkan.');
-          }
-          sink.add(chunk);
-          received += chunk.length;
+      final headerBytes = <int>[];
+      var lastEmitMs = 0;
+      await for (final chunk in resp) {
+        if (isCancelled?.call() == true) {
+          throw Exception('Unduhan dibatalkan.');
+        }
+        if (headerBytes.length < 4) {
+          headerBytes.addAll(chunk.take(4 - headerBytes.length));
+        }
+        sink.add(chunk);
+        received += chunk.length;
+        final nowMs = DateTime.now().millisecondsSinceEpoch;
+        if (nowMs - lastEmitMs >= 90 || (total > 0 && received >= total)) {
+          lastEmitMs = nowMs;
           onProgress(received, total);
         }
-        await sink.flush();
-      } finally {
-        await sink.close();
       }
-      if (await file.length() < 500 * 1024) {
-        throw Exception('File APK terunduh tidak lengkap.');
+      await sink.flush();
+      await sink.close();
+      sink = null;
+
+      final validZip = headerBytes.length >= 4 &&
+          headerBytes[0] == 0x50 &&
+          headerBytes[1] == 0x4B &&
+          headerBytes[2] == 0x03 &&
+          headerBytes[3] == 0x04;
+      if (!validZip || received < 100000) {
+        if (await partFile.exists()) await partFile.delete();
+        throw Exception('Berkas unduhan bukan paket APK yang valid.');
       }
+      if (await file.exists()) await file.delete();
+      await partFile.rename(file.path);
+      onProgress(received, total > 0 ? total : received);
       return file.path;
+    } catch (e) {
+      try {
+        await sink?.close();
+      } catch (_) {}
+      try {
+        if (await partFile.exists()) await partFile.delete();
+      } catch (_) {}
+      rethrow;
     } finally {
       client.close(force: true);
     }

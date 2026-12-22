@@ -162,6 +162,32 @@ class PosSupabaseService {
     return const PosStoreSettings();
   }
 
+  /// Patch aman sebagian field `nf_settings(id = 'store_settings')` tanpa menimpa field lain (banner, QRIS, cabang, dll).
+  Future<PosStoreSettings> patchStoreSettings(Map<String, dynamic> patch) async {
+    final existing = await _db
+        .from('nf_settings')
+        .select('data')
+        .eq('tenant_id', PosConfig.tenantId)
+        .eq('id', 'store_settings')
+        .maybeSingle();
+    final curData = existing != null && existing['data'] is Map
+        ? Map<String, dynamic>.from(existing['data'] as Map)
+        : <String, dynamic>{};
+    final nextData = <String, dynamic>{
+      ...curData,
+      ...patch,
+      'updatedAt': DateTime.now().toUtc().toIso8601String(),
+    };
+    nextData.remove('ownerPinHash');
+    await _db.from('nf_settings').upsert({
+      'id': 'store_settings',
+      'tenant_id': PosConfig.tenantId,
+      'data': nextData,
+      'updated_at': DateTime.now().toUtc().toIso8601String(),
+    });
+    return PosStoreSettings.fromRow({'data': nextData});
+  }
+
   Future<PosShiftState> fetchActiveShiftState() async {
     try {
       final res = await _db

@@ -4,6 +4,7 @@ import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/services/app_update_service.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/widgets/nf_animations.dart';
+import '../../../../core/widgets/nf_fruit_loader.dart';
 
 /// Popout pembaruan aplikasi di dalam aplikasi (*in-app OTA*), lengkap dengan
 /// pengunduhan APK ber-progres langsung di layar & pemasang native Android
@@ -653,13 +654,10 @@ class _NfUpdateDialogState extends State<NfUpdateDialog>
                                     ? null
                                     : _startUpdate,
                                 icon: _phase == _OtaPhase.downloading
-                                    ? const SizedBox(
-                                        width: 16,
-                                        height: 16,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2.2,
-                                          color: Colors.white,
-                                        ),
+                                    ? const NfFruitMorphLoader(
+                                        size: 16,
+                                        strokeWidth: 1.8,
+                                        color: Colors.white,
                                       )
                                     : Icon(primaryIcon, size: 18),
                                 label: Text(

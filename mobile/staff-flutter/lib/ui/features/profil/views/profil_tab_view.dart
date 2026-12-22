@@ -12,6 +12,8 @@ import '../../../../core/widgets/staff_ui_kit.dart';
 import '../../../../data/services/staff_native_bridges.dart';
 import '../../../../data/services/staff_storage_service.dart';
 import '../../shell/view_models/staff_view_model.dart';
+import 'staff_update_dialog.dart';
+export 'staff_update_dialog.dart';
 
 /// Tab 6: Profil & Pengaturan Staff
 /// (Kartu Identitas, Tema Natural/Dark + Kurangi Gerakan, Pengingat Dzikir & Shift AlarmManager,
@@ -73,7 +75,7 @@ class _ProfilTabViewState extends State<ProfilTabView> {
       final info = await StaffUpdateService.instance.checkForUpdate();
       if (!mounted) return;
       if (!info.hasUpdate) {
-        NfToast.show(context, 'NutriFresh Staff sudah versi terbaru (${info.displayLocalVersion})!');
+        await StaffUpdateDialog.showUpToDate(context, info: info);
         return;
       }
       await StaffUpdateDialog.show(context, info: info);
@@ -590,122 +592,3 @@ class _PermTile extends StatelessWidget {
   }
 }
 
-/// Dialog Auto-Update APK Staff In-App (streaming progress bar + pasang langsung tanpa uninstall).
-class StaffUpdateDialog extends StatefulWidget {
-  const StaffUpdateDialog({super.key, required this.info});
-  final StaffUpdateInfo info;
-
-  static Future<void> show(
-    BuildContext context, {
-    required StaffUpdateInfo info,
-  }) {
-    return showDialog<void>(
-      context: context,
-      barrierDismissible: !info.force,
-      builder: (_) => StaffUpdateDialog(info: info),
-    );
-  }
-
-  @override
-  State<StaffUpdateDialog> createState() => _StaffUpdateDialogState();
-}
-
-class _StaffUpdateDialogState extends State<StaffUpdateDialog> {
-  bool _downloading = false;
-  bool _cancelled = false;
-  double _progress = 0;
-  String _status = '';
-  String _error = '';
-
-  Future<void> _start() async {
-    setState(() {
-      _downloading = true;
-      _cancelled = false;
-      _error = '';
-      _status = 'Menyiapkan unduhan...';
-    });
-    try {
-      final okPerm = await StaffUpdateService.instance.canRequestPackageInstalls();
-      if (!okPerm) {
-        await StaffUpdateService.instance.openUnknownSourcesSettings();
-        if (mounted) {
-          setState(() {
-            _downloading = false;
-            _error = 'Izinkan "Instal aplikasi tidak dikenal" lalu tekan Perbarui lagi.';
-          });
-        }
-        return;
-      }
-      final path = await StaffUpdateService.instance.downloadApk(
-        apkUrl: widget.info.apkUrl,
-        versionName: widget.info.remoteVersionName,
-        isCancelled: () => _cancelled,
-        onProgress: (rx, total) {
-          if (!mounted) return;
-          setState(() {
-            _progress = total > 0 ? (rx / total).clamp(0.0, 1.0) : 0;
-            final mb = (rx / (1024 * 1024)).toStringAsFixed(1);
-            _status = total > 0
-                ? 'Mengunduh $mb MB (${(_progress * 100).round()}%)...'
-                : 'Mengunduh $mb MB...';
-          });
-        },
-      );
-      if (mounted) setState(() => _status = 'Membuka pemasang Android...');
-      await StaffUpdateService.instance.installApk(path);
-      if (mounted) Navigator.of(context).pop();
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _downloading = false;
-          _error = '$e'.replaceFirst('Exception: ', '');
-        });
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      title: Text(
-        'Pembaruan ${widget.info.displayRemoteVersion} Tersedia!',
-        style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900),
-      ),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (widget.info.notes.isNotEmpty)
-            Text(widget.info.notes, style: const TextStyle(fontSize: 12.5, height: 1.4)),
-          if (_downloading) ...[
-            const SizedBox(height: 14),
-            LinearProgressIndicator(value: _progress > 0 ? _progress : null),
-            const SizedBox(height: 6),
-            Text(_status, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
-          ],
-          if (_error.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Text(_error, style: const TextStyle(color: NfColors.danger, fontSize: 11.8, fontWeight: FontWeight.w700)),
-          ],
-        ],
-      ),
-      actions: [
-        if (!widget.info.force)
-          TextButton(
-            onPressed: () {
-              _cancelled = true;
-              StaffUpdateService.instance.markDismissed(widget.info.remoteVersionCode);
-              Navigator.of(context).pop();
-            },
-            child: const Text('Nanti'),
-          ),
-        FilledButton(
-          onPressed: _downloading ? null : _start,
-          style: FilledButton.styleFrom(backgroundColor: const Color(0xFF0F766E)),
-          child: const Text('Perbarui Sekarang', style: TextStyle(fontWeight: FontWeight.w800)),
-        ),
-      ],
-    );
-  }
-}
