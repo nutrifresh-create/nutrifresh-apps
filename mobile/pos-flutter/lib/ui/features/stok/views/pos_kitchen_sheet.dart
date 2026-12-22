@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/utils/pos_input_formatters.dart';
+import '../../../../core/utils/qris_engine.dart';
 import '../../../../core/utils/terbilang.dart';
 import '../../../../core/widgets/pos_ui_kit.dart';
 import '../../../../domain/models/pos_models.dart';
@@ -115,7 +116,7 @@ class _PosKitchenSheetState extends State<PosKitchenSheet> {
       t = firstOrNullOf(all.where((x) => x.id == preferred.id));
     }
     if (t == null && widget.linkedPo != null && widget.linkedPo!.items.isNotEmpty) {
-      final firstPoName = widget.linkedPo!.items.first.name.toLowerCase();
+      final firstPoName = widget.linkedPo!.items.first.title.toLowerCase();
       t = firstOrNullOf(all.where((x) => firstPoName.contains(x.name.toLowerCase()))) ??
           firstOrNullOf(all);
     }

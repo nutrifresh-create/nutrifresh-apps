@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
+import '../../../../core/utils/qris_engine.dart';
 import '../../../../core/utils/terbilang.dart';
 import '../../../../core/widgets/nf_fruit_loader.dart';
 import '../../../../core/widgets/pos_ui_kit.dart';

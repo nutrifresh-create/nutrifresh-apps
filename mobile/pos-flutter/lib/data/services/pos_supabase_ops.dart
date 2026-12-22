@@ -558,8 +558,8 @@ extension PosSupabaseOps on PosSupabaseService {
           .eq('tenant_id', PosConfig.tenantId)
           .eq('id', dbtId)
           .limit(1);
-      if (dbtRows is List && dbtRows.isNotEmpty) {
-        final rawDbt = Map<String, dynamic>.from(dbtRows.first as Map);
+      if (dbtRows.isNotEmpty) {
+        final rawDbt = Map<String, dynamic>.from(dbtRows.first);
         final dData = rawDbt['data'] is Map
             ? Map<String, dynamic>.from(rawDbt['data'] as Map)
             : <String, dynamic>{};
@@ -583,8 +583,8 @@ extension PosSupabaseOps on PosSupabaseService {
           .eq('tenant_id', PosConfig.tenantId)
           .eq('id', stlId)
           .limit(1);
-      if (stlRows is List && stlRows.isNotEmpty) {
-        final rawStl = Map<String, dynamic>.from(stlRows.first as Map);
+      if (stlRows.isNotEmpty) {
+        final rawStl = Map<String, dynamic>.from(stlRows.first);
         final sData = rawStl['data'] is Map
             ? Map<String, dynamic>.from(rawStl['data'] as Map)
             : <String, dynamic>{};
