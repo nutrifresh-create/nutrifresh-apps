@@ -676,5 +676,136 @@ void main() {
       final asciiStr = String.fromCharCodes(receipt.where((c) => c >= 32 && c < 127 || c == 10));
       expect(asciiStr.contains('200.000/Pcs'), isTrue);
     });
+
+    test('enforces manual price + Berat/Butir options for Durian and clean 58mm Butir receipt', () {
+      final durGram = PosProduct.fromRow(const {
+        'id': 'NF-DURIAN-BAWOR',
+        'name': 'Durian Bawor',
+        'category': 'Durian',
+        'unit': 'Gram',
+        'price': 120000,
+        'cost': 90000,
+        'stock': 10000,
+      });
+      final durButir = PosProduct.fromRow(const {
+        'id': 'NF-DURIAN-DURI-HITAM-BTR',
+        'name': 'Durian Duri Hitam (Butiran)',
+        'category': 'Durian',
+        'unit': 'Pcs',
+        'price': 200000,
+        'cost': 140000,
+        'stock': 10,
+      });
+      final apel = PosProduct.fromRow(const {
+        'id': 'NF-APEL-FUJI',
+        'name': 'Apel Fuji',
+        'category': 'Buah Impor',
+        'unit': 'Gram',
+        'price': 40000,
+        'cost': 30000,
+        'stock': 5000,
+      });
+
+      // Semua Durian otomatis isManualPrice walau isDynamicPrice false/null di DB!
+      expect(durGram.isDurian, isTrue);
+      expect(durGram.isManualPrice, isTrue);
+      expect(durButir.isDurian, isTrue);
+      expect(durButir.isManualPrice, isTrue);
+      expect(apel.isDurian, isFalse);
+      expect(apel.isManualPrice, isFalse);
+
+      // Durian manual via Berat (1.5 Kg x Rp 110.000/Kg = Rp 165.000)
+      final cartGram = PosCartItem(
+        productId: durGram.id,
+        name: durGram.name,
+        category: durGram.category,
+        unit: 'Gram',
+        price: 110000,
+        normalPrice: durGram.price,
+        cost: durGram.cost,
+        qty: 1500,
+        isCustomPrice: true,
+        isDynamicPrice: true,
+      );
+      expect(cartGram.grossAmount, 165000);
+      expect(formatQtyUnit(cartGram.qty, cartGram.unit), '1,5 Kg');
+
+      // Durian manual via Butir Total Deal (2 Butir deal Rp 150.000 -> Rp 75.000/Butir)
+      const dealNom = 150000;
+      final derivedPerButir = (dealNom * unitDivisor('Butir') / 2.0).roundToDouble();
+      final cartButir = PosCartItem(
+        productId: durButir.id,
+        name: durButir.name,
+        category: durButir.category,
+        unit: 'Butir',
+        price: derivedPerButir,
+        normalPrice: durButir.price,
+        cost: durButir.cost,
+        qty: 2,
+        isCustomPrice: true,
+        isDynamicPrice: true,
+        customNominal: dealNom,
+      );
+      expect(derivedPerButir, 75000);
+      expect(cartButir.grossAmount, 150000);
+      expect(formatQtyUnit(cartButir.qty, cartButir.unit), '2 Butir');
+
+      // Durian Total Deal via Berat (1.5 Kg deal Rp 150.000 -> Rp 100.000/Kg, BUKAN Rp 100/Kg!)
+      final derivedPerKg = (dealNom * unitDivisor('Gram') / 1500.0).roundToDouble();
+      expect(derivedPerKg, 100000);
+
+      // Verifikasi struk 58mm untuk Durian Butir tidak terpotong (auto-ringkas ke Btr)
+      final receipt = EscPosBuilder.buildSalesReceipt(
+        tx: PosTransaction(
+          id: 'TRX-DUR-1',
+          date: DateTime(2026, 12, 22, 22, 0),
+          cashier: 'Kasir',
+          branchId: 'cabang-1',
+          salesChannel: 'Offline / Toko',
+          buyerMode: 'reguler',
+          customerName: 'Pelanggan Umum',
+          customerPhone: '',
+          paymentMethod: 'Tunai',
+          status: 'active',
+          subtotalItems: 315000,
+          total: 315000,
+          totalCost: 225000,
+          grossProfit: 90000,
+          cash: 350000,
+          change: 35000,
+          items: [
+            PosTxLineItem(
+              id: durButir.id,
+              name: durButir.name,
+              category: 'Durian',
+              unit: 'Butir',
+              qty: 2,
+              price: 75000,
+              cost: 140000,
+              subtotal: 150000,
+              totalLineCost: 280000,
+            ),
+            PosTxLineItem(
+              id: durGram.id,
+              name: durGram.name,
+              category: 'Durian',
+              unit: 'Gram',
+              qty: 1500,
+              price: 110000,
+              cost: 90000,
+              subtotal: 165000,
+              totalLineCost: 135000,
+            ),
+          ],
+        ),
+        settings: const PosStoreSettings(thermalWidth: '58mm'),
+        branchName: 'Cabang 1',
+        branchAddress: 'Jl. Rinjani',
+        branchWa: '6289508011241',
+      );
+      final asciiStr = String.fromCharCodes(receipt.where((c) => c >= 32 && c < 127 || c == 10));
+      expect(asciiStr.contains('75.000/Btr'), isTrue);
+      expect(asciiStr.contains('110.000/Kg'), isTrue);
+    });
   });
 }

@@ -991,8 +991,11 @@ class PosViewModel extends ChangeNotifier {
       final idx = next.indexWhere(
         (e) =>
             e.productId == item.productId &&
+            e.unit.toLowerCase() == item.unit.toLowerCase() &&
             !e.isCustomPrice &&
             !item.isCustomPrice &&
+            !e.isDynamicPrice &&
+            !item.isDynamicPrice &&
             e.itemNote == item.itemNote &&
             e.customNominal == 0 &&
             item.customNominal == 0,
@@ -1357,8 +1360,16 @@ class PosViewModel extends ChangeNotifier {
           prod.isMadeToOrderJuice &&
           prod.stock < item.qty &&
           item.juiceRecipe.isNotEmpty;
+      // Durian fleksibel Berat/Butir: bila kasir menjual dengan satuan berbeda dari master
+      // (mis. master Gram dijual Butir, atau master Pcs dijual Gram), jangan kurangi stok mentah
+      // lintas satuan agar saldo stok master tidak korup.
+      final isDurianCrossUnit = prod != null &&
+          item.isDurian &&
+          (item.unit.toLowerCase() == 'gram') != (prod.unit.toLowerCase() == 'gram');
 
-      txItemsJson.add(item.toTxItemJson(skipStockDeduction: isFreshJuice));
+      txItemsJson.add(
+        item.toTxItemJson(skipStockDeduction: isFreshJuice || isDurianCrossUnit),
+      );
       totalCost += item.totalLineCost;
 
       if (isFreshJuice) {
@@ -1369,7 +1380,7 @@ class PosViewModel extends ChangeNotifier {
             'reason': 'Bahan Jus Otomatis ($txId)',
           });
         }
-      } else {
+      } else if (!isDurianCrossUnit) {
         deductions.add({
           'product_id': item.productId,
           'delta_qty': -item.qty.round(),

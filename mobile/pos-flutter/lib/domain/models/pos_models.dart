@@ -326,6 +326,9 @@ class PosProduct {
   final Map<String, dynamic> rawData;
 
   bool get isDurian => isDurianText(name, category);
+  /// Semua produk Durian otomatis memakai harga manual kasir (+ opsi Berat/Butir),
+  /// begitu pula produk lain yang ditandai `isDynamicPrice = true`.
+  bool get isManualPrice => isDynamicPrice || isDurian;
   bool get isSupply => category.toLowerCase().contains('bahan & perlengkapan');
   bool get isMadeToOrderJuice => category.toLowerCase().contains('jus');
   bool get isParcel => category.toLowerCase().contains('parsel');

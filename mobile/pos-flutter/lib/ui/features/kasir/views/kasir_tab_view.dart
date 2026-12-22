@@ -873,7 +873,7 @@ class _KasirTabViewState extends State<KasirTabView> {
                         ),
                       ),
                     )
-                  else if (p.isDynamicPrice)
+                  else if (p.isManualPrice)
                     Positioned(
                       right: 8,
                       top: 8,
@@ -883,9 +883,9 @@ class _KasirTabViewState extends State<KasirTabView> {
                           color: const Color(0xFFD97706),
                           borderRadius: BorderRadius.circular(99),
                         ),
-                        child: const Text(
-                          'Harga Kasir',
-                          style: TextStyle(
+                        child: Text(
+                          p.isDurian ? 'Berat / Butir' : 'Harga Kasir',
+                          style: const TextStyle(
                             color: Colors.white,
                             fontSize: 9.5,
                             fontWeight: FontWeight.w900,
@@ -944,9 +944,11 @@ class _KasirTabViewState extends State<KasirTabView> {
                     children: [
                       Expanded(
                         child: Text(
-                          p.isDynamicPrice
-                              ? 'Mulai ${formatShortRupiah(price)}'
-                              : '${formatRupiah(price)}/${formatPriceUnitLabel(p.unit)}',
+                          p.isDurian
+                              ? 'Harga Manual'
+                              : (p.isDynamicPrice
+                                  ? 'Mulai ${formatShortRupiah(price)}'
+                                  : '${formatRupiah(price)}/${formatPriceUnitLabel(p.unit)}'),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -1037,7 +1039,9 @@ class _KasirTabViewState extends State<KasirTabView> {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    '${p.isDynamicPrice ? 'Mulai ' : ''}${formatRupiah(price)}/${formatPriceUnitLabel(p.unit)} • ${isMinus ? 'Minus ${formatQtyUnit(p.stock, p.unit)}' : formatQtyUnit(p.stock, p.unit)}',
+                    p.isDurian
+                        ? 'Harga Manual (Berat / Butir) • ${isMinus ? 'Minus ${formatQtyUnit(p.stock, p.unit)}' : formatQtyUnit(p.stock, p.unit)}'
+                        : '${p.isDynamicPrice ? 'Mulai ' : ''}${formatRupiah(price)}/${formatPriceUnitLabel(p.unit)} • ${isMinus ? 'Minus ${formatQtyUnit(p.stock, p.unit)}' : formatQtyUnit(p.stock, p.unit)}',
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
@@ -1408,7 +1412,7 @@ class _KasirTabViewState extends State<KasirTabView> {
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    '${formatQtyUnit(item.qty, item.unit)} × ${formatRupiah(item.price)}/${formatPriceUnitLabel(item.unit)}',
+                                    '${formatQtyUnit(item.qty, item.unit)} × ${formatRupiah(item.price)}/${formatPriceUnitLabel(item.unit)}${item.isDurian ? (item.customNominal > 0 ? ' • Deal' : ' • Manual') : ''}',
                                     style: TextStyle(fontSize: 11.2, color: muted, fontWeight: FontWeight.w700),
                                   ),
                                   if (item.netDiscount > 0 || item.itemNote.isNotEmpty)

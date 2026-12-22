@@ -564,14 +564,14 @@ class _PosProductFormSheetState extends State<PosProductFormSheet> {
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text(
-                    'Harga Fleksibel / Dinamis (Durian Borongan)',
+                    'Harga Fleksibel / Manual Kasir',
                     style: TextStyle(fontSize: 12.8, fontWeight: FontWeight.w800),
                   ),
                   subtitle: Text(
-                    'Kasir bisa mengetik harga deal bebas per transaksi',
+                    'Kasir ketik harga bebas per transaksi (semua produk Durian sudah otomatis manual + pilih Berat/Butir)',
                     style: TextStyle(fontSize: 11, color: muted),
                   ),
-                  value: _isDynamicPrice,
+                  value: _isDynamicPrice || isDurianText(_nameCtrl.text, _category),
                   onChanged: (v) => setState(() => _isDynamicPrice = v),
                 ),
                 Row(

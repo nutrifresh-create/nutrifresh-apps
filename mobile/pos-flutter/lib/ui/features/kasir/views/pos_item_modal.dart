@@ -10,7 +10,8 @@ import '../../../../core/widgets/pos_ui_kit.dart';
 import '../../../../domain/models/pos_models.dart';
 import '../../shell/view_models/pos_view_model.dart';
 
-/// Modal Timbang, Harga Durian Fleksibel/Paket, Diskon Item, Catatan & Preview Stok Minus.
+/// Modal Timbang, Harga Durian Manual (Opsi Berat / Butir & Total Deal),
+/// Diskon Item, Catatan & Preview Stok Minus.
 class PosItemInputModal extends StatefulWidget {
   const PosItemInputModal({
     super.key,
@@ -56,7 +57,9 @@ class PosItemInputModal extends StatefulWidget {
 }
 
 class _PosItemInputModalState extends State<PosItemInputModal> {
-  String _inputMode = 'qty'; // 'qty' | 'nominal'
+  String _inputMode = 'qty'; // non-Durian: 'qty' | 'nominal'
+  late String _selectedUnit; // Durian: 'Gram' (Berat) | 'Butir'
+  String _durianPriceMode = 'unit'; // Durian: 'unit' (Harga /Kg atau /Butir) | 'deal' (Total Deal)
   String _discType = 'nominal'; // 'nominal' | 'percent'
 
   late final TextEditingController _qtyCtrl;
@@ -66,13 +69,21 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
   late final TextEditingController _discCtrl;
   late final TextEditingController _noteCtrl;
 
-  bool get _isGram => widget.product.unit.toLowerCase() == 'gram';
-  bool get _isButir => widget.product.unit.toLowerCase() == 'butir';
+  bool get _isDurian => widget.product.isDurian;
+  bool get _isManualMode => widget.product.isManualPrice;
+  String get _activeUnit => _isDurian ? _selectedUnit : widget.product.unit;
+  bool get _isGram => _activeUnit.toLowerCase() == 'gram';
+  bool get _isButir => _activeUnit.toLowerCase() == 'butir';
+  double get _unitStep => _isGram ? 100.0 : 1.0;
+  bool get _isSameUnitFamily =>
+      (_activeUnit.toLowerCase() == 'gram') ==
+      (widget.product.unit.toLowerCase() == 'gram');
+
   bool get _allowCustomPrice =>
-      widget.product.isDynamicPrice ||
+      _isManualMode ||
       widget.vm.buyerMode == 'karyawan' ||
       widget.vm.buyerMode == 'reseller';
-  bool get _showBoronganBox => widget.product.isDynamicPrice && !_isGram;
+  bool get _showBoronganBox => !_isDurian && widget.product.isDynamicPrice && !_isGram;
 
   @override
   void initState() {
@@ -80,11 +91,24 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
     final p = widget.product;
     final ex = widget.existingItem;
 
-    final initQty = ex?.qty ?? widget.presetQty ?? p.defaultNewCartQty;
-    final initNom = ex?.customNominal ?? widget.presetNominal ?? 0;
-    final initPrice = ex?.price ?? widget.vm.defaultPriceForCurrentBuyer(p);
+    if (p.isDurian) {
+      if (ex != null) {
+        _selectedUnit = ex.unit.toLowerCase() == 'gram' ? 'Gram' : 'Butir';
+      } else {
+        _selectedUnit = p.unit.toLowerCase() == 'gram' ? 'Gram' : 'Butir';
+      }
+      if (ex != null && ex.customNominal > 0) {
+        _durianPriceMode = 'deal';
+      }
+    } else {
+      _selectedUnit = p.unit;
+    }
 
-    if (initNom > 0 && !p.isDynamicPrice) {
+    final defaultQty = _isGram ? 1000.0 : 1.0;
+    final initQty = ex?.qty ?? widget.presetQty ?? defaultQty;
+    final initNom = ex?.customNominal ?? widget.presetNominal ?? 0;
+
+    if (initNom > 0 && !_isManualMode) {
       _inputMode = 'nominal';
     }
 
@@ -94,12 +118,28 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
           : initQty.toStringAsFixed(1),
     );
     _nomCtrl = TextEditingController(text: initNom > 0 ? '$initNom' : '');
-    _priceCtrl = TextEditingController(text: '${initPrice.round()}');
-    _lumpSumCtrl = TextEditingController(
-      text: (ex != null && ex.customNominal > 0 && p.isDynamicPrice)
-          ? '${ex.customNominal}'
-          : '',
-    );
+
+    if (p.isDurian) {
+      // Untuk Durian baru: kosongkan harga agar kasir langsung ketik harga manual tanpa hapus angka lama.
+      // Saat edit item keranjang: isi ulang harga manual yang sudah disimpan.
+      _priceCtrl = TextEditingController(
+        text: (ex != null && ex.price > 0 && ex.customNominal <= 0)
+            ? '${ex.price.round()}'
+            : '',
+      );
+      _lumpSumCtrl = TextEditingController(
+        text: (ex != null && ex.customNominal > 0) ? '${ex.customNominal}' : '',
+      );
+    } else {
+      final initPrice = ex?.price ?? widget.vm.defaultPriceForCurrentBuyer(p);
+      _priceCtrl = TextEditingController(text: '${initPrice.round()}');
+      _lumpSumCtrl = TextEditingController(
+        text: (ex != null && ex.customNominal > 0 && p.isDynamicPrice)
+            ? '${ex.customNominal}'
+            : '',
+      );
+    }
+
     _discCtrl = TextEditingController(
       text: (ex != null && ex.itemDiscount > 0) ? '${ex.itemDiscount}' : '',
     );
@@ -125,7 +165,47 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
     super.dispose();
   }
 
+  void _switchDurianUnit(String unit) {
+    if (unit == _selectedUnit) return;
+    NfMotion.tap();
+    setState(() {
+      _selectedUnit = unit;
+      _qtyCtrl.text = unit == 'Gram' ? '1000' : '1';
+      // Bersihkan harga per satuan saat pindah Berat <-> Butir agar harga /Kg tidak terbawa ke /Butir
+      if (_durianPriceMode == 'unit') {
+        _priceCtrl.clear();
+      }
+    });
+  }
+
+  void _switchDurianPriceMode(String mode) {
+    if (mode == _durianPriceMode) return;
+    NfMotion.tap();
+    setState(() => _durianPriceMode = mode);
+  }
+
+  int get _dealTotal {
+    if (_isDurian) {
+      if (_durianPriceMode != 'deal') return 0;
+      return int.tryParse(_lumpSumCtrl.text.replaceAll(RegExp(r'\D'), '')) ?? 0;
+    }
+    if (!_showBoronganBox) return 0;
+    return int.tryParse(_lumpSumCtrl.text.replaceAll(RegExp(r'\D'), '')) ?? 0;
+  }
+
   double get _effectiveUnitPrice {
+    if (_isDurian) {
+      if (_durianPriceMode == 'deal') {
+        final deal = _dealTotal;
+        final qty = _effectiveQty;
+        if (deal > 0 && qty > 0) {
+          return (roundToThousand(deal) * unitDivisor(_activeUnit) / qty)
+              .roundToDouble();
+        }
+        return 0;
+      }
+      return double.tryParse(_priceCtrl.text.replaceAll(RegExp(r'\D'), '')) ?? 0;
+    }
     if (_allowCustomPrice) {
       final parsed = double.tryParse(_priceCtrl.text.replaceAll(RegExp(r'\D'), '')) ?? 0;
       if (parsed > 0) return parsed;
@@ -134,11 +214,11 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
   }
 
   double get _effectiveQty {
-    if (_inputMode == 'nominal') {
+    if (!_isManualMode && _inputMode == 'nominal') {
       final nom = int.tryParse(_nomCtrl.text.replaceAll(RegExp(r'\D'), '')) ?? 0;
       final pr = _effectiveUnitPrice;
       if (nom <= 0 || pr <= 0) return 0;
-      return ((nom / pr) * unitDivisor(widget.product.unit))
+      return ((nom / pr) * unitDivisor(_activeUnit))
           .roundToDouble()
           .clamp(1.0, 9999999.0);
     }
@@ -146,24 +226,21 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
     return parsed < 0 ? 0 : parsed;
   }
 
-  int get _boronganTotal {
-    if (!_showBoronganBox) return 0;
-    return int.tryParse(_lumpSumCtrl.text.replaceAll(RegExp(r'\D'), '')) ?? 0;
-  }
-
   int get _grossAmount {
     final qty = _effectiveQty;
     if (qty <= 0) return 0;
-    if (_boronganTotal > 0) return roundToThousand(_boronganTotal);
-    if (_inputMode == 'nominal') {
+    if (_dealTotal > 0) return roundToThousand(_dealTotal);
+    if (!_isManualMode && _inputMode == 'nominal') {
       final nom = int.tryParse(_nomCtrl.text.replaceAll(RegExp(r'\D'), '')) ?? 0;
       return roundToThousand(nom);
     }
-    final isCustom = _allowCustomPrice &&
-        (_effectiveUnitPrice - widget.product.price).abs() > 0.5;
+    final unitPrice = _effectiveUnitPrice;
+    if (unitPrice <= 0) return 0;
+    final isCustom = _isDurian ||
+        (_allowCustomPrice && (unitPrice - widget.product.price).abs() > 0.5);
     return calculateLineAmount(
-      price: _effectiveUnitPrice,
-      unit: widget.product.unit,
+      price: unitPrice,
+      unit: _activeUnit,
       qty: qty,
       bundleQty: isCustom ? 0 : widget.product.bundleQty,
       bundlePrice: isCustom ? 0 : widget.product.bundlePrice,
@@ -185,30 +262,55 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
     NfMotion.tap();
     setState(() {
       _inputMode = 'qty';
-      _qtyCtrl.text = '${widget.product.bundleQty}';
-      _lumpSumCtrl.clear();
-      _priceCtrl.text = '${widget.product.price.round()}';
+      if (_isDurian) {
+        _selectedUnit =
+            widget.product.unit.toLowerCase() == 'gram' ? 'Gram' : 'Butir';
+        _qtyCtrl.text = '${widget.product.bundleQty}';
+        _durianPriceMode = 'deal';
+        _lumpSumCtrl.text = '${widget.product.bundlePrice.round()}';
+        _priceCtrl.clear();
+      } else {
+        _qtyCtrl.text = '${widget.product.bundleQty}';
+        _lumpSumCtrl.clear();
+        _priceCtrl.text = '${widget.product.price.round()}';
+      }
     });
   }
 
   void _confirm() {
     final p = widget.product;
     final qty = _effectiveQty;
-    if (qty <= 0 || _grossAmount <= 0) {
-      PosToast.show(context, 'Masukkan jumlah atau nominal yang valid.', isWarning: true);
+    if (qty <= 0) {
+      PosToast.show(
+        context,
+        _isGram
+            ? 'Masukkan berat aktual (Gram) yang valid.'
+            : 'Masukkan jumlah ($_activeUnit) yang valid.',
+        isWarning: true,
+      );
+      return;
+    }
+    if (_grossAmount <= 0) {
+      PosToast.show(
+        context,
+        _isDurian
+            ? 'Masukkan harga manual Durian terlebih dahulu.'
+            : 'Masukkan jumlah atau nominal yang valid.',
+        isWarning: true,
+      );
       return;
     }
 
     var finalPrice = _effectiveUnitPrice;
     var customNom = 0;
-    var isCustom = _allowCustomPrice &&
-        (finalPrice - p.price).abs() > 0.5;
+    var isCustom = _isDurian ||
+        (_allowCustomPrice && (finalPrice - p.price).abs() > 0.5);
 
-    if (_boronganTotal > 0) {
-      customNom = roundToThousand(_boronganTotal);
-      finalPrice = (customNom / qty).roundToDouble();
+    if (_dealTotal > 0) {
+      customNom = roundToThousand(_dealTotal);
+      finalPrice = (customNom * unitDivisor(_activeUnit) / qty).roundToDouble();
       isCustom = true;
-    } else if (_inputMode == 'nominal') {
+    } else if (!_isManualMode && _inputMode == 'nominal') {
       customNom = roundToThousand(
         int.tryParse(_nomCtrl.text.replaceAll(RegExp(r'\D'), '')) ?? 0,
       );
@@ -218,14 +320,14 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
       productId: p.id,
       name: p.name,
       category: p.category,
-      unit: p.unit,
+      unit: _activeUnit,
       price: finalPrice,
       normalPrice: p.price,
       cost: p.cost,
       qty: qty,
       imgUrl: p.imgUrl,
       isCustomPrice: isCustom,
-      isDynamicPrice: p.isDynamicPrice,
+      isDynamicPrice: p.isManualPrice,
       bundleQty: p.bundleQty,
       bundlePrice: p.bundlePrice,
       isObral: p.isObral,
@@ -241,7 +343,7 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
       context,
       widget.existingItem != null
           ? '${p.name} diperbarui di keranjang.'
-          : '${p.name} (${formatQtyUnit(qty, p.unit)}) masuk keranjang!',
+          : '${p.name} (${formatQtyUnit(qty, _activeUnit)}) masuk keranjang!',
     );
     Navigator.of(context).pop();
   }
@@ -252,32 +354,50 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
     final muted = isDark ? NfColors.mutedDark : NfColors.mutedLight;
     final bottom = MediaQuery.viewInsetsOf(context).bottom;
     final p = widget.product;
-    final accent = p.isDurian ? const Color(0xFFD97706) : const Color(0xFF0F766E);
+    final accent = _isDurian ? const Color(0xFFD97706) : const Color(0xFF0F766E);
 
     final afterStock = p.stock - _effectiveQty;
-    final willGoMinus = p.canSellMinus && !p.isMadeToOrderJuice && afterStock < 0;
-    final belowCost = p.cost > 0 && _effectiveUnitPrice < p.cost;
+    final willGoMinus = _isSameUnitFamily &&
+        p.canSellMinus &&
+        !p.isMadeToOrderJuice &&
+        afterStock < 0;
+    final belowCost = _isSameUnitFamily &&
+        p.cost > 0 &&
+        _effectiveUnitPrice > 0 &&
+        _effectiveUnitPrice < p.cost;
 
-    final gramPresets = const [
-      (label: '100 gr', qty: 100.0),
-      (label: '250 gr', qty: 250.0),
-      (label: '500 gr', qty: 500.0),
-      (label: '750 gr', qty: 750.0),
-      (label: '1 Kg', qty: 1000.0),
-      (label: '1,5 Kg', qty: 1500.0),
-      (label: '2 Kg', qty: 2000.0),
-      (label: '3 Kg', qty: 3000.0),
-    ];
+    final gramPresets = _isDurian
+        ? const [
+            (label: '250 gr', qty: 250.0),
+            (label: '500 gr', qty: 500.0),
+            (label: '1 Kg', qty: 1000.0),
+            (label: '1,5 Kg', qty: 1500.0),
+            (label: '2 Kg', qty: 2000.0),
+            (label: '2,5 Kg', qty: 2500.0),
+            (label: '3 Kg', qty: 3000.0),
+            (label: '4 Kg', qty: 4000.0),
+          ]
+        : const [
+            (label: '100 gr', qty: 100.0),
+            (label: '250 gr', qty: 250.0),
+            (label: '500 gr', qty: 500.0),
+            (label: '750 gr', qty: 750.0),
+            (label: '1 Kg', qty: 1000.0),
+            (label: '1,5 Kg', qty: 1500.0),
+            (label: '2 Kg', qty: 2000.0),
+            (label: '3 Kg', qty: 3000.0),
+          ];
     final butirPresets = const [
       (label: '1 Butir', qty: 1.0),
       (label: '2 Butir', qty: 2.0),
       (label: '3 Butir', qty: 3.0),
       (label: '4 Butir', qty: 4.0),
+      (label: '5 Butir', qty: 5.0),
     ];
 
     return DraggableScrollableSheet(
       expand: false,
-      initialChildSize: 0.84,
+      initialChildSize: 0.86,
       maxChildSize: 0.94,
       minChildSize: 0.55,
       builder: (_, scrollCtrl) => ListView(
@@ -311,7 +431,13 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
                           errorBuilder: (_, __, ___) =>
                               Icon(Icons.eco_rounded, color: accent),
                         )
-                      : Icon(Icons.eco_rounded, color: accent, size: 28),
+                      : Icon(
+                          _isDurian
+                              ? Icons.workspace_premium_rounded
+                              : Icons.eco_rounded,
+                          color: accent,
+                          size: 28,
+                        ),
                 ),
               ),
               const SizedBox(width: 12),
@@ -329,9 +455,11 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
                       runSpacing: 4,
                       children: [
                         PosStatusBadge(
-                          label: p.isDynamicPrice
-                              ? 'Mulai ${formatRupiah(p.price > 0 ? p.price : 50000)}/${formatPriceUnitLabel(p.unit)}'
-                              : '${formatRupiah(_effectiveUnitPrice)}/${formatPriceUnitLabel(p.unit)}',
+                          label: _isDurian
+                              ? 'Harga Manual • Berat / Butir'
+                              : (p.isDynamicPrice
+                                  ? 'Mulai ${formatRupiah(p.price > 0 ? p.price : 50000)}/${formatPriceUnitLabel(p.unit)}'
+                                  : '${formatRupiah(_effectiveUnitPrice)}/${formatPriceUnitLabel(p.unit)}'),
                           color: accent,
                           compact: true,
                         ),
@@ -354,7 +482,7 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
             ],
           ),
 
-          // Banner 1-Ketuk Paket Hemat Durian (mis. 4 Butir = Rp 100.000 / 3 Butir = Rp 100.000)
+          // Banner 1-Ketuk Paket Hemat (mis. 4 Butir = Rp 100.000)
           if (p.hasBundlePromo) ...[
             const SizedBox(height: 12),
             NfPressScale(
@@ -402,8 +530,18 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
             ),
           ],
 
-          // Mode Input: Berat/Jumlah vs Beli Nominal (Rp)
-          if (!p.isDynamicPrice) ...[
+          // Opsi Satuan Durian: Berat (Kg / Gram) vs Butir!
+          if (_isDurian) ...[
+            const SizedBox(height: 14),
+            NfSlidingSegment(
+              options: const ['Gram', 'Butir'],
+              labels: const ['Berat (Kg / Gram)', 'Butir'],
+              selected: _selectedUnit,
+              accentColor: accent,
+              onSelect: _switchDurianUnit,
+            ),
+          ] else if (!p.isDynamicPrice) ...[
+            // Mode Input Non-Durian: Berat/Jumlah vs Beli Nominal (Rp)
             const SizedBox(height: 14),
             NfSlidingSegment(
               options: const ['qty', 'nominal'],
@@ -418,24 +556,34 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
           ],
 
           const SizedBox(height: 14),
-          if (_inputMode == 'qty') ...[
-            if (_isGram || _isButir) ...[
-              Wrap(
-                spacing: 7,
-                runSpacing: 7,
-                children: [
-                  for (final pr in (_isGram ? gramPresets : butirPresets))
-                    PosPillChip(
-                      label: pr.label,
-                      selected: (_effectiveQty - pr.qty).abs() < 0.01,
-                      color: accent,
-                      compact: true,
-                      onTap: () => setState(() => _qtyCtrl.text = '${pr.qty.round()}'),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 12),
-            ],
+          if (_isDurian || _inputMode == 'qty') ...[
+            AnimatedSwitcher(
+              duration: NfMotion.d(NfMotion.fast),
+              child: (_isGram || _isButir)
+                  ? Column(
+                      key: ValueKey('presets_$_activeUnit'),
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Wrap(
+                          spacing: 7,
+                          runSpacing: 7,
+                          children: [
+                            for (final pr in (_isGram ? gramPresets : butirPresets))
+                              PosPillChip(
+                                label: pr.label,
+                                selected: (_effectiveQty - pr.qty).abs() < 0.01,
+                                color: accent,
+                                compact: true,
+                                onTap: () =>
+                                    setState(() => _qtyCtrl.text = '${pr.qty.round()}'),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                      ],
+                    )
+                  : const SizedBox.shrink(),
+            ),
             Row(
               children: [
                 Expanded(
@@ -443,10 +591,11 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
                     controller: _qtyCtrl,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     decoration: InputDecoration(
-                      labelText: _isGram ? 'Berat Aktual (Gram)' : 'Jumlah (${p.unit})',
+                      labelText:
+                          _isGram ? 'Berat Aktual (Gram)' : 'Jumlah ($_activeUnit)',
                       suffixText: _isGram && _effectiveQty >= 1000
-                          ? '= ${formatQtyUnit(_effectiveQty, p.unit)}'
-                          : p.unit,
+                          ? '= ${formatQtyUnit(_effectiveQty, _activeUnit)}'
+                          : _activeUnit,
                     ),
                     style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
                   ),
@@ -455,7 +604,8 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
                 _stepBtn(
                   icon: Icons.remove_rounded,
                   onTap: () {
-                    final next = (_effectiveQty - p.defaultUnitStep).clamp(p.defaultUnitStep, 999999.0);
+                    final next = (_effectiveQty - _unitStep)
+                        .clamp(_unitStep, 999999.0);
                     _qtyCtrl.text = '${next.round()}';
                   },
                 ),
@@ -463,7 +613,7 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
                 _stepBtn(
                   icon: Icons.add_rounded,
                   onTap: () {
-                    final next = _effectiveQty + p.defaultUnitStep;
+                    final next = _effectiveQty + _unitStep;
                     _qtyCtrl.text = '${next.round()}';
                   },
                 ),
@@ -492,15 +642,152 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
                 labelText: 'Nominal Beli (Rp)',
                 prefixText: 'Rp ',
                 helperText: _effectiveQty > 0
-                    ? 'Estimasi berat/jumlah: ${formatQtyUnit(_effectiveQty, p.unit)}'
+                    ? 'Estimasi berat/jumlah: ${formatQtyUnit(_effectiveQty, _activeUnit)}'
                     : null,
               ),
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
             ),
           ],
 
-          // Kotak Harga Fleksibel Durian / Harga Reseller / Harga Karyawan
-          if (_allowCustomPrice) ...[
+          // === KARTU HARGA MANUAL DURIAN (Selalu tampil untuk semua Durian!) ===
+          if (_isDurian) ...[
+            const SizedBox(height: 14),
+            PosCard(
+              tintColor: const Color(0xFFD97706).withValues(alpha: isDark ? 0.16 : 0.08),
+              borderColor: const Color(0xFFD97706).withValues(alpha: 0.34),
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const PosSquircleIcon(
+                        icon: Icons.sell_rounded,
+                        color: Color(0xFFD97706),
+                        size: 32,
+                        iconSize: 16,
+                      ),
+                      const SizedBox(width: 9),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Harga Manual Durian',
+                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900),
+                            ),
+                            Text(
+                              'Ketik harga ${_isGram ? 'per Kg' : 'per Butir'} atau langsung Total Deal',
+                              style: TextStyle(fontSize: 11, color: muted, fontWeight: FontWeight.w600),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  NfSlidingSegment(
+                    options: const ['unit', 'deal'],
+                    labels: [
+                      _isGram ? 'Harga / Kg' : 'Harga / Butir',
+                      'Total Deal (Rp)',
+                    ],
+                    selected: _durianPriceMode,
+                    accentColor: accent,
+                    height: 38,
+                    fontSize: 12,
+                    onSelect: _switchDurianPriceMode,
+                  ),
+                  const SizedBox(height: 10),
+                  AnimatedSwitcher(
+                    duration: NfMotion.d(NfMotion.fast),
+                    child: _durianPriceMode == 'unit'
+                        ? Column(
+                            key: ValueKey('durian_unit_$_activeUnit'),
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              TextField(
+                                controller: _priceCtrl,
+                                keyboardType: TextInputType.number,
+                                decoration: InputDecoration(
+                                  labelText: _isGram
+                                      ? 'Harga Manual per Kg (Rp)'
+                                      : 'Harga Manual per Butir (Rp)',
+                                  hintText: _isGram
+                                      ? 'Mis. 120000'
+                                      : 'Mis. 150000',
+                                  prefixText: 'Rp ',
+                                  suffixIcon: _priceCtrl.text.isNotEmpty
+                                      ? IconButton(
+                                          icon: const Icon(Icons.close_rounded, size: 18),
+                                          onPressed: () => setState(() => _priceCtrl.clear()),
+                                        )
+                                      : null,
+                                  helperText: (_effectiveQty > 0 && _effectiveUnitPrice > 0)
+                                      ? '${formatQtyUnit(_effectiveQty, _activeUnit)} × ${formatRupiah(_effectiveUnitPrice)}/${formatPriceUnitLabel(_activeUnit)} = ${formatRupiah(_grossAmount)}'
+                                      : 'Wajib diisi harga kesepakatan kasir',
+                                ),
+                                style: const TextStyle(
+                                  fontSize: 17.5,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                              if (_isSameUnitFamily && p.price > 0) ...[
+                                const SizedBox(height: 8),
+                                PosPillChip(
+                                  label:
+                                      'Pakai Ref ${formatRupiah(p.price)}/${formatPriceUnitLabel(_activeUnit)}',
+                                  icon: Icons.bolt_rounded,
+                                  selected: (_effectiveUnitPrice - p.price).abs() < 1,
+                                  color: accent,
+                                  compact: true,
+                                  onTap: () => setState(
+                                    () => _priceCtrl.text = '${p.price.round()}',
+                                  ),
+                                ),
+                              ],
+                            ],
+                          )
+                        : Column(
+                            key: ValueKey('durian_deal_$_activeUnit'),
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              TextField(
+                                controller: _lumpSumCtrl,
+                                keyboardType: TextInputType.number,
+                                decoration: InputDecoration(
+                                  labelText:
+                                      'Total Deal untuk ${formatQtyUnit(_effectiveQty > 0 ? _effectiveQty : (_isGram ? 1000 : 1), _activeUnit)} (Rp)',
+                                  hintText: 'Mis. 150000',
+                                  prefixText: 'Rp ',
+                                  suffixIcon: _lumpSumCtrl.text.isNotEmpty
+                                      ? IconButton(
+                                          icon: const Icon(Icons.close_rounded, size: 18),
+                                          onPressed: () =>
+                                              setState(() => _lumpSumCtrl.clear()),
+                                        )
+                                      : null,
+                                  helperText: (_dealTotal > 0 && _effectiveQty > 0)
+                                      ? 'Setara ${formatRupiah(_effectiveUnitPrice)}/${formatPriceUnitLabel(_activeUnit)}'
+                                      : 'Harga borongan / deal langsung (tanpa perlu diskon manual)',
+                                ),
+                                style: const TextStyle(
+                                  fontSize: 17.5,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            ],
+                          ),
+                  ),
+                  if (belowCost) ...[
+                    const SizedBox(height: 8),
+                    _buildBelowCostBanner(p),
+                  ],
+                ],
+              ),
+            ),
+          ] else if (_allowCustomPrice) ...[
+            // Kotak Harga Dinamis Non-Durian / Harga Reseller / Harga Karyawan
             const SizedBox(height: 14),
             PosCard(
               tintColor: const Color(0xFFD97706).withValues(alpha: isDark ? 0.16 : 0.08),
@@ -521,7 +808,7 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
                       Expanded(
                         child: Text(
                           p.isDynamicPrice
-                              ? 'Harga Kesepakatan Kasir (Durian / Fleksibel)'
+                              ? 'Harga Kesepakatan Kasir (Fleksibel)'
                               : 'Harga Khusus ${widget.vm.buyerMode.toUpperCase()}',
                           style: const TextStyle(fontSize: 12.6, fontWeight: FontWeight.w900),
                         ),
@@ -533,7 +820,7 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
                     controller: _priceCtrl,
                     keyboardType: TextInputType.number,
                     decoration: InputDecoration(
-                      labelText: 'Harga Satuan per ${formatPriceUnitLabel(p.unit)} (Rp)',
+                      labelText: 'Harga Satuan per ${formatPriceUnitLabel(_activeUnit)} (Rp)',
                       prefixText: 'Rp ',
                     ),
                     style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900),
@@ -544,7 +831,7 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
                       controller: _lumpSumCtrl,
                       keyboardType: TextInputType.number,
                       decoration: const InputDecoration(
-                        labelText: 'Atau Harga Borongan Total (opsional, mis. 2 butir = 85.000)',
+                        labelText: 'Atau Harga Borongan Total (opsional)',
                         prefixText: 'Rp ',
                       ),
                       style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
@@ -552,32 +839,7 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
                   ],
                   if (belowCost) ...[
                     const SizedBox(height: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                      decoration: BoxDecoration(
-                        color: NfColors.danger.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.warning_amber_rounded, color: NfColors.danger, size: 16),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              // RBAC KETAT: HPP hanya tampil ke Strict Owner!
-                              widget.vm.canSeeHpp
-                                  ? 'Peringatan: di bawah modal HPP (${formatRupiah(p.cost)})'
-                                  : 'Peringatan: harga di bawah batas modal toko.',
-                              style: const TextStyle(
-                                color: NfColors.danger,
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    _buildBelowCostBanner(p),
                   ],
                 ],
               ),
@@ -646,8 +908,10 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
           const SizedBox(height: 10),
           TextField(
             controller: _noteCtrl,
-            decoration: const InputDecoration(
-              labelText: 'Catatan item (opsional, mis. Kupas / Matang Pohon)',
+            decoration: InputDecoration(
+              labelText: _isDurian
+                  ? 'Catatan Durian (opsional, mis. Kupas / Manis Pahit / Matang Pohon)'
+                  : 'Catatan item (opsional, mis. Kupas / Matang Pohon)',
             ),
           ),
 
@@ -666,7 +930,9 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Subtotal Item',
+                      _isDurian
+                          ? 'Subtotal (${formatQtyUnit(_effectiveQty, _activeUnit)})'
+                          : 'Subtotal Item',
                       style: TextStyle(fontSize: 11.5, color: muted, fontWeight: FontWeight.w700),
                     ),
                     if (_discountAmount > 0)
@@ -693,13 +959,44 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
           ),
           const SizedBox(height: 12),
           PosGradientButton(
-            label: widget.existingItem != null ? 'Perbarui di Keranjang' : 'Tambah ke Keranjang',
+            label: widget.existingItem != null
+                ? 'Perbarui di Keranjang'
+                : 'Tambah ke Keranjang',
             icon: Icons.add_shopping_cart_rounded,
-            colors: p.isDurian
+            colors: _isDurian
                 ? const [Color(0xFFD97706), Color(0xFFEA580C)]
                 : const [Color(0xFF0F766E), Color(0xFF15803D)],
             disabled: _netSubtotal <= 0,
             onTap: _confirm,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBelowCostBanner(PosProduct p) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      decoration: BoxDecoration(
+        color: NfColors.danger.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.warning_amber_rounded, color: NfColors.danger, size: 16),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              // RBAC KETAT: HPP hanya tampil ke Strict Owner!
+              widget.vm.canSeeHpp
+                  ? 'Peringatan: di bawah modal HPP (${formatRupiah(p.cost)})'
+                  : 'Peringatan: harga di bawah batas modal toko.',
+              style: const TextStyle(
+                color: NfColors.danger,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
           ),
         ],
       ),

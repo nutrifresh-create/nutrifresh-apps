@@ -221,7 +221,18 @@ class EscPosBuilder {
         final compactPrice = formatRupiah(it.price).replaceFirst('Rp ', '');
         leftStr = '  $qtyStr x $compactPrice/$priceUnit';
       }
-      _lr(b, leftStr, subStr, cols);
+      if (leftStr.length + subStr.length + 1 > cols) {
+        final shortQty = qtyStr.replaceAll('Butir', 'Btr');
+        final shortUnit = priceUnit == 'Butir' ? 'Btr' : priceUnit;
+        final compactPrice = formatRupiah(it.price).replaceFirst('Rp ', '');
+        leftStr = '  $shortQty x $compactPrice/$shortUnit';
+      }
+      if (leftStr.length + subStr.length + 1 > cols) {
+        _line(b, leftStr);
+        _lr(b, '', subStr, cols);
+      } else {
+        _lr(b, leftStr, subStr, cols);
+      }
       if (it.itemDiscount > 0) {
         _lr(b, '  Diskon item', '-${formatRupiah(it.itemDiscount)}', cols);
       }

@@ -37,9 +37,13 @@ class _PosPricelistSheetState extends State<PosPricelistSheet> {
       ..writeln('📅 ${formatFullDateId(DateTime.now())}')
       ..writeln('');
     for (final p in active) {
-      final pr = p.isDynamicPrice
-          ? 'Mulai ${formatRupiah(p.price > 0 ? p.price : 50000)}/${formatPriceUnitLabel(p.unit)}'
-          : '${formatRupiah(p.price)}/${formatPriceUnitLabel(p.unit)}';
+      final pr = p.isDurian
+          ? (p.price > 0
+              ? 'Harga Manual (Ref ${formatRupiah(p.price)}/${formatPriceUnitLabel(p.unit)} • Berat/Butir)'
+              : 'Harga Manual (Berat/Butir)')
+          : (p.isDynamicPrice
+              ? 'Mulai ${formatRupiah(p.price > 0 ? p.price : 50000)}/${formatPriceUnitLabel(p.unit)}'
+              : '${formatRupiah(p.price)}/${formatPriceUnitLabel(p.unit)}');
       final bnd = p.hasBundlePromo
           ? ' (Paket ${p.bundleQty} = ${formatRupiah(p.bundlePrice)})'
           : '';
@@ -137,14 +141,25 @@ class _PosPricelistSheetState extends State<PosPricelistSheet> {
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
                           Text(
-                            '${formatRupiah(p.price)}/${formatPriceUnitLabel(p.unit)}',
-                            style: const TextStyle(
+                            p.isDurian
+                                ? 'Harga Manual'
+                                : '${formatRupiah(p.price)}/${formatPriceUnitLabel(p.unit)}',
+                            style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w900,
-                              color: Color(0xFF0F766E),
+                              color: p.isDurian
+                                  ? const Color(0xFFD97706)
+                                  : const Color(0xFF0F766E),
                             ),
                           ),
-                          if (p.resellerPrice > 0 || p.employeePrice > 0)
+                          if (p.isDurian)
+                            Text(
+                              p.price > 0
+                                  ? 'Berat / Butir • Ref ${formatShortRupiah(p.price)}'
+                                  : 'Berat / Butir',
+                              style: TextStyle(fontSize: 10.5, color: muted, fontWeight: FontWeight.w700),
+                            )
+                          else if (p.resellerPrice > 0 || p.employeePrice > 0)
                             Text(
                               [
                                 if (p.resellerPrice > 0) 'Res: ${formatShortRupiah(p.resellerPrice)}',
