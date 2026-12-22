@@ -443,7 +443,7 @@ class _PosShellViewState extends State<PosShellView>
                   ),
 
                   const SizedBox(height: 8),
-                  // Baris 2: Strip Status Kontekstual — Shift Laci Kas Live + Jam WIB Odometer
+                  // Baris 2: Strip Status Kontekstual — Shift Laci Kas Live + Tombol Cepat Kas Keluar + Jam WIB
                   Row(
                     children: [
                       Expanded(
@@ -456,17 +456,17 @@ class _PosShellViewState extends State<PosShellView>
                             }
                           },
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
                             decoration: BoxDecoration(
                               color: Colors.black.withValues(alpha: 0.18),
-                              borderRadius: BorderRadius.circular(13),
+                              borderRadius: BorderRadius.circular(12),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Container(
-                                  width: 8,
-                                  height: 8,
+                                  width: 7.5,
+                                  height: 7.5,
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
                                     color: liveShift.isOpen
@@ -474,17 +474,17 @@ class _PosShellViewState extends State<PosShellView>
                                         : const Color(0xFFFBBF24),
                                   ),
                                 ),
-                                const SizedBox(width: 7),
+                                const SizedBox(width: 6),
                                 Flexible(
                                   child: Text(
                                     liveShift.isOpen
-                                        ? 'Laci Kas: ${formatShortRupiah(liveShift.expectedCash)} • Ketuk Shift'
-                                        : 'Shift Tutup • Ketuk Buka Kasir',
+                                        ? 'Laci: ${formatShortRupiah(liveShift.expectedCash)}'
+                                        : 'Shift Tutup • Buka',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
                                       color: Colors.white,
-                                      fontSize: 11.2,
+                                      fontSize: 11,
                                       fontWeight: FontWeight.w800,
                                     ),
                                   ),
@@ -494,15 +494,48 @@ class _PosShellViewState extends State<PosShellView>
                           ),
                         ),
                       ),
+                      if (liveShift.isOpen) ...[
+                        const SizedBox(width: 6),
+                        NfPressScale(
+                          scale: 0.95,
+                          onTap: () => PosShiftModals.showCashMovement(context, vm),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFEF3C7).withValues(alpha: 0.95),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.outbox_rounded,
+                                  color: Color(0xFFB45309),
+                                  size: 13.5,
+                                ),
+                                SizedBox(width: 4),
+                                Text(
+                                  'Kas Keluar',
+                                  style: TextStyle(
+                                    color: Color(0xFF92400E),
+                                    fontSize: 10.8,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
                       if (vm.offlineQueue.isNotEmpty) ...[
                         const SizedBox(width: 6),
                         NfPressScale(
                           onTap: () => _showOfflineQueueSheet(context, vm),
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                             decoration: BoxDecoration(
                               color: const Color(0xFFD97706).withValues(alpha: 0.92),
-                              borderRadius: BorderRadius.circular(13),
+                              borderRadius: BorderRadius.circular(12),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -513,7 +546,7 @@ class _PosShellViewState extends State<PosShellView>
                                   '${vm.offlineQueue.length}',
                                   style: const TextStyle(
                                     color: Colors.white,
-                                    fontSize: 11.2,
+                                    fontSize: 11,
                                     fontWeight: FontWeight.w900,
                                   ),
                                 ),
@@ -522,7 +555,7 @@ class _PosShellViewState extends State<PosShellView>
                           ),
                         ),
                       ],
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 6),
                       const _PosLiveWibClockPill(),
                     ],
                   ),

@@ -2668,12 +2668,14 @@ class PosViewModel extends ChangeNotifier {
       throw Exception('Printer Bluetooth belum dipilih. Ketuk ikon printer di atas.');
     }
     final br = activeBranch;
+    final logoBytes = await EscPosBuilder.loadLogoRasterBytes(thermalWidth: thermalWidth);
     final bytes = EscPosBuilder.buildSalesReceipt(
       tx: tx,
       settings: _effectivePrintSettings,
       branchName: br.name,
       branchAddress: br.address.isNotEmpty ? br.address : settings.storeAddress,
       branchWa: br.waNumber.isNotEmpty ? br.waNumber : settings.waNumber,
+      logoRasterBytes: logoBytes,
     );
     try {
       await PosPrinterBridge.printBytes(address: p.address, bytes: bytes);
@@ -2695,10 +2697,12 @@ class PosViewModel extends ChangeNotifier {
     if (p == null) {
       throw Exception('Printer Bluetooth belum dipilih.');
     }
+    final logoBytes = await EscPosBuilder.loadLogoRasterBytes(thermalWidth: thermalWidth);
     final bytes = EscPosBuilder.buildShiftClosingReceipt(
       log: log,
       settings: _effectivePrintSettings,
       branchName: activeBranch.name,
+      logoRasterBytes: logoBytes,
     );
     try {
       await PosPrinterBridge.printBytes(address: p.address, bytes: bytes);
@@ -2740,10 +2744,12 @@ class PosViewModel extends ChangeNotifier {
     if (p == null) {
       throw Exception('Pilih printer Bluetooth terlebih dahulu.');
     }
+    final logoBytes = await EscPosBuilder.loadLogoRasterBytes(thermalWidth: thermalWidth);
     final bytes = EscPosBuilder.buildTestPrint(
       printerName: p.name,
       thermalWidth: thermalWidth,
       storeName: settings.storeName,
+      logoRasterBytes: logoBytes,
     );
     try {
       await PosPrinterBridge.printBytes(address: p.address, bytes: bytes);

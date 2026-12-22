@@ -498,9 +498,31 @@ class _CloseShiftSheetState extends State<_CloseShiftSheet> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      'Non-Tunai: QRIS ${formatShortRupiah(vm.liveShiftQrisSales)} • TF ${formatShortRupiah(vm.liveShiftTransferSales)}',
-                      style: TextStyle(fontSize: 11.2, color: muted, fontWeight: FontWeight.w700),
+                    Expanded(
+                      child: Text(
+                        'Non-Tunai: QRIS ${formatShortRupiah(vm.liveShiftQrisSales)} • TF ${formatShortRupiah(vm.liveShiftTransferSales)}',
+                        style: TextStyle(fontSize: 11.2, color: muted, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    TextButton.icon(
+                      style: TextButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      ),
+                      onPressed: () {
+                        final nav = Navigator.of(context);
+                        nav.pop();
+                        PosShiftModals.showCashMovement(nav.context, vm);
+                      },
+                      icon: const Icon(Icons.outbox_rounded, size: 15, color: Color(0xFFB45309)),
+                      label: const Text(
+                        'Kas Keluar',
+                        style: TextStyle(
+                          fontSize: 11.2,
+                          fontWeight: FontWeight.w900,
+                          color: Color(0xFFB45309),
+                        ),
+                      ),
                     ),
                   ],
                 ),

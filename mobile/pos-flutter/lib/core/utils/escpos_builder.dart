@@ -1,5 +1,9 @@
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:flutter/services.dart';
 
 import '../../domain/models/pos_models.dart';
 import 'qris_engine.dart';
@@ -19,6 +23,104 @@ class EscPosBuilder {
   static const List<int> _doubleHeight = [0x1D, 0x21, 0x01];
   static const List<int> _doubleSize = [0x1D, 0x21, 0x11];
   static const List<int> _partialCut = [0x1D, 0x56, 0x42, 0x00];
+
+  static final Map<String, Uint8List> _logoRasterCache = {};
+
+  /// Konversi buffer RGBA mentah menjadi perintah bitmap raster ESC/POS `GS v 0`.
+  /// `width` akan dibulatkan ke kelipatan 8 byte lebar kertas thermal.
+  static Uint8List encodeRgbaToEscPosRaster({
+    required Uint8List rgba,
+    required int width,
+    required int height,
+    int threshold = 175,
+  }) {
+    if (width <= 0 || height <= 0 || rgba.length < width * height * 4) {
+      return Uint8List(0);
+    }
+    final widthBytes = (width + 7) >> 3;
+    final bitmap = Uint8List(widthBytes * height);
+    for (var y = 0; y < height; y++) {
+      for (var x = 0; x < width; x++) {
+        final idx = (y * width + x) * 4;
+        final a = rgba[idx + 3];
+        if (a > 128) {
+          final lum = 0.299 * rgba[idx] + 0.587 * rgba[idx + 1] + 0.114 * rgba[idx + 2];
+          if (lum < threshold) {
+            bitmap[y * widthBytes + (x >> 3)] |= (0x80 >> (x & 7));
+          }
+        }
+      }
+    }
+    final out = BytesBuilder(copy: false)
+      ..add([
+        0x1D,
+        0x76,
+        0x30,
+        0x00,
+        widthBytes & 0xFF,
+        (widthBytes >> 8) & 0xFF,
+        height & 0xFF,
+        (height >> 8) & 0xFF,
+      ])
+      ..add(bitmap);
+    return out.toBytes();
+  }
+
+  /// Merender logo monokrom `assets/images/logo_print.png` menjadi raster ESC/POS (`GS v 0`).
+  /// Hasil di-cache per ukuran kertas (`58mm` / `80mm`) agar pencetakan berulang instan.
+  static Future<Uint8List> loadLogoRasterBytes({String thermalWidth = '58mm'}) async {
+    final is80 = thermalWidth.trim() == '80mm';
+    final cacheKey = is80 ? '80mm' : '58mm';
+    final cached = _logoRasterCache[cacheKey];
+    if (cached != null) return cached;
+
+    try {
+      ByteData? data;
+      try {
+        data = await rootBundle.load('assets/images/logo_print.png');
+      } catch (_) {
+        data = await rootBundle.load('assets/images/logo.png');
+      }
+      final srcBytes = data.buffer.asUint8List();
+      final codec = await ui.instantiateImageCodec(srcBytes);
+      final frame = await codec.getNextFrame();
+      final srcImg = frame.image;
+
+      final maxW = is80 ? 264.0 : 208.0;
+      final maxH = is80 ? 96.0 : 76.0;
+      final ratio = math.min(maxW / srcImg.width, maxH / srcImg.height).clamp(0.05, 1.0);
+      final w = math.max(8, ((srcImg.width * ratio) ~/ 8) * 8);
+      final h = math.max(8, (srcImg.height * ratio).round());
+
+      final rec = ui.PictureRecorder();
+      final canvas = ui.Canvas(rec);
+      canvas.drawRect(
+        ui.Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble()),
+        ui.Paint()..color = const ui.Color(0xFFFFFFFF),
+      );
+      canvas.drawImageRect(
+        srcImg,
+        ui.Rect.fromLTWH(0, 0, srcImg.width.toDouble(), srcImg.height.toDouble()),
+        ui.Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble()),
+        ui.Paint()..filterQuality = ui.FilterQuality.high,
+      );
+      final rendered = await rec.endRecording().toImage(w, h);
+      final rgba = await rendered.toByteData(format: ui.ImageByteFormat.rawRgba);
+      srcImg.dispose();
+      rendered.dispose();
+      if (rgba == null) return Uint8List(0);
+
+      final out = encodeRgbaToEscPosRaster(
+        rgba: rgba.buffer.asUint8List(),
+        width: w,
+        height: h,
+      );
+      _logoRasterCache[cacheKey] = out;
+      return out;
+    } catch (_) {
+      return Uint8List(0);
+    }
+  }
 
   static String _clean(String raw) {
     return raw
@@ -51,19 +153,24 @@ class EscPosBuilder {
     _line(b, ch * cols);
   }
 
-  /// Cetak struk penjualan kasir (100% kompatibel dengan format `web/pos.html`).
+  /// Cetak struk penjualan kasir (100% kompatibel dengan format `web/pos.html` + logo bitmap).
   static Uint8List buildSalesReceipt({
     required PosTransaction tx,
     required PosStoreSettings settings,
     required String branchName,
     required String branchAddress,
     required String branchWa,
+    Uint8List? logoRasterBytes,
   }) {
     final cols = _widthCols(settings.thermalWidth);
     final b = BytesBuilder();
 
     b.add(_init);
     b.add(_alignCenter);
+    if (logoRasterBytes != null && logoRasterBytes.isNotEmpty) {
+      b.add(logoRasterBytes);
+      b.add(const [0x0A]);
+    }
     b.add(_boldOn);
     b.add(_doubleHeight);
     _line(b, settings.storeName.isEmpty ? 'NUTRIFRESH BUAH' : settings.storeName.toUpperCase());
@@ -107,13 +214,14 @@ class EscPosBuilder {
       _line(b, it.name);
       b.add(_boldOff);
       final qtyStr = formatQtyUnit(it.qty, it.unit);
-      final unitPriceLabel = '${formatRupiah(it.price)}/${formatPriceUnitLabel(it.unit)}';
-      _lr(
-        b,
-        '  $qtyStr x $unitPriceLabel',
-        formatRupiah(it.subtotal),
-        cols,
-      );
+      final subStr = formatRupiah(it.subtotal);
+      final priceUnit = formatPriceUnitLabel(it.unit);
+      var leftStr = '  $qtyStr x ${formatRupiah(it.price)}/$priceUnit';
+      if (leftStr.length + subStr.length + 1 > cols) {
+        final compactPrice = formatRupiah(it.price).replaceFirst('Rp ', '');
+        leftStr = '  $qtyStr x $compactPrice/$priceUnit';
+      }
+      _lr(b, leftStr, subStr, cols);
       if (it.itemDiscount > 0) {
         _lr(b, '  Diskon item', '-${formatRupiah(it.itemDiscount)}', cols);
       }
@@ -208,12 +316,17 @@ class EscPosBuilder {
     required PosShiftLog log,
     required PosStoreSettings settings,
     required String branchName,
+    Uint8List? logoRasterBytes,
   }) {
     final cols = _widthCols(settings.thermalWidth);
     final b = BytesBuilder();
 
     b.add(_init);
     b.add(_alignCenter);
+    if (logoRasterBytes != null && logoRasterBytes.isNotEmpty) {
+      b.add(logoRasterBytes);
+      b.add(const [0x0A]);
+    }
     b.add(_boldOn);
     b.add(_doubleHeight);
     _line(b, 'LAPORAN TUTUP SHIFT');
@@ -293,11 +406,16 @@ class EscPosBuilder {
     required String printerName,
     required String thermalWidth,
     required String storeName,
+    Uint8List? logoRasterBytes,
   }) {
     final cols = _widthCols(thermalWidth);
     final b = BytesBuilder();
     b.add(_init);
     b.add(_alignCenter);
+    if (logoRasterBytes != null && logoRasterBytes.isNotEmpty) {
+      b.add(logoRasterBytes);
+      b.add(const [0x0A]);
+    }
     b.add(_boldOn);
     b.add(_doubleSize);
     _line(b, 'NUTRIFRESH');

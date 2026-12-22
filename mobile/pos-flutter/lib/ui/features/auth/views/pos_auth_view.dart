@@ -424,16 +424,16 @@ class _PosAuthViewState extends State<PosAuthView>
           ),
         ),
         const SizedBox(height: 14),
-        // Indikator titik PIN 6 digit
+        // Indikator titik PIN 4 digit (sesuai PIN staf toko)
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
-          children: List.generate(6, (idx) {
+          children: List.generate(4, (idx) {
             final filled = idx < _pin.length;
             return AnimatedContainer(
               duration: NfMotion.d(NfMotion.fast),
-              margin: const EdgeInsets.symmetric(horizontal: 5),
-              width: filled ? 15 : 12,
-              height: filled ? 15 : 12,
+              margin: const EdgeInsets.symmetric(horizontal: 7),
+              width: filled ? 16 : 13,
+              height: filled ? 16 : 13,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: filled
@@ -460,11 +460,14 @@ class _PosAuthViewState extends State<PosAuthView>
         const SizedBox(height: 14),
         PosNumericKeypad(
           onDigit: (d) {
-            if (_pin.length >= 6) return;
+            if (_pin.length >= 4) return;
             setState(() {
               _pin += d;
               _pinError = null;
             });
+            if (_pin.length == 4 && !widget.vm.loading) {
+              Future.microtask(_doPinLogin);
+            }
           },
           onBackspace: () {
             if (_pin.isEmpty) return;

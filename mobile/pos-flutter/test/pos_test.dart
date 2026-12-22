@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nutrifresh_pos/core/config/pos_config.dart';
@@ -601,6 +602,71 @@ void main() {
       expect(sMandiri.activeBankAccount.isMandiri, isTrue);
       expect(sMandiri.activeBankAccount.accountNumber, '1350021037211');
       expect(sMandiri.bankAccountFor('bri').accountNumber, '667001015597536');
+    });
+
+    test('encodes monochrome RGBA to ESC/POS GS v 0 logo raster and prevents 58mm unit clipping', () {
+      // 8x2 RGBA buffer: pixel (0,0) & (7,1) hitam pekat, lainnya putih
+      final rgba = Uint8List(8 * 2 * 4);
+      for (var i = 0; i < rgba.length; i += 4) {
+        rgba[i] = 255;
+        rgba[i + 1] = 255;
+        rgba[i + 2] = 255;
+        rgba[i + 3] = 255;
+      }
+      // (0,0) black -> bit 0x80 at byte 0
+      rgba[0] = 0;
+      rgba[1] = 0;
+      rgba[2] = 0;
+      // (7,1) black -> bit 0x01 at byte 1
+      final idx71 = (1 * 8 + 7) * 4;
+      rgba[idx71] = 0;
+      rgba[idx71 + 1] = 0;
+      rgba[idx71 + 2] = 0;
+
+      final raster = EscPosBuilder.encodeRgbaToEscPosRaster(
+        rgba: rgba,
+        width: 8,
+        height: 2,
+      );
+      expect(raster.sublist(0, 8), [0x1D, 0x76, 0x30, 0x00, 0x01, 0x00, 0x02, 0x00]);
+      expect(raster[8], 0x80);
+      expect(raster[9], 0x01);
+
+      final receipt = EscPosBuilder.buildSalesReceipt(
+        tx: PosTransaction(
+          id: 'TRX-TEST-1',
+          date: DateTime(2026, 12, 22, 21, 50),
+          cashier: 'Kasir',
+          branchId: 'cabang-1',
+          paymentMethod: 'Tunai',
+          total: 150000,
+          cash: 200000,
+          change: 50000,
+          items: const [
+            PosTxLineItem(
+              productId: 'p1',
+              name: 'Durian Duri Hitam (Butiran)',
+              category: 'Durian',
+              unit: 'Pcs',
+              qty: 1,
+              price: 200000,
+              cost: 120000,
+              subtotal: 150000,
+              totalLineCost: 120000,
+              itemDiscount: 50000,
+            ),
+          ],
+        ),
+        settings: const PosStoreSettings(thermalWidth: '58mm'),
+        branchName: 'Cabang 1',
+        branchAddress: 'Jl. Rinjani',
+        branchWa: '6289508011241',
+        logoRasterBytes: raster,
+      );
+      // Pastikan perintah logo GS v 0 tertanam di awal struk & satuan '/Pcs' tidak terpotong!
+      expect(receipt.contains(0x76), isTrue);
+      final asciiStr = String.fromCharCodes(receipt.where((c) => c >= 32 && c < 127 || c == 10));
+      expect(asciiStr.contains('200.000/Pcs'), isTrue);
     });
   });
 }
