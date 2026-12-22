@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/utils/qris_engine.dart';
 import '../../../../core/utils/terbilang.dart';
@@ -339,7 +340,7 @@ class _PosLaporanTabViewState extends State<PosLaporanTabView> {
     ];
 
     return NfFruitPullRefresh(
-      accentColor: accent,
+      color: accent,
       onRefresh: () async {
         await Future.wait([
           vm.refreshAllData(),
@@ -992,17 +993,18 @@ class _PosLaporanTabViewState extends State<PosLaporanTabView> {
                 ? (label: '👤 KARYAWAN', color: const Color(0xFF0284C7))
                 : null));
 
-    return PosCard(
+    return NfPressScale(
       onTap: () async {
         await PosTxDetailActionsSheet.show(context, vm: vm, tx: tx);
         _ensureServerRange(force: true);
       },
-      padding: const EdgeInsets.all(13),
-      radius: 18,
-      borderColor: tx.isCancelled
-          ? NfColors.danger.withValues(alpha: 0.4)
-          : (tx.isUnpaidPiutang ? NfColors.danger.withValues(alpha: 0.35) : null),
-      child: Column(
+      child: PosCard(
+        padding: const EdgeInsets.all(13),
+        radius: 18,
+        borderColor: tx.isCancelled
+            ? NfColors.danger.withValues(alpha: 0.4)
+            : (tx.isUnpaidPiutang ? NfColors.danger.withValues(alpha: 0.35) : null),
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Baris 1: Tanggal/Kasir + Total & Laba Kotor (Owner)
@@ -1204,6 +1206,7 @@ class _PosLaporanTabViewState extends State<PosLaporanTabView> {
             ],
           ),
         ],
+      ),
       ),
     );
   }

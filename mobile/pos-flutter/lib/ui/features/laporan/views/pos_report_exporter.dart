@@ -956,7 +956,7 @@ class PosReportExporter {
     final holdRows = periodHolds
         .map((h) => [
               formatDateTimeId(h.createdAt),
-              h.isReturGaransi ? 'Garansi / Retur' : 'Keep / Titip',
+              h.isRetur ? 'Garansi / Retur' : 'Keep / Titip',
               h.customerName,
               h.customerPhone,
               h.itemLabel,
@@ -1118,8 +1118,8 @@ class PosReportExporter {
     final safeName = fileName.endsWith('.xlsx')
         ? fileName
         : '${fileName.replaceAll(RegExp(r'\.xls$'), '')}.xlsx';
-    await NfFileShare.shareBytes(
-      bytes: bytes,
+    await nfShareDocumentBytes(
+      bytes,
       fileName: safeName,
       mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       text: shareText,

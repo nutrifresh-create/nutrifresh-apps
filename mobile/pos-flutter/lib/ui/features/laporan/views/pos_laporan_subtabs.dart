@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/utils/qris_engine.dart';
 import '../../../../core/utils/terbilang.dart';
@@ -939,55 +940,57 @@ class PosLaporanSubTabs {
           for (final r in filtered)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: PosCard(
+              child: NfPressScale(
                 onTap: () {
                   final prod = firstOrNullOf(vm.products.where((p) => p.id == r.productId));
                   if (prod != null) PosStockCardSheet.show(context, vm: vm, product: prod);
                 },
-                padding: const EdgeInsets.all(12),
-                radius: 16,
-                borderColor: r.isMinus ? NfColors.danger.withValues(alpha: 0.45) : null,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(r.name, style: const TextStyle(fontSize: 13.2, fontWeight: FontWeight.w900)),
-                              Text(r.category, style: TextStyle(fontSize: 10.6, color: muted)),
-                            ],
+                child: PosCard(
+                  padding: const EdgeInsets.all(12),
+                  radius: 16,
+                  borderColor: r.isMinus ? NfColors.danger.withValues(alpha: 0.45) : null,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(r.name, style: const TextStyle(fontSize: 13.2, fontWeight: FontWeight.w900)),
+                                Text(r.category, style: TextStyle(fontSize: 10.6, color: muted)),
+                              ],
+                            ),
                           ),
-                        ),
-                        PosStatusBadge(
-                          label: 'Stok: ${formatQtyUnit(r.currentStock, r.unit)}',
-                          color: r.isMinus ? NfColors.danger : const Color(0xFF0F766E),
-                          compact: true,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 5,
-                      children: [
-                        if (r.inKulak > 0)
-                          _MiniChip(label: '+Masuk ${formatQtyUnit(r.inKulak, r.unit)}', color: const Color(0xFF15803D)),
-                        if (r.outSold > 0)
-                          _MiniChip(label: '-Jual ${formatQtyUnit(r.outSold, r.unit)}', color: accent),
-                        if (r.outWaste > 0)
-                          _MiniChip(label: '-Rusak ${formatQtyUnit(r.outWaste, r.unit)}', color: NfColors.danger),
-                        if (r.outOther > 0)
-                          _MiniChip(label: '-Dapur/Lain ${formatQtyUnit(r.outOther, r.unit)}', color: const Color(0xFFD97706)),
-                        _MiniChip(
-                          label: 'Net ${r.netPeriod >= 0 ? '+' : ''}${formatQtyUnit(r.netPeriod, r.unit)}',
-                          color: r.netPeriod >= 0 ? const Color(0xFF0F766E) : const Color(0xFF7C3AED),
-                        ),
-                      ],
-                    ),
-                  ],
+                          PosStatusBadge(
+                            label: 'Stok: ${formatQtyUnit(r.currentStock, r.unit)}',
+                            color: r.isMinus ? NfColors.danger : const Color(0xFF0F766E),
+                            compact: true,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 5,
+                        children: [
+                          if (r.inKulak > 0)
+                            _MiniChip(label: '+Masuk ${formatQtyUnit(r.inKulak, r.unit)}', color: const Color(0xFF15803D)),
+                          if (r.outSold > 0)
+                            _MiniChip(label: '-Jual ${formatQtyUnit(r.outSold, r.unit)}', color: accent),
+                          if (r.outWaste > 0)
+                            _MiniChip(label: '-Rusak ${formatQtyUnit(r.outWaste, r.unit)}', color: NfColors.danger),
+                          if (r.outOther > 0)
+                            _MiniChip(label: '-Dapur/Lain ${formatQtyUnit(r.outOther, r.unit)}', color: const Color(0xFFD97706)),
+                          _MiniChip(
+                            label: 'Net ${r.netPeriod >= 0 ? '+' : ''}${formatQtyUnit(r.netPeriod, r.unit)}',
+                            color: r.netPeriod >= 0 ? const Color(0xFF0F766E) : const Color(0xFF7C3AED),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -1620,35 +1623,37 @@ class PosLaporanSubTabs {
           for (final tx in durianTxs.take(25))
             Padding(
               padding: const EdgeInsets.only(bottom: 7),
-              child: PosCard(
+              child: NfPressScale(
                 onTap: () async {
                   await PosTxDetailActionsSheet.show(context, vm: vm, tx: tx);
                   onMutated();
                 },
-                padding: const EdgeInsets.all(11),
-                radius: 14,
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '${tx.customerName} • ${tx.items.where((i) => i.isDurian).map((i) => '${i.name} (${formatQtyUnit(i.qty, i.unit)})').join(', ')}',
-                            style: const TextStyle(fontSize: 12.2, fontWeight: FontWeight.w800),
-                          ),
-                          Text(
-                            '${formatDateTimeId(tx.date)} • ${tx.paymentMethod}${tx.items.any((i) => !i.isDurian) ? ' • Nota Campur' : ' • Durian Murni'}',
-                            style: TextStyle(fontSize: 10.6, color: muted),
-                          ),
-                        ],
+                child: PosCard(
+                  padding: const EdgeInsets.all(11),
+                  radius: 14,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${tx.customerName} • ${tx.items.where((i) => i.isDurian).map((i) => '${i.name} (${formatQtyUnit(i.qty, i.unit)})').join(', ')}',
+                              style: const TextStyle(fontSize: 12.2, fontWeight: FontWeight.w800),
+                            ),
+                            Text(
+                              '${formatDateTimeId(tx.date)} • ${tx.paymentMethod}${tx.items.any((i) => !i.isDurian) ? ' • Nota Campur' : ' • Durian Murni'}',
+                              style: TextStyle(fontSize: 10.6, color: muted),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    Text(
-                      formatRupiah(tx.total),
-                      style: const TextStyle(fontSize: 12.8, fontWeight: FontWeight.w900, color: gold),
-                    ),
-                  ],
+                      Text(
+                        formatRupiah(tx.total),
+                        style: const TextStyle(fontSize: 12.8, fontWeight: FontWeight.w900, color: gold),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
