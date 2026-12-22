@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../../core/config/pos_config.dart';
 import '../../../../core/motion/nf_motion.dart';
@@ -43,7 +44,10 @@ class _PosAuthViewState extends State<PosAuthView>
     _waveCtrl = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 9),
-    )..repeat();
+    );
+    if (!NfMotion.reducedMotion) {
+      _waveCtrl.repeat();
+    }
     if (widget.vm.storeTerminalMode && widget.vm.employees.isNotEmpty) {
       _mode = 'pin';
       final realEmps = widget.vm.employees
@@ -117,7 +121,9 @@ class _PosAuthViewState extends State<PosAuthView>
       _selectedEmp = emps.first;
     }
 
-    return Scaffold(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -181,19 +187,33 @@ class _PosAuthViewState extends State<PosAuthView>
                                 const Text(
                                   'NutriFresh POS',
                                   style: TextStyle(
-                                    fontSize: 23,
+                                    color: Colors.white,
+                                    fontSize: 24,
                                     fontWeight: FontWeight.w900,
                                     letterSpacing: -0.3,
                                   ),
                                 ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  'Portal Kasir, Durian, Stok & Printer Thermal',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontSize: 12.5,
-                                    color: muted,
-                                    fontWeight: FontWeight.w600,
+                                const SizedBox(height: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.16),
+                                    borderRadius: BorderRadius.circular(99),
+                                    border: Border.all(
+                                      color: Colors.white.withValues(alpha: 0.20),
+                                    ),
+                                  ),
+                                  child: const Text(
+                                    'Portal Kasir, Durian, Stok & Printer Thermal',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 11.8,
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w700,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -245,8 +265,8 @@ class _PosAuthViewState extends State<PosAuthView>
                           Text(
                             'NutriFresh POS Native • v${PosConfig.appVersion} (Beta Side-by-Side)',
                             style: TextStyle(
-                              fontSize: 11,
-                              color: muted,
+                              fontSize: 11.2,
+                              color: Colors.white.withValues(alpha: 0.84),
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -266,6 +286,7 @@ class _PosAuthViewState extends State<PosAuthView>
               ),
             ),
         ],
+      ),
       ),
     );
   }

@@ -259,6 +259,7 @@ class _PosScannerPageState extends State<PosScannerPage> {
               child: NfFruitMorphLoader(
                 size: 40,
                 color: Color(0xFF34D399),
+                labelColor: Colors.white70,
                 label: 'Menyiapkan kamera scanner...',
               ),
             )

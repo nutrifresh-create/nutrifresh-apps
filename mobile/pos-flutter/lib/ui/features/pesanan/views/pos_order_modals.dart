@@ -184,6 +184,7 @@ class _PosProofPreviewSheetState extends State<PosProofPreviewSheet> {
                         : const NfFruitMorphLoader(
                             size: 36,
                             color: Color(0xFF34D399),
+                            labelColor: Colors.white70,
                             label: 'Memuat foto...',
                           ),
                     errorBuilder: (_, __, ___) => const Padding(

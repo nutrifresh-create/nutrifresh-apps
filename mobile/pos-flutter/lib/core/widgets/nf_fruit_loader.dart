@@ -13,12 +13,14 @@ class NfFruitMorphLoader extends StatefulWidget {
     super.key,
     this.size = 34,
     this.color,
+    this.labelColor,
     this.strokeWidth = 2.4,
     this.label,
   });
 
   final double size;
   final Color? color;
+  final Color? labelColor;
   final double strokeWidth;
   final String? label;
 
@@ -80,6 +82,10 @@ class _NfFruitMorphLoaderState extends State<NfFruitMorphLoader>
     );
 
     if (widget.label == null || widget.label!.isEmpty) return loader;
+    final effectiveLabelColor = widget.labelColor ??
+        (effectiveColor.computeLuminance() > 0.72
+            ? effectiveColor.withValues(alpha: 0.92)
+            : Theme.of(context).colorScheme.onSurfaceVariant);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -90,7 +96,7 @@ class _NfFruitMorphLoaderState extends State<NfFruitMorphLoader>
           style: TextStyle(
             fontSize: 12.5,
             fontWeight: FontWeight.w600,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            color: effectiveLabelColor,
           ),
         ),
       ],
