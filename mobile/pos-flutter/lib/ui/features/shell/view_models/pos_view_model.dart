@@ -60,6 +60,11 @@ class PosViewModel extends ChangeNotifier {
   List<PosDurianHold> durianHolds = const [];
   List<PosAuditLog> auditLogs = const [];
 
+  // --- Data Kelola Gelombang 5 ---
+  List<PosPromoCode> promoCodes = const [];
+  List<PosPointReward> pointRewards = const [];
+  List<PosWaBroadcastItem> waQueue = const [];
+
   // --- Link Order Online / PO Parsel yang sedang ditimbang atau dilunasi di Kasir ---
   PosOnlineOrder? activeLinkedOnlineOrder;
   PosParcelOrder? activeLinkedParcelOrder;
@@ -79,6 +84,15 @@ class PosViewModel extends ChangeNotifier {
   List<PosCartItem> cart = [];
   List<PosHeldBill> heldBills = [];
   List<PosOfflineQueueEntry> offlineQueue = [];
+
+  // Snapshot Undo Keranjang Kasir (agar kasir bisa batal hapus 1-ketuk!)
+  List<PosCartItem>? _lastDeletedCartSnapshot;
+  String _lastDeletedCartLabel = '';
+  Timer? _undoCartTimer;
+
+  bool get canUndoCart =>
+      _lastDeletedCartSnapshot != null && _lastDeletedCartSnapshot!.isNotEmpty;
+  String get undoCartLabel => _lastDeletedCartLabel;
 
   String buyerMode = 'reguler'; // 'reguler' | 'member' | 'karyawan' | 'reseller'
   String customerName = '';
@@ -908,12 +922,45 @@ class PosViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  void _saveCartUndoSnapshot(String label) {
+    if (cart.isEmpty) return;
+    _lastDeletedCartSnapshot = List<PosCartItem>.from(cart);
+    _lastDeletedCartLabel = label;
+    _undoCartTimer?.cancel();
+    _undoCartTimer = Timer(const Duration(seconds: 7), () {
+      _lastDeletedCartSnapshot = null;
+      _lastDeletedCartLabel = '';
+      notifyListeners();
+    });
+  }
+
+  void undoLastCartRemoval() {
+    final snap = _lastDeletedCartSnapshot;
+    if (snap == null || snap.isEmpty) return;
+    cart = List<PosCartItem>.from(snap);
+    _lastDeletedCartSnapshot = null;
+    _lastDeletedCartLabel = '';
+    _undoCartTimer?.cancel();
+    _resetIdempotency();
+    _store.saveCartDraft(cart);
+    notifyListeners();
+  }
+
+  void dismissCartUndo() {
+    if (_lastDeletedCartSnapshot == null) return;
+    _lastDeletedCartSnapshot = null;
+    _lastDeletedCartLabel = '';
+    _undoCartTimer?.cancel();
+    notifyListeners();
+  }
+
   void stepCartItemQty(int index, double delta) {
     if (index < 0 || index >= cart.length) return;
     final next = List<PosCartItem>.from(cart);
     final curr = next[index];
     final nextQty = curr.qty + delta;
     if (nextQty <= 0) {
+      _saveCartUndoSnapshot('${curr.name} dihapus');
       next.removeAt(index);
     } else {
       next[index] = curr.copyWith(qty: nextQty, customNominal: 0);
@@ -926,6 +973,8 @@ class PosViewModel extends ChangeNotifier {
 
   void removeCartItem(int index) {
     if (index < 0 || index >= cart.length) return;
+    final removed = cart[index];
+    _saveCartUndoSnapshot('${removed.name} dihapus');
     final next = List<PosCartItem>.from(cart)..removeAt(index);
     cart = next;
     _resetIdempotency();
@@ -933,7 +982,14 @@ class PosViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  void clearCart() {
+  void clearCart({bool allowUndo = false}) {
+    if (allowUndo && cart.isNotEmpty) {
+      _saveCartUndoSnapshot('${cart.length} item keranjang dikosongkan');
+    } else {
+      _lastDeletedCartSnapshot = null;
+      _lastDeletedCartLabel = '';
+      _undoCartTimer?.cancel();
+    }
     cart = [];
     buyerMode = 'reguler';
     customerName = '';
@@ -2486,6 +2542,7 @@ class PosViewModel extends ChangeNotifier {
   void dispose() {
     _authSub?.cancel();
     _offlineFlushTimer?.cancel();
+    _undoCartTimer?.cancel();
     _rtChannel?.unsubscribe();
     super.dispose();
   }

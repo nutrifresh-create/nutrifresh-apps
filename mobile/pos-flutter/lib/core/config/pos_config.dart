@@ -11,17 +11,17 @@ class PosConfig {
       '458092033684-aicptmd1m4fe4ctvcmilj6l3fe6bjfpd.apps.googleusercontent.com';
 
   /// ID uji coba sementara agar bisa terpasang berdampingan dengan POS lama
-  /// sebelum dipromosikan ke `id.my.nutrifresh.pos` pada Gelombang 5.
+  /// hingga Anda menyetujui promosi permanen ke `id.my.nutrifresh.pos`.
   static const String packageId = 'id.my.nutrifresh.pos.flutter';
   static const String oauthRedirectUrl =
       'id.my.nutrifresh.pos.flutter://login-callback';
 
-  static const String appVersion = '2.2.0';
-  static const int buildNumber = 20000007;
+  static const String appVersion = '2.3.0';
+  static const int buildNumber = 20000008;
 
   static const String updateManifestUrl =
       'https://github.com/nutrifresh-create/nutrifresh-apps/releases/download/latest-apks/update-pos-flutter.json';
-  static const String downloadPageUrl = 'https://nutrifresh.my.id/download-pos';
+  static const String downloadPageUrl = 'https://nutrifresh.my.id/download-owner';
   static const String webOrigin = 'https://nutrifresh.my.id';
 
   static const String storageBucket = 'nutrifresh-media';

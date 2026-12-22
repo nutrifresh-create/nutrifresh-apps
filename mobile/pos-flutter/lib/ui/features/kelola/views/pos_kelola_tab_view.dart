@@ -14,10 +14,15 @@ import '../../../../data/services/pos_storage_service.dart';
 import '../../printer/views/pos_printer_sheet.dart';
 import '../../shell/view_models/pos_view_model.dart';
 import '../../shift/views/shift_modals.dart';
-import 'pos_update_dialog.dart';
-export 'pos_update_dialog.dart';
+import '../../tabs/views/pos_update_dialog.dart';
+import 'pos_kelola_crm_sheets.dart';
+import 'pos_kelola_settings_sheets.dart';
 
-/// Tab 5: Kelola, Shift, Printer Thermal BT, Multi-Cabang, Perizinan HP & Update APK In-App.
+/// Tab 5: Kelola Penuh (Gelombang 5)
+/// - Identitas & Laci Kas Shift Live
+/// - Kelompok 1: Pelanggan & Promosi (Member CRM, Reseller, Voucher & Hadiah Poin, WA Broadcast, Banner Studio)
+/// - Kelompok 2: Pengaturan Toko & Perangkat (Profil/QRIS/Poin, Printer BT, Peta TomTom/GMaps, Multi-Cabang, PIN/Backup/Storage)
+/// - Kelompok 3: Tampilan, Perizinan HP & Update APK In-App
 class PosKelolaTabView extends StatefulWidget {
   const PosKelolaTabView({
     super.key,
@@ -204,7 +209,7 @@ class _PosKelolaTabViewState extends State<PosKelolaTabView> {
                           borderRadius: BorderRadius.circular(14),
                         ),
                         child: Text(
-                          '🏪 ${vm.activeBranch.name}\n🔐 Akses Modal/HPP: ${vm.canSeeHpp ? 'Terbuka (Strict Owner)' : 'Disembunyikan Otomatis'}',
+                          'Gerai: ${vm.activeBranch.name}\nAkses Modal/HPP: ${vm.canSeeHpp ? 'Terbuka (Strict Owner)' : 'Disembunyikan Otomatis'}',
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 11.6,
@@ -306,8 +311,13 @@ class _PosKelolaTabViewState extends State<PosKelolaTabView> {
           ),
         ),
 
-        const SizedBox(height: 14),
-        // 3. Pengaturan Perangkat, Printer & Cabang
+        const SizedBox(height: 16),
+        // 3. Kelompok: Pelanggan, Voucher & Promosi (Gelombang 5!)
+        const PosSectionHeader(
+          title: 'Pelanggan, Member & Promosi',
+          color: Color(0xFFD97706),
+        ),
+        const SizedBox(height: 8),
         NfStaggeredEntrance(
           index: 2,
           child: PosCard(
@@ -315,14 +325,82 @@ class _PosKelolaTabViewState extends State<PosKelolaTabView> {
             child: Column(
               children: [
                 ListTile(
-                  leading: const PosSquircleIcon(
-                    icon: Icons.print_rounded,
-                    color: Color(0xFF0F766E),
+                  leading: const PosSquircleIcon(icon: Icons.card_membership_rounded, color: Color(0xFF0F766E)),
+                  title: const Text('Member CRM & Reset PIN', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
+                  subtitle: Text('${vm.members.length} pelanggan terdaftar • Poin & riwayat', style: TextStyle(fontSize: 11.2, color: muted)),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => PosMembersSheet.show(context, vm: vm),
+                ),
+                const Divider(height: 1, indent: 68),
+                ListTile(
+                  leading: const PosSquircleIcon(icon: Icons.storefront_rounded, color: Color(0xFF7C3AED)),
+                  title: const Text('Mitra Reseller', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
+                  subtitle: Text('${vm.resellers.length} reseller aktif • Harga khusus kasir', style: TextStyle(fontSize: 11.2, color: muted)),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => PosResellersSheet.show(context, vm: vm),
+                ),
+                const Divider(height: 1, indent: 68),
+                ListTile(
+                  leading: const PosSquircleIcon(icon: Icons.confirmation_number_rounded, color: Color(0xFFDB2777)),
+                  title: const Text('Voucher Promo & Hadiah Poin', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
+                  subtitle: Text('${vm.promoCodes.length} kode voucher • ${vm.pointRewards.length} hadiah poin', style: TextStyle(fontSize: 11.2, color: muted)),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => PosPromoVouchersSheet.show(context, vm: vm),
+                ),
+                if (vm.canStoreMgmt) ...[
+                  const Divider(height: 1, indent: 68),
+                  ListTile(
+                    leading: const PosSquircleIcon(icon: Icons.campaign_rounded, color: Color(0xFF15803D)),
+                    title: const Text('WA Broadcast Auto-Sender', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
+                    subtitle: Text(
+                      vm.pendingWaBroadcastCount > 0
+                          ? '${vm.pendingWaBroadcastCount} pesan dalam antrean kirim PC'
+                          : 'Kirim promo 20 / 50 / 100 kontak aman per sesi',
+                      style: TextStyle(fontSize: 11.2, color: muted),
+                    ),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => PosWaBroadcastSheet.show(context, vm: vm),
                   ),
-                  title: const Text(
-                    'Printer Thermal Bluetooth & Suara',
-                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
+                  const Divider(height: 1, indent: 68),
+                  ListTile(
+                    leading: const PosSquircleIcon(icon: Icons.photo_size_select_actual_rounded, color: Color(0xFFEA580C)),
+                    title: const Text('Banner Studio Katalog Customer', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
+                    subtitle: Text('${vm.settings.promoSlides.length} slide promo aktif • Ukuran ${vm.settings.bannerSize}', style: TextStyle(fontSize: 11.2, color: muted)),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => PosBannerStudioSheet.show(context, vm: vm),
                   ),
+                ],
+              ],
+            ),
+          ),
+        ),
+
+        const SizedBox(height: 16),
+        // 4. Kelompok: Pengaturan Toko, Perangkat & Keamanan
+        const PosSectionHeader(
+          title: 'Toko, Printer & Pengaturan',
+          color: Color(0xFF0F766E),
+        ),
+        const SizedBox(height: 8),
+        NfStaggeredEntrance(
+          index: 3,
+          child: PosCard(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(
+              children: [
+                if (vm.canStoreMgmt) ...[
+                  ListTile(
+                    leading: const PosSquircleIcon(icon: Icons.store_rounded, color: Color(0xFF0F766E)),
+                    title: const Text('Profil Toko, QRIS, Struk & Poin', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
+                    subtitle: Text('QRIS ${vm.settings.qrisActiveBank.toUpperCase()} • ${vm.settings.storeName}', style: TextStyle(fontSize: 11.2, color: muted)),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => PosStoreSettingsSheet.show(context, vm: vm),
+                  ),
+                  const Divider(height: 1, indent: 68),
+                ],
+                ListTile(
+                  leading: const PosSquircleIcon(icon: Icons.print_rounded, color: Color(0xFF0284C7)),
+                  title: const Text('Printer Thermal Bluetooth & Suara', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
                   subtitle: Text(
                     vm.savedPrinter != null
                         ? (vm.printerConnected
@@ -337,46 +415,39 @@ class _PosKelolaTabViewState extends State<PosKelolaTabView> {
                 if (vm.isStrictOwner) ...[
                   const Divider(height: 1, indent: 68),
                   ListTile(
-                    leading: const PosSquircleIcon(
-                      icon: Icons.travel_explore_rounded,
-                      color: Color(0xFF059669),
-                    ),
-                    title: const Text(
-                      'Pencarian Peta TomTom & GMaps (Owner)',
-                      style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
-                    ),
+                    leading: const PosSquircleIcon(icon: Icons.travel_explore_rounded, color: Color(0xFF059669)),
+                    title: const Text('Pencarian Peta TomTom & GMaps (Owner)', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
                     subtitle: Text(
                       vm.settings.tomtomApiKey.isNotEmpty
-                          ? 'TomTom Search Aktif (2.500 cari/hari gratis) • Ketuk untuk ubah'
-                          : 'Belum diisi • Pasang TomTom API Key gratis (tanpa kartu)',
+                          ? 'TomTom Search Aktif (2.500 cari/hari gratis)'
+                          : 'Pasang TomTom API Key gratis (tanpa kartu)',
                       style: TextStyle(fontSize: 11.2, color: muted),
                     ),
                     trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: () => _openMapApiKeysSheet(context, vm),
                   ),
-                ],
-                if (vm.isStrictOwner && vm.settings.branches.length > 1) ...[
+                  if (vm.settings.branches.length > 1) ...[
+                    const Divider(height: 1, indent: 68),
+                    ListTile(
+                      leading: const PosSquircleIcon(icon: Icons.swap_horiz_rounded, color: Color(0xFFD97706)),
+                      title: const Text('Ganti Cabang Aktif (Owner)', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
+                      subtitle: Text(vm.activeBranch.name, style: TextStyle(fontSize: 11.2, color: muted)),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => _pickBranch(context, vm),
+                    ),
+                  ],
                   const Divider(height: 1, indent: 68),
                   ListTile(
-                    leading: const PosSquircleIcon(
-                      icon: Icons.store_rounded,
-                      color: Color(0xFFD97706),
-                    ),
-                    title: const Text(
-                      'Ganti Cabang Aktif (Owner)',
-                      style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
-                    ),
-                    subtitle: Text(vm.activeBranch.name, style: TextStyle(fontSize: 11.2, color: muted)),
+                    leading: const PosSquircleIcon(icon: Icons.admin_panel_settings_rounded, color: Color(0xFF4F46E5)),
+                    title: const Text('PIN Owner, Bersihkan Storage & Backup', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
+                    subtitle: Text('Ubah PIN keamanan, hapus foto lama & backup JSON', style: TextStyle(fontSize: 11.2, color: muted)),
                     trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => _pickBranch(context, vm),
+                    onTap: () => PosOwnerMaintenanceSheet.show(context, vm: vm),
                   ),
                 ],
                 const Divider(height: 1, indent: 68),
                 SwitchListTile.adaptive(
-                  secondary: const PosSquircleIcon(
-                    icon: Icons.dark_mode_rounded,
-                    color: Color(0xFF4F46E5),
-                  ),
+                  secondary: const PosSquircleIcon(icon: Icons.dark_mode_rounded, color: Color(0xFF4F46E5)),
                   title: const Text('Mode Gelap (Dark Obsidian)', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
                   subtitle: Text(isDark ? 'Tema Dark aktif' : 'Tema Natural aktif', style: TextStyle(fontSize: 11.2, color: muted)),
                   value: isDark,
@@ -384,10 +455,7 @@ class _PosKelolaTabViewState extends State<PosKelolaTabView> {
                 ),
                 const Divider(height: 1, indent: 68),
                 SwitchListTile.adaptive(
-                  secondary: const PosSquircleIcon(
-                    icon: Icons.motion_photos_off_rounded,
-                    color: Color(0xFF0284C7),
-                  ),
+                  secondary: const PosSquircleIcon(icon: Icons.motion_photos_off_rounded, color: Color(0xFF0284C7)),
                   title: const Text('Kurangi Gerakan (Hemat Baterai)', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
                   subtitle: Text('Mempersingkat transisi & animasi layar', style: TextStyle(fontSize: 11.2, color: muted)),
                   value: NfMotion.reducedMotion,
@@ -399,10 +467,7 @@ class _PosKelolaTabViewState extends State<PosKelolaTabView> {
                 if (!kIsWeb) ...[
                   const Divider(height: 1, indent: 68),
                   ListTile(
-                    leading: const PosSquircleIcon(
-                      icon: Icons.cloud_download_rounded,
-                      color: Color(0xFF15803D),
-                    ),
+                    leading: const PosSquircleIcon(icon: Icons.cloud_download_rounded, color: Color(0xFF15803D)),
                     title: const Text('Update Aplikasi POS (APK)', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
                     subtitle: Text(
                       _checkingUpd
@@ -420,11 +485,8 @@ class _PosKelolaTabViewState extends State<PosKelolaTabView> {
         ),
 
         if (!kIsWeb) ...[
-          const SizedBox(height: 14),
-          const PosSectionHeader(
-            title: 'Perizinan Perangkat Kasir',
-            color: Color(0xFF0284C7),
-          ),
+          const SizedBox(height: 16),
+          const PosSectionHeader(title: 'Perizinan Perangkat Kasir', color: Color(0xFF0284C7)),
           const SizedBox(height: 8),
           PosCard(
             padding: const EdgeInsets.symmetric(vertical: 4),
@@ -484,7 +546,7 @@ class _PosKelolaTabViewState extends State<PosKelolaTabView> {
         ),
         const SizedBox(height: 10),
         Text(
-          'NutriFresh POS Native • v${PosConfig.appVersion} (Gelombang 1–3)',
+          'NutriFresh POS Native • v${PosConfig.appVersion} (Penuh Gelombang 1–5)',
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 11, color: muted),
         ),
@@ -528,22 +590,17 @@ class _PosKelolaTabViewState extends State<PosKelolaTabView> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  'Pengaturan Pencarian Peta (Owner)',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
-                ),
+                const Text('Pengaturan Pencarian Peta (Owner)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
                 const SizedBox(height: 6),
                 Container(
                   padding: const EdgeInsets.all(11),
                   decoration: BoxDecoration(
                     color: const Color(0xFF059669).withValues(alpha: isDark ? 0.20 : 0.08),
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: const Color(0xFF059669).withValues(alpha: 0.30),
-                    ),
+                    border: Border.all(color: const Color(0xFF059669).withValues(alpha: 0.30)),
                   ),
                   child: Text(
-                    'TomTom Search API 100% gratis 2.500 pencarian/hari tanpa kartu kredit & tanpa deposit! Daftar di developer.tomtom.com → salin API Key lalu tempel di bawah agar pencarian kantor, bank & ruko di aplikasi Customer jauh lebih akurat.',
+                    'TomTom Search API 100% gratis 2.500 pencarian/hari tanpa kartu kredit & tanpa deposit! Daftar di developer.tomtom.com -> salin API Key lalu tempel di bawah agar pencarian kantor, bank & ruko di aplikasi Customer jauh lebih akurat.',
                     style: TextStyle(fontSize: 11.4, height: 1.42, color: muted),
                   ),
                 ),
@@ -592,12 +649,7 @@ class _PosKelolaTabViewState extends State<PosKelolaTabView> {
                             );
                             if (ctx.mounted) Navigator.of(ctx).pop();
                             if (context.mounted) {
-                              PosToast.show(
-                                context,
-                                ttCtrl.text.trim().isNotEmpty
-                                    ? 'TomTom Search API Key tersimpan & langsung aktif di aplikasi Customer!'
-                                    : 'Pengaturan API Key Peta berhasil disimpan.',
-                              );
+                              PosToast.show(context, 'Pengaturan API Key Peta tersimpan!');
                             }
                           } catch (e) {
                             if (ctx.mounted) {
@@ -652,4 +704,3 @@ class _PosKelolaTabViewState extends State<PosKelolaTabView> {
     );
   }
 }
-

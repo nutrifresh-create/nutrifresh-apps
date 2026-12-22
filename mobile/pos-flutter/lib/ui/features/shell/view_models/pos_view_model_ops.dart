@@ -39,8 +39,31 @@ extension PosViewModelOps on PosViewModel {
         auditLogs = res[8] as List<PosAuditLog>;
       }
       _notify();
+      unawaited(refreshWave5Data());
     } catch (_) {}
   }
+
+  /// Muat data Kelola Gelombang 5 (Voucher Promo, Hadiah Poin, Antrean WA Broadcast).
+  Future<void> refreshWave5Data() async {
+    try {
+      final res = await Future.wait([
+        _supa.fetchAdminPromoCodes(),
+        _supa.fetchPointRewards(),
+        _supa.fetchWaBroadcastQueue(),
+      ]);
+      promoCodes = res[0] as List<PosPromoCode>;
+      pointRewards = res[1] as List<PosPointReward>;
+      waQueue = res[2] as List<PosWaBroadcastItem>;
+      _notify();
+    } catch (_) {}
+  }
+
+  /// Jumlah item yang ditandai masuk Daftar Minta Kulakan.
+  int get lowStockRequestsCount =>
+      products.where((p) => p.active && p.lowStockRequested).length;
+
+  /// Jumlah antrean WA Broadcast yang masih pending.
+  int get pendingWaBroadcastCount => waQueue.where((w) => w.isPending).length;
 
   Future<void> refreshInventoryOnly() async {
     try {
@@ -456,12 +479,384 @@ extension PosViewModelOps on PosViewModel {
     return saved;
   }
 
-  Future<PosSupplier> addQuickSupplier({required String name, String phone = ''}) async {
+  Future<PosSupplier> addQuickSupplier({
+    String? id,
+    required String name,
+    String phone = '',
+    String address = '',
+    String note = '',
+  }) async {
     if (name.trim().isEmpty) throw Exception('Nama supplier wajib diisi.');
-    final saved = await _supa.saveSupplierRecord(name: name.trim(), phone: phone);
-    suppliers = [...suppliers, saved]..sort((a, b) => a.name.compareTo(b.name));
+    final saved = await _supa.saveSupplierRecord(
+      id: id,
+      name: name.trim(),
+      phone: phone,
+      address: address,
+      note: note,
+    );
+    final next = suppliers.where((s) => s.id != saved.id).toList()..add(saved);
+    next.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    suppliers = next;
     _notify();
     return saved;
+  }
+
+  Future<void> deleteSupplier(String id) async {
+    if (!canStoreMgmt) {
+      throw Exception('Hanya Owner atau Kepala Toko yang dapat menghapus supplier.');
+    }
+    await _supa.deleteSupplierRecord(id);
+    suppliers = suppliers.where((s) => s.id != id).toList();
+    _notify();
+  }
+
+  /// Edit Harga Massal 1-Layar (Umum, Reseller, Karyawan & Catatan Batch).
+  Future<int> batchSaveQuickPrices(
+    List<({PosProduct product, double price, double resellerPrice, double employeePrice, String priceNote})>
+        changes,
+  ) async {
+    if (!canStoreMgmt) {
+      throw Exception('Hanya Owner atau Kepala Toko yang dapat mengubah daftar harga massal.');
+    }
+    var count = 0;
+    for (final c in changes) {
+      final p = c.product;
+      final changed = c.price != p.price ||
+          c.resellerPrice != p.resellerPrice ||
+          c.employeePrice != p.employeePrice ||
+          c.priceNote.trim() != p.priceNote.trim();
+      if (!changed) continue;
+      await _supa.saveProductMaster(
+        product: p.copyWith(
+          price: c.price > 0 ? c.price : p.price,
+          resellerPrice: c.resellerPrice,
+          employeePrice: c.employeePrice,
+          priceNote: c.priceNote.trim(),
+        ),
+        isNew: false,
+        branchId: activeBranchId,
+      );
+      count++;
+    }
+    if (count > 0) {
+      await refreshInventoryOnly();
+      unawaited(_supa.logAuditEventRpc(
+        action: 'BATCH_UPDATE_PRICE',
+        entityType: 'inventory',
+        entityId: 'BATCH',
+        summary: 'Edit Harga Massal $count produk sekaligus dari POS Flutter',
+        reason: 'Penyesuaian harga harian',
+        actorName: _actorName,
+        actorRole: _actorRole,
+        branchId: activeBranchId,
+      ));
+    }
+    return count;
+  }
+
+  /// Tandai atau hapus produk/bahan dari Daftar Minta Kulakan.
+  Future<void> setLowStockRequest(
+    PosProduct p, {
+    required bool requested,
+    String note = '',
+  }) async {
+    await _supa.saveProductMaster(
+      product: p.copyWith(
+        lowStockRequested: requested,
+        lowStockNote: requested ? (note.trim().isEmpty ? 'Stok menipis' : note.trim()) : '',
+        lowStockRequestedBy: requested ? _actorName : '',
+      ),
+      isNew: false,
+      branchId: activeBranchId,
+    );
+    await refreshInventoryOnly();
+  }
+
+  Future<void> clearAllLowStockRequests() async {
+    final flagged = products.where((p) => p.lowStockRequested).toList();
+    for (final p in flagged) {
+      await _supa.saveProductMaster(
+        product: p.copyWith(
+          lowStockRequested: false,
+          lowStockNote: '',
+          lowStockRequestedBy: '',
+        ),
+        isNew: false,
+        branchId: activeBranchId,
+      );
+    }
+    await refreshInventoryOnly();
+  }
+
+  /// Ambil ke Rumah / Prive Buah (STRICT OWNER ONLY! Potong stok fisik tanpa mengganggu omset).
+  Future<void> submitPriveStockTake({
+    required PosProduct product,
+    required double baseQty,
+    required String note,
+  }) async {
+    if (!isStrictOwner) {
+      throw Exception('Ambil ke Rumah / Prive Buah khusus Pemilik (Strict Owner)!');
+    }
+    if (baseQty <= 0) throw Exception('Jumlah ambil harus lebih dari 0.');
+    final refId = generatePosId('PRV');
+    final cleanNote = note.trim().isEmpty ? 'Ambil ke rumah Owner' : note.trim();
+    final estHpp = ((baseQty / unitDivisor(product.unit)) * product.cost).round();
+
+    await _supa.adjustStockAtomicRpc(
+      productId: product.id,
+      deltaQty: -baseQty,
+      reason: 'Prive / Ke Rumah Owner ($cleanNote)',
+      refId: refId,
+      actor: _actorName,
+      branchId: activeBranchId,
+      preventNegative: false,
+    );
+    final w = await _supa.saveWasteLogRecord(PosWasteLog(
+      id: refId,
+      date: DateTime.now().toUtc(),
+      branchId: activeBranchId,
+      productId: product.id,
+      productName: product.name,
+      unit: product.unit,
+      qty: baseQty,
+      lossCost: estHpp,
+      reason: 'Prive / Ke Rumah Owner ($cleanNote)',
+      staffName: _actorName,
+    ));
+    wasteLogs = [w, ...wasteLogs];
+    if (estHpp > 0) {
+      await _supa.bridgePriveToOfficeRpc(
+        refId: refId,
+        priveKind: 'Prive Buah / Ke Rumah Owner',
+        amount: estHpp,
+        note: '${product.name} ${formatQtyUnit(baseQty, product.unit)} - $cleanNote',
+        staffName: _actorName,
+        entryDate: todayStrWib(),
+        branchId: activeBranchId,
+      );
+    }
+    await refreshInventoryOnly();
+    _notify();
+  }
+
+  // === 10. GELOMBANG 5: MEMBER, RESELLER, VOUCHER, HADIAH, WA BROADCAST & PENGATURAN ===
+
+  Future<PosMember> saveMemberItem({
+    String? id,
+    required String name,
+    required String phone,
+    String email = '',
+    String tier = 'Fresh',
+    int points = 0,
+  }) async {
+    if (name.trim().isEmpty || normalizePhoneId(phone).length < 10) {
+      throw Exception('Nama member & nomor WA (minimal 10 digit) wajib diisi.');
+    }
+    final saved = await _supa.saveMemberRecord(
+      id: id,
+      name: name,
+      phone: phone,
+      email: email,
+      tier: tier,
+      points: points,
+    );
+    members = await _supa.fetchMembers();
+    _notify();
+    return saved;
+  }
+
+  Future<void> resetMemberPin({
+    required PosMember member,
+    required String newPin,
+  }) async {
+    if (!canStoreMgmt) {
+      throw Exception('Reset PIN Member hanya dapat dilakukan oleh Owner atau Kepala Toko.');
+    }
+    if (newPin.trim().length < 4) throw Exception('PIN baru minimal 4 digit angka.');
+    await _supa.staffResetMemberPinRpc(
+      memberPhone: member.phone,
+      newPin: newPin,
+      actorName: _actorName,
+    );
+    unawaited(_supa.logAuditEventRpc(
+      action: 'RESET_MEMBER_PIN',
+      entityType: 'members',
+      entityId: member.id,
+      summary: 'Reset PIN Member ${member.name} (${member.phone})',
+      reason: 'Bantuan lupa PIN member',
+      actorName: _actorName,
+      actorRole: _actorRole,
+      branchId: activeBranchId,
+    ));
+  }
+
+  Future<PosReseller> saveResellerItem({
+    String? id,
+    required String name,
+    required String shopName,
+    required String phone,
+    String address = '',
+    String status = 'Aktif',
+  }) async {
+    if (!canStoreMgmt) {
+      throw Exception('Kelola Reseller hanya untuk Owner atau Kepala Toko.');
+    }
+    if (name.trim().isEmpty) throw Exception('Nama reseller wajib diisi.');
+    final saved = await _supa.saveResellerRecord(
+      id: id,
+      name: name,
+      shopName: shopName,
+      phone: phone,
+      address: address,
+      status: status,
+    );
+    resellers = await _supa.fetchResellers();
+    _notify();
+    return saved;
+  }
+
+  Future<void> savePromoCodeItem({
+    String id = '',
+    required String code,
+    required String title,
+    String description = '',
+    required int discountRp,
+    int minSpend = 0,
+    int maxUses = 0,
+    String? expiresAt,
+    bool active = true,
+  }) async {
+    if (!canStoreMgmt) {
+      throw Exception('Kelola Voucher Promo hanya untuk Owner atau Kepala Toko.');
+    }
+    if (code.trim().length < 3) throw Exception('Kode voucher minimal 3 karakter.');
+    if (discountRp <= 0) throw Exception('Nominal diskon voucher harus > Rp 0.');
+    await _supa.upsertPromoCodeRpc(
+      id: id,
+      code: code,
+      title: title.trim().isEmpty ? 'Promo ${code.trim().toUpperCase()}' : title,
+      description: description,
+      discountRp: discountRp,
+      minSpend: minSpend,
+      maxUses: maxUses,
+      expiresAt: expiresAt,
+      active: active,
+    );
+    await refreshWave5Data();
+  }
+
+  Future<void> togglePromoCode(PosPromoCode v) async {
+    if (!canStoreMgmt) throw Exception('Hanya Owner atau Kepala Toko.');
+    await _supa.togglePromoCodeRpc(id: v.id, active: !v.active);
+    await refreshWave5Data();
+  }
+
+  Future<void> deletePromoCode(PosPromoCode v) async {
+    if (!canStoreMgmt) throw Exception('Hanya Owner atau Kepala Toko.');
+    await _supa.deletePromoCodeRpc(v.id);
+    await refreshWave5Data();
+  }
+
+  Future<void> savePointRewardItem({
+    String? id,
+    required String title,
+    String description = '',
+    required String rewardType,
+    required int pointsCost,
+    int discountRp = 0,
+    int minSpend = 0,
+    int validDays = 30,
+    bool active = true,
+  }) async {
+    if (!canStoreMgmt) throw Exception('Kelola Hadiah Poin hanya untuk Owner atau Kepala Toko.');
+    if (title.trim().isEmpty) throw Exception('Judul hadiah poin wajib diisi.');
+    final r = PosPointReward(
+      id: (id != null && id.isNotEmpty) ? id : generatePosId('RWD'),
+      title: title.trim(),
+      description: description.trim(),
+      rewardType: rewardType,
+      pointsCost: pointsCost.clamp(1, 9999999),
+      discountRp: discountRp.clamp(0, 100000000),
+      minSpend: minSpend.clamp(0, 100000000),
+      validDays: validDays.clamp(1, 3650),
+      active: active,
+    );
+    await _supa.savePointRewardRecord(r);
+    await refreshWave5Data();
+  }
+
+  Future<void> deletePointReward(String id) async {
+    if (!canStoreMgmt) throw Exception('Hanya Owner atau Kepala Toko.');
+    await _supa.deletePointRewardRecord(id);
+    await refreshWave5Data();
+  }
+
+  Future<int> enqueueWaBroadcastCampaign({
+    required String messageTemplate,
+    required int maxBatchCount, // 20 | 50 | 100 | 9999
+    String tierFilter = 'ALL', // ALL | MEMBER_ONLY | GUEST_ONLY
+  }) async {
+    if (!canStoreMgmt) throw Exception('WA Broadcast hanya untuk Owner atau Kepala Toko.');
+    if (messageTemplate.trim().length < 5) {
+      throw Exception('Teks pesan broadcast terlalu pendek.');
+    }
+    final pool = members.where((m) {
+      if (normalizePhoneId(m.phone).length < 10) return false;
+      if (tierFilter == 'MEMBER_ONLY') return !m.isGuest;
+      if (tierFilter == 'GUEST_ONLY') return m.isGuest;
+      return true;
+    }).take(maxBatchCount).toList();
+
+    if (pool.isEmpty) throw Exception('Tidak ada kontak pelanggan yang sesuai filter.');
+    final sent = await _supa.enqueueWaBroadcastBatch(
+      targets: pool,
+      templateText: messageTemplate.trim(),
+      actorName: _actorName,
+    );
+    await refreshWave5Data();
+    return sent;
+  }
+
+  Future<void> cancelPendingWaQueue() async {
+    if (!canStoreMgmt) throw Exception('Hanya Owner atau Kepala Toko.');
+    await _supa.cancelPendingWaBroadcasts();
+    await refreshWave5Data();
+  }
+
+  Future<void> patchStoreSettingsSafe(Map<String, dynamic> patch) async {
+    if (!canStoreMgmt) {
+      throw Exception('Hanya Owner atau Kepala Toko yang dapat mengubah pengaturan toko.');
+    }
+    settings = await _supa.patchStoreSettings(patch);
+    _notify();
+  }
+
+  Future<String> uploadBannerImage(Uint8List bytes) =>
+      _supa.uploadPosMedia(bytes, folder: 'banners', filePrefix: 'banner');
+
+  Future<void> changeOwnerPin({required String newPin}) async {
+    if (!isStrictOwner) throw Exception('Buka PIN Owner terlebih dahulu.');
+    if (newPin.trim().length < 4) throw Exception('PIN Owner minimal 4 digit.');
+    final email = profile?.email ?? '';
+    if (email.isEmpty) throw Exception('Email akun Owner tidak terdeteksi.');
+    await _supa.setOwnerSecurityRpc(ownerEmail: email, newPin: newPin);
+  }
+
+  Future<Map<String, dynamic>> loadStorageStats() =>
+      _supa.getStorageMaintenanceStatsRpc();
+
+  Future<void> runStorageCleanup({required bool proofs, int periodValue = 30}) async {
+    if (!isStrictOwner) throw Exception('Pembersihan Storage khusus Strict Owner.');
+    if (proofs) {
+      await _supa.cleanupOldPaymentProofsRpc(months: periodValue);
+    } else {
+      await _supa.cleanupOldOrderMediaRpc(days: periodValue);
+    }
+  }
+
+  Future<Map<String, dynamic>> fetchFullBackupPayload() async {
+    if (!isStrictOwner) throw Exception('Backup database penuh khusus Strict Owner.');
+    return _supa.exportFullBackupRpc();
   }
 
   // === 3. TIMBANG ULANG / STOCK OPNAME (MENDUKUNG SURPLUS `+` & MINUS `-`!) ===

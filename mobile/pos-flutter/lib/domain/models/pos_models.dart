@@ -294,6 +294,8 @@ class PosProduct {
     this.juiceRecipe = const [],
     this.parcelRecipe = const [],
     this.lowStockRequested = false,
+    this.lowStockNote = '',
+    this.lowStockRequestedBy = '',
     this.rawData = const {},
   });
 
@@ -319,6 +321,8 @@ class PosProduct {
   final List<PosRecipeIngredient> juiceRecipe;
   final List<PosRecipeIngredient> parcelRecipe;
   final bool lowStockRequested;
+  final String lowStockNote;
+  final String lowStockRequestedBy;
   final Map<String, dynamic> rawData;
 
   bool get isDurian => isDurianText(name, category);
@@ -328,6 +332,8 @@ class PosProduct {
   bool get canSellMinus => !isSupply;
   bool get hasBundlePromo => !isDynamicPrice && bundleQty >= 2 && bundlePrice > 0;
   bool get isHiddenInternal => isSupply && price <= 0;
+  /// Kriteria stok menipis (termasuk Bahan & Perlengkapan seperti Wrapping Film!)
+  bool get isCriticalStock => active && stock >= 0 && minStock > 0 && stock <= minStock;
 
   double get defaultUnitStep => unit.toLowerCase() == 'gram' ? 100.0 : 1.0;
   double get defaultNewCartQty => unit.toLowerCase() == 'gram' ? 1000.0 : 1.0;
@@ -354,6 +360,8 @@ class PosProduct {
     List<PosRecipeIngredient>? juiceRecipe,
     List<PosRecipeIngredient>? parcelRecipe,
     bool? lowStockRequested,
+    String? lowStockNote,
+    String? lowStockRequestedBy,
     Map<String, dynamic>? rawData,
   }) =>
       PosProduct(
@@ -379,6 +387,8 @@ class PosProduct {
         juiceRecipe: juiceRecipe ?? this.juiceRecipe,
         parcelRecipe: parcelRecipe ?? this.parcelRecipe,
         lowStockRequested: lowStockRequested ?? this.lowStockRequested,
+        lowStockNote: lowStockNote ?? this.lowStockNote,
+        lowStockRequestedBy: lowStockRequestedBy ?? this.lowStockRequestedBy,
         rawData: rawData ?? this.rawData,
       );
 
@@ -426,6 +436,8 @@ class PosProduct {
       juiceRecipe: parseRecipe(m['juiceRecipe']),
       parcelRecipe: parseRecipe(m['parcelRecipe']),
       lowStockRequested: asBool(m['lowStockRequested']),
+      lowStockNote: asStr(m['lowStockNote']),
+      lowStockRequestedBy: asStr(m['lowStockRequestedBy']),
       rawData: m,
     );
   }
@@ -453,6 +465,8 @@ class PosProduct {
         'juiceRecipe': juiceRecipe.map((e) => e.toJson()).toList(),
         'parcelRecipe': parcelRecipe.map((e) => e.toJson()).toList(),
         'lowStockRequested': lowStockRequested,
+        'lowStockNote': lowStockNote,
+        'lowStockRequestedBy': lowStockRequestedBy,
       };
 }
 
@@ -899,6 +913,10 @@ class PosStoreSettings {
     this.memberDiscountValue = 0,
     this.tomtomApiKey = '',
     this.googleMapsApiKey = '',
+    this.freeShippingMinOrder = 0,
+    this.bannerAutoplaySec = 5,
+    this.bannerSize = 'normal',
+    this.promoSlides = const [],
     this.closingChecklistItems = defaultClosingChecklist,
     this.branches = const [
       PosBranch(
@@ -941,6 +959,10 @@ class PosStoreSettings {
   final double memberDiscountValue;
   final String tomtomApiKey;
   final String googleMapsApiKey;
+  final int freeShippingMinOrder;
+  final int bannerAutoplaySec;
+  final String bannerSize;
+  final List<Map<String, dynamic>> promoSlides;
   final List<String> closingChecklistItems;
   final List<PosBranch> branches;
 
@@ -1001,6 +1023,15 @@ class PosStoreSettings {
       memberDiscountValue: asDouble(m['memberDiscountValue']),
       tomtomApiKey: asStr(m['tomtomApiKey'], asStr(m['tomtom_api_key'])),
       googleMapsApiKey: asStr(m['googleMapsApiKey']),
+      freeShippingMinOrder: asInt(m['freeShippingMinOrder']),
+      bannerAutoplaySec: asInt(m['bannerAutoplaySec'], 5).clamp(2, 20),
+      bannerSize: asStr(m['bannerSize'], 'normal'),
+      promoSlides: m['promoSlides'] is List
+          ? (m['promoSlides'] as List)
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList()
+          : const [],
       closingChecklistItems: checklist.isEmpty ? defaultClosingChecklist : checklist,
       branches: branches.isEmpty
           ? const [

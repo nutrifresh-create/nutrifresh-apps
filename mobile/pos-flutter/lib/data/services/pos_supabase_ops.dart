@@ -280,6 +280,8 @@ extension PosSupabaseOps on PosSupabaseService {
     merged['isObral'] = product.isObral;
     merged['originalPrice'] = product.originalPrice;
     merged['lowStockRequested'] = product.lowStockRequested;
+    merged['lowStockNote'] = product.lowStockNote;
+    merged['lowStockRequestedBy'] = product.lowStockRequestedBy;
     merged['juiceRecipe'] = product.juiceRecipe.map((e) => e.toJson()).toList();
     merged['parcelRecipe'] = product.parcelRecipe.map((e) => e.toJson()).toList();
     if (isNew) {
@@ -850,24 +852,25 @@ extension PosSupabaseOps on PosSupabaseService {
   }
 
   Future<PosSupplier> saveSupplierRecord({
+    String? id,
     required String name,
     String phone = '',
     String address = '',
     String note = '',
   }) async {
-    final id = generatePosId('SUP');
+    final docId = (id != null && id.isNotEmpty) ? id : generatePosId('SUP');
     final nowIso = DateTime.now().toUtc().toIso8601String();
     final normPhone = normalizePhoneId(phone);
     final data = {
-      'id': id,
+      'id': docId,
       'name': name.trim(),
       'phone': normPhone,
       'address': address.trim(),
       'note': note.trim(),
-      'createdAt': nowIso,
+      'updatedAt': nowIso,
     };
     await _db.from('nf_suppliers').upsert({
-      'id': id,
+      'id': docId,
       'tenant_id': PosConfig.tenantId,
       'name': name.trim(),
       'phone': normPhone,
@@ -875,12 +878,393 @@ extension PosSupabaseOps on PosSupabaseService {
       'updated_at': nowIso,
     });
     return PosSupplier(
-      id: id,
+      id: docId,
       name: name.trim(),
       phone: normPhone,
       address: address.trim(),
       note: note.trim(),
     );
+  }
+
+  Future<void> deleteSupplierRecord(String id) async {
+    await _db
+        .from('nf_suppliers')
+        .delete()
+        .eq('tenant_id', PosConfig.tenantId)
+        .eq('id', id);
+  }
+
+  /// Bridge Prive Buah (Ambil ke Rumah Owner) ke Office.
+  Future<void> bridgePriveToOfficeRpc({
+    required String refId,
+    required String priveKind,
+    required int amount,
+    required String note,
+    required String staffName,
+    required String entryDate,
+    required String branchId,
+  }) async {
+    try {
+      await _db.rpc(
+        'nf_bridge_prive_to_office',
+        params: {
+          'p_ref_id': refId,
+          'p_prive_kind': priveKind,
+          'p_amount': amount,
+          'p_note': note,
+          'p_staff_name': staffName,
+          'p_entry_date': entryDate,
+          'p_tenant_id': PosConfig.tenantId,
+          'p_branch_id': branchId,
+        },
+      );
+    } catch (_) {}
+  }
+
+  // === GELOMBANG 5: MEMBER, RESELLER, VOUCHER PROMO, HADIAH POIN, WA BROADCAST & MAINTENANCE ===
+
+  Future<PosMember> saveMemberRecord({
+    String? id,
+    required String name,
+    required String phone,
+    String email = '',
+    String tier = 'Fresh',
+    int points = 0,
+  }) async {
+    final norm = normalizePhoneId(phone);
+    final docId = (id != null && id.isNotEmpty) ? id : 'MEM-$norm';
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    final memberCode = 'MEM-${norm.length >= 6 ? norm.substring(norm.length - 6) : norm}';
+    final data = {
+      'id': docId,
+      'name': name.trim(),
+      'phone': norm,
+      'email': email.trim().toLowerCase(),
+      'tier': tier,
+      'points': points,
+      'memberCode': memberCode,
+      'isGuest': false,
+      'updatedAt': nowIso,
+    };
+    await _db.from('nf_members').upsert({
+      'id': docId,
+      'tenant_id': PosConfig.tenantId,
+      'phone': norm,
+      'email': email.trim().toLowerCase(),
+      'name': name.trim(),
+      'points': points,
+      'tier': tier,
+      'member_code': memberCode,
+      'data': data,
+      'updated_at': nowIso,
+    });
+    return PosMember.fromRow({'id': docId, 'data': data});
+  }
+
+  Future<void> staffResetMemberPinRpc({
+    required String memberPhone,
+    required String newPin,
+    required String actorName,
+  }) async {
+    await _db.rpc(
+      'nf_staff_reset_member_pin',
+      params: {
+        'p_member_phone': normalizePhoneId(memberPhone),
+        'p_new_pin': newPin.trim(),
+        'p_actor_name': actorName,
+        'p_tenant_id': PosConfig.tenantId,
+      },
+    );
+  }
+
+  Future<PosReseller> saveResellerRecord({
+    String? id,
+    required String name,
+    required String shopName,
+    required String phone,
+    String address = '',
+    String status = 'Aktif',
+  }) async {
+    final docId = (id != null && id.isNotEmpty) ? id : generatePosId('RSL');
+    final norm = normalizePhoneId(phone);
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    final data = {
+      'id': docId,
+      'name': name.trim(),
+      'shopName': shopName.trim(),
+      'phone': norm,
+      'address': address.trim(),
+      'status': status,
+      'updatedAt': nowIso,
+    };
+    await _db.from('nf_resellers').upsert({
+      'id': docId,
+      'tenant_id': PosConfig.tenantId,
+      'name': name.trim(),
+      'shop_name': shopName.trim(),
+      'phone': norm,
+      'status': status,
+      'data': data,
+      'updated_at': nowIso,
+    });
+    return PosReseller.fromRow({'id': docId, 'data': data});
+  }
+
+  Future<List<PosPromoCode>> fetchAdminPromoCodes() async {
+    try {
+      final res = await _db.rpc(
+        'nf_admin_list_promo_codes',
+        params: {'p_tenant_id': PosConfig.tenantId},
+      );
+      final raw = res is List
+          ? res
+          : (res is Map && res['rows'] is List ? res['rows'] as List : const []);
+      return raw
+          .whereType<Map>()
+          .map((e) => PosPromoCode.fromRow(Map<String, dynamic>.from(e)))
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<void> upsertPromoCodeRpc({
+    String id = '',
+    required String code,
+    required String title,
+    String description = '',
+    required int discountRp,
+    int minSpend = 0,
+    int maxUses = 0,
+    String? expiresAt,
+    bool active = true,
+  }) async {
+    await _db.rpc(
+      'nf_admin_upsert_promo_code',
+      params: {
+        'p_id': id.trim(),
+        'p_code': code.trim().toUpperCase(),
+        'p_title': title.trim(),
+        'p_description': description.trim(),
+        'p_discount_rp': discountRp.clamp(0, 100000000),
+        'p_min_spend': minSpend.clamp(0, 100000000),
+        'p_max_uses': maxUses.clamp(0, 1000000),
+        'p_expires_at': (expiresAt != null && expiresAt.trim().isNotEmpty) ? expiresAt.trim() : null,
+        'p_active': active,
+        'p_tenant_id': PosConfig.tenantId,
+      },
+    );
+  }
+
+  Future<void> togglePromoCodeRpc({required String id, required bool active}) async {
+    await _db.rpc(
+      'nf_admin_toggle_promo_code',
+      params: {
+        'p_id': id,
+        'p_active': active,
+        'p_tenant_id': PosConfig.tenantId,
+      },
+    );
+  }
+
+  Future<void> deletePromoCodeRpc(String id) async {
+    await _db.rpc(
+      'nf_admin_delete_promo_code',
+      params: {'p_id': id, 'p_tenant_id': PosConfig.tenantId},
+    );
+  }
+
+  Future<List<PosPointReward>> fetchPointRewards() async {
+    try {
+      final res = await _db
+          .from('nf_point_rewards')
+          .select()
+          .eq('tenant_id', PosConfig.tenantId)
+          .order('points_cost');
+      return (res as List)
+          .whereType<Map>()
+          .map((e) => PosPointReward.fromRow(Map<String, dynamic>.from(e)))
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<PosPointReward> savePointRewardRecord(PosPointReward r) async {
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    final data = {
+      'id': r.id,
+      'title': r.title.trim(),
+      'description': r.description.trim(),
+      'rewardType': r.rewardType,
+      'pointsCost': r.pointsCost,
+      'discountRp': r.discountRp,
+      'productId': r.productId,
+      'productName': r.productName,
+      'minSpend': r.minSpend,
+      'validDays': r.validDays,
+      'active': r.active,
+      'updatedAt': nowIso,
+    };
+    await _db.from('nf_point_rewards').upsert({
+      'id': r.id,
+      'tenant_id': PosConfig.tenantId,
+      'title': r.title.trim(),
+      'description': r.description.trim(),
+      'reward_type': r.rewardType,
+      'points_cost': r.pointsCost,
+      'discount_rp': r.discountRp,
+      'product_id': r.productId,
+      'product_name': r.productName,
+      'min_spend': r.minSpend,
+      'valid_days': r.validDays,
+      'active': r.active,
+      'data': data,
+      'updated_at': nowIso,
+    });
+    return r;
+  }
+
+  Future<void> deletePointRewardRecord(String id) async {
+    await _db
+        .from('nf_point_rewards')
+        .delete()
+        .eq('tenant_id', PosConfig.tenantId)
+        .eq('id', id);
+  }
+
+  Future<List<PosWaBroadcastItem>> fetchWaBroadcastQueue({int limit = 150}) async {
+    try {
+      final res = await _db
+          .from('nf_wa_broadcast_queue')
+          .select()
+          .eq('tenant_id', PosConfig.tenantId)
+          .order('created_at', ascending: false)
+          .limit(limit);
+      return (res as List)
+          .whereType<Map>()
+          .map((e) => PosWaBroadcastItem.fromRow(Map<String, dynamic>.from(e)))
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<int> enqueueWaBroadcastBatch({
+    required List<PosMember> targets,
+    required String templateText,
+    required String actorName,
+  }) async {
+    final campaignId = generatePosId('WAB');
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    final rows = <Map<String, dynamic>>[];
+    for (var i = 0; i < targets.length; i++) {
+      final m = targets[i];
+      final phone = normalizePhoneId(m.phone);
+      if (phone.length < 10) continue;
+      final id = '${campaignId}_$i';
+      final msg = templateText
+          .replaceAll('{nama}', m.name)
+          .replaceAll('{poin}', '${m.points}')
+          .replaceAll('{tier}', m.tier);
+      final data = {
+        'id': id,
+        'campaignId': campaignId,
+        'phone': phone,
+        'customerName': m.name,
+        'points': m.points,
+        'messageText': msg,
+        'status': 'pending',
+        'createdBy': actorName,
+        'createdAt': nowIso,
+      };
+      rows.add({
+        'id': id,
+        'tenant_id': PosConfig.tenantId,
+        'campaign_id': campaignId,
+        'phone': phone,
+        'customer_name': m.name,
+        'points': m.points,
+        'message_text': msg,
+        'status': 'pending',
+        'error_msg': '',
+        'created_by': actorName,
+        'created_at': nowIso,
+        'data': data,
+        'updated_at': nowIso,
+      });
+    }
+    if (rows.isEmpty) return 0;
+    // Kirim per batch 40 baris agar ringan & cepat
+    for (var i = 0; i < rows.length; i += 40) {
+      final end = (i + 40 < rows.length) ? i + 40 : rows.length;
+      await _db.from('nf_wa_broadcast_queue').upsert(rows.sublist(i, end));
+    }
+    return rows.length;
+  }
+
+  Future<void> cancelPendingWaBroadcasts() async {
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    await _db
+        .from('nf_wa_broadcast_queue')
+        .update({
+          'status': 'cancelled',
+          'error_msg': 'Dibatalkan dari POS Flutter',
+          'updated_at': nowIso,
+        })
+        .eq('tenant_id', PosConfig.tenantId)
+        .eq('status', 'pending');
+  }
+
+  Future<Map<String, dynamic>> setOwnerSecurityRpc({
+    required String ownerEmail,
+    required String newPin,
+  }) async {
+    final res = await _db.rpc(
+      'nf_set_owner_security',
+      params: {
+        'p_owner_email': ownerEmail.trim().toLowerCase(),
+        'p_new_pin': newPin.trim(),
+        'p_tenant_id': PosConfig.tenantId,
+      },
+    );
+    if (res is Map) return Map<String, dynamic>.from(res);
+    return const {'ok': true};
+  }
+
+  Future<Map<String, dynamic>> getStorageMaintenanceStatsRpc() async {
+    try {
+      final res = await _db.rpc(
+        'nf_get_storage_maintenance_stats',
+        params: {'p_tenant_id': PosConfig.tenantId},
+      );
+      if (res is Map) return Map<String, dynamic>.from(res);
+    } catch (_) {}
+    return const {};
+  }
+
+  Future<Map<String, dynamic>> cleanupOldOrderMediaRpc({int days = 30}) async {
+    final res = await _db.rpc(
+      'nf_cleanup_old_order_media',
+      params: {'p_days': days, 'p_tenant_id': PosConfig.tenantId},
+    );
+    if (res is Map) return Map<String, dynamic>.from(res);
+    return const {'ok': true};
+  }
+
+  Future<Map<String, dynamic>> cleanupOldPaymentProofsRpc({int months = 3}) async {
+    final res = await _db.rpc(
+      'nf_cleanup_old_payment_proofs',
+      params: {'p_older_than_months': months, 'p_tenant_id': PosConfig.tenantId},
+    );
+    if (res is Map) return Map<String, dynamic>.from(res);
+    return const {'ok': true};
+  }
+
+  Future<Map<String, dynamic>> exportFullBackupRpc() async {
+    final res = await _db.rpc('nf_export_full_backup');
+    if (res is Map) return Map<String, dynamic>.from(res);
+    return {'data': res};
   }
 
   Future<void> logAuditEventRpc({

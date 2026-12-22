@@ -1310,7 +1310,7 @@ class _KasirTabViewState extends State<KasirTabView> {
                     ),
                     IconButton(
                       onPressed: () {
-                        vm.clearCart();
+                        vm.clearCart(allowUndo: true);
                         if (isSheet) Navigator.of(context).pop();
                       },
                       icon: const Icon(Icons.delete_sweep_rounded, color: NfColors.danger),
@@ -1442,6 +1442,14 @@ class _KasirTabViewState extends State<KasirTabView> {
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     _miniStep(
+                                      Icons.delete_outline_rounded,
+                                      () {
+                                        NfMotion.tap();
+                                        vm.removeCartItem(i);
+                                      },
+                                    ),
+                                    const SizedBox(width: 6),
+                                    _miniStep(
                                       Icons.remove_rounded,
                                       () => vm.stepCartItemQty(
                                         i,
@@ -1466,6 +1474,68 @@ class _KasirTabViewState extends State<KasirTabView> {
                     );
                   },
                 ),
+        ),
+        // Banner Undo Keranjang Kasir — tampil langsung di dalam keranjang saat item dihapus!
+        AnimatedSwitcher(
+          duration: NfMotion.d(NfMotion.fast),
+          child: vm.canUndoCart
+              ? Container(
+                  key: ValueKey('cart_undo_${vm.undoCartLabel}'),
+                  margin: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1E293B),
+                    borderRadius: BorderRadius.circular(14),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.16),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.undo_rounded, color: Color(0xFFFBBF24), size: 18),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          vm.undoCartLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      NfPressScale(
+                        onTap: () {
+                          NfMotion.tap();
+                          vm.undoLastCartRemoval();
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFBBF24),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Text(
+                            'Urungkan',
+                            style: TextStyle(
+                              color: Color(0xFF1E293B),
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              : const SizedBox.shrink(),
         ),
         // Footer total, Diskon/Voucher (di luar Pembayaran!) & tombol Bayar
         Container(

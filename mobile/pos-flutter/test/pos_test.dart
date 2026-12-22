@@ -467,4 +467,123 @@ void main() {
       expect(pur.effectiveItems[1].productId, 'p-jeruk');
     });
   });
+
+  group('Wave 4.1 & Wave 5: Internal Critical Stock, Cart Undo & CRM Models', () {
+    test('marks internal Bahan & Perlengkapan with stock <= minStock as critical stock', () {
+      final wrap = PosProduct.fromRow({
+        'id': 'mat-wrap-20',
+        'name': 'Wrapping Film 20',
+        'category': '📦 Bahan & Perlengkapan',
+        'unit': 'Roll',
+        'price': 0,
+        'cost': 105070,
+        'stock': 0,
+        'min_stock': 1,
+        'active': true,
+      });
+      expect(wrap.isSupply, isTrue);
+      expect(wrap.isHiddenInternal, isTrue); // tersembunyi di etalase Kasir
+      expect(wrap.isCriticalStock, isTrue); // TAMPIL di Stok Kritis & alert merah!
+
+      final healthy = PosProduct.fromRow({
+        'id': 'mat-wrap-35',
+        'name': 'Wrapping Film 35',
+        'category': '📦 Bahan & Perlengkapan',
+        'unit': 'Roll',
+        'price': 0,
+        'cost': 152924,
+        'stock': 5,
+        'min_stock': 1,
+        'active': true,
+      });
+      expect(healthy.isCriticalStock, isFalse);
+    });
+
+    test('restores deleted or cleared cashier cart items via Undo', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      SharedPreferences.setMockInitialValues({});
+      final vm = PosViewModel();
+      const itemA = PosCartItem(
+        productId: 'p-alpukat',
+        name: 'Alpukat Mentega',
+        category: 'Buah Lokal',
+        unit: 'Gram',
+        price: 35000,
+        normalPrice: 35000,
+        cost: 22000,
+        qty: 1000,
+      );
+      const itemB = PosCartItem(
+        productId: 'p-apel',
+        name: 'Apel Fuji',
+        category: 'Buah Impor',
+        unit: 'Gram',
+        price: 45000,
+        normalPrice: 45000,
+        cost: 30000,
+        qty: 500,
+      );
+      vm.upsertCartItem(itemA);
+      vm.upsertCartItem(itemB);
+      expect(vm.cartItemCount, 2);
+
+      // 1. Hapus satu item lalu Urungkan
+      vm.removeCartItem(0);
+      expect(vm.cartItemCount, 1);
+      expect(vm.canUndoCart, isTrue);
+      expect(vm.undoCartLabel.contains('Alpukat Mentega'), isTrue);
+      vm.undoLastCartRemoval();
+      expect(vm.cartItemCount, 2);
+      expect(vm.canUndoCart, isFalse);
+
+      // 2. Kosongkan keranjang lalu Urungkan
+      vm.clearCart(allowUndo: true);
+      expect(vm.cartItemCount, 0);
+      expect(vm.canUndoCart, isTrue);
+      vm.undoLastCartRemoval();
+      expect(vm.cartItemCount, 2);
+      expect(vm.cartGrandTotal, 57500);
+      vm.dispose();
+    });
+
+    test('parses Wave 5 PromoCode, PointReward & WaBroadcastItem accurately', () {
+      final promo = PosPromoCode.fromRow({
+        'id': 'prm-1',
+        'code': 'ramadhan10',
+        'title': 'Promo Ramadhan',
+        'discount_type': 'percent',
+        'discount_value': 10,
+        'min_order': 100000,
+        'max_discount': 25000,
+        'usage_limit': 50,
+        'used_count': 3,
+        'active': true,
+      });
+      expect(promo.code, 'RAMADHAN10');
+      expect(promo.summaryLabel, 'Diskon 10%');
+
+      final reward = PosPointReward.fromRow({
+        'id': 'rwd-1',
+        'title': 'Voucher Belanja Rp 10.000',
+        'points_required': 100,
+        'reward_type': 'voucher',
+        'discount_amount': 10000,
+        'stock': 20,
+        'active': true,
+      });
+      expect(reward.pointsRequired, 100);
+      expect(reward.discountAmount, 10000);
+
+      final wa = PosWaBroadcastItem.fromRow({
+        'id': 'wa-1',
+        'campaign_name': 'Promo Akhir Pekan',
+        'target_name': 'Budi',
+        'target_phone': '08123456789',
+        'message_text': 'Halo Kak Budi',
+        'status': 'pending',
+      });
+      expect(wa.isPending, isTrue);
+      expect(wa.targetName, 'Budi');
+    });
+  });
 }

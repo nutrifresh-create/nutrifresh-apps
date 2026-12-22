@@ -894,3 +894,145 @@ class PosReportPeriod {
     }
   }
 }
+
+// ============================================================================
+// GELOMBANG 5: VOUCHER PROMO, HADIAH POIN & ANTREAN WA BROADCAST
+// ============================================================================
+
+/// Kode Voucher Promo manual (`nf_admin_list_promo_codes` / `nf_promo_codes`).
+class PosPromoCode {
+  const PosPromoCode({
+    required this.id,
+    required this.code,
+    required this.title,
+    this.description = '',
+    required this.discountRp,
+    this.minSpend = 0,
+    this.maxUses = 0,
+    this.usedCount = 0,
+    this.expiresAt = '',
+    this.active = true,
+  });
+
+  final String id;
+  final String code;
+  final String title;
+  final String description;
+  final int discountRp;
+  final int minSpend;
+  final int maxUses;
+  final int usedCount;
+  final String expiresAt;
+  final bool active;
+
+  factory PosPromoCode.fromRow(Map<String, dynamic> raw) {
+    final m = unwrapNfRow(raw);
+    return PosPromoCode(
+      id: asStr(m['id']),
+      code: asStr(m['code']).toUpperCase(),
+      title: asStr(m['title'], 'Promo Voucher'),
+      description: asStr(m['description']),
+      discountRp: asInt(m['discount_rp'], asInt(m['discountRp'])),
+      minSpend: asInt(m['min_spend'], asInt(m['minSpend'])),
+      maxUses: asInt(m['max_uses'], asInt(m['maxUses'])),
+      usedCount: asInt(m['used_count'], asInt(m['usedCount'])),
+      expiresAt: asStr(m['expires_at'], asStr(m['expiresAt'])),
+      active: m.containsKey('active') ? asBool(m['active'], true) : true,
+    );
+  }
+}
+
+/// Katalog Hadiah Tukar Poin Member (`nf_point_rewards`).
+class PosPointReward {
+  const PosPointReward({
+    required this.id,
+    required this.title,
+    this.description = '',
+    this.rewardType = 'voucher_rp', // voucher_rp | free_product
+    required this.pointsCost,
+    this.discountRp = 0,
+    this.productId = '',
+    this.productName = '',
+    this.minSpend = 0,
+    this.validDays = 30,
+    this.active = true,
+  });
+
+  final String id;
+  final String title;
+  final String description;
+  final String rewardType;
+  final int pointsCost;
+  final int discountRp;
+  final String productId;
+  final String productName;
+  final int minSpend;
+  final int validDays;
+  final bool active;
+
+  factory PosPointReward.fromRow(Map<String, dynamic> raw) {
+    final m = unwrapNfRow(raw);
+    return PosPointReward(
+      id: asStr(m['id']),
+      title: asStr(m['title'], 'Hadiah Poin'),
+      description: asStr(m['description']),
+      rewardType: asStr(m['reward_type'], asStr(m['rewardType'], 'voucher_rp')),
+      pointsCost: asInt(m['points_cost'], asInt(m['pointsCost'], 100)).clamp(1, 9999999),
+      discountRp: asInt(m['discount_rp'], asInt(m['discountRp'])),
+      productId: asStr(m['product_id'], asStr(m['productId'])),
+      productName: asStr(m['product_name'], asStr(m['productName'])),
+      minSpend: asInt(m['min_spend'], asInt(m['minSpend'])),
+      validDays: asInt(m['valid_days'], asInt(m['validDays'], 30)).clamp(1, 3650),
+      active: m.containsKey('active') ? asBool(m['active'], true) : true,
+    );
+  }
+}
+
+/// Antrean Pengiriman WA Auto-Sender (`nf_wa_broadcast_queue`).
+class PosWaBroadcastItem {
+  const PosWaBroadcastItem({
+    required this.id,
+    required this.campaignId,
+    required this.phone,
+    required this.customerName,
+    required this.messageText,
+    required this.status, // pending | sent | failed | cancelled
+    required this.createdAt,
+    this.points = 0,
+    this.errorMsg = '',
+    this.createdBy = '',
+    this.sentAt,
+  });
+
+  final String id;
+  final String campaignId;
+  final String phone;
+  final String customerName;
+  final int points;
+  final String messageText;
+  final String status;
+  final String errorMsg;
+  final String createdBy;
+  final DateTime createdAt;
+  final DateTime? sentAt;
+
+  bool get isPending => status == 'pending';
+  bool get isSent => status == 'sent';
+
+  factory PosWaBroadcastItem.fromRow(Map<String, dynamic> raw) {
+    final m = unwrapNfRow(raw);
+    return PosWaBroadcastItem(
+      id: asStr(m['id']),
+      campaignId: asStr(m['campaign_id'], asStr(m['campaignId'])),
+      phone: normalizePhoneId(asStr(m['phone'])),
+      customerName: asStr(m['customer_name'], asStr(m['customerName'], 'Pelanggan')),
+      points: asInt(m['points']),
+      messageText: asStr(m['message_text'], asStr(m['messageText'])),
+      status: asStr(m['status'], 'pending'),
+      errorMsg: asStr(m['error_msg'], asStr(m['errorMsg'])),
+      createdBy: asStr(m['created_by'], asStr(m['createdBy'])),
+      createdAt: asDateTime(m['created_at'] ?? m['createdAt']),
+      sentAt: (m['sent_at'] ?? m['sentAt']) != null ? asDateTime(m['sent_at'] ?? m['sentAt']) : null,
+    );
+  }
+}

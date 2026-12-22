@@ -4,7 +4,7 @@ import re
 import sys
 from pathlib import Path
 
-# ID uji coba Gelombang 1-4 (dipromosikan ke id.my.nutrifresh.pos pada Gelombang 5).
+# ID uji coba sementara hingga promosi permanen ke id.my.nutrifresh.pos disetujui.
 PACKAGE_ID = "id.my.nutrifresh.pos.flutter"
 APP_LABEL = "NutriFresh POS"
 

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show FontFeature;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -8,7 +9,6 @@ import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/services/staff_update_service.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/utils/terbilang.dart';
-import '../../../../core/widgets/nf_animations.dart';
 import '../../../../core/widgets/nf_fruit_loader.dart';
 import '../../../../core/widgets/nf_glass.dart';
 import '../../../../core/widgets/nf_wave_painter.dart';
@@ -710,12 +710,13 @@ class _StaffShellViewState extends State<StaffShellView>
             glassChip(
               icon: Icons.schedule_rounded,
               text: '',
-              customText: NfRollingText(
-                text: '${formatClockWib(_now, withSeconds: true)} WIB',
+              customText: Text(
+                '${formatClockWib(_now, withSeconds: true)} WIB',
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 11.5,
                   fontWeight: FontWeight.w900,
+                  fontFeatures: [FontFeature.tabularFigures()],
                 ),
               ),
             ),
