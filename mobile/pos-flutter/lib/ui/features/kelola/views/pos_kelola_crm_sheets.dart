@@ -256,7 +256,6 @@ class _PosMembersSheetState extends State<PosMembersSheet> {
     final nameCtrl = TextEditingController(text: existing?.name ?? '');
     final phoneCtrl = TextEditingController(text: existing?.phone ?? '');
     final emailCtrl = TextEditingController(text: existing?.email ?? '');
-    final ptsCtrl = TextEditingController(text: '${existing?.points ?? 0}');
     var tier = existing?.tier.isNotEmpty == true ? existing!.tier : 'Fresh';
     var saving = false;
 
@@ -370,15 +369,41 @@ class _PosMembersSheetState extends State<PosMembersSheet> {
                     ],
                   ],
                 ),
-                if (widget.vm.canStoreMgmt) ...[
+                if (existing != null) ...[
                   const SizedBox(height: 14),
-                  TextField(
-                    controller: ptsCtrl,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Saldo Poin Member',
-                      prefixIcon: Icon(Icons.stars_rounded, size: 19, color: Color(0xFFD97706)),
-                      suffixText: 'Poin',
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFD97706).withValues(alpha: isDark ? 0.16 : 0.08),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: const Color(0xFFD97706).withValues(alpha: 0.28),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.lock_outline_rounded, size: 20, color: Color(0xFFD97706)),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Saldo Poin: ${_fmtInt(existing.points)} Poin',
+                                style: const TextStyle(
+                                  fontSize: 13.4,
+                                  fontWeight: FontWeight.w900,
+                                  color: Color(0xFFB45309),
+                                ),
+                              ),
+                              Text(
+                                'Poin terhitung otomatis dari transaksi & penukaran hadiah (tidak dapat diubah manual).',
+                                style: TextStyle(fontSize: 11, color: muted, height: 1.3),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
@@ -401,9 +426,7 @@ class _PosMembersSheetState extends State<PosMembersSheet> {
                         phone: phoneCtrl.text.trim(),
                         email: emailCtrl.text.trim(),
                         tier: tier,
-                        points: widget.vm.canStoreMgmt
-                            ? asInt(ptsCtrl.text)
-                            : (existing?.points ?? 0),
+                        points: existing?.points ?? 0,
                       );
                       if (ctx.mounted) Navigator.pop(ctx);
                       if (mounted) PosToast.show(context, 'Data member tersimpan!');
@@ -424,7 +447,6 @@ class _PosMembersSheetState extends State<PosMembersSheet> {
     nameCtrl.dispose();
     phoneCtrl.dispose();
     emailCtrl.dispose();
-    ptsCtrl.dispose();
   }
 
   Future<void> _resetPin(PosMember m) async {

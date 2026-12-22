@@ -174,6 +174,34 @@ extension PosViewModelOps on PosViewModel {
     return saved;
   }
 
+  /// Ubah status Aktif / Non-Aktif produk 1 ketuk langsung dari daftar stok.
+  Future<void> toggleProductActive(PosProduct p) async {
+    if (!canStoreMgmt) {
+      throw Exception('Hanya Owner atau Kepala Toko yang dapat mengubah status produk.');
+    }
+    await saveProductItem(
+      existing: p,
+      name: p.name,
+      category: p.category,
+      unit: p.unit,
+      barcode: p.barcode,
+      price: p.price,
+      cost: p.cost,
+      minStock: p.minStock,
+      active: !p.active,
+      isDynamicPrice: p.isDynamicPrice,
+      bundleQty: p.bundleQty,
+      bundlePrice: p.bundlePrice,
+      resellerPrice: p.resellerPrice,
+      employeePrice: p.employeePrice,
+      priceNote: p.priceNote,
+      isObral: p.isObral,
+      originalPrice: p.originalPrice,
+      juiceRecipe: p.juiceRecipe,
+      parcelRecipe: p.parcelRecipe,
+    );
+  }
+
   Future<void> quickUpdateProductPrice({
     required PosProduct product,
     required double newPrice,
