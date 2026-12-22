@@ -390,7 +390,7 @@ class PosSupabaseService {
           .eq('tenant_id', PosConfig.tenantId)
           .eq('id', order.id)
           .maybeSingle();
-      if (fresh is Map) {
+      if (fresh != null) {
         final srvData = fresh['data'] is Map
             ? Map<String, dynamic>.from(fresh['data'] as Map)
             : const <String, dynamic>{};
