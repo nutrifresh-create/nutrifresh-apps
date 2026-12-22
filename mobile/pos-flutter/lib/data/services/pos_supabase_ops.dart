@@ -507,6 +507,36 @@ extension PosSupabaseOps on PosSupabaseService {
     } catch (_) {}
   }
 
+  Future<void> bridgeSettleTempoSyncRpc({
+    required String purchaseId,
+    required String actorName,
+    required String branchId,
+  }) async {
+    await _db.rpc(
+      'nf_bridge_settle_tempo_sync',
+      params: {
+        'p_purchase_id': purchaseId,
+        'p_actor_name': actorName,
+        'p_tenant_id': PosConfig.tenantId,
+        'p_branch_id': branchId,
+      },
+    );
+  }
+
+  Future<void> markPurchaseSettled(PosPurchase rec) async {
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    final data = Map<String, dynamic>.from(rec.rawData);
+    data['paymentStatus'] = 'Lunas';
+    data['tempoAmount'] = 0;
+    data['paidDate'] = nowIso;
+    data['updatedAt'] = nowIso;
+    await _db.from('nf_purchases').update({
+      'payment_status': 'Lunas',
+      'data': data,
+      'updated_at': nowIso,
+    }).eq('tenant_id', PosConfig.tenantId).eq('id', rec.id);
+  }
+
   Future<void> markPurchaseVoided(PosPurchase rec, {required String reason, required String actor}) async {
     final nowIso = DateTime.now().toUtc().toIso8601String();
     final data = Map<String, dynamic>.from(rec.rawData);
@@ -518,6 +548,56 @@ extension PosSupabaseOps on PosSupabaseService {
       'data': data,
       'updated_at': nowIso,
     }).eq('tenant_id', PosConfig.tenantId).eq('id', rec.id);
+
+    // Sinkron VOID otomatis ke Hutang Supplier & Buku Kas NutriFresh Office (selaras Web POS!)
+    try {
+      final dbtId = 'DBT-${rec.id}';
+      final dbtRows = await _db
+          .from('nf_office_debts')
+          .select('id, data')
+          .eq('tenant_id', PosConfig.tenantId)
+          .eq('id', dbtId)
+          .limit(1);
+      if (dbtRows is List && dbtRows.isNotEmpty) {
+        final rawDbt = Map<String, dynamic>.from(dbtRows.first as Map);
+        final dData = rawDbt['data'] is Map
+            ? Map<String, dynamic>.from(rawDbt['data'] as Map)
+            : <String, dynamic>{};
+        dData['status'] = 'VOID';
+        dData['voidReason'] = 'VOID Kulakan POS (${rec.id}): $reason';
+        dData['voidedBy'] = actor;
+        dData['voidedAt'] = nowIso;
+        await _db.from('nf_office_debts').update({
+          'status': 'VOID',
+          'data': dData,
+          'updated_at': nowIso,
+        }).eq('tenant_id', PosConfig.tenantId).eq('id', dbtId);
+      }
+    } catch (_) {}
+
+    try {
+      final stlId = 'STL-PUR-${rec.id}';
+      final stlRows = await _db
+          .from('nf_office_cashbook')
+          .select('id, data')
+          .eq('tenant_id', PosConfig.tenantId)
+          .eq('id', stlId)
+          .limit(1);
+      if (stlRows is List && stlRows.isNotEmpty) {
+        final rawStl = Map<String, dynamic>.from(stlRows.first as Map);
+        final sData = rawStl['data'] is Map
+            ? Map<String, dynamic>.from(rawStl['data'] as Map)
+            : <String, dynamic>{};
+        sData['status'] = 'voided';
+        sData['voidReason'] = 'VOID Kulakan POS (${rec.id}): $reason';
+        sData['voidedBy'] = actor;
+        sData['voidedAt'] = nowIso;
+        await _db.from('nf_office_cashbook').update({
+          'data': sData,
+          'updated_at': nowIso,
+        }).eq('tenant_id', PosConfig.tenantId).eq('id', stlId);
+      }
+    } catch (_) {}
   }
 
   // === WASTE & PEMAKAIAN BAHAN ===
@@ -852,6 +932,7 @@ extension PosSupabaseOps on PosSupabaseService {
       'status': h.status,
       'createdAt': h.createdAt.toUtc().toIso8601String(),
       'createdBy': h.createdBy,
+      if (h.resolvedBy.isNotEmpty) 'resolvedBy': h.resolvedBy,
       if (h.resolvedAt != null) 'resolvedAt': h.resolvedAt!.toUtc().toIso8601String(),
       'updatedAt': nowIso,
     };

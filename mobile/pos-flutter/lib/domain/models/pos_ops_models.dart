@@ -127,6 +127,8 @@ class PosPurchase {
     this.rejectPhotoUrl = '',
     this.rejectNote = '',
     this.status = 'active',
+    this.voidReason = '',
+    this.paidDate,
     this.items = const [],
     this.rawData = const {},
   });
@@ -153,6 +155,8 @@ class PosPurchase {
   final String rejectPhotoUrl;
   final String rejectNote;
   final String status; // 'active' | 'voided'
+  final String voidReason;
+  final DateTime? paidDate;
   final List<PosPurchaseItem> items;
   final Map<String, dynamic> rawData;
 
@@ -207,6 +211,8 @@ class PosPurchase {
       rejectPhotoUrl: asStr(m['rejectPhotoUrl']),
       rejectNote: asStr(m['rejectNote']),
       status: asStr(m['status'], 'active'),
+      voidReason: asStr(m['voidReason']),
+      paidDate: m['paidDate'] != null ? asDateTime(m['paidDate']) : null,
       items: items,
       rawData: m,
     );
@@ -653,6 +659,7 @@ class PosDurianHold {
     this.pickupEst = '-',
     this.note = '',
     this.createdBy = 'Staf',
+    this.resolvedBy = '',
     this.resolvedAt,
     this.rawData = const {},
   });
@@ -671,6 +678,7 @@ class PosDurianHold {
   final String note;
   final DateTime createdAt;
   final String createdBy;
+  final String resolvedBy;
   final DateTime? resolvedAt;
   final Map<String, dynamic> rawData;
 
@@ -694,6 +702,7 @@ class PosDurianHold {
       note: asStr(m['note']),
       createdAt: asDateTime(m['createdAt'] ?? m['created_at']),
       createdBy: asStr(m['createdBy'], 'Staf'),
+      resolvedBy: asStr(m['resolvedBy']),
       resolvedAt: m['resolvedAt'] != null ? asDateTime(m['resolvedAt']) : null,
       rawData: m,
     );

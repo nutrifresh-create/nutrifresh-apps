@@ -16,6 +16,7 @@ import '../../../../core/widgets/nf_pull_refresh.dart';
 import '../../../../core/widgets/pos_ui_kit.dart';
 import '../../../../domain/models/pos_models.dart';
 import '../../shell/view_models/pos_view_model.dart';
+import '../../stok/views/pos_kitchen_sheet.dart';
 import 'pos_order_modals.dart';
 
 /// Tab 2 (Gelombang 3 Penuh): Pesanan Online & PO Parsel Terpadu —
@@ -1168,12 +1169,28 @@ class _PosPesananTabViewState extends State<PosPesananTabView> {
                 },
               )
             else if (!po.isAssembledReady)
-              PosGradientButton(
-                label: 'Tandai Selesai Dirakit (+ Foto)',
-                icon: Icons.inventory_rounded,
-                colors: const [Color(0xFF0F766E), Color(0xFF15803D)],
-                height: 42,
-                onTap: () => _markPoAssembledDialog(po),
+              Row(
+                children: [
+                  Expanded(
+                    child: PosGradientButton(
+                      label: 'Rakit & Potong Stok',
+                      icon: Icons.card_giftcard_rounded,
+                      colors: const [Color(0xFF7C3AED), Color(0xFF5B21B6)],
+                      height: 42,
+                      onTap: () => PosKitchenSheet.show(context, vm: vm, linkedPo: po),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: PosGradientButton(
+                      label: 'Selesai (+ Foto)',
+                      icon: Icons.photo_camera_rounded,
+                      colors: const [Color(0xFF0F766E), Color(0xFF15803D)],
+                      height: 42,
+                      onTap: () => _markPoAssembledDialog(po),
+                    ),
+                  ),
+                ],
               )
             else if (mirrorOrd != null && mirrorOrd.canSettleNow)
               PosGradientButton(

@@ -965,4 +965,99 @@ void main() {
       expect(shipAscii.contains('15.000/Paket'), isFalse);
     });
   });
+
+  group('Gelombang 2 v2.7.1 — Smart Kulakan, Dapur, Obral & Stock Ops', () {
+    test('parses PosPurchase voidReason/paidDate and PosDurianHold resolvedBy accurately', () {
+      final pur = PosPurchase.fromRow(const {
+        'id': 'PUR-W2-1',
+        'supplierName': 'Agen Apel Malang',
+        'productName': 'Apel Fuji (+1 item lain)',
+        'qty': 10000,
+        'unit': 'Gram',
+        'totalCost': 350000,
+        'paymentStatus': 'Lunas',
+        'paidDate': '2026-12-22T12:00:00Z',
+        'status': 'voided',
+        'voidReason': 'Dobel input nota',
+        'items': [
+          {
+            'productId': 'p-apel',
+            'productName': 'Apel Fuji',
+            'unit': 'Gram',
+            'mode': 'import',
+            'baseQty': 10000,
+            'unitCost': 25000,
+            'subtotal': 250000,
+          },
+          {
+            'productId': 'p-pear',
+            'productName': 'Pear Century',
+            'unit': 'Gram',
+            'mode': 'regular',
+            'baseQty': 5000,
+            'unitCost': 20000,
+            'subtotal': 100000,
+          },
+        ],
+      });
+      expect(pur.isVoided, isTrue);
+      expect(pur.voidReason, 'Dobel input nota');
+      expect(pur.paidDate, isNotNull);
+      expect(pur.effectiveItems.length, 2);
+
+      final hold = PosDurianHold.fromRow(const {
+        'id': 'DUR-W2-1',
+        'holdType': 'retur',
+        'customerName': 'Pak Joko',
+        'customerPhone': '081234567890',
+        'itemLabel': 'Durian Bawor 2,1 Kg',
+        'totalPrice': 185000,
+        'paymentStatus': 'Garansi Tukar',
+        'status': 'picked_up',
+        'createdBy': 'Kasir A',
+        'resolvedBy': 'Kasir B',
+      });
+      expect(hold.isRetur, isTrue);
+      expect(hold.isActive, isFalse);
+      expect(hold.paymentStatus, 'Garansi Tukar');
+      expect(hold.resolvedBy, 'Kasir B');
+    });
+
+    test('separates Partial Obral production log from true Waste loss log', () {
+      final obralLog = PosWasteLog.fromRow(const {
+        'id': 'OBR-1',
+        'productId': 'p-obral',
+        'productName': '[OBRAL] Mangga Manalagi',
+        'unit': 'Gram',
+        'qty': 2500,
+        'totalLoss': 0,
+        'actionType': '🔥 Terbitkan Promo Obral (2,5 Kg @Rp 18.000)',
+        'logCategory': 'kitchen_production',
+      });
+      expect(obralLog.isKitchenProduction, isTrue);
+      expect(obralLog.isTrueWaste, isFalse);
+
+      final bongkarWaste = PosWasteLog.fromRow(const {
+        'id': 'WST-BGK-1',
+        'productId': 'p-apel',
+        'productName': 'Apel Fuji',
+        'unit': 'Gram',
+        'qty': 1250,
+        'totalLoss': 35000,
+        'actionType': '🗑️ Busuk Bongkar Kulakan (Agen Malang • 1,25 Kg)',
+        'logCategory': 'waste',
+      });
+      expect(bongkarWaste.isKitchenProduction, isFalse);
+      expect(bongkarWaste.isPriveOwner, isFalse);
+      expect(bongkarWaste.isTrueWaste, isTrue);
+    });
+
+    test('parses formatted Gram and Rupiah values without decimal misinterpretation', () {
+      expect(parseFormattedInt('1.250'), 1250);
+      expect(parseFormattedInt('250.000'), 250000);
+      expect(formatIntThousands(1250), '1.250');
+      expect(formatIntThousands(150000), '150.000');
+      expect(parseFormattedDecimal('12,5'), 12.5);
+    });
+  });
 }

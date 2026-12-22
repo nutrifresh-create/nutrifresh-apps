@@ -16,6 +16,7 @@ import '../../../../core/widgets/pos_ui_kit.dart';
 import '../../../../domain/models/pos_models.dart';
 import '../../shell/view_models/pos_view_model.dart';
 import 'pos_product_form_sheet.dart';
+import 'pos_product_picker_sheet.dart';
 
 class _PetiRow {
   _PetiRow({this.tare = '5'});
@@ -76,10 +77,12 @@ class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
   final _impCartonsCtrl = TextEditingController(text: '1');
   final _impPriceCartonCtrl = TextEditingController();
   final _impNetKgCtrl = TextEditingController();
+  String _impUnitMode = 'Kg'; // 'Kg' | 'Gram'
 
   // Pola 2: Petani Lokal Multi-Peti
   final List<_PetiRow> _petiRows = [_PetiRow()];
-  String _shrinkType = 'percent'; // 'percent' | 'kg' | 'none'
+  int _petiResetSeq = 0;
+  String _shrinkType = 'percent'; // 'percent' | 'gram' | 'kg' | 'none'
   final _shrinkValCtrl = TextEditingController(text: '5');
   final _localPriceKgCtrl = TextEditingController();
   final _localRoundedCtrl = TextEditingController();
@@ -87,11 +90,17 @@ class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
 
   // Pola 3: Reguler / Kemasan / Roll
   final _regQtyCtrl = TextEditingController();
-  String _regUnitMode = 'Kg'; // 'Kg' | 'Gram' | satuan produk
+  String _regUnitMode = 'Kg'; // 'Kg' | 'Gram' | 'Liter' | 'ml' | satuan produk
   final _regCostCtrl = TextEditingController();
 
-  // Daftar barang faktur multi-item
+  // Buah Busuk / Rijek Bongkar (Gram) opsional per item
+  final _rottenGramCtrl = TextEditingController();
+  bool _logRottenAsWaste = true;
+
+  // Daftar barang faktur multi-item + daftar buah busuk bongkar
   final List<PosPurchaseItem> _draftItems = [];
+  final List<({PosProduct product, double wasteBaseQty, double unitCost, String note})>
+      _draftRottenItems = [];
 
   // Pembayaran Split & Bukti Foto
   final _cashDrawerCtrl = TextEditingController(text: '0');
@@ -132,17 +141,21 @@ class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
   void _prefillProductCost() {
     final p = _selected;
     if (p == null) return;
-    _regUnitMode = p.unit.toLowerCase() == 'gram' ? 'Kg' : p.unit;
+    final uLower = p.unit.toLowerCase();
+    _impUnitMode = 'Kg';
+    _regUnitMode = uLower == 'gram' ? 'Kg' : (uLower == 'ml' ? 'ml' : p.unit);
     if (p.cost > 0 && widget.vm.canSeeHpp) {
-      _regCostCtrl.text = '${p.cost.round()}';
-      _localPriceKgCtrl.text = '${p.cost.round()}';
+      final fCost = formatIntThousands(p.cost.round());
+      _regCostCtrl.text = fCost;
+      _localPriceKgCtrl.text = fCost;
     } else {
       _regCostCtrl.clear();
       _localPriceKgCtrl.clear();
     }
+    _rottenGramCtrl.clear();
     if (p.stock < 0) {
       final absVal =
-          p.unit.toLowerCase() == 'gram' ? (p.stock.abs() / 1000.0) : p.stock.abs();
+          uLower == 'gram' ? (p.stock.abs() / 1000.0) : p.stock.abs();
       final qtyStr = absVal == absVal.roundToDouble()
           ? '${absVal.round()}'
           : absVal.toStringAsFixed(2);
@@ -169,6 +182,7 @@ class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
     _localRoundedCtrl.dispose();
     _regQtyCtrl.dispose();
     _regCostCtrl.dispose();
+    _rottenGramCtrl.dispose();
     _cashDrawerCtrl.dispose();
     _transferOwnerCtrl.dispose();
     _dueDateCtrl.dispose();
@@ -179,87 +193,144 @@ class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
   double get _localGrossAfterTareKg =>
       _petiRows.fold<double>(0, (s, r) => s + r.netKg);
 
+  double get _localFinalKg {
+    final grossAfterTareKg = _localGrossAfterTareKg;
+    if (_shrinkType == 'percent') {
+      final shrinkVal = parseFormattedDecimal(_shrinkValCtrl.text);
+      if (shrinkVal > 0) {
+        return (grossAfterTareKg * (1 - shrinkVal / 100.0)).clamp(0.0, 999999.0);
+      }
+    } else if (_shrinkType == 'gram') {
+      final shrinkGr = parseFormattedInt(_shrinkValCtrl.text);
+      if (shrinkGr > 0) {
+        return (grossAfterTareKg - (shrinkGr / 1000.0)).clamp(0.0, 999999.0);
+      }
+    } else if (_shrinkType == 'kg') {
+      final shrinkVal = parseFormattedDecimal(_shrinkValCtrl.text);
+      if (shrinkVal > 0) {
+        return (grossAfterTareKg - shrinkVal).clamp(0.0, 999999.0);
+      }
+    }
+    return grossAfterTareKg;
+  }
+
+  int get _localAutoRoundedTotal {
+    final priceKg = parseFormattedInt(_localPriceKgCtrl.text).toDouble();
+    final rawSub = (_localFinalKg * priceKg).round();
+    final r = (rawSub ~/ 1000) * 1000;
+    return r > 0 ? r : rawSub;
+  }
+
+  /// Hitung estimasi HPP Moving-Average baru sesuai rumus server (`nf_adjust_stock_atomic`).
+  double _computeWeightedAvgHpp(PosProduct p, double incomingBaseQty, double incomingUnitCost) {
+    if (incomingBaseQty <= 0 || incomingUnitCost <= 0) return p.cost;
+    if (p.stock <= 0 || p.cost <= 0) return incomingUnitCost;
+    final totalQty = p.stock + incomingBaseQty;
+    if (totalQty <= 0) return incomingUnitCost;
+    return ((p.stock * p.cost) + (incomingBaseQty * incomingUnitCost)) / totalQty;
+  }
+
   PosPurchaseItem? _computeDraftPreview() {
     final p = _selected;
     if (p == null) return null;
-    final isGram = p.unit.toLowerCase() == 'gram';
+    final uLower = p.unit.toLowerCase();
+    final isGram = uLower == 'gram';
+    final isMl = uLower == 'ml';
     final div = unitDivisor(p.unit);
+    final rottenGr = isGram ? parseFormattedInt(_rottenGramCtrl.text).toDouble() : 0.0;
 
     if (_mode == 'import') {
       final cartons = parseFormattedDecimal(_impCartonsCtrl.text);
       final pricePerCarton = parseFormattedInt(_impPriceCartonCtrl.text).toDouble();
-      final netInput = parseFormattedDecimal(_impNetKgCtrl.text);
-      final baseQty =
-          isGram ? (netInput * 1000).roundToDouble() : netInput.roundToDouble();
+      final rawBaseQty = (isGram && _impUnitMode == 'Gram')
+          ? parseFormattedInt(_impNetKgCtrl.text).toDouble()
+          : (isGram
+              ? (parseFormattedDecimal(_impNetKgCtrl.text) * 1000).roundToDouble()
+              : parseFormattedDecimal(_impNetKgCtrl.text).roundToDouble());
+      final goodBaseQty = (rawBaseQty - rottenGr).clamp(0.0, 999999999.0);
       final subtotal = (cartons * pricePerCarton).round();
       final unitCost =
-          baseQty > 0 ? (subtotal / (baseQty / div)).roundToDouble() : 0.0;
+          goodBaseQty > 0 ? (subtotal / (goodBaseQty / div)).roundToDouble() : 0.0;
+      final rotTag = rottenGr > 0 ? ' (busuk -${formatIntThousands(rottenGr.round())} gr)' : '';
       return PosPurchaseItem(
         productId: p.id,
         productName: p.name,
         unit: p.unit,
         mode: 'import',
-        baseQty: baseQty,
+        baseQty: goodBaseQty,
         unitCost: unitCost,
         subtotal: subtotal,
         detailNote:
-            '${cartons.toStringAsFixed(cartons == cartons.roundToDouble() ? 0 : 1)} Karton @${formatRupiah(pricePerCarton)} → ${formatQtyUnit(baseQty, p.unit)}',
+            '${cartons.toStringAsFixed(cartons == cartons.roundToDouble() ? 0 : 1)} Karton @${formatRupiah(pricePerCarton)} → ${formatQtyUnit(goodBaseQty, p.unit)}$rotTag',
       );
     }
 
     if (_mode == 'local') {
       final grossAfterTareKg = _localGrossAfterTareKg;
-      final shrinkVal = parseFormattedDecimal(_shrinkValCtrl.text);
-      var finalKg = grossAfterTareKg;
-      if (_shrinkType == 'percent' && shrinkVal > 0) {
-        finalKg = (grossAfterTareKg * (1 - shrinkVal / 100.0)).clamp(0.0, 999999.0);
-      } else if (_shrinkType == 'kg' && shrinkVal > 0) {
-        finalKg = (grossAfterTareKg - shrinkVal).clamp(0.0, 999999.0);
-      }
+      final finalKg = _localFinalKg;
       final priceKg = parseFormattedInt(_localPriceKgCtrl.text).toDouble();
-      final rawSub = (finalKg * priceKg).round();
-      final autoRounded = (rawSub ~/ 1000) * 1000;
+      final autoRounded = _localAutoRoundedTotal;
       final subtotal = _manualRounded
           ? parseFormattedInt(_localRoundedCtrl.text)
-          : (autoRounded > 0 ? autoRounded : rawSub);
-      final baseQty =
+          : autoRounded;
+      final rawBaseQty =
           isGram ? (finalKg * 1000).roundToDouble() : finalKg.roundToDouble();
+      final goodBaseQty = (rawBaseQty - rottenGr).clamp(0.0, 999999999.0);
       final unitCost =
-          baseQty > 0 ? (subtotal / (baseQty / div)).roundToDouble() : priceKg;
-      final shrinkTxt = _shrinkType == 'percent'
-          ? '-${shrinkVal.toStringAsFixed(shrinkVal == shrinkVal.roundToDouble() ? 0 : 1)}%'
-          : (_shrinkType == 'kg' ? '-${shrinkVal.toStringAsFixed(1)}kg' : 'tanpa susut');
+          goodBaseQty > 0 ? (subtotal / (goodBaseQty / div)).roundToDouble() : priceKg;
+      String shrinkTxt;
+      if (_shrinkType == 'percent') {
+        final v = parseFormattedDecimal(_shrinkValCtrl.text);
+        shrinkTxt = '-${v.toStringAsFixed(v == v.roundToDouble() ? 0 : 1)}%';
+      } else if (_shrinkType == 'gram') {
+        final gr = parseFormattedInt(_shrinkValCtrl.text);
+        shrinkTxt = '-${formatIntThousands(gr)} gr';
+      } else if (_shrinkType == 'kg') {
+        final v = parseFormattedDecimal(_shrinkValCtrl.text);
+        shrinkTxt = '-${v.toStringAsFixed(1)}kg';
+      } else {
+        shrinkTxt = 'tanpa susut';
+      }
+      final rotTag = rottenGr > 0 ? ', busuk -${formatIntThousands(rottenGr.round())} gr' : '';
       return PosPurchaseItem(
         productId: p.id,
         productName: p.name,
         unit: p.unit,
         mode: 'local',
-        baseQty: baseQty,
+        baseQty: goodBaseQty,
         unitCost: unitCost,
         subtotal: subtotal,
         detailNote:
-            '${_petiRows.length} peti (${grossAfterTareKg.toStringAsFixed(1)}kg, $shrinkTxt → ${finalKg.toStringAsFixed(2)}kg @${formatRupiah(priceKg)})',
+            '${_petiRows.length} peti (${grossAfterTareKg.toStringAsFixed(1)}kg, $shrinkTxt$rotTag → ${formatQtyUnit(goodBaseQty, p.unit)} @${formatRupiah(priceKg)})',
       );
     }
 
     // Pola 3: Reguler / Kemasan / Roll
-    final rawQty = (isGram && _regUnitMode == 'Gram')
-        ? parseFormattedInt(_regQtyCtrl.text).toDouble()
-        : parseFormattedDecimal(_regQtyCtrl.text);
-    final baseQty = (isGram && _regUnitMode == 'Kg')
-        ? (rawQty * 1000).roundToDouble()
-        : rawQty.roundToDouble();
-    final unitCost = parseFormattedInt(_regCostCtrl.text).toDouble();
-    final subtotal = ((baseQty / div) * unitCost).round();
+    double rawBaseQty;
+    if (isGram && _regUnitMode == 'Gram') {
+      rawBaseQty = parseFormattedInt(_regQtyCtrl.text).toDouble();
+    } else if (isGram && _regUnitMode == 'Kg') {
+      rawBaseQty = (parseFormattedDecimal(_regQtyCtrl.text) * 1000).roundToDouble();
+    } else if (isMl && _regUnitMode == 'Liter') {
+      rawBaseQty = (parseFormattedDecimal(_regQtyCtrl.text) * 1000).roundToDouble();
+    } else {
+      rawBaseQty = parseFormattedDecimal(_regQtyCtrl.text).roundToDouble();
+    }
+    final goodBaseQty = (rawBaseQty - rottenGr).clamp(0.0, 999999999.0);
+    final unitCostInput = parseFormattedInt(_regCostCtrl.text).toDouble();
+    final subtotal = ((rawBaseQty / div) * unitCostInput).round();
+    final effectiveUnitCost =
+        goodBaseQty > 0 ? (subtotal / (goodBaseQty / div)).roundToDouble() : unitCostInput;
+    final rotTag = rottenGr > 0 ? ' (busuk -${formatIntThousands(rottenGr.round())} gr)' : '';
     return PosPurchaseItem(
       productId: p.id,
       productName: p.name,
       unit: p.unit,
       mode: 'regular',
-      baseQty: baseQty,
-      unitCost: unitCost,
+      baseQty: goodBaseQty,
+      unitCost: effectiveUnitCost,
       subtotal: subtotal,
-      detailNote: '${formatQtyUnit(baseQty, p.unit)} @${formatRupiah(unitCost)}',
+      detailNote: '${formatQtyUnit(goodBaseQty, p.unit)} @${formatRupiah(unitCostInput)}$rotTag',
     );
   }
 
@@ -282,24 +353,39 @@ class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
       return;
     }
     NfMotion.tap();
-    final prevCash = asInt(_cashDrawerCtrl.text);
-    final prevTf = asInt(_transferOwnerCtrl.text);
+    final prevCash = parseFormattedInt(_cashDrawerCtrl.text);
+    final prevTf = parseFormattedInt(_transferOwnerCtrl.text);
     final prevGrand = _draftItems.fold<int>(0, (s, x) => s + x.subtotal);
     final wasTransfer = prevGrand > 0 && prevTf == prevGrand && prevCash == 0;
     final wasTempo = prevGrand > 0 && prevCash == 0 && prevTf == 0;
 
+    final p = _selected;
+    final rottenGr = (p != null && p.unit.toLowerCase() == 'gram')
+        ? parseFormattedInt(_rottenGramCtrl.text).toDouble()
+        : 0.0;
+
     setState(() {
       _draftItems.add(it);
+      if (p != null && rottenGr > 0 && _logRottenAsWaste) {
+        _draftRottenItems.add((
+          product: p,
+          wasteBaseQty: rottenGr,
+          unitCost: it.unitCost,
+          note: 'Sortir bongkar',
+        ));
+      }
       _impNetKgCtrl.clear();
       _impPriceCartonCtrl.clear();
       _petiRows
         ..clear()
         ..add(_PetiRow());
+      _petiResetSeq++;
       _localPriceKgCtrl.clear();
       _localRoundedCtrl.clear();
       _manualRounded = false;
       _regQtyCtrl.clear();
       _regCostCtrl.clear();
+      _rottenGramCtrl.clear();
       _applyPaymentPreset(wasTransfer ? 'transfer' : (wasTempo ? 'tempo' : 'cash'));
     });
     PosToast.show(context, '${it.productName} ditambahkan ke faktur.');
@@ -530,144 +616,7 @@ class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
   }
 
   Future<void> _openRecentPurchasesHistory() async {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final muted = isDark ? NfColors.mutedDark : NfColors.mutedLight;
-    final list = widget.vm.purchases.take(20).toList();
-    final canSeeHpp = widget.vm.canSeeHpp;
-
-    await NfMotion.showSmoothSheet<void>(
-      context: context,
-      builder: (ctx) => DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: 0.70,
-        maxChildSize: 0.90,
-        minChildSize: 0.45,
-        builder: (_, sc) => ListView(
-          controller: sc,
-          padding: EdgeInsets.fromLTRB(16, 12, 16, MediaQuery.paddingOf(ctx).bottom + 24),
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                margin: const EdgeInsets.only(bottom: 10),
-                decoration: BoxDecoration(
-                  color: muted.withValues(alpha: 0.35),
-                  borderRadius: BorderRadius.circular(99),
-                ),
-              ),
-            ),
-            Row(
-              children: [
-                const PosSquircleIcon(
-                  icon: Icons.history_rounded,
-                  color: _accent,
-                  size: 34,
-                  iconSize: 18,
-                  radius: 10,
-                ),
-                const SizedBox(width: 9),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Riwayat Kulakan Terbaru',
-                        style: TextStyle(fontSize: 14.8, fontWeight: FontWeight.w900),
-                      ),
-                      Text(
-                        '${list.length} faktur terakhir di cabang ini',
-                        style: TextStyle(fontSize: 10.8, color: muted),
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () => Navigator.pop(ctx),
-                  icon: const Icon(Icons.close_rounded, size: 20),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            if (list.isEmpty)
-              const PosEmptyCard(
-                icon: Icons.local_shipping_outlined,
-                title: 'Belum ada riwayat kulakan',
-                subtitle: 'Faktur yang Anda simpan akan langsung tampil di sini.',
-                color: _accent,
-              )
-            else
-              for (final pur in list)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: PosCard(
-                    padding: const EdgeInsets.all(10),
-                    radius: 14,
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      pur.supplierName,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(fontSize: 12.2, fontWeight: FontWeight.w900),
-                                    ),
-                                  ),
-                                  PosStatusBadge(
-                                    label: pur.status == 'voided'
-                                        ? 'VOID'
-                                        : (pur.paymentStatus.toLowerCase() == 'tempo'
-                                            ? 'TEMPO'
-                                            : 'LUNAS'),
-                                    color: pur.status == 'voided'
-                                        ? NfColors.danger
-                                        : (pur.paymentStatus.toLowerCase() == 'tempo'
-                                            ? const Color(0xFFD97706)
-                                            : const Color(0xFF15803D)),
-                                    compact: true,
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                '${pur.productName} (${formatQtyUnit(pur.qty, pur.unit)})${pur.items.length > 1 ? ' +${pur.items.length - 1} item' : ''}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 11.2, fontWeight: FontWeight.w700),
-                              ),
-                              Text(
-                                '${formatShortDateId(pur.date)} • ${pur.staffName}${pur.invoiceNo != '-' && pur.invoiceNo.isNotEmpty ? ' • ${pur.invoiceNo}' : ''}',
-                                style: TextStyle(fontSize: 10.2, color: muted),
-                              ),
-                            ],
-                          ),
-                        ),
-                        if (canSeeHpp) ...[
-                          const SizedBox(width: 8),
-                          Text(
-                            formatRupiah(pur.totalCost),
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w900,
-                              color: _accent,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-          ],
-        ),
-      ),
-    );
+    await PosPurchaseHistorySheet.show(context, vm: widget.vm);
   }
 
   Future<void> _addQuickSupplierDialog() async {
@@ -731,10 +680,25 @@ class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
 
   Future<void> _submit() async {
     final itemsToSave = List<PosPurchaseItem>.from(_draftItems);
+    final rottenToSave = List<({PosProduct product, double wasteBaseQty, double unitCost, String note})>.from(
+      _draftRottenItems,
+    );
     if (itemsToSave.isEmpty) {
       final preview = _computeDraftPreview();
       if (preview != null && preview.baseQty > 0 && preview.subtotal > 0) {
         itemsToSave.add(preview);
+        final p = _selected;
+        final rotGr = (p != null && p.unit.toLowerCase() == 'gram')
+            ? parseFormattedInt(_rottenGramCtrl.text).toDouble()
+            : 0.0;
+        if (p != null && rotGr > 0 && _logRottenAsWaste) {
+          rottenToSave.add((
+            product: p,
+            wasteBaseQty: rotGr,
+            unitCost: preview.unitCost,
+            note: 'Sortir bongkar',
+          ));
+        }
       } else {
         PosToast.show(
           context,
@@ -745,8 +709,8 @@ class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
       }
     }
     final grand = itemsToSave.fold<int>(0, (s, it) => s + it.subtotal);
-    var cash = asInt(_cashDrawerCtrl.text);
-    var tf = asInt(_transferOwnerCtrl.text);
+    var cash = parseFormattedInt(_cashDrawerCtrl.text);
+    var tf = parseFormattedInt(_transferOwnerCtrl.text);
     // Bila user langsung klik Simpan tanpa sempat atur split bayar & tanggal jatuh tempo kosong, anggap Lunas Cash Laci
     if (cash == 0 && tf == 0 && _dueDateCtrl.text.trim().isEmpty && _draftItems.isEmpty) {
       cash = grand;
@@ -762,6 +726,14 @@ class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
     }
     setState(() => _saving = true);
     try {
+      final rotSummary = rottenToSave.isEmpty
+          ? ''
+          : 'Busuk bongkar: ${rottenToSave.map((r) => '${r.product.name} ${formatIntThousands(r.wasteBaseQty.round())} gr').join(', ')}';
+      final fullRejectNote = [
+        if (_rejectNoteCtrl.text.trim().isNotEmpty) _rejectNoteCtrl.text.trim(),
+        if (rotSummary.isNotEmpty) rotSummary,
+      ].join(' • ');
+
       final saved = await widget.vm.submitSmartPurchase(
         items: itemsToSave,
         supplierName: _supplierName,
@@ -770,10 +742,11 @@ class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
         cashFromDrawer: cash,
         transferByOwner: tf,
         dueDate: _dueDateCtrl.text.trim(),
-        rejectNote: _rejectNoteCtrl.text.trim(),
+        rejectNote: fullRejectNote,
         invoicePhotoBytes: _invoicePhoto,
         proofPhotoBytes: _proofPhoto,
         rejectPhotoBytes: _rejectPhoto,
+        rottenWasteItems: rottenToSave,
       );
       if (mounted) {
         PosToast.show(
@@ -858,8 +831,8 @@ class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
     }.toList();
 
     final grand = _grandTotal;
-    final cash = asInt(_cashDrawerCtrl.text);
-    final tf = asInt(_transferOwnerCtrl.text);
+    final cash = parseFormattedInt(_cashDrawerCtrl.text);
+    final tf = parseFormattedInt(_transferOwnerCtrl.text);
     final tempo = (grand - cash - tf).clamp(0, grand);
 
     return DraggableScrollableSheet(
@@ -1034,7 +1007,7 @@ class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
                                   label: 'Chat WA ${activeSup.phone}',
                                   color: const Color(0xFF15803D),
                                   onTap: () => launchUrl(
-                                    Uri.parse('https://wa.me/${activeSup.phone}'),
+                                    Uri.parse('https://wa.me/${phoneToWa62(activeSup.phone)}'),
                                     mode: LaunchMode.externalApplication,
                                   ),
                                 ),
@@ -1258,21 +1231,43 @@ class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 6),
+                          ],
+                        ),
+                        const SizedBox(height: 7),
+                        Row(
+                          children: [
                             Expanded(
-                              flex: 4,
                               child: TextField(
                                 controller: _impNetKgCtrl,
                                 onChanged: (_) => setState(() {}),
                                 style: const TextStyle(fontSize: 12.2, fontWeight: FontWeight.w900),
-                                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                keyboardType: (isGram && _impUnitMode == 'Gram')
+                                    ? TextInputType.number
+                                    : const TextInputType.numberWithOptions(decimal: true),
+                                inputFormatters: (isGram && _impUnitMode == 'Gram')
+                                    ? const [NfThousandsInputFormatter(maxDigits: 7)]
+                                    : null,
                                 decoration: InputDecoration(
-                                  labelText: isGram ? 'Bersih (Kg) *' : 'Isi (${p?.unit ?? 'Pcs'}) *',
+                                  labelText: isGram
+                                      ? 'Berat Bersih Timbang ($_impUnitMode) *'
+                                      : 'Isi Total (${p?.unit ?? 'Pcs'}) *',
+                                  hintText: isGram ? (_impUnitMode == 'Gram' ? '15.000' : '15') : '24',
                                   isDense: true,
                                   contentPadding: const EdgeInsets.symmetric(horizontal: 9, vertical: 9),
                                 ),
                               ),
                             ),
+                            if (isGram) ...[
+                              const SizedBox(width: 6),
+                              PosGramKgToggle(
+                                unitMode: _impUnitMode,
+                                accent: _accent,
+                                onChanged: (u) => setState(() {
+                                  _impUnitMode = u;
+                                  _impNetKgCtrl.clear();
+                                }),
+                              ),
+                            ],
                           ],
                         ),
                         const SizedBox(height: 5),
@@ -1326,7 +1321,7 @@ class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
                                       ),
                                       Expanded(
                                         child: TextFormField(
-                                          key: ValueKey('peti_g_${i}_${_petiRows.length}'),
+                                          key: ValueKey('peti_g_${_petiResetSeq}_${i}_${_petiRows.length}'),
                                           initialValue: _petiRows[i].gross,
                                           style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
                                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -1341,7 +1336,7 @@ class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
                                       const SizedBox(width: 5),
                                       Expanded(
                                         child: TextFormField(
-                                          key: ValueKey('peti_t_${i}_${_petiRows.length}'),
+                                          key: ValueKey('peti_t_${_petiResetSeq}_${i}_${_petiRows.length}'),
                                           initialValue: _petiRows[i].tare,
                                           style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
                                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -1398,8 +1393,9 @@ class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
                               child: DropdownButtonFormField<String>(
                                 key: ValueKey('sh_$_shrinkType'),
                                 initialValue: _shrinkType,
+                                isExpanded: true,
                                 decoration: const InputDecoration(
-                                  labelText: 'Potongan Susut',
+                                  labelText: 'Potongan Susut / Busuk',
                                   isDense: true,
                                   contentPadding: EdgeInsets.symmetric(horizontal: 9, vertical: 8),
                                 ),
@@ -1410,11 +1406,17 @@ class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
                                 ),
                                 items: const [
                                   DropdownMenuItem(value: 'percent', child: Text('Persen (%)')),
+                                  DropdownMenuItem(value: 'gram', child: Text('Busuk / Susut (Gram)')),
                                   DropdownMenuItem(value: 'kg', child: Text('Manual (Kg)')),
                                   DropdownMenuItem(value: 'none', child: Text('Tanpa Potongan')),
                                 ],
                                 onChanged: (v) {
-                                  if (v != null) setState(() => _shrinkType = v);
+                                  if (v != null) {
+                                    setState(() {
+                                      _shrinkType = v;
+                                      _shrinkValCtrl.text = v == 'percent' ? '5' : '';
+                                    });
+                                  }
                                 },
                               ),
                             ),
@@ -1426,9 +1428,17 @@ class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
                                 enabled: _shrinkType != 'none',
                                 onChanged: (_) => setState(() {}),
                                 style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
-                                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                keyboardType: _shrinkType == 'gram'
+                                    ? TextInputType.number
+                                    : const TextInputType.numberWithOptions(decimal: true),
+                                inputFormatters: _shrinkType == 'gram'
+                                    ? const [NfThousandsInputFormatter(maxDigits: 6)]
+                                    : null,
                                 decoration: InputDecoration(
-                                  labelText: _shrinkType == 'kg' ? 'Susut (Kg)' : 'Susut (%)',
+                                  labelText: _shrinkType == 'gram'
+                                      ? 'Busuk (gr)'
+                                      : (_shrinkType == 'kg' ? 'Susut (Kg)' : 'Susut (%)'),
+                                  hintText: _shrinkType == 'gram' ? '1.250' : null,
                                   isDense: true,
                                   contentPadding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
                                 ),
@@ -1462,11 +1472,14 @@ class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
                                 style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900),
                                 keyboardType: TextInputType.number,
                                 inputFormatters: const [NfThousandsInputFormatter()],
-                                decoration: const InputDecoration(
+                                decoration: InputDecoration(
                                   labelText: 'Total Bulat (Opsional)',
+                                  hintText: _localAutoRoundedTotal > 0
+                                      ? formatIntThousands(_localAutoRoundedTotal)
+                                      : 'Otomatis',
                                   prefixText: 'Rp ',
                                   isDense: true,
-                                  contentPadding: EdgeInsets.symmetric(horizontal: 9, vertical: 8),
+                                  contentPadding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
                                 ),
                               ),
                             ),
@@ -1499,10 +1512,12 @@ class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
                             const SizedBox(width: 6),
                             Expanded(
                               flex: 3,
-                              child: isGram
+                              child: (isGram || p?.unit.toLowerCase() == 'ml')
                                   ? DropdownButtonFormField<String>(
-                                      key: ValueKey('u_$_regUnitMode'),
-                                      initialValue: _regUnitMode == 'Gram' ? 'Gram' : 'Kg',
+                                      key: ValueKey('u_${p?.unit ?? ''}_$_regUnitMode'),
+                                      initialValue: isGram
+                                          ? (_regUnitMode == 'Gram' ? 'Gram' : 'Kg')
+                                          : (_regUnitMode == 'Liter' ? 'Liter' : 'ml'),
                                       decoration: const InputDecoration(
                                         labelText: 'Satuan',
                                         isDense: true,
@@ -1513,10 +1528,15 @@ class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
                                         fontWeight: FontWeight.w800,
                                         color: isDark ? Colors.white : const Color(0xFF0F172A),
                                       ),
-                                      items: const [
-                                        DropdownMenuItem(value: 'Kg', child: Text('Kg')),
-                                        DropdownMenuItem(value: 'Gram', child: Text('Gram')),
-                                      ],
+                                      items: isGram
+                                          ? const [
+                                              DropdownMenuItem(value: 'Kg', child: Text('Kg')),
+                                              DropdownMenuItem(value: 'Gram', child: Text('Gram')),
+                                            ]
+                                          : const [
+                                              DropdownMenuItem(value: 'ml', child: Text('ml')),
+                                              DropdownMenuItem(value: 'Liter', child: Text('Liter')),
+                                            ],
                                       onChanged: (v) {
                                         if (v != null) setState(() => _regUnitMode = v);
                                       },
@@ -1556,11 +1576,71 @@ class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
                         ),
                       ],
 
+                      // Input Buah Busuk / Rijek Bongkar dalam GRAM (opsional untuk produk kiloan)
+                      if (isGram) ...[
+                        const SizedBox(height: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+                          decoration: BoxDecoration(
+                            color: NfColors.danger.withValues(alpha: isDark ? 0.14 : 0.05),
+                            borderRadius: BorderRadius.circular(11),
+                            border: Border.all(color: NfColors.danger.withValues(alpha: 0.25)),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                flex: 5,
+                                child: TextField(
+                                  controller: _rottenGramCtrl,
+                                  onChanged: (_) => setState(() {}),
+                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                                  keyboardType: TextInputType.number,
+                                  inputFormatters: const [NfThousandsInputFormatter(maxDigits: 6)],
+                                  decoration: const InputDecoration(
+                                    labelText: 'Buah Busuk Bongkar (Gram) — Opsional',
+                                    hintText: 'Mis. 750',
+                                    suffixText: 'gr',
+                                    isDense: true,
+                                    contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              GestureDetector(
+                                onTap: () => setState(() => _logRottenAsWaste = !_logRottenAsWaste),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      _logRottenAsWaste
+                                          ? Icons.check_box_rounded
+                                          : Icons.check_box_outline_blank_rounded,
+                                      size: 16,
+                                      color: _logRottenAsWaste ? NfColors.danger : muted,
+                                    ),
+                                    const SizedBox(width: 3),
+                                    Text(
+                                      'Catat\nWaste',
+                                      style: TextStyle(
+                                        fontSize: 9.8,
+                                        height: 1.1,
+                                        fontWeight: FontWeight.w800,
+                                        color: _logRottenAsWaste ? NfColors.danger : muted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+
                       const SizedBox(height: 9),
 
-                      // Bar Ringkasan Item + Tombol Mini "+ Tambah ke Faktur"
+                      // Bar Ringkasan Item + Preview Stok Akhir & HPP Rata-Rata (Owner) + "+ Tambah Faktur"
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                         decoration: BoxDecoration(
                           color: const Color(0xFF0F766E).withValues(alpha: isDark ? 0.20 : 0.08),
                           borderRadius: BorderRadius.circular(11),
@@ -1577,11 +1657,21 @@ class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
                                         : 'Isi jumlah & harga beli di atas',
                                     style: const TextStyle(fontSize: 11.4, fontWeight: FontWeight.w900),
                                   ),
-                                  if (preview != null && preview.baseQty > 0 && canSeeHpp)
+                                  if (p != null && preview != null && preview.baseQty > 0) ...[
                                     Text(
-                                      'HPP Baru: ${formatRupiah(preview.unitCost)}/${formatPriceUnitLabel(preview.unit)}',
-                                      style: TextStyle(fontSize: 10.2, color: muted, fontWeight: FontWeight.w700),
+                                      'Stok Akhir: ${formatQtyUnit(p.stock + preview.baseQty, p.unit)}${p.stock < 0 && (p.stock + preview.baseQty) >= 0 ? ' (LUNASI MINUS ✓)' : ''}',
+                                      style: TextStyle(
+                                        fontSize: 10.2,
+                                        color: p.stock < 0 ? const Color(0xFF15803D) : muted,
+                                        fontWeight: FontWeight.w800,
+                                      ),
                                     ),
+                                    if (canSeeHpp)
+                                      Text(
+                                        'HPP Batch: ${formatRupiah(preview.unitCost)} • HPP Rata2 Baru: ${formatRupiah(_computeWeightedAvgHpp(p, preview.baseQty, preview.unitCost))}/${formatPriceUnitLabel(preview.unit)}',
+                                        style: TextStyle(fontSize: 10, color: muted, fontWeight: FontWeight.w700),
+                                      ),
+                                  ],
                                 ],
                               ),
                             ),
@@ -1989,6 +2079,547 @@ class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Sheet Riwayat Kulakan Interaktif Lengkap:
+/// - Filter Supplier, Status (`Semua` | `Tempo` | `Lunas` | `VOID`), & Pencarian
+/// - 3 Ringkasan KPI (Owner: Total Kulakan, Sisa Tempo, Lunas)
+/// - Detail Multi-Item + Penampil 3 Foto (Nota, Bukti TF, Buah Rijek)
+/// - Aksi Owner: `Lunasi Tempo` (sinkron Office) & `VOID Kulakan` (balik stok semua item + Office VOID)
+class PosPurchaseHistorySheet extends StatefulWidget {
+  const PosPurchaseHistorySheet({super.key, required this.vm});
+  final PosViewModel vm;
+
+  static Future<void> show(BuildContext context, {required PosViewModel vm}) =>
+      NfMotion.showSmoothSheet<void>(
+        context: context,
+        builder: (_) => PosPurchaseHistorySheet(vm: vm),
+      );
+
+  @override
+  State<PosPurchaseHistorySheet> createState() => _PosPurchaseHistorySheetState();
+}
+
+class _PosPurchaseHistorySheetState extends State<PosPurchaseHistorySheet> {
+  static const Color _accent = Color(0xFFD97706);
+  String _supplierFilter = 'ALL';
+  String _statusFilter = 'ALL'; // ALL | TEMPO | LUNAS | VOID
+  String _search = '';
+  bool _busy = false;
+
+  Future<void> _settle(PosPurchase pur) async {
+    final ok = await showPosConfirmSheet(
+      context,
+      title: 'Lunasi Tagihan Tempo?',
+      message:
+          'Tandai faktur ${pur.supplierName} (${pur.productName} • ${formatRupiah(pur.totalCost)}) sebagai LUNAS hari ini? Status Hutang & Buku Kas NutriFresh Office otomatis ikut diperbarui.',
+      confirmLabel: 'Ya, Tandai Lunas',
+      icon: Icons.check_circle_rounded,
+      color: const Color(0xFF15803D),
+    );
+    if (!ok || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await widget.vm.settleTempoPurchase(pur);
+      if (mounted) {
+        PosToast.show(context, 'Tagihan tempo ${pur.supplierName} LUNAS & tersinkron ke Office!');
+      }
+    } catch (e) {
+      if (mounted) PosToast.show(context, '$e'.replaceFirst('Exception: ', ''), isError: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _voidPurchase(PosPurchase pur) async {
+    final reasonCtrl = TextEditingController();
+    final ok = await NfMotion.showSmoothSheet<bool>(
+      context: context,
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          18,
+          14,
+          18,
+          MediaQuery.viewInsetsOf(ctx).bottom + 24,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Batalkan (VOID) Faktur Kulakan',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: NfColors.danger),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Faktur ${pur.id} (${pur.supplierName} • ${pur.effectiveItems.length} item) akan di-VOID, seluruh stok yang masuk dikurangi kembali, serta kas laci / hutang Office ikut di-VOID.',
+              style: const TextStyle(fontSize: 12),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: reasonCtrl,
+              autofocus: true,
+              decoration: const InputDecoration(
+                labelText: 'Alasan Pembatalan (Wajib) *',
+                hintText: 'Mis. Salah input berat / dobel faktur',
+                isDense: true,
+              ),
+            ),
+            const SizedBox(height: 14),
+            PosGradientButton(
+              label: 'Konfirmasi VOID Kulakan',
+              icon: Icons.block_rounded,
+              height: 44,
+              colors: const [Color(0xFFDC2626), Color(0xFFB91C1C)],
+              onTap: () => Navigator.pop(ctx, true),
+            ),
+          ],
+        ),
+      ),
+    );
+    final reason = reasonCtrl.text.trim();
+    reasonCtrl.dispose();
+    if (ok != true || !mounted) return;
+    if (reason.isEmpty) {
+      PosToast.show(context, 'Alasan pembatalan wajib diisi.', isWarning: true);
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await widget.vm.voidPurchaseRecord(pur, reason: reason);
+      if (mounted) {
+        PosToast.show(context, 'Kulakan ${pur.id} di-VOID & stok otomatis dikembalikan!');
+      }
+    } catch (e) {
+      if (mounted) PosToast.show(context, '$e'.replaceFirst('Exception: ', ''), isError: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = widget.vm;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final muted = isDark ? NfColors.mutedDark : NfColors.mutedLight;
+
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.88,
+      maxChildSize: 0.96,
+      minChildSize: 0.55,
+      builder: (_, sc) => AnimatedBuilder(
+        animation: vm,
+        builder: (_, __) {
+          final canSeeHpp = vm.canSeeHpp;
+          final isOwner = vm.isStrictOwner;
+          final supSet = <String>{
+            'ALL',
+            ...vm.purchases.map((p) => p.supplierName).where((s) => s.isNotEmpty),
+          }.toList();
+          if (!supSet.contains(_supplierFilter)) _supplierFilter = 'ALL';
+
+          final ql = _search.trim().toLowerCase();
+          final filtered = vm.purchases.where((p) {
+            if (_supplierFilter != 'ALL' && p.supplierName != _supplierFilter) return false;
+            if (_statusFilter == 'TEMPO' && (p.isVoided || p.paymentStatus.toLowerCase() != 'tempo')) {
+              return false;
+            }
+            if (_statusFilter == 'LUNAS' && (p.isVoided || p.paymentStatus.toLowerCase() == 'tempo')) {
+              return false;
+            }
+            if (_statusFilter == 'VOID' && !p.isVoided) return false;
+            if (ql.isNotEmpty) {
+              final hit = p.supplierName.toLowerCase().contains(ql) ||
+                  p.productName.toLowerCase().contains(ql) ||
+                  p.invoiceNo.toLowerCase().contains(ql) ||
+                  p.id.toLowerCase().contains(ql) ||
+                  p.items.any((it) => it.productName.toLowerCase().contains(ql));
+              if (!hit) return false;
+            }
+            return true;
+          }).toList();
+
+          final activeFiltered = filtered.where((p) => !p.isVoided).toList();
+          final totalNominal = activeFiltered.fold<int>(0, (s, p) => s + p.totalCost);
+          final tempoNominal = activeFiltered
+              .where((p) => p.paymentStatus.toLowerCase() == 'tempo')
+              .fold<int>(0, (s, p) => s + (p.tempoAmount > 0 ? p.tempoAmount : p.totalCost));
+          final lunasNominal = (totalNominal - tempoNominal).clamp(0, totalNominal);
+
+          return ListView(
+            controller: sc,
+            padding: EdgeInsets.fromLTRB(
+              16,
+              12,
+              16,
+              MediaQuery.viewInsetsOf(context).bottom + 28,
+            ),
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 10),
+                  decoration: BoxDecoration(
+                    color: muted.withValues(alpha: 0.35),
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+              ),
+              Row(
+                children: [
+                  const PosSquircleIcon(icon: Icons.history_rounded, color: _accent, size: 36),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Riwayat Kulakan (${filtered.length})',
+                          style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900),
+                        ),
+                        Text(
+                          'Cek foto nota, lunasi tempo & VOID kulakan sinkron Office',
+                          style: TextStyle(fontSize: 10.8, color: muted),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+
+              // 3 KPI Ringkas
+              Row(
+                children: [
+                  Expanded(
+                    child: PosCard(
+                      padding: const EdgeInsets.all(9),
+                      radius: 13,
+                      tintColor: _accent.withValues(alpha: isDark ? 0.16 : 0.08),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Total Aktif', style: TextStyle(fontSize: 10, color: muted, fontWeight: FontWeight.w700)),
+                          Text(
+                            canSeeHpp ? formatShortRupiah(totalNominal) : '${activeFiltered.length} Nota',
+                            style: const TextStyle(fontSize: 12.6, fontWeight: FontWeight.w900, color: _accent),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: PosCard(
+                      padding: const EdgeInsets.all(9),
+                      radius: 13,
+                      tintColor: NfColors.danger.withValues(alpha: isDark ? 0.16 : 0.07),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Tempo', style: TextStyle(fontSize: 10, color: muted, fontWeight: FontWeight.w700)),
+                          Text(
+                            canSeeHpp
+                                ? formatShortRupiah(tempoNominal)
+                                : '${activeFiltered.where((p) => p.paymentStatus.toLowerCase() == 'tempo').length} Nota',
+                            style: const TextStyle(fontSize: 12.6, fontWeight: FontWeight.w900, color: NfColors.danger),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: PosCard(
+                      padding: const EdgeInsets.all(9),
+                      radius: 13,
+                      tintColor: const Color(0xFF15803D).withValues(alpha: isDark ? 0.16 : 0.07),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Lunas', style: TextStyle(fontSize: 10, color: muted, fontWeight: FontWeight.w700)),
+                          Text(
+                            canSeeHpp
+                                ? formatShortRupiah(lunasNominal)
+                                : '${activeFiltered.where((p) => p.paymentStatus.toLowerCase() != 'tempo').length} Nota',
+                            style: const TextStyle(
+                              fontSize: 12.6,
+                              fontWeight: FontWeight.w900,
+                              color: Color(0xFF15803D),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+
+              // Search & Filter Supplier
+              TextField(
+                onChanged: (v) => setState(() => _search = v),
+                decoration: const InputDecoration(
+                  hintText: 'Cari supplier, buah, atau nomor nota...',
+                  prefixIcon: Icon(Icons.search_rounded, size: 18),
+                  isDense: true,
+                ),
+              ),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                key: ValueKey('hist_sup_$_supplierFilter'),
+                initialValue: _supplierFilter,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: 'Filter Supplier',
+                  isDense: true,
+                  contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                ),
+                items: supSet
+                    .map((s) => DropdownMenuItem(
+                          value: s,
+                          child: Text(s == 'ALL' ? 'Semua Supplier' : s, overflow: TextOverflow.ellipsis),
+                        ))
+                    .toList(),
+                onChanged: (v) {
+                  if (v != null) setState(() => _supplierFilter = v);
+                },
+              ),
+              const SizedBox(height: 8),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final st in const [
+                      (id: 'ALL', l: 'Semua', c: _accent),
+                      (id: 'TEMPO', l: 'Tempo', c: NfColors.danger),
+                      (id: 'LUNAS', l: 'Lunas', c: Color(0xFF15803D)),
+                      (id: 'VOID', l: 'VOID', c: Color(0xFF64748B)),
+                    ]) ...[
+                      PosPillChip(
+                        label: st.l,
+                        selected: _statusFilter == st.id,
+                        color: st.c,
+                        compact: true,
+                        onTap: () => setState(() => _statusFilter = st.id),
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+
+              if (filtered.isEmpty)
+                const PosEmptyCard(
+                  icon: Icons.local_shipping_outlined,
+                  title: 'Tidak ada faktur kulakan cocok',
+                  subtitle: 'Ubah filter supplier/status atau catat kulakan baru.',
+                  color: _accent,
+                )
+              else
+                for (final pur in filtered.take(60))
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: PosCard(
+                      padding: const EdgeInsets.all(11),
+                      radius: 15,
+                      borderColor: pur.isVoided
+                          ? NfColors.danger.withValues(alpha: 0.30)
+                          : (pur.paymentStatus.toLowerCase() == 'tempo'
+                              ? _accent.withValues(alpha: 0.45)
+                              : null),
+                      child: Opacity(
+                        opacity: pur.isVoided ? 0.65 : 1.0,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    pur.supplierName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w900,
+                                      decoration: pur.isVoided ? TextDecoration.lineThrough : null,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                PosStatusBadge(
+                                  label: pur.isVoided
+                                      ? 'VOID'
+                                      : (pur.paymentStatus.toLowerCase() == 'tempo'
+                                          ? 'TEMPO (${pur.dueDate})'
+                                          : 'LUNAS'),
+                                  color: pur.isVoided
+                                      ? NfColors.danger
+                                      : (pur.paymentStatus.toLowerCase() == 'tempo'
+                                          ? NfColors.danger
+                                          : const Color(0xFF15803D)),
+                                  compact: true,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '${formatDateTimeId(pur.date)} • ${pur.staffName}${pur.invoiceNo != '-' && pur.invoiceNo.isNotEmpty ? ' • ${pur.invoiceNo}' : ''}',
+                              style: TextStyle(fontSize: 10.4, color: muted),
+                            ),
+                            const SizedBox(height: 6),
+                            for (final it in pur.effectiveItems)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 2),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        '• ${it.productName} (+${formatQtyUnit(it.baseQty, it.unit)})',
+                                        style: const TextStyle(fontSize: 11.4, fontWeight: FontWeight.w700),
+                                      ),
+                                    ),
+                                    if (canSeeHpp && it.subtotal > 0)
+                                      Text(
+                                        formatRupiah(it.subtotal),
+                                        style: TextStyle(fontSize: 11, color: muted, fontWeight: FontWeight.w800),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            if (pur.rejectNote.isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 3),
+                                child: Text(
+                                  'Rijek/Catatan: ${pur.rejectNote}',
+                                  style: const TextStyle(
+                                    fontSize: 10.6,
+                                    color: NfColors.danger,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            if (pur.isVoided && pur.voidReason.isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 3),
+                                child: Text(
+                                  'Alasan VOID: ${pur.voidReason}',
+                                  style: const TextStyle(
+                                    fontSize: 10.6,
+                                    color: NfColors.danger,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                            const SizedBox(height: 6),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Wrap(
+                                    spacing: 5,
+                                    runSpacing: 5,
+                                    children: [
+                                      if (pur.invoicePhotoUrl.isNotEmpty)
+                                        PosPillChip(
+                                          label: 'Nota',
+                                          icon: Icons.receipt_rounded,
+                                          selected: false,
+                                          color: const Color(0xFF0F766E),
+                                          compact: true,
+                                          onTap: () => PosImageLightbox.show(
+                                            context,
+                                            imageUrl: pur.invoicePhotoUrl,
+                                            title: 'Foto Nota • ${pur.supplierName}',
+                                          ),
+                                        ),
+                                      if (pur.paymentProofUrl.isNotEmpty)
+                                        PosPillChip(
+                                          label: 'Bukti TF',
+                                          icon: Icons.account_balance_rounded,
+                                          selected: false,
+                                          color: const Color(0xFF0284C7),
+                                          compact: true,
+                                          onTap: () => PosImageLightbox.show(
+                                            context,
+                                            imageUrl: pur.paymentProofUrl,
+                                            title: 'Bukti Transfer • ${pur.supplierName}',
+                                          ),
+                                        ),
+                                      if (pur.rejectPhotoUrl.isNotEmpty)
+                                        PosPillChip(
+                                          label: 'Rijek',
+                                          icon: Icons.photo_camera_rounded,
+                                          selected: false,
+                                          color: NfColors.danger,
+                                          compact: true,
+                                          onTap: () => PosImageLightbox.show(
+                                            context,
+                                            imageUrl: pur.rejectPhotoUrl,
+                                            title: 'Foto Buah Rijek • ${pur.supplierName}',
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                                if (canSeeHpp)
+                                  Text(
+                                    formatRupiah(pur.totalCost),
+                                    style: const TextStyle(
+                                      fontSize: 13.2,
+                                      fontWeight: FontWeight.w900,
+                                      color: _accent,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            if (!pur.isVoided && isOwner) ...[
+                              const SizedBox(height: 8),
+                              Row(
+                                children: [
+                                  if (pur.paymentStatus.toLowerCase() == 'tempo') ...[
+                                    Expanded(
+                                      child: PosPillChip(
+                                        label: 'Lunasi Tempo',
+                                        icon: Icons.check_circle_rounded,
+                                        selected: true,
+                                        color: const Color(0xFF15803D),
+                                        compact: true,
+                                        onTap: _busy ? () {} : () => _settle(pur),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                  ],
+                                  PosPillChip(
+                                    label: 'VOID Kulakan',
+                                    icon: Icons.block_rounded,
+                                    selected: false,
+                                    color: NfColors.danger,
+                                    compact: true,
+                                    onTap: _busy ? () {} : () => _voidPurchase(pur),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+            ],
+          );
+        },
       ),
     );
   }

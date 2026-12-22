@@ -11,6 +11,7 @@ import '../../../../core/utils/terbilang.dart';
 import '../../../../core/widgets/pos_ui_kit.dart';
 import '../../../../domain/models/pos_models.dart';
 import '../../shell/view_models/pos_view_model.dart';
+import 'pos_product_picker_sheet.dart';
 
 /// Modal Tambah / Edit Master Produk POS.
 /// - Menjaga saldo stok minus cabang pada mode Edit (perbaikan Web Bug #2).
@@ -68,6 +69,7 @@ class _PosProductFormSheetState extends State<PosProductFormSheet> {
 
   late String _category;
   late String _unit;
+  String _initStockUnit = 'Kg'; // 'Kg' | 'Gram' saat satuan produk Gram
   late bool _active;
   late bool _isDynamicPrice;
   bool _showAdvanced = false;
@@ -182,8 +184,13 @@ class _PosProductFormSheetState extends State<PosProductFormSheet> {
         : (widget.existing?.cost ?? 0);
     final rawMin = parseFormattedDecimal(_minStockCtrl.text);
     final minBase = _isGram ? (rawMin * 1000).roundToDouble() : rawMin.roundToDouble();
-    final rawInit = parseFormattedDecimal(_initStockCtrl.text);
-    final initBase = _isGram ? (rawInit * 1000).roundToDouble() : rawInit.roundToDouble();
+    final double initBase;
+    if (_isGram && _initStockUnit == 'Gram') {
+      initBase = parseFormattedInt(_initStockCtrl.text).toDouble();
+    } else {
+      final rawInit = parseFormattedDecimal(_initStockCtrl.text);
+      initBase = _isGram ? (rawInit * 1000).roundToDouble() : rawInit.roundToDouble();
+    }
 
     setState(() => _saving = true);
     try {
@@ -411,7 +418,8 @@ class _PosProductFormSheetState extends State<PosProductFormSheet> {
               Expanded(
                 flex: 3,
                 child: DropdownButtonFormField<String>(
-                  value: _category,
+                  key: ValueKey('prd_cat_$_category'),
+                  initialValue: _category,
                   isExpanded: true,
                   decoration: const InputDecoration(labelText: 'Kategori'),
                   items: catItems
@@ -426,7 +434,8 @@ class _PosProductFormSheetState extends State<PosProductFormSheet> {
               Expanded(
                 flex: 2,
                 child: DropdownButtonFormField<String>(
-                  value: _unit,
+                  key: ValueKey('prd_unit_$_unit'),
+                  initialValue: _unit,
                   isExpanded: true,
                   decoration: const InputDecoration(labelText: 'Satuan'),
                   items: _units
@@ -449,6 +458,7 @@ class _PosProductFormSheetState extends State<PosProductFormSheet> {
               Expanded(
                 child: TextField(
                   controller: _priceCtrl,
+                  onChanged: (_) => setState(() {}),
                   keyboardType: TextInputType.number,
                   inputFormatters: const [NfThousandsInputFormatter()],
                   decoration: InputDecoration(
@@ -462,6 +472,7 @@ class _PosProductFormSheetState extends State<PosProductFormSheet> {
                 Expanded(
                   child: TextField(
                     controller: _costCtrl,
+                    onChanged: (_) => setState(() {}),
                     keyboardType: TextInputType.number,
                     inputFormatters: const [NfThousandsInputFormatter()],
                     decoration: InputDecoration(
@@ -475,6 +486,47 @@ class _PosProductFormSheetState extends State<PosProductFormSheet> {
               ],
             ],
           ),
+          if (widget.vm.canSeeHpp) ...[
+            Builder(builder: (_) {
+              final pr = parseFormattedInt(_priceCtrl.text);
+              final co = parseFormattedInt(_costCtrl.text);
+              if (pr <= 0 || co <= 0) return const SizedBox.shrink();
+              final marginRp = pr - co;
+              final marginPct = (marginRp / pr) * 100.0;
+              final isLoss = marginRp < 0;
+              return Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: (isLoss ? NfColors.danger : const Color(0xFF15803D))
+                        .withValues(alpha: isDark ? 0.18 : 0.08),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        isLoss ? Icons.trending_down_rounded : Icons.trending_up_rounded,
+                        size: 16,
+                        color: isLoss ? NfColors.danger : const Color(0xFF15803D),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'Estimasi Margin (Owner): ${marginRp >= 0 ? '+' : ''}${formatRupiah(marginRp)} (${marginPct.toStringAsFixed(1)}%) / ${formatPriceUnitLabel(_unit)}',
+                          style: TextStyle(
+                            fontSize: 11.2,
+                            fontWeight: FontWeight.w800,
+                            color: isLoss ? NfColors.danger : const Color(0xFF15803D),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }),
+          ],
           const SizedBox(height: 10),
 
           Row(
@@ -514,14 +566,36 @@ class _PosProductFormSheetState extends State<PosProductFormSheet> {
           const SizedBox(height: 10),
 
           if (!_isEdit)
-            TextField(
-              controller: _initStockCtrl,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: InputDecoration(
-                labelText: 'Stok Awal (${_isGram ? 'Kg' : _unit})',
-                hintText: '0 (atau isi lewat Smart Kulak)',
-                prefixIcon: const Icon(Icons.scale_rounded, size: 18),
-              ),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _initStockCtrl,
+                    keyboardType: (_isGram && _initStockUnit == 'Gram')
+                        ? TextInputType.number
+                        : const TextInputType.numberWithOptions(decimal: true),
+                    inputFormatters: (_isGram && _initStockUnit == 'Gram')
+                        ? const [NfThousandsInputFormatter(maxDigits: 7)]
+                        : null,
+                    decoration: InputDecoration(
+                      labelText: 'Stok Awal (${_isGram ? _initStockUnit : _unit})',
+                      hintText: '0 (atau isi lewat Smart Kulak)',
+                      prefixIcon: const Icon(Icons.scale_rounded, size: 18),
+                    ),
+                  ),
+                ),
+                if (_isGram) ...[
+                  const SizedBox(width: 8),
+                  PosGramKgToggle(
+                    unitMode: _initStockUnit,
+                    accent: accent,
+                    onChanged: (u) => setState(() {
+                      _initStockUnit = u;
+                      _initStockCtrl.text = '0';
+                    }),
+                  ),
+                ],
+              ],
             )
           else
             PosCard(
@@ -621,10 +695,11 @@ class _PosProductFormSheetState extends State<PosProductFormSheet> {
                       child: TextField(
                         controller: _bundlePriceCtrl,
                         keyboardType: TextInputType.number,
+                        inputFormatters: const [NfThousandsInputFormatter()],
                         decoration: const InputDecoration(
                           labelText: 'Harga Promo Paket',
                           prefixText: 'Rp ',
-                          hintText: 'Mis. 100000',
+                          hintText: 'Mis. 100.000',
                         ),
                       ),
                     ),
@@ -637,6 +712,7 @@ class _PosProductFormSheetState extends State<PosProductFormSheet> {
                       child: TextField(
                         controller: _resellerCtrl,
                         keyboardType: TextInputType.number,
+                        inputFormatters: const [NfThousandsInputFormatter()],
                         decoration: const InputDecoration(
                           labelText: 'Harga Reseller',
                           prefixText: 'Rp ',
@@ -648,6 +724,7 @@ class _PosProductFormSheetState extends State<PosProductFormSheet> {
                       child: TextField(
                         controller: _employeeCtrl,
                         keyboardType: TextInputType.number,
+                        inputFormatters: const [NfThousandsInputFormatter()],
                         decoration: const InputDecoration(
                           labelText: 'Harga Karyawan',
                           prefixText: 'Rp ',

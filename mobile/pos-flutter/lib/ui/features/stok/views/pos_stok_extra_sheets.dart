@@ -13,6 +13,7 @@ import '../../../../domain/models/pos_models.dart';
 import '../../shell/view_models/pos_view_model.dart';
 import 'pos_barcode_label_sheet.dart';
 import 'pos_cut_fruit_sheet.dart';
+import 'pos_product_picker_sheet.dart';
 import 'pos_smart_purchase_sheet.dart';
 import 'pos_stock_ops_sheets.dart';
 
@@ -437,8 +438,11 @@ class _PosQuickPricelistSheetState extends State<PosQuickPricelistSheet> {
       final pStr = (p.price >= 1000 && p.price % 1000 == 0)
           ? '${(p.price / 1000).round()}k'
           : formatRupiah(p.price);
+      final resTag = (p.resellerPrice > 0 && p.resellerPrice < p.price)
+          ? ' (Reseller ${formatShortRupiah(p.resellerPrice)})'
+          : '';
       final note = p.priceNote.isNotEmpty ? ' [${p.priceNote}]' : '';
-      lines.add('• ${p.name}: *$pStr/$u*$note');
+      lines.add('• ${p.name}: *$pStr/$u*$resTag$note');
     }
     await Clipboard.setData(ClipboardData(text: lines.join('\n')));
     if (mounted) {
@@ -460,8 +464,15 @@ class _PosQuickPricelistSheetState extends State<PosQuickPricelistSheet> {
       if (_cat == 'LOKAL' && p.category != 'Buah Lokal') return false;
       if (_cat == 'IMPOR' && p.category != 'Buah Impor') return false;
       if (_cat == 'JUS' && !p.isMadeToOrderJuice) return false;
+      if (_cat == 'POTONG' &&
+          !p.category.toLowerCase().contains('potong') &&
+          !p.category.toLowerCase().contains('pack')) {
+        return false;
+      }
+      if (_cat == 'PARSEL' && !p.isParcel) return false;
       if (ql.isNotEmpty &&
           !p.name.toLowerCase().contains(ql) &&
+          !p.barcode.toLowerCase().contains(ql) &&
           !p.priceNote.toLowerCase().contains(ql)) {
         return false;
       }
@@ -550,7 +561,7 @@ class _PosQuickPricelistSheetState extends State<PosQuickPricelistSheet> {
                 TextField(
                   onChanged: (v) => setState(() => _search = v),
                   decoration: const InputDecoration(
-                    hintText: 'Cari buah atau catatan batch...',
+                    hintText: 'Cari buah, PLU, atau catatan batch...',
                     prefixIcon: Icon(Icons.search_rounded, size: 19),
                     isDense: true,
                   ),
@@ -565,7 +576,9 @@ class _PosQuickPricelistSheetState extends State<PosQuickPricelistSheet> {
                         (id: 'LOKAL', l: 'Buah Lokal'),
                         (id: 'IMPOR', l: 'Buah Impor'),
                         (id: 'DURIAN', l: 'Durian'),
+                        (id: 'POTONG', l: 'Buah Potong'),
                         (id: 'JUS', l: 'Jus'),
+                        (id: 'PARSEL', l: 'Parsel'),
                       ]) ...[
                         PosPillChip(
                           label: c.l,
@@ -628,15 +641,16 @@ class _PosQuickPricelistSheetState extends State<PosQuickPricelistSheet> {
                             Expanded(
                               child: TextFormField(
                                 key: ValueKey('qp_u_${p.id}'),
-                                initialValue: '${d.price.round()}',
+                                initialValue: formatIntThousands(d.price.round()),
                                 keyboardType: TextInputType.number,
+                                inputFormatters: const [NfThousandsInputFormatter()],
                                 decoration: const InputDecoration(
                                   labelText: 'Umum (Rp)',
                                   isDense: true,
                                 ),
                                 onChanged: (v) => setState(() => _updateDraft(
                                       p,
-                                      price: asDouble(v.replaceAll(RegExp(r'[^0-9.]'), ''), p.price),
+                                      price: parseFormattedInt(v).toDouble(),
                                     )),
                               ),
                             ),
@@ -644,15 +658,16 @@ class _PosQuickPricelistSheetState extends State<PosQuickPricelistSheet> {
                             Expanded(
                               child: TextFormField(
                                 key: ValueKey('qp_r_${p.id}'),
-                                initialValue: d.reseller > 0 ? '${d.reseller.round()}' : '',
+                                initialValue: d.reseller > 0 ? formatIntThousands(d.reseller.round()) : '',
                                 keyboardType: TextInputType.number,
+                                inputFormatters: const [NfThousandsInputFormatter()],
                                 decoration: const InputDecoration(
                                   labelText: 'Reseller',
                                   isDense: true,
                                 ),
                                 onChanged: (v) => setState(() => _updateDraft(
                                       p,
-                                      reseller: asDouble(v.replaceAll(RegExp(r'[^0-9.]'), '')),
+                                      reseller: parseFormattedInt(v).toDouble(),
                                     )),
                               ),
                             ),
@@ -660,15 +675,16 @@ class _PosQuickPricelistSheetState extends State<PosQuickPricelistSheet> {
                             Expanded(
                               child: TextFormField(
                                 key: ValueKey('qp_e_${p.id}'),
-                                initialValue: d.emp > 0 ? '${d.emp.round()}' : '',
+                                initialValue: d.emp > 0 ? formatIntThousands(d.emp.round()) : '',
                                 keyboardType: TextInputType.number,
+                                inputFormatters: const [NfThousandsInputFormatter()],
                                 decoration: const InputDecoration(
                                   labelText: 'Karyawan',
                                   isDense: true,
                                 ),
                                 onChanged: (v) => setState(() => _updateDraft(
                                       p,
-                                      emp: asDouble(v.replaceAll(RegExp(r'[^0-9.]'), '')),
+                                      emp: parseFormattedInt(v).toDouble(),
                                     )),
                               ),
                             ),
@@ -711,8 +727,17 @@ class _PosQuickPricelistSheetState extends State<PosQuickPricelistSheet> {
                             ),
                             const SizedBox(height: 3),
                             Text(
-                              'Reseller: ${p.resellerPrice > 0 ? formatRupiah(p.resellerPrice) : 'Sama umum'} • Karyawan: ${p.employeePrice > 0 ? formatRupiah(p.employeePrice) : 'Sama umum'}',
-                              style: TextStyle(fontSize: 10.8, color: muted, fontWeight: FontWeight.w600),
+                              () {
+                                String fmtTier(String label, double tierPrice) {
+                                  if (tierPrice <= 0) return '$label: Sama';
+                                  final diff = (p.price - tierPrice).round();
+                                  final saveTxt = diff > 0 ? ' (-${formatShortRupiah(diff)})' : '';
+                                  return '$label: ${formatRupiah(tierPrice)}$saveTxt';
+                                }
+
+                                return '${fmtTier('Reseller', p.resellerPrice)} • ${fmtTier('Karyawan', p.employeePrice)}';
+                              }(),
+                              style: TextStyle(fontSize: 10.6, color: muted, fontWeight: FontWeight.w600),
                             ),
                             if (p.priceNote.isNotEmpty)
                               Text(
@@ -731,9 +756,11 @@ class _PosQuickPricelistSheetState extends State<PosQuickPricelistSheet> {
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
                           Text(
-                            '${formatRupiah(p.price)}/$u',
+                            p.isManualPrice
+                                ? (p.price > 0 ? 'Mulai ${formatRupiah(p.price)}/$u' : 'HARGA KASIR')
+                                : '${formatRupiah(p.price)}/$u',
                             style: const TextStyle(
-                              fontSize: 13.4,
+                              fontSize: 13,
                               fontWeight: FontWeight.w900,
                               color: accent,
                             ),
@@ -914,23 +941,22 @@ class _PosRestockRequestSheetState extends State<PosRestockRequestSheet> {
                 radius: 16,
                 child: Column(
                   children: [
-                    DropdownButtonFormField<String>(
-                      key: ValueKey('low_stock_pick_${_pick?.id ?? ''}_${available.length}'),
-                      initialValue: available.any((x) => x.id == _pick?.id) ? _pick?.id : null,
-                      isExpanded: true,
-                      decoration: const InputDecoration(labelText: 'Pilih Buah / Bahan Menipis', isDense: true),
-                      items: available
-                          .map((p) => DropdownMenuItem(
-                                value: p.id,
-                                child: Text(
-                                  '${p.name} (Sisa ${formatQtyUnit(p.stock, p.unit)})',
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ))
-                          .toList(),
-                      onChanged: (id) => setState(
-                        () => _pick = firstOrNullOf(available.where((x) => x.id == id)),
-                      ),
+                    PosProductPickerTrigger(
+                      selected: _pick,
+                      label: 'Pilih Buah / Bahan Menipis',
+                      placeholder: 'Ketuk cari buah atau bahan menipis...',
+                      accent: NfColors.danger,
+                      onTap: () async {
+                        final chosen = await PosProductPickerSheet.show(
+                          context,
+                          products: available,
+                          selected: _pick,
+                          title: 'Pilih Buah / Bahan Menipis',
+                          accent: NfColors.danger,
+                          prioritizeMinus: true,
+                        );
+                        if (chosen != null && mounted) setState(() => _pick = chosen);
+                      },
                     ),
                     const SizedBox(height: 8),
                     TextField(
