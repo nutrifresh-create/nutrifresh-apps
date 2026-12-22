@@ -10,18 +10,33 @@ Future<void> nfSharePngBytes(
   required String fileName,
   required String text,
 }) async {
+  await nfShareDocumentBytes(
+    bytes,
+    fileName: fileName,
+    mimeType: 'image/png',
+    text: text,
+  );
+}
+
+/// Bagikan atau unduh file dokumen (.xls / .csv / .png) di platform Web.
+Future<void> nfShareDocumentBytes(
+  Uint8List bytes, {
+  required String fileName,
+  required String mimeType,
+  required String text,
+}) async {
   try {
     await Share.shareXFiles(
-      [XFile.fromData(bytes, name: fileName, mimeType: 'image/png')],
+      [XFile.fromData(bytes, name: fileName, mimeType: mimeType)],
       text: text,
     );
     return;
   } catch (_) {
-    // Fallback unduh PNG langsung di browser (desktop / Safari lama)
+    // Fallback unduh langsung di browser (desktop / Safari lama)
   }
   final blob = web.Blob(
     <JSAny>[bytes.toJS].toJS,
-    web.BlobPropertyBag(type: 'image/png'),
+    web.BlobPropertyBag(type: mimeType),
   );
   final url = web.URL.createObjectURL(blob);
   final anchor = web.HTMLAnchorElement()

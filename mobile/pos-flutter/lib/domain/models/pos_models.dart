@@ -3,6 +3,8 @@ import 'dart:ui';
 import '../../core/utils/qris_engine.dart';
 import '../../core/utils/terbilang.dart';
 
+export 'pos_ops_models.dart';
+
 /// Helper aman pengganti `.firstOrNull` tanpa ketergantungan `package:collection`.
 T? firstOrNullOf<T>(Iterable<T> items) => items.isEmpty ? null : items.first;
 
@@ -290,6 +292,9 @@ class PosProduct {
     this.isObral = false,
     this.originalPrice = 0,
     this.juiceRecipe = const [],
+    this.parcelRecipe = const [],
+    this.lowStockRequested = false,
+    this.rawData = const {},
   });
 
   final String id;
@@ -312,10 +317,14 @@ class PosProduct {
   final bool isObral;
   final double originalPrice;
   final List<PosRecipeIngredient> juiceRecipe;
+  final List<PosRecipeIngredient> parcelRecipe;
+  final bool lowStockRequested;
+  final Map<String, dynamic> rawData;
 
   bool get isDurian => isDurianText(name, category);
   bool get isSupply => category.toLowerCase().contains('bahan & perlengkapan');
   bool get isMadeToOrderJuice => category.toLowerCase().contains('jus');
+  bool get isParcel => category.toLowerCase().contains('parsel');
   bool get canSellMinus => !isSupply;
   bool get hasBundlePromo => !isDynamicPrice && bundleQty >= 2 && bundlePrice > 0;
   bool get isHiddenInternal => isSupply && price <= 0;
@@ -324,33 +333,53 @@ class PosProduct {
   double get defaultNewCartQty => unit.toLowerCase() == 'gram' ? 1000.0 : 1.0;
 
   PosProduct copyWith({
+    String? name,
+    String? category,
+    String? unit,
+    String? barcode,
     double? stock,
     double? minStock,
     double? cost,
     double? price,
     bool? active,
+    String? imgUrl,
+    bool? isDynamicPrice,
+    int? bundleQty,
+    double? bundlePrice,
+    double? resellerPrice,
+    double? employeePrice,
+    String? priceNote,
+    bool? isObral,
+    double? originalPrice,
+    List<PosRecipeIngredient>? juiceRecipe,
+    List<PosRecipeIngredient>? parcelRecipe,
+    bool? lowStockRequested,
+    Map<String, dynamic>? rawData,
   }) =>
       PosProduct(
         id: id,
-        name: name,
-        category: category,
-        unit: unit,
-        barcode: barcode,
+        name: name ?? this.name,
+        category: category ?? this.category,
+        unit: unit ?? this.unit,
+        barcode: barcode ?? this.barcode,
         price: price ?? this.price,
         cost: cost ?? this.cost,
         stock: stock ?? this.stock,
         minStock: minStock ?? this.minStock,
         active: active ?? this.active,
-        imgUrl: imgUrl,
-        isDynamicPrice: isDynamicPrice,
-        bundleQty: bundleQty,
-        bundlePrice: bundlePrice,
-        resellerPrice: resellerPrice,
-        employeePrice: employeePrice,
-        priceNote: priceNote,
-        isObral: isObral,
-        originalPrice: originalPrice,
-        juiceRecipe: juiceRecipe,
+        imgUrl: imgUrl ?? this.imgUrl,
+        isDynamicPrice: isDynamicPrice ?? this.isDynamicPrice,
+        bundleQty: bundleQty ?? this.bundleQty,
+        bundlePrice: bundlePrice ?? this.bundlePrice,
+        resellerPrice: resellerPrice ?? this.resellerPrice,
+        employeePrice: employeePrice ?? this.employeePrice,
+        priceNote: priceNote ?? this.priceNote,
+        isObral: isObral ?? this.isObral,
+        originalPrice: originalPrice ?? this.originalPrice,
+        juiceRecipe: juiceRecipe ?? this.juiceRecipe,
+        parcelRecipe: parcelRecipe ?? this.parcelRecipe,
+        lowStockRequested: lowStockRequested ?? this.lowStockRequested,
+        rawData: rawData ?? this.rawData,
       );
 
   factory PosProduct.fromRow(Map<String, dynamic> raw) {
@@ -361,15 +390,18 @@ class PosProduct {
       unit = 'Gram';
       if (stock > 0 && stock < 500) stock *= 1000;
     }
-    final rawRecipe = m['juiceRecipe'];
-    final recipe = <PosRecipeIngredient>[];
-    if (rawRecipe is List) {
-      for (final r in rawRecipe) {
-        if (r is Map) {
-          recipe.add(PosRecipeIngredient.fromJson(Map<String, dynamic>.from(r)));
+    List<PosRecipeIngredient> parseRecipe(dynamic rawRec) {
+      final list = <PosRecipeIngredient>[];
+      if (rawRec is List) {
+        for (final r in rawRec) {
+          if (r is Map) {
+            list.add(PosRecipeIngredient.fromJson(Map<String, dynamic>.from(r)));
+          }
         }
       }
+      return list;
     }
+
     final img = asStr(m['img_url'], asStr(m['imgUrl'], asStr(m['img'])));
     return PosProduct(
       id: asStr(m['id']),
@@ -391,7 +423,10 @@ class PosProduct {
       priceNote: asStr(m['priceNote']),
       isObral: asBool(m['isObral']),
       originalPrice: asDouble(m['originalPrice']),
-      juiceRecipe: recipe,
+      juiceRecipe: parseRecipe(m['juiceRecipe']),
+      parcelRecipe: parseRecipe(m['parcelRecipe']),
+      lowStockRequested: asBool(m['lowStockRequested']),
+      rawData: m,
     );
   }
 
@@ -416,6 +451,8 @@ class PosProduct {
         'isObral': isObral,
         'originalPrice': originalPrice,
         'juiceRecipe': juiceRecipe.map((e) => e.toJson()).toList(),
+        'parcelRecipe': parcelRecipe.map((e) => e.toJson()).toList(),
+        'lowStockRequested': lowStockRequested,
       };
 }
 
@@ -1073,6 +1110,9 @@ class PosExpense {
     required this.amount,
     required this.category, // operasional | ongkir_maxim | belanja_darurat | prive | kulakan_cash | kas_masuk
     this.status = 'active',
+    this.linkedPurchaseId = '',
+    this.voidReason = '',
+    this.rawData = const {},
   });
 
   final String id;
@@ -1082,9 +1122,16 @@ class PosExpense {
   final int amount;
   final String category;
   final String status;
+  final String linkedPurchaseId;
+  final String voidReason;
+  final Map<String, dynamic> rawData;
 
   bool get isVoided => status == 'voided';
   bool get isCashIn => category == 'kas_masuk';
+  bool get isPrive => category == 'prive';
+  bool get isKulakanCash => category == 'kulakan_cash';
+  /// Beban operasional murni (bukan Prive, bukan Kulakan Cash, bukan Kas Masuk) — mencegah double-count di Laba Bersih!
+  bool get isOperatingExpense => !isVoided && !isCashIn && !isPrive && !isKulakanCash;
 
   factory PosExpense.fromRow(Map<String, dynamic> raw) {
     final m = unwrapNfRow(raw);
@@ -1092,10 +1139,13 @@ class PosExpense {
       id: asStr(m['id']),
       date: asDateTime(m['date'] ?? m['expense_date']),
       cashier: asStr(m['cashier'], 'Kasir'),
-      description: asStr(m['description']),
+      description: asStr(m['description'], asStr(m['desc'])),
       amount: asInt(m['amount']),
       category: asStr(m['category'], 'operasional'),
       status: asStr(m['status'], 'active'),
+      linkedPurchaseId: asStr(m['linkedPurchaseId'], asStr(m['linked_purchase_id'])),
+      voidReason: asStr(m['voidReason']),
+      rawData: m,
     );
   }
 }
@@ -1115,6 +1165,8 @@ class PosTxLineItem {
     this.itemDiscount = 0,
     this.itemNote = '',
     this.isCustomPrice = false,
+    this.skipStockDeduction = false,
+    this.juiceRecipe = const [],
   });
 
   final String id;
@@ -1129,6 +1181,8 @@ class PosTxLineItem {
   final int itemDiscount;
   final String itemNote;
   final bool isCustomPrice;
+  final bool skipStockDeduction;
+  final List<PosRecipeIngredient> juiceRecipe;
 
   bool get isDurian => isDurianText(name, category);
 
@@ -1139,6 +1193,15 @@ class PosTxLineItem {
     final tlc = m.containsKey('totalLineCost')
         ? asDouble(m['totalLineCost'])
         : (cost * qty) / unitDivisor(unit);
+    final rawRecipe = m['juiceRecipe'];
+    final recipe = <PosRecipeIngredient>[];
+    if (rawRecipe is List) {
+      for (final r in rawRecipe) {
+        if (r is Map) {
+          recipe.add(PosRecipeIngredient.fromJson(Map<String, dynamic>.from(r)));
+        }
+      }
+    }
     return PosTxLineItem(
       id: asStr(m['id']),
       name: asStr(m['name'], 'Produk'),
@@ -1152,6 +1215,8 @@ class PosTxLineItem {
       itemDiscount: asInt(m['itemDiscount']),
       itemNote: asStr(m['itemNote']),
       isCustomPrice: asBool(m['isCustomPrice']),
+      skipStockDeduction: asBool(m['skipStockDeduction']),
+      juiceRecipe: recipe,
     );
   }
 }
@@ -1200,6 +1265,10 @@ class PosTransaction {
     this.referenceNote = '',
     this.paymentProofImg = '',
     this.isOfflinePending = false,
+    this.voucherId = '',
+    this.voidReason = '',
+    this.returnLogs = const [],
+    this.rawData = const {},
   });
 
   final String id;
@@ -1243,8 +1312,14 @@ class PosTransaction {
   final String referenceNote;
   final String paymentProofImg;
   final bool isOfflinePending;
+  final String voucherId;
+  final String voidReason;
+  final List<Map<String, dynamic>> returnLogs;
+  final Map<String, dynamic> rawData;
 
   bool get isCancelled => status == 'cancelled' || status == 'voided';
+  bool get isUnpaidPiutang =>
+      !isCancelled && paymentMethod == 'Piutang' && piutangStatus.toLowerCase() != 'lunas';
   int get netDue => (total - prepaidDp).clamp(0, total);
 
   /// Kas efektif masuk laci pada shift berjalan.
@@ -1339,6 +1414,15 @@ class PosTransaction {
       piutangDueDate: asStr(m['piutangDueDate']),
       referenceNote: asStr(m['referenceNote']),
       paymentProofImg: asStr(m['paymentProofImg']),
+      voucherId: asStr(m['voucherId'], asStr(m['voucher_id'])),
+      voidReason: asStr(m['voidReason'], asStr(m['cancelReason'])),
+      returnLogs: m['returnLogs'] is List
+          ? (m['returnLogs'] as List)
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList()
+          : const [],
+      rawData: m,
     );
   }
 }
@@ -1499,6 +1583,53 @@ class PosShiftLog {
         if (durianRecap != null) 'durianRecap': durianRecap!.toJson(),
         'closingChecklist': checklist,
       };
+
+  factory PosShiftLog.fromRow(Map<String, dynamic> raw) {
+    final m = unwrapNfRow(raw);
+    PosDurianRecap? dur;
+    if (m['durianRecap'] is Map) {
+      final dm = Map<String, dynamic>.from(m['durianRecap'] as Map);
+      dur = PosDurianRecap(
+        txCount: asInt(dm['txCount']),
+        mixedTxCount: asInt(dm['mixedTxCount']),
+        totalNet: asInt(dm['totalNet']),
+        totalCost: asInt(dm['totalCost']),
+        totalProfit: asInt(dm['totalProfit']),
+        cash: asInt(dm['cash']),
+        qris: asInt(dm['qris']),
+        transfer: asInt(dm['transfer']),
+        piutang: asInt(dm['piutang']),
+      );
+    }
+    final rawChk = m['closingChecklist'];
+    final chk = <String>[];
+    if (rawChk is List) {
+      for (final c in rawChk) {
+        final s = asStr(c);
+        if (s.isNotEmpty) chk.add(s);
+      }
+    }
+    return PosShiftLog(
+      id: asStr(m['id']),
+      openedAt: asDateTime(m['openedAt'] ?? m['opened_at']),
+      closedAt: asDateTime(m['closedAt'] ?? m['closed_at']),
+      cashier: asStr(m['cashierName'], asStr(m['cashier'], 'Kasir')),
+      initialCash: asInt(m['initialCash']),
+      cashSales: asInt(m['cashSales']),
+      cashInManual: asInt(m['cashInManual']),
+      cashExpenses: asInt(m['cashExpenses']),
+      expectedCash: asInt(m['expectedCash'], asInt(m['expected_cash'])),
+      actualCash: asInt(m['actualCash'], asInt(m['actual_cash'])),
+      discrepancy: asInt(m['discrepancy']),
+      status: asStr(m['status'], 'Klop'),
+      qrisSales: asInt(m['qrisSales']),
+      transferSales: asInt(m['transferSales']),
+      depositToOffice: asInt(m['depositToOffice']),
+      note: asStr(m['note']),
+      durianRecap: dur,
+      checklist: chk,
+    );
+  }
 }
 
 /// Perangkat printer Bluetooth paired beserta klasifikasi tipe perangkat.

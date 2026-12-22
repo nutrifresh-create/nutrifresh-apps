@@ -15,9 +15,11 @@ import '../../../../data/services/pos_native_bridges.dart';
 import '../../../../domain/models/pos_models.dart';
 import '../../kasir/views/kasir_tab_view.dart';
 import '../../kasir/views/pos_payment_modal.dart';
+import '../../laporan/views/pos_laporan_tab_view.dart';
 import '../../pesanan/views/pos_pesanan_tab_view.dart';
 import '../../printer/views/pos_printer_sheet.dart';
 import '../../shift/views/shift_modals.dart';
+import '../../stok/views/pos_stok_tab_view.dart';
 import '../../tabs/views/pos_secondary_tabs.dart';
 import '../view_models/pos_view_model.dart';
 

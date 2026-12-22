@@ -1,0 +1,1366 @@
+part of 'pos_view_model.dart';
+
+/// Mesin Bisnis Gelombang 4 untuk `PosViewModel`:
+/// - CRUD Produk (jaga stok minus & foto lama) + Quick Price + Obral + Pecah Grade B
+/// - Smart Purchase 3 Pola (Impor / Lokal Multi-Peti / Reguler) + Restok Cepat
+/// - Timbang Ulang / Opname (mendukung surplus `+` & minus `-`)
+/// - Buah Rusak (Waste) + Pemakaian Bahan + Produksi Jus + Rakit/Bongkar Parsel
+/// - Mutasi Antar Cabang (`send` / `request` / `instant` [Owner])
+/// - Event CFD + Titip/Keep & Garansi Durian
+/// - Retur Pelanggan + VOID Nota + VOID Kas Keluar (anti-bug multi-item!) + Pelunasan Piutang
+/// - Rekap Buah Keluar-Masuk & Rekap Keuangan Anti Double-Count
+extension PosViewModelOps on PosViewModel {
+  String get _actorName => profile?.name ?? 'Kasir';
+  String get _actorRole => isStrictOwner ? 'Owner' : (profile?.role ?? 'Kasir');
+
+  /// Tarik paralel semua tabel operasional Gelombang 4 tanpa memblokir tab Kasir.
+  Future<void> refreshWave4Data({bool includeAudit = true}) async {
+    try {
+      final res = await Future.wait([
+        _supa.fetchPurchases(activeBranchId),
+        _supa.fetchWasteLogs(activeBranchId),
+        _supa.fetchSupplyUsages(activeBranchId),
+        _supa.fetchShiftLogs(activeBranchId),
+        _supa.fetchStockTransfers(),
+        _supa.fetchSuppliers(),
+        _supa.fetchCfdSessions(activeBranchId),
+        _supa.fetchDurianHolds(activeBranchId),
+        if (includeAudit && isStrictOwner) _supa.fetchAuditLogs() else Future.value(const <PosAuditLog>[]),
+      ]);
+      purchases = res[0] as List<PosPurchase>;
+      wasteLogs = res[1] as List<PosWasteLog>;
+      supplyUsages = res[2] as List<PosSupplyUsage>;
+      shiftLogs = res[3] as List<PosShiftLog>;
+      stockTransfers = res[4] as List<PosStockTransfer>;
+      suppliers = res[5] as List<PosSupplier>;
+      cfdSessions = res[6] as List<PosCfdSession>;
+      durianHolds = res[7] as List<PosDurianHold>;
+      if (includeAudit && isStrictOwner) {
+        auditLogs = res[8] as List<PosAuditLog>;
+      }
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  Future<void> refreshInventoryOnly() async {
+    try {
+      products = await _supa.fetchBranchInventory(activeBranchId);
+      await _store.saveCachedInventory(products);
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  /// Jumlah mutasi cabang yang menunggu tindakan di cabang ini (`requested` / `in_transit`).
+  int get pendingTransfersCount {
+    final b = activeBranchId.toLowerCase();
+    return stockTransfers.where((t) {
+      if (t.isRequested && t.fromBranchId.toLowerCase() == b) return true;
+      if (t.isInTransit && t.toBranchId.toLowerCase() == b) return true;
+      return false;
+    }).length;
+  }
+
+  int get activeCfdCount => cfdSessions.where((c) => c.isActive).length;
+  int get activeDurianHoldsCount => durianHolds.where((h) => h.isActive).length;
+
+  // === 1. CRUD PRODUK, HARGA CEPAT, OBRAL & GRADE B ===
+
+  Future<PosProduct> saveProductItem({
+    PosProduct? existing,
+    required String name,
+    required String category,
+    required String unit,
+    required String barcode,
+    required double price,
+    double? cost,
+    double? initialStock,
+    required double minStock,
+    required bool active,
+    bool isDynamicPrice = false,
+    int bundleQty = 0,
+    double bundlePrice = 0,
+    double resellerPrice = 0,
+    double employeePrice = 0,
+    String priceNote = '',
+    bool isObral = false,
+    double originalPrice = 0,
+    List<PosRecipeIngredient>? juiceRecipe,
+    List<PosRecipeIngredient>? parcelRecipe,
+    Uint8List? newPhotoBytes,
+  }) async {
+    if (!canStoreMgmt) {
+      throw Exception('Hanya Owner atau Kepala Toko yang dapat menambah/mengubah master produk.');
+    }
+    final isNew = existing == null;
+    final id = existing?.id ?? generatePosId('PRD');
+    var imgUrl = existing?.imgUrl ?? '';
+    if (newPhotoBytes != null && newPhotoBytes.isNotEmpty) {
+      imgUrl = await _supa.uploadPosMedia(
+        newPhotoBytes,
+        folder: 'products',
+        filePrefix: id,
+      );
+    }
+    // RBAC Ketat: hanya Strict Owner yang boleh mengubah nilai HPP/Modal!
+    final finalCost = canSeeHpp
+        ? (cost ?? existing?.cost ?? 0)
+        : (existing?.cost ?? 0);
+
+    final draft = PosProduct(
+      id: id,
+      name: name.trim(),
+      category: category.trim(),
+      unit: unit.trim().isEmpty ? 'Gram' : unit.trim(),
+      barcode: barcode.trim(),
+      price: price,
+      cost: finalCost,
+      stock: isNew ? (initialStock ?? 0) : existing.stock,
+      minStock: minStock,
+      active: active,
+      imgUrl: imgUrl,
+      isDynamicPrice: isDynamicPrice,
+      bundleQty: bundleQty,
+      bundlePrice: bundlePrice,
+      resellerPrice: resellerPrice,
+      employeePrice: employeePrice,
+      priceNote: priceNote.trim(),
+      isObral: isObral,
+      originalPrice: originalPrice,
+      juiceRecipe: juiceRecipe ?? existing?.juiceRecipe ?? const [],
+      parcelRecipe: parcelRecipe ?? existing?.parcelRecipe ?? const [],
+      lowStockRequested: existing?.lowStockRequested ?? false,
+      rawData: existing?.rawData ?? const {},
+    );
+
+    final saved = await _supa.saveProductMaster(
+      product: draft,
+      isNew: isNew,
+      branchId: activeBranchId,
+    );
+    await refreshInventoryOnly();
+    unawaited(_supa.logAuditEventRpc(
+      action: isNew ? 'CREATE_PRODUCT' : 'UPDATE_PRODUCT',
+      entityType: 'inventory',
+      entityId: saved.id,
+      summary: '${isNew ? 'Tambah' : 'Edit'} produk ${saved.name} (${formatRupiah(saved.price)}/${formatPriceUnitLabel(saved.unit)})',
+      reason: isNew ? 'Produk baru' : 'Pembaruan master produk',
+      actorName: _actorName,
+      actorRole: _actorRole,
+      branchId: activeBranchId,
+    ));
+    return saved;
+  }
+
+  Future<void> quickUpdateProductPrice({
+    required PosProduct product,
+    required double newPrice,
+    double? newCost,
+  }) async {
+    if (!canStoreMgmt) {
+      throw Exception('Hanya Owner atau Kepala Toko yang dapat mengubah harga produk.');
+    }
+    await saveProductItem(
+      existing: product,
+      name: product.name,
+      category: product.category,
+      unit: product.unit,
+      barcode: product.barcode,
+      price: newPrice,
+      cost: canSeeHpp ? (newCost ?? product.cost) : product.cost,
+      minStock: product.minStock,
+      active: product.active,
+      isDynamicPrice: product.isDynamicPrice,
+      bundleQty: product.bundleQty,
+      bundlePrice: product.bundlePrice,
+      resellerPrice: product.resellerPrice,
+      employeePrice: product.employeePrice,
+      priceNote: product.priceNote,
+      isObral: product.isObral,
+      originalPrice: product.originalPrice,
+    );
+  }
+
+  Future<void> toggleProductObral({
+    required PosProduct product,
+    required bool enableObral,
+    required double obralPrice,
+  }) async {
+    final orig = enableObral
+        ? (product.originalPrice > 0 ? product.originalPrice : product.price)
+        : 0.0;
+    final nextPrice = enableObral
+        ? obralPrice
+        : (product.originalPrice > 0 ? product.originalPrice : product.price);
+    final saved = await _supa.saveProductMaster(
+      product: product.copyWith(
+        price: nextPrice,
+        isObral: enableObral,
+        originalPrice: orig,
+      ),
+      isNew: false,
+      branchId: activeBranchId,
+    );
+    await refreshInventoryOnly();
+    unawaited(_supa.logAuditEventRpc(
+      action: enableObral ? 'SET_OBRAL' : 'UNSET_OBRAL',
+      entityType: 'inventory',
+      entityId: saved.id,
+      summary: enableObral
+          ? 'Promo Obral ${saved.name}: ${formatRupiah(orig)} -> ${formatRupiah(nextPrice)}'
+          : 'Tutup Obral ${saved.name}, kembali ke ${formatRupiah(nextPrice)}',
+      reason: 'Promo Obral Toko',
+      actorName: _actorName,
+      actorRole: _actorRole,
+      branchId: activeBranchId,
+    ));
+  }
+
+  Future<void> submitGradeBSplit({
+    required PosProduct sourceProduct,
+    required PosProduct? existingGradeB,
+    required double moveBaseQty,
+    required double gradeBPrice,
+    String newGradeBName = '',
+  }) async {
+    if (moveBaseQty <= 0) {
+      throw Exception('Jumlah buah yang dipindahkan harus lebih dari 0.');
+    }
+    final refId = generatePosId('GRB');
+    PosProduct target;
+    if (existingGradeB != null) {
+      target = existingGradeB;
+      await _supa.batchAdjustStockAtomicRpc(
+        items: [
+          {
+            'product_id': sourceProduct.id,
+            'delta_qty': -moveBaseQty.round(),
+            'reason': 'Pecah Grade B -> ${target.name}',
+          },
+          {
+            'product_id': target.id,
+            'delta_qty': moveBaseQty.round(),
+            'new_unit_cost': sourceProduct.cost > 0 ? sourceProduct.cost : null,
+            'reason': 'Pecah Grade B dari ${sourceProduct.name}',
+          },
+        ],
+        reason: 'Pecah Grade B (${sourceProduct.name})',
+        refId: refId,
+        actor: _actorName,
+        branchId: activeBranchId,
+        preventNegative: false,
+      );
+      if (gradeBPrice > 0 && gradeBPrice != target.price) {
+        await _supa.saveProductMaster(
+          product: target.copyWith(price: gradeBPrice, active: true),
+          isNew: false,
+          branchId: activeBranchId,
+        );
+      }
+    } else {
+      final nm = newGradeBName.trim().isEmpty
+          ? '${sourceProduct.name} (Grade B)'
+          : newGradeBName.trim();
+      final newId = generatePosId('PRD');
+      target = await _supa.saveProductMaster(
+        product: PosProduct(
+          id: newId,
+          name: nm,
+          category: sourceProduct.category,
+          unit: sourceProduct.unit,
+          barcode: '',
+          price: gradeBPrice > 0 ? gradeBPrice : (sourceProduct.price * 0.7).roundToDouble(),
+          cost: sourceProduct.cost,
+          stock: moveBaseQty,
+          minStock: 0,
+          active: true,
+          imgUrl: sourceProduct.imgUrl,
+          isObral: true,
+          originalPrice: sourceProduct.price,
+        ),
+        isNew: true,
+        branchId: activeBranchId,
+      );
+      await _supa.adjustStockAtomicRpc(
+        productId: sourceProduct.id,
+        deltaQty: -moveBaseQty,
+        reason: 'Pecah Grade B -> $nm',
+        refId: refId,
+        actor: _actorName,
+        branchId: activeBranchId,
+        preventNegative: false,
+      );
+    }
+    await refreshInventoryOnly();
+    unawaited(_supa.logAuditEventRpc(
+      action: 'SPLIT_GRADE_B',
+      entityType: 'inventory',
+      entityId: sourceProduct.id,
+      summary: 'Pecah ${formatQtyUnit(moveBaseQty, sourceProduct.unit)} ${sourceProduct.name} -> ${target.name}',
+      reason: 'Sortir Grade B',
+      actorName: _actorName,
+      actorRole: _actorRole,
+      branchId: activeBranchId,
+    ));
+  }
+
+  // === 2. SMART PURCHASE 3 POLA & RESTOK CEPAT / LUNASI MINUS ===
+
+  Future<PosPurchase> submitSmartPurchase({
+    required List<PosPurchaseItem> items,
+    required String supplierName,
+    String invoiceNo = '',
+    DateTime? purchaseDate,
+    int cashFromDrawer = 0,
+    int transferByOwner = 0,
+    String dueDate = '',
+    String rejectNote = '',
+    Uint8List? invoicePhotoBytes,
+    Uint8List? proofPhotoBytes,
+    Uint8List? rejectPhotoBytes,
+  }) async {
+    if (items.isEmpty) {
+      throw Exception('Tambahkan minimal 1 buah/produk ke dalam faktur kulakan.');
+    }
+    final grandTotal = items.fold<int>(0, (s, it) => s + it.subtotal);
+    final tempoAmount = (grandTotal - cashFromDrawer - transferByOwner).clamp(0, grandTotal);
+    if (tempoAmount > 0 && dueDate.trim().isEmpty) {
+      throw Exception('Karena ada sisa Tempo/Hutang, pilih Tanggal Jatuh Tempo terlebih dahulu.');
+    }
+
+    final purId = generatePosId('PUR');
+    var invUrl = '';
+    var proofUrl = '';
+    var rejUrl = '';
+    if (invoicePhotoBytes != null && invoicePhotoBytes.isNotEmpty) {
+      try {
+        invUrl = await _supa.uploadPosMedia(
+          invoicePhotoBytes,
+          folder: 'purchases',
+          filePrefix: '${purId}_invoice',
+        );
+      } catch (_) {}
+    }
+    if (proofPhotoBytes != null && proofPhotoBytes.isNotEmpty) {
+      try {
+        proofUrl = await _supa.uploadPosMedia(
+          proofPhotoBytes,
+          folder: 'purchases',
+          filePrefix: '${purId}_proof',
+        );
+      } catch (_) {}
+    }
+    if (rejectPhotoBytes != null && rejectPhotoBytes.isNotEmpty) {
+      try {
+        rejUrl = await _supa.uploadPosMedia(
+          rejectPhotoBytes,
+          folder: 'purchases',
+          filePrefix: '${purId}_reject',
+        );
+      } catch (_) {}
+    }
+
+    final cleanSup = supplierName.trim().isEmpty ? 'Pasar Induk / Petani Umum' : supplierName.trim();
+    final cleanInv = invoiceNo.trim().isEmpty ? '-' : invoiceNo.trim();
+
+    // 1. Update stok & HPP moving-average secara atomik (otomatis menutup saldo minus!)
+    await _supa.batchAdjustStockAtomicRpc(
+      items: items
+          .map((it) => {
+                'product_id': it.productId,
+                'delta_qty': it.baseQty.round(),
+                'new_unit_cost': it.unitCost,
+                'reason': 'Kulakan $cleanSup${cleanInv != '-' ? ' ($cleanInv)' : ''}',
+              })
+          .toList(),
+      reason: 'Kulakan $cleanSup',
+      refId: purId,
+      actor: _actorName,
+      branchId: activeBranchId,
+      preventNegative: false,
+    );
+
+    // Pastikan produk aktif bila sebelumnya nonaktif/minta kulak
+    for (final it in items) {
+      final inv = firstOrNullOf(products.where((p) => p.id == it.productId));
+      if (inv != null && (!inv.active || inv.lowStockRequested)) {
+        try {
+          await _supa.saveProductMaster(
+            product: inv.copyWith(active: true, lowStockRequested: false),
+            isNew: false,
+            branchId: activeBranchId,
+          );
+        } catch (_) {}
+      }
+    }
+
+    // 2. Simpan 1 faktur multi-item ke `nf_purchases`
+    final summaryName = items.length == 1
+        ? items.first.productName
+        : '${items.first.productName} (+${items.length - 1} item lain)';
+    final rec = PosPurchase(
+      id: purId,
+      date: (purchaseDate ?? DateTime.now()).toUtc(),
+      branchId: activeBranchId,
+      staffName: _actorName,
+      supplierName: cleanSup,
+      invoiceNo: cleanInv,
+      productId: items.first.productId,
+      productName: summaryName,
+      qty: items.first.baseQty,
+      unit: items.first.unit,
+      unitCost: items.first.unitCost,
+      totalCost: grandTotal,
+      cashFromDrawer: cashFromDrawer,
+      transferByOwner: transferByOwner,
+      tempoAmount: tempoAmount,
+      paymentStatus: tempoAmount > 0 ? 'Tempo' : 'Lunas',
+      dueDate: tempoAmount > 0 ? dueDate.trim() : '-',
+      invoicePhotoUrl: invUrl,
+      paymentProofUrl: proofUrl,
+      rejectPhotoUrl: rejUrl,
+      rejectNote: rejectNote.trim(),
+      status: 'active',
+      items: items,
+    );
+    final saved = await _supa.savePurchaseRecord(rec);
+
+    // 3. Jika bayar Cash Laci Kasir > 0 -> otomatis catat Kas Keluar `kulakan_cash`
+    if (cashFromDrawer > 0) {
+      final exp = await _supa.saveExpenseRecord(
+        branchId: activeBranchId,
+        cashier: _actorName,
+        description: 'Bayar Cash Kulakan $cleanSup ($summaryName)',
+        amount: cashFromDrawer,
+        category: 'kulakan_cash',
+        linkedPurchaseId: purId,
+      );
+      expenses = [exp, ...expenses];
+    }
+
+    // 4. Jika ada sisa Tempo -> otomatis kirim Hutang Supplier ke NutriFresh Office
+    if (tempoAmount > 0) {
+      await _supa.bridgeTempoPurchaseToOfficeRpc(
+        purchaseId: purId,
+        supplierName: cleanSup,
+        amount: tempoAmount,
+        dueDate: dueDate.trim(),
+        note: '$summaryName${cleanInv != '-' ? ' [$cleanInv]' : ''}',
+        staffName: _actorName,
+        branchId: activeBranchId,
+      );
+    }
+
+    purchases = [saved, ...purchases];
+    await refreshInventoryOnly();
+    notifyListeners();
+    return saved;
+  }
+
+  Future<PosSupplier> addQuickSupplier({required String name, String phone = ''}) async {
+    if (name.trim().isEmpty) throw Exception('Nama supplier wajib diisi.');
+    final saved = await _supa.saveSupplierRecord(name: name.trim(), phone: phone);
+    suppliers = [...suppliers, saved]..sort((a, b) => a.name.compareTo(b.name));
+    notifyListeners();
+    return saved;
+  }
+
+  // === 3. TIMBANG ULANG / STOCK OPNAME (MENDUKUNG SURPLUS `+` & MINUS `-`!) ===
+
+  Future<double> submitStockOpname({
+    required PosProduct product,
+    required double physicalBaseQty,
+    required String note,
+  }) async {
+    final delta = physicalBaseQty - product.stock;
+    if (delta.abs() < 0.001) {
+      throw Exception('Stok fisik sama persis dengan stok sistem (${formatQtyUnit(product.stock, product.unit)}).');
+    }
+    final isSurplus = delta > 0;
+    final cleanNote = note.trim().isEmpty
+        ? (isSurplus ? 'Timbang Ulang (Surplus/Lebih)' : 'Timbang Ulang (Susut/Kurang)')
+        : 'Timbang Ulang: ${note.trim()}';
+    final refId = generatePosId('OPN');
+
+    await _supa.adjustStockAtomicRpc(
+      productId: product.id,
+      deltaQty: delta,
+      reason: cleanNote,
+      refId: refId,
+      actor: _actorName,
+      branchId: activeBranchId,
+      preventNegative: false,
+    );
+
+    // Jika susut (-), catat juga sebagai log susut agar terbaca di laporan Waste & Audit
+    if (!isSurplus) {
+      final absQty = delta.abs();
+      final loss = ((absQty / unitDivisor(product.unit)) * product.cost).round();
+      final w = await _supa.saveWasteLogRecord(PosWasteLog(
+        id: generatePosId('WST'),
+        date: DateTime.now().toUtc(),
+        branchId: activeBranchId,
+        productId: product.id,
+        productName: product.name,
+        unit: product.unit,
+        qty: absQty,
+        lossCost: loss,
+        reason: cleanNote,
+        staffName: _actorName,
+      ));
+      wasteLogs = [w, ...wasteLogs];
+    }
+
+    await refreshInventoryOnly();
+    unawaited(_supa.logAuditEventRpc(
+      action: 'STOCK_OPNAME',
+      entityType: 'inventory',
+      entityId: product.id,
+      summary:
+          'Opname ${product.name}: ${formatQtyUnit(product.stock, product.unit)} -> ${formatQtyUnit(physicalBaseQty, product.unit)} (${delta >= 0 ? '+' : ''}${formatQtyUnit(delta, product.unit)})',
+      reason: cleanNote,
+      actorName: _actorName,
+      actorRole: _actorRole,
+      branchId: activeBranchId,
+    ));
+    notifyListeners();
+    return delta;
+  }
+
+  // === 4. BUAH RUSAK (WASTE), VOID WASTE & PEMAKAIAN BAHAN ===
+
+  Future<PosWasteLog> submitWasteLog({
+    required PosProduct product,
+    required double wasteBaseQty,
+    required String reason,
+  }) async {
+    if (wasteBaseQty <= 0) throw Exception('Jumlah buah rusak harus lebih dari 0.');
+    final id = generatePosId('WST');
+    final loss = ((wasteBaseQty / unitDivisor(product.unit)) * product.cost).round();
+
+    await _supa.adjustStockAtomicRpc(
+      productId: product.id,
+      deltaQty: -wasteBaseQty,
+      reason: 'Buah Rusak/Waste: ${reason.trim()}',
+      refId: id,
+      actor: _actorName,
+      branchId: activeBranchId,
+      preventNegative: false,
+    );
+
+    final saved = await _supa.saveWasteLogRecord(PosWasteLog(
+      id: id,
+      date: DateTime.now().toUtc(),
+      branchId: activeBranchId,
+      productId: product.id,
+      productName: product.name,
+      unit: product.unit,
+      qty: wasteBaseQty,
+      lossCost: loss,
+      reason: reason.trim().isEmpty ? 'Busuk / Rusak' : reason.trim(),
+      staffName: _actorName,
+      recipeSnapshot: product.juiceRecipe.isNotEmpty ? product.juiceRecipe : product.parcelRecipe,
+    ));
+    wasteLogs = [saved, ...wasteLogs];
+    await refreshInventoryOnly();
+    notifyListeners();
+    return saved;
+  }
+
+  Future<void> voidWasteLog({
+    required PosWasteLog log,
+    required String reason,
+  }) async {
+    if (!canStoreMgmt) {
+      throw Exception('Hanya Owner atau Kepala Toko yang dapat membatalkan catatan Waste.');
+    }
+    if (log.isVoided) return;
+    final cleanReason = reason.trim().isEmpty ? 'Salah input waste' : reason.trim();
+
+    await _supa.adjustStockAtomicRpc(
+      productId: log.productId,
+      deltaQty: log.qty,
+      reason: 'VOID Waste (${log.id}): $cleanReason',
+      refId: log.id,
+      actor: _actorName,
+      branchId: activeBranchId,
+      preventNegative: false,
+    );
+    await _supa.markWasteLogVoided(log, reason: cleanReason, actor: _actorName);
+
+    wasteLogs = wasteLogs
+        .map((w) => w.id == log.id
+            ? PosWasteLog(
+                id: w.id,
+                date: w.date,
+                branchId: w.branchId,
+                productId: w.productId,
+                productName: w.productName,
+                unit: w.unit,
+                qty: w.qty,
+                lossCost: w.lossCost,
+                reason: w.reason,
+                staffName: w.staffName,
+                status: 'voided',
+                recipeSnapshot: w.recipeSnapshot,
+                rawData: w.rawData,
+              )
+            : w)
+        .toList();
+    await refreshInventoryOnly();
+    unawaited(_supa.logAuditEventRpc(
+      action: 'VOID_WASTE',
+      entityType: 'waste_logs',
+      entityId: log.id,
+      summary: 'Batalkan Waste ${log.productName} (+${formatQtyUnit(log.qty, log.unit)})',
+      reason: cleanReason,
+      actorName: _actorName,
+      actorRole: _actorRole,
+      branchId: activeBranchId,
+    ));
+    notifyListeners();
+  }
+
+  Future<PosSupplyUsage> submitSupplyUsage({
+    required PosProduct item,
+    required double qty,
+    required String note,
+  }) async {
+    if (qty <= 0) throw Exception('Jumlah pemakaian bahan harus lebih dari 0.');
+    final id = generatePosId('SUPU');
+    await _supa.adjustStockAtomicRpc(
+      productId: item.id,
+      deltaQty: -qty,
+      reason: 'Pakai Bahan: ${note.trim().isEmpty ? 'Operasional Toko' : note.trim()}',
+      refId: id,
+      actor: _actorName,
+      branchId: activeBranchId,
+      preventNegative: false,
+    );
+    final saved = await _supa.saveSupplyUsageRecord(PosSupplyUsage(
+      id: id,
+      date: DateTime.now().toUtc(),
+      branchId: activeBranchId,
+      itemId: item.id,
+      itemName: item.name,
+      unit: item.unit,
+      qty: qty,
+      note: note.trim().isEmpty ? 'Operasional Toko' : note.trim(),
+      staffName: _actorName,
+    ));
+    supplyUsages = [saved, ...supplyUsages];
+    await refreshInventoryOnly();
+    notifyListeners();
+    return saved;
+  }
+
+  // === 5. DAPUR: PRODUKSI JUS & RAKIT / BONGKAR PARSEL ===
+
+  Future<void> produceKitchenBatch({
+    required PosProduct targetProduct,
+    required int buildCount,
+    required List<PosRecipeIngredient> ingredients,
+    int serviceFeePerUnit = 0,
+    bool isParcel = false,
+  }) async {
+    if (buildCount <= 0) throw Exception('Jumlah produksi minimal 1.');
+    if (ingredients.isEmpty) throw Exception('Tambahkan minimal 1 bahan baku.');
+
+    var unitCost = serviceFeePerUnit.toDouble();
+    final batchItems = <Map<String, dynamic>>[];
+
+    for (final ing in ingredients) {
+      final p = firstOrNullOf(products.where((x) => x.id == ing.id));
+      final div = p != null ? unitDivisor(p.unit) : 1.0;
+      if (p != null) {
+        unitCost += (ing.qty / div) * p.cost;
+      }
+      batchItems.add({
+        'product_id': ing.id,
+        'delta_qty': -(ing.qty * buildCount).round(),
+        'reason': '${isParcel ? 'Rakit Parsel' : 'Produksi Jus'}: ${targetProduct.name} ($buildCount ${targetProduct.unit})',
+      });
+    }
+    batchItems.insert(0, {
+      'product_id': targetProduct.id,
+      'delta_qty': buildCount,
+      'new_unit_cost': unitCost.round().toDouble(),
+      'reason': isParcel ? 'Rakit Parsel ($buildCount ${targetProduct.unit})' : 'Produksi Jus ($buildCount ${targetProduct.unit})',
+    });
+
+    final refId = generatePosId(isParcel ? 'RKT' : 'JUS');
+    await _supa.batchAdjustStockAtomicRpc(
+      items: batchItems,
+      reason: '${isParcel ? 'Rakit Parsel' : 'Produksi Jus'} (${targetProduct.name})',
+      refId: refId,
+      actor: _actorName,
+      branchId: activeBranchId,
+      preventNegative: false,
+    );
+
+    // Simpan resep terbaru ke master produk agar produksi berikutnya 1-tap otomatis terisi!
+    await _supa.saveProductMaster(
+      product: targetProduct.copyWith(
+        active: true,
+        juiceRecipe: isParcel ? targetProduct.juiceRecipe : ingredients,
+        parcelRecipe: isParcel ? ingredients : targetProduct.parcelRecipe,
+      ),
+      isNew: false,
+      branchId: activeBranchId,
+    );
+    await refreshInventoryOnly();
+    unawaited(_supa.logAuditEventRpc(
+      action: isParcel ? 'ASSEMBLE_PARCEL' : 'PRODUCE_JUICE',
+      entityType: 'inventory',
+      entityId: targetProduct.id,
+      summary: '${isParcel ? 'Rakit' : 'Produksi'} $buildCount ${targetProduct.unit} ${targetProduct.name} (${ingredients.length} bahan)',
+      reason: 'Produksi Dapur POS',
+      actorName: _actorName,
+      actorRole: _actorRole,
+      branchId: activeBranchId,
+    ));
+  }
+
+  Future<void> disassembleParcelBatch({
+    required PosProduct parcelProduct,
+    required int count,
+    required List<PosRecipeIngredient> restoreIngredients,
+  }) async {
+    if (count <= 0) throw Exception('Jumlah bongkar minimal 1.');
+    if (parcelProduct.stock < count) {
+      throw Exception('Stok ${parcelProduct.name} kurang (${formatQtyUnit(parcelProduct.stock, parcelProduct.unit)}).');
+    }
+    final batchItems = <Map<String, dynamic>>[
+      {
+        'product_id': parcelProduct.id,
+        'delta_qty': -count,
+        'reason': 'Bongkar Parsel ($count ${parcelProduct.unit})',
+      },
+      for (final ing in restoreIngredients)
+        {
+          'product_id': ing.id,
+          'delta_qty': (ing.qty * count).round(),
+          'reason': 'Kembali Bahan Bongkar ${parcelProduct.name}',
+        },
+    ];
+    await _supa.batchAdjustStockAtomicRpc(
+      items: batchItems,
+      reason: 'Bongkar Parsel (${parcelProduct.name})',
+      refId: generatePosId('BKR'),
+      actor: _actorName,
+      branchId: activeBranchId,
+      preventNegative: false,
+    );
+    await refreshInventoryOnly();
+  }
+
+  // === 6. MUTASI STOK ANTAR CABANG ===
+
+  Future<void> submitStockTransfer({
+    required String fromBranchId,
+    required String toBranchId,
+    required String mode, // send | request | instant
+    required List<PosStockTransferItem> items,
+    required String note,
+  }) async {
+    if (mode == 'instant' && !isStrictOwner) {
+      throw Exception('Transfer Instan antar cabang khusus Pemilik (Strict Owner)!');
+    }
+    if (fromBranchId == toBranchId) {
+      throw Exception('Cabang asal dan tujuan harus berbeda.');
+    }
+    if (items.isEmpty) throw Exception('Tambahkan minimal 1 produk untuk dimutasi.');
+
+    await _supa.createStockTransferRpc(
+      fromBranchId: fromBranchId,
+      toBranchId: toBranchId,
+      mode: mode,
+      items: items,
+      note: note,
+      actor: _actorName,
+    );
+    await Future.wait([refreshInventoryOnly(), refreshWave4Data(includeAudit: false)]);
+  }
+
+  Future<void> dispatchStockTransfer(String transferId) async {
+    await _supa.dispatchRequestedTransferRpc(transferId: transferId, actor: _actorName);
+    await Future.wait([refreshInventoryOnly(), refreshWave4Data(includeAudit: false)]);
+  }
+
+  Future<void> receiveStockTransfer({
+    required PosStockTransfer transfer,
+    required List<PosStockTransferItem> receivedItems,
+    required String note,
+  }) async {
+    await _supa.receiveStockTransferRpc(
+      transferId: transfer.id,
+      receivedItems: receivedItems,
+      note: note,
+      actor: _actorName,
+    );
+    await Future.wait([refreshInventoryOnly(), refreshWave4Data(includeAudit: false)]);
+  }
+
+  Future<void> cancelStockTransfer(String transferId, {required String reason}) async {
+    await _supa.cancelStockTransferRpc(
+      transferId: transferId,
+      reason: reason.trim().isEmpty ? 'Dibatalkan' : reason.trim(),
+      actor: _actorName,
+    );
+    await Future.wait([refreshInventoryOnly(), refreshWave4Data(includeAudit: false)]);
+  }
+
+  // === 7. EVENT CFD & KEEP / GARANSI DURIAN ===
+
+  Future<PosCfdSession> startCfdSession({
+    required String title,
+    required String eventDate,
+    required String crew,
+    required List<PosCfdItem> items,
+  }) async {
+    if (items.isEmpty) throw Exception('Tambahkan minimal 1 buah yang dibawa ke CFD.');
+    final cfdId = generatePosId('CFD');
+    await _supa.batchAdjustStockAtomicRpc(
+      items: items
+          .map((it) => {
+                'product_id': it.productId,
+                'delta_qty': -it.broughtQty.round(),
+                'reason': 'Berangkat CFD ($title)',
+              })
+          .toList(),
+      reason: 'Berangkat CFD ($title)',
+      refId: cfdId,
+      actor: _actorName,
+      branchId: activeBranchId,
+      preventNegative: false,
+    );
+    final saved = await _supa.saveCfdSessionRecord(PosCfdSession(
+      id: cfdId,
+      branchId: activeBranchId,
+      title: title.trim().isEmpty ? 'Event CFD' : title.trim(),
+      eventDate: eventDate,
+      crew: crew.trim().isEmpty ? _actorName : crew.trim(),
+      status: 'active',
+      items: items,
+      departedAt: DateTime.now().toUtc(),
+    ));
+    cfdSessions = [saved, ...cfdSessions];
+    await refreshInventoryOnly();
+    notifyListeners();
+    return saved;
+  }
+
+  Future<PosCfdSession> closeCfdSession({
+    required PosCfdSession session,
+    required List<double> returnedBaseQtys,
+    required int cashTotal,
+    required int qrisTotal,
+    required int expenseTotal,
+    String closeNote = '',
+  }) async {
+    final returnAdds = <Map<String, dynamic>>[];
+    final updatedItems = <PosCfdItem>[];
+    var estHpp = 0;
+    var estRev = 0;
+
+    for (var i = 0; i < session.items.length; i++) {
+      final it = session.items[i];
+      final ret = (i < returnedBaseQtys.length ? returnedBaseQtys[i] : 0.0)
+          .clamp(0.0, it.broughtQty);
+      final sold = (it.broughtQty - ret).clamp(0.0, it.broughtQty);
+      final div = unitDivisor(it.unit);
+      estHpp += ((sold / div) * it.unitCost).round();
+      estRev += ((sold / div) * it.unitPrice).round();
+      if (ret > 0) {
+        returnAdds.add({
+          'product_id': it.productId,
+          'delta_qty': ret.round(),
+          'reason': 'Sisa Pulang CFD (${session.title})',
+        });
+      }
+      updatedItems.add(PosCfdItem(
+        productId: it.productId,
+        productName: it.productName,
+        unit: it.unit,
+        unitCost: it.unitCost,
+        unitPrice: it.unitPrice,
+        broughtQty: it.broughtQty,
+        returnedQty: ret,
+      ));
+    }
+
+    if (returnAdds.isNotEmpty) {
+      await _supa.batchAdjustStockAtomicRpc(
+        items: returnAdds,
+        reason: 'Sisa Pulang CFD (${session.title})',
+        refId: session.id,
+        actor: _actorName,
+        branchId: activeBranchId,
+        preventNegative: false,
+      );
+    }
+
+    final netProfit = (cashTotal + qrisTotal) - expenseTotal - estHpp;
+    final closed = PosCfdSession(
+      id: session.id,
+      branchId: session.branchId,
+      title: session.title,
+      eventDate: session.eventDate,
+      crew: session.crew,
+      status: 'closed',
+      items: updatedItems,
+      cashTotal: cashTotal,
+      qrisTotal: qrisTotal,
+      expenseTotal: expenseTotal,
+      estHpp: estHpp,
+      estRevenue: estRev,
+      netProfit: netProfit,
+      closeNote: closeNote.trim(),
+      departedAt: session.departedAt,
+      closedAt: DateTime.now().toUtc(),
+      rawData: session.rawData,
+    );
+    final saved = await _supa.saveCfdSessionRecord(closed);
+    await _supa.bridgeCfdToOfficeRpc(
+      cfdId: saved.id,
+      cashAmount: cashTotal,
+      qrisAmount: qrisTotal,
+      expenseAmount: expenseTotal,
+      note: closeNote.trim().isEmpty ? saved.title : closeNote.trim(),
+      staffName: _actorName,
+      entryDate: saved.eventDate,
+      branchId: activeBranchId,
+    );
+    cfdSessions = cfdSessions.map((c) => c.id == saved.id ? saved : c).toList();
+    await refreshInventoryOnly();
+    notifyListeners();
+    return saved;
+  }
+
+  Future<PosDurianHold> saveDurianHold({
+    required String holdType, // keep | retur
+    required String customerName,
+    required String customerPhone,
+    required String itemLabel,
+    required int totalPrice,
+    required String paymentStatus,
+    String pickupEst = '-',
+    String note = '',
+  }) async {
+    if (customerName.trim().isEmpty || itemLabel.trim().isEmpty) {
+      throw Exception('Nama pelanggan dan jenis durian wajib diisi.');
+    }
+    final saved = await _supa.saveDurianHoldRecord(PosDurianHold(
+      id: generatePosId('DUR'),
+      branchId: activeBranchId,
+      holdType: holdType,
+      customerName: customerName.trim(),
+      customerPhone: normalizePhoneId(customerPhone),
+      itemLabel: itemLabel.trim(),
+      totalPrice: totalPrice,
+      paymentStatus: paymentStatus,
+      status: 'active',
+      pickupEst: pickupEst.trim().isEmpty ? '-' : pickupEst.trim(),
+      note: note.trim(),
+      createdAt: DateTime.now().toUtc(),
+      createdBy: _actorName,
+    ));
+    durianHolds = [saved, ...durianHolds];
+    notifyListeners();
+    return saved;
+  }
+
+  Future<void> markDurianHoldDone(PosDurianHold hold) async {
+    final updated = PosDurianHold(
+      id: hold.id,
+      branchId: hold.branchId,
+      holdType: hold.holdType,
+      customerName: hold.customerName,
+      customerPhone: hold.customerPhone,
+      itemLabel: hold.itemLabel,
+      weightGram: hold.weightGram,
+      totalPrice: hold.totalPrice,
+      paymentStatus: hold.paymentStatus,
+      status: 'picked_up',
+      pickupEst: hold.pickupEst,
+      note: hold.note,
+      createdAt: hold.createdAt,
+      createdBy: hold.createdBy,
+      resolvedAt: DateTime.now().toUtc(),
+      rawData: hold.rawData,
+    );
+    final saved = await _supa.saveDurianHoldRecord(updated);
+    durianHolds = durianHolds.map((h) => h.id == saved.id ? saved : h).toList();
+    notifyListeners();
+  }
+
+  // === 8. VOID KAS KELUAR (MULTI-ITEM SAFE!), VOID NOTA, RETUR & PELUNASAN PIUTANG ===
+
+  /// VOID Kas Keluar — **MEMPERBAIKI WEB BUG #1**:
+  /// Jika Kas Keluar berasal dari Smart Purchase multi-item (`linkedPurchaseId`),
+  /// seluruh `items[]` faktur kulakan ikut dibalik stoknya secara atomik!
+  Future<void> voidExpenseRecord({
+    required PosExpense expense,
+    required String reason,
+  }) async {
+    if (!canStoreMgmt) {
+      throw Exception('Hanya Owner atau Kepala Toko yang dapat membatalkan Kas Keluar.');
+    }
+    if (expense.isVoided) return;
+    final cleanReason = reason.trim().isEmpty ? 'Salah input kas' : reason.trim();
+
+    if (expense.linkedPurchaseId.isNotEmpty) {
+      final pur = firstOrNullOf(purchases.where((p) => p.id == expense.linkedPurchaseId));
+      if (pur != null && !pur.isVoided) {
+        final revItems = pur.effectiveItems
+            .where((it) => it.productId.isNotEmpty && it.baseQty > 0)
+            .map((it) => {
+                  'product_id': it.productId,
+                  'delta_qty': -it.baseQty.round(),
+                  'reason': 'VOID Faktur Kulakan ${pur.id}: $cleanReason',
+                })
+            .toList();
+        if (revItems.isNotEmpty) {
+          await _supa.batchAdjustStockAtomicRpc(
+            items: revItems,
+            reason: 'VOID Kulakan ${pur.id}',
+            refId: pur.id,
+            actor: _actorName,
+            branchId: activeBranchId,
+            preventNegative: false,
+          );
+        }
+        await _supa.markPurchaseVoided(pur, reason: cleanReason, actor: _actorName);
+        purchases = purchases
+            .map((p) => p.id == pur.id
+                ? PosPurchase.fromRow({...p.rawData, 'id': p.id, 'status': 'voided'})
+                : p)
+            .toList();
+        await refreshInventoryOnly();
+      }
+    }
+
+    await _supa.markExpenseVoided(expense, reason: cleanReason, actor: _actorName);
+    expenses = expenses
+        .map((e) => e.id == expense.id
+            ? PosExpense(
+                id: e.id,
+                date: e.date,
+                cashier: e.cashier,
+                description: e.description,
+                amount: e.amount,
+                category: e.category,
+                status: 'voided',
+                linkedPurchaseId: e.linkedPurchaseId,
+                voidReason: cleanReason,
+                rawData: e.rawData,
+              )
+            : e)
+        .toList();
+    unawaited(_supa.logAuditEventRpc(
+      action: 'VOID_EXPENSE',
+      entityType: 'expenses',
+      entityId: expense.id,
+      summary: 'VOID Kas Keluar ${expense.description} (${formatRupiah(expense.amount)})',
+      reason: cleanReason,
+      actorName: _actorName,
+      actorRole: _actorRole,
+      branchId: activeBranchId,
+    ));
+    notifyListeners();
+  }
+
+  /// VOID Nota Transaksi — RBAC Kepala Toko / Owner, mengembalikan stok/bahan resep + poin member!
+  Future<void> voidTransaction({
+    required PosTransaction tx,
+    required String reason,
+  }) async {
+    if (!canStoreMgmt) {
+      throw Exception('Pembatalan (VOID) nota khusus Owner atau Kepala Toko!');
+    }
+    if (tx.isCancelled) return;
+    final cleanReason = reason.trim();
+    if (cleanReason.isEmpty) {
+      throw Exception('Alasan pembatalan (VOID) wajib diisi demi jejak audit.');
+    }
+
+    final restoreItems = <Map<String, dynamic>>[];
+    for (final it in tx.items) {
+      if (it.id.startsWith('POITEM-') || it.id == 'PO-ITEM') continue;
+      if (it.skipStockDeduction && it.juiceRecipe.isNotEmpty) {
+        for (final ing in it.juiceRecipe) {
+          restoreItems.add({
+            'product_id': ing.id,
+            'delta_qty': (ing.qty * it.qty).round(),
+            'reason': 'VOID Nota ${tx.id} (Bahan Jus)',
+          });
+        }
+      } else if (!it.skipStockDeduction && it.id.isNotEmpty) {
+        restoreItems.add({
+          'product_id': it.id,
+          'delta_qty': it.qty.round(),
+          'reason': 'VOID Nota ${tx.id}',
+        });
+      }
+    }
+
+    if (restoreItems.isNotEmpty) {
+      await _supa.batchAdjustStockAtomicRpc(
+        items: restoreItems,
+        reason: 'VOID Nota ${tx.id}: $cleanReason',
+        refId: tx.id,
+        actor: _actorName,
+        branchId: activeBranchId,
+        preventNegative: false,
+      );
+    }
+
+    await _supa.updateTransactionRecord(
+      tx,
+      newStatus: 'cancelled',
+      patch: {
+        'status': 'cancelled',
+        'voidReason': cleanReason,
+        'voidedBy': _actorName,
+        'voidedAt': DateTime.now().toUtc().toIso8601String(),
+      },
+    );
+
+    if (tx.buyerMode == 'member' && tx.customerPhone.isNotEmpty) {
+      await _supa.voidMemberTxRpc(
+        memberPhone: tx.customerPhone,
+        txId: tx.id,
+        pointsRedeemed: tx.pointsRedeemed,
+        pointsEarned: tx.pointsEarned,
+        voucherId: tx.voucherId,
+        actor: _actorName,
+      );
+    }
+
+    transactions = await _supa.fetchRecentTransactions(activeBranchId);
+    await refreshInventoryOnly();
+    unawaited(_supa.logAuditEventRpc(
+      action: 'VOID_TRANSACTION',
+      entityType: 'transactions',
+      entityId: tx.id,
+      summary: 'VOID Nota ${tx.id} (${formatRupiah(tx.total)}, ${tx.customerName})',
+      reason: cleanReason,
+      actorName: _actorName,
+      actorRole: _actorRole,
+      branchId: activeBranchId,
+    ));
+    notifyListeners();
+  }
+
+  /// Retur Pelanggan (parsial atau penuh): kembalikan stok layak jual / catat waste + refund kas laci.
+  Future<void> processCustomerReturn({
+    required PosTransaction tx,
+    required PosTxLineItem item,
+    required double returnQty,
+    required int refundAmount,
+    required bool restoreToStock, // true = kembali layak jual, false = rusak/waste
+    required bool refundFromCashDrawer,
+    required String reason,
+  }) async {
+    if (returnQty <= 0 || returnQty > item.qty) {
+      throw Exception('Jumlah retur harus di antara 0 dan ${formatQtyUnit(item.qty, item.unit)}.');
+    }
+    final cleanReason = reason.trim().isEmpty ? 'Retur pelanggan' : reason.trim();
+    final retId = generatePosId('RET');
+
+    if (restoreToStock && item.id.isNotEmpty && !item.id.startsWith('POITEM-')) {
+      await _supa.adjustStockAtomicRpc(
+        productId: item.id,
+        deltaQty: returnQty,
+        reason: 'Retur Layak Jual (${tx.id}): $cleanReason',
+        refId: retId,
+        actor: _actorName,
+        branchId: activeBranchId,
+        preventNegative: false,
+      );
+    } else if (!restoreToStock && item.id.isNotEmpty) {
+      final loss = ((returnQty / unitDivisor(item.unit)) * item.cost).round();
+      final w = await _supa.saveWasteLogRecord(PosWasteLog(
+        id: generatePosId('WST'),
+        date: DateTime.now().toUtc(),
+        branchId: activeBranchId,
+        productId: item.id,
+        productName: item.name,
+        unit: item.unit,
+        qty: returnQty,
+        lossCost: loss,
+        reason: 'Retur Rusak (${tx.id}): $cleanReason',
+        staffName: _actorName,
+      ));
+      wasteLogs = [w, ...wasteLogs];
+    }
+
+    if (refundFromCashDrawer && refundAmount > 0) {
+      final exp = await _supa.saveExpenseRecord(
+        branchId: activeBranchId,
+        cashier: _actorName,
+        description: 'Refund Retur ${tx.id} — ${item.name} ($cleanReason)',
+        amount: refundAmount,
+        category: 'operasional',
+      );
+      expenses = [exp, ...expenses];
+    }
+
+    final nextLogs = [
+      ...tx.returnLogs,
+      {
+        'id': retId,
+        'at': DateTime.now().toUtc().toIso8601String(),
+        'itemId': item.id,
+        'itemName': item.name,
+        'qty': returnQty,
+        'unit': item.unit,
+        'refundAmount': refundAmount,
+        'restoreToStock': restoreToStock,
+        'refundFromCashDrawer': refundFromCashDrawer,
+        'reason': cleanReason,
+        'actor': _actorName,
+      },
+    ];
+    await _supa.updateTransactionRecord(
+      tx,
+      patch: {'returnLogs': nextLogs},
+    );
+
+    transactions = await _supa.fetchRecentTransactions(activeBranchId);
+    await refreshInventoryOnly();
+    unawaited(_supa.logAuditEventRpc(
+      action: 'CUSTOMER_RETURN',
+      entityType: 'transactions',
+      entityId: tx.id,
+      summary: 'Retur ${item.name} (${formatQtyUnit(returnQty, item.unit)}) refund ${formatRupiah(refundAmount)}',
+      reason: cleanReason,
+      actorName: _actorName,
+      actorRole: _actorRole,
+      branchId: activeBranchId,
+    ));
+    notifyListeners();
+  }
+
+  /// Pelunasan Nota Piutang + sinkron otomatis ke Office!
+  Future<void> settlePiutangTransaction({
+    required PosTransaction tx,
+    required String paidMethod, // Tunai | QRIS | Transfer
+  }) async {
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    await _supa.updateTransactionRecord(
+      tx,
+      patch: {
+        'piutangStatus': 'lunas',
+        'piutangPaidMethod': paidMethod,
+        'piutangPaidAt': nowIso,
+        'piutangPaidBy': _actorName,
+      },
+    );
+    await _supa.bridgeSettlePiutangSyncRpc(
+      txId: tx.id,
+      paidMethod: paidMethod,
+      actorName: _actorName,
+    );
+    transactions = await _supa.fetchRecentTransactions(activeBranchId);
+    unawaited(_supa.logAuditEventRpc(
+      action: 'SETTLE_PIUTANG',
+      entityType: 'transactions',
+      entityId: tx.id,
+      summary: 'Pelunasan Piutang ${tx.id} (${tx.customerName}) ${formatRupiah(tx.netDue)} via $paidMethod',
+      reason: 'Pelunasan Piutang POS',
+      actorName: _actorName,
+      actorRole: _actorRole,
+      branchId: activeBranchId,
+    ));
+    notifyListeners();
+  }
+
+  Future<void> toggleTxQrisVerified(PosTransaction tx) async {
+    final nextVal = !tx.qrisVerified;
+    await _supa.updateTransactionRecord(tx, patch: {'qrisVerified': nextVal});
+    transactions = await _supa.fetchRecentTransactions(activeBranchId);
+    notifyListeners();
+  }
+
+  // === 9. KARTU STOK & KOMPUTASI LAPORAN ===
+
+  Future<List<PosStockMovement>> loadProductStockCard(String productId) =>
+      _supa.fetchStockCardRpc(productId);
+
+  Future<({List<PosStockMovement> rows, bool missingRpc})> loadStockFlowServerLogs(
+    PosReportPeriod period,
+  ) =>
+      _supa.fetchStockMovementsReportRpc(
+        startUtc: period.startUtc,
+        endUtc: period.endUtc,
+        branchId: activeBranchId,
+      );
+
+  /// Rekap Pergerakan Buah Keluar-Masuk deterministik per produk untuk periode laporan.
+  List<PosStockFlowRow> computeStockFlowRows(PosReportPeriod period) {
+    final inMap = <String, double>{};
+    final soldMap = <String, double>{};
+    final wasteMap = <String, double>{};
+    final otherMap = <String, double>{};
+
+    for (final p in purchases) {
+      if (p.isVoided || !period.contains(p.date)) continue;
+      for (final it in p.effectiveItems) {
+        inMap[it.productId] = (inMap[it.productId] ?? 0) + it.baseQty;
+      }
+    }
+
+    for (final tx in transactions) {
+      if (tx.isCancelled || !period.contains(tx.date)) continue;
+      for (final it in tx.items) {
+        if (it.skipStockDeduction && it.juiceRecipe.isNotEmpty) {
+          for (final ing in it.juiceRecipe) {
+            otherMap[ing.id] = (otherMap[ing.id] ?? 0) + (ing.qty * it.qty);
+          }
+        } else {
+          soldMap[it.id] = (soldMap[it.id] ?? 0) + it.qty;
+        }
+      }
+    }
+
+    for (final w in wasteLogs) {
+      if (w.isVoided || !period.contains(w.date)) continue;
+      wasteMap[w.productId] = (wasteMap[w.productId] ?? 0) + w.qty;
+    }
+
+    for (final u in supplyUsages) {
+      if (!period.contains(u.date)) continue;
+      otherMap[u.itemId] = (otherMap[u.itemId] ?? 0) + u.qty;
+    }
+
+    for (final c in cfdSessions) {
+      final dt = c.closedAt ?? c.departedAt;
+      if (dt == null || !period.contains(dt)) continue;
+      for (final it in c.items) {
+        final outQty = c.isActive ? it.broughtQty : it.soldQty;
+        otherMap[it.productId] = (otherMap[it.productId] ?? 0) + outQty;
+      }
+    }
+
+    final rows = products
+        .map((p) => PosStockFlowRow(
+              productId: p.id,
+              name: p.name,
+              category: p.category,
+              unit: p.unit,
+              inKulak: inMap[p.id] ?? 0,
+              outSold: soldMap[p.id] ?? 0,
+              outWaste: wasteMap[p.id] ?? 0,
+              outOther: otherMap[p.id] ?? 0,
+              currentStock: p.stock,
+            ))
+        .toList();
+
+    rows.sort((a, b) {
+      if (a.isMinus != b.isMinus) return a.isMinus ? -1 : 1;
+      if (a.hasMove != b.hasMove) return a.hasMove ? -1 : 1;
+      return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+    });
+    return rows;
+  }
+}

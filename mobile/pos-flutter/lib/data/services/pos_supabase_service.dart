@@ -10,6 +10,8 @@ import '../../core/config/pos_config.dart';
 import '../../core/utils/terbilang.dart';
 import '../../domain/models/pos_models.dart';
 
+part 'pos_supabase_ops.dart';
+
 /// Layanan API Supabase & Realtime untuk NutriFresh POS Flutter.
 class PosSupabaseService {
   PosSupabaseService._();
@@ -847,6 +849,7 @@ class PosSupabaseService {
     required String description,
     required int amount,
     required String category,
+    String linkedPurchaseId = '',
   }) async {
     final id = generatePosId('EXP');
     final now = DateTime.now().toUtc();
@@ -856,10 +859,12 @@ class PosSupabaseService {
       'date': nowIso,
       'cashier': cashier,
       'description': description.trim(),
+      'desc': description.trim(),
       'amount': amount,
       'category': category,
       'status': 'active',
       'branchId': branchId,
+      if (linkedPurchaseId.isNotEmpty) 'linkedPurchaseId': linkedPurchaseId,
     };
     await _db.from('nf_expenses').upsert({
       'id': id,
@@ -896,6 +901,8 @@ class PosSupabaseService {
       description: description.trim(),
       amount: amount,
       category: category,
+      linkedPurchaseId: linkedPurchaseId,
+      rawData: data,
     );
   }
 

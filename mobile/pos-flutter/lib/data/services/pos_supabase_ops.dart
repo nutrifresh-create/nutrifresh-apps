@@ -1,0 +1,915 @@
+part of 'pos_supabase_service.dart';
+
+/// Layanan Supabase Gelombang 4: Stok Penuh, Smart Purchase, Waste, Dapur, Mutasi Cabang,
+/// Event CFD, Keep/Garansi Durian, Retur/VOID Nota, Piutang, Kartu Stok & Audit Trail.
+extension PosSupabaseOps on PosSupabaseService {
+  // === FETCH OPERASIONAL & LAPORAN ===
+
+  Future<List<PosPurchase>> fetchPurchases(String branchId, {int limit = 250}) async {
+    try {
+      final res = await _db
+          .from('nf_purchases')
+          .select()
+          .eq('tenant_id', PosConfig.tenantId)
+          .eq('branch_id', branchId)
+          .order('purchase_date', ascending: false)
+          .limit(limit);
+      return (res as List)
+          .whereType<Map>()
+          .map((e) => PosPurchase.fromRow(Map<String, dynamic>.from(e)))
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<List<PosWasteLog>> fetchWasteLogs(String branchId, {int limit = 200}) async {
+    try {
+      final res = await _db
+          .from('nf_waste_logs')
+          .select()
+          .eq('tenant_id', PosConfig.tenantId)
+          .eq('branch_id', branchId)
+          .order('waste_date', ascending: false)
+          .limit(limit);
+      return (res as List)
+          .whereType<Map>()
+          .map((e) => PosWasteLog.fromRow(Map<String, dynamic>.from(e)))
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<List<PosSupplyUsage>> fetchSupplyUsages(String branchId, {int limit = 150}) async {
+    try {
+      final res = await _db
+          .from('nf_supply_usages')
+          .select()
+          .eq('tenant_id', PosConfig.tenantId)
+          .eq('branch_id', branchId)
+          .order('usage_date', ascending: false)
+          .limit(limit);
+      return (res as List)
+          .whereType<Map>()
+          .map((e) => PosSupplyUsage.fromRow(Map<String, dynamic>.from(e)))
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<List<PosShiftLog>> fetchShiftLogs(String branchId, {int limit = 80}) async {
+    try {
+      final res = await _db
+          .from('nf_shift_logs')
+          .select()
+          .eq('tenant_id', PosConfig.tenantId)
+          .eq('branch_id', branchId)
+          .order('closed_at', ascending: false)
+          .limit(limit);
+      return (res as List)
+          .whereType<Map>()
+          .map((e) => PosShiftLog.fromRow(Map<String, dynamic>.from(e)))
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<List<PosSupplier>> fetchSuppliers() async {
+    try {
+      final res = await _db
+          .from('nf_suppliers')
+          .select()
+          .eq('tenant_id', PosConfig.tenantId)
+          .order('name');
+      return (res as List)
+          .whereType<Map>()
+          .map((e) => PosSupplier.fromRow(Map<String, dynamic>.from(e)))
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<List<PosStockTransfer>> fetchStockTransfers({int limit = 80}) async {
+    try {
+      final res = await _db
+          .from('nf_stock_transfers')
+          .select()
+          .eq('tenant_id', PosConfig.tenantId)
+          .order('created_at', ascending: false)
+          .limit(limit);
+      return (res as List)
+          .whereType<Map>()
+          .map((e) => PosStockTransfer.fromRow(Map<String, dynamic>.from(e)))
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<List<PosCfdSession>> fetchCfdSessions(String branchId, {int limit = 40}) async {
+    try {
+      final res = await _db
+          .from('nf_cfd_sessions')
+          .select()
+          .eq('tenant_id', PosConfig.tenantId)
+          .eq('branch_id', branchId)
+          .order('event_date', ascending: false)
+          .limit(limit);
+      return (res as List)
+          .whereType<Map>()
+          .map((e) => PosCfdSession.fromRow(Map<String, dynamic>.from(e)))
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<List<PosDurianHold>> fetchDurianHolds(String branchId, {int limit = 100}) async {
+    try {
+      final res = await _db
+          .from('nf_durian_holds')
+          .select()
+          .eq('tenant_id', PosConfig.tenantId)
+          .eq('branch_id', branchId)
+          .order('updated_at', ascending: false)
+          .limit(limit);
+      return (res as List)
+          .whereType<Map>()
+          .map((e) => PosDurianHold.fromRow(Map<String, dynamic>.from(e)))
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<List<PosAuditLog>> fetchAuditLogs({int limit = 150}) async {
+    try {
+      final res = await _db
+          .from('nf_audit_logs')
+          .select()
+          .eq('tenant_id', PosConfig.tenantId)
+          .order('created_at', ascending: false)
+          .limit(limit);
+      return (res as List)
+          .whereType<Map>()
+          .map((e) => PosAuditLog.fromRow(Map<String, dynamic>.from(e)))
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// Kartu stok per produk via RPC `nf_get_stock_card`.
+  Future<List<PosStockMovement>> fetchStockCardRpc(
+    String productId, {
+    int limit = 120,
+  }) async {
+    try {
+      final res = await _db.rpc(
+        'nf_get_stock_card',
+        params: {
+          'p_product_id': productId,
+          'p_limit': limit.clamp(1, 300),
+          'p_tenant_id': PosConfig.tenantId,
+        },
+      );
+      if (res is List) {
+        return res
+            .whereType<Map>()
+            .map((e) => PosStockMovement.fromRow(Map<String, dynamic>.from(e)))
+            .toList();
+      }
+    } catch (_) {}
+    return const [];
+  }
+
+  /// Log mutasi buah keluar-masuk dari server via RPC `nf_get_stock_movements_report`.
+  Future<({List<PosStockMovement> rows, bool missingRpc})> fetchStockMovementsReportRpc({
+    DateTime? startUtc,
+    DateTime? endUtc,
+    String branchId = '',
+    String productId = '',
+    int limit = 500,
+  }) async {
+    try {
+      final res = await _db.rpc(
+        'nf_get_stock_movements_report',
+        params: {
+          'p_start': startUtc?.toUtc().toIso8601String(),
+          'p_end': endUtc?.toUtc().toIso8601String(),
+          'p_branch_id': branchId,
+          'p_product_id': productId,
+          'p_limit': limit.clamp(1, 1500),
+          'p_tenant_id': PosConfig.tenantId,
+        },
+      );
+      List<dynamic> rawList = const [];
+      if (res is List) {
+        rawList = res;
+      } else if (res is Map && res['rows'] is List) {
+        rawList = res['rows'] as List;
+      }
+      return (
+        rows: rawList
+            .whereType<Map>()
+            .map((e) => PosStockMovement.fromRow(Map<String, dynamic>.from(e)))
+            .toList(),
+        missingRpc: false,
+      );
+    } catch (e) {
+      final msg = '$e';
+      final missing = msg.contains('PGRST202') ||
+          msg.contains('42883') ||
+          msg.contains('nf_get_stock_movements_report');
+      return (rows: const <PosStockMovement>[], missingRpc: missing);
+    }
+  }
+
+  // === UPLOAD MEDIA PRODUK / FAKTUR KULAKAN ===
+
+  Future<String> uploadPosMedia(
+    Uint8List bytes, {
+    required String folder,
+    required String filePrefix,
+  }) async {
+    final ts = DateTime.now().millisecondsSinceEpoch;
+    final clean = filePrefix.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+    final path = '${PosConfig.tenantId}/$folder/${clean}_$ts.jpg';
+    await _db.storage.from(PosConfig.storageBucket).uploadBinary(
+          path,
+          bytes,
+          fileOptions: const FileOptions(contentType: 'image/jpeg', upsert: true),
+        );
+    return _db.storage.from(PosConfig.storageBucket).getPublicUrl(path);
+  }
+
+  // === CRUD PRODUK (MENJAGA STOK MINUS & FOTO LAMA!) ===
+
+  /// Simpan atau perbarui produk master + overlay cabang.
+  /// - Memperbaiki Web Bug #2: saat edit produk existing (`isNew == false`), stok minus cabang
+  ///   TIDAK pernah ditimpa 0! Perubahan stok selalu melewati `nf_adjust_stock_atomic`.
+  /// - Memperbaiki Web Bug #7: foto `img_url` lama dipertahankan utuh bila user tidak mengunggah foto baru.
+  Future<PosProduct> saveProductMaster({
+    required PosProduct product,
+    required bool isNew,
+    required String branchId,
+  }) async {
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    final merged = Map<String, dynamic>.from(product.rawData);
+    merged['id'] = product.id;
+    merged['name'] = product.name.trim();
+    merged['category'] = product.category.trim();
+    merged['unit'] = product.unit.trim().isEmpty ? 'Gram' : product.unit.trim();
+    merged['barcode'] = product.barcode.trim();
+    merged['price'] = product.price;
+    merged['cost'] = product.cost;
+    merged['minStock'] = product.minStock;
+    merged['active'] = product.active;
+    merged['img'] = product.imgUrl;
+    merged['imgUrl'] = product.imgUrl;
+    merged['isDynamicPrice'] = product.isDynamicPrice;
+    merged['bundleQty'] = product.bundleQty;
+    merged['bundlePrice'] = product.bundlePrice;
+    merged['resellerPrice'] = product.resellerPrice;
+    merged['employeePrice'] = product.employeePrice;
+    merged['priceNote'] = product.priceNote;
+    merged['isObral'] = product.isObral;
+    merged['originalPrice'] = product.originalPrice;
+    merged['lowStockRequested'] = product.lowStockRequested;
+    merged['juiceRecipe'] = product.juiceRecipe.map((e) => e.toJson()).toList();
+    merged['parcelRecipe'] = product.parcelRecipe.map((e) => e.toJson()).toList();
+    if (isNew) {
+      merged['stock'] = product.stock;
+      merged['createdAt'] = nowIso;
+    }
+    merged['updatedAt'] = nowIso;
+
+    if (isNew) {
+      await _db.from('nf_inventory').upsert({
+        'id': product.id,
+        'tenant_id': PosConfig.tenantId,
+        'name': merged['name'],
+        'category': merged['category'],
+        'unit': merged['unit'],
+        'barcode': merged['barcode'],
+        'price': product.price,
+        'cost': product.cost,
+        'stock': product.stock,
+        'min_stock': product.minStock,
+        'active': product.active,
+        'img_url': product.imgUrl.isEmpty ? null : product.imgUrl,
+        'data': merged,
+        'updated_at': nowIso,
+      });
+      try {
+        await _db.from('nf_branch_inventory').upsert({
+          'id': '${branchId}__${product.id}',
+          'tenant_id': PosConfig.tenantId,
+          'branch_id': branchId,
+          'product_id': product.id,
+          'stock': product.stock,
+          'min_stock': product.minStock,
+          'cost': product.cost,
+          'price_override': 0,
+          'active': product.active,
+          'updated_at': nowIso,
+        });
+      } catch (_) {}
+    } else {
+      // Edit produk existing: JANGAN timpa kolom `stock` agar saldo stok minus/live tetap akurat!
+      await _db.from('nf_inventory').update({
+        'name': merged['name'],
+        'category': merged['category'],
+        'unit': merged['unit'],
+        'barcode': merged['barcode'],
+        'price': product.price,
+        'cost': product.cost,
+        'min_stock': product.minStock,
+        'active': product.active,
+        'img_url': product.imgUrl.isEmpty ? null : product.imgUrl,
+        'data': merged,
+        'updated_at': nowIso,
+      }).eq('tenant_id', PosConfig.tenantId).eq('id', product.id);
+
+      try {
+        await _db.from('nf_branch_inventory').update({
+          'min_stock': product.minStock,
+          'cost': product.cost,
+          'active': product.active,
+          'updated_at': nowIso,
+        }).eq('tenant_id', PosConfig.tenantId)
+            .eq('branch_id', branchId)
+            .eq('product_id', product.id);
+      } catch (_) {}
+    }
+
+    return product.copyWith(rawData: merged);
+  }
+
+  // === PENYESUAIAN STOK ATOMIK (SINGLE & BATCH) ===
+
+  Future<Map<String, dynamic>> adjustStockAtomicRpc({
+    required String productId,
+    required double deltaQty,
+    double? newUnitCost,
+    required String reason,
+    String? refId,
+    required String actor,
+    required String branchId,
+    bool preventNegative = false,
+  }) async {
+    final res = await _db.rpc(
+      'nf_adjust_stock_atomic',
+      params: {
+        'p_product_id': productId,
+        'p_delta_qty': deltaQty.round(),
+        'p_new_unit_cost': (newUnitCost != null && newUnitCost > 0) ? newUnitCost : null,
+        'p_reason': reason,
+        'p_ref_id': refId,
+        'p_actor': actor,
+        'p_prevent_negative': preventNegative,
+        'p_tenant_id': PosConfig.tenantId,
+        'p_branch_id': branchId,
+      },
+    );
+    if (res is Map) return Map<String, dynamic>.from(res);
+    return const {'ok': true};
+  }
+
+  Future<List<Map<String, dynamic>>> batchAdjustStockAtomicRpc({
+    required List<Map<String, dynamic>> items,
+    required String reason,
+    String? refId,
+    required String actor,
+    required String branchId,
+    bool preventNegative = false,
+  }) async {
+    final clean = items
+        .map((it) => <String, dynamic>{
+              'product_id': asStr(it['product_id'], asStr(it['productId'])),
+              'delta_qty': asDouble(it['delta_qty'] ?? it['deltaQty']).round(),
+              if (asDouble(it['new_unit_cost'] ?? it['newUnitCost']) > 0)
+                'new_unit_cost': asDouble(it['new_unit_cost'] ?? it['newUnitCost']),
+              if (asStr(it['reason']).isNotEmpty) 'reason': asStr(it['reason']),
+            })
+        .toList();
+    final res = await _db.rpc(
+      'nf_batch_adjust_stock_atomic',
+      params: {
+        'p_items': clean,
+        'p_reason': reason,
+        'p_ref_id': refId,
+        'p_actor': actor,
+        'p_prevent_negative': preventNegative,
+        'p_tenant_id': PosConfig.tenantId,
+        'p_branch_id': branchId,
+      },
+    );
+    if (res is List) {
+      return res.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+    }
+    return const [];
+  }
+
+  // === FAKTUR KULAKAN / SMART PURCHASE ===
+
+  Future<PosPurchase> savePurchaseRecord(PosPurchase rec) async {
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    final data = <String, dynamic>{
+      ...rec.rawData,
+      'id': rec.id,
+      'date': rec.date.toUtc().toIso8601String(),
+      'branchId': rec.branchId,
+      'staffName': rec.staffName,
+      'supplierName': rec.supplierName,
+      'invoiceNo': rec.invoiceNo,
+      'productId': rec.productId,
+      'productName': rec.productName,
+      'qty': rec.qty.round(),
+      'unit': rec.unit,
+      'unitCost': rec.unitCost.round(),
+      'totalCost': rec.totalCost,
+      'items': rec.items.map((e) => e.toJson()).toList(),
+      'cashFromDrawer': rec.cashFromDrawer,
+      'transferByOwner': rec.transferByOwner,
+      'tempoAmount': rec.tempoAmount,
+      'paymentStatus': rec.paymentStatus,
+      'dueDate': rec.dueDate,
+      'paidDate': rec.tempoAmount == 0 ? nowIso : null,
+      'invoicePhotoUrl': rec.invoicePhotoUrl,
+      'paymentProofUrl': rec.paymentProofUrl,
+      'rejectPhotoUrl': rec.rejectPhotoUrl,
+      'rejectNote': rec.rejectNote,
+      'status': rec.status,
+      'updatedAt': nowIso,
+    };
+    await _db.from('nf_purchases').upsert({
+      'id': rec.id,
+      'tenant_id': PosConfig.tenantId,
+      'branch_id': rec.branchId,
+      'purchase_date': rec.date.toUtc().toIso8601String(),
+      'supplier_name': rec.supplierName,
+      'product_id': rec.productId,
+      'total_cost': rec.totalCost,
+      'payment_status': rec.paymentStatus,
+      'due_date': rec.dueDate == '-' ? null : rec.dueDate,
+      'data': data,
+      'updated_at': nowIso,
+    });
+    return PosPurchase.fromRow({'id': rec.id, 'branch_id': rec.branchId, 'data': data});
+  }
+
+  Future<void> bridgeTempoPurchaseToOfficeRpc({
+    required String purchaseId,
+    required String supplierName,
+    required int amount,
+    required String dueDate,
+    required String note,
+    required String staffName,
+    required String branchId,
+  }) async {
+    try {
+      await _db.rpc(
+        'nf_bridge_tempo_purchase_to_office',
+        params: {
+          'p_purchase_id': purchaseId,
+          'p_supplier_name': supplierName,
+          'p_amount': amount,
+          'p_due_date': dueDate,
+          'p_note': note,
+          'p_staff_name': staffName,
+          'p_tenant_id': PosConfig.tenantId,
+          'p_branch_id': branchId,
+        },
+      );
+    } catch (_) {}
+  }
+
+  Future<void> markPurchaseVoided(PosPurchase rec, {required String reason, required String actor}) async {
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    final data = Map<String, dynamic>.from(rec.rawData);
+    data['status'] = 'voided';
+    data['voidReason'] = reason;
+    data['voidedBy'] = actor;
+    data['voidedAt'] = nowIso;
+    await _db.from('nf_purchases').update({
+      'data': data,
+      'updated_at': nowIso,
+    }).eq('tenant_id', PosConfig.tenantId).eq('id', rec.id);
+  }
+
+  // === WASTE & PEMAKAIAN BAHAN ===
+
+  Future<PosWasteLog> saveWasteLogRecord(PosWasteLog log) async {
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    final data = <String, dynamic>{
+      'id': log.id,
+      'date': log.date.toUtc().toIso8601String(),
+      'branchId': log.branchId,
+      'productId': log.productId,
+      'productName': log.productName,
+      'unit': log.unit,
+      'qty': log.qty.round(),
+      'totalLoss': log.lossCost,
+      'lossCost': log.lossCost,
+      'reason': log.reason,
+      'staffName': log.staffName,
+      'status': log.status,
+      if (log.recipeSnapshot.isNotEmpty)
+        'recipeSnapshot': log.recipeSnapshot.map((e) => e.toJson()).toList(),
+      'updatedAt': nowIso,
+    };
+    await _db.from('nf_waste_logs').upsert({
+      'id': log.id,
+      'tenant_id': PosConfig.tenantId,
+      'branch_id': log.branchId,
+      'waste_date': log.date.toUtc().toIso8601String(),
+      'product_id': log.productId,
+      'product_name': log.productName,
+      'qty': log.qty.round(),
+      'loss_cost': log.lossCost,
+      'data': data,
+      'updated_at': nowIso,
+    });
+    return PosWasteLog.fromRow({'id': log.id, 'branch_id': log.branchId, 'data': data});
+  }
+
+  Future<void> markWasteLogVoided(PosWasteLog log, {required String reason, required String actor}) async {
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    final data = Map<String, dynamic>.from(log.rawData);
+    data['status'] = 'voided';
+    data['voidReason'] = reason;
+    data['voidedBy'] = actor;
+    data['voidedAt'] = nowIso;
+    await _db.from('nf_waste_logs').update({
+      'data': data,
+      'updated_at': nowIso,
+    }).eq('tenant_id', PosConfig.tenantId).eq('id', log.id);
+  }
+
+  Future<PosSupplyUsage> saveSupplyUsageRecord(PosSupplyUsage u) async {
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    final data = {
+      'id': u.id,
+      'date': u.date.toUtc().toIso8601String(),
+      'branchId': u.branchId,
+      'itemId': u.itemId,
+      'itemName': u.itemName,
+      'unit': u.unit,
+      'qty': u.qty.round(),
+      'note': u.note,
+      'staffName': u.staffName,
+      'updatedAt': nowIso,
+    };
+    await _db.from('nf_supply_usages').upsert({
+      'id': u.id,
+      'tenant_id': PosConfig.tenantId,
+      'branch_id': u.branchId,
+      'usage_date': u.date.toUtc().toIso8601String(),
+      'item_id': u.itemId,
+      'item_name': u.itemName,
+      'qty': u.qty.round(),
+      'data': data,
+      'updated_at': nowIso,
+    });
+    return u;
+  }
+
+  // === VOID EXPENSE, VOID NOTA, RETUR & PELUNASAN PIUTANG ===
+
+  Future<void> markExpenseVoided(PosExpense exp, {required String reason, required String actor}) async {
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    final data = Map<String, dynamic>.from(exp.rawData);
+    data['id'] = exp.id;
+    data['status'] = 'voided';
+    data['voidReason'] = reason;
+    data['voidedBy'] = actor;
+    data['voidedAt'] = nowIso;
+    await _db.from('nf_expenses').update({
+      'data': data,
+      'updated_at': nowIso,
+    }).eq('tenant_id', PosConfig.tenantId).eq('id', exp.id);
+  }
+
+  Future<void> updateTransactionRecord(
+    PosTransaction tx, {
+    required Map<String, dynamic> patch,
+    String? newStatus,
+    int? newTotal,
+    int? newProfit,
+  }) async {
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    final data = Map<String, dynamic>.from(tx.rawData);
+    data.addAll(patch);
+    data['id'] = tx.id;
+    data['updatedAt'] = nowIso;
+    final row = <String, dynamic>{
+      'data': data,
+      'updated_at': nowIso,
+      if (newStatus != null) 'status': newStatus,
+      if (newTotal != null) 'total': newTotal,
+      if (newProfit != null) 'profit': newProfit,
+    };
+    await _db
+        .from('nf_transactions')
+        .update(row)
+        .eq('tenant_id', PosConfig.tenantId)
+        .eq('id', tx.id);
+  }
+
+  Future<void> voidMemberTxRpc({
+    required String memberPhone,
+    required String txId,
+    required int pointsRedeemed,
+    required int pointsEarned,
+    required String voucherId,
+    required String actor,
+  }) async {
+    final norm = normalizePhoneId(memberPhone);
+    if (norm.length < 10) return;
+    try {
+      await _db.rpc(
+        'nf_pos_void_member_tx',
+        params: {
+          'p_member_phone': norm,
+          'p_tx_id': txId,
+          'p_points_redeemed': pointsRedeemed.clamp(0, 9999999),
+          'p_points_earned': pointsEarned.clamp(0, 9999999),
+          'p_voucher_id': voucherId,
+          'p_actor': actor,
+          'p_tenant_id': PosConfig.tenantId,
+        },
+      );
+    } catch (_) {}
+  }
+
+  Future<void> bridgeSettlePiutangSyncRpc({
+    required String txId,
+    required String paidMethod,
+    required String actorName,
+  }) async {
+    try {
+      await _db.rpc(
+        'nf_bridge_settle_piutang_sync',
+        params: {
+          'p_tx_id': txId,
+          'p_paid_method': paidMethod,
+          'p_actor_name': actorName,
+          'p_tenant_id': PosConfig.tenantId,
+        },
+      );
+    } catch (_) {}
+  }
+
+  // === MUTASI STOK ANTAR CABANG ===
+
+  Future<Map<String, dynamic>> createStockTransferRpc({
+    required String fromBranchId,
+    required String toBranchId,
+    required String mode, // send | request | instant
+    required List<PosStockTransferItem> items,
+    required String note,
+    required String actor,
+  }) async {
+    final res = await _db.rpc(
+      'nf_create_stock_transfer',
+      params: {
+        'p_from_branch_id': fromBranchId.trim().toLowerCase(),
+        'p_to_branch_id': toBranchId.trim().toLowerCase(),
+        'p_mode': mode.trim().toLowerCase(),
+        'p_items': items.map((e) => e.toJson()).toList(),
+        'p_note': note.trim(),
+        'p_actor': actor,
+        'p_tenant_id': PosConfig.tenantId,
+      },
+    );
+    if (res is Map) return Map<String, dynamic>.from(res);
+    return const {'ok': true};
+  }
+
+  Future<void> dispatchRequestedTransferRpc({
+    required String transferId,
+    required String actor,
+  }) async {
+    await _db.rpc(
+      'nf_dispatch_requested_transfer',
+      params: {
+        'p_transfer_id': transferId,
+        'p_actor': actor,
+        'p_tenant_id': PosConfig.tenantId,
+      },
+    );
+  }
+
+  Future<void> receiveStockTransferRpc({
+    required String transferId,
+    required List<PosStockTransferItem> receivedItems,
+    required String note,
+    required String actor,
+  }) async {
+    await _db.rpc(
+      'nf_receive_stock_transfer',
+      params: {
+        'p_transfer_id': transferId,
+        'p_received_items': receivedItems.map((e) => e.toJson()).toList(),
+        'p_note': note.trim(),
+        'p_actor': actor,
+        'p_tenant_id': PosConfig.tenantId,
+      },
+    );
+  }
+
+  Future<void> cancelStockTransferRpc({
+    required String transferId,
+    required String reason,
+    required String actor,
+  }) async {
+    await _db.rpc(
+      'nf_cancel_stock_transfer',
+      params: {
+        'p_transfer_id': transferId,
+        'p_reason': reason.trim(),
+        'p_actor': actor,
+        'p_tenant_id': PosConfig.tenantId,
+      },
+    );
+  }
+
+  // === EVENT CFD, KEEP/GARANSI DURIAN, SUPPLIER & AUDIT LOG ===
+
+  Future<PosCfdSession> saveCfdSessionRecord(PosCfdSession s) async {
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    final data = <String, dynamic>{
+      ...s.rawData,
+      'id': s.id,
+      'branchId': s.branchId,
+      'title': s.title,
+      'eventDate': s.eventDate,
+      'crew': s.crew,
+      'status': s.status,
+      'items': s.items.map((e) => e.toJson()).toList(),
+      'cashTotal': s.cashTotal,
+      'qrisTotal': s.qrisTotal,
+      'expenseTotal': s.expenseTotal,
+      'estHpp': s.estHpp,
+      'estRevenue': s.estRevenue,
+      'netProfit': s.netProfit,
+      'closeNote': s.closeNote,
+      if (s.departedAt != null) 'departedAt': s.departedAt!.toUtc().toIso8601String(),
+      if (s.closedAt != null) 'closedAt': s.closedAt!.toUtc().toIso8601String(),
+      'updatedAt': nowIso,
+    };
+    await _db.from('nf_cfd_sessions').upsert({
+      'id': s.id,
+      'tenant_id': PosConfig.tenantId,
+      'branch_id': s.branchId,
+      'event_date': s.eventDate,
+      'title': s.title,
+      'status': s.status,
+      'cash_total': s.cashTotal,
+      'qris_total': s.qrisTotal,
+      'expense_total': s.expenseTotal,
+      'est_hpp': s.estHpp,
+      'net_profit': s.netProfit,
+      'data': data,
+      'updated_at': nowIso,
+    });
+    return PosCfdSession.fromRow({'id': s.id, 'branch_id': s.branchId, 'data': data});
+  }
+
+  Future<void> bridgeCfdToOfficeRpc({
+    required String cfdId,
+    required int cashAmount,
+    required int qrisAmount,
+    required int expenseAmount,
+    required String note,
+    required String staffName,
+    required String entryDate,
+    required String branchId,
+  }) async {
+    try {
+      await _db.rpc(
+        'nf_bridge_cfd_to_office',
+        params: {
+          'p_cfd_id': cfdId,
+          'p_cash_amount': cashAmount,
+          'p_qris_amount': qrisAmount,
+          'p_expense_amount': expenseAmount,
+          'p_note': note,
+          'p_staff_name': staffName,
+          'p_entry_date': entryDate,
+          'p_tenant_id': PosConfig.tenantId,
+          'p_branch_id': branchId,
+        },
+      );
+    } catch (_) {}
+  }
+
+  Future<PosDurianHold> saveDurianHoldRecord(PosDurianHold h) async {
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    final data = <String, dynamic>{
+      ...h.rawData,
+      'id': h.id,
+      'branchId': h.branchId,
+      'holdType': h.holdType,
+      'customerName': h.customerName,
+      'customerPhone': h.customerPhone,
+      'itemLabel': h.itemLabel,
+      'weightGram': h.weightGram,
+      'totalPrice': h.totalPrice,
+      'paymentStatus': h.paymentStatus,
+      'pickupEst': h.pickupEst,
+      'note': h.note,
+      'status': h.status,
+      'createdAt': h.createdAt.toUtc().toIso8601String(),
+      'createdBy': h.createdBy,
+      if (h.resolvedAt != null) 'resolvedAt': h.resolvedAt!.toUtc().toIso8601String(),
+      'updatedAt': nowIso,
+    };
+    await _db.from('nf_durian_holds').upsert({
+      'id': h.id,
+      'tenant_id': PosConfig.tenantId,
+      'branch_id': h.branchId,
+      'hold_type': h.holdType,
+      'customer_name': h.customerName,
+      'customer_phone': h.customerPhone,
+      'item_label': h.itemLabel,
+      'weight_gram': h.weightGram,
+      'total_price': h.totalPrice,
+      'payment_status': h.paymentStatus,
+      'status': h.status,
+      'pickup_est': h.pickupEst,
+      'data': data,
+      'updated_at': nowIso,
+    });
+    return PosDurianHold.fromRow({'id': h.id, 'branch_id': h.branchId, 'data': data});
+  }
+
+  Future<PosSupplier> saveSupplierRecord({
+    required String name,
+    String phone = '',
+    String address = '',
+    String note = '',
+  }) async {
+    final id = generatePosId('SUP');
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    final normPhone = normalizePhoneId(phone);
+    final data = {
+      'id': id,
+      'name': name.trim(),
+      'phone': normPhone,
+      'address': address.trim(),
+      'note': note.trim(),
+      'createdAt': nowIso,
+    };
+    await _db.from('nf_suppliers').upsert({
+      'id': id,
+      'tenant_id': PosConfig.tenantId,
+      'name': name.trim(),
+      'phone': normPhone,
+      'data': data,
+      'updated_at': nowIso,
+    });
+    return PosSupplier(
+      id: id,
+      name: name.trim(),
+      phone: normPhone,
+      address: address.trim(),
+      note: note.trim(),
+    );
+  }
+
+  Future<void> logAuditEventRpc({
+    required String action,
+    required String entityType,
+    required String entityId,
+    required String summary,
+    required String reason,
+    required String actorName,
+    required String actorRole,
+    required String branchId,
+    Map<String, dynamic> payload = const {},
+  }) async {
+    try {
+      await _db.rpc(
+        'nf_log_audit_event',
+        params: {
+          'p_action': action,
+          'p_entity_type': entityType,
+          'p_entity_id': entityId,
+          'p_summary': summary,
+          'p_reason': reason,
+          'p_actor_name': actorName,
+          'p_actor_role': actorRole,
+          'p_payload': payload,
+          'p_tenant_id': PosConfig.tenantId,
+          'p_branch_id': branchId,
+        },
+      );
+    } catch (_) {}
+  }
+}

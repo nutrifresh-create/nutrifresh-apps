@@ -1,9 +1,12 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nutrifresh_pos/core/utils/escpos_builder.dart';
 import 'package:nutrifresh_pos/core/utils/qris_engine.dart';
 import 'package:nutrifresh_pos/core/utils/terbilang.dart';
 import 'package:nutrifresh_pos/data/services/pos_storage_service.dart';
 import 'package:nutrifresh_pos/domain/models/pos_models.dart';
+import 'package:nutrifresh_pos/ui/features/laporan/views/pos_report_exporter.dart';
 import 'package:nutrifresh_pos/ui/features/shell/view_models/pos_view_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -265,6 +268,203 @@ void main() {
       );
       expect(sticker.length, greaterThan(60));
       expect(sticker.sublist(sticker.length - 4), [0x1D, 0x56, 0x42, 0x00]);
+    });
+  });
+
+  group('Wave 4 Stock Flow, Financial Anti Double-Count & RBAC Excel Exports', () {
+    test('does not double-count Prive & Kulakan Cash against Net Profit (Web Bug #4 fix)', () {
+      final now = DateTime.now().toUtc();
+      final txs = [
+        PosTransaction(
+          id: 'TRX-1',
+          date: now,
+          cashier: 'Kasir A',
+          salesChannel: 'Offline / Toko',
+          paymentMethod: 'Tunai',
+          customerName: 'Budi',
+          customerPhone: '',
+          buyerMode: 'reguler',
+          items: const [
+            PosTxLineItem(
+              id: 'p1',
+              name: 'Durian Bawor',
+              category: 'Durian',
+              unit: 'Gram',
+              price: 100000,
+              cost: 60000,
+              totalLineCost: 60000,
+              qty: 1000,
+              subtotal: 100000,
+            ),
+          ],
+          subtotalItems: 100000,
+          total: 100000,
+          totalCost: 60000,
+          grossProfit: 40000,
+          status: 'success',
+        ),
+      ];
+      final expenses = [
+        PosExpense(
+          id: 'EXP-1',
+          date: now,
+          cashier: 'Kasir A',
+          description: 'Beli Plastik',
+          amount: 5000,
+          category: 'operasional',
+        ),
+        PosExpense(
+          id: 'EXP-2',
+          date: now,
+          cashier: 'Owner',
+          description: 'Tarik Prive Owner',
+          amount: 20000,
+          category: 'prive',
+        ),
+        PosExpense(
+          id: 'EXP-3',
+          date: now,
+          cashier: 'Kasir A',
+          description: 'Kulak Cash Pasar',
+          amount: 30000,
+          category: 'kulakan_cash',
+          linkedPurchaseId: 'PUR-1',
+        ),
+      ];
+      final waste = [
+        PosWasteLog(
+          id: 'WST-1',
+          date: now,
+          branchId: 'cabang-1',
+          productId: 'p1',
+          productName: 'Durian Bawor',
+          unit: 'Gram',
+          qty: 100,
+          lossCost: 6000,
+          reason: 'Susut',
+        ),
+      ];
+
+      final fin = PosFinancialSummary.compute(
+        txs: txs,
+        expenses: expenses,
+        wasteLogs: waste,
+        cfdSessions: const [],
+      );
+      expect(fin.grossProfit, 40000);
+      expect(fin.operatingExpenses, 5000);
+      expect(fin.priveTotal, 20000);
+      expect(fin.kulakanCashTotal, 30000);
+      // Laba Bersih = 40.000 - 5.000 (operasional) - 6.000 (waste) = 29.000
+      // (Prive 20rb & Kulakan Cash 30rb TIDAK mengurangi Laba Bersih!)
+      expect(fin.netProfit, 29000);
+    });
+
+    test('hides HPP/Modal columns in Durian & Financial Excel exports for non-Owner RBAC', () {
+      final now = DateTime.now().toUtc();
+      final period = PosReportPeriod.fromKey('today');
+      final txs = [
+        PosTransaction(
+          id: 'TRX-D1',
+          date: now,
+          cashier: 'Kasir A',
+          salesChannel: 'Offline / Toko',
+          paymentMethod: 'QRIS',
+          customerName: 'Rina',
+          customerPhone: '081234567890',
+          buyerMode: 'reguler',
+          items: const [
+            PosTxLineItem(
+              id: 'd1',
+              name: 'Durian Musang King',
+              category: 'Durian',
+              unit: 'Gram',
+              price: 200000,
+              cost: 120000,
+              totalLineCost: 120000,
+              qty: 1000,
+              subtotal: 200000,
+            ),
+            PosTxLineItem(
+              id: 'f1',
+              name: 'Apel Fuji',
+              category: 'Buah Impor',
+              unit: 'Gram',
+              price: 50000,
+              cost: 30000,
+              totalLineCost: 30000,
+              qty: 1000,
+              subtotal: 50000,
+            ),
+          ],
+          subtotalItems: 250000,
+          total: 250000,
+          totalCost: 150000,
+          grossProfit: 100000,
+          status: 'success',
+        ),
+      ];
+
+      final staffXml = utf8.decode(PosReportExporter.buildDurianReportBytes(
+        branchName: 'Cabang 1',
+        period: period,
+        periodTxs: txs,
+        periodWaste: const [],
+        periodHolds: const [],
+        includeCost: false,
+      ));
+      expect(staffXml.contains('Ringkasan_Durian'), isTrue);
+      expect(staffXml.contains('Durian Musang King'), isTrue);
+      expect(staffXml.contains('HPP Durian'), isFalse);
+      expect(staffXml.contains('Laba Kotor Durian'), isFalse);
+
+      final ownerXml = utf8.decode(PosReportExporter.buildDurianReportBytes(
+        branchName: 'Cabang 1',
+        period: period,
+        periodTxs: txs,
+        periodWaste: const [],
+        periodHolds: const [],
+        includeCost: true,
+      ));
+      expect(ownerXml.contains('HPP Durian'), isTrue);
+      expect(ownerXml.contains('Laba Kotor Durian'), isTrue);
+    });
+
+    test('computes multi-item Smart Purchase effectiveItems & Stock Flow minus tracking', () {
+      final now = DateTime.now().toUtc();
+      final pur = PosPurchase.fromRow({
+        'id': 'PUR-99',
+        'purchase_date': now.toIso8601String(),
+        'branch_id': 'cabang-1',
+        'supplier_name': 'Petani Salak',
+        'product_id': 'p-salak',
+        'total_cost': 500000,
+        'data': {
+          'items': [
+            {
+              'productId': 'p-salak',
+              'productName': 'Salak Pondoh',
+              'unit': 'Gram',
+              'mode': 'local',
+              'baseQty': 40000,
+              'unitCost': 10000,
+              'subtotal': 400000,
+            },
+            {
+              'productId': 'p-jeruk',
+              'productName': 'Jeruk Medan',
+              'unit': 'Gram',
+              'mode': 'regular',
+              'baseQty': 5000,
+              'unitCost': 20000,
+              'subtotal': 100000,
+            },
+          ],
+        },
+      });
+      expect(pur.effectiveItems.length, 2);
+      expect(pur.effectiveItems[0].baseQty, 40000);
+      expect(pur.effectiveItems[1].productId, 'p-jeruk');
     });
   });
 }

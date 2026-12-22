@@ -14,6 +14,8 @@ import '../../../../data/services/pos_storage_service.dart';
 import '../../../../data/services/pos_supabase_service.dart';
 import '../../../../domain/models/pos_models.dart';
 
+part 'pos_view_model_ops.dart';
+
 /// State utama & mesin bisnis NutriFresh POS Flutter Native:
 /// - Auth Google + Mode Terminal PIN + Kunci Strict Owner
 /// - RBAC 3 tingkat ketat (HPP/Modal 100% disembunyikan untuk Kasir & Kepala Toko!)
@@ -46,6 +48,17 @@ class PosViewModel extends ChangeNotifier {
   List<PosOnlineOrder> onlineOrders = [];
   List<PosParcelOrder> parcelOrders = [];
   int activeOnlineOrdersCount = 0;
+
+  // --- Data Operasional & Laporan Gelombang 4 ---
+  List<PosPurchase> purchases = const [];
+  List<PosWasteLog> wasteLogs = const [];
+  List<PosSupplyUsage> supplyUsages = const [];
+  List<PosShiftLog> shiftLogs = const [];
+  List<PosStockTransfer> stockTransfers = const [];
+  List<PosSupplier> suppliers = const [];
+  List<PosCfdSession> cfdSessions = const [];
+  List<PosDurianHold> durianHolds = const [];
+  List<PosAuditLog> auditLogs = const [];
 
   // --- Link Order Online / PO Parsel yang sedang ditimbang atau dilunasi di Kasir ---
   PosOnlineOrder? activeLinkedOnlineOrder;
@@ -620,6 +633,8 @@ class PosViewModel extends ChangeNotifier {
       if (offlineQueue.isNotEmpty) {
         unawaited(flushOfflineQueue());
       }
+      // Muat data stok & laporan Gelombang 4 secara paralel non-blokir
+      unawaited(refreshWave4Data());
     } catch (_) {
       // Tetap lanjut memakai data cache bila sedang offline
     }
