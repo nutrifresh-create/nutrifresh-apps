@@ -517,7 +517,7 @@ class _StaffCourierNavPageState extends State<StaffCourierNavPage> {
                   onTap: () {
                     NfMotion.tap();
                     setState(() => _followCourier = true);
-                    if (_useGoogleMaps) {
+                    if (_useVectorMap) {
                       _gmapCtrl.focusCourier();
                     } else if (cour != null) {
                       _osmCtrl.move(cour, 16.8);
@@ -531,7 +531,7 @@ class _StaffCourierNavPageState extends State<StaffCourierNavPage> {
                   onTap: () {
                     NfMotion.tap();
                     setState(() => _followCourier = false);
-                    if (_useGoogleMaps) {
+                    if (_useVectorMap) {
                       _gmapCtrl.fitAll();
                     } else if (cour != null) {
                       _osmCtrl.move(
@@ -546,7 +546,7 @@ class _StaffCourierNavPageState extends State<StaffCourierNavPage> {
                   icon: Icons.add_rounded,
                   tooltip: 'Perbesar',
                   onTap: () {
-                    if (_useGoogleMaps) {
+                    if (_useVectorMap) {
                       _gmapCtrl.zoomBy(1);
                     } else {
                       _osmCtrl.move(_osmCtrl.camera.center, _osmCtrl.camera.zoom + 1);
@@ -558,7 +558,7 @@ class _StaffCourierNavPageState extends State<StaffCourierNavPage> {
                   icon: Icons.remove_rounded,
                   tooltip: 'Perkecil',
                   onTap: () {
-                    if (_useGoogleMaps) {
+                    if (_useVectorMap) {
                       _gmapCtrl.zoomBy(-1);
                     } else {
                       _osmCtrl.move(_osmCtrl.camera.center, _osmCtrl.camera.zoom - 1);
