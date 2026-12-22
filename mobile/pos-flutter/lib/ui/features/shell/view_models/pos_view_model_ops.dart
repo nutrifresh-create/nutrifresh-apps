@@ -38,7 +38,7 @@ extension PosViewModelOps on PosViewModel {
       if (includeAudit && isStrictOwner) {
         auditLogs = res[8] as List<PosAuditLog>;
       }
-      notifyListeners();
+      _notify();
     } catch (_) {}
   }
 
@@ -46,7 +46,7 @@ extension PosViewModelOps on PosViewModel {
     try {
       products = await _supa.fetchBranchInventory(activeBranchId);
       await _store.saveCachedInventory(products);
-      notifyListeners();
+      _notify();
     } catch (_) {}
   }
 
@@ -452,7 +452,7 @@ extension PosViewModelOps on PosViewModel {
 
     purchases = [saved, ...purchases];
     await refreshInventoryOnly();
-    notifyListeners();
+    _notify();
     return saved;
   }
 
@@ -460,7 +460,7 @@ extension PosViewModelOps on PosViewModel {
     if (name.trim().isEmpty) throw Exception('Nama supplier wajib diisi.');
     final saved = await _supa.saveSupplierRecord(name: name.trim(), phone: phone);
     suppliers = [...suppliers, saved]..sort((a, b) => a.name.compareTo(b.name));
-    notifyListeners();
+    _notify();
     return saved;
   }
 
@@ -522,7 +522,7 @@ extension PosViewModelOps on PosViewModel {
       actorRole: _actorRole,
       branchId: activeBranchId,
     ));
-    notifyListeners();
+    _notify();
     return delta;
   }
 
@@ -562,7 +562,7 @@ extension PosViewModelOps on PosViewModel {
     ));
     wasteLogs = [saved, ...wasteLogs];
     await refreshInventoryOnly();
-    notifyListeners();
+    _notify();
     return saved;
   }
 
@@ -617,7 +617,7 @@ extension PosViewModelOps on PosViewModel {
       actorRole: _actorRole,
       branchId: activeBranchId,
     ));
-    notifyListeners();
+    _notify();
   }
 
   Future<PosSupplyUsage> submitSupplyUsage({
@@ -649,7 +649,7 @@ extension PosViewModelOps on PosViewModel {
     ));
     supplyUsages = [saved, ...supplyUsages];
     await refreshInventoryOnly();
-    notifyListeners();
+    _notify();
     return saved;
   }
 
@@ -845,7 +845,7 @@ extension PosViewModelOps on PosViewModel {
     ));
     cfdSessions = [saved, ...cfdSessions];
     await refreshInventoryOnly();
-    notifyListeners();
+    _notify();
     return saved;
   }
 
@@ -932,7 +932,7 @@ extension PosViewModelOps on PosViewModel {
     );
     cfdSessions = cfdSessions.map((c) => c.id == saved.id ? saved : c).toList();
     await refreshInventoryOnly();
-    notifyListeners();
+    _notify();
     return saved;
   }
 
@@ -965,7 +965,7 @@ extension PosViewModelOps on PosViewModel {
       createdBy: _actorName,
     ));
     durianHolds = [saved, ...durianHolds];
-    notifyListeners();
+    _notify();
     return saved;
   }
 
@@ -990,7 +990,7 @@ extension PosViewModelOps on PosViewModel {
     );
     final saved = await _supa.saveDurianHoldRecord(updated);
     durianHolds = durianHolds.map((h) => h.id == saved.id ? saved : h).toList();
-    notifyListeners();
+    _notify();
   }
 
   // === 8. VOID KAS KELUAR (MULTI-ITEM SAFE!), VOID NOTA, RETUR & PELUNASAN PIUTANG ===
@@ -1066,7 +1066,7 @@ extension PosViewModelOps on PosViewModel {
       actorRole: _actorRole,
       branchId: activeBranchId,
     ));
-    notifyListeners();
+    _notify();
   }
 
   /// VOID Nota Transaksi — RBAC Kepala Toko / Owner, mengembalikan stok/bahan resep + poin member!
@@ -1148,7 +1148,7 @@ extension PosViewModelOps on PosViewModel {
       actorRole: _actorRole,
       branchId: activeBranchId,
     ));
-    notifyListeners();
+    _notify();
   }
 
   /// Retur Pelanggan (parsial atau penuh): kembalikan stok layak jual / catat waste + refund kas laci.
@@ -1238,7 +1238,7 @@ extension PosViewModelOps on PosViewModel {
       actorRole: _actorRole,
       branchId: activeBranchId,
     ));
-    notifyListeners();
+    _notify();
   }
 
   /// Pelunasan Nota Piutang + sinkron otomatis ke Office!
@@ -1272,14 +1272,14 @@ extension PosViewModelOps on PosViewModel {
       actorRole: _actorRole,
       branchId: activeBranchId,
     ));
-    notifyListeners();
+    _notify();
   }
 
   Future<void> toggleTxQrisVerified(PosTransaction tx) async {
     final nextVal = !tx.qrisVerified;
     await _supa.updateTransactionRecord(tx, patch: {'qrisVerified': nextVal});
     transactions = await _supa.fetchRecentTransactions(activeBranchId);
-    notifyListeners();
+    _notify();
   }
 
   // === 9. KARTU STOK & KOMPUTASI LAPORAN ===

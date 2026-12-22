@@ -6,7 +6,6 @@ import 'package:image_picker/image_picker.dart';
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/utils/terbilang.dart';
-import '../../../../core/widgets/nf_animations.dart';
 import '../../../../core/widgets/pos_ui_kit.dart';
 import '../../../../domain/models/pos_models.dart';
 import '../../shell/view_models/pos_view_model.dart';
@@ -602,7 +601,7 @@ class _PosProductFormSheetState extends State<PosProductFormSheet> {
             ),
             crossFadeState:
                 _showAdvanced ? CrossFadeState.showSecond : CrossFadeState.showFirst,
-            duration: NfMotion.d(NfMotion.normal),
+            duration: NfMotion.d(NfMotion.medium),
           ),
 
           const SizedBox(height: 18),

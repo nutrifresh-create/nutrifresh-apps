@@ -323,7 +323,7 @@ class _PosLaporanTabViewState extends State<PosLaporanTabView> {
 
           // 4. Konten Sub-Tab Aktif
           AnimatedSwitcher(
-            duration: NfMotion.d(NfMotion.normal),
+            duration: NfMotion.d(NfMotion.medium),
             child: KeyedSubtree(
               key: ValueKey('lap_sub_${safeSubTab}_${period.key}'),
               child: _buildSubTabBody(

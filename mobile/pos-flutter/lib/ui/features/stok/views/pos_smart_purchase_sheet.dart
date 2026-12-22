@@ -13,9 +13,8 @@ import '../../../../domain/models/pos_models.dart';
 import '../../shell/view_models/pos_view_model.dart';
 
 class _PetiRow {
-  _PetiRow({this.gross = '', this.tare = '5'});
-  String gross;
-  String tare;
+  String gross = '';
+  String tare = '5';
 
   double get netKg {
     final g = double.tryParse(gross.replaceAll(',', '.')) ?? 0;
@@ -54,6 +53,7 @@ class PosSmartPurchaseSheet extends StatefulWidget {
 }
 
 class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
+  static const Color _accent = Color(0xFFD97706);
   int _step = 0; // 0 = Item & Mode, 1 = Supplier & Pembayaran
   String _mode = 'regular'; // regular | import | local
   String _prodSearch = '';
@@ -398,7 +398,7 @@ class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final muted = isDark ? NfColors.mutedDark : NfColors.mutedLight;
-    const accent = Color(0xFFD97706);
+    const accent = _accent;
 
     return PopScope(
       canPop: _step == 0,
@@ -469,10 +469,10 @@ class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
             ),
             Expanded(
               child: AnimatedSwitcher(
-                duration: NfMotion.d(NfMotion.normal),
+                duration: NfMotion.d(NfMotion.medium),
                 child: _step == 0
-                    ? _buildStep1(scrollCtrl, isDark, muted, accent)
-                    : _buildStep2(scrollCtrl, isDark, muted, accent),
+                    ? _buildStep1(scrollCtrl, isDark, muted)
+                    : _buildStep2(scrollCtrl, isDark, muted),
               ),
             ),
           ],
@@ -485,8 +485,8 @@ class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
     ScrollController scrollCtrl,
     bool isDark,
     Color muted,
-    Color accent,
   ) {
+    const accent = _accent;
     final q = _prodSearch.trim().toLowerCase();
     final filteredProds = widget.vm.products.where((p) {
       if (q.isNotEmpty && !p.name.toLowerCase().contains(q)) return false;
@@ -949,8 +949,8 @@ class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
     ScrollController scrollCtrl,
     bool isDark,
     Color muted,
-    Color accent,
   ) {
+    const accent = _accent;
     final cash = asInt(_cashDrawerCtrl.text);
     final tf = asInt(_transferOwnerCtrl.text);
     final tempo = (_grandTotal - cash - tf).clamp(0, _grandTotal);

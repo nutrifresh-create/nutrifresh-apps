@@ -104,6 +104,8 @@ class PosViewModel extends ChangeNotifier {
   Timer? _offlineFlushTimer;
   bool _flushingQueue = false;
 
+  void _notify() => notifyListeners();
+
   // === RBAC GETTERS (WAJIB KETAT!) ===
   bool get isAuthenticated => profile != null;
   bool get isStrictOwner => isOwnerUnlocked;
