@@ -8,7 +8,6 @@ import '../../../../core/services/nf_file_share.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/utils/escpos_builder.dart';
 import '../../../../core/utils/qris_engine.dart';
-import '../../../../core/utils/terbilang.dart';
 import '../../../../core/widgets/pos_ui_kit.dart';
 import '../../../../domain/models/pos_models.dart';
 import '../../shell/view_models/pos_view_model.dart';
