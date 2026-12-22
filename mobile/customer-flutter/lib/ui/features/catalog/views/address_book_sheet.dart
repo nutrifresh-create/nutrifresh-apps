@@ -1063,7 +1063,7 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
                           children: [
                             TileLayer(
                               urlTemplate:
-                                  'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
+                                  'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                               userAgentPackageName:
                                   'id.my.nutrifresh.app',
                             ),
