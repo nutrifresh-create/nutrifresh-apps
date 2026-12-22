@@ -39,10 +39,29 @@ class KasirTabView extends StatefulWidget {
 }
 
 class _KasirTabViewState extends State<KasirTabView> {
-  final _searchCtrl = TextEditingController();
+  late final TextEditingController _searchCtrl;
   final _picker = ImagePicker();
   String _mobilePane = 'catalog'; // 'catalog' | 'cart'
   bool _savingWeigh = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Sinkronkan isi kolom pencarian dengan query aktif di ViewModel agar saat
+    // berpindah menu lalu kembali ke Kasir, kata pencarian tidak hilang / terstuck!
+    _searchCtrl = TextEditingController(text: widget.vm.searchQuery);
+  }
+
+  @override
+  void didUpdateWidget(covariant KasirTabView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_searchCtrl.text != widget.vm.searchQuery) {
+      _searchCtrl.value = TextEditingValue(
+        text: widget.vm.searchQuery,
+        selection: TextSelection.collapsed(offset: widget.vm.searchQuery.length),
+      );
+    }
+  }
 
   String _shortBuyerLabel(PosViewModel vm) {
     switch (vm.buyerMode) {
@@ -615,7 +634,7 @@ class _KasirTabViewState extends State<KasirTabView> {
                           decoration: InputDecoration(
                             hintText: 'Cari buah, durian, atau scan PLU...',
                             prefixIcon: const Icon(Icons.search_rounded, size: 20),
-                            suffixIcon: _searchCtrl.text.isNotEmpty
+                            suffixIcon: (_searchCtrl.text.isNotEmpty || vm.searchQuery.isNotEmpty)
                                 ? IconButton(
                                     icon: const Icon(Icons.close_rounded, size: 18),
                                     onPressed: () {
@@ -681,7 +700,16 @@ class _KasirTabViewState extends State<KasirTabView> {
                           selected: vm.selectedCategory == c.id,
                           color: c.color,
                           compact: true,
-                          onTap: () => vm.setSelectedCategory(c.id),
+                          onTap: () {
+                            if (c.id == 'Semua' &&
+                                vm.selectedCategory == 'Semua' &&
+                                vm.searchQuery.isNotEmpty) {
+                              _searchCtrl.clear();
+                              vm.setSearchQuery('');
+                            } else {
+                              vm.setSelectedCategory(c.id);
+                            }
+                          },
                         );
                       },
                     ),

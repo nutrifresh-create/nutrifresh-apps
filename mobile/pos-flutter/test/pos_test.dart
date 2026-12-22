@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nutrifresh_pos/core/config/pos_config.dart';
 import 'package:nutrifresh_pos/core/utils/escpos_builder.dart';
 import 'package:nutrifresh_pos/core/utils/pos_input_formatters.dart';
+import 'package:nutrifresh_pos/core/utils/pos_wa_po_parser.dart';
 import 'package:nutrifresh_pos/core/utils/qris_engine.dart';
 import 'package:nutrifresh_pos/core/utils/terbilang.dart';
 import 'package:nutrifresh_pos/data/services/pos_storage_service.dart';
@@ -1229,6 +1230,108 @@ void main() {
       expect(reward.productId, 'PRD-JUS-MANGGA');
       expect(reward.productName, 'Jus Mangga Segar');
       expect(reward.description, 'Tukarkan langsung di kasir');
+    });
+  });
+
+  group('v2.8.1 — WA Multi-PO Batch Parser & Single-PO Templates', () {
+    test('parses multi-PO numbered chat with global date header into separate entries', () {
+      final ref = DateTime(2026, 12, 22, 10, 0);
+      final list = PosWaPoParser.parseBatch(PosWaPoParser.sampleMultiTemplate, nowRef: ref);
+
+      expect(list.length, 3);
+      // Semua mewarisi header tanggal "PO Besok:" -> 23 Des 2026
+      for (final e in list) {
+        expect(e.deliveryDate, DateTime(2026, 12, 23));
+      }
+
+      expect(list[0].customerName, 'Bu Rina');
+      expect(list[0].qty, 2);
+      expect(list[0].unitPrice, 200000);
+      expect(list[0].subtotal, 400000);
+      expect(list[0].deliveryTime, '09:00');
+      expect(list[0].deliveryMode, 'Diantar');
+      expect(list[0].address, 'Jl. Rinjani 12');
+      expect(list[0].paymentStatus, 'Lunas');
+      expect(list[0].dpAmount, 400000);
+
+      expect(list[1].customerName, 'Pak Budi');
+      expect(list[1].institution, 'PT Pertamina');
+      expect(list[1].qty, 3);
+      expect(list[1].unitPrice, 300000);
+      expect(list[1].paymentStatus, 'DP');
+      expect(list[1].dpAmount, 300000);
+      expect(list[1].deliveryTime, '10:30');
+      expect(list[1].address, 'Kantor Pertamina');
+      expect(list[1].cardMessage, 'Selamat Sukses');
+
+      expect(list[2].customerName, 'Mba Sari');
+      expect(list[2].customerPhone, '081234567890');
+      expect(list[2].qty, 1);
+      expect(list[2].unitPrice, 150000);
+      expect(list[2].deliveryTime, '14:00');
+      expect(list[2].deliveryMode, 'Diambil');
+      expect(list[2].address, 'DIAMBIL DI TOKO');
+    });
+
+    test('parses single labeled PO and jt/juta unit pricing without false split', () {
+      final ref = DateTime(2026, 12, 22, 10, 0);
+      const singleMsg = '''
+Nama: Ibu Dewi
+WA: 081338082277
+Instansi: RSUD Cilacap
+Tanggal: 25 Des
+Jam: 15:30
+Paket: 2 Hampers Buah VIP 1,5jt + Pita
+Alamat: Jl. Gatot Subroto No. 28
+Ucapan: Semoga Lekas Sembuh
+DP 500rb
+''';
+      final list = PosWaPoParser.parseBatch(singleMsg, nowRef: ref);
+      expect(list.length, 1);
+      final e = list.first;
+      expect(e.customerName, 'Ibu Dewi');
+      expect(e.customerPhone, '081338082277');
+      expect(e.institution, 'RSUD Cilacap');
+      expect(e.deliveryDate, DateTime(2026, 12, 25));
+      expect(e.deliveryTime, '15:30');
+      expect(e.qty, 2);
+      expect(e.unitPrice, 1500000);
+      expect(e.paymentStatus, 'DP');
+      expect(e.dpAmount, 500000);
+      expect(e.address, 'Jl. Gatot Subroto No. 28');
+      expect(e.cardMessage, 'Semoga Lekas Sembuh');
+    });
+
+    test('splits blank-line separated multi-PO blocks and preserves single-owner numbered list', () {
+      final ref = DateTime(2026, 12, 22, 10, 0);
+      const blankSep = '''
+Nama: Bu Ani
+Paket: 1 parsel keranjang 250rb
+Tanggal: 25 Des
+Alamat: Jl. S. Parman 5
+
+Nama: Pak Hendra
+Paket: 2 parsel box 300rb
+Diambil di toko
+''';
+      final multi = PosWaPoParser.parseBatch(blankSep, nowRef: ref);
+      expect(multi.length, 2);
+      expect(multi[0].customerName, 'Bu Ani');
+      expect(multi[0].deliveryDate, DateTime(2026, 12, 25));
+      expect(multi[0].unitPrice, 250000);
+      expect(multi[1].customerName, 'Pak Hendra');
+      expect(multi[1].deliveryMode, 'Diambil');
+
+      const singleOwner = '''
+Nama: Bu Rina
+WA: 081234567890
+1. Parsel keranjang 200rb
+2. Tambahan pita & kartu ucapan
+Alamat: Jl. Rinjani 12
+''';
+      final one = PosWaPoParser.parseBatch(singleOwner, nowRef: ref);
+      expect(one.length, 1);
+      expect(one.first.customerName, 'Bu Rina');
     });
   });
 }

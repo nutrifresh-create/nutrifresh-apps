@@ -1,11 +1,13 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/utils/pos_input_formatters.dart';
+import '../../../../core/utils/pos_wa_po_parser.dart';
 import '../../../../core/utils/qris_engine.dart';
 import '../../../../core/utils/terbilang.dart';
 import '../../../../core/widgets/nf_fruit_loader.dart';
@@ -857,6 +859,10 @@ class _PosCreatePoSheetState extends State<PosCreatePoSheet> {
   String _payStatus = 'Belum Bayar';
   int _repeatDays = 1;
   bool _saving = false;
+  bool _showWaFormatHelp = false;
+  List<ParsedWaPoEntry> _batchEntries = const [];
+  final Set<int> _batchSelected = {};
+  bool _savingBatch = false;
 
   bool get _isEdit => widget.existingPo != null;
 
@@ -930,100 +936,117 @@ class _PosCreatePoSheetState extends State<PosCreatePoSheet> {
     super.dispose();
   }
 
-  /// Auto-Parser teks chat WhatsApp pelanggan -> langsung isi Nama, WA, Instansi,
-  /// Tanggal, Jam, Qty, Harga, Alamat & Ucapan secara otomatis!
+  /// Auto-Parser teks chat WhatsApp pelanggan / owner ->
+  /// - Jika 1 PO: langsung isi form ini secara otomatis!
+  /// - Jika >1 PO (beda nama dalam 1 chat): tampilkan daftar preview Multi-PO siap simpan sekaligus!
   void _parseFromWaText() {
     final raw = _waPasteCtrl.text.trim();
     if (raw.isEmpty) {
       PosToast.show(context, 'Tempel teks chat WhatsApp terlebih dahulu.', isWarning: true);
       return;
     }
-    final lines = raw.split('\n').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
-    final lowerAll = raw.toLowerCase();
-
-    // 1. Nomor WA
-    final phoneM = RegExp(r'(\+?62|0)8[\d\s\-]{8,14}').firstMatch(raw);
-    if (phoneM != null) {
-      _phoneCtrl.text = phoneM.group(0)!.replaceAll(RegExp(r'[^\d+]'), '');
+    final parsedList = PosWaPoParser.parseBatch(raw);
+    if (parsedList.isEmpty) {
+      PosToast.show(context, 'Format pesan belum terbaca. Ketuk "Lihat Contoh Format" untuk panduan.', isWarning: true);
+      return;
     }
 
-    // 2. Jam kirim
-    final timeM = RegExp(r'(?:jam|pukul)?\s*(\d{1,2})[:.](\d{2})').firstMatch(lowerAll);
-    if (timeM != null) {
-      final hh = (int.tryParse(timeM.group(1)!) ?? 9).clamp(0, 23);
-      final mm = (int.tryParse(timeM.group(2)!) ?? 0).clamp(0, 59);
-      _delivTime = '${hh.toString().padLeft(2, '0')}:${mm.toString().padLeft(2, '0')}';
-    } else {
-      final hourOnly = RegExp(r'(?:jam|pukul)\s*(\d{1,2})\b').firstMatch(lowerAll);
-      if (hourOnly != null) {
-        final hh = (int.tryParse(hourOnly.group(1)!) ?? 9).clamp(0, 23);
-        _delivTime = '${hh.toString().padLeft(2, '0')}:00';
-      }
+    if (parsedList.length > 1 && !_isEdit) {
+      setState(() {
+        _batchEntries = parsedList;
+        _batchSelected
+          ..clear()
+          ..addAll(List.generate(parsedList.length, (i) => i));
+      });
+      NfMotion.success();
+      PosToast.show(
+        context,
+        'Terdeteksi ${parsedList.length} pesanan PO berbeda! Cek daftar di bawah lalu ketuk Simpan Semua.',
+      );
+      return;
     }
 
-    // 3. Tanggal kirim (hari ini / besok / lusa / dd-mm)
-    final now = DateTime.now();
-    if (lowerAll.contains('hari ini')) {
-      _delivDate = now;
-    } else if (lowerAll.contains('lusa')) {
-      _delivDate = now.add(const Duration(days: 2));
-    } else if (lowerAll.contains('besok')) {
-      _delivDate = now.add(const Duration(days: 1));
-    } else {
-      final dm = RegExp(r'\b(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?\b').firstMatch(raw);
-      if (dm != null) {
-        final d = int.tryParse(dm.group(1)!) ?? now.day;
-        final m = int.tryParse(dm.group(2)!) ?? now.month;
-        final yRaw = dm.group(3);
-        final y = yRaw != null ? (yRaw.length == 2 ? 2000 + (int.tryParse(yRaw) ?? 26) : (int.tryParse(yRaw) ?? now.year)) : now.year;
-        _delivDate = DateTime(y, m.clamp(1, 12), d.clamp(1, 31));
-      }
-    }
+    // 1 PO tunggal -> isi langsung ke seluruh kolom form!
+    final first = parsedList.first;
+    _batchEntries = const [];
+    _batchSelected.clear();
+    _nameCtrl.text = first.customerName;
+    if (first.customerPhone.isNotEmpty) _phoneCtrl.text = first.customerPhone;
+    if (first.institution.isNotEmpty) _instCtrl.text = first.institution;
+    _delivDate = first.deliveryDate;
+    _delivTime = first.deliveryTime;
+    _delivMode = first.deliveryMode;
+    _payStatus = first.paymentStatus;
+    _dpCtrl.text = first.dpAmount > 0 ? formatIntThousands(first.dpAmount) : '';
 
-    // 4. Mode kirim
-    if (lowerAll.contains('ambil') && !lowerAll.contains('antar')) {
-      _delivMode = 'Diambil';
-    } else if (lowerAll.contains('antar') || lowerAll.contains('kirim')) {
-      _delivMode = 'Diantar';
-    }
+    _itemDrafts.first.titleCtrl.text = first.parcelTitle;
+    _itemDrafts.first.qtyCtrl.text = '${first.qty}';
+    _itemDrafts.first.priceCtrl.text = formatIntThousands(first.unitPrice);
+    if (first.cardMessage.isNotEmpty) _itemDrafts.first.cardCtrl.text = first.cardMessage;
 
-    // 5. Harga & Qty pada item pertama
-    final priceM = RegExp(r'(?:rp\.?\s*)?(\d{2,4})\s*(k|rb|ribu)\b', caseSensitive: false).firstMatch(raw);
-    if (priceM != null) {
-      final pVal = (int.tryParse(priceM.group(1)!) ?? 150) * 1000;
-      _itemDrafts.first.priceCtrl.text = formatIntThousands(pVal);
-    }
-    final qtyM = RegExp(r'\b(\d{1,3})\s*(?:pcs|paket|box|parsel|parcel|keranjang|buah|x)\b', caseSensitive: false).firstMatch(raw);
-    if (qtyM != null) {
-      _itemDrafts.first.qtyCtrl.text = qtyM.group(1)!;
-    }
-
-    // 6. Baris berlabel (Nama, Instansi, Alamat, Ucapan, Paket)
-    for (final line in lines) {
-      final parts = line.split(':');
-      if (parts.length < 2) continue;
-      final key = parts.first.trim().toLowerCase();
-      final val = parts.sublist(1).join(':').trim();
-      if (val.isEmpty) continue;
-      if (key.contains('nama') || key.contains('pemesan') || key.contains('dari')) {
-        if (_nameCtrl.text.isEmpty) _nameCtrl.text = val;
-      } else if (key.contains('instansi') || key.contains('kantor') || key.contains('pt') || key.contains('perusahaan')) {
-        _instCtrl.text = val;
-      } else if (key.contains('alamat') || key.contains('tujuan') || key.contains('kirim ke')) {
-        _destDrafts.first.addrCtrl.text = val;
-      } else if (key.contains('ucapan') || key.contains('kartu')) {
-        _itemDrafts.first.cardCtrl.text = val;
-      } else if (key.contains('paket') || key.contains('parsel') || key.contains('pesanan')) {
-        _itemDrafts.first.titleCtrl.text = val;
-      }
-    }
-    if (_nameCtrl.text.isEmpty && lines.isNotEmpty) {
-      _nameCtrl.text = lines.first.replaceFirst(RegExp(r'^(halo|assalamualaikum|kak|min)[,\s]*', caseSensitive: false), '').trim();
+    if (first.deliveryMode == 'Diantar' && first.address.isNotEmpty) {
+      _destDrafts.first.addrCtrl.text = first.address;
+      _destDrafts.first.qtyCtrl.text = '${first.qty}';
     }
 
     setState(() {});
     NfMotion.success();
-    PosToast.show(context, 'Data chat WA berhasil diisi otomatis — cek kembali sebelum simpan!');
+    PosToast.show(context, 'Data PO a.n ${first.customerName} terisi otomatis — cek kembali sebelum simpan!');
+  }
+
+  Future<void> _saveBatchPos() async {
+    final chosen = [
+      for (var i = 0; i < _batchEntries.length; i++)
+        if (_batchSelected.contains(i)) _batchEntries[i],
+    ];
+    if (chosen.isEmpty) {
+      PosToast.show(context, 'Centang minimal 1 PO untuk disimpan.', isWarning: true);
+      return;
+    }
+    setState(() => _savingBatch = true);
+    try {
+      var savedCount = 0;
+      for (final e in chosen) {
+        final item = PosParcelOrderItem(
+          title: e.parcelTitle,
+          qty: e.qty,
+          unitPrice: e.unitPrice,
+          subtotal: e.subtotal,
+          deliveryMode: e.deliveryMode,
+          cardMessage: e.cardMessage,
+          destinations: [
+            PosParcelDestination(
+              recipientName: e.customerName,
+              recipientPhone: normalizePhoneId(e.customerPhone),
+              address: e.deliveryMode == 'Diambil' ? 'DIAMBIL DI TOKO' : e.address,
+              qty: e.qty,
+              cardMessage: e.cardMessage,
+            ),
+          ],
+        );
+        await widget.vm.createParcelPoAdvanced(
+          customerName: e.customerName,
+          customerPhone: e.customerPhone,
+          institution: e.institution,
+          firstDeliveryDate: e.deliveryDate,
+          deliveryTime: e.deliveryTime,
+          items: [item],
+          paymentStatus: e.paymentStatus,
+          dpAmount: e.dpAmount,
+          repeatDays: 1,
+        );
+        savedCount++;
+      }
+      if (!mounted) return;
+      NfMotion.success();
+      PosToast.show(context, '$savedCount PO Parsel berhasil dicatat sekaligus!');
+      Navigator.of(context).pop();
+    } catch (e) {
+      if (mounted) {
+        setState(() => _savingBatch = false);
+        PosToast.show(context, '$e'.replaceFirst('Exception: ', ''), isError: true);
+      }
+    }
   }
 
   int get _grandTotal => _itemDrafts.fold<int>(0, (sum, it) => sum + it.subtotal);
@@ -1174,7 +1197,7 @@ class _PosCreatePoSheetState extends State<PosCreatePoSheet> {
               controller: scrollCtrl,
               padding: EdgeInsets.fromLTRB(18, 12, 18, bottom + 18),
               children: [
-                // 1. WA CHAT AUTO-PARSER
+                // 1. WA CHAT AUTO-PARSER (MENDUKUNG 1 PO MAUPUN BANYAK PO BEDA NAMA SEKALIGUS!)
                 PosCard(
                   padding: const EdgeInsets.all(12),
                   radius: 16,
@@ -1185,23 +1208,71 @@ class _PosCreatePoSheetState extends State<PosCreatePoSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Row(
+                      Row(
                         children: [
-                          Icon(Icons.auto_fix_high_rounded, size: 17, color: Color(0xFF15803D)),
-                          SizedBox(width: 6),
-                          Text(
-                            'Tempel Chat WA -> Isi Otomatis',
-                            style: TextStyle(fontSize: 12.2, fontWeight: FontWeight.w900, color: Color(0xFF15803D)),
+                          const Icon(Icons.auto_fix_high_rounded, size: 17, color: Color(0xFF15803D)),
+                          const SizedBox(width: 6),
+                          const Expanded(
+                            child: Text(
+                              'Tempel Chat WA (1 atau Banyak PO Sekaligus)',
+                              style: TextStyle(fontSize: 12.2, fontWeight: FontWeight.w900, color: Color(0xFF15803D)),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () => setState(() => _showWaFormatHelp = !_showWaFormatHelp),
+                            style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                            child: Text(
+                              _showWaFormatHelp ? 'Tutup Contoh' : 'Contoh Format',
+                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
+                            ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 6),
+                      if (_showWaFormatHelp) ...[
+                        Container(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: isDark ? Colors.black26 : Colors.white,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: const Color(0xFF15803D).withValues(alpha: 0.25)),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Contoh 1 Chat Banyak PO (langsung copas):',
+                                style: TextStyle(fontSize: 10.8, fontWeight: FontWeight.w900, color: Color(0xFF15803D)),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                PosWaPoParser.sampleMultiTemplate,
+                                style: TextStyle(fontSize: 10.6, color: muted, height: 1.35),
+                              ),
+                              const SizedBox(height: 6),
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: TextButton.icon(
+                                  onPressed: () {
+                                    Clipboard.setData(const ClipboardData(text: PosWaPoParser.sampleMultiTemplate));
+                                    PosToast.show(context, 'Contoh format WA disalin!');
+                                  },
+                                  style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                                  icon: const Icon(Icons.copy_rounded, size: 14),
+                                  label: const Text('Salin Contoh', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 4),
                       TextField(
                         controller: _waPasteCtrl,
-                        maxLines: 3,
+                        maxLines: 4,
                         style: const TextStyle(fontSize: 11.8),
                         decoration: const InputDecoration(
-                          hintText: 'Contoh:\nNama: Bu Rina\nWA: 0812...\nPaket: 3 parsel 200rb besok jam 09:00\nAlamat: Jl. Gatot Subroto...',
+                          hintText: 'Tempel 1 PO atau langsung daftar banyak PO bernomor:\n1. Bu Rina - 2 parsel 200rb jam 09.00 diantar Jl. Rinjani (Lunas)\n2. Pak Budi - 1 buket 150rb jam 11.00 diambil di toko',
                           isDense: true,
                         ),
                       ),
@@ -1215,12 +1286,138 @@ class _PosCreatePoSheetState extends State<PosCreatePoSheet> {
                             visualDensity: VisualDensity.compact,
                           ),
                           icon: const Icon(Icons.bolt_rounded, size: 16),
-                          label: const Text('Isi Otomatis dari WA', style: TextStyle(fontSize: 11.6, fontWeight: FontWeight.w900)),
+                          label: const Text('Deteksi & Isi Otomatis', style: TextStyle(fontSize: 11.6, fontWeight: FontWeight.w900)),
                         ),
                       ),
                     ],
                   ),
                 ),
+
+                // PREVIEW BATCH MULTI-PO (MUNCUL OTOMATIS SAAT 1 CHAT BERISI >1 PO BEDA NAMA!)
+                if (_batchEntries.length > 1) ...[
+                  const SizedBox(height: 12),
+                  PosCard(
+                    padding: const EdgeInsets.all(13),
+                    radius: 18,
+                    tintColor: const Color(0xFF7C3AED).withValues(alpha: isDark ? 0.18 : 0.08),
+                    borderColor: const Color(0xFF7C3AED).withValues(alpha: 0.4),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.playlist_add_check_rounded, size: 20, color: Color(0xFF7C3AED)),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Terdeteksi ${_batchEntries.length} PO Beda Nama (${_batchSelected.length} Dipilih)',
+                                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Color(0xFF7C3AED)),
+                              ),
+                            ),
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              tooltip: 'Tutup mode banyak PO',
+                              onPressed: () => setState(() {
+                                _batchEntries = const [];
+                                _batchSelected.clear();
+                              }),
+                              icon: const Icon(Icons.close_rounded, size: 18),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        for (var i = 0; i < _batchEntries.length; i++) ...[
+                          Builder(builder: (_) {
+                            final e = _batchEntries[i];
+                            final checked = _batchSelected.contains(i);
+                            return InkWell(
+                              borderRadius: BorderRadius.circular(12),
+                              onTap: () => setState(() {
+                                if (checked) {
+                                  _batchSelected.remove(i);
+                                } else {
+                                  _batchSelected.add(i);
+                                }
+                              }),
+                              child: Container(
+                                margin: const EdgeInsets.only(bottom: 6),
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: isDark ? NfColors.cardDark : Colors.white,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: checked
+                                        ? const Color(0xFF7C3AED).withValues(alpha: 0.5)
+                                        : muted.withValues(alpha: 0.2),
+                                  ),
+                                ),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Icon(
+                                      checked ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
+                                      size: 20,
+                                      color: checked ? const Color(0xFF7C3AED) : muted,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Row(
+                                            children: [
+                                              Expanded(
+                                                child: Text(
+                                                  '${e.customerName}${e.institution.isNotEmpty ? ' (${e.institution})' : ''}',
+                                                  style: const TextStyle(fontSize: 12.6, fontWeight: FontWeight.w900),
+                                                ),
+                                              ),
+                                              PosStatusBadge(
+                                                label: e.paymentStatus == 'DP' && e.dpAmount > 0
+                                                    ? 'DP ${formatShortRupiah(e.dpAmount)}'
+                                                    : e.paymentStatus,
+                                                color: e.paymentStatus == 'Lunas'
+                                                    ? const Color(0xFF15803D)
+                                                    : const Color(0xFFD97706),
+                                                compact: true,
+                                              ),
+                                            ],
+                                          ),
+                                          Text(
+                                            '${e.qty}× ${e.parcelTitle} @${formatShortRupiah(e.unitPrice)} = ${formatRupiah(e.subtotal)}',
+                                            style: const TextStyle(fontSize: 11.4, fontWeight: FontWeight.w800, color: Color(0xFF0F766E)),
+                                          ),
+                                          Text(
+                                            '📅 ${formatShortDateId(e.deliveryDate)} ${e.deliveryTime} WIB • ${e.deliveryMode}${e.address.isNotEmpty && e.deliveryMode == 'Diantar' ? ' (${e.address})' : ''}',
+                                            style: TextStyle(fontSize: 10.6, color: muted),
+                                          ),
+                                          if (e.cardMessage.isNotEmpty)
+                                            Text(
+                                              '💌 "${e.cardMessage}"',
+                                              style: TextStyle(fontSize: 10.4, fontStyle: FontStyle.italic, color: muted),
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          }),
+                        ],
+                        const SizedBox(height: 6),
+                        PosGradientButton(
+                          label: 'Simpan ${_batchSelected.length} PO Sekaligus',
+                          icon: Icons.done_all_rounded,
+                          colors: const [Color(0xFF7C3AED), Color(0xFF15803D)],
+                          height: 46,
+                          loading: _savingBatch,
+                          onTap: _batchSelected.isEmpty ? null : _saveBatchPos,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 12),
 
                 // 2. DATA PEMESAN & JADWAL
