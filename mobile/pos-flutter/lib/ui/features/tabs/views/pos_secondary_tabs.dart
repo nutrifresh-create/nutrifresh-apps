@@ -19,47 +19,6 @@ import '../../printer/views/pos_printer_sheet.dart';
 import '../../shell/view_models/pos_view_model.dart';
 import '../../shift/views/shift_modals.dart';
 
-/// Tab 2 (Preview Aktif Gelombang 1+2 — workflow penuh hadir di Gelombang 3).
-class PosPesananTabView extends StatelessWidget {
-  const PosPesananTabView({super.key, required this.vm});
-  final PosViewModel vm;
-
-  @override
-  Widget build(BuildContext context) {
-    final accent = PosTabMood.pesanan.accent;
-    return NfFruitPullRefresh(
-      onRefresh: () => vm.refreshAllData(),
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 120),
-        children: [
-          NfStaggeredEntrance(
-            index: 0,
-            child: PosKpiTile(
-              label: 'Pesanan Online Aktif (${vm.activeBranch.name})',
-              value: '${vm.activeOnlineOrdersCount} Pesanan',
-              icon: Icons.shopping_bag_rounded,
-              color: accent,
-              subtitle: 'Notifikasi suara & lencana realtime sudah aktif',
-            ),
-          ),
-          const SizedBox(height: 14),
-          NfStaggeredEntrance(
-            index: 1,
-            child: PosEmptyCard(
-              icon: Icons.delivery_dining_rounded,
-              title: 'Modul Pesanan Online & PO Parsel — Gelombang 3',
-              subtitle:
-                  'Alur lengkap Timbang ke Kasir, Foto Timbang, Verifikasi/Tolak Bukti Bayar, Pilih/Ganti Kurir Internal & Ojol, Kunci Setoran COD, serta Live Chat Pelanggan akan dipasang di Gelombang 3.',
-              color: accent,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// Tab 3 (Pantau Stok, Stok Minus & Kritis Live — CRUD & Smart Purchase penuh hadir di Gelombang 4).
 class PosStokTabView extends StatefulWidget {
   const PosStokTabView({super.key, required this.vm});
@@ -982,7 +941,7 @@ class _PosKelolaTabViewState extends State<PosKelolaTabView> {
         ),
         const SizedBox(height: 10),
         Text(
-          'NutriFresh POS Native • v${PosConfig.appVersion} (Gelombang 1+2)',
+          'NutriFresh POS Native • v${PosConfig.appVersion} (Gelombang 1–3)',
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 11, color: muted),
         ),

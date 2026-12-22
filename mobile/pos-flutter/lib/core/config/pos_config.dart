@@ -16,8 +16,8 @@ class PosConfig {
   static const String oauthRedirectUrl =
       'id.my.nutrifresh.pos.flutter://login-callback';
 
-  static const String appVersion = '2.0.3';
-  static const int buildNumber = 20000004;
+  static const String appVersion = '2.1.0';
+  static const int buildNumber = 20000005;
 
   static const String updateManifestUrl =
       'https://github.com/nutrifresh-create/nutrifresh-apps/releases/download/latest-apks/update-pos-flutter.json';

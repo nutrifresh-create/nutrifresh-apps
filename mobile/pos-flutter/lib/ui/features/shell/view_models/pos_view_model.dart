@@ -43,7 +43,14 @@ class PosViewModel extends ChangeNotifier {
   List<PosReseller> resellers = const [];
   List<PosTransaction> transactions = const [];
   List<PosExpense> expenses = const [];
+  List<PosOnlineOrder> onlineOrders = [];
+  List<PosParcelOrder> parcelOrders = [];
   int activeOnlineOrdersCount = 0;
+
+  // --- Link Order Online / PO Parsel yang sedang ditimbang atau dilunasi di Kasir ---
+  PosOnlineOrder? activeLinkedOnlineOrder;
+  PosParcelOrder? activeLinkedParcelOrder;
+  bool isSettlingLinkedOrder = false;
 
   // --- Preferensi Kasir & Printer ---
   String viewMode = 'grid'; // 'grid' | 'list'
@@ -588,7 +595,8 @@ class PosViewModel extends ChangeNotifier {
         _supa.fetchResellers(),
         _supa.fetchRecentTransactions(activeBranchId),
         _supa.fetchRecentExpenses(activeBranchId),
-        _supa.fetchActiveOnlineOrdersCount(activeBranchId),
+        _supa.fetchOnlineOrders(activeBranchId),
+        _supa.fetchParcelOrders(activeBranchId),
       ]);
 
       settings = res[0] as PosStoreSettings;
@@ -599,7 +607,9 @@ class PosViewModel extends ChangeNotifier {
       resellers = res[5] as List<PosReseller>;
       transactions = res[6] as List<PosTransaction>;
       expenses = res[7] as List<PosExpense>;
-      activeOnlineOrdersCount = res[8] as int;
+      onlineOrders = List<PosOnlineOrder>.from(res[8] as List<PosOnlineOrder>);
+      parcelOrders = List<PosParcelOrder>.from(res[9] as List<PosParcelOrder>);
+      activeOnlineOrdersCount = _computeActiveOrdersBadge();
 
       if (thermalWidth.isEmpty) thermalWidth = settings.thermalWidth;
       await _store.saveCachedInventory(products);
@@ -617,18 +627,40 @@ class PosViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  int _computeActiveOrdersBadge() {
+    final activeIds = <String>{};
+    for (final o in onlineOrders) {
+      if (!o.isClosed) activeIds.add(o.id);
+    }
+    for (final p in parcelOrders) {
+      if (!p.isClosed) activeIds.add(p.id);
+    }
+    return activeIds.length;
+  }
+
+  Future<void> refreshOrdersOnly({bool playChimeIfIncreased = false}) async {
+    try {
+      final prev = activeOnlineOrdersCount;
+      final res = await Future.wait([
+        _supa.fetchOnlineOrders(activeBranchId),
+        _supa.fetchParcelOrders(activeBranchId),
+      ]);
+      onlineOrders = List<PosOnlineOrder>.from(res[0] as List<PosOnlineOrder>);
+      parcelOrders = List<PosParcelOrder>.from(res[1] as List<PosParcelOrder>);
+      activeOnlineOrdersCount = _computeActiveOrdersBadge();
+      if (playChimeIfIncreased && activeOnlineOrdersCount > prev && !alarmMuted) {
+        unawaited(PosAudioBridge.playOrderChime());
+      }
+      notifyListeners();
+    } catch (_) {}
+  }
+
   void _setupRealtimeIfNeeded() {
     if (_rtChannel != null) return;
     try {
       _rtChannel = _supa.subscribePosRealtime(
-        onOnlineOrderEvent: () async {
-          final prev = activeOnlineOrdersCount;
-          final next = await _supa.fetchActiveOnlineOrdersCount(activeBranchId);
-          activeOnlineOrdersCount = next;
-          if (next > prev && !alarmMuted) {
-            unawaited(PosAudioBridge.playOrderChime());
-          }
-          notifyListeners();
+        onOnlineOrderEvent: () {
+          unawaited(refreshOrdersOnly(playChimeIfIncreased: true));
         },
         onShiftOrTxEvent: () {
           unawaited(_refreshLiveShiftAndTx());
@@ -899,6 +931,9 @@ class PosViewModel extends ChangeNotifier {
     pointsToRedeem = 0;
     appliedVoucher = null;
     prepaidDp = 0;
+    activeLinkedOnlineOrder = null;
+    activeLinkedParcelOrder = null;
+    isSettlingLinkedOrder = false;
     _resetIdempotency();
     _store.saveCartDraft(cart);
     notifyListeners();
@@ -1266,6 +1301,15 @@ class PosViewModel extends ChangeNotifier {
           }
         : null;
 
+    final linkedOrdRef = isSettlingLinkedOrder ? activeLinkedOnlineOrder : null;
+    final linkedPoRef = isSettlingLinkedOrder ? activeLinkedParcelOrder : null;
+    if (linkedOrdRef != null) {
+      txPayload['linkedOnlineOrderId'] = linkedOrdRef.id;
+    }
+    if (linkedPoRef != null) {
+      txPayload['linkedPoId'] = linkedPoRef.id;
+    }
+
     var offlineSaved = false;
     try {
       final res = await _supa.commitPosTransaction(
@@ -1274,11 +1318,28 @@ class PosViewModel extends ChangeNotifier {
         branchId: activeBranchId,
         memberPayload: memberPayload,
         resellerId: resellerId,
+        linkedOnlineId: linkedOrdRef?.id,
+        linkedPoIds: linkedPoRef != null ? [linkedPoRef.id] : const [],
       );
       final pts = res['points'];
       if (pts is Map) {
         txPayload['pointsBefore'] = asInt(pts['pointsBefore'], ptsBefore);
         txPayload['pointsAfter'] = asInt(pts['pointsAfter'], ptsAfter);
+      }
+      if (linkedOrdRef != null) {
+        unawaited(_finalizeLinkedOrderAfterCheckout(
+          ord: linkedOrdRef,
+          po: linkedPoRef,
+          txId: txId,
+          finalTotal: total,
+          receiptToken: receiptToken,
+        ));
+      } else if (linkedPoRef != null) {
+        unawaited(_finalizeLinkedPoOnly(
+          po: linkedPoRef,
+          txId: txId,
+          receiptToken: receiptToken,
+        ));
       }
       if (piutangBridge != null) {
         await _supa.bridgePiutangToOffice(
@@ -1440,6 +1501,800 @@ class PosViewModel extends ChangeNotifier {
         unawaited(flushOfflineQueue());
       }
     });
+  }
+
+  // =========================================================================
+  // GELOMBANG 3: PESANAN ONLINE, PO PARSEL, KURIR, COD & LIVE CHAT PELANGGAN
+  // =========================================================================
+
+  void detachLinkedOrder() {
+    activeLinkedOnlineOrder = null;
+    activeLinkedParcelOrder = null;
+    isSettlingLinkedOrder = false;
+    prepaidDp = 0;
+    notifyListeners();
+  }
+
+  /// Muat item Pesanan Online ke Keranjang Kasir untuk penimbangan riil.
+  List<String> loadOnlineOrderForWeighing(PosOnlineOrder ord) {
+    if (!shift.isOpen) {
+      throw Exception('Shift kasir masih TUTUP! Buka Shift Kasir terlebih dahulu sebelum menimbang.');
+    }
+    final nextCart = <PosCartItem>[];
+    final missing = <String>[];
+    for (final it in ord.effectiveItems) {
+      final prod = firstOrNullOf(products.where((p) => p.id == it.id)) ??
+          firstOrNullOf(
+            products.where((p) => p.name.toLowerCase() == it.name.toLowerCase()),
+          );
+      if (prod == null) {
+        missing.add(it.name);
+        continue;
+      }
+      final noteParts = [
+        if (it.weightPref.isNotEmpty) it.weightPref,
+        if (it.itemNote.isNotEmpty) it.itemNote,
+      ].join(' • ');
+      nextCart.add(PosCartItem(
+        productId: prod.id,
+        name: prod.name,
+        category: prod.category,
+        unit: prod.unit,
+        price: prod.price,
+        normalPrice: prod.price,
+        cost: prod.cost,
+        qty: it.qty > 0 ? it.qty : prod.defaultNewCartQty,
+        imgUrl: prod.imgUrl,
+        isDynamicPrice: prod.isDynamicPrice,
+        bundleQty: prod.bundleQty,
+        bundlePrice: prod.bundlePrice,
+        isObral: prod.isObral,
+        itemNote: noteParts,
+        juiceRecipe: prod.juiceRecipe,
+      ));
+    }
+    cart = nextCart;
+    buyerMode = ord.memberId.isNotEmpty ? 'member' : 'reguler';
+    customerName = ord.customerName;
+    customerPhone = ord.customerPhone;
+    salesChannel = 'WhatsApp';
+    activeLinkedOnlineOrder = ord;
+    activeLinkedParcelOrder = null;
+    isSettlingLinkedOrder = false;
+    prepaidDp = 0;
+    _resetIdempotency();
+    _store.saveCartDraft(cart);
+    notifyListeners();
+    return missing;
+  }
+
+  /// Simpan hasil timbangan riil ke server, unggah foto timbang (opsional) & kabari pelanggan via Push!
+  Future<PosOnlineOrder> saveWeighingAndNotify({
+    Uint8List? weighPhotoBytes,
+    String cashierNote = '',
+    int? shippingFeeOverride,
+  }) async {
+    final ord = activeLinkedOnlineOrder;
+    if (ord == null) throw Exception('Tidak ada pesanan online yang sedang ditimbang.');
+    if (cart.isEmpty) throw Exception('Keranjang timbang kosong.');
+
+    var photoUrl = ord.weighPhotoUrl;
+    if (weighPhotoBytes != null && weighPhotoBytes.isNotEmpty) {
+      photoUrl = await _supa.uploadOrderMedia(weighPhotoBytes, '${ord.id}_weigh');
+    }
+
+    final weighedItems = cart
+        .map((c) => {
+              'id': c.productId,
+              'name': c.name,
+              'unit': c.unit,
+              'qty': c.qty,
+              'requestedQty': c.qty,
+              'price': c.price,
+              'subtotal': c.subtotal,
+              'itemNote': c.itemNote,
+            })
+        .toList();
+
+    final shipFee = shippingFeeOverride ?? ord.shippingFee;
+    final finalSub = cartGrandTotal;
+    final grand = finalSub + shipFee;
+    final nextStatus = ord.isCodUnpaid
+        ? (ord.isPickup ? 'Siap Diambil' : 'Diproses')
+        : 'Menunggu Pembayaran';
+
+    final updated = await _supa.persistOnlineOrder(
+      ord,
+      patch: {
+        'weighedItems': weighedItems,
+        'finalTotal': finalSub,
+        'shippingFee': shipFee,
+        'orderStatus': nextStatus,
+        if (photoUrl.isNotEmpty) 'weighPhotoUrl': photoUrl,
+        if (cashierNote.trim().isNotEmpty) 'cashierNote': cashierNote.trim(),
+        'weighedBy': profile?.name ?? 'Kasir',
+        'weighedAt': DateTime.now().toUtc().toIso8601String(),
+      },
+    );
+
+    _replaceOnlineOrderLocal(updated);
+    unawaited(_supa.dispatchOrderPush({
+      'order_id': updated.id,
+      'order_code': updated.orderCode,
+      'receipt_token': updated.receiptToken,
+      'branch_id': activeBranchId,
+      'target_roles': ['customer'],
+      'target_phone': updated.customerPhone,
+      'event_type': 'order_status',
+      'title': '⚖️ Buah Sudah Ditimbang! #${updated.orderCode}',
+      'body': updated.isCodUnpaid
+          ? 'Total akhir ${formatRupiah(grand)} (COD/Tunai). Pesanan segera kami siapkan!'
+          : 'Total akhir ${formatRupiah(grand)}. Silakan buka menu Pesanan untuk pembayaran QRIS/Transfer.',
+    }));
+
+    clearCart();
+    return updated;
+  }
+
+  /// Unggah Foto Timbang atau Foto Parsel langsung dari kartu Pesanan / PO.
+  Future<void> uploadOrderPhoto(
+    PosOnlineOrder ord,
+    Uint8List bytes, {
+    bool isParcel = false,
+  }) async {
+    final url = await _supa.uploadOrderMedia(
+      bytes,
+      '${ord.id}_${isParcel ? 'parcel' : 'weigh'}',
+    );
+    final updated = await _supa.persistOnlineOrder(
+      ord,
+      patch: {
+        'weighPhotoUrl': url,
+        if (isParcel) 'parcelPhotoUrl': url,
+      },
+    );
+    _replaceOnlineOrderLocal(updated);
+    final coPo = firstOrNullOf(parcelOrders.where((p) => p.id == ord.id));
+    if (coPo != null) {
+      final savedPo = await _supa.persistParcelOrder(
+        coPo,
+        patch: {'parcelPhotoUrl': url},
+        mirrorExtraPatch: {'parcelPhotoUrl': url, 'weighPhotoUrl': url},
+      );
+      _replaceParcelOrderLocal(savedPo);
+    }
+    unawaited(_supa.dispatchOrderPush({
+      'order_id': ord.id,
+      'order_code': ord.orderCode,
+      'receipt_token': ord.receiptToken,
+      'branch_id': activeBranchId,
+      'target_roles': ['customer'],
+      'target_phone': ord.customerPhone,
+      'event_type': 'order_status',
+      'title': isParcel
+          ? '📸 Foto Parsel Anda Siap! #${ord.orderCode}'
+          : '📸 Foto Timbangan Buah #${ord.orderCode}',
+      'body': 'Kasir baru saja mengunggah foto pesanan Anda. Ketuk untuk melihat.',
+    }));
+  }
+
+  /// Verifikasi bukti pembayaran pelanggan (Terbayar -> siap ambil / siap kirim).
+  Future<PosOnlineOrder> verifyPaymentProof(PosOnlineOrder ord) async {
+    final nextStatus = ord.isPickup ? 'Siap Diambil' : 'Terbayar';
+    final updated = await _supa.persistOnlineOrder(
+      ord,
+      patch: {
+        'orderStatus': nextStatus,
+        'paymentStatus': 'Lunas',
+        'paymentVerifiedBy': profile?.name ?? 'Kasir',
+        'paymentVerifiedAt': DateTime.now().toUtc().toIso8601String(),
+      },
+    );
+    _replaceOnlineOrderLocal(updated);
+    unawaited(_supa.dispatchOrderPush({
+      'order_id': updated.id,
+      'order_code': updated.orderCode,
+      'receipt_token': updated.receiptToken,
+      'branch_id': activeBranchId,
+      'target_roles': ['customer'],
+      'target_phone': updated.customerPhone,
+      'event_type': 'order_status',
+      'title': '✅ Pembayaran Diverifikasi! #${updated.orderCode}',
+      'body': updated.isPickup
+          ? 'Pembayaran lunas! Pesanan Anda sudah siap diambil di ${activeBranch.name}.'
+          : 'Pembayaran lunas! Pesanan Anda sedang disiapkan untuk pengiriman.',
+    }));
+    return updated;
+  }
+
+  /// Bonus UX Gelombang 3: Tolak Bukti Bayar -> kembalikan ke `Menunggu Pembayaran` + alasan ke chat!
+  Future<PosOnlineOrder> rejectPaymentProof(PosOnlineOrder ord, String reason) async {
+    final cleanReason = reason.trim().isEmpty
+        ? 'Nominal atau bukti transfer belum terbaca, mohon unggah ulang bukti yang jelas.'
+        : reason.trim();
+    final updated = await _supa.persistOnlineOrder(
+      ord,
+      patch: {
+        'orderStatus': 'Menunggu Pembayaran',
+        'paymentProofUrl': '',
+        'paymentRejectedReason': cleanReason,
+      },
+    );
+    _replaceOnlineOrderLocal(updated);
+    try {
+      await _supa.sendOrderChatRpc(
+        orderId: ord.id,
+        senderName: profile?.name ?? 'Kasir NutriFresh',
+        message: '⚠️ Bukti bayar perlu diunggah ulang: $cleanReason',
+      );
+    } catch (_) {}
+    unawaited(_supa.dispatchOrderPush({
+      'order_id': updated.id,
+      'order_code': updated.orderCode,
+      'receipt_token': updated.receiptToken,
+      'branch_id': activeBranchId,
+      'target_roles': ['customer'],
+      'target_phone': updated.customerPhone,
+      'event_type': 'order_status',
+      'title': '⚠️ Mohon Unggah Ulang Bukti Bayar #${updated.orderCode}',
+      'body': cleanReason,
+    }));
+    unawaited(refreshOrdersOnly());
+    return updated;
+  }
+
+  /// Tandai pesanan Ambil di Toko sudah Siap Diambil.
+  Future<PosOnlineOrder> markPickupOrderReady(PosOnlineOrder ord) async {
+    final updated = await _supa.persistOnlineOrder(
+      ord,
+      patch: {'orderStatus': 'Siap Diambil'},
+    );
+    _replaceOnlineOrderLocal(updated);
+    unawaited(_supa.dispatchOrderPush({
+      'order_id': updated.id,
+      'order_code': updated.orderCode,
+      'receipt_token': updated.receiptToken,
+      'branch_id': activeBranchId,
+      'target_roles': ['customer'],
+      'target_phone': updated.customerPhone,
+      'event_type': 'order_status',
+      'title': '🛍️ Pesanan Siap Diambil! #${updated.orderCode}',
+      'body': 'Buah segar Anda sudah siap diambil di ${activeBranch.name}.',
+    }));
+    return updated;
+  }
+
+  /// Lepas atau Ganti Kurir (Internal Staff / Ojol Maxim, GrabExpress, GoSend, Lalamove).
+  Future<void> dispatchOrderToDelivery({
+    required PosOnlineOrder ord,
+    PosParcelOrder? po,
+    required String channel, // 'staff' | 'ojol'
+    String courierName = '',
+    String courierEmail = '',
+    String ojolProvider = 'Maxim',
+    String driverNote = '',
+    String trackingUrl = '',
+  }) async {
+    final isOjol = channel == 'ojol';
+    final displayCourier = isOjol
+        ? (driverNote.trim().isNotEmpty ? '$ojolProvider (${driverNote.trim()})' : ojolProvider)
+        : (courierName.trim().isNotEmpty ? courierName.trim() : 'Kurir NutriFresh');
+    final nextStatus = isOjol ? 'Diantar Ojol' : 'Siap Diambil Kurir';
+
+    final patch = <String, dynamic>{
+      'orderStatus': nextStatus,
+      'deliveryChannel': channel,
+      'courierName': displayCourier,
+      if (isOjol) 'ojolProvider': ojolProvider,
+      if (isOjol) 'trackingUrl': trackingUrl.trim(),
+      if (!isOjol && courierEmail.trim().isNotEmpty) 'assignedCourierEmail': courierEmail.trim(),
+      'dispatchedAt': DateTime.now().toUtc().toIso8601String(),
+      'dispatchedBy': profile?.name ?? 'Kasir',
+    };
+
+    if (po != null) {
+      if (!po.isAssembledReady) {
+        throw Exception('DITOLAK: PO Parsel belum selesai dirakit! Tandai Selesai Dirakit terlebih dahulu.');
+      }
+      final savedPo = await _supa.persistParcelOrder(
+        po,
+        patch: patch,
+        mirrorOnlineStatus: nextStatus,
+        mirrorExtraPatch: patch,
+      );
+      _replaceParcelOrderLocal(savedPo);
+    }
+
+    final updated = await _supa.persistOnlineOrder(ord, patch: patch);
+    _replaceOnlineOrderLocal(updated);
+
+    if (isOjol) {
+      unawaited(_supa.dispatchOrderPush({
+        'order_id': updated.id,
+        'order_code': updated.orderCode,
+        'receipt_token': updated.receiptToken,
+        'branch_id': activeBranchId,
+        'target_roles': ['customer'],
+        'target_phone': updated.customerPhone,
+        'event_type': 'order_status',
+        'title': '🛵 Pesanan Dikirim via $ojolProvider! #${updated.orderCode}',
+        'body': driverNote.trim().isNotEmpty
+            ? 'Driver: ${driverNote.trim()}. Pantau status di aplikasi NutriFresh.'
+            : 'Paket Anda sedang dalam perjalanan via $ojolProvider.',
+      }));
+    } else {
+      unawaited(_supa.dispatchOrderPush({
+        'order_id': updated.id,
+        'order_code': updated.orderCode,
+        'receipt_token': updated.receiptToken,
+        'branch_id': activeBranchId,
+        'target_roles': ['staff'],
+        if (courierEmail.trim().isNotEmpty) 'assigned_email': courierEmail.trim(),
+        'staff_routing_mode': courierEmail.trim().isNotEmpty ? 'manual' : 'auto',
+        'event_type': 'delivery',
+        'dedupe_key': 'staff-ready:${updated.id}:${DateTime.now().millisecondsSinceEpoch}',
+        'title': '🛵 Order Siap Diambil Kurir! #${updated.orderCode}',
+        'body': 'Penerima: ${updated.customerName} (${formatRupiah(updated.grandTotal)}). Buka tab Antaran di NutriFresh Staff.',
+      }));
+    }
+  }
+
+  /// Konfirmasi paket Ojol sudah sampai di tangan pelanggan -> membuka tombol Selesaikan & Resi!
+  Future<PosOnlineOrder> confirmOjolDelivered(
+    PosOnlineOrder ord, {
+    PosParcelOrder? po,
+  }) async {
+    final nextStatus = ord.isCodUnpaid ? 'Terkirim • Tunggu Setor COD' : 'Terkirim • Lunas';
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    final updated = await _supa.persistOnlineOrder(
+      ord,
+      patch: {'orderStatus': nextStatus, 'deliveredAt': nowIso},
+    );
+    _replaceOnlineOrderLocal(updated);
+    if (po != null) {
+      final savedPo = await _supa.persistParcelOrder(
+        po,
+        patch: {'orderStatus': nextStatus, 'deliveredAt': nowIso},
+        mirrorOnlineStatus: nextStatus,
+      );
+      _replaceParcelOrderLocal(savedPo);
+    }
+    unawaited(_supa.dispatchOrderPush({
+      'order_id': updated.id,
+      'order_code': updated.orderCode,
+      'receipt_token': updated.receiptToken,
+      'branch_id': activeBranchId,
+      'target_roles': ['customer'],
+      'target_phone': updated.customerPhone,
+      'event_type': 'order_status',
+      'title': '📦 Pesanan Telah Sampai! #${updated.orderCode}',
+      'body': 'Terima kasih telah berbelanja di NutriFresh. Semoga buahnya segar & manis!',
+    }));
+    return updated;
+  }
+
+  /// Muat Pesanan Online / PO Parsel ke Kasir untuk pelunasan & penerbitan Resi Resmi
+  /// (mematuhi kunci keamanan pengantaran & konfirmasi setoran COD kurir!).
+  void prepareOrderSettlementInKasir(
+    PosOnlineOrder ord, {
+    PosParcelOrder? po,
+    bool codConfirmed = false,
+  }) {
+    if (!shift.isOpen) {
+      throw Exception('Shift kasir masih TUTUP! Buka Shift Kasir terlebih dahulu.');
+    }
+    if (!ord.canSettleNow) {
+      throw Exception(
+        ord.isPickup
+            ? 'Tandai pesanan sebagai "Siap Diambil" terlebih dahulu sebelum menyelesaikan pembayaran.'
+            : 'Transaksi dikunci: tunggu Kurir/Ojol menyelesaikan pengantaran terlebih dahulu.',
+      );
+    }
+    if (ord.isWaitingCodDeposit && !codConfirmed) {
+      throw Exception('Konfirmasi setoran uang COD dari kurir diperlukan terlebih dahulu.');
+    }
+
+    final nextCart = <PosCartItem>[];
+    if (po != null && po.items.isNotEmpty) {
+      for (final pi in po.items) {
+        nextCart.add(PosCartItem(
+          productId: 'PO-${po.id}',
+          name: pi.title,
+          category: 'Parsel Buah',
+          unit: 'Paket',
+          price: pi.unitPrice.toDouble(),
+          normalPrice: pi.unitPrice.toDouble(),
+          cost: 0,
+          qty: pi.qty.toDouble(),
+          itemNote: pi.cardMessage.isNotEmpty ? 'Ucapan: ${pi.cardMessage}' : pi.notes,
+          linkedPoId: po.id,
+        ));
+      }
+    } else {
+      for (final it in ord.effectiveItems) {
+        final prod = firstOrNullOf(products.where((p) => p.id == it.id)) ??
+            firstOrNullOf(products.where((p) => p.name.toLowerCase() == it.name.toLowerCase()));
+        nextCart.add(PosCartItem(
+          productId: prod?.id ?? it.id,
+          name: it.name,
+          category: prod?.category ?? 'Buah Lokal',
+          unit: it.unit,
+          price: it.price > 0 ? it.price : (prod?.price ?? 0),
+          normalPrice: prod?.price ?? it.price,
+          cost: prod?.cost ?? 0,
+          qty: it.qty > 0 ? it.qty : 1,
+          imgUrl: prod?.imgUrl ?? '',
+          itemNote: it.itemNote,
+        ));
+      }
+    }
+
+    if (ord.shippingFee > 0) {
+      nextCart.add(PosCartItem(
+        productId: 'ONGKIR-ONLINE',
+        name: 'Ongkos Kirim (${ord.deliveryMode})',
+        category: 'Layanan',
+        unit: 'Paket',
+        price: ord.shippingFee.toDouble(),
+        normalPrice: ord.shippingFee.toDouble(),
+        cost: 0,
+        qty: 1,
+      ));
+    }
+
+    cart = nextCart;
+    buyerMode = ord.memberId.isNotEmpty ? 'member' : 'reguler';
+    customerName = ord.customerName;
+    customerPhone = ord.customerPhone;
+    salesChannel = 'WhatsApp';
+    prepaidDp = po != null ? po.paidSoFar : 0;
+    activeLinkedOnlineOrder = ord;
+    activeLinkedParcelOrder = po;
+    isSettlingLinkedOrder = true;
+    _resetIdempotency();
+    _store.saveCartDraft(cart);
+    notifyListeners();
+  }
+
+  Future<void> _finalizeLinkedOrderAfterCheckout({
+    required PosOnlineOrder ord,
+    PosParcelOrder? po,
+    required String txId,
+    required int finalTotal,
+    required String receiptToken,
+  }) async {
+    try {
+      final updated = await _supa.persistOnlineOrder(
+        ord,
+        patch: {
+          'orderStatus': 'Selesai',
+          'paymentStatus': 'Lunas',
+          'linkedTxId': txId,
+          'finalTotal': finalTotal,
+          if (ord.receiptToken.isEmpty) 'receiptToken': receiptToken,
+        },
+      );
+      _replaceOnlineOrderLocal(updated);
+      if (po != null) {
+        final savedPo = await _supa.persistParcelOrder(
+          po,
+          patch: {
+            'orderStatus': 'Selesai',
+            'paymentStatus': 'Lunas',
+            'dpAmount': po.totalAmount,
+            'linkedTxId': txId,
+          },
+          mirrorOnlineStatus: 'Selesai',
+        );
+        _replaceParcelOrderLocal(savedPo);
+      }
+      unawaited(_supa.dispatchOrderPush({
+        'order_id': updated.id,
+        'order_code': updated.orderCode,
+        'receipt_token': updated.receiptToken.isNotEmpty ? updated.receiptToken : receiptToken,
+        'branch_id': activeBranchId,
+        'target_roles': ['customer'],
+        'target_phone': updated.customerPhone,
+        'event_type': 'order_status',
+        'title': '🧾 Transaksi Selesai & Resi Terbit! #${updated.orderCode}',
+        'body': 'Resi digital resmi NutriFresh sudah tersedia di menu Pesanan Saya.',
+      }));
+    } catch (_) {}
+  }
+
+  Future<void> _finalizeLinkedPoOnly({
+    required PosParcelOrder po,
+    required String txId,
+    required String receiptToken,
+  }) async {
+    try {
+      final savedPo = await _supa.persistParcelOrder(
+        po,
+        patch: {
+          'orderStatus': 'Selesai',
+          'paymentStatus': 'Lunas',
+          'dpAmount': po.totalAmount,
+          'linkedTxId': txId,
+          if (po.receiptToken.isEmpty) 'receiptToken': receiptToken,
+        },
+        mirrorOnlineStatus: 'Selesai',
+      );
+      _replaceParcelOrderLocal(savedPo);
+    } catch (_) {}
+  }
+
+  /// Batalkan pesanan online (+ cermin PO bila ada) & kirim notifikasi.
+  Future<void> cancelOnlineOrder(PosOnlineOrder ord, String reason) async {
+    final cleanReason = reason.trim().isEmpty ? 'Dibatalkan oleh toko' : reason.trim();
+    final updated = await _supa.persistOnlineOrder(
+      ord,
+      patch: {
+        'previousStatus': ord.orderStatus,
+        'orderStatus': 'Dibatalkan',
+        'cancelledBy': profile?.name ?? 'Kasir',
+        'cancelledAt': DateTime.now().toUtc().toIso8601String(),
+        'cancelReason': cleanReason,
+      },
+    );
+    _replaceOnlineOrderLocal(updated);
+    final coPo = firstOrNullOf(parcelOrders.where((p) => p.id == ord.id));
+    if (coPo != null) {
+      final savedPo = await _supa.persistParcelOrder(
+        coPo,
+        patch: {'orderStatus': 'Dibatalkan', 'cancelReason': cleanReason},
+        mirrorOnlineStatus: 'Dibatalkan',
+      );
+      _replaceParcelOrderLocal(savedPo);
+    }
+    final notifyStaff = !ord.isPickup &&
+        (ord.courierName.isNotEmpty ||
+            ord.isWaitingCourierOrInTransit ||
+            ord.isWaitingCodDeposit);
+    unawaited(_supa.dispatchOrderPush({
+      'order_id': updated.id,
+      'order_code': updated.orderCode,
+      'receipt_token': updated.receiptToken,
+      'branch_id': activeBranchId,
+      'target_roles': notifyStaff ? ['customer', 'staff'] : ['customer'],
+      'target_phone': updated.customerPhone,
+      'event_type': 'order_status',
+      'title': '❌ Pesanan Dibatalkan • #${updated.orderCode}',
+      'body': cleanReason,
+    }));
+  }
+
+  /// Kirim pesan teks / foto di Live Chat Pesanan Online & PO Parsel.
+  Future<void> sendOrderChat(
+    PosOnlineOrder ord, {
+    String message = '',
+    Uint8List? photoBytes,
+  }) async {
+    var imgUrl = '';
+    if (photoBytes != null && photoBytes.isNotEmpty) {
+      imgUrl = await _supa.uploadOrderMedia(photoBytes, '${ord.id}_chat');
+    }
+    final cleanMsg = message.trim();
+    if (cleanMsg.isEmpty && imgUrl.isEmpty) return;
+
+    final sender = profile?.name ?? 'Kasir NutriFresh';
+    await _supa.sendOrderChatRpc(
+      orderId: ord.id,
+      senderName: sender,
+      message: cleanMsg.isNotEmpty ? cleanMsg : '📷 Mengirim foto',
+      imageUrl: imgUrl,
+    );
+    unawaited(_supa.dispatchOrderPush({
+      'order_id': ord.id,
+      'order_code': ord.orderCode,
+      'receipt_token': ord.receiptToken,
+      'branch_id': activeBranchId,
+      'target_roles': ['customer'],
+      'target_phone': ord.customerPhone,
+      'event_type': 'chat',
+      'sender_name': sender,
+      'chat_text': cleanMsg.isNotEmpty ? cleanMsg : '📷 Foto baru dari kasir',
+      'title': '💬 Pesan dari $sender (#${ord.orderCode})',
+      'body': cleanMsg.isNotEmpty ? cleanMsg : 'Mengirim foto baru. Ketuk untuk melihat.',
+    }));
+    await refreshOrdersOnly();
+  }
+
+  /// Buat PO Parsel baru langsung dari POS Flutter.
+  Future<PosParcelOrder> createParcelPo({
+    required String customerName,
+    required String customerPhone,
+    String institution = '',
+    required String deliveryDate,
+    required String deliveryTime,
+    required String parcelTitle,
+    required int qty,
+    required int unitPrice,
+    required String deliveryMode,
+    String recipientName = '',
+    String address = '',
+    String cardMessage = '',
+    String notes = '',
+    required String paymentStatus,
+    int dpAmount = 0,
+  }) async {
+    final id = generatePosId('PO');
+    final total = qty * unitPrice;
+    final cleanDp = paymentStatus == 'Lunas'
+        ? total
+        : (paymentStatus == 'DP' ? dpAmount.clamp(0, total) : 0);
+    final item = PosParcelOrderItem(
+      title: parcelTitle.trim(),
+      qty: qty,
+      unitPrice: unitPrice,
+      subtotal: total,
+      deliveryMode: deliveryMode,
+      cardMessage: cardMessage.trim(),
+      notes: notes.trim(),
+      destinations: [
+        PosParcelDestination(
+          recipientName: recipientName.trim().isEmpty ? customerName.trim() : recipientName.trim(),
+          recipientPhone: normalizePhoneId(customerPhone),
+          address: deliveryMode == 'Diambil' ? 'DIAMBIL DI TOKO' : address.trim(),
+          qty: qty,
+          cardMessage: cardMessage.trim(),
+        ),
+      ],
+    );
+    final po = PosParcelOrder(
+      id: id,
+      branchId: activeBranchId,
+      orderCode: id,
+      receiptToken: generateReceiptToken(),
+      customerName: customerName.trim(),
+      customerPhone: normalizePhoneId(customerPhone),
+      institution: institution.trim(),
+      source: 'pos',
+      deliveryDate: deliveryDate,
+      deliveryTime: deliveryTime,
+      totalAmount: total,
+      dpAmount: cleanDp,
+      paymentStatus: paymentStatus,
+      orderStatus: 'Dikonfirmasi',
+      createdAt: DateTime.now().toUtc(),
+      items: [item],
+    );
+    final saved = await _supa.persistParcelOrder(po, mirrorOnlineStatus: 'PO Dikonfirmasi');
+    _replaceParcelOrderLocal(saved);
+    unawaited(refreshOrdersOnly());
+    return saved;
+  }
+
+  Future<PosParcelOrder> confirmParcelPo(PosParcelOrder po) async {
+    final saved = await _supa.persistParcelOrder(
+      po,
+      patch: {'orderStatus': 'Dikonfirmasi'},
+      mirrorOnlineStatus: 'PO Dikonfirmasi',
+    );
+    _replaceParcelOrderLocal(saved);
+    unawaited(_supa.dispatchOrderPush({
+      'order_id': saved.id,
+      'order_code': saved.orderCode,
+      'receipt_token': saved.receiptToken,
+      'branch_id': activeBranchId,
+      'target_roles': ['customer'],
+      'target_phone': saved.customerPhone,
+      'event_type': 'order_status',
+      'title': '✅ PO Parsel Dikonfirmasi! #${saved.orderCode}',
+      'body': 'Jadwal ${saved.deliveryDate} ${saved.deliveryTime} sudah tercatat di NutriFresh.',
+    }));
+    return saved;
+  }
+
+  Future<PosParcelOrder> markParcelPoAssembled(
+    PosParcelOrder po, {
+    Uint8List? photoBytes,
+  }) async {
+    var photoUrl = po.parcelPhotoUrl;
+    if (photoBytes != null && photoBytes.isNotEmpty) {
+      photoUrl = await _supa.uploadOrderMedia(photoBytes, '${po.id}_parcel');
+    }
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    final saved = await _supa.persistParcelOrder(
+      po,
+      patch: {
+        'assembledVerified': true,
+        'assembledAt': nowIso,
+        'assembledBy': profile?.name ?? 'Kasir',
+        'orderStatus': 'Selesai Dirakit',
+        if (photoUrl.isNotEmpty) 'parcelPhotoUrl': photoUrl,
+      },
+      mirrorOnlineStatus: 'PO Selesai Dirakit',
+      mirrorExtraPatch: {
+        'assembledVerified': true,
+        'assembledAt': nowIso,
+        if (photoUrl.isNotEmpty) 'parcelPhotoUrl': photoUrl,
+        if (photoUrl.isNotEmpty) 'weighPhotoUrl': photoUrl,
+      },
+    );
+    _replaceParcelOrderLocal(saved);
+    unawaited(_supa.dispatchOrderPush({
+      'order_id': saved.id,
+      'order_code': saved.orderCode,
+      'receipt_token': saved.receiptToken,
+      'branch_id': activeBranchId,
+      'target_roles': ['customer'],
+      'target_phone': saved.customerPhone,
+      'event_type': 'order_status',
+      'title': '🎁 Parsel Selesai Dirakit! #${saved.orderCode}',
+      'body': 'Parsel Anda sudah rapi & siap sesuai jadwal (${saved.deliveryDate} ${saved.deliveryTime}).',
+    }));
+    unawaited(refreshOrdersOnly());
+    return saved;
+  }
+
+  Future<PosParcelOrder> updateParcelPoPayment(
+    PosParcelOrder po, {
+    required String paymentStatus,
+    required int dpAmount,
+  }) async {
+    final cleanDp = paymentStatus == 'Lunas'
+        ? po.totalAmount
+        : (paymentStatus == 'DP' ? dpAmount.clamp(0, po.totalAmount) : 0);
+    final finalPayStatus =
+        cleanDp >= po.totalAmount && po.totalAmount > 0 ? 'Lunas' : paymentStatus;
+    final saved = await _supa.persistParcelOrder(
+      po,
+      patch: {'paymentStatus': finalPayStatus, 'dpAmount': cleanDp},
+    );
+    _replaceParcelOrderLocal(saved);
+    return saved;
+  }
+
+  Future<void> printOrderShippingLabel(PosOnlineOrder ord) async {
+    final p = savedPrinter;
+    if (p == null) {
+      throw Exception('Pilih & hubungkan printer Bluetooth terlebih dahulu.');
+    }
+    final bytes = EscPosBuilder.buildShippingLabel(
+      order: ord,
+      settings: _effectivePrintSettings,
+      branchName: activeBranch.name,
+    );
+    await PosPrinterBridge.printBytes(address: p.address, bytes: bytes);
+  }
+
+  Future<void> printParcelPoStickers(PosParcelOrder po) async {
+    final p = savedPrinter;
+    if (p == null) {
+      throw Exception('Pilih & hubungkan printer Bluetooth terlebih dahulu.');
+    }
+    final bytes = EscPosBuilder.buildPoSticker(
+      po: po,
+      settings: _effectivePrintSettings,
+      branchName: activeBranch.name,
+    );
+    await PosPrinterBridge.printBytes(address: p.address, bytes: bytes);
+  }
+
+  void _replaceOnlineOrderLocal(PosOnlineOrder updated) {
+    final next = List<PosOnlineOrder>.from(onlineOrders);
+    final idx = next.indexWhere((o) => o.id == updated.id);
+    if (idx >= 0) {
+      next[idx] = updated;
+    } else {
+      next.insert(0, updated);
+    }
+    onlineOrders = next;
+    activeOnlineOrdersCount = _computeActiveOrdersBadge();
+    notifyListeners();
+  }
+
+  void _replaceParcelOrderLocal(PosParcelOrder updated) {
+    final next = List<PosParcelOrder>.from(parcelOrders);
+    final idx = next.indexWhere((p) => p.id == updated.id);
+    if (idx >= 0) {
+      next[idx] = updated;
+    } else {
+      next.insert(0, updated);
+    }
+    parcelOrders = next;
+    activeOnlineOrdersCount = _computeActiveOrdersBadge();
+    notifyListeners();
   }
 
   // === PRINTER THERMAL BLUETOOTH SPP ===

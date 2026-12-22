@@ -1601,3 +1601,555 @@ class PosOfflineQueueEntry {
         retryCount: asInt(m['retryCount']),
       );
 }
+
+// ============================================================================
+// GELOMBANG 3: PESANAN ONLINE, PO PARSEL & LIVE CHAT PELANGGAN
+// ============================================================================
+
+/// Pesan chat pesanan antara Kasir/Toko, Kurir & Pelanggan (`order_chat`).
+class PosOrderChatMessage {
+  const PosOrderChatMessage({
+    required this.id,
+    required this.sender,
+    required this.role, // 'store' | 'customer' | 'courier' | 'system'
+    required this.text,
+    required this.at,
+    this.imageUrl = '',
+  });
+
+  final String id;
+  final String sender;
+  final String role;
+  final String text;
+  final String at;
+  final String imageUrl;
+
+  bool get isFromStore =>
+      role == 'store' || role == 'staff' || role == 'pos' || role == 'admin';
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'sender': sender,
+        'role': role,
+        'text': text,
+        'at': at,
+        if (imageUrl.isNotEmpty) 'imageUrl': imageUrl,
+      };
+
+  factory PosOrderChatMessage.fromJson(Map<String, dynamic> m) =>
+      PosOrderChatMessage(
+        id: asStr(m['id'], '${asStr(m['at'])}_${asStr(m['sender'])}'),
+        sender: asStr(m['sender'], asStr(m['senderName'], 'Pelanggan')),
+        role: asStr(m['role'], asStr(m['senderRole'], 'customer')).toLowerCase(),
+        text: asStr(m['text'], asStr(m['message'])),
+        at: asStr(m['at'], asStr(m['createdAt'])),
+        imageUrl: asStr(m['imageUrl'], asStr(m['image_url'])),
+      );
+}
+
+/// Baris item di Pesanan Online (`nf_online_orders.items` / `weighedItems`).
+class PosOnlineOrderItem {
+  const PosOnlineOrderItem({
+    required this.id,
+    required this.name,
+    required this.unit,
+    required this.qty,
+    required this.requestedQty,
+    required this.price,
+    required this.subtotal,
+    this.weightPref = '',
+    this.itemNote = '',
+  });
+
+  final String id;
+  final String name;
+  final String unit;
+  final double qty;
+  final double requestedQty;
+  final double price;
+  final int subtotal;
+  final String weightPref;
+  final String itemNote;
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'unit': unit,
+        'qty': qty,
+        'requestedQty': requestedQty,
+        'price': price,
+        'subtotal': subtotal,
+        if (weightPref.isNotEmpty) 'weightPref': weightPref,
+        if (itemNote.isNotEmpty) 'itemNote': itemNote,
+      };
+
+  factory PosOnlineOrderItem.fromJson(Map<String, dynamic> m) {
+    final q = asDouble(m['qty'], 1);
+    final req = asDouble(m['requestedQty'], q);
+    final pr = asDouble(m['price']);
+    final unit = asStr(m['unit'], 'Gram');
+    final explicitSub = asInt(m['subtotal']);
+    return PosOnlineOrderItem(
+      id: asStr(m['id'], asStr(m['productId'])),
+      name: asStr(m['name'], asStr(m['title'], 'Produk')),
+      unit: unit,
+      qty: q > 0 ? q : 1,
+      requestedQty: req > 0 ? req : (q > 0 ? q : 1),
+      price: pr,
+      subtotal: explicitSub > 0
+          ? explicitSub
+          : calculateLineAmount(price: pr, unit: unit, qty: q > 0 ? q : 1),
+      weightPref: asStr(m['weightPref']),
+      itemNote: asStr(m['itemNote'], asStr(m['note'])),
+    );
+  }
+}
+
+/// Pesanan Online Pelanggan & cermin PO Parsel (`nf_online_orders`).
+class PosOnlineOrder {
+  const PosOnlineOrder({
+    required this.id,
+    required this.branchId,
+    required this.orderCode,
+    required this.receiptToken,
+    required this.customerName,
+    required this.customerPhone,
+    required this.deliveryMode,
+    required this.address,
+    required this.paymentMethod,
+    required this.orderStatus,
+    required this.estimatedTotal,
+    required this.finalTotal,
+    required this.shippingFee,
+    required this.createdAt,
+    this.paymentStatus = '',
+    this.voucherCode = '',
+    this.voucherTitle = '',
+    this.voucherDiscount = 0,
+    this.memberId = '',
+    this.linkedTxId = '',
+    this.weighPhotoUrl = '',
+    this.parcelPhotoUrl = '',
+    this.paymentProofUrl = '',
+    this.deliveryProofUrl = '',
+    this.courierName = '',
+    this.deliveryChannel = '',
+    this.ojolProvider = '',
+    this.trackingUrl = '',
+    this.cashierNote = '',
+    this.customerNote = '',
+    this.lat,
+    this.lng,
+    this.isParcelOrder = false,
+    this.deliveredAt = '',
+    this.items = const [],
+    this.weighedItems = const [],
+    this.orderChat = const [],
+    this.rawData = const {},
+  });
+
+  final String id;
+  final String branchId;
+  final String orderCode;
+  final String receiptToken;
+  final String customerName;
+  final String customerPhone;
+  final String deliveryMode;
+  final String address;
+  final String paymentMethod;
+  final String paymentStatus;
+  final String orderStatus;
+  final int estimatedTotal;
+  final int finalTotal;
+  final int shippingFee;
+  final String voucherCode;
+  final String voucherTitle;
+  final int voucherDiscount;
+  final String memberId;
+  final String linkedTxId;
+  final String weighPhotoUrl;
+  final String parcelPhotoUrl;
+  final String paymentProofUrl;
+  final String deliveryProofUrl;
+  final String courierName;
+  final String deliveryChannel;
+  final String ojolProvider;
+  final String trackingUrl;
+  final String cashierNote;
+  final String customerNote;
+  final double? lat;
+  final double? lng;
+  final bool isParcelOrder;
+  final DateTime createdAt;
+  final String deliveredAt;
+  final List<PosOnlineOrderItem> items;
+  final List<PosOnlineOrderItem> weighedItems;
+  final List<PosOrderChatMessage> orderChat;
+  final Map<String, dynamic> rawData;
+
+  List<PosOnlineOrderItem> get effectiveItems =>
+      weighedItems.isNotEmpty ? weighedItems : items;
+
+  int get effectiveSubtotal => finalTotal > 0 ? finalTotal : estimatedTotal;
+  int get grandTotal => (effectiveSubtotal + shippingFee).clamp(0, 999999999);
+
+  String get _stLow => orderStatus.trim().toLowerCase();
+  bool get isCancelled => _stLow.contains('batal') || _stLow.contains('void');
+  bool get isCompleted => _stLow == 'selesai';
+  bool get isClosed => isCancelled || isCompleted;
+  bool get isPickup => deliveryMode.toLowerCase().contains('ambil');
+  bool get isCodUnpaid {
+    final pm = paymentMethod.toLowerCase();
+    return (pm.contains('cod') || pm.contains('tunai') || pm.contains('cash')) &&
+        paymentStatus.toLowerCase() != 'lunas';
+  }
+
+  bool get needsWeighing =>
+      !isClosed && !isParcelOrder && (_stLow.contains('timbang') || _stLow == 'baru');
+  bool get waitingPayment =>
+      !isClosed &&
+      (_stLow.contains('menunggu pembayaran') ||
+          _stLow.contains('verifikasi') ||
+          _stLow.contains('bukti'));
+  bool get hasUnverifiedProof =>
+      !isClosed &&
+      paymentProofUrl.isNotEmpty &&
+      (waitingPayment || _stLow.contains('verifikasi'));
+  bool get readyToDispatch =>
+      !isClosed &&
+      (_stLow == 'terbayar' ||
+          _stLow == 'diproses' ||
+          _stLow == 'po selesai dirakit' ||
+          _stLow == 'selesai dirakit' ||
+          (_stLow == 'menunggu pembayaran' && isCodUnpaid));
+  bool get isWaitingCourierOrInTransit =>
+      !isClosed &&
+      (_stLow.contains('siap diambil kurir') ||
+          _stLow.contains('diantar kurir') ||
+          _stLow.contains('siap kirim'));
+  bool get isOjolInTransit => !isClosed && _stLow.contains('diantar ojol');
+  bool get isWaitingCodDeposit =>
+      !isClosed && _stLow.contains('tunggu setor cod');
+  bool get isReadyPickup => !isClosed && _stLow == 'siap diambil';
+  bool get canSettleNow =>
+      !isClosed &&
+      (isReadyPickup ||
+          isWaitingCodDeposit ||
+          _stLow.contains('terkirim • lunas') ||
+          _stLow == 'terkirim');
+
+  String get mapsUrl {
+    if (lat != null && lng != null && (lat!.abs() > 0.01 || lng!.abs() > 0.01)) {
+      return 'https://www.google.com/maps/search/?api=1&query=$lat,$lng';
+    }
+    if (address.trim().isNotEmpty) {
+      return 'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(address.trim())}';
+    }
+    return '';
+  }
+
+  factory PosOnlineOrder.fromRow(Map<String, dynamic> raw) {
+    final m = unwrapNfRow(raw);
+    List<PosOnlineOrderItem> parseItems(dynamic v) {
+      if (v is! List) return const [];
+      return v
+          .whereType<Map>()
+          .map((e) => PosOnlineOrderItem.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+    }
+
+    List<PosOrderChatMessage> parseChat(dynamic v) {
+      if (v is! List) return const [];
+      return v
+          .whereType<Map>()
+          .map((e) => PosOrderChatMessage.fromJson(Map<String, dynamic>.from(e)))
+          .toList()
+        ..sort((a, b) => a.at.compareTo(b.at));
+    }
+
+    final id = asStr(m['id']);
+    final code = asStr(m['order_code'], asStr(m['orderCode'], id));
+    final latVal = m['lat'] ?? m['customerLat'];
+    final lngVal = m['lng'] ?? m['customerLng'];
+    final parsedLat = latVal != null ? asDouble(latVal, 0) : null;
+    final parsedLng = lngVal != null ? asDouble(lngVal, 0) : null;
+
+    return PosOnlineOrder(
+      id: id,
+      branchId: asStr(m['branch_id'], asStr(m['branchId'], 'cabang-1')),
+      orderCode: code,
+      receiptToken: asStr(m['receipt_token'], asStr(m['receiptToken'])),
+      customerName: asStr(m['customer_name'], asStr(m['customerName'], 'Pelanggan')),
+      customerPhone: normalizePhoneId(asStr(m['customer_phone'], asStr(m['customerPhone']))),
+      deliveryMode: asStr(m['delivery_mode'], asStr(m['deliveryMode'], 'Kirim ke Rumah')),
+      address: asStr(m['address']),
+      paymentMethod: asStr(m['payment_method'], asStr(m['paymentMethod'], 'QRIS')),
+      paymentStatus: asStr(m['paymentStatus'], asStr(m['payment_status'])),
+      orderStatus: asStr(m['order_status'], asStr(m['orderStatus'], 'Menunggu Timbang')),
+      estimatedTotal: asInt(m['estimated_total'], asInt(m['estimatedTotal'])),
+      finalTotal: asInt(m['final_total'], asInt(m['finalTotal'])),
+      shippingFee: asInt(m['shipping_fee'], asInt(m['shippingFee'])),
+      voucherCode: asStr(m['voucher_code'], asStr(m['voucherCode'])),
+      voucherTitle: asStr(m['voucher_title'], asStr(m['voucherTitle'])),
+      voucherDiscount: asInt(m['voucherDiscount'], asInt(m['discountRp'])),
+      memberId: asStr(m['member_id'], asStr(m['memberId'])),
+      linkedTxId: asStr(m['linked_tx_id'], asStr(m['linkedTxId'])),
+      weighPhotoUrl: asStr(m['weigh_photo_url'], asStr(m['weighPhotoUrl'])),
+      parcelPhotoUrl: asStr(m['parcelPhotoUrl']),
+      paymentProofUrl: asStr(m['payment_proof_url'], asStr(m['paymentProofUrl'])),
+      deliveryProofUrl: asStr(m['delivery_proof_url'], asStr(m['deliveryProofUrl'])),
+      courierName: asStr(m['courier_name'], asStr(m['courierName'])),
+      deliveryChannel: asStr(m['deliveryChannel']),
+      ojolProvider: asStr(m['ojolProvider']),
+      trackingUrl: asStr(m['trackingUrl']),
+      cashierNote: asStr(m['cashier_note'], asStr(m['cashierNote'])),
+      customerNote: asStr(m['note'], asStr(m['customerNote'])),
+      lat: (parsedLat != null && parsedLat.abs() > 0.01) ? parsedLat : null,
+      lng: (parsedLng != null && parsedLng.abs() > 0.01) ? parsedLng : null,
+      isParcelOrder: asBool(m['isParcelOrder']) || id.startsWith('PO-') || code.startsWith('PO-'),
+      createdAt: asDateTime(m['created_at'] ?? m['createdAt']),
+      deliveredAt: asStr(m['deliveredAt']),
+      items: parseItems(m['items']),
+      weighedItems: parseItems(m['weighedItems']),
+      orderChat: parseChat(m['order_chat'] ?? m['orderChat']),
+      rawData: m,
+    );
+  }
+}
+
+/// Tujuan kirim untuk satu baris item PO Parsel.
+class PosParcelDestination {
+  const PosParcelDestination({
+    required this.recipientName,
+    required this.recipientPhone,
+    required this.address,
+    required this.qty,
+    this.delivered = false,
+    this.cardMessage = '',
+    this.note = '',
+  });
+
+  final String recipientName;
+  final String recipientPhone;
+  final String address;
+  final int qty;
+  final bool delivered;
+  final String cardMessage;
+  final String note;
+
+  Map<String, dynamic> toJson() => {
+        'recipientName': recipientName,
+        'recipientPhone': recipientPhone,
+        'address': address,
+        'qty': qty,
+        'delivered': delivered,
+        if (cardMessage.isNotEmpty) 'cardMessage': cardMessage,
+        if (note.isNotEmpty) 'note': note,
+      };
+
+  factory PosParcelDestination.fromJson(Map<String, dynamic> m) =>
+      PosParcelDestination(
+        recipientName: asStr(m['recipientName'], asStr(m['name'])),
+        recipientPhone: asStr(m['recipientPhone'], asStr(m['phone'])),
+        address: asStr(m['address']),
+        qty: asInt(m['qty'], 1).clamp(1, 9999),
+        delivered: asBool(m['delivered']),
+        cardMessage: asStr(m['cardMessage'], asStr(m['greetingCard'])),
+        note: asStr(m['note']),
+      );
+}
+
+/// Item di dalam PO Parsel (`nf_parcel_orders.items`).
+class PosParcelOrderItem {
+  const PosParcelOrderItem({
+    required this.title,
+    required this.qty,
+    required this.unitPrice,
+    required this.subtotal,
+    this.deliveryMode = 'Diantar',
+    this.cardMessage = '',
+    this.notes = '',
+    this.destinations = const [],
+  });
+
+  final String title;
+  final int qty;
+  final int unitPrice;
+  final int subtotal;
+  final String deliveryMode; // 'Diantar' | 'Diambil'
+  final String cardMessage;
+  final String notes;
+  final List<PosParcelDestination> destinations;
+
+  Map<String, dynamic> toJson() => {
+        'title': title,
+        'name': title,
+        'qty': qty,
+        'unitPrice': unitPrice,
+        'price': unitPrice,
+        'subtotal': subtotal,
+        'deliveryMode': deliveryMode,
+        if (cardMessage.isNotEmpty) 'cardMessage': cardMessage,
+        if (notes.isNotEmpty) 'notes': notes,
+        if (destinations.isNotEmpty)
+          'destinations': destinations.map((e) => e.toJson()).toList(),
+      };
+
+  factory PosParcelOrderItem.fromJson(Map<String, dynamic> m) {
+    final q = asInt(m['qty'], 1).clamp(1, 9999);
+    final up = asInt(m['unitPrice'], asInt(m['price']));
+    final sub = asInt(m['subtotal'], q * up);
+    final rawDests = m['destinations'];
+    final dests = <PosParcelDestination>[];
+    if (rawDests is List) {
+      for (final d in rawDests) {
+        if (d is Map) {
+          dests.add(PosParcelDestination.fromJson(Map<String, dynamic>.from(d)));
+        }
+      }
+    }
+    return PosParcelOrderItem(
+      title: asStr(m['title'], asStr(m['name'], 'Parsel Buah')),
+      qty: q,
+      unitPrice: up,
+      subtotal: sub,
+      deliveryMode: asStr(m['deliveryMode'], 'Diantar'),
+      cardMessage: asStr(m['cardMessage'], asStr(m['greetingCard'])),
+      notes: asStr(m['notes'], asStr(m['note'])),
+      destinations: dests,
+    );
+  }
+}
+
+/// Pre-Order Parsel Buah (`nf_parcel_orders`).
+class PosParcelOrder {
+  const PosParcelOrder({
+    required this.id,
+    required this.branchId,
+    required this.orderCode,
+    required this.customerName,
+    required this.customerPhone,
+    required this.deliveryDate,
+    required this.deliveryTime,
+    required this.totalAmount,
+    required this.dpAmount,
+    required this.paymentStatus,
+    required this.orderStatus,
+    required this.createdAt,
+    this.receiptToken = '',
+    this.institution = '',
+    this.memberId = '',
+    this.source = 'pos',
+    this.assembledVerified = false,
+    this.assembledBy = '',
+    this.assembledAt = '',
+    this.parcelPhotoUrl = '',
+    this.courierName = '',
+    this.deliveryChannel = '',
+    this.ojolProvider = '',
+    this.trackingUrl = '',
+    this.linkedTxId = '',
+    this.items = const [],
+    this.rawData = const {},
+  });
+
+  final String id;
+  final String branchId;
+  final String orderCode;
+  final String receiptToken;
+  final String customerName;
+  final String customerPhone;
+  final String institution;
+  final String memberId;
+  final String source;
+  final String deliveryDate; // YYYY-MM-DD
+  final String deliveryTime; // HH:mm
+  final int totalAmount;
+  final int dpAmount;
+  final String paymentStatus; // 'Belum Bayar' | 'DP' | 'Lunas'
+  final String orderStatus;
+  final bool assembledVerified;
+  final String assembledBy;
+  final String assembledAt;
+  final String parcelPhotoUrl;
+  final String courierName;
+  final String deliveryChannel;
+  final String ojolProvider;
+  final String trackingUrl;
+  final String linkedTxId;
+  final DateTime createdAt;
+  final List<PosParcelOrderItem> items;
+  final Map<String, dynamic> rawData;
+
+  int get paidSoFar => paymentStatus == 'Lunas' ? totalAmount : dpAmount;
+  int get remainingDue => (totalAmount - paidSoFar).clamp(0, totalAmount);
+  bool get hasDelivery =>
+      items.isEmpty || items.any((it) => !it.deliveryMode.toLowerCase().contains('ambil'));
+
+  String get _stLow => orderStatus.trim().toLowerCase();
+  bool get isCancelled => _stLow.contains('batal') || _stLow.contains('void');
+  bool get isCompleted => _stLow == 'selesai';
+  bool get isClosed => isCancelled || isCompleted;
+  bool get isAssembledReady =>
+      assembledVerified ||
+      assembledAt.isNotEmpty ||
+      _stLow.contains('selesai dirakit') ||
+      _stLow.contains('siap diambil') ||
+      _stLow.contains('diantar') ||
+      _stLow.contains('terkirim') ||
+      isCompleted;
+
+  String get firstAddress {
+    for (final it in items) {
+      for (final d in it.destinations) {
+        if (d.address.trim().isNotEmpty && d.address.trim() != '-') {
+          return d.address.trim();
+        }
+      }
+    }
+    return asStr(rawData['address']);
+  }
+
+  factory PosParcelOrder.fromRow(Map<String, dynamic> raw) {
+    final m = unwrapNfRow(raw);
+    final rawItems = m['items'];
+    final items = <PosParcelOrderItem>[];
+    if (rawItems is List) {
+      for (final e in rawItems) {
+        if (e is Map) {
+          items.add(PosParcelOrderItem.fromJson(Map<String, dynamic>.from(e)));
+        }
+      }
+    }
+    final id = asStr(m['id']);
+    return PosParcelOrder(
+      id: id,
+      branchId: asStr(m['branch_id'], asStr(m['branchId'], 'cabang-1')),
+      orderCode: asStr(m['order_code'], asStr(m['orderCode'], id)),
+      receiptToken: asStr(m['receipt_token'], asStr(m['receiptToken'])),
+      customerName: asStr(m['customer_name'], asStr(m['customerName'], 'Pelanggan')),
+      customerPhone: normalizePhoneId(asStr(m['customer_phone'], asStr(m['customerPhone']))),
+      institution: asStr(m['institution']),
+      memberId: asStr(m['member_id'], asStr(m['memberId'])),
+      source: asStr(m['source'], 'pos'),
+      deliveryDate: asStr(m['delivery_date'], asStr(m['deliveryDate'])),
+      deliveryTime: asStr(m['delivery_time'], asStr(m['deliveryTime'], '09:00')),
+      totalAmount: asInt(m['total_amount'], asInt(m['totalAmount'])),
+      dpAmount: asInt(m['dp_amount'], asInt(m['dpAmount'])),
+      paymentStatus: asStr(m['payment_status'], asStr(m['paymentStatus'], 'Belum Bayar')),
+      orderStatus: asStr(m['order_status'], asStr(m['orderStatus'], 'Menunggu Konfirmasi')),
+      assembledVerified: asBool(m['assembledVerified']),
+      assembledBy: asStr(m['assembledBy']),
+      assembledAt: asStr(m['assembledAt']),
+      parcelPhotoUrl: asStr(m['parcelPhotoUrl'], asStr(m['weighPhotoUrl'])),
+      courierName: asStr(m['courierName'], asStr(m['courier_name'])),
+      deliveryChannel: asStr(m['deliveryChannel']),
+      ojolProvider: asStr(m['ojolProvider']),
+      trackingUrl: asStr(m['trackingUrl']),
+      linkedTxId: asStr(m['linked_tx_id'], asStr(m['linkedTxId'])),
+      createdAt: asDateTime(m['created_at'] ?? m['createdAt']),
+      items: items,
+      rawData: m,
+    );
+  }
+}

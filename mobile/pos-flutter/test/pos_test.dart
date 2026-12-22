@@ -198,4 +198,73 @@ void main() {
       expect(pc.isComputerOrPhone, isTrue);
     });
   });
+
+  group('Wave 3 Online Orders, PO Parsel & Thermal Labels', () {
+    test('parses OnlineOrder lifecycle states & builds shipping label', () {
+      final ord = PosOnlineOrder.fromRow({
+        'id': 'ORD-101',
+        'branch_id': 'cabang-1',
+        'order_code': 'NF-101',
+        'receipt_token': 'ABC123',
+        'customer_name': 'Siti',
+        'customer_phone': '081234567890',
+        'delivery_mode': 'Kirim ke Rumah',
+        'address': 'Jl. Rinjani No. 10 Cilacap',
+        'payment_method': 'COD / Tunai',
+        'order_status': 'Terkirim • Tunggu Setor COD',
+        'estimated_total': 90000,
+        'final_total': 95000,
+        'shipping_fee': 5000,
+        'items': [
+          {'id': 'p1', 'name': 'Mangga Manalagi', 'unit': 'Gram', 'qty': 1000, 'price': 25000, 'subtotal': 25000},
+        ],
+      });
+      expect(ord.grandTotal, 100000);
+      expect(ord.isWaitingCodDeposit, isTrue);
+      expect(ord.canSettleNow, isTrue);
+      expect(ord.mapsUrl.contains('google.com/maps'), isTrue);
+
+      final labelBytes = EscPosBuilder.buildShippingLabel(
+        order: ord,
+        settings: const PosStoreSettings(),
+        branchName: 'Cabang 1',
+      );
+      expect(labelBytes.length, greaterThan(60));
+      expect(labelBytes.sublist(labelBytes.length - 4), [0x1D, 0x56, 0x42, 0x00]);
+    });
+
+    test('parses PO Parsel remainingDue & builds PO thermal sticker', () {
+      final po = PosParcelOrder.fromRow({
+        'id': 'PO-55',
+        'order_code': 'PO-55',
+        'customer_name': 'Dinas Pendidikan',
+        'customer_phone': '081299998888',
+        'delivery_date': '2026-12-24',
+        'delivery_time': '09:00',
+        'total_amount': 300000,
+        'dp_amount': 100000,
+        'payment_status': 'DP',
+        'order_status': 'Selesai Dirakit',
+        'items': [
+          {
+            'title': 'Parsel Premium',
+            'qty': 2,
+            'unitPrice': 150000,
+            'subtotal': 300000,
+            'deliveryMode': 'Diantar',
+            'cardMessage': 'Selamat Hari Ibu',
+          },
+        ],
+      });
+      expect(po.remainingDue, 200000);
+      expect(po.isAssembledReady, isTrue);
+      final sticker = EscPosBuilder.buildPoSticker(
+        po: po,
+        settings: const PosStoreSettings(),
+        branchName: 'Cabang 1',
+      );
+      expect(sticker.length, greaterThan(60));
+      expect(sticker.sublist(sticker.length - 4), [0x1D, 0x56, 0x42, 0x00]);
+    });
+  });
 }

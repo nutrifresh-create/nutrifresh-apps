@@ -14,7 +14,8 @@ import '../../../../domain/models/store_models.dart';
 import '../view_models/shop_view_model.dart';
 
 /// Nota / Resi Digital resmi NutriFresh yang terhubung langsung ke RPC `nf_get_public_receipt`
-/// (menampilkan ID Transaksi Kasir, Stempel LUNAS/VOID, Kasir, Poin, & Kembalian) + Simpan/Bagikan PNG.
+/// (mendukung Nota Kasir POS `TRX-*` maupun Pesanan Online `NF-*`, lengkap item, diskon,
+/// stempel LUNAS/VOID, kasir, poin, & kembalian) + Simpan/Bagikan PNG.
 class DigitalReceiptSheet extends StatefulWidget {
   const DigitalReceiptSheet({
     super.key,
@@ -107,7 +108,61 @@ class _DigitalReceiptSheetState extends State<DigitalReceiptSheet> {
   }
 
   static int _asInt(dynamic v) =>
-      v is num ? v.round() : int.tryParse('${v ?? ''}') ?? 0;
+      v is num ? v.round() : int.tryParse('${v ?? ''}'.replaceAll(RegExp(r'[^0-9-]'), '')) ?? 0;
+
+  static double _asDouble(dynamic v) =>
+      v is num ? v.toDouble() : double.tryParse('${v ?? ''}'.replaceAll(',', '.')) ?? 0;
+
+  static String _asStr(dynamic v) => v == null ? '' : '$v'.trim();
+
+  static String _formatOfficialQty(double qty, String unit) {
+    final u = unit.trim().toLowerCase();
+    if (u == 'gram' || u == 'gr' || u == 'g') {
+      if (qty >= 1000) {
+        final kg = qty / 1000.0;
+        final txt = (kg - kg.round()).abs() < 0.005
+            ? '${kg.round()}'
+            : kg.toStringAsFixed(2).replaceAll(RegExp(r'0+$'), '').replaceAll(RegExp(r'\.$'), '').replaceAll('.', ',');
+        return '$txt Kg';
+      }
+      return '${qty.round()} gr';
+    }
+    final qTxt = (qty - qty.round()).abs() < 0.005
+        ? '${qty.round()}'
+        : qty.toStringAsFixed(1).replaceAll('.', ',');
+    return unit.trim().isEmpty ? qTxt : '$qTxt ${unit.trim()}';
+  }
+
+  List<({String qtyLabel, String name, int subtotal, String note})> _resolveItems(
+    Map<String, dynamic> tx,
+    OnlineOrderSummary o,
+  ) {
+    final rawList = tx['items'];
+    if (rawList is List && rawList.isNotEmpty) {
+      final parsed = <({String qtyLabel, String name, int subtotal, String note})>[];
+      for (final entry in rawList) {
+        if (entry is! Map) continue;
+        final m = Map<String, dynamic>.from(entry);
+        final name = _asStr(m['name'] ?? m['title'] ?? m['productName']);
+        if (name.isEmpty) continue;
+        final qty = _asDouble(m['qty'] ?? m['quantity'] ?? 1);
+        final unit = _asStr(m['unit']);
+        final sub = _asInt(m['subtotal'] ?? m['total'] ?? m['lineTotal']);
+        final note = _asStr(m['itemNote'] ?? m['note']);
+        parsed.add((
+          qtyLabel: _formatOfficialQty(qty > 0 ? qty : 1, unit),
+          name: name,
+          subtotal: sub,
+          note: note,
+        ));
+      }
+      if (parsed.isNotEmpty) return parsed;
+    }
+    return [
+      for (final it in o.lineItems)
+        (qtyLabel: it.qtyLabel, name: it.name, subtotal: it.subtotal, note: ''),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -115,32 +170,102 @@ class _DigitalReceiptSheetState extends State<DigitalReceiptSheet> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final sheetBg = isDark ? NfColors.surfaceDark : const Color(0xFFF3F5F2);
 
+    final officialNotFound = _official.isNotEmpty && _official['ok'] == false;
+    final officialErrorReason = _asStr(_official['reason']);
+    final kind = _asStr(_official['kind']); // 'transaction' | 'online_order'
+
+    final storeMap = _official['store'] is Map
+        ? Map<String, dynamic>.from(_official['store'] as Map)
+        : const <String, dynamic>{};
+
     // Ekstrak data nota kasir resmi bila sudah tersedia dari `nf_get_public_receipt`.
     final tx = _official['transaction'] is Map
         ? Map<String, dynamic>.from(_official['transaction'] as Map)
         : (_official['receipt'] is Map
             ? Map<String, dynamic>.from(_official['receipt'] as Map)
             : _official);
-    final linkedTxId =
-        '${tx['linkedTxId'] ?? tx['txId'] ?? tx['tx_id'] ?? _official['linkedTxId'] ?? ''}'
-            .trim();
-    final cashierName =
-        '${tx['cashier'] ?? tx['cashierName'] ?? tx['cashier_name'] ?? ''}'
-            .trim();
+
+    final officialId = _asStr(tx['id']);
+    final displayCode = officialId.isNotEmpty ? officialId : o.orderCode;
+    final linkedTxId = _asStr(
+      tx['linkedTxId'] ?? tx['txId'] ?? tx['tx_id'] ?? _official['linkedTxId'],
+    );
+    final cashierName = _asStr(tx['cashier'] ?? tx['cashierName'] ?? tx['cashier_name']);
+    final customerName = _asStr(tx['customerName'] ?? tx['customer_name']);
+
+    final rawTxStatus = _asStr(tx['status'] ?? tx['orderStatus']);
+    final rawStatusLow = rawTxStatus.toLowerCase();
     final isVoid = tx['isVoid'] == true ||
         tx['is_void'] == true ||
+        rawStatusLow == 'cancelled' ||
+        rawStatusLow == 'void' ||
+        rawStatusLow.contains('batal') ||
         o.isCancelled;
     final isPaid = !isVoid &&
         (tx['isPaid'] == true ||
             tx['paid'] == true ||
+            rawStatusLow == 'success' ||
+            rawStatusLow == 'lunas' ||
+            kind == 'transaction' ||
             o.isCompleted ||
             linkedTxId.isNotEmpty);
+
+    final displayStatus = isVoid
+        ? 'Dibatalkan / VOID'
+        : (rawStatusLow == 'success'
+            ? 'Lunas'
+            : (rawTxStatus.isNotEmpty
+                ? rawTxStatus
+                : (o.status.isNotEmpty ? o.status : (isPaid ? 'Lunas' : 'Diproses'))));
+
+    final paymentMethod = _asStr(tx['paymentMethod'] ?? tx['payment_method']).isNotEmpty
+        ? _asStr(tx['paymentMethod'] ?? tx['payment_method'])
+        : (o.paymentMethod.isNotEmpty ? o.paymentMethod : (kind == 'transaction' ? 'Tunai' : ''));
+
+    final deliveryMode = _asStr(tx['deliveryMode'] ?? tx['delivery_mode']).isNotEmpty
+        ? _asStr(tx['deliveryMode'] ?? tx['delivery_mode'])
+        : (o.deliveryMode.isNotEmpty
+            ? o.deliveryMode
+            : (kind == 'transaction' ? 'Belanja di Toko' : ''));
+
+    final items = _resolveItems(tx, o);
+    final itemsSum = items.fold<int>(0, (s, e) => s + e.subtotal);
+
+    final officialTotal = _asInt(
+      tx['total'] ?? tx['finalTotal'] ?? tx['estimatedTotal'],
+    );
+    final officialDiscount = _asInt(tx['totalDiscount'] ?? tx['discountRp']);
+    final effectiveDiscount = officialDiscount > 0 ? officialDiscount : o.discountRp;
+    final effectiveShipping = _asInt(tx['shippingFee']) > 0
+        ? _asInt(tx['shippingFee'])
+        : o.shippingFee;
+    final effectiveTotal = officialTotal > 0
+        ? officialTotal
+        : (o.grandTotal > 0 ? o.grandTotal : (itemsSum - effectiveDiscount + effectiveShipping).clamp(0, 999999999));
+
+    final explicitSubtotal = _asInt(tx['subtotalItems'] ?? tx['subtotal']);
+    final effectiveSubtotal = explicitSubtotal > 0
+        ? explicitSubtotal
+        : (itemsSum > 0
+            ? itemsSum
+            : (effectiveTotal + effectiveDiscount - effectiveShipping).clamp(0, 999999999));
+
     final cashPaid = _asInt(tx['cash'] ?? tx['cashPaid'] ?? tx['amountPaid']);
     final changeRp = _asInt(tx['change'] ?? tx['changeRp']);
     final ptsEarned = _asInt(tx['pointsEarned'] ?? tx['points_earned']);
     final ptsAfter = _asInt(tx['pointsAfter'] ?? tx['points_after']);
-    final preDiscountSubtotal = o.total + o.discountRp;
-    final formattedDate = NfTime.formatDateTime(o.createdAt);
+
+    final rawDate = _asStr(tx['date'] ?? tx['createdAt']).isNotEmpty
+        ? _asStr(tx['date'] ?? tx['createdAt'])
+        : o.createdAt;
+    final formattedDate = NfTime.formatDateTime(rawDate);
+
+    final shopAddress = _asStr(storeMap['shopAddress']).isNotEmpty
+        ? _asStr(storeMap['shopAddress'])
+        : widget.settings.shopAddress;
+    final footerText = _asStr(storeMap['receiptFooterText']).isNotEmpty
+        ? _asStr(storeMap['receiptFooterText'])
+        : 'Terima kasih telah berbelanja buah segar di NutriFresh!';
 
     return Padding(
       padding: const EdgeInsets.only(top: 28),
@@ -151,7 +276,7 @@ class _DigitalReceiptSheetState extends State<DigitalReceiptSheet> {
         ),
         child: DraggableScrollableSheet(
           expand: false,
-          initialChildSize: 0.80,
+          initialChildSize: 0.82,
           minChildSize: 0.55,
           maxChildSize: 0.94,
           builder: (_, scrollCtrl) => Column(
@@ -177,7 +302,7 @@ class _DigitalReceiptSheetState extends State<DigitalReceiptSheet> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Resi Digital #${o.orderCode}',
+                        'Resi Digital #$displayCode',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.titleLarge,
@@ -208,6 +333,40 @@ class _DigitalReceiptSheetState extends State<DigitalReceiptSheet> {
                     physics: const BouncingScrollPhysics(),
                     padding: const EdgeInsets.all(18),
                     children: [
+                      if (officialNotFound) ...[
+                        Container(
+                          margin: const EdgeInsets.only(bottom: 14),
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: NfColors.danger.withValues(alpha: 0.10),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: NfColors.danger.withValues(alpha: 0.35),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.error_outline_rounded,
+                                color: NfColors.danger,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  officialErrorReason.isNotEmpty
+                                      ? officialErrorReason
+                                      : 'Resi tidak ditemukan atau tautan keamanan tidak cocok.',
+                                  style: const TextStyle(
+                                    color: NfColors.danger,
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                       RepaintBoundary(
                         key: _captureKey,
                         child: Container(
@@ -244,14 +403,15 @@ class _DigitalReceiptSheetState extends State<DigitalReceiptSheet> {
                                   letterSpacing: 1.4,
                                 ),
                               ),
-                              Text(
-                                widget.settings.shopAddress,
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  color: Colors.black54,
-                                  fontSize: 11,
+                              if (shopAddress.isNotEmpty)
+                                Text(
+                                  shopAddress,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    color: Colors.black54,
+                                    fontSize: 11,
+                                  ),
                                 ),
-                              ),
                               if (isPaid || isVoid) ...[
                                 const SizedBox(height: 10),
                                 Center(
@@ -291,58 +451,94 @@ class _DigitalReceiptSheetState extends State<DigitalReceiptSheet> {
                               ],
                               const SizedBox(height: 10),
                               const Divider(color: Colors.black12),
-                              _RcRow('Kode Pesanan', '#${o.orderCode}'),
-                              if (linkedTxId.isNotEmpty)
+                              _RcRow(
+                                kind == 'transaction' ? 'No. Nota' : 'Kode Pesanan',
+                                '#$displayCode',
+                              ),
+                              if (linkedTxId.isNotEmpty && linkedTxId != displayCode)
                                 _RcRow('No. Nota Kasir', linkedTxId),
-                              _RcRow('Status', o.status),
-                              _RcRow('Metode', o.paymentMethod),
-                              _RcRow('Pengiriman', o.deliveryMode),
+                              if (customerName.isNotEmpty)
+                                _RcRow('Pelanggan', customerName),
+                              _RcRow('Status', displayStatus),
+                              if (paymentMethod.isNotEmpty)
+                                _RcRow('Metode', paymentMethod),
+                              if (deliveryMode.isNotEmpty)
+                                _RcRow('Layanan', deliveryMode),
                               if (cashierName.isNotEmpty)
                                 _RcRow('Kasir', cashierName),
                               if (formattedDate.isNotEmpty)
                                 _RcRow('Waktu', formattedDate),
                               const Divider(color: Colors.black12, height: 20),
-                              for (final it in o.lineItems)
-                                Padding(
-                                  padding: const EdgeInsets.only(bottom: 6),
-                                  child: Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          '${it.qtyLabel} × ${it.name}',
-                                          style: const TextStyle(
-                                            color: Colors.black87,
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Text(
-                                        formatRupiah(it.subtotal),
-                                        style: const TextStyle(
-                                          color: Colors.black87,
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                    ],
+                              if (_loadingOfficial && items.isEmpty)
+                                const Padding(
+                                  padding: EdgeInsets.symmetric(vertical: 14),
+                                  child: Center(
+                                    child: NfFruitMorphLoader(
+                                      size: 26,
+                                      color: NfColors.forest,
+                                      label: 'Memuat rincian nota resmi...',
+                                    ),
                                   ),
-                                ),
+                                )
+                              else
+                                for (final it in items)
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 7),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Expanded(
+                                              child: Text(
+                                                '${it.qtyLabel} × ${it.name}',
+                                                style: const TextStyle(
+                                                  color: Colors.black87,
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Text(
+                                              formatRupiah(it.subtotal),
+                                              style: const TextStyle(
+                                                color: Colors.black87,
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        if (it.note.isNotEmpty)
+                                          Padding(
+                                            padding: const EdgeInsets.only(top: 2),
+                                            child: Text(
+                                              '* ${it.note}',
+                                              style: const TextStyle(
+                                                color: Colors.black45,
+                                                fontSize: 10.5,
+                                                fontStyle: FontStyle.italic,
+                                              ),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
                               const Divider(color: Colors.black12, height: 20),
                               _RcRow(
                                 'Subtotal',
-                                formatRupiah(preDiscountSubtotal),
+                                formatRupiah(effectiveSubtotal),
                               ),
-                              if (o.discountRp > 0)
+                              if (effectiveDiscount > 0)
                                 _RcRow(
                                   'Diskon ${o.voucherCode}'.trim(),
-                                  '-${formatRupiah(o.discountRp)}',
+                                  '-${formatRupiah(effectiveDiscount)}',
                                 ),
-                              if (o.shippingFee > 0)
-                                _RcRow('Ongkir', formatRupiah(o.shippingFee)),
+                              if (effectiveShipping > 0)
+                                _RcRow('Ongkir', formatRupiah(effectiveShipping)),
                               const SizedBox(height: 6),
                               Row(
                                 mainAxisAlignment:
@@ -357,7 +553,7 @@ class _DigitalReceiptSheetState extends State<DigitalReceiptSheet> {
                                     ),
                                   ),
                                   Text(
-                                    formatRupiah(o.grandTotal),
+                                    formatRupiah(effectiveTotal),
                                     style: const TextStyle(
                                       color: NfColors.forest,
                                       fontSize: 18,
@@ -380,10 +576,10 @@ class _DigitalReceiptSheetState extends State<DigitalReceiptSheet> {
                                   _RcRow('Saldo Poin', '$ptsAfter Poin'),
                               ],
                               const SizedBox(height: 14),
-                              const Text(
-                                'Terima kasih telah berbelanja buah segar di NutriFresh!',
+                              Text(
+                                footerText,
                                 textAlign: TextAlign.center,
-                                style: TextStyle(
+                                style: const TextStyle(
                                   color: Colors.black45,
                                   fontSize: 10.5,
                                 ),
@@ -399,12 +595,12 @@ class _DigitalReceiptSheetState extends State<DigitalReceiptSheet> {
                             child: OutlinedButton.icon(
                               onPressed: () {
                                 Clipboard.setData(
-                                  ClipboardData(text: o.orderCode),
+                                  ClipboardData(text: displayCode),
                                 );
                                 NfMotion.success();
                                 NfToast.show(
                                   context,
-                                  'Kode pesanan disalin.',
+                                  'Kode resi disalin.',
                                   isSuccess: true,
                                 );
                               },

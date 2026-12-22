@@ -39,8 +39,8 @@ class AppUpdateService {
   AppUpdateService._();
   static final AppUpdateService instance = AppUpdateService._();
 
-  static const String currentAppVersion = '2.6.3';
-  static const int currentBuildNumber = 20000004;
+  static const String currentAppVersion = '2.6.4';
+  static const int currentBuildNumber = 20000005;
 
   static bool get supportsNativeApkInstall => false;
 

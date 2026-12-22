@@ -9,16 +9,15 @@ import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/utils/qris_engine.dart';
 import '../../../../core/utils/terbilang.dart';
 import '../../../../core/widgets/nf_animations.dart';
-import '../../../../core/widgets/nf_glass.dart';
 import '../../../../core/widgets/pos_ui_kit.dart';
 import '../../../../domain/models/pos_models.dart';
 import '../../shell/view_models/pos_view_model.dart';
 import 'pos_receipt_modal.dart';
 
-/// Modal Pembayaran Penuh NutriFresh POS:
-/// 4 Mode Pembeli, Diskon Nota, Poin Member, Voucher/Kode Promo, 6 Metode Bayar
-/// (Tunai, QRIS Mandiri/BRI Dinamis/Statis, Split QRIS+Tunai, Transfer, Debit, Piutang)
-/// + Pusaran Sukses NfSuccessVortexOverlay -> Struk Digital & Thermal!
+/// Modal Pembayaran Khusus Pembayaran (100% Bersih, Tanpa Form Pembeli/Channel/Diskon!):
+/// - Header Total Tagihan Ringkas + Lencana Info Pembeli/Channel/Hemat
+/// - 6 Metode Bayar (Tunai, QRIS Mandiri/BRI Dinamis/Statis, Split, Transfer, Debit EDC, Piutang)
+/// - Tombol "Selesaikan Pembayaran" STICKY di bawah layar + NfSuccessVortexOverlay -> Struk!
 class PosPaymentModal extends StatefulWidget {
   const PosPaymentModal({super.key, required this.vm});
   final PosViewModel vm;
@@ -52,19 +51,12 @@ class _PosPaymentModalState extends State<PosPaymentModal> {
   bool _qrisStatic = false;
   bool _qrisVerified = false;
   bool _submitting = false;
-  bool _checkingVoucher = false;
   bool _showSuccessVortex = false;
   PosTransaction? _completedTx;
 
   Uint8List? _proofBytes;
   final _picker = ImagePicker();
 
-  final _nameCtrl = TextEditingController();
-  final _phoneCtrl = TextEditingController();
-  final _memberSearchCtrl = TextEditingController();
-  final _voucherCtrl = TextEditingController();
-  final _discCtrl = TextEditingController();
-  final _feeCtrl = TextEditingController();
   final _cashCtrl = TextEditingController();
   final _splitQrisCtrl = TextEditingController();
   final _splitCashCtrl = TextEditingController();
@@ -85,32 +77,28 @@ class _PosPaymentModalState extends State<PosPaymentModal> {
     (id: 'Piutang', label: 'Piutang', icon: Icons.receipt_long_rounded, color: Color(0xFFD97706)),
   ];
 
-  static const _channels = [
-    'Offline / Toko',
-    'WhatsApp',
-    'Instagram',
-    'TikTok',
-    'GoFood',
-    'GrabFood',
-    'ShopeeFood',
-    'Marketplace',
-  ];
-
   @override
   void initState() {
     super.initState();
     final vm = widget.vm;
     _qrisBank = vm.settings.qrisActiveBank;
-    _nameCtrl.text = vm.customerName;
-    _phoneCtrl.text = vm.customerPhone;
     _piutangNameCtrl.text = vm.customerName;
     _piutangPhoneCtrl.text = vm.customerPhone;
-    if (vm.overallDiscInput > 0) {
-      _discCtrl.text = '${vm.overallDiscInput.round()}';
-    }
-    if (vm.platformFee > 0) _feeCtrl.text = '${vm.platformFee}';
     _cashCtrl.text = '${vm.cartNetDue}';
     _initSplitHalf();
+
+    // Otomatis pilih metode bayar sesuai pesanan online yang sedang dilunasi
+    final linked = vm.activeLinkedOnlineOrder;
+    if (linked != null && vm.isSettlingLinkedOrder) {
+      final pm = linked.paymentMethod.toLowerCase();
+      if (pm.contains('qris')) {
+        _method = 'QRIS';
+      } else if (pm.contains('transfer') || pm.contains('bca') || pm.contains('bri') || pm.contains('mandiri')) {
+        _method = 'Transfer';
+      } else {
+        _method = 'Tunai';
+      }
+    }
 
     _cashCtrl.addListener(() {
       if (mounted) setState(() {});
@@ -140,12 +128,6 @@ class _PosPaymentModalState extends State<PosPaymentModal> {
 
   @override
   void dispose() {
-    _nameCtrl.dispose();
-    _phoneCtrl.dispose();
-    _memberSearchCtrl.dispose();
-    _voucherCtrl.dispose();
-    _discCtrl.dispose();
-    _feeCtrl.dispose();
     _cashCtrl.dispose();
     _splitQrisCtrl.dispose();
     _splitCashCtrl.dispose();
@@ -169,45 +151,8 @@ class _PosPaymentModalState extends State<PosPaymentModal> {
     } catch (_) {}
   }
 
-  Future<void> _lookupMember() async {
-    final q = _memberSearchCtrl.text.trim();
-    if (q.isEmpty) return;
-    final found = await widget.vm.lookupMember(q);
-    if (!mounted) return;
-    if (found != null) {
-      _nameCtrl.text = found.name;
-      _phoneCtrl.text = found.phone;
-      PosToast.show(context, 'Member ${found.name} (${found.points} Poin) terpasang!');
-    } else {
-      PosToast.show(context, 'Member tidak ditemukan di database.', isWarning: true);
-    }
-  }
-
-  Future<void> _applyPromoCode() async {
-    final code = _voucherCtrl.text.trim();
-    if (code.isEmpty) return;
-    setState(() => _checkingVoucher = true);
-    final err = await widget.vm.applyPromoCode(code);
-    if (!mounted) return;
-    setState(() => _checkingVoucher = false);
-    if (err != null) {
-      PosToast.show(context, err, isWarning: true);
-    } else {
-      PosToast.show(context, 'Kode voucher "${code.toUpperCase()}" berhasil dipasang!');
-      _syncAmountsAfterDiscountChange();
-    }
-  }
-
-  void _syncAmountsAfterDiscountChange() {
-    final due = widget.vm.cartNetDue;
-    _cashCtrl.text = '$due';
-    _initSplitHalf();
-    setState(() {});
-  }
-
   Future<void> _commit() async {
     final vm = widget.vm;
-    vm.setCustomerInfo(name: _nameCtrl.text.trim(), phone: _phoneCtrl.text.trim());
     final cashVal = int.tryParse(_cashCtrl.text.replaceAll(RegExp(r'\D'), '')) ?? 0;
     final spQris = int.tryParse(_splitQrisCtrl.text.replaceAll(RegExp(r'\D'), '')) ?? 0;
     final spCash = int.tryParse(_splitCashCtrl.text.replaceAll(RegExp(r'\D'), '')) ?? 0;
@@ -308,11 +253,24 @@ class _PosPaymentModalState extends State<PosPaymentModal> {
     );
   }
 
+  String _buyerSummaryLabel(PosViewModel vm) {
+    switch (vm.buyerMode) {
+      case 'member':
+        return 'Member: ${vm.activeMember?.name ?? (vm.customerName.isNotEmpty ? vm.customerName : 'Belum dipilih')}';
+      case 'karyawan':
+        return 'Karyawan: ${vm.selectedBuyerEmployee?.name ?? 'Belum dipilih'}';
+      case 'reseller':
+        return 'Reseller: ${vm.selectedBuyerReseller?.name ?? 'Belum dipilih'}';
+      default:
+        return vm.customerName.trim().isNotEmpty ? vm.customerName.trim() : 'Pelanggan Reguler';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final muted = isDark ? NfColors.mutedDark : NfColors.mutedLight;
-    final bottom = MediaQuery.viewInsetsOf(context).bottom;
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
     final vm = widget.vm;
 
     return AnimatedBuilder(
@@ -332,601 +290,250 @@ class _PosPaymentModalState extends State<PosPaymentModal> {
           forceStatic: _qrisStatic,
         );
 
-        final needsFee = const {
-          'GoFood',
-          'GrabFood',
-          'ShopeeFood',
-          'TikTok',
-          'Marketplace',
-        }.contains(vm.salesChannel);
+        final canSubmit = !((_method == 'Tunai' && cashVal < due) ||
+            (_method == 'Split' && !splitValid));
 
         return Stack(
           children: [
             DraggableScrollableSheet(
               expand: false,
-              initialChildSize: 0.92,
-              maxChildSize: 0.96,
-              minChildSize: 0.60,
-              builder: (_, scrollCtrl) => ListView(
-                controller: scrollCtrl,
-                padding: EdgeInsets.fromLTRB(18, 12, 18, bottom + 28),
+              initialChildSize: 0.86,
+              maxChildSize: 0.94,
+              minChildSize: 0.58,
+              builder: (_, scrollCtrl) => Column(
                 children: [
-                  Center(
-                    child: Container(
-                      width: 42,
-                      height: 4.5,
-                      decoration: BoxDecoration(
-                        color: muted.withValues(alpha: 0.35),
-                        borderRadius: BorderRadius.circular(99),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-
-                  // Banner Total Tagihan Odometer
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [Color(0xFF0B4F4A), Color(0xFF0F766E), Color(0xFF15803D)],
-                      ),
-                      borderRadius: BorderRadius.circular(22),
-                    ),
-                    child: Row(
+                  // Header Tetap: Drag Handle + Kartu Total Tagihan Ringkas
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 10, 18, 10),
+                    child: Column(
                       children: [
-                        Expanded(
+                        Container(
+                          width: 42,
+                          height: 4.5,
+                          decoration: BoxDecoration(
+                            color: muted.withValues(alpha: 0.35),
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [Color(0xFF0B4F4A), Color(0xFF0F766E), Color(0xFF15803D)],
+                            ),
+                            borderRadius: BorderRadius.circular(22),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFF0F766E).withValues(alpha: 0.28),
+                                blurRadius: 16,
+                                offset: const Offset(0, 6),
+                              ),
+                            ],
+                          ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                'TOTAL TAGIHAN (${vm.cartItemCount} ITEM)',
-                                style: TextStyle(
-                                  color: Colors.white.withValues(alpha: 0.85),
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 0.4,
-                                ),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    'TOTAL PEMBAYARAN (${vm.cartItemCount} ITEM)',
+                                    style: TextStyle(
+                                      color: Colors.white.withValues(alpha: 0.84),
+                                      fontSize: 10.4,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 0.4,
+                                    ),
+                                  ),
+                                  if (vm.estimatedPointsEarned > 0)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white.withValues(alpha: 0.20),
+                                        borderRadius: BorderRadius.circular(99),
+                                      ),
+                                      child: Text(
+                                        '+${vm.estimatedPointsEarned} Poin',
+                                        style: const TextStyle(
+                                          color: Color(0xFFFDE047),
+                                          fontSize: 10.4,
+                                          fontWeight: FontWeight.w900,
+                                        ),
+                                      ),
+                                    ),
+                                ],
                               ),
                               const SizedBox(height: 3),
                               NfRollingPrice(
                                 amount: due,
                                 style: const TextStyle(
                                   color: Colors.white,
-                                  fontSize: 25,
+                                  fontSize: 27,
                                   fontWeight: FontWeight.w900,
                                 ),
                               ),
-                              if (vm.totalDiscountAmount > 0)
-                                Text(
-                                  'Total Hemat: ${formatRupiah(vm.totalDiscountAmount)}',
-                                  style: const TextStyle(
-                                    color: Color(0xFFBBF7D0),
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
+                              const SizedBox(height: 8),
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 5,
+                                children: [
+                                  _heroMetaPill(Icons.person_rounded, _buyerSummaryLabel(vm)),
+                                  _heroMetaPill(Icons.storefront_rounded, vm.salesChannel),
+                                  if (vm.totalDiscountAmount > 0)
+                                    _heroMetaPill(
+                                      Icons.local_offer_rounded,
+                                      'Hemat ${formatShortRupiah(vm.totalDiscountAmount)}',
+                                      highlight: true,
+                                    ),
+                                  if (vm.prepaidDp > 0)
+                                    _heroMetaPill(
+                                      Icons.verified_rounded,
+                                      'DP -${formatShortRupiah(vm.prepaidDp)}',
+                                      highlight: true,
+                                    ),
+                                ],
+                              ),
                             ],
                           ),
                         ),
-                        if (vm.estimatedPointsEarned > 0)
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.18),
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: Column(
-                              children: [
-                                const Icon(Icons.stars_rounded, color: Color(0xFFFDE047), size: 18),
-                                Text(
-                                  '+${vm.estimatedPointsEarned} pt',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
                       ],
                     ),
                   ),
 
-                  const SizedBox(height: 16),
-                  const PosSectionHeader(
-                    title: '1. Pembeli & Channel',
-                    color: Color(0xFF0F766E),
-                  ),
-                  const SizedBox(height: 10),
-                  // 4 Mode Pembeli
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
+                  // Bagian Tengah Scrollable: KHUSUS Metode Bayar + Detail Bayar
+                  Expanded(
+                    child: ListView(
+                      controller: scrollCtrl,
+                      padding: EdgeInsets.fromLTRB(18, 4, 18, bottomInset + 18),
                       children: [
-                        for (final b in const [
-                          (id: 'reguler', label: 'Reguler', icon: Icons.person_rounded, c: Color(0xFF0F766E)),
-                          (id: 'member', label: 'Member', icon: Icons.card_membership_rounded, c: Color(0xFFD97706)),
-                          (id: 'karyawan', label: 'Karyawan', icon: Icons.badge_rounded, c: Color(0xFF0284C7)),
-                          (id: 'reseller', label: 'Reseller', icon: Icons.storefront_rounded, c: Color(0xFF7C3AED)),
-                        ]) ...[
-                          PosPillChip(
-                            label: b.label,
-                            icon: b.icon,
-                            selected: vm.buyerMode == b.id,
-                            color: b.c,
-                            compact: true,
-                            onTap: () {
-                              vm.setBuyerMode(b.id);
-                              _syncAmountsAfterDiscountChange();
-                            },
-                          ),
-                          const SizedBox(width: 7),
-                        ],
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-
-                  // Input dinamis sesuai mode pembeli
-                  PosCard(
-                    padding: const EdgeInsets.all(13),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (vm.buyerMode == 'reguler') ...[
-                          Row(
-                            children: [
-                              Expanded(
-                                child: TextField(
-                                  controller: _nameCtrl,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Nama (opsional)',
-                                    isDense: true,
+                        const PosSectionHeader(
+                          title: 'Pilih Metode Pembayaran',
+                          color: Color(0xFF0F766E),
+                        ),
+                        const SizedBox(height: 10),
+                        GridView.count(
+                          crossAxisCount: 3,
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          mainAxisSpacing: 8,
+                          crossAxisSpacing: 8,
+                          childAspectRatio: 1.62,
+                          children: [
+                            for (final m in _methods)
+                              NfPressScale(
+                                onTap: () {
+                                  NfMotion.tap();
+                                  setState(() => _method = m.id);
+                                },
+                                child: AnimatedContainer(
+                                  duration: NfMotion.d(NfMotion.fast),
+                                  decoration: BoxDecoration(
+                                    gradient: _method == m.id
+                                        ? LinearGradient(
+                                            colors: [
+                                              Color.lerp(m.color, Colors.white, 0.14)!,
+                                              m.color,
+                                            ],
+                                          )
+                                        : null,
+                                    color: _method == m.id
+                                        ? null
+                                        : (isDark ? NfColors.cardDark : Colors.white),
+                                    borderRadius: BorderRadius.circular(18),
+                                    border: Border.all(
+                                      color: _method == m.id
+                                          ? Colors.transparent
+                                          : m.color.withValues(alpha: isDark ? 0.28 : 0.18),
+                                    ),
+                                    boxShadow: _method == m.id
+                                        ? [
+                                            BoxShadow(
+                                              color: m.color.withValues(alpha: 0.28),
+                                              blurRadius: 12,
+                                              offset: const Offset(0, 5),
+                                            ),
+                                          ]
+                                        : null,
                                   ),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: TextField(
-                                  controller: _phoneCtrl,
-                                  keyboardType: TextInputType.phone,
-                                  decoration: const InputDecoration(
-                                    labelText: 'No WA (opsional)',
-                                    isDense: true,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ] else if (vm.buyerMode == 'member') ...[
-                          Row(
-                            children: [
-                              Expanded(
-                                child: TextField(
-                                  controller: _memberSearchCtrl,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Cari WA / Nama / Kode Member',
-                                    isDense: true,
-                                  ),
-                                  onSubmitted: (_) => _lookupMember(),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              FilledButton(
-                                onPressed: _lookupMember,
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: const Color(0xFFD97706),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                ),
-                                child: const Text('Cari', style: TextStyle(fontWeight: FontWeight.w900)),
-                              ),
-                            ],
-                          ),
-                          if (vm.activeMember != null) ...[
-                            const SizedBox(height: 10),
-                            Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFD97706).withValues(alpha: 0.10),
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      Text(
-                                        '${vm.activeMember!.name} (${vm.activeMember!.tier})',
-                                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900),
+                                      Icon(
+                                        m.icon,
+                                        size: 21,
+                                        color: _method == m.id ? Colors.white : m.color,
                                       ),
-                                      PosStatusBadge(
-                                        label: '${vm.activeMember!.points} Poin',
-                                        color: const Color(0xFFD97706),
-                                        compact: true,
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        m.label,
+                                        style: TextStyle(
+                                          fontSize: 11.8,
+                                          fontWeight: FontWeight.w900,
+                                          color: _method == m.id
+                                              ? Colors.white
+                                              : (isDark ? NfColors.inkDark : NfColors.inkLight),
+                                        ),
                                       ),
                                     ],
                                   ),
-                                  if (vm.maxRedeemablePoints >= vm.settings.pointsRedeemUnit) ...[
-                                    const SizedBox(height: 8),
-                                    Text(
-                                      'Tukar Poin (${vm.settings.pointsRedeemUnit} pt = ${formatRupiah(vm.settings.pointsRedeemRp)}):',
-                                      style: TextStyle(fontSize: 11, color: muted, fontWeight: FontWeight.w700),
-                                    ),
-                                    const SizedBox(height: 6),
-                                    Wrap(
-                                      spacing: 6,
-                                      runSpacing: 6,
-                                      children: [
-                                        for (final mult in [0, 1, 2, 5, 10])
-                                          if (mult == 0 ||
-                                              mult * vm.settings.pointsRedeemUnit <= vm.maxRedeemablePoints)
-                                            PosPillChip(
-                                              label: mult == 0
-                                                  ? 'Tidak Tukar'
-                                                  : '${mult * vm.settings.pointsRedeemUnit} pt',
-                                              selected: vm.pointsToRedeem == mult * vm.settings.pointsRedeemUnit,
-                                              color: const Color(0xFFD97706),
-                                              compact: true,
-                                              onTap: () {
-                                                vm.setPointsToRedeem(mult * vm.settings.pointsRedeemUnit);
-                                                _syncAmountsAfterDiscountChange();
-                                              },
-                                            ),
-                                      ],
-                                    ),
-                                  ],
-                                  if (vm.activeMember!.activeVouchers.isNotEmpty) ...[
-                                    const SizedBox(height: 8),
-                                    Wrap(
-                                      spacing: 6,
-                                      runSpacing: 6,
-                                      children: [
-                                        for (final v in vm.activeMember!.activeVouchers)
-                                          PosPillChip(
-                                            label: '${v.title} (-${formatShortRupiah(v.discountRp)})',
-                                            selected: vm.appliedVoucher?.id == v.id,
-                                            color: const Color(0xFF15803D),
-                                            compact: true,
-                                            onTap: () {
-                                              vm.setAppliedVoucher(
-                                                vm.appliedVoucher?.id == v.id ? null : v,
-                                              );
-                                              _syncAmountsAfterDiscountChange();
-                                            },
-                                          ),
-                                      ],
-                                    ),
-                                  ],
-                                ],
-                              ),
-                            ),
-                          ],
-                        ] else if (vm.buyerMode == 'karyawan') ...[
-                          DropdownButtonFormField<String>(
-                            value: vm.selectedBuyerEmployee?.id,
-                            decoration: const InputDecoration(
-                              labelText: 'Pilih Karyawan NutriFresh',
-                              isDense: true,
-                            ),
-                            items: [
-                              for (final e in vm.employees.where((e) => !e.isDummyTerminalAccount))
-                                DropdownMenuItem(value: e.id, child: Text('${e.name} • ${e.role}')),
-                            ],
-                            onChanged: (id) {
-                              final emp = firstOrNullOf(vm.employees.where((e) => e.id == id));
-                              vm.selectBuyerEmployee(emp);
-                              if (emp != null) _nameCtrl.text = emp.name;
-                            },
-                          ),
-                        ] else if (vm.buyerMode == 'reseller') ...[
-                          DropdownButtonFormField<String>(
-                            value: vm.selectedBuyerReseller?.id,
-                            decoration: const InputDecoration(
-                              labelText: 'Pilih Mitra Reseller',
-                              isDense: true,
-                            ),
-                            items: [
-                              for (final r in vm.resellers)
-                                DropdownMenuItem(value: r.id, child: Text(r.displayLabel)),
-                            ],
-                            onChanged: (id) {
-                              final r = firstOrNullOf(vm.resellers.where((e) => e.id == id));
-                              vm.selectBuyerReseller(r);
-                              if (r != null) {
-                                _nameCtrl.text = r.displayLabel;
-                                _phoneCtrl.text = r.phone;
-                              }
-                            },
-                          ),
-                        ],
-
-                        const SizedBox(height: 10),
-                        // Channel Penjualan
-                        SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
-                            children: [
-                              for (final ch in _channels) ...[
-                                PosPillChip(
-                                  label: ch,
-                                  selected: vm.salesChannel == ch,
-                                  color: const Color(0xFF0284C7),
-                                  compact: true,
-                                  onTap: () => vm.setSalesChannel(ch),
-                                ),
-                                const SizedBox(width: 6),
-                              ],
-                            ],
-                          ),
-                        ),
-                        if (needsFee) ...[
-                          const SizedBox(height: 8),
-                          TextField(
-                            controller: _feeCtrl,
-                            keyboardType: TextInputType.number,
-                            onChanged: (v) => vm.setPlatformFee(
-                              int.tryParse(v.replaceAll(RegExp(r'\D'), '')) ?? 0,
-                            ),
-                            decoration: const InputDecoration(
-                              labelText: 'Komisi / Biaya Platform (Rp)',
-                              prefixText: 'Rp ',
-                              isDense: true,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-
-                  // 2. Diskon Nota & Kode Voucher Promo
-                  const SizedBox(height: 14),
-                  const PosSectionHeader(
-                    title: '2. Diskon Nota & Kode Voucher',
-                    color: Color(0xFF15803D),
-                  ),
-                  const SizedBox(height: 8),
-                  PosCard(
-                    padding: const EdgeInsets.all(13),
-                    child: Column(
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: TextField(
-                                controller: _voucherCtrl,
-                                textCapitalization: TextCapitalization.characters,
-                                decoration: InputDecoration(
-                                  labelText: 'Kode Voucher Promo (opsional)',
-                                  isDense: true,
-                                  suffixIcon: vm.appliedVoucher != null
-                                      ? IconButton(
-                                          icon: const Icon(Icons.close_rounded, size: 18),
-                                          onPressed: () {
-                                            vm.setAppliedVoucher(null);
-                                            _voucherCtrl.clear();
-                                            _syncAmountsAfterDiscountChange();
-                                          },
-                                        )
-                                      : null,
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            FilledButton(
-                              onPressed: _checkingVoucher ? null : _applyPromoCode,
-                              style: FilledButton.styleFrom(
-                                backgroundColor: const Color(0xFF15803D),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                              ),
-                              child: Text(
-                                _checkingVoucher ? '...' : 'Pakai',
-                                style: const TextStyle(fontWeight: FontWeight.w900),
-                              ),
-                            ),
                           ],
                         ),
-                        if (vm.appliedVoucher != null) ...[
-                          const SizedBox(height: 6),
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: PosStatusBadge(
-                              label:
-                                  '${vm.appliedVoucher!.code}: -${formatRupiah(vm.voucherDiscountAmount)}',
-                              color: const Color(0xFF15803D),
+                        const SizedBox(height: 12),
+                        AnimatedSize(
+                          duration: NfMotion.d(NfMotion.medium),
+                          curve: NfMotion.glide,
+                          child: PosCard(
+                            padding: const EdgeInsets.all(14),
+                            child: _buildMethodDetail(
+                              due: due,
+                              cashVal: cashVal,
+                              change: change,
+                              spQris: spQris,
+                              spCash: spCash,
+                              splitValid: splitValid,
+                              qrisAmount: qrisAmount,
+                              qrisPayload: qrisPayload,
+                              muted: muted,
+                              isDark: isDark,
                             ),
-                          ),
-                        ],
-                        const SizedBox(height: 10),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: TextField(
-                                controller: _discCtrl,
-                                keyboardType: TextInputType.number,
-                                onChanged: (v) {
-                                  final parsed = double.tryParse(v.replaceAll(',', '.')) ?? 0;
-                                  vm.setOverallDiscount(type: vm.overallDiscType, value: parsed);
-                                  _syncAmountsAfterDiscountChange();
-                                },
-                                decoration: InputDecoration(
-                                  labelText: vm.overallDiscType == 'percent'
-                                      ? 'Diskon Nota (%)'
-                                      : 'Diskon Nota (Rp)',
-                                  prefixText: vm.overallDiscType == 'percent' ? null : 'Rp ',
-                                  suffixText: vm.overallDiscType == 'percent' ? '%' : null,
-                                  isDense: true,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            SizedBox(
-                              width: 100,
-                              child: NfSlidingSegment(
-                                options: const ['nominal', 'percent'],
-                                labels: const ['Rp', '%'],
-                                selected: vm.overallDiscType,
-                                accentColor: const Color(0xFF15803D),
-                                height: 42,
-                                onSelect: (t) {
-                                  vm.setOverallDiscount(
-                                    type: t,
-                                    value: double.tryParse(_discCtrl.text) ?? 0,
-                                  );
-                                  _syncAmountsAfterDiscountChange();
-                                },
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
-                            children: [
-                              for (final qp in const [
-                                (label: 'Rp 10rb', type: 'nominal', val: 10000.0),
-                                (label: 'Rp 20rb', type: 'nominal', val: 20000.0),
-                                (label: '5%', type: 'percent', val: 5.0),
-                                (label: '10%', type: 'percent', val: 10.0),
-                                (label: 'Reset', type: 'nominal', val: 0.0),
-                              ]) ...[
-                                PosPillChip(
-                                  label: qp.label,
-                                  selected: vm.overallDiscType == qp.type &&
-                                      vm.overallDiscInput == qp.val &&
-                                      qp.val > 0,
-                                  color: const Color(0xFF15803D),
-                                  compact: true,
-                                  onTap: () {
-                                    _discCtrl.text = qp.val > 0 ? '${qp.val.round()}' : '';
-                                    vm.setOverallDiscount(type: qp.type, value: qp.val);
-                                    _syncAmountsAfterDiscountChange();
-                                  },
-                                ),
-                                const SizedBox(width: 6),
-                              ],
-                            ],
                           ),
                         ),
                       ],
                     ),
                   ),
 
-                  // 3. Metode Pembayaran (Grid 3x2 Grab Squircle)
-                  const SizedBox(height: 16),
-                  const PosSectionHeader(
-                    title: '3. Pilih Metode Pembayaran',
-                    color: Color(0xFF4F46E5),
-                  ),
-                  const SizedBox(height: 10),
-                  GridView.count(
-                    crossAxisCount: 3,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    mainAxisSpacing: 8,
-                    crossAxisSpacing: 8,
-                    childAspectRatio: 1.55,
-                    children: [
-                      for (final m in _methods)
-                        NfPressScale(
-                          onTap: () {
-                            NfMotion.tap();
-                            setState(() => _method = m.id);
-                          },
-                          child: AnimatedContainer(
-                            duration: NfMotion.d(NfMotion.fast),
-                            decoration: BoxDecoration(
-                              gradient: _method == m.id
-                                  ? LinearGradient(
-                                      colors: [
-                                        Color.lerp(m.color, Colors.white, 0.14)!,
-                                        m.color,
-                                      ],
-                                    )
-                                  : null,
-                              color: _method == m.id
-                                  ? null
-                                  : (isDark ? NfColors.cardDark : Colors.white),
-                              borderRadius: BorderRadius.circular(18),
-                              border: Border.all(
-                                color: _method == m.id
-                                    ? Colors.transparent
-                                    : m.color.withValues(alpha: isDark ? 0.28 : 0.18),
-                              ),
-                              boxShadow: _method == m.id
-                                  ? [
-                                      BoxShadow(
-                                        color: m.color.withValues(alpha: 0.28),
-                                        blurRadius: 12,
-                                        offset: const Offset(0, 5),
-                                      ),
-                                    ]
-                                  : null,
-                            ),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  m.icon,
-                                  size: 21,
-                                  color: _method == m.id ? Colors.white : m.color,
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  m.label,
-                                  style: TextStyle(
-                                    fontSize: 11.8,
-                                    fontWeight: FontWeight.w900,
-                                    color: _method == m.id
-                                        ? Colors.white
-                                        : (isDark ? NfColors.inkDark : NfColors.inkLight),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
+                  // Tombol Konfirmasi Bayar STICKY di bawah (kasir tidak perlu scroll!)
+                  Container(
+                    padding: EdgeInsets.fromLTRB(18, 10, 18, bottomInset > 0 ? 10 : 16),
+                    decoration: BoxDecoration(
+                      color: isDark ? NfColors.surfaceDark : Colors.white,
+                      border: Border(
+                        top: BorderSide(
+                          color: isDark
+                              ? Colors.white.withValues(alpha: 0.08)
+                              : Colors.black.withValues(alpha: 0.06),
                         ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 14),
-                  // Panel Detail Pembayaran Sesuai Metode
-                  AnimatedSize(
-                    duration: NfMotion.d(NfMotion.medium),
-                    curve: NfMotion.glide,
-                    child: PosCard(
-                      padding: const EdgeInsets.all(14),
-                      child: _buildMethodDetail(
-                        due: due,
-                        cashVal: cashVal,
-                        change: change,
-                        spQris: spQris,
-                        spCash: spCash,
-                        splitValid: splitValid,
-                        qrisAmount: qrisAmount,
-                        qrisPayload: qrisPayload,
-                        muted: muted,
-                        isDark: isDark,
                       ),
                     ),
-                  ),
-
-                  const SizedBox(height: 18),
-                  PosGradientButton(
-                    label: _method == 'Piutang'
-                        ? 'Simpan Nota Piutang (${formatRupiah(due)})'
-                        : 'Selesaikan Pembayaran (${formatRupiah(due)})',
-                    icon: Icons.check_circle_rounded,
-                    colors: const [Color(0xFF0F766E), Color(0xFF15803D)],
-                    height: 54,
-                    loading: _submitting,
-                    disabled: (_method == 'Tunai' && cashVal < due) ||
-                        (_method == 'Split' && !splitValid),
-                    onTap: _commit,
+                    child: SafeArea(
+                      top: false,
+                      child: PosGradientButton(
+                        label: _method == 'Piutang'
+                            ? 'Simpan Nota Piutang (${formatRupiah(due)})'
+                            : 'Selesaikan Pembayaran (${formatRupiah(due)})',
+                        icon: Icons.check_circle_rounded,
+                        colors: const [Color(0xFF0F766E), Color(0xFF15803D)],
+                        height: 52,
+                        loading: _submitting,
+                        disabled: !canSubmit,
+                        onTap: _commit,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -941,6 +548,41 @@ class _PosPaymentModalState extends State<PosPaymentModal> {
           ],
         );
       },
+    );
+  }
+
+  Widget _heroMetaPill(IconData icon, String label, {bool highlight = false}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: highlight
+            ? const Color(0xFFBBF7D0).withValues(alpha: 0.24)
+            : Colors.white.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            icon,
+            size: 12.5,
+            color: highlight ? const Color(0xFFBBF7D0) : Colors.white,
+          ),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: highlight ? const Color(0xFFBBF7D0) : Colors.white,
+                fontSize: 10.6,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -959,7 +601,8 @@ class _PosPaymentModalState extends State<PosPaymentModal> {
     if (_method == 'Tunai') {
       final ceil50 = ((due / 50000).ceil() * 50000).clamp(50000, 999999999);
       final ceil100 = ((due / 100000).ceil() * 100000).clamp(100000, 999999999);
-      final quickPills = <int>{due, ceil50, ceil100}.toList()..sort();
+      final next100 = ceil100 == due ? ceil100 + 50000 : ceil100 + 50000;
+      final quickPills = <int>{due, ceil50, ceil100, next100}.toList()..sort();
 
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -968,9 +611,9 @@ class _PosPaymentModalState extends State<PosPaymentModal> {
             spacing: 7,
             runSpacing: 7,
             children: [
-              for (final amt in quickPills)
+              for (final amt in quickPills.take(4))
                 PosPillChip(
-                  label: amt == due ? 'Uang Pas (${formatShortRupiah(amt)})' : formatRupiah(amt),
+                  label: amt == due ? 'Uang Pas' : formatRupiah(amt),
                   selected: cashVal == amt,
                   color: const Color(0xFF15803D),
                   compact: true,
@@ -982,9 +625,10 @@ class _PosPaymentModalState extends State<PosPaymentModal> {
           TextField(
             controller: _cashCtrl,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               labelText: 'Uang Tunai Diterima (Rp)',
               prefixText: 'Rp ',
+              suffixText: cashVal > 0 ? formatRupiah(cashVal) : null,
             ),
             style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
           ),
@@ -1006,7 +650,7 @@ class _PosPaymentModalState extends State<PosPaymentModal> {
                 NfRollingPrice(
                   amount: cashVal >= due ? change : (due - cashVal),
                   style: TextStyle(
-                    fontSize: 19,
+                    fontSize: 20,
                     fontWeight: FontWeight.w900,
                     color: cashVal >= due ? const Color(0xFF15803D) : NfColors.danger,
                   ),
@@ -1100,8 +744,6 @@ class _PosPaymentModalState extends State<PosPaymentModal> {
             ],
             const SizedBox(height: 12),
           ],
-
-          // Bank switcher Mandiri | BRI + Dinamis | Statis
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -1159,19 +801,16 @@ class _PosPaymentModalState extends State<PosPaymentModal> {
                 ),
               ),
             ),
-          const SizedBox(height: 10),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              TextButton.icon(
-                onPressed: () => setState(() => _qrisStatic = !_qrisStatic),
-                icon: const Icon(Icons.tune_rounded, size: 17),
-                label: Text(
-                  _qrisStatic ? 'Ubah ke Dinamis (Pas)' : 'Ubah ke Statis (Manual)',
-                  style: const TextStyle(fontSize: 11.8, fontWeight: FontWeight.w800),
-                ),
+          const SizedBox(height: 8),
+          Center(
+            child: TextButton.icon(
+              onPressed: () => setState(() => _qrisStatic = !_qrisStatic),
+              icon: const Icon(Icons.tune_rounded, size: 17),
+              label: Text(
+                _qrisStatic ? 'Ubah ke Dinamis (Pas)' : 'Ubah ke Statis (Manual)',
+                style: const TextStyle(fontSize: 11.8, fontWeight: FontWeight.w800),
               ),
-            ],
+            ),
           ),
           InkWell(
             borderRadius: BorderRadius.circular(12),
@@ -1246,27 +885,21 @@ class _PosPaymentModalState extends State<PosPaymentModal> {
           ),
         ),
         const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: () async {
-                  final picked = await showDatePicker(
-                    context: context,
-                    initialDate: _piutangDue,
-                    firstDate: DateTime.now(),
-                    lastDate: DateTime.now().add(const Duration(days: 365)),
-                  );
-                  if (picked != null) setState(() => _piutangDue = picked);
-                },
-                icon: const Icon(Icons.event_rounded, size: 17),
-                label: Text(
-                  'Jatuh Tempo: ${formatShortDateId(_piutangDue)}',
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
-                ),
-              ),
-            ),
-          ],
+        OutlinedButton.icon(
+          onPressed: () async {
+            final picked = await showDatePicker(
+              context: context,
+              initialDate: _piutangDue,
+              firstDate: DateTime.now(),
+              lastDate: DateTime.now().add(const Duration(days: 365)),
+            );
+            if (picked != null) setState(() => _piutangDue = picked);
+          },
+          icon: const Icon(Icons.event_rounded, size: 17),
+          label: Text(
+            'Jatuh Tempo: ${formatShortDateId(_piutangDue)}',
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+          ),
         ),
         const SizedBox(height: 10),
         TextField(

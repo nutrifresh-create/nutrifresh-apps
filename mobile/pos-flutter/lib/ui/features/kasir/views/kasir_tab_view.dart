@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
@@ -11,6 +14,7 @@ import '../../../../core/widgets/pos_ui_kit.dart';
 import '../../../../domain/models/pos_models.dart';
 import '../../shell/view_models/pos_view_model.dart';
 import '../../shift/views/shift_modals.dart';
+import 'pos_cart_controls_sheets.dart';
 import 'pos_item_modal.dart';
 import 'pos_payment_modal.dart';
 import 'pos_quick_sheets.dart';
@@ -35,7 +39,178 @@ class KasirTabView extends StatefulWidget {
 
 class _KasirTabViewState extends State<KasirTabView> {
   final _searchCtrl = TextEditingController();
+  final _picker = ImagePicker();
   String _mobilePane = 'catalog'; // 'catalog' | 'cart'
+  bool _savingWeigh = false;
+
+  String _shortBuyerLabel(PosViewModel vm) {
+    switch (vm.buyerMode) {
+      case 'member':
+        return vm.activeMember != null
+            ? 'Member: ${vm.activeMember!.name}'
+            : 'Member (Pilih)';
+      case 'karyawan':
+        return vm.selectedBuyerEmployee != null
+            ? 'Karyawan: ${vm.selectedBuyerEmployee!.name}'
+            : 'Karyawan (Pilih)';
+      case 'reseller':
+        return vm.selectedBuyerReseller != null
+            ? 'Reseller: ${vm.selectedBuyerReseller!.name}'
+            : 'Reseller (Pilih)';
+      default:
+        return vm.customerName.trim().isNotEmpty
+            ? vm.customerName.trim()
+            : 'Reguler';
+    }
+  }
+
+  Color _buyerAccent(PosViewModel vm) {
+    switch (vm.buyerMode) {
+      case 'member':
+        return const Color(0xFFD97706);
+      case 'karyawan':
+        return const Color(0xFF0284C7);
+      case 'reseller':
+        return const Color(0xFF7C3AED);
+      default:
+        return const Color(0xFF0F766E);
+    }
+  }
+
+  Future<void> _saveOnlineWeighing() async {
+    final vm = widget.vm;
+    final ord = vm.activeLinkedOnlineOrder;
+    if (ord == null || _savingWeigh) return;
+
+    final noteCtrl = TextEditingController(text: ord.cashierNote);
+    final shipCtrl = TextEditingController(text: '${ord.shippingFee}');
+    Uint8List? photoBytes;
+
+    final confirmed = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => Padding(
+          padding: EdgeInsets.fromLTRB(
+            18,
+            14,
+            18,
+            MediaQuery.viewInsetsOf(ctx).bottom + 20,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              PosSectionHeader(
+                title: 'Simpan Hasil Timbang #${ord.orderCode}',
+                subtitle: '${ord.customerName} • Total Buah: ${formatRupiah(vm.cartGrandTotal)}',
+                color: const Color(0xFF4F46E5),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: shipCtrl,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Ongkos Kirim (Rp)',
+                  prefixText: 'Rp ',
+                  isDense: true,
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: noteCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Catatan Kasir untuk Pelanggan (opsional)',
+                  isDense: true,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () async {
+                        final f = await _picker.pickImage(
+                          source: ImageSource.camera,
+                          maxWidth: 720,
+                          imageQuality: 74,
+                        );
+                        if (f != null) {
+                          final b = await f.readAsBytes();
+                          setModalState(() => photoBytes = b);
+                        }
+                      },
+                      icon: const Icon(Icons.camera_alt_rounded, size: 17),
+                      label: Text(
+                        photoBytes != null ? 'Foto Timbang Siap ✓' : 'Foto Timbang',
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () async {
+                        final f = await _picker.pickImage(
+                          source: ImageSource.gallery,
+                          maxWidth: 720,
+                          imageQuality: 74,
+                        );
+                        if (f != null) {
+                          final b = await f.readAsBytes();
+                          setModalState(() => photoBytes = b);
+                        }
+                      },
+                      icon: const Icon(Icons.photo_library_rounded, size: 17),
+                      label: const Text('Galeri', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              PosGradientButton(
+                label: 'Simpan Timbang & Kabari Pelanggan',
+                icon: Icons.send_rounded,
+                colors: const [Color(0xFF4F46E5), Color(0xFF0F766E)],
+                onTap: () => Navigator.of(ctx).pop(true),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    if (confirmed != true || !mounted) {
+      noteCtrl.dispose();
+      shipCtrl.dispose();
+      return;
+    }
+
+    setState(() => _savingWeigh = true);
+    try {
+      final shipVal = int.tryParse(shipCtrl.text.replaceAll(RegExp(r'\D'), '')) ?? ord.shippingFee;
+      await vm.saveWeighingAndNotify(
+        weighPhotoBytes: photoBytes,
+        cashierNote: noteCtrl.text.trim(),
+        shippingFeeOverride: shipVal,
+      );
+      if (mounted) {
+        NfMotion.success();
+        PosToast.show(context, 'Hasil timbang disimpan & notifikasi terkirim ke pelanggan!');
+      }
+    } catch (e) {
+      if (mounted) {
+        PosToast.show(context, '$e'.replaceFirst('Exception: ', ''), isError: true);
+      }
+    } finally {
+      noteCtrl.dispose();
+      shipCtrl.dispose();
+      if (mounted) setState(() => _savingWeigh = false);
+    }
+  }
 
   @override
   void dispose() {
@@ -152,7 +327,7 @@ class _KasirTabViewState extends State<KasirTabView> {
                               Positioned(
                                 left: 14,
                                 right: 14,
-                                bottom: 92,
+                                bottom: MediaQuery.paddingOf(context).bottom + 102,
                                 child: _buildMobileFloatingCartBar(context),
                               ),
                           ],
@@ -326,6 +501,105 @@ class _KasirTabViewState extends State<KasirTabView> {
                         ),
                       ),
                     ),
+
+                  // Banner Mode Timbang / Pelunasan Order Online Aktif
+                  if (vm.activeLinkedOnlineOrder != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFF312E81), Color(0xFF4F46E5)],
+                          ),
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                const Icon(Icons.scale_rounded, color: Colors.white, size: 19),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    vm.isSettlingLinkedOrder
+                                        ? 'Pelunasan Order #${vm.activeLinkedOnlineOrder!.orderCode} (${vm.activeLinkedOnlineOrder!.customerName})'
+                                        : 'Mode Timbang #${vm.activeLinkedOnlineOrder!.orderCode} (${vm.activeLinkedOnlineOrder!.customerName})',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12.2,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                ),
+                                GestureDetector(
+                                  onTap: vm.detachLinkedOrder,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(alpha: 0.20),
+                                      borderRadius: BorderRadius.circular(99),
+                                    ),
+                                    child: const Text(
+                                      'Lepas',
+                                      style: TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w800),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            if (!vm.isSettlingLinkedOrder) ...[
+                              const SizedBox(height: 8),
+                              PosGradientButton(
+                                label: 'Simpan Timbang & Kabari Pelanggan',
+                                icon: Icons.send_rounded,
+                                colors: const [Color(0xFF0F766E), Color(0xFF16A34A)],
+                                height: 40,
+                                loading: _savingWeigh,
+                                onTap: _saveOnlineWeighing,
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+
+                  // Strip Cepat Pembeli & Channel di Luar Pembayaran (1-ketuk ubah sebelum timbang!)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: _outerContextPill(
+                            icon: vm.buyerMode == 'member'
+                                ? Icons.card_membership_rounded
+                                : (vm.buyerMode == 'karyawan'
+                                    ? Icons.badge_rounded
+                                    : (vm.buyerMode == 'reseller'
+                                        ? Icons.storefront_rounded
+                                        : Icons.person_rounded)),
+                            label: _shortBuyerLabel(vm),
+                            color: _buyerAccent(vm),
+                            isDark: isDark,
+                            onTap: () => PosBuyerSelectorSheet.show(context, vm),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _outerContextPill(
+                            icon: Icons.store_mall_directory_rounded,
+                            label: vm.salesChannel,
+                            color: const Color(0xFF0284C7),
+                            isDark: isDark,
+                            onTap: () => PosChannelSelectorSheet.show(context, vm),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
 
                   // Bar Pencarian + Scanner + Mode Grid/List + Pricelist + Parkir
                   Row(
@@ -809,92 +1083,163 @@ class _KasirTabViewState extends State<KasirTabView> {
 
   Widget _buildMobileFloatingCartBar(BuildContext context) {
     final vm = widget.vm;
-    return NfPressScale(
-      scale: 0.97,
-      onTap: () {
-        NfMotion.tap();
-        setState(() => _mobilePane = 'cart');
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF0B4F4A), Color(0xFF0F766E), Color(0xFF15803D)],
-          ),
-          borderRadius: BorderRadius.circular(22),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF0F766E).withValues(alpha: 0.36),
-              blurRadius: 18,
-              offset: const Offset(0, 8),
-            ),
-          ],
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF0B4F4A), Color(0xFF0F766E), Color(0xFF15803D)],
         ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.22),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                '${vm.cartItemCount} item',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF0F766E).withValues(alpha: 0.36),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                NfMotion.tap();
+                setState(() => _mobilePane = 'cart');
+              },
+              child: Row(
                 children: [
-                  Text(
-                    'Total Keranjang',
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.85),
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w700,
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.22),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      '${vm.cartItemCount} item',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w900,
+                      ),
                     ),
                   ),
-                  NfRollingPrice(
-                    amount: vm.cartNetDue,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 16.5,
-                      fontWeight: FontWeight.w900,
+                  const SizedBox(width: 11),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Keranjang • Ketuk cek',
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.85),
+                            fontSize: 10.3,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        NfRollingPrice(
+                          amount: vm.cartNetDue,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 16.5,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
             ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          ),
+          const SizedBox(width: 8),
+          NfPressScale(
+            scale: 0.94,
+            onTap: () {
+              if (!vm.shift.isOpen) {
+                PosShiftModals.showOpenShift(context, vm);
+                return;
+              }
+              if (vm.activeLinkedOnlineOrder != null && !vm.isSettlingLinkedOrder) {
+                _saveOnlineWeighing();
+                return;
+              }
+              PosPaymentModal.show(context, vm);
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: const Row(
+              child: Row(
                 children: [
                   Text(
-                    'Bayar',
-                    style: TextStyle(
+                    (vm.activeLinkedOnlineOrder != null && !vm.isSettlingLinkedOrder)
+                        ? 'Simpan'
+                        : 'Bayar',
+                    style: const TextStyle(
                       color: Color(0xFF0F766E),
                       fontSize: 13,
                       fontWeight: FontWeight.w900,
                     ),
                   ),
-                  SizedBox(width: 4),
-                  Icon(Icons.arrow_forward_rounded, color: Color(0xFF0F766E), size: 16),
+                  const SizedBox(width: 4),
+                  const Icon(Icons.arrow_forward_rounded, color: Color(0xFF0F766E), size: 16),
                 ],
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _outerContextPill({
+    required IconData icon,
+    required String label,
+    required Color color,
+    required bool isDark,
+    required VoidCallback onTap,
+  }) {
+    final fg = isDark ? Color.lerp(color, Colors.white, 0.35)! : color;
+    return NfPressScale(
+      scale: 0.97,
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+        decoration: BoxDecoration(
+          color: isDark ? NfColors.cardDark : Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: color.withValues(alpha: isDark ? 0.32 : 0.22)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.16 : 0.04),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 16, color: fg),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11.8,
+                  fontWeight: FontWeight.w800,
+                  color: isDark ? NfColors.inkDark : NfColors.inkLight,
+                ),
+              ),
+            ),
+            Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: fg),
           ],
         ),
       ),
@@ -972,6 +1317,37 @@ class _KasirTabViewState extends State<KasirTabView> {
                       tooltip: 'Kosongkan Keranjang',
                     ),
                   ],
+                ],
+              ),
+              const SizedBox(height: 10),
+              // Pil Pembeli & Channel langsung di atas Keranjang (bukan di modal Pembayaran!)
+              Row(
+                children: [
+                  Expanded(
+                    child: _outerContextPill(
+                      icon: vm.buyerMode == 'member'
+                          ? Icons.card_membership_rounded
+                          : (vm.buyerMode == 'karyawan'
+                              ? Icons.badge_rounded
+                              : (vm.buyerMode == 'reseller'
+                                  ? Icons.storefront_rounded
+                                  : Icons.person_rounded)),
+                      label: _shortBuyerLabel(vm),
+                      color: _buyerAccent(vm),
+                      isDark: isDark,
+                      onTap: () => PosBuyerSelectorSheet.show(context, vm),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _outerContextPill(
+                      icon: Icons.store_mall_directory_rounded,
+                      label: vm.salesChannel,
+                      color: const Color(0xFF0284C7),
+                      isDark: isDark,
+                      onTap: () => PosChannelSelectorSheet.show(context, vm),
+                    ),
+                  ),
                 ],
               ),
             ],
@@ -1091,9 +1467,9 @@ class _KasirTabViewState extends State<KasirTabView> {
                   },
                 ),
         ),
-        // Footer total & tombol Bayar
+        // Footer total, Diskon/Voucher (di luar Pembayaran!) & tombol Bayar
         Container(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
           decoration: BoxDecoration(
             border: Border(
               top: BorderSide(
@@ -1105,11 +1481,72 @@ class _KasirTabViewState extends State<KasirTabView> {
           ),
           child: Column(
             children: [
+              // Baris Diskon Nota, Voucher & Poin Member di luar layar Bayar!
+              NfPressScale(
+                scale: 0.98,
+                onTap: () => PosDiscountVoucherSheet.show(context, vm),
+                child: Container(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                  decoration: BoxDecoration(
+                    color: vm.totalDiscountAmount > 0
+                        ? const Color(0xFF15803D).withValues(alpha: isDark ? 0.22 : 0.11)
+                        : (isDark
+                            ? Colors.white.withValues(alpha: 0.06)
+                            : const Color(0xFFF3F7F4)),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: vm.totalDiscountAmount > 0
+                          ? const Color(0xFF15803D).withValues(alpha: 0.35)
+                          : (isDark
+                              ? Colors.white.withValues(alpha: 0.08)
+                              : Colors.black.withValues(alpha: 0.06)),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.local_offer_rounded,
+                        size: 16,
+                        color: vm.totalDiscountAmount > 0
+                            ? const Color(0xFF15803D)
+                            : muted,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          vm.totalDiscountAmount > 0
+                              ? 'Diskon / Voucher Aktif (-${formatRupiah(vm.totalDiscountAmount)})'
+                              : 'Tambah Diskon Nota, Voucher / Poin',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11.8,
+                            fontWeight: FontWeight.w800,
+                            color: vm.totalDiscountAmount > 0
+                                ? const Color(0xFF15803D)
+                                : (isDark ? NfColors.inkDark : NfColors.inkLight),
+                          ),
+                        ),
+                      ),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 18,
+                        color: vm.totalDiscountAmount > 0
+                            ? const Color(0xFF15803D)
+                            : muted,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Total Bayar',
+                    vm.prepaidDp > 0
+                        ? 'Sisa Bayar (DP -${formatShortRupiah(vm.prepaidDp)})'
+                        : 'Total Bayar',
                     style: TextStyle(fontSize: 13, color: muted, fontWeight: FontWeight.w800),
                   ),
                   NfRollingPrice(
@@ -1123,26 +1560,36 @@ class _KasirTabViewState extends State<KasirTabView> {
                 ],
               ),
               const SizedBox(height: 10),
-              PosGradientButton(
-                label: vm.shift.isOpen
-                    ? 'Lanjut ke Pembayaran'
-                    : 'Buka Shift Kasir Dulu',
-                icon: vm.shift.isOpen
-                    ? Icons.payments_rounded
-                    : Icons.lock_clock_rounded,
-                colors: vm.shift.isOpen
-                    ? const [Color(0xFF0F766E), Color(0xFF15803D)]
-                    : const [Color(0xFFD97706), Color(0xFFEA580C)],
-                disabled: vm.shift.isOpen && vm.cart.isEmpty,
-                onTap: () {
-                  if (!vm.shift.isOpen) {
-                    PosShiftModals.showOpenShift(context, vm);
-                    return;
-                  }
-                  if (isSheet) Navigator.of(context).pop();
-                  PosPaymentModal.show(context, vm);
-                },
-              ),
+              if (vm.activeLinkedOnlineOrder != null && !vm.isSettlingLinkedOrder)
+                PosGradientButton(
+                  label: 'Simpan Timbang & Kabari Pelanggan',
+                  icon: Icons.send_rounded,
+                  colors: const [Color(0xFF4F46E5), Color(0xFF0F766E)],
+                  loading: _savingWeigh,
+                  disabled: vm.cart.isEmpty,
+                  onTap: _saveOnlineWeighing,
+                )
+              else
+                PosGradientButton(
+                  label: vm.shift.isOpen
+                      ? 'Lanjut ke Pembayaran'
+                      : 'Buka Shift Kasir Dulu',
+                  icon: vm.shift.isOpen
+                      ? Icons.payments_rounded
+                      : Icons.lock_clock_rounded,
+                  colors: vm.shift.isOpen
+                      ? const [Color(0xFF0F766E), Color(0xFF15803D)]
+                      : const [Color(0xFFD97706), Color(0xFFEA580C)],
+                  disabled: vm.shift.isOpen && vm.cart.isEmpty,
+                  onTap: () {
+                    if (!vm.shift.isOpen) {
+                      PosShiftModals.showOpenShift(context, vm);
+                      return;
+                    }
+                    if (isSheet) Navigator.of(context).pop();
+                    PosPaymentModal.show(context, vm);
+                  },
+                ),
             ],
           ),
         ),

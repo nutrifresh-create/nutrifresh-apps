@@ -318,6 +318,129 @@ class EscPosBuilder {
     return b.toBytes();
   }
 
+  /// Cetak Label Pengiriman Pesanan Online (`58mm`/`80mm`) untuk ditempel di paket buah.
+  static Uint8List buildShippingLabel({
+    required PosOnlineOrder order,
+    required PosStoreSettings settings,
+    required String branchName,
+  }) {
+    final cols = _widthCols(settings.thermalWidth);
+    final b = BytesBuilder();
+    b.add(_init);
+    b.add(_alignCenter);
+    b.add(_boldOn);
+    b.add(_doubleHeight);
+    _line(b, 'LABEL KIRIM NUTRIFRESH');
+    b.add(_normalSize);
+    _line(b, '#${order.orderCode}');
+    b.add(_boldOff);
+    if (branchName.isNotEmpty) _line(b, branchName);
+
+    b.add(_alignLeft);
+    _dash(b, cols, '=');
+    b.add(_boldOn);
+    _line(b, 'PENERIMA: ${order.customerName}');
+    b.add(_boldOff);
+    if (order.customerPhone.isNotEmpty) _line(b, 'WA: ${order.customerPhone}');
+    _lr(b, 'Layanan', order.deliveryMode, cols);
+    if (order.courierName.isNotEmpty) {
+      _lr(b, 'Kurir', order.courierName, cols);
+    }
+    if (order.address.trim().isNotEmpty) {
+      _line(b, 'Alamat:');
+      for (final chunk in _wrap(order.address.trim(), cols)) {
+        _line(b, '  $chunk');
+      }
+    }
+    _dash(b, cols);
+    b.add(_boldOn);
+    _line(b, 'ISI PAKET (${order.effectiveItems.length} item):');
+    b.add(_boldOff);
+    for (final it in order.effectiveItems) {
+      _line(b, '- ${formatQtyUnit(it.qty, it.unit)} ${it.name}');
+      if (it.itemNote.isNotEmpty) _line(b, '  *${it.itemNote}');
+    }
+    _dash(b, cols, '=');
+    b.add(_alignCenter);
+    b.add(_boldOn);
+    b.add(_doubleHeight);
+    if (order.isCodUnpaid) {
+      _line(b, 'TAGIH COD: ${formatRupiah(order.grandTotal)}');
+    } else {
+      _line(b, 'LUNAS / NON-TUNAI');
+    }
+    b.add(_normalSize);
+    b.add(_boldOff);
+    if (order.cashierNote.isNotEmpty) {
+      for (final chunk in _wrap('Catatan: ${order.cashierNote}', cols)) {
+        _line(b, chunk);
+      }
+    }
+    b.add([0x1B, 0x64, 0x04]);
+    b.add(_partialCut);
+    return b.toBytes();
+  }
+
+  /// Cetak Stiker PO Parsel (kartu ucapan + jadwal kirim + alamat penerima).
+  static Uint8List buildPoSticker({
+    required PosParcelOrder po,
+    required PosStoreSettings settings,
+    required String branchName,
+  }) {
+    final cols = _widthCols(settings.thermalWidth);
+    final b = BytesBuilder();
+    b.add(_init);
+    b.add(_alignCenter);
+    b.add(_boldOn);
+    b.add(_doubleHeight);
+    _line(b, 'PARSEL BUAH NUTRIFRESH');
+    b.add(_normalSize);
+    _line(b, '#${po.orderCode}');
+    b.add(_boldOff);
+    if (branchName.isNotEmpty) _line(b, branchName);
+
+    b.add(_alignLeft);
+    _dash(b, cols, '=');
+    _lr(b, 'Jadwal', '${po.deliveryDate} ${po.deliveryTime}', cols);
+    _lr(b, 'Pemesan', po.customerName, cols);
+    if (po.institution.isNotEmpty) _lr(b, 'Instansi', po.institution, cols);
+    if (po.customerPhone.isNotEmpty) _lr(b, 'WA', po.customerPhone, cols);
+    _lr(
+      b,
+      'Bayar',
+      po.remainingDue > 0
+          ? '${po.paymentStatus} (Sisa ${formatShortRupiah(po.remainingDue)})'
+          : 'LUNAS',
+      cols,
+    );
+    _dash(b, cols);
+    for (final it in po.items) {
+      b.add(_boldOn);
+      _line(b, '${it.qty}x ${it.title} (${it.deliveryMode})');
+      b.add(_boldOff);
+      if (it.cardMessage.isNotEmpty) {
+        _line(b, 'Ucapan:');
+        for (final c in _wrap(it.cardMessage, cols)) {
+          _line(b, '  "$c"');
+        }
+      }
+      for (final d in it.destinations) {
+        if (d.recipientName.isNotEmpty) _line(b, 'Kepada: ${d.recipientName} (${d.qty}x)');
+        if (d.address.isNotEmpty) {
+          for (final c in _wrap(d.address, cols)) {
+            _line(b, '  $c');
+          }
+        }
+      }
+    }
+    _dash(b, cols);
+    b.add(_alignCenter);
+    _line(b, 'Terima kasih - NutriFresh');
+    b.add([0x1B, 0x64, 0x04]);
+    b.add(_partialCut);
+    return b.toBytes();
+  }
+
   static List<String> _wrap(String text, int maxCols) {
     final clean = _clean(text);
     final words = clean.split(RegExp(r'\s+'));
