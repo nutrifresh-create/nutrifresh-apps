@@ -115580,7 +115580,7 @@ A.adP.prototype={
 U0(a){return this.aOA(a)},
 aOA(a){var s=0,r=A.o(t.Co),q
 var $async$U0=A.k(function(b,c){if(b===1)return A.l(c,r)
-for(;;)switch(s){case 0:q=new A.Te("2.6.6","2.6.6",20000007,"","https://nutrifresh.my.id/download","",!1,!1)
+for(;;)switch(s){case 0:q=new A.Te("2.6.7","2.6.7",20000008,"","https://nutrifresh.my.id/download","",!1,!1)
 s=1
 break
 case 1:return A.m(q,r)}})
@@ -128768,7 +128768,7 @@ p=A.W(d,A.a7(o,B.m,d,B.f,B.j,0,B.o),B.l,d,d,new A.P(a6,d,r,p,d,d,B.n),d,d,d,d,d,
 r=A.as(A.iP(B.m6,B.aBL,c.gaG8(),A.w6(d,d,d,d,d,d,d,d,d,d,d,B.kh,d,d,new A.cA(A.V(14),B.B),d,d,d,d,d)),1)
 a6=c.f
 c=A.a9(A.b([r,B.aL,A.as(new A.dE("Segarkan Data",a6?d:new A.aLC(c,b,a7),a6,42,B.G,d),1)],a5),B.m,d,B.f,B.j,0,d,d)
-c=A.ie(A.b([B.aGM,B.ak,s,B.ep,B.aGL,B.ak,q,B.ep,B.aGN,B.ak,p,B.cL,c,B.ep,B.aGK,B.ak,new A.Am(b,!0,d,d),B.ax,A.cz(A.x("NutriFresh Customer \u2022 v2.6.6",d,d,d,d,A.ab(d,d,a2?B.E:B.F,d,d,d,d,d,d,d,d,11,d,d,B.at,d,d,!0,d,d,d,d,d,d,d,d),d,d,d),d,d)],a5),e.c,B.aEM,B.Uy,B.bN,d,!1)
+c=A.ie(A.b([B.aGM,B.ak,s,B.ep,B.aGL,B.ak,q,B.ep,B.aGN,B.ak,p,B.cL,c,B.ep,B.aGK,B.ak,new A.Am(b,!0,d,d),B.ax,A.cz(A.x("NutriFresh Customer \u2022 v2.6.7",d,d,d,d,A.ab(d,d,a2?B.E:B.F,d,d,d,d,d,d,d,d,11,d,d,B.at,d,d,!0,d,d,d,d,d,d,d,d),d,d,d),d,d)],a5),e.c,B.aEM,B.Uy,B.bN,d,!1)
 return A.a7(A.b([a3,B.eH,A.as(A.fe(c,a4,A.fa(),B.a7,B.cE,A.oe()),1)],a5),B.m,d,B.f,B.j,0,B.o)},
 $S:95}
 A.aLu.prototype={
@@ -129319,11 +129319,11 @@ k=k>0?" \u2022 "+B.e.ac(k,1)+" km":""
 h.push(A.W(j,A.id(!1,j,!0,j,!0,j,j,j,!0,j,m,j,j,j,j,j,!1,j,j,j,j,A.x(""+q.c+" produk cocok"+k,j,j,j,j,B.cO,j,j,j),j,l,A.ea(B.aBr,new A.b_p(a,q),j),j),B.l,j,j,new A.P(p,j,new A.d5(n,n,n,n),new A.c_(o,o,o,o),j,j,B.n),j,j,B.lC,j,j,j,j))}B.c.K(f,h)}return new A.ag(B.UQ,A.a7(f,B.m,j,B.f,B.j,0,B.o),j)},
 as7(a,b,c,d){var s=null,r=c?B.E:B.F,q=c?B.D:B.G
 return new A.ag(new A.R(16,18,16,d),A.cz(A.eg(!1,A.V(99),!0,new A.ag(B.lG,A.a7(A.b([A.x("NutriFresh \u2022 Segar setiap hari",s,s,s,s,A.ab(s,s,r,s,s,s,s,s,s,s,s,11.4,s,s,B.Q,s,s,!0,s,s,s,s,s,s,s,s),B.aM,s,s),B.dw,A.x("Profil toko, lokasi & sosmed  \u203a",s,s,s,s,A.ab(s,s,q.L(0.88),s,s,s,s,s,s,s,s,11,s,s,B.v,s,s,!0,s,s,s,s,s,s,s,s),B.aM,s,s)],t.p),B.m,s,B.f,B.M,0,B.o),s),s,!0,s,s,s,s,s,s,s,s,s,s,new A.b0g(this,a),s,s,s,s,s,s,s),s,s),s)},
-arl(a,b){switch(a){case"red":return B.uR
+arl(a,b){switch(a){case"red":case"rose":return B.uR
 case"amber":return B.ct
 case"brown":return B.QZ
 case"blue":return B.l1
-case"berry":return B.RE
+case"berry":case"indigo":return B.RE
 case"teal":return B.oO
 case"green":default:return b.d}},
 axu(a,b){var s,r,q,p,o,n,m,l=this,k="promo"
@@ -143563,7 +143563,7 @@ B.aC6=new A.at("Tim NutriFresh akan memilihkan kombinasi buah paling segar & ter
 B.aC7=new A.at("Batalkan",null,null,null,null,null,null,null,null,null)
 B.aC9=new A.at("Kosongkan",null,null,null,null,null,null,null,null,null)
 B.Ks=new A.at("Tutup",null,null,null,null,null,null,null,null,null)
-B.aCb=new A.at("v2.6.6 \u2022 Selalu terbaru otomatis",null,B.te,null,null,null,null,null,null,null)
+B.aCb=new A.at("v2.6.7 \u2022 Selalu terbaru otomatis",null,B.te,null,null,null,null,null,null,null)
 B.Kt=new A.at("Masuk",null,B.Kn,null,null,null,null,null,null,null)
 B.aCc=new A.at("Semua buah di keranjang saat ini akan dihapus.",null,null,null,null,null,null,null,null,null)
 B.awv=new A.t(!0,B.G,null,null,null,null,13.5,B.aP,null,1.1,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null)
