@@ -10,17 +10,16 @@ class PosConfig {
   static const String googleWebClientId =
       '458092033684-aicptmd1m4fe4ctvcmilj6l3fe6bjfpd.apps.googleusercontent.com';
 
-  /// ID uji coba sementara agar bisa terpasang berdampingan dengan POS lama
-  /// hingga Anda menyetujui promosi permanen ke `id.my.nutrifresh.pos`.
-  static const String packageId = 'id.my.nutrifresh.pos.flutter';
+  /// Package ID permanen resmi NutriFresh POS (menggantikan POS WebView lama).
+  static const String packageId = 'id.my.nutrifresh.pos';
   static const String oauthRedirectUrl =
-      'id.my.nutrifresh.pos.flutter://login-callback';
+      'id.my.nutrifresh.pos://login-callback';
 
-  static const String appVersion = '2.5.0';
-  static const int buildNumber = 20000014;
+  static const String appVersion = '2.6.0';
+  static const int buildNumber = 20000015;
 
   static const String updateManifestUrl =
-      'https://github.com/nutrifresh-create/nutrifresh-apps/releases/download/latest-apks/update-pos-flutter.json';
+      'https://github.com/nutrifresh-create/nutrifresh-apps/releases/download/latest-apks/update-pos.json';
   static const String downloadPageUrl = 'https://nutrifresh.my.id/download-owner';
   static const String webOrigin = 'https://nutrifresh.my.id';
 

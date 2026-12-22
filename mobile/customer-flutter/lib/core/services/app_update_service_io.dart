@@ -48,8 +48,8 @@ class AppUpdateService {
   AppUpdateService._();
   static final AppUpdateService instance = AppUpdateService._();
 
-  static const String currentAppVersion = '2.6.7';
-  static const int currentBuildNumber = 20000008;
+  static const String currentAppVersion = '2.6.8';
+  static const int currentBuildNumber = 20000009;
 
   static const MethodChannel _channel =
       MethodChannel('id.my.nutrifresh.app/updater');

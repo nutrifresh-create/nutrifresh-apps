@@ -50,7 +50,7 @@ class PosPaymentModal extends StatefulWidget {
 class _PosPaymentModalState extends State<PosPaymentModal> {
   String _method = 'Tunai';
   String _splitSecondChannel = 'qris'; // 'qris' | 'transfer' | 'debit'
-  int _selectedBankIdx = 0;
+  late String _transferBank;
   late String _qrisBank;
   bool _qrisStatic = false;
   bool _qrisVerified = false;
@@ -86,6 +86,7 @@ class _PosPaymentModalState extends State<PosPaymentModal> {
     super.initState();
     final vm = widget.vm;
     _qrisBank = vm.settings.qrisActiveBank;
+    _transferBank = vm.settings.transferActiveBank;
     _piutangNameCtrl.text = vm.customerName;
     _piutangPhoneCtrl.text = vm.customerPhone;
     _cashCtrl.text = '${vm.cartNetDue}';
@@ -163,14 +164,10 @@ class _PosPaymentModalState extends State<PosPaymentModal> {
     final spQris = (_method == 'Split' && _splitSecondChannel == 'qris') ? spNonCash : 0;
     final spTransfer = (_method == 'Split' && _splitSecondChannel != 'qris') ? spNonCash : 0;
 
-    final accounts = vm.settings.bankAccounts;
-    final chosenBank = accounts.isNotEmpty
-        ? accounts[_selectedBankIdx.clamp(0, accounts.length - 1)]
-        : null;
+    final chosenBank = vm.settings.bankAccountFor(_transferBank);
     final rawRef = _refCtrl.text.trim();
     String finalRef = rawRef;
-    if ((_method == 'Transfer' || (_method == 'Split' && _splitSecondChannel == 'transfer')) &&
-        chosenBank != null) {
+    if (_method == 'Transfer' || (_method == 'Split' && _splitSecondChannel == 'transfer')) {
       final tag = '${chosenBank.bankName} (${chosenBank.accountHolder})';
       finalRef = rawRef.isEmpty ? tag : '$tag • $rawRef';
     } else if (_method == 'Split' && _splitSecondChannel == 'debit') {
@@ -977,153 +974,151 @@ class _PosPaymentModalState extends State<PosPaymentModal> {
   }
 
   Widget _buildBankAccountsPicker(bool isDark, Color muted) {
-    final accounts = widget.vm.settings.bankAccounts;
+    final acc = widget.vm.settings.bankAccountFor(_transferBank);
+    final bankColor = acc.isBri
+        ? const Color(0xFF00529C)
+        : (acc.isMandiri ? const Color(0xFF003D79) : const Color(0xFF0284C7));
+    final displayColor = isDark
+        ? Color.lerp(bankColor, Colors.white, 0.45)!
+        : bankColor;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          'Pilih Rekening Tujuan Transfer (Ketuk Salin untuk kirim ke pelanggan):',
-          style: TextStyle(fontSize: 11.3, color: muted, fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: 8),
-        for (var i = 0; i < accounts.length; i++) ...[
-          Builder(
-            builder: (_) {
-              final acc = accounts[i];
-              final selected = _selectedBankIdx == i;
-              final bankColor = acc.isBri
-                  ? const Color(0xFF00529C)
-                  : (acc.isMandiri ? const Color(0xFF0F4C81) : const Color(0xFF0284C7));
-              final displayColor = isDark
-                  ? Color.lerp(bankColor, Colors.white, 0.45)!
-                  : bankColor;
-              return Padding(
-                padding: EdgeInsets.only(bottom: i == accounts.length - 1 ? 0 : 8),
-                child: NfPressScale(
-                  scale: 0.985,
-                  onTap: () => setState(() => _selectedBankIdx = i),
-                  child: AnimatedContainer(
-                    duration: NfMotion.d(NfMotion.fast),
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: selected
-                          ? bankColor.withValues(alpha: isDark ? 0.24 : 0.09)
-                          : (isDark ? NfColors.surfaceDark : const Color(0xFFF7F9FA)),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: selected
-                            ? displayColor
-                            : muted.withValues(alpha: 0.22),
-                        width: selected ? 1.8 : 1.0,
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: bankColor.withValues(alpha: isDark ? 0.34 : 0.14),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Icon(
-                            selected
-                                ? Icons.check_circle_rounded
-                                : Icons.account_balance_rounded,
-                            color: displayColor,
-                            size: 20,
-                          ),
-                        ),
-                        const SizedBox(width: 11),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                                    decoration: BoxDecoration(
-                                      color: bankColor,
-                                      borderRadius: BorderRadius.circular(6),
-                                    ),
-                                    child: Text(
-                                      acc.bankName,
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w900,
-                                      ),
-                                    ),
-                                  ),
-                                  if (selected) ...[
-                                    const SizedBox(width: 6),
-                                    Text(
-                                      'Tujuan Dipilih',
-                                      style: TextStyle(
-                                        fontSize: 10.2,
-                                        fontWeight: FontWeight.w900,
-                                        color: displayColor,
-                                      ),
-                                    ),
-                                  ],
-                                ],
+        if (widget.vm.settings.bankAccounts.length > 1) ...[
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              PosPillChip(
+                label: 'Bank BRI',
+                icon: Icons.account_balance_rounded,
+                selected: _transferBank == 'bri',
+                color: const Color(0xFF00529C),
+                compact: true,
+                onTap: () => setState(() => _transferBank = 'bri'),
+              ),
+              const SizedBox(width: 8),
+              PosPillChip(
+                label: 'Bank Mandiri',
+                icon: Icons.account_balance_rounded,
+                selected: _transferBank == 'mandiri',
+                color: const Color(0xFF0F766E),
+                compact: true,
+                onTap: () => setState(() => _transferBank = 'mandiri'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+        ],
+        AnimatedSwitcher(
+          duration: NfMotion.d(NfMotion.fast),
+          child: Container(
+            key: ValueKey('bank_${acc.accountNumber}'),
+            padding: const EdgeInsets.all(13),
+            decoration: BoxDecoration(
+              color: bankColor.withValues(alpha: isDark ? 0.24 : 0.08),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: displayColor, width: 1.5),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: bankColor.withValues(alpha: isDark ? 0.34 : 0.14),
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: Icon(
+                    Icons.account_balance_rounded,
+                    color: displayColor,
+                    size: 21,
+                  ),
+                ),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: bankColor,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              acc.bankName,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w900,
                               ),
-                              const SizedBox(height: 4),
-                              Text(
-                                acc.formattedNumber,
-                                style: const TextStyle(
-                                  fontSize: 14.5,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: 0.4,
-                                  fontFeatures: [FontFeature.tabularFigures()],
-                                ),
-                              ),
-                              Text(
-                                'a.n. ${acc.accountHolder}',
-                                style: TextStyle(
-                                  fontSize: 11.2,
-                                  color: muted,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ],
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 6),
-                        OutlinedButton.icon(
-                          onPressed: () {
-                            Clipboard.setData(ClipboardData(text: acc.accountNumber));
-                            NfMotion.tap();
-                            PosToast.show(
-                              context,
-                              'No. Rek ${acc.bankName} (${acc.accountNumber}) disalin!',
-                            );
-                          },
-                          style: OutlinedButton.styleFrom(
-                            visualDensity: VisualDensity.compact,
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                            side: BorderSide(color: displayColor.withValues(alpha: 0.45)),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
-                          ),
-                          icon: Icon(Icons.copy_rounded, size: 14, color: displayColor),
-                          label: Text(
-                            'Salin',
+                          const SizedBox(width: 6),
+                          Text(
+                            'Rekening Tujuan',
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: 10.2,
                               fontWeight: FontWeight.w900,
                               color: displayColor,
                             ),
                           ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        acc.formattedNumber,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.4,
+                          fontFeatures: [FontFeature.tabularFigures()],
                         ),
-                      ],
+                      ),
+                      Text(
+                        'a.n. ${acc.accountHolder}',
+                        style: TextStyle(
+                          fontSize: 11.4,
+                          color: muted,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 6),
+                OutlinedButton.icon(
+                  onPressed: () {
+                    Clipboard.setData(ClipboardData(text: acc.accountNumber));
+                    NfMotion.tap();
+                    PosToast.show(
+                      context,
+                      'No. Rek ${acc.bankName} (${acc.accountNumber}) disalin!',
+                    );
+                  },
+                  style: OutlinedButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                    side: BorderSide(color: displayColor.withValues(alpha: 0.45)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+                  ),
+                  icon: Icon(Icons.copy_rounded, size: 14, color: displayColor),
+                  label: Text(
+                    'Salin',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w900,
+                      color: displayColor,
                     ),
                   ),
                 ),
-              );
-            },
+              ],
+            ),
           ),
-        ],
+        ),
       ],
     );
   }

@@ -1056,6 +1056,7 @@ class PosStoreSettings {
     this.qrisMandiriPayload = QrisEngine.defaultMandiriPayload,
     this.qrisBriPayload = QrisEngine.defaultBriPayload,
     this.qrisStaticImg = '',
+    this.transferActiveBank = 'bri',
     this.bankTransferInfo = '',
     this.defaultDeliveryChannel = 'ojol', // 'ojol' | 'staff'
     this.pointsEnabled = true,
@@ -1111,6 +1112,7 @@ class PosStoreSettings {
   final String qrisMandiriPayload;
   final String qrisBriPayload;
   final String qrisStaticImg;
+  final String transferActiveBank;
   final String bankTransferInfo;
   final String defaultDeliveryChannel;
   final bool pointsEnabled;
@@ -1168,6 +1170,21 @@ class PosStoreSettings {
     return parsed.isNotEmpty ? parsed : PosBankAccount.defaults;
   }
 
+  /// Mengambil 1 rekening tujuan sesuai kode bank (`'bri'` / `'mandiri'`), sama seperti QRIS.
+  PosBankAccount bankAccountFor(String key) {
+    final list = bankAccounts;
+    final wantMandiri = key.trim().toLowerCase() == 'mandiri';
+    for (final acc in list) {
+      if (wantMandiri && acc.isMandiri) return acc;
+      if (!wantMandiri && acc.isBri) return acc;
+    }
+    if (list.length == 1) return list.first;
+    return wantMandiri ? PosBankAccount.defaults[1] : PosBankAccount.defaults[0];
+  }
+
+  /// 1 rekening transfer yang sedang aktif di Pengaturan Toko POS.
+  PosBankAccount get activeBankAccount => bankAccountFor(transferActiveBank);
+
   String payloadForBank(String bank) {
     if (bank == 'bri') {
       return qrisBriPayload.isNotEmpty ? qrisBriPayload : QrisEngine.defaultBriPayload;
@@ -1219,6 +1236,7 @@ class PosStoreSettings {
       qrisMandiriPayload: asStr(m['qrisMandiriPayload'], QrisEngine.defaultMandiriPayload),
       qrisBriPayload: asStr(m['qrisBriPayload'], QrisEngine.defaultBriPayload),
       qrisStaticImg: asStr(m['qrisImg'], asStr(m['qrisStaticImg'])),
+      transferActiveBank: asStr(m['transferActiveBank'], 'bri').toLowerCase() == 'mandiri' ? 'mandiri' : 'bri',
       bankTransferInfo: asStr(m['bankTransferInfo']),
       defaultDeliveryChannel: asStr(m['defaultDeliveryChannel'], 'ojol') == 'staff' ? 'staff' : 'ojol',
       pointsEnabled: m.containsKey('pointsEnabled') ? asBool(m['pointsEnabled'], true) : true,

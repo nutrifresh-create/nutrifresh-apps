@@ -525,6 +525,12 @@ void main() {
       expect(sBri.bankAccounts[0].accountHolder, 'ETIK PURWANINGSIH');
       expect(sBri.bankAccounts[1].accountNumber, '1350021037211');
       expect(sBri.bankAccounts[1].accountHolder, 'BILHUDA FAUZU YUSUF');
+
+      expect(sBri.transferActiveBank, 'bri');
+      expect(sBri.activeBankAccount.accountNumber, '667001015597536');
+      final sTransferMan = StoreSettings.fromMap({'transferActiveBank': 'mandiri'});
+      expect(sTransferMan.transferActiveBank, 'mandiri');
+      expect(sTransferMan.activeBankAccount.accountNumber, '1350021037211');
     });
 
     test('roundToThousand and calculateLineAmount handle bundles', () {

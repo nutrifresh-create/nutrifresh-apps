@@ -358,6 +358,9 @@ class BankTransferAccount {
   final String formattedNumber;
   final String accountHolder;
 
+  bool get isBri => bankName.toUpperCase().contains('BRI');
+  bool get isMandiri => bankName.toUpperCase().contains('MANDIRI');
+
   static const List<BankTransferAccount> defaults = [
     BankTransferAccount(
       bankName: 'Bank BRI',
@@ -380,6 +383,7 @@ class StoreSettings {
     this.waNumber = '',
     this.shopAddress = 'Gerai NutriFresh Cilacap',
     this.shopHours = '07.00 - 21.00 WIB',
+    this.transferActiveBank = 'bri',
     this.bankTransferInfo = '',
     this.qrisActiveBank = 'mandiri',
     this.qrisMandiriPayload = QrisEngine.defaultMandiriPayload,
@@ -411,6 +415,7 @@ class StoreSettings {
   final String waNumber;
   final String shopAddress;
   final String shopHours;
+  final String transferActiveBank;
   final String bankTransferInfo;
   final String qrisActiveBank;
   final String qrisMandiriPayload;
@@ -538,12 +543,27 @@ class StoreSettings {
     return parsed.isNotEmpty ? parsed : BankTransferAccount.defaults;
   }
 
+  /// Mengembalikan 1 rekening transfer yang aktif diatur di Pengaturan POS (sama seperti QRIS).
+  BankTransferAccount get activeBankAccount {
+    final list = bankAccounts;
+    final wantMandiri = transferActiveBank.trim().toLowerCase() == 'mandiri';
+    for (final acc in list) {
+      if (wantMandiri && acc.isMandiri) return acc;
+      if (!wantMandiri && acc.isBri) return acc;
+    }
+    if (list.length == 1) return list.first;
+    return wantMandiri
+        ? BankTransferAccount.defaults[1]
+        : BankTransferAccount.defaults[0];
+  }
+
   /// Pertahankan overlay `pointConfig` & `paymentInfo` saat `refreshCatalog()` memuat ulang `store_settings`.
   StoreSettings preserveOverlaysFrom(StoreSettings prev) {
     return StoreSettings(
       waNumber: waNumber.isNotEmpty ? waNumber : prev.waNumber,
       shopAddress: shopAddress,
       shopHours: shopHours,
+      transferActiveBank: transferActiveBank,
       bankTransferInfo:
           bankTransferInfo.isNotEmpty ? bankTransferInfo : prev.bankTransferInfo,
       qrisActiveBank: qrisActiveBank,
@@ -590,12 +610,16 @@ class StoreSettings {
         : (pPrimaryBank == 'bri' || pPrimaryBank == 'mandiri' || pPrimaryBank == 'custom'
             ? pPrimaryBank
             : qrisActiveBank);
+    final pTransfer = (payInfo['transferActiveBank'] ?? '').toString().trim().toLowerCase();
+    final resolvedTransfer =
+        (pTransfer == 'bri' || pTransfer == 'mandiri') ? pTransfer : transferActiveBank;
     return StoreSettings(
       waNumber: (payInfo['waNumber'] ?? '').toString().trim().isNotEmpty
           ? (payInfo['waNumber']).toString().trim()
           : waNumber,
       shopAddress: shopAddress,
       shopHours: shopHours,
+      transferActiveBank: resolvedTransfer,
       bankTransferInfo: (payInfo['bankInfo'] ?? '').toString().trim().isNotEmpty
           ? (payInfo['bankInfo']).toString().trim()
           : bankTransferInfo,
@@ -641,6 +665,7 @@ class StoreSettings {
         waNumber: waNumber,
         shopAddress: shopAddress,
         shopHours: shopHours,
+        transferActiveBank: transferActiveBank,
         bankTransferInfo: bankTransferInfo,
         qrisActiveBank: qrisActiveBank,
         qrisMandiriPayload: qrisMandiriPayload,
@@ -736,12 +761,16 @@ class StoreSettings {
         ? rawActive
         : (primaryBank == 'bri' || primaryBank == 'custom' ? primaryBank : 'mandiri');
 
+    final rawTransfer = (map['transferActiveBank'] ?? '').toString().trim().toLowerCase();
+    final activeTransferBank = rawTransfer == 'mandiri' ? 'mandiri' : 'bri';
+
     return StoreSettings(
       waNumber: (map['waNumber'] ?? '').toString().trim(),
       shopAddress: (map['shopAddress'] ?? map['storeAddress'] ?? 'Gerai NutriFresh Cilacap')
           .toString()
           .trim(),
       shopHours: (map['shopHours'] ?? '07.00 - 21.00 WIB').toString().trim(),
+      transferActiveBank: activeTransferBank,
       bankTransferInfo: (map['bankTransferInfo'] ?? '').toString().trim(),
       qrisActiveBank: activeBank,
       qrisMandiriPayload:

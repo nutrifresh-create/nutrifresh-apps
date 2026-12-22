@@ -532,130 +532,166 @@ class _OrderPaymentSheetState extends State<OrderPaymentSheet> {
                           ),
                         ],
                       )
-                    : Column(
+                    : Builder(
                         key: const ValueKey('tab_transfer'),
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          for (final acc in widget.settings.bankAccounts)
-                            Container(
-                              margin: const EdgeInsets.only(bottom: 10),
-                              padding: const EdgeInsets.all(14),
-                              decoration: BoxDecoration(
-                                color: cardBg,
-                                borderRadius: BorderRadius.circular(18),
-                                border: Border.all(
-                                  color: isDark
-                                      ? NfColors.hairlineDark
-                                      : NfColors.hairlineLight,
-                                ),
-                              ),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          acc.bankName,
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w800,
-                                            color: acc.bankName
-                                                    .toUpperCase()
-                                                    .contains('BRI')
-                                                ? (isDark
-                                                    ? const Color(0xFF93C5FD)
-                                                    : const Color(0xFF1D4ED8))
-                                                : (isDark
-                                                    ? NfColors.mint
-                                                    : NfColors.forest),
-                                          ),
-                                        ),
-                                        const SizedBox(height: 3),
-                                        SelectableText(
-                                          acc.formattedNumber,
-                                          style: const TextStyle(
-                                            fontSize: 17,
-                                            fontWeight: FontWeight.w800,
-                                            letterSpacing: 0.4,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          'a.n. ${acc.accountHolder}',
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w600,
-                                            color: isDark
-                                                ? NfColors.mutedDark
-                                                : NfColors.mutedLight,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
+                        builder: (_) {
+                          final acc = widget.settings.activeBankAccount;
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Container(
+                                margin: const EdgeInsets.only(bottom: 10),
+                                padding: const EdgeInsets.all(14),
+                                decoration: BoxDecoration(
+                                  color: cardBg,
+                                  borderRadius: BorderRadius.circular(18),
+                                  border: Border.all(
+                                    color: isDark
+                                        ? NfColors.hairlineDark
+                                        : NfColors.hairlineLight,
                                   ),
-                                  NfPressScale(
-                                    onTap: () => _copyText(
-                                      acc.accountNumber,
-                                      'No. Rek ${acc.bankName}',
-                                    ),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 12,
-                                        vertical: 8,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: isDark
-                                            ? NfColors.forest
-                                            : Colors.white,
-                                        borderRadius: BorderRadius.circular(12),
-                                        border: Border.all(
-                                          color: isDark
-                                              ? NfColors.mint
-                                                  .withValues(alpha: 0.4)
-                                              : NfColors.hairlineLight,
-                                        ),
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
                                         children: [
-                                          Icon(
-                                            Icons.copy_rounded,
-                                            size: 15,
-                                            color: isDark
-                                                ? NfColors.mint
-                                                : NfColors.forest,
+                                          Row(
+                                            children: [
+                                              Text(
+                                                acc.bankName,
+                                                style: TextStyle(
+                                                  fontSize: 12.5,
+                                                  fontWeight: FontWeight.w800,
+                                                  color: acc.isBri
+                                                      ? (isDark
+                                                          ? const Color(0xFF93C5FD)
+                                                          : const Color(0xFF1D4ED8))
+                                                      : (isDark
+                                                          ? NfColors.mint
+                                                          : NfColors.forest),
+                                                ),
+                                              ),
+                                              const SizedBox(width: 8),
+                                              Container(
+                                                padding: const EdgeInsets.symmetric(
+                                                  horizontal: 7,
+                                                  vertical: 2,
+                                                ),
+                                                decoration: BoxDecoration(
+                                                  color: (acc.isBri
+                                                          ? const Color(0xFF1D4ED8)
+                                                          : NfColors.forest)
+                                                      .withValues(alpha: 0.12),
+                                                  borderRadius:
+                                                      BorderRadius.circular(99),
+                                                ),
+                                                child: Text(
+                                                  'Rekening Aktif',
+                                                  style: TextStyle(
+                                                    fontSize: 10,
+                                                    fontWeight: FontWeight.w800,
+                                                    color: acc.isBri
+                                                        ? (isDark
+                                                            ? const Color(0xFF93C5FD)
+                                                            : const Color(0xFF1D4ED8))
+                                                        : (isDark
+                                                            ? NfColors.mint
+                                                            : NfColors.forest),
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
                                           ),
-                                          const SizedBox(width: 5),
+                                          const SizedBox(height: 4),
+                                          SelectableText(
+                                            acc.formattedNumber,
+                                            style: const TextStyle(
+                                              fontSize: 17.5,
+                                              fontWeight: FontWeight.w800,
+                                              letterSpacing: 0.4,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 2),
                                           Text(
-                                            'Salin',
+                                            'a.n. ${acc.accountHolder}',
                                             style: TextStyle(
                                               fontSize: 12,
-                                              fontWeight: FontWeight.w800,
+                                              fontWeight: FontWeight.w600,
                                               color: isDark
-                                                  ? NfColors.mint
-                                                  : NfColors.forest,
+                                                  ? NfColors.mutedDark
+                                                  : NfColors.mutedLight,
                                             ),
                                           ),
                                         ],
                                       ),
                                     ),
-                                  ),
-                                ],
+                                    NfPressScale(
+                                      onTap: () => _copyText(
+                                        acc.accountNumber,
+                                        'No. Rek ${acc.bankName}',
+                                      ),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                          vertical: 8,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: isDark
+                                              ? NfColors.forest
+                                              : Colors.white,
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                          border: Border.all(
+                                            color: isDark
+                                                ? NfColors.mint
+                                                    .withValues(alpha: 0.4)
+                                                : NfColors.hairlineLight,
+                                          ),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              Icons.copy_rounded,
+                                              size: 15,
+                                              color: isDark
+                                                  ? NfColors.mint
+                                                  : NfColors.forest,
+                                            ),
+                                            const SizedBox(width: 5),
+                                            Text(
+                                              'Salin',
+                                              style: TextStyle(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w800,
+                                                color: isDark
+                                                    ? NfColors.mint
+                                                    : NfColors.forest,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Transfer tepat ${formatRupiah(amount)}, lalu unggah bukti bayar di bawah ini agar kasir segera memproses.',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              color: isDark
-                                  ? NfColors.mutedDark
-                                  : NfColors.mutedLight,
-                            ),
-                          ),
-                        ],
+                              const SizedBox(height: 4),
+                              Text(
+                                'Transfer tepat ${formatRupiah(amount)}, lalu unggah bukti bayar di bawah ini agar kasir segera memproses.',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: isDark
+                                      ? NfColors.mutedDark
+                                      : NfColors.mutedLight,
+                                ),
+                              ),
+                            ],
+                          );
+                        },
                       ),
               ),
               const SizedBox(height: 16),

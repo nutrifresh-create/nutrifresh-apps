@@ -4,8 +4,8 @@ import re
 import sys
 from pathlib import Path
 
-# ID uji coba sementara hingga promosi permanen ke id.my.nutrifresh.pos disetujui.
-PACKAGE_ID = "id.my.nutrifresh.pos.flutter"
+# Package ID permanen resmi NutriFresh POS (menggantikan WebView POS lama).
+PACKAGE_ID = "id.my.nutrifresh.pos"
 APP_LABEL = "NutriFresh POS"
 
 NOTIF_ICON_XML = '''<?xml version="1.0" encoding="utf-8"?>
@@ -627,7 +627,7 @@ def patch_native_kotlin(android_dir: Path) -> str:
         for p in base.rglob("MainActivity.kt")
     ]
     if not kt_candidates:
-        pkg_dir = src_root / "kotlin" / "id" / "my" / "nutrifresh" / "pos" / "flutter"
+        pkg_dir = src_root / "kotlin" / "id" / "my" / "nutrifresh" / "pos"
         pkg_dir.mkdir(parents=True, exist_ok=True)
         kt_pkg = PACKAGE_ID
     else:

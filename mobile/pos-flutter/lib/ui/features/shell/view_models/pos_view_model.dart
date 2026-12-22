@@ -2657,6 +2657,7 @@ class PosViewModel extends ChangeNotifier {
         qrisActiveBank: settings.qrisActiveBank,
         qrisMandiriPayload: settings.qrisMandiriPayload,
         qrisBriPayload: settings.qrisBriPayload,
+        transferActiveBank: settings.transferActiveBank,
         bankTransferInfo: settings.bankTransferInfo,
         branches: settings.branches,
       );

@@ -540,6 +540,7 @@ class _PosStoreSettingsSheetState extends State<PosStoreSettingsSheet> {
   late final TextEditingController _freeShipCtrl;
   late final TextEditingController _memberDiscValCtrl;
   late String _qrisBank;
+  late String _transferBank;
   late String _qrisStaticImg;
   late String _scaleMode;
   late String _deliveryChannel;
@@ -583,6 +584,7 @@ class _PosStoreSettingsSheetState extends State<PosStoreSettingsSheet> {
           : '0',
     );
     _qrisBank = s.qrisActiveBank;
+    _transferBank = s.transferActiveBank;
     _qrisStaticImg = s.qrisStaticImg;
     _scaleMode = s.scaleBarcodeMode;
     _deliveryChannel = s.defaultDeliveryChannel;
@@ -709,6 +711,7 @@ class _PosStoreSettingsSheetState extends State<PosStoreSettingsSheet> {
         'scaleBarcodeMode': _scaleMode,
         'labelPrinterProtocol': _labelProtocol,
         'labelSizePreset': _labelSize,
+        'transferActiveBank': _transferBank,
         'bankTransferInfo': _bankInfoCtrl.text.trim(),
         'pointsEnabled': _pointsEnabled,
         'pointsExcludeObral': _pointsExcludeObral,
@@ -1115,23 +1118,53 @@ class _PosStoreSettingsSheetState extends State<PosStoreSettingsSheet> {
                         Row(
                           children: [
                             const Expanded(
-                              child: Text('Info Rekening Transfer Bank (2 Rekening)', style: TextStyle(fontSize: 13.8, fontWeight: FontWeight.w900)),
+                              child: Text('Rekening Transfer Aktif (Kasir & Customer)', style: TextStyle(fontSize: 13.8, fontWeight: FontWeight.w900)),
                             ),
                             TextButton(
                               onPressed: () {
                                 _bankInfoCtrl.text = PosBankAccount.defaultTransferInfoText();
                                 setState(() {});
                               },
-                              child: const Text('Isi Default BRI & Mandiri', style: TextStyle(fontSize: 11.2, fontWeight: FontWeight.w800)),
+                              child: const Text('Reset Default', style: TextStyle(fontSize: 11.2, fontWeight: FontWeight.w800)),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Pelanggan & kasir otomatis menampilkan 1 rekening yang aktif di bawah ini (sama seperti QRIS).',
+                          style: TextStyle(fontSize: 11.6, color: muted),
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _BankSelectTile(
+                                title: 'Bank BRI',
+                                subtitle: '6670...7536 • Etik',
+                                color: const Color(0xFF00529C),
+                                selected: _transferBank == 'bri',
+                                onTap: () => setState(() => _transferBank = 'bri'),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: _BankSelectTile(
+                                title: 'Bank Mandiri',
+                                subtitle: '1350...3721 1 • Bilhuda',
+                                color: const Color(0xFF003D79),
+                                selected: _transferBank == 'mandiri',
+                                onTap: () => setState(() => _transferBank = 'mandiri'),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
                         TextField(
                           controller: _bankInfoCtrl,
                           maxLines: 3,
+                          style: const TextStyle(fontSize: 11.8),
                           decoration: const InputDecoration(
-                            labelText: 'Nomor Rekening & Atas Nama (1 baris per bank)',
+                            labelText: 'Data Nomor Rekening & Atas Nama (1 baris per bank)',
                             hintText: 'Bank BRI 6670 0101 5597 536 a.n. ETIK PURWANINGSIH',
                             prefixIcon: Icon(Icons.account_balance_rounded, size: 19),
                           ),

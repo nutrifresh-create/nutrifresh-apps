@@ -263,7 +263,7 @@ class _PosAuthViewState extends State<PosAuthView>
                           ),
                           const SizedBox(height: 14),
                           Text(
-                            'NutriFresh POS Native • v${PosConfig.appVersion} (Beta Side-by-Side)',
+                            'NutriFresh POS Native • v${PosConfig.appVersion}',
                             style: TextStyle(
                               fontSize: 11.2,
                               color: Colors.white.withValues(alpha: 0.84),

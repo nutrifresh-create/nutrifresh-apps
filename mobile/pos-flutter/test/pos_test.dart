@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nutrifresh_pos/core/config/pos_config.dart';
 import 'package:nutrifresh_pos/core/utils/escpos_builder.dart';
 import 'package:nutrifresh_pos/core/utils/qris_engine.dart';
 import 'package:nutrifresh_pos/core/utils/terbilang.dart';
@@ -583,6 +584,23 @@ void main() {
       });
       expect(wa.isPending, isTrue);
       expect(wa.customerName, 'Budi');
+    });
+
+    test('uses permanent packageId and single active transfer bank account', () {
+      expect(PosConfig.packageId, 'id.my.nutrifresh.pos');
+      expect(PosConfig.oauthRedirectUrl, 'id.my.nutrifresh.pos://login-callback');
+      expect(PosConfig.updateManifestUrl.endsWith('/update-pos.json'), isTrue);
+
+      final sDefault = PosStoreSettings.fromRow(const {});
+      expect(sDefault.transferActiveBank, 'bri');
+      expect(sDefault.activeBankAccount.isBri, isTrue);
+      expect(sDefault.activeBankAccount.accountNumber, '667001015597536');
+
+      final sMandiri = PosStoreSettings.fromRow(const {'transferActiveBank': 'mandiri'});
+      expect(sMandiri.transferActiveBank, 'mandiri');
+      expect(sMandiri.activeBankAccount.isMandiri, isTrue);
+      expect(sMandiri.activeBankAccount.accountNumber, '1350021037211');
+      expect(sMandiri.bankAccountFor('bri').accountNumber, '667001015597536');
     });
   });
 }

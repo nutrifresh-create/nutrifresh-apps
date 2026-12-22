@@ -469,7 +469,7 @@ class PosInvoicePdf {
     required PosStoreSettings settings,
     required String cashierName,
   }) {
-    final accounts = settings.bankAccounts;
+    final acc = settings.activeBankAccount;
     return pw.Row(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
@@ -489,14 +489,13 @@ class PosInvoicePdf {
                   style: pw.TextStyle(fontSize: 8.5, fontWeight: pw.FontWeight.bold),
                 ),
                 pw.SizedBox(height: 4),
-                for (final acc in accounts)
-                  pw.Padding(
-                    padding: const pw.EdgeInsets.only(bottom: 3),
-                    child: pw.Text(
-                      '• ${acc.bankName}: ${acc.formattedNumber} a.n. ${acc.accountHolder}',
-                      style: const pw.TextStyle(fontSize: 8.8),
-                    ),
+                pw.Padding(
+                  padding: const pw.EdgeInsets.only(bottom: 3),
+                  child: pw.Text(
+                    '• ${acc.bankName}: ${acc.formattedNumber} a.n. ${acc.accountHolder}',
+                    style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold),
                   ),
+                ),
                 pw.SizedBox(height: 4),
                 pw.Text(
                   settings.receiptFooterText,
