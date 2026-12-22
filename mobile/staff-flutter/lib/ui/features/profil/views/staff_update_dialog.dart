@@ -1,10 +1,11 @@
+import 'dart:ui' show FontFeature;
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/config/staff_config.dart';
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/services/staff_update_service.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
-import '../../../../core/widgets/nf_animations.dart';
 import '../../../../core/widgets/nf_fruit_loader.dart';
 
 /// Popout pembaruan APK NutriFresh Staff di dalam aplikasi (*in-app OTA*) —
@@ -200,9 +201,8 @@ class _StaffUpdateDialogState extends State<StaffUpdateDialog>
             _receivedBytes = received;
             _totalBytes = total;
             if (total > 0) {
-              final pct = ((received / total) * 100).clamp(0, 100).round();
               _statusText =
-                  'Mengunduh $pct% (${_fmtMb(received)} / ${_fmtMb(total)} MB)';
+                  'Mengunduh ${_fmtMb(received)} / ${_fmtMb(total)} MB';
             } else {
               _statusText = 'Mengunduh ${_fmtMb(received)} MB...';
             }
@@ -475,13 +475,19 @@ class _StaffUpdateDialogState extends State<StaffUpdateDialog>
                                     ),
                                   ),
                                   const SizedBox(height: 5),
-                                  Text(
-                                    info.notes.isNotEmpty
-                                        ? info.notes
-                                        : 'Pembaruan peta kurir modern, animasi lebih halus, notifikasi lebih cepat, dan peningkatan stabilitas.',
-                                    style: const TextStyle(
-                                      fontSize: 12.4,
-                                      height: 1.45,
+                                  ConstrainedBox(
+                                    constraints: const BoxConstraints(maxHeight: 150),
+                                    child: SingleChildScrollView(
+                                      physics: const BouncingScrollPhysics(),
+                                      child: Text(
+                                        info.notes.isNotEmpty
+                                            ? info.notes
+                                            : 'Pembaruan peta kurir modern, animasi lebih halus, notifikasi lebih cepat, dan peningkatan stabilitas.',
+                                        style: const TextStyle(
+                                          fontSize: 12.2,
+                                          height: 1.45,
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -538,11 +544,14 @@ class _StaffUpdateDialogState extends State<StaffUpdateDialog>
                                                 ),
                                               ),
                                               if (progress != null)
-                                                NfRollingText(
-                                                  text: '$pctInt%',
+                                                Text(
+                                                  '$pctInt%',
                                                   style: TextStyle(
-                                                    fontSize: 12.2,
+                                                    fontSize: 12.6,
                                                     fontWeight: FontWeight.w900,
+                                                    fontFeatures: const [
+                                                      FontFeature.tabularFigures(),
+                                                    ],
                                                     color: isDark
                                                         ? NfColors.mint
                                                         : NfColors.emerald,
@@ -636,35 +645,66 @@ class _StaffUpdateDialogState extends State<StaffUpdateDialog>
                             const SizedBox(height: 16),
 
                             // Tombol Aksi Utama
-                            SizedBox(
-                              height: 46,
-                              child: FilledButton.icon(
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: NfColors.forest,
-                                  foregroundColor: Colors.white,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(99),
+                            if (_phase == _StaffOtaPhase.downloading)
+                              Container(
+                                height: 48,
+                                decoration: BoxDecoration(
+                                  color: NfColors.forest.withValues(
+                                    alpha: isDark ? 0.24 : 0.10,
+                                  ),
+                                  borderRadius: BorderRadius.circular(99),
+                                  border: Border.all(
+                                    color: NfColors.forest.withValues(
+                                      alpha: isDark ? 0.50 : 0.28,
+                                    ),
                                   ),
                                 ),
-                                onPressed: _phase == _StaffOtaPhase.downloading
-                                    ? null
-                                    : _startUpdate,
-                                icon: _phase == _StaffOtaPhase.downloading
-                                    ? const NfFruitMorphLoader(
-                                        size: 16,
-                                        strokeWidth: 1.8,
-                                        color: Colors.white,
-                                      )
-                                    : Icon(primaryIcon, size: 18),
-                                label: Text(
-                                  primaryLabel,
-                                  style: const TextStyle(
-                                    fontSize: 13.4,
-                                    fontWeight: FontWeight.w900,
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    NfFruitMorphLoader(
+                                      size: 20,
+                                      strokeWidth: 2.0,
+                                      color: isDark
+                                          ? NfColors.mint
+                                          : NfColors.forest,
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Text(
+                                      primaryLabel,
+                                      style: TextStyle(
+                                        fontSize: 13.4,
+                                        fontWeight: FontWeight.w900,
+                                        color: isDark
+                                            ? NfColors.mint
+                                            : NfColors.forest,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              )
+                            else
+                              SizedBox(
+                                height: 48,
+                                child: FilledButton.icon(
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: NfColors.forest,
+                                    foregroundColor: Colors.white,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(99),
+                                    ),
+                                  ),
+                                  onPressed: _startUpdate,
+                                  icon: Icon(primaryIcon, size: 18),
+                                  label: Text(
+                                    primaryLabel,
+                                    style: const TextStyle(
+                                      fontSize: 13.4,
+                                      fontWeight: FontWeight.w900,
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
 
                             if (_phase == _StaffOtaPhase.downloading) ...[
                               const SizedBox(height: 6),

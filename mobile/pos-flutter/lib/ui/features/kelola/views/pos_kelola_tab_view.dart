@@ -811,7 +811,11 @@ class _PosKelolaTabViewState extends State<PosKelolaTabView> {
                   child: PosCard(
                     padding: const EdgeInsets.all(13),
                     radius: 18,
-                    tintColor: b.id == vm.activeBranchId ? const Color(0xFF15803D) : null,
+                    tintColor: b.id == vm.activeBranchId
+                        ? (Theme.of(ctx).brightness == Brightness.dark
+                            ? Color.lerp(NfColors.cardDark, const Color(0xFF15803D), 0.16)
+                            : Color.lerp(Colors.white, const Color(0xFF15803D), 0.08))
+                        : null,
                     borderColor: b.id == vm.activeBranchId
                         ? const Color(0xFF15803D).withValues(alpha: 0.45)
                         : null,
@@ -906,8 +910,10 @@ class _KelolaHeroTile extends StatelessWidget {
       child: PosCard(
         padding: const EdgeInsets.all(14),
         radius: 22,
-        tintColor: color,
-        borderColor: color.withValues(alpha: isDark ? 0.30 : 0.20),
+        tintColor: isDark
+            ? Color.lerp(NfColors.cardDark, color, 0.16)
+            : Color.lerp(Colors.white, color, 0.07),
+        borderColor: color.withValues(alpha: isDark ? 0.34 : 0.22),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

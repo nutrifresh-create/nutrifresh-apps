@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:typed_data';
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -10,234 +11,446 @@ import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/utils/qris_engine.dart';
 import '../../../../core/utils/terbilang.dart';
 import '../../../../core/widgets/nf_fruit_loader.dart';
+import '../../../../core/widgets/nf_wave_painter.dart';
 import '../../../../core/widgets/pos_ui_kit.dart';
 import '../../../../domain/models/pos_models.dart';
 import '../../shell/view_models/pos_view_model.dart';
 
 // ============================================================================
-// HELPER BERSAMA (GRADASI TEMA BANNER & PREVIEW BANNER IDENTIK CUSTOMER APP)
+// HELPER BERSAMA: WARNA TEMA & PREVIEW BANNER 1:1 IDENTIK APLIKASI CUSTOMER
 // ============================================================================
-List<Color> _bannerGradient(String theme) {
-  switch (theme.toLowerCase()) {
-    case 'amber':
-      return const [Color(0xFF78350F), Color(0xFFB45309), Color(0xFFD97706)];
+String _normalizeBannerTheme(String raw) {
+  switch (raw.trim().toLowerCase()) {
     case 'rose':
-      return const [Color(0xFF881337), Color(0xFFBE123C), Color(0xFFE11D48)];
+    case 'red':
+      return 'red';
     case 'indigo':
-      return const [Color(0xFF1E1B4B), Color(0xFF3730A3), Color(0xFF4F46E5)];
+    case 'berry':
+      return 'berry';
+    case 'amber':
+      return 'amber';
+    case 'brown':
+      return 'brown';
+    case 'blue':
+      return 'blue';
     case 'teal':
-      return const [Color(0xFF042F2E), Color(0xFF0F766E), Color(0xFF0D9488)];
+      return 'teal';
+    case 'green':
     default:
-      return const [Color(0xFF0B3F3B), Color(0xFF0F766E), Color(0xFF15803D)];
+      return 'green';
   }
 }
 
-Color _bannerSwatch(String theme) => _bannerGradient(theme)[2];
+Color _bannerThemeStart(String theme) {
+  switch (_normalizeBannerTheme(theme)) {
+    case 'red':
+      return const Color(0xFFB4322B);
+    case 'amber':
+      return const Color(0xFFB45309);
+    case 'brown':
+      return const Color(0xFF7C3F23);
+    case 'blue':
+      return const Color(0xFF1D4ED8);
+    case 'berry':
+      return const Color(0xFF6D28D9);
+    case 'teal':
+      return const Color(0xFF0F766E);
+    case 'green':
+    default:
+      return const Color(0xFF15803D);
+  }
+}
 
 String _visualModeLabel(String mode) {
   switch (mode) {
     case 'poster':
-      return 'Full Flyer 16:9';
+      return 'Full Flyer Utuh (16:9)';
+    case 'cutout':
+      return 'PNG Transparan Kanan';
     case 'bg_overlay':
-      return 'Latar Penuh + Teks';
     default:
-      return 'Foto Kanan + Teks';
+      return 'Foto Menyatu Kanan';
   }
 }
 
-/// Preview visual nyata Banner Promo (identik gaya Katalog Customer).
+String _resolveSlideMode(Map<String, dynamic> raw) {
+  final m = asStr(raw['visualMode']).toLowerCase();
+  if (m == 'poster' || m == 'cutout' || m == 'bg_overlay') return m;
+  final img = asStr(raw['imgData'], asStr(raw['imgUrl'], asStr(raw['img'])));
+  if (img.isNotEmpty && raw['hideTextOverlay'] == true) return 'poster';
+  if (img.isNotEmpty) return 'bg_overlay';
+  return 'bg_overlay';
+}
+
+double _asDoubleVal(dynamic v, double fallback) {
+  if (v is num) return v.toDouble();
+  return double.tryParse('${v ?? ''}') ?? fallback;
+}
+
+/// Preview visual nyata Banner Promo — menggunakan rumus ShaderMask, blur Full Flyer,
+/// gradasi warna tema, tombol CTA putih & chip kuning 1:1 dengan `_buildFullBleedBanner` Customer.
 class _LiveBannerPreviewCard extends StatelessWidget {
   const _LiveBannerPreviewCard({
     required this.title,
     required this.desc,
     required this.badge,
+    required this.ctaText,
+    required this.promoChip,
     required this.theme,
     required this.visualMode,
     required this.imgUrl,
-    this.height = 148,
+    this.bgPosX = 50.0,
+    this.bgPosY = 50.0,
+    this.bgZoom = 100.0,
+    this.cutoutScale = 108.0,
+    this.cutoutOffsetY = 0.0,
+    this.height = 178,
     this.dimmed = false,
   });
 
   final String title;
   final String desc;
   final String badge;
+  final String ctaText;
+  final String promoChip;
   final String theme;
   final String visualMode;
   final String imgUrl;
+  final double bgPosX;
+  final double bgPosY;
+  final double bgZoom;
+  final double cutoutScale;
+  final double cutoutOffsetY;
   final double height;
   final bool dimmed;
 
   @override
   Widget build(BuildContext context) {
-    final colors = _bannerGradient(theme);
+    final gradStart = _bannerThemeStart(theme);
+    final gradEnd = Color.lerp(gradStart, NfColors.obsidian, 0.32)!;
     final hasImg = imgUrl.trim().isNotEmpty;
     final isPoster = hasImg && visualMode == 'poster';
-    final isBgOverlay = hasImg && visualMode == 'bg_overlay';
+    final isCutout = hasImg && visualMode == 'cutout';
+    final alignX = ((bgPosX / 50.0) - 1.0).clamp(-1.0, 1.0);
+    final alignY = ((bgPosY / 50.0) - 1.0).clamp(-1.0, 1.0);
 
     return Opacity(
-      opacity: dimmed ? 0.52 : 1.0,
+      opacity: dimmed ? 0.50 : 1.0,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(22),
-        child: Container(
-          height: height,
-          width: double.infinity,
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: colors,
-            ),
-          ),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              // Mode Full Flyer / Poster
-              if (isPoster)
-                Image.network(
-                  imgUrl,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => const Center(
-                    child: Icon(Icons.broken_image_rounded, color: Colors.white54, size: 34),
-                  ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final boxW = constraints.maxWidth.isFinite ? constraints.maxWidth : 340.0;
+            return Container(
+              height: height,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [gradStart, gradEnd],
                 ),
-
-              // Mode Latar Penuh + Overlay Gelap Kiri agar teks terbaca
-              if (isBgOverlay) ...[
-                Image.network(
-                  imgUrl,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                ),
-                Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.centerLeft,
-                      end: Alignment.centerRight,
-                      colors: [
-                        Colors.black.withValues(alpha: 0.72),
-                        Colors.black.withValues(alpha: 0.35),
-                        Colors.black.withValues(alpha: 0.12),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-
-              // Mode Foto Buah Kanan + Teks Kiri
-              if (!isPoster && !isBgOverlay && hasImg)
-                Positioned(
-                  right: -6,
-                  top: 8,
-                  bottom: 8,
-                  width: 126,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(18),
-                    child: Image.network(
-                      imgUrl,
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                    ),
-                  ),
-                ),
-
-              // Dekorasi lingkaran lembut di pojok
-              if (!isPoster)
-                Positioned(
-                  right: -28,
-                  top: -28,
-                  child: IgnorePointer(
-                    child: Container(
-                      width: 110,
-                      height: 110,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Colors.white.withValues(alpha: 0.08),
+              ),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (isPoster) ...[
+                    // Latar flyer diburamkan penuh lalu flyer utama utuh BoxFit.contain (persis Customer!)
+                    Positioned.fill(
+                      child: ImageFiltered(
+                        imageFilter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                        child: Transform.scale(
+                          scale: 1.12,
+                          child: Image.network(
+                            imgUrl,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ),
-
-              // Teks Promo (disembunyikan pada Full Flyer)
-              if (!isPoster)
-                Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    16,
-                    14,
-                    (!isBgOverlay && hasImg) ? 124 : 16,
-                    14,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      if (badge.trim().isNotEmpty)
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.22),
-                            borderRadius: BorderRadius.circular(99),
+                    Positioned.fill(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              gradStart.withValues(alpha: 0.48),
+                              Colors.black.withValues(alpha: 0.22),
+                              gradEnd.withValues(alpha: 0.42),
+                            ],
                           ),
-                          child: Text(
-                            badge.trim().toUpperCase(),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 9.8,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 0.7,
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      top: 10,
+                      left: 10,
+                      right: 10,
+                      bottom: 22,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(14),
+                        child: Image.network(
+                          imgUrl,
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, __, ___) => const Center(
+                            child: Icon(Icons.broken_image_rounded, color: Colors.white54, size: 32),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ] else if (isCutout) ...[
+                    // Mode PNG Transparan Kanan (cutoutScale & cutoutOffsetY persis Customer)
+                    Positioned(
+                      top: 8 + cutoutOffsetY,
+                      bottom: 8 - cutoutOffsetY,
+                      right: 8,
+                      width: boxW * 0.42,
+                      child: Transform.scale(
+                        scale: (cutoutScale / 100.0).clamp(0.55, 1.65),
+                        child: Image.network(
+                          imgUrl,
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                        ),
+                      ),
+                    ),
+                  ] else if (hasImg) ...[
+                    // Mode Foto Menyatu Kanan (bg_overlay) — 2 lapis ShaderMask persis Customer!
+                    Positioned(
+                      top: 0,
+                      bottom: 0,
+                      right: 0,
+                      width: boxW * 0.56,
+                      child: ClipRect(
+                        child: ShaderMask(
+                          blendMode: BlendMode.dstIn,
+                          shaderCallback: (rect) => const LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            stops: [0.0, 0.22, 0.74, 1.0],
+                            colors: [
+                              Colors.transparent,
+                              Colors.black,
+                              Colors.black,
+                              Colors.transparent,
+                            ],
+                          ).createShader(rect),
+                          child: ShaderMask(
+                            blendMode: BlendMode.dstIn,
+                            shaderCallback: (rect) => const LinearGradient(
+                              begin: Alignment.centerLeft,
+                              end: Alignment.centerRight,
+                              stops: [0.0, 0.30, 0.65, 1.0],
+                              colors: [
+                                Colors.transparent,
+                                Color(0x99000000),
+                                Color(0xF5000000),
+                                Colors.black,
+                              ],
+                            ).createShader(rect),
+                            child: Transform.scale(
+                              scale: ((bgZoom / 100.0) * 1.06).clamp(1.06, 1.85),
+                              alignment: Alignment(alignX, alignY),
+                              child: Image.network(
+                                imgUrl,
+                                fit: BoxFit.cover,
+                                alignment: Alignment(alignX, alignY),
+                                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                              ),
                             ),
                           ),
                         ),
-                      const SizedBox(height: 7),
-                      Text(
-                        title.trim().isEmpty ? 'Judul Promo Anda' : title.trim(),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 16.5,
-                          fontWeight: FontWeight.w900,
-                          height: 1.18,
+                      ),
+                    ),
+                    // Scrim atas & bawah menyatu dengan gradasi banner
+                    Positioned.fill(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            stops: const [0.0, 0.42, 0.80, 1.0],
+                            colors: [
+                              gradStart.withValues(alpha: 0.72),
+                              gradStart.withValues(alpha: 0.04),
+                              gradEnd.withValues(alpha: 0.16),
+                              gradEnd.withValues(alpha: 0.68),
+                            ],
+                          ),
                         ),
                       ),
-                      if (desc.trim().isNotEmpty) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          desc.trim(),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.88),
-                            fontSize: 11.4,
-                            fontWeight: FontWeight.w600,
-                            height: 1.3,
+                    ),
+                  ] else ...[
+                    // Tanpa foto: efek cahaya lembut + ilustrasi garis botani persis Customer
+                    Positioned(
+                      right: -30,
+                      top: -10,
+                      width: 160,
+                      height: 160,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: RadialGradient(
+                            colors: [
+                              Colors.white.withValues(alpha: 0.22),
+                              Colors.white.withValues(alpha: 0.0),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const CustomPaint(
+                      painter: NfBotanicalLineArtPainter(opacity: 0.16),
+                    ),
+                  ],
+
+                  // Konten teks sisi kiri (Badge, Judul, Subjudul, Tombol Putih CTA)
+                  if (!isPoster)
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        18,
+                        14,
+                        hasImg ? boxW * 0.40 : 18,
+                        22,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          if (badge.trim().isNotEmpty)
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.20),
+                                borderRadius: BorderRadius.circular(99),
+                              ),
+                              child: Text(
+                                badge.trim(),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.6,
+                                ),
+                              ),
+                            ),
+                          const SizedBox(height: 7),
+                          Text(
+                            title.trim().isEmpty ? 'Judul Promo Anda' : title.trim(),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 18.5,
+                              height: 1.12,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.4,
+                            ),
+                          ),
+                          if (desc.trim().isNotEmpty) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              desc.trim(),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.88),
+                                fontSize: 11.4,
+                                height: 1.3,
+                              ),
+                            ),
+                          ],
+                          if (ctaText.trim().isNotEmpty) ...[
+                            const SizedBox(height: 9),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(99),
+                              ),
+                              child: Text(
+                                '${ctaText.trim()} →',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 10.4,
+                                  fontWeight: FontWeight.w800,
+                                  color: gradStart,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+
+                  // Chip promo kuning kanan atas (jika diisi)
+                  if (promoChip.trim().isNotEmpty)
+                    Positioned(
+                      top: 10,
+                      right: 12,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFACC15),
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        child: Text(
+                          promoChip.trim(),
+                          style: const TextStyle(
+                            color: Color(0xFF1F2937),
+                            fontSize: 9.8,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ),
+
+                  // Simulasi dot indikator bawah persis Customer
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 8,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Container(
+                          width: 18,
+                          height: 5,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Container(
+                          width: 5,
+                          height: 5,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.45),
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Container(
+                          width: 5,
+                          height: 5,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.45),
+                            shape: BoxShape.circle,
                           ),
                         ),
                       ],
-                    ],
-                  ),
-                ),
-
-              // Badge kecil kanan atas bila Full Flyer
-              if (isPoster)
-                Positioned(
-                  right: 10,
-                  top: 10,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.56),
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                    child: const Text(
-                      'FULL FLYER',
-                      style: TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.w900),
                     ),
                   ),
-                ),
-            ],
-          ),
+                ],
+              ),
+            );
+          },
         ),
       ),
     );
@@ -534,7 +747,6 @@ class _PosStoreSettingsSheetState extends State<PosStoreSettingsSheet> {
                           ),
                         ),
                         const SizedBox(height: 14),
-                        // Mini Preview Kertas Struk Thermal
                         Container(
                           width: double.infinity,
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -877,7 +1089,7 @@ class _BankSelectTile extends StatelessWidget {
 }
 
 // ============================================================================
-// 2. BANNER STUDIO KATALOG PELANGGAN (LIVE PREVIEW NYATA + EDITOR MODERN)
+// 2. BANNER STUDIO KATALOG PELANGGAN (1:1 WYSIWYG DENGAN APLIKASI CUSTOMER)
 // ============================================================================
 class PosBannerStudioSheet extends StatefulWidget {
   const PosBannerStudioSheet({super.key, required this.vm});
@@ -907,6 +1119,17 @@ class _PosBannerStudioSheetState extends State<PosBannerStudioSheet> {
         .toList();
     _bannerSize = widget.vm.settings.bannerSize;
     _autoplaySec = widget.vm.settings.bannerAutoplaySec;
+  }
+
+  double get _previewHeight {
+    switch (_bannerSize) {
+      case 'compact':
+        return 146;
+      case 'large':
+        return 206;
+      default:
+        return 178;
+    }
   }
 
   Future<void> _saveAll({bool silent = false}) async {
@@ -941,15 +1164,29 @@ class _PosBannerStudioSheetState extends State<PosBannerStudioSheet> {
     final cur = idx != null ? _slides[idx] : <String, dynamic>{};
     final titleCtrl = TextEditingController(text: asStr(cur['title']));
     final descCtrl = TextEditingController(text: asStr(cur['desc'], asStr(cur['subtitle'])));
-    final badgeCtrl = TextEditingController(text: asStr(cur['badge'], 'PROMO SPESIAL'));
+    final badgeCtrl = TextEditingController(text: asStr(cur['badge'], 'Promo Spesial'));
+    final ctaCtrl = TextEditingController(
+      text: cur.containsKey('ctaText') ? asStr(cur['ctaText']) : 'Ambil Promo ini!',
+    );
+    final chipCtrl = TextEditingController(text: asStr(cur['promoChip']));
     final actionTargetCtrl = TextEditingController(text: asStr(cur['actionTarget']));
-    var theme = asStr(cur['theme'], 'green');
-    if (!const ['green', 'amber', 'rose', 'indigo', 'teal'].contains(theme)) theme = 'green';
-    var visualMode = asStr(cur['visualMode'], 'cutout');
-    if (!const ['cutout', 'poster', 'bg_overlay'].contains(visualMode)) visualMode = 'cutout';
-    var actionType = asStr(cur['actionType']);
+
+    var theme = _normalizeBannerTheme(asStr(cur['theme'], 'green'));
+    var visualMode = _resolveSlideMode(cur);
+    var actionType = asStr(cur['actionType'], 'catalog').toLowerCase();
     var imgUrl = asStr(cur['imgData'], asStr(cur['imgUrl'], asStr(cur['img'])));
+    var bgPosX = _asDoubleVal(cur['bgPosX'], 50.0).clamp(0.0, 100.0);
+    var bgPosY = _asDoubleVal(cur['bgPosY'], 50.0).clamp(0.0, 100.0);
+    var bgZoom = _asDoubleVal(cur['bgZoom'], 100.0).clamp(100.0, 180.0);
+    var cutoutScale = _asDoubleVal(cur['cutoutScale'], 108.0).clamp(55.0, 165.0);
+    var cutoutOffsetY = _asDoubleVal(cur['cutoutOffsetY'], 0.0).clamp(-30.0, 30.0);
+    var autoOnlyObral = cur['autoOnlyWhenObral'] == true;
     var uploading = false;
+
+    final activeProducts = widget.vm.products
+        .where((p) => p.active && !p.isHiddenInternal)
+        .toList()
+      ..sort((a, b) => a.name.compareTo(b.name));
 
     final saved = await NfMotion.showSmoothSheet<bool>(
       context: context,
@@ -959,15 +1196,16 @@ class _PosBannerStudioSheetState extends State<PosBannerStudioSheet> {
           final muted = isDark ? NfColors.mutedDark : NfColors.mutedLight;
           final bottomInset = MediaQuery.viewInsetsOf(ctx).bottom;
           final bottomPad = MediaQuery.paddingOf(ctx).bottom;
+          final hasImg = imgUrl.trim().isNotEmpty;
 
           return DraggableScrollableSheet(
             expand: false,
-            initialChildSize: 0.92,
-            maxChildSize: 0.96,
+            initialChildSize: 0.94,
+            maxChildSize: 0.97,
             minChildSize: 0.60,
             builder: (_, sc) => ListView(
               controller: sc,
-              padding: EdgeInsets.fromLTRB(20, 12, 20, bottomInset + bottomPad + 26),
+              padding: EdgeInsets.fromLTRB(20, 12, 20, bottomInset + bottomPad + 28),
               children: [
                 _SettingsHandle(muted: muted),
                 Row(
@@ -982,7 +1220,7 @@ class _PosBannerStudioSheetState extends State<PosBannerStudioSheet> {
                             idx == null ? 'Buat Slide Banner Baru' : 'Edit Slide Banner #${idx + 1}',
                             style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900),
                           ),
-                          Text('Pratinjau langsung persis seperti tampilan di HP pelanggan', style: TextStyle(fontSize: 11.2, color: muted)),
+                          Text('Pratinjau 1:1 sama persis dengan layar HP Pelanggan', style: TextStyle(fontSize: 11.2, color: muted)),
                         ],
                       ),
                     ),
@@ -991,27 +1229,34 @@ class _PosBannerStudioSheetState extends State<PosBannerStudioSheet> {
                 ),
                 const SizedBox(height: 14),
 
-                // LIVE PREVIEW BANNER REAL-TIME
+                // LIVE PREVIEW BANNER 1:1 CUSTOMER
                 _LiveBannerPreviewCard(
                   title: titleCtrl.text,
                   desc: descCtrl.text,
                   badge: badgeCtrl.text,
+                  ctaText: ctaCtrl.text,
+                  promoChip: chipCtrl.text,
                   theme: theme,
                   visualMode: visualMode,
                   imgUrl: imgUrl,
-                  height: 156,
+                  bgPosX: bgPosX,
+                  bgPosY: bgPosY,
+                  bgZoom: bgZoom,
+                  cutoutScale: cutoutScale,
+                  cutoutOffsetY: cutoutOffsetY,
+                  height: _previewHeight,
                 ),
                 const SizedBox(height: 14),
 
-                // PILIH MODE TAMPILAN FOTO (3 KARTU VISUAL)
-                Text('1. Mode Tampilan Banner', style: TextStyle(fontSize: 12.2, fontWeight: FontWeight.w900, color: muted)),
+                // 1. MODE TAMPILAN BANNER
+                Text('1. Mode Tampilan Foto', style: TextStyle(fontSize: 12.2, fontWeight: FontWeight.w900, color: muted)),
                 const SizedBox(height: 8),
                 Row(
                   children: [
                     for (final m in const [
-                      (id: 'cutout', l: 'Foto Kanan', sub: 'Teks + Buah', ic: Icons.view_sidebar_rounded),
-                      (id: 'poster', l: 'Full Flyer', sub: '1200×640 px', ic: Icons.crop_16_9_rounded),
-                      (id: 'bg_overlay', l: 'Latar Penuh', sub: 'Foto + Teks', ic: Icons.wallpaper_rounded),
+                      (id: 'bg_overlay', l: 'Menyatu Kanan', sub: 'Foto biasa (Rekomendasi)', ic: Icons.gradient_rounded),
+                      (id: 'poster', l: 'Full Flyer', sub: 'Desain utuh 16:9', ic: Icons.crop_16_9_rounded),
+                      (id: 'cutout', l: 'PNG Kanan', sub: 'PNG tanpa latar', ic: Icons.view_sidebar_rounded),
                     ])
                       Expanded(
                         child: Padding(
@@ -1041,12 +1286,18 @@ class _PosBannerStudioSheetState extends State<PosBannerStudioSheet> {
                                     m.l,
                                     textAlign: TextAlign.center,
                                     style: TextStyle(
-                                      fontSize: 11.4,
+                                      fontSize: 11.2,
                                       fontWeight: FontWeight.w900,
                                       color: visualMode == m.id ? const Color(0xFFEA580C) : null,
                                     ),
                                   ),
-                                  Text(m.sub, style: TextStyle(fontSize: 9.8, color: muted)),
+                                  Text(
+                                    m.sub,
+                                    textAlign: TextAlign.center,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(fontSize: 9.2, color: muted),
+                                  ),
                                 ],
                               ),
                             ),
@@ -1056,8 +1307,8 @@ class _PosBannerStudioSheetState extends State<PosBannerStudioSheet> {
                   ],
                 ),
 
-                const SizedBox(height: 14),
-                // FOTO / FLYER DARI GALERI
+                const SizedBox(height: 12),
+                // PILIH / GANTI FOTO DARI GALERI
                 Row(
                   children: [
                     Expanded(
@@ -1099,7 +1350,7 @@ class _PosBannerStudioSheetState extends State<PosBannerStudioSheet> {
                         ),
                       ),
                     ),
-                    if (imgUrl.isNotEmpty) ...[
+                    if (hasImg) ...[
                       const SizedBox(width: 8),
                       IconButton.filledTonal(
                         onPressed: () => setS(() => imgUrl = ''),
@@ -1110,68 +1361,179 @@ class _PosBannerStudioSheetState extends State<PosBannerStudioSheet> {
                   ],
                 ),
 
-                if (visualMode != 'poster') ...[
-                  const SizedBox(height: 14),
-                  Text('2. Warna Tema Banner', style: TextStyle(fontSize: 12.2, fontWeight: FontWeight.w900, color: muted)),
-                  const SizedBox(height: 8),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                // SLIDER PENYESUAIAN POSISI & ZOOM FOTO (IDENTIK CUSTOMER & WEB POS)
+                if (hasImg && visualMode == 'bg_overlay') ...[
+                  const SizedBox(height: 12),
+                  PosCard(
+                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+                    radius: 16,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.tune_rounded, size: 16, color: Color(0xFF0F766E)),
+                            const SizedBox(width: 6),
+                            const Expanded(
+                              child: Text('Atur Zoom & Posisi Foto Menyatu', style: TextStyle(fontSize: 12.2, fontWeight: FontWeight.w900)),
+                            ),
+                            TextButton(
+                              onPressed: () => setS(() {
+                                bgZoom = 100;
+                                bgPosX = 50;
+                                bgPosY = 50;
+                              }),
+                              child: const Text('Reset', style: TextStyle(fontSize: 11.4, fontWeight: FontWeight.w800)),
+                            ),
+                          ],
+                        ),
+                        _SliderRow(
+                          label: 'Zoom Foto',
+                          valueText: '${bgZoom.round()}%',
+                          value: bgZoom,
+                          min: 100,
+                          max: 180,
+                          onChanged: (v) => setS(() => bgZoom = v),
+                        ),
+                        _SliderRow(
+                          label: 'Geser Kiri–Kanan',
+                          valueText: '${bgPosX.round()}%',
+                          value: bgPosX,
+                          min: 0,
+                          max: 100,
+                          onChanged: (v) => setS(() => bgPosX = v),
+                        ),
+                        _SliderRow(
+                          label: 'Geser Atas–Bawah',
+                          valueText: '${bgPosY.round()}%',
+                          value: bgPosY,
+                          min: 0,
+                          max: 100,
+                          onChanged: (v) => setS(() => bgPosY = v),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                if (hasImg && visualMode == 'cutout') ...[
+                  const SizedBox(height: 12),
+                  PosCard(
+                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+                    radius: 16,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.tune_rounded, size: 16, color: Color(0xFF0F766E)),
+                            const SizedBox(width: 6),
+                            const Expanded(
+                              child: Text('Atur Ukuran & Tinggi PNG Kanan', style: TextStyle(fontSize: 12.2, fontWeight: FontWeight.w900)),
+                            ),
+                            TextButton(
+                              onPressed: () => setS(() {
+                                cutoutScale = 108;
+                                cutoutOffsetY = 0;
+                              }),
+                              child: const Text('Reset', style: TextStyle(fontSize: 11.4, fontWeight: FontWeight.w800)),
+                            ),
+                          ],
+                        ),
+                        _SliderRow(
+                          label: 'Skala PNG',
+                          valueText: '${cutoutScale.round()}%',
+                          value: cutoutScale,
+                          min: 55,
+                          max: 165,
+                          onChanged: (v) => setS(() => cutoutScale = v),
+                        ),
+                        _SliderRow(
+                          label: 'Posisi Vertikal',
+                          valueText: '${cutoutOffsetY.round()}px',
+                          value: cutoutOffsetY,
+                          min: -30,
+                          max: 30,
+                          onChanged: (v) => setS(() => cutoutOffsetY = v),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+
+                // 2. 7 WARNA TEMA PERSIS CUSTOMER
+                const SizedBox(height: 14),
+                Text('2. Warna Tema Banner (1:1 Customer)', style: TextStyle(fontSize: 12.2, fontWeight: FontWeight.w900, color: muted)),
+                const SizedBox(height: 8),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
                     children: [
                       for (final c in const [
                         (id: 'green', l: 'Segar'),
                         (id: 'teal', l: 'Botani'),
                         (id: 'amber', l: 'Durian'),
-                        (id: 'rose', l: 'Promo'),
-                        (id: 'indigo', l: 'Mewah'),
+                        (id: 'red', l: 'Merah'),
+                        (id: 'berry', l: 'Berry'),
+                        (id: 'blue', l: 'Biru'),
+                        (id: 'brown', l: 'Cokelat'),
                       ])
-                        NfPressScale(
-                          onTap: () => setS(() => theme = c.id),
-                          child: Column(
-                            children: [
-                              AnimatedContainer(
-                                duration: NfMotion.d(NfMotion.fast),
-                                width: 42,
-                                height: 42,
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(colors: _bannerGradient(c.id)),
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: theme == c.id ? Colors.white : Colors.transparent,
-                                    width: 3,
+                        Padding(
+                          padding: const EdgeInsets.only(right: 12),
+                          child: NfPressScale(
+                            onTap: () => setS(() => theme = c.id),
+                            child: Column(
+                              children: [
+                                AnimatedContainer(
+                                  duration: NfMotion.d(NfMotion.fast),
+                                  width: 40,
+                                  height: 40,
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      colors: [
+                                        _bannerThemeStart(c.id),
+                                        Color.lerp(_bannerThemeStart(c.id), NfColors.obsidian, 0.32)!,
+                                      ],
+                                    ),
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: theme == c.id ? Colors.white : Colors.transparent,
+                                      width: 3,
+                                    ),
+                                    boxShadow: theme == c.id
+                                        ? [BoxShadow(color: _bannerThemeStart(c.id).withValues(alpha: 0.45), blurRadius: 10)]
+                                        : null,
                                   ),
-                                  boxShadow: theme == c.id
-                                      ? [BoxShadow(color: _bannerSwatch(c.id).withValues(alpha: 0.45), blurRadius: 10)]
+                                  child: theme == c.id
+                                      ? const Icon(Icons.check_rounded, color: Colors.white, size: 19)
                                       : null,
                                 ),
-                                child: theme == c.id
-                                    ? const Icon(Icons.check_rounded, color: Colors.white, size: 20)
-                                    : null,
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                c.l,
-                                style: TextStyle(
-                                  fontSize: 10.6,
-                                  fontWeight: theme == c.id ? FontWeight.w900 : FontWeight.w600,
-                                  color: theme == c.id ? _bannerSwatch(c.id) : muted,
+                                const SizedBox(height: 4),
+                                Text(
+                                  c.l,
+                                  style: TextStyle(
+                                    fontSize: 10.4,
+                                    fontWeight: theme == c.id ? FontWeight.w900 : FontWeight.w600,
+                                    color: theme == c.id ? _bannerThemeStart(c.id) : muted,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                     ],
                   ),
-                ],
+                ),
 
+                // 3. TEKS & TOMBOL PROMO
                 const SizedBox(height: 14),
-                Text('3. Teks & Informasi Promo', style: TextStyle(fontSize: 12.2, fontWeight: FontWeight.w900, color: muted)),
+                Text('3. Teks, Tombol CTA & Label Promo', style: TextStyle(fontSize: 12.2, fontWeight: FontWeight.w900, color: muted)),
                 const SizedBox(height: 8),
                 TextField(
                   controller: titleCtrl,
                   onChanged: (_) => setS(() {}),
                   decoration: InputDecoration(
                     labelText: visualMode == 'poster' ? 'Nama Flyer (Catatan Admin) *' : 'Judul Promo *',
-                    hintText: 'Contoh: 3 Pak Anggur Muscat Cuma 100rb!',
+                    hintText: 'Contoh: 3 Pak Anggur Muscat hanya 100k!',
                     prefixIcon: const Icon(Icons.campaign_outlined, size: 19),
                   ),
                 ),
@@ -1182,22 +1544,49 @@ class _PosBannerStudioSheetState extends State<PosBannerStudioSheet> {
                     onChanged: (_) => setS(() {}),
                     decoration: const InputDecoration(
                       labelText: 'Subjudul / Keterangan',
-                      hintText: 'Langsung petik segar tiap pagi, stok terbatas',
+                      hintText: 'Klik banner ini sebelum kehabisan.',
                       prefixIcon: Icon(Icons.short_text_rounded, size: 19),
                     ),
                   ),
                   const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: badgeCtrl,
+                          onChanged: (_) => setS(() {}),
+                          decoration: const InputDecoration(
+                            labelText: 'Badge Atas',
+                            hintText: 'Promo Spesial',
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextField(
+                          controller: ctaCtrl,
+                          onChanged: (_) => setS(() {}),
+                          decoration: const InputDecoration(
+                            labelText: 'Tombol Putih CTA',
+                            hintText: 'Ambil Promo ini!',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
                   TextField(
-                    controller: badgeCtrl,
+                    controller: chipCtrl,
                     onChanged: (_) => setS(() {}),
                     decoration: const InputDecoration(
-                      labelText: 'Label Badge Atas',
-                      hintText: 'PROMO SPESIAL',
-                      prefixIcon: Icon(Icons.label_outline_rounded, size: 19),
+                      labelText: 'Chip Kuning Pojok Kanan Atas (Opsional)',
+                      hintText: 'Contoh: HEMAT 20% (kosongkan jika tidak perlu)',
+                      prefixIcon: Icon(Icons.bolt_rounded, size: 19, color: Color(0xFFD97706)),
                     ),
                   ),
                 ],
 
+                // 4. AKSI SAAT BANNER DIKETUK (IDENTIK _handleBannerTap CUSTOMER)
                 const SizedBox(height: 14),
                 Text('4. Aksi Saat Pelanggan Mengetuk Banner', style: TextStyle(fontSize: 12.2, fontWeight: FontWeight.w900, color: muted)),
                 const SizedBox(height: 8),
@@ -1206,33 +1595,97 @@ class _PosBannerStudioSheetState extends State<PosBannerStudioSheet> {
                   runSpacing: 6,
                   children: [
                     for (final a in const [
-                      (id: '', l: 'Tanpa Aksi'),
-                      (id: 'obral', l: 'Buka Obral'),
+                      (id: 'catalog', l: 'Katalog'),
+                      (id: 'obral', l: 'Obral / Promo'),
                       (id: 'parcel', l: 'Pesan Parsel'),
+                      (id: 'category', l: 'Kategori'),
+                      (id: 'product', l: 'Produk Tertentu'),
                       (id: 'search', l: 'Cari Buah'),
+                      (id: 'whatsapp', l: 'Chat WA'),
+                      (id: 'member_rewards', l: 'Tukar Poin'),
                     ])
                       PosPillChip(
                         label: a.l,
                         selected: actionType == a.id,
                         color: const Color(0xFF0F766E),
                         compact: true,
-                        onTap: () => setS(() => actionType = a.id),
+                        onTap: () => setS(() {
+                          actionType = a.id;
+                          if (a.id == 'category' && actionTargetCtrl.text.trim().isEmpty) {
+                            actionTargetCtrl.text = 'Durian';
+                          }
+                        }),
                       ),
                   ],
                 ),
+                if (actionType == 'category') ...[
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final cat in const ['Durian', 'Buah Lokal', 'Buah Impor', 'Aneka Jus', 'Buah Potong'])
+                        PosPillChip(
+                          label: cat,
+                          selected: actionTargetCtrl.text.toLowerCase().contains(cat.toLowerCase()),
+                          color: const Color(0xFFEA580C),
+                          compact: true,
+                          onTap: () => setS(() => actionTargetCtrl.text = cat),
+                        ),
+                    ],
+                  ),
+                ],
+                if (actionType == 'product' && activeProducts.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  DropdownButtonFormField<String>(
+                    initialValue: activeProducts.any((p) => p.id == actionTargetCtrl.text)
+                        ? actionTargetCtrl.text
+                        : activeProducts.first.id,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Pilih Produk Tujuan',
+                      prefixIcon: Icon(Icons.shopping_bag_outlined, size: 19),
+                    ),
+                    items: activeProducts
+                        .map((p) => DropdownMenuItem(value: p.id, child: Text(p.name, overflow: TextOverflow.ellipsis)))
+                        .toList(),
+                    onChanged: (v) {
+                      if (v != null) setS(() => actionTargetCtrl.text = v);
+                    },
+                  ),
+                ],
                 if (actionType == 'search') ...[
                   const SizedBox(height: 10),
                   TextField(
                     controller: actionTargetCtrl,
                     decoration: const InputDecoration(
                       labelText: 'Kata Kunci Buah yang Dicari',
-                      hintText: 'Mis. Anggur / Durian / Alpukat',
+                      hintText: 'Contoh: Anggur Muscat / Durian / Alpukat',
                       prefixIcon: Icon(Icons.search_rounded, size: 19),
                     ),
                   ),
                 ],
+                if (actionType == 'whatsapp') ...[
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: actionTargetCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Teks Pesan WhatsApp Otomatis',
+                      hintText: 'Halo NutriFresh, saya mau ambil promo ini!',
+                      prefixIcon: Icon(Icons.chat_outlined, size: 19),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 8),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Hanya tampil saat ada stok Obral', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
+                  subtitle: Text('Cocok untuk banner Flash Sale / Cuci Gudang', style: TextStyle(fontSize: 11, color: muted)),
+                  value: autoOnlyObral,
+                  onChanged: (v) => setS(() => autoOnlyObral = v),
+                ),
 
-                const SizedBox(height: 20),
+                const SizedBox(height: 14),
                 PosGradientButton(
                   label: idx == null ? 'Tambahkan Slide ke Katalog' : 'Simpan Perubahan Slide',
                   icon: Icons.check_circle_rounded,
@@ -1241,6 +1694,9 @@ class _PosBannerStudioSheetState extends State<PosBannerStudioSheet> {
                     if (titleCtrl.text.trim().isEmpty && imgUrl.trim().isEmpty) {
                       PosToast.show(ctx, 'Isi judul promo atau pilih foto flyer terlebih dahulu.', isError: true);
                       return;
+                    }
+                    if (actionType == 'product' && actionTargetCtrl.text.trim().isEmpty && activeProducts.isNotEmpty) {
+                      actionTargetCtrl.text = activeProducts.first.id;
                     }
                     Navigator.pop(ctx, true);
                   },
@@ -1253,16 +1709,25 @@ class _PosBannerStudioSheetState extends State<PosBannerStudioSheet> {
     );
 
     if (saved == true) {
+      final needsTarget = const ['category', 'product', 'search', 'whatsapp'].contains(actionType);
       final item = <String, dynamic>{
         ...cur,
         'title': titleCtrl.text.trim().isEmpty ? 'Promo Spesial' : titleCtrl.text.trim(),
         'desc': descCtrl.text.trim(),
         'badge': badgeCtrl.text.trim(),
+        'ctaText': ctaCtrl.text.trim(),
+        'promoChip': chipCtrl.text.trim(),
         'theme': theme,
         'visualMode': visualMode,
         'hideTextOverlay': visualMode == 'poster',
+        'bgPosX': bgPosX.round(),
+        'bgPosY': bgPosY.round(),
+        'bgZoom': bgZoom.round(),
+        'cutoutScale': cutoutScale.round(),
+        'cutoutOffsetY': cutoutOffsetY.round(),
         'actionType': actionType,
-        'actionTarget': actionType == 'search' ? actionTargetCtrl.text.trim() : '',
+        'actionTarget': needsTarget ? actionTargetCtrl.text.trim() : '',
+        'autoOnlyWhenObral': autoOnlyObral,
         'imgUrl': imgUrl,
         'imgData': imgUrl,
         'active': cur['active'] != false,
@@ -1279,6 +1744,8 @@ class _PosBannerStudioSheetState extends State<PosBannerStudioSheet> {
     titleCtrl.dispose();
     descCtrl.dispose();
     badgeCtrl.dispose();
+    ctaCtrl.dispose();
+    chipCtrl.dispose();
     actionTargetCtrl.dispose();
   }
 
@@ -1307,7 +1774,7 @@ class _PosBannerStudioSheetState extends State<PosBannerStudioSheet> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('Banner Studio (${_slides.length})', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
-                    Text('Atur slide promo langsung untuk aplikasi Pelanggan', style: TextStyle(fontSize: 11.4, color: muted)),
+                    Text('Pratinjau & pengaturan 1:1 sama dengan Katalog Pelanggan', style: TextStyle(fontSize: 11.4, color: muted)),
                   ],
                 ),
               ),
@@ -1333,7 +1800,7 @@ class _PosBannerStudioSheetState extends State<PosBannerStudioSheet> {
           ),
           const SizedBox(height: 14),
 
-          // KARTU PENGATURAN TAMPILAN GLOBAL BANNER
+          // KARTU PENGATURAN GLOBAL BANNER
           PosCard(
             padding: const EdgeInsets.all(14),
             radius: 20,
@@ -1402,8 +1869,8 @@ class _PosBannerStudioSheetState extends State<PosBannerStudioSheet> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Tips Full Flyer: pakai rasio 16:9 (1200×640 px) agar pas tanpa terpotong.',
-                          style: TextStyle(fontSize: 11, color: muted, fontWeight: FontWeight.w700),
+                          'Foto buah biasa pakai mode "Menyatu Kanan" agar menyatu halus dengan warna tema. Full Flyer gunakan rasio 16:9 (1200×640 px).',
+                          style: TextStyle(fontSize: 11, color: muted, fontWeight: FontWeight.w700, height: 1.35),
                         ),
                       ),
                     ],
@@ -1428,17 +1895,23 @@ class _PosBannerStudioSheetState extends State<PosBannerStudioSheet> {
                 radius: 22,
                 child: Column(
                   children: [
-                    // PREVIEW NYATA BANNER
                     GestureDetector(
                       onTap: () => _editSlide(i),
                       child: _LiveBannerPreviewCard(
                         title: asStr(_slides[i]['title'], 'Promo'),
                         desc: asStr(_slides[i]['desc'], asStr(_slides[i]['subtitle'])),
                         badge: asStr(_slides[i]['badge']),
+                        ctaText: asStr(_slides[i]['ctaText']),
+                        promoChip: asStr(_slides[i]['promoChip']),
                         theme: asStr(_slides[i]['theme'], 'green'),
-                        visualMode: asStr(_slides[i]['visualMode'], 'cutout'),
+                        visualMode: _resolveSlideMode(_slides[i]),
                         imgUrl: asStr(_slides[i]['imgUrl'], asStr(_slides[i]['imgData'])),
-                        height: 138,
+                        bgPosX: _asDoubleVal(_slides[i]['bgPosX'], 50.0),
+                        bgPosY: _asDoubleVal(_slides[i]['bgPosY'], 50.0),
+                        bgZoom: _asDoubleVal(_slides[i]['bgZoom'], 100.0),
+                        cutoutScale: _asDoubleVal(_slides[i]['cutoutScale'], 108.0),
+                        cutoutOffsetY: _asDoubleVal(_slides[i]['cutoutOffsetY'], 0.0),
+                        height: 164,
                         dimmed: _slides[i]['active'] == false,
                       ),
                     ),
@@ -1453,7 +1926,7 @@ class _PosBannerStudioSheetState extends State<PosBannerStudioSheet> {
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            _visualModeLabel(asStr(_slides[i]['visualMode'], 'cutout')),
+                            _visualModeLabel(_resolveSlideMode(_slides[i])),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(fontSize: 11.4, color: muted, fontWeight: FontWeight.w700),
@@ -1584,6 +2057,56 @@ class _PosBannerStudioSheetState extends State<PosBannerStudioSheet> {
   }
 }
 
+class _SliderRow extends StatelessWidget {
+  const _SliderRow({
+    required this.label,
+    required this.valueText,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.onChanged,
+  });
+
+  final String label;
+  final String valueText;
+  final double value;
+  final double min;
+  final double max;
+  final ValueChanged<double> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = Theme.of(context).brightness == Brightness.dark
+        ? NfColors.mutedDark
+        : NfColors.mutedLight;
+    return Column(
+      children: [
+        Row(
+          children: [
+            Text(label, style: TextStyle(fontSize: 11.2, fontWeight: FontWeight.w700, color: muted)),
+            const Spacer(),
+            Text(valueText, style: const TextStyle(fontSize: 11.4, fontWeight: FontWeight.w900, color: Color(0xFF0F766E))),
+          ],
+        ),
+        SliderTheme(
+          data: SliderTheme.of(context).copyWith(
+            trackHeight: 3.5,
+            thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7.5),
+            overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
+          ),
+          child: Slider(
+            value: value.clamp(min, max),
+            min: min,
+            max: max,
+            activeColor: const Color(0xFF0F766E),
+            onChanged: onChanged,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 // ============================================================================
 // 3. KEAMANAN PIN OWNER, STORAGE CLEANUP & BACKUP DATABASE PENUH (STRICT OWNER)
 // ============================================================================
@@ -1629,16 +2152,6 @@ class _PosOwnerMaintenanceSheetState extends State<PosOwnerMaintenanceSheet> {
   void dispose() {
     _pinCtrl.dispose();
     super.dispose();
-  }
-
-  String _prettyStatLabel(String rawKey) {
-    final k = rawKey.toLowerCase();
-    if (k.contains('proof') || k.contains('bayar')) return 'Foto Bukti Bayar';
-    if (k.contains('chat')) return 'Media Chat';
-    if (k.contains('order') || k.contains('media')) return 'Foto Pesanan';
-    if (k.contains('total') && k.contains('mb')) return 'Total Storage (MB)';
-    if (k.contains('total')) return 'Total File';
-    return rawKey.replaceAll('_', ' ');
   }
 
   Future<void> _updatePin() async {
@@ -1693,12 +2206,12 @@ class _PosOwnerMaintenanceSheetState extends State<PosOwnerMaintenanceSheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                proofs ? 'Bersihkan Bukti Bayar > 3 Bulan?' : 'Bersihkan Foto Order > 30 Hari?',
+                proofs ? 'Bersihkan Bukti Bayar > 6 Bulan?' : 'Bersihkan Foto Order > 30 Hari?',
                 style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900),
               ),
               const SizedBox(height: 6),
               Text(
-                'Data transaksi & nominal keuangan tetap aman tersimpan. Hanya file foto lama yang dihapus untuk menghemat ruang cloud.',
+                'Data transaksi & nominal keuangan tetap utuh 100%. Hanya file foto lama yang dihapus untuk menghemat ruang cloud.',
                 style: TextStyle(fontSize: 12.2, color: muted, height: 1.4),
               ),
               const SizedBox(height: 16),
@@ -1730,13 +2243,13 @@ class _PosOwnerMaintenanceSheetState extends State<PosOwnerMaintenanceSheet> {
     if (ok != true || !mounted) return;
     setState(() => _busy = true);
     try {
-      await widget.vm.runStorageCleanup(proofs: proofs, periodValue: proofs ? 3 : 30);
+      await widget.vm.runStorageCleanup(proofs: proofs, periodValue: proofs ? 6 : 30);
       await _loadStats();
       if (mounted) {
         PosToast.show(
           context,
           proofs
-              ? 'Bukti bayar lama (> 3 bulan) dibersihkan!'
+              ? 'Bukti bayar lama (> 6 bulan) dibersihkan!'
               : 'Foto timbang & chat lama (> 30 hari) dibersihkan!',
         );
       }
@@ -1753,10 +2266,18 @@ class _PosOwnerMaintenanceSheetState extends State<PosOwnerMaintenanceSheet> {
     final muted = isDark ? NfColors.mutedDark : NfColors.mutedLight;
     const accent = Color(0xFF4F46E5);
 
+    final txTotal = asInt(_stats['transactions_total']);
+    final invTotal = asInt(_stats['inventory_total']);
+    final auditTotal = asInt(_stats['audit_logs_total']);
+    final errTotal = asInt(_stats['error_logs_total']);
+    final proofsTotal = asInt(_stats['proofs_total']);
+    final proofs6m = asInt(_stats['proofs_older_6m']);
+    final proofs12m = asInt(_stats['proofs_older_12m']);
+
     return DraggableScrollableSheet(
       expand: false,
-      initialChildSize: 0.86,
-      maxChildSize: 0.95,
+      initialChildSize: 0.88,
+      maxChildSize: 0.96,
       minChildSize: 0.55,
       builder: (_, scrollCtrl) => ListView(
         controller: scrollCtrl,
@@ -1836,7 +2357,7 @@ class _PosOwnerMaintenanceSheetState extends State<PosOwnerMaintenanceSheet> {
           ),
 
           const SizedBox(height: 14),
-          // 2. KARTU PEMELIHARAAN STORAGE CLOUD
+          // 2. KARTU PEMELIHARAAN STORAGE CLOUD (6 METRIK AKURAT PERSIS WEB POS)
           PosCard(
             padding: const EdgeInsets.all(15),
             radius: 20,
@@ -1863,28 +2384,21 @@ class _PosOwnerMaintenanceSheetState extends State<PosOwnerMaintenanceSheet> {
                     padding: EdgeInsets.all(14),
                     child: Center(child: NfFruitMorphLoader(size: 24)),
                   )
-                else if (_stats.isEmpty)
-                  Text('Statistik storage siap digunakan.', style: TextStyle(fontSize: 12, color: muted))
                 else
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
+                  GridView.count(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    crossAxisCount: 2,
+                    mainAxisSpacing: 8,
+                    crossAxisSpacing: 8,
+                    childAspectRatio: 2.35,
                     children: [
-                      for (final e in _stats.entries.take(6))
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
-                          decoration: BoxDecoration(
-                            color: isDark ? Colors.white.withValues(alpha: 0.05) : const Color(0xFFF6F7F6),
-                            borderRadius: BorderRadius.circular(13),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(_prettyStatLabel(e.key), style: TextStyle(fontSize: 10.4, color: muted, fontWeight: FontWeight.w700)),
-                              Text('${e.value}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900)),
-                            ],
-                          ),
-                        ),
+                      _StorageStatTile(label: 'Total Transaksi', value: '$txTotal nota', color: const Color(0xFF0F766E)),
+                      _StorageStatTile(label: 'Produk & Stok', value: '$invTotal item', color: const Color(0xFF0284C7)),
+                      _StorageStatTile(label: 'Log Audit / Error', value: '$auditTotal / $errTotal', color: const Color(0xFF4F46E5)),
+                      _StorageStatTile(label: 'Total Foto Bukti', value: '$proofsTotal file', color: const Color(0xFF7C3AED)),
+                      _StorageStatTile(label: 'Bukti > 6 Bulan', value: '$proofs6m file', color: const Color(0xFFD97706)),
+                      _StorageStatTile(label: 'Bukti > 12 Bulan', value: '$proofs12m file', color: NfColors.danger),
                     ],
                   ),
                 const SizedBox(height: 14),
@@ -1914,7 +2428,7 @@ class _PosOwnerMaintenanceSheetState extends State<PosOwnerMaintenanceSheet> {
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         ),
                         icon: const Icon(Icons.auto_delete_rounded, size: 17),
-                        label: const Text('Bukti >3 Bln', style: TextStyle(fontSize: 11.8, fontWeight: FontWeight.w800)),
+                        label: const Text('Bukti >6 Bln', style: TextStyle(fontSize: 11.8, fontWeight: FontWeight.w800)),
                       ),
                     ),
                   ],
@@ -1924,12 +2438,14 @@ class _PosOwnerMaintenanceSheetState extends State<PosOwnerMaintenanceSheet> {
           ),
 
           const SizedBox(height: 14),
-          // 3. KARTU FULL BACKUP DATABASE
+          // 3. KARTU FULL BACKUP DATABASE (PASTEL CERAH & KONTRAS PENUH!)
           PosCard(
             padding: const EdgeInsets.all(15),
             radius: 20,
-            tintColor: const Color(0xFF0F766E),
-            borderColor: const Color(0xFF0F766E).withValues(alpha: 0.25),
+            tintColor: isDark
+                ? Color.lerp(NfColors.cardDark, const Color(0xFF0F766E), 0.16)
+                : Color.lerp(Colors.white, const Color(0xFF0F766E), 0.07),
+            borderColor: const Color(0xFF0F766E).withValues(alpha: isDark ? 0.34 : 0.24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -1958,6 +2474,51 @@ class _PosOwnerMaintenanceSheetState extends State<PosOwnerMaintenanceSheet> {
                 ),
               ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StorageStatTile extends StatelessWidget {
+  const _StorageStatTile({
+    required this.label,
+    required this.value,
+    required this.color,
+  });
+
+  final String label;
+  final String value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final muted = isDark ? NfColors.mutedDark : NfColors.mutedLight;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: isDark ? 0.16 : 0.07),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: color.withValues(alpha: isDark ? 0.28 : 0.18)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 10.6, color: muted, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 13.8, fontWeight: FontWeight.w900, color: color),
           ),
         ],
       ),

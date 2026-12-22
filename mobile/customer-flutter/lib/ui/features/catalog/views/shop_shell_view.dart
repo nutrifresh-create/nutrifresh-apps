@@ -2138,6 +2138,7 @@ class _ShopShellViewState extends State<ShopShellView>
   Color _bannerThemeColor(String theme, NfCategoryMood fallback) {
     switch (theme) {
       case 'red':
+      case 'rose':
         return const Color(0xFFB4322B);
       case 'amber':
         return const Color(0xFFB45309);
@@ -2146,6 +2147,7 @@ class _ShopShellViewState extends State<ShopShellView>
       case 'blue':
         return const Color(0xFF1D4ED8);
       case 'berry':
+      case 'indigo':
         return const Color(0xFF6D28D9);
       case 'teal':
         return const Color(0xFF0F766E);

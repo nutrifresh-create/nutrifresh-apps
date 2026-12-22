@@ -1762,8 +1762,10 @@ class _PosPromoVouchersSheetState extends State<PosPromoVouchersSheet> {
                     child: PosCard(
                       padding: const EdgeInsets.all(14),
                       radius: 20,
-                      tintColor: gold,
-                      borderColor: gold.withValues(alpha: 0.25),
+                      tintColor: isDark
+                          ? Color.lerp(NfColors.cardDark, gold, 0.15)
+                          : Color.lerp(Colors.white, gold, 0.07),
+                      borderColor: gold.withValues(alpha: isDark ? 0.32 : 0.24),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
