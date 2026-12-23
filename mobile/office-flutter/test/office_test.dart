@@ -522,5 +522,84 @@ void main() {
       expect(durXml.contains('2_Penjualan_Durian_Murni'), isTrue);
       expect(durXml.contains('xl/styles.xml'), isTrue);
     });
+
+    test('Gelombang 3 & 4 — Paritas Default GPS/Shift, RBAC Legacy, Cashbook Legacy & Parser HR/Payroll', () {
+      const defSet = OfficeStoreSettings();
+      expect(defSet.storeRadiusMeters, 50);
+      expect(defSet.shift1Start, '07:00');
+      expect(defSet.shift1End, '14:30');
+      expect(defSet.shift2Start, '14:00');
+      expect(defSet.shift2End, '21:30');
+      expect(OfficeStoreSettings.normalizeDeliveryChannel('kurir_toko'), 'staff');
+      expect(OfficeStoreSettings.normalizeDeliveryChannel('staff'), 'staff');
+      expect(OfficeStoreSettings.normalizeDeliveryChannel('ojol'), 'ojol');
+
+      // Migrasi legacy key `hrd` -> 4 sub-tab baru HR
+      final cfg = OfficeConfigModel.fromRow({
+        'data': {
+          'officeMenuAccess': {
+            'hr': ['hrd', 'payroll'],
+            'bendahara': ['ringkasan', 'kewajiban'],
+          },
+        },
+      });
+      expect(cfg.menuAccess['hr']!.contains('absensi_foto'), isTrue);
+      expect(cfg.menuAccess['hr']!.contains('jadwal_shift'), isTrue);
+      expect(cfg.menuAccess['hr']!.contains('cuti_pinjaman'), isTrue);
+      expect(cfg.menuAccess['hr']!.contains('pengumuman'), isTrue);
+      expect(cfg.menuAccess['bendahara']!.contains('hrd'), isFalse);
+
+      // Klasifikasi Buku Kas Legacy (Anti Dobel Hitung Laba Rugi)
+      expect(
+        OfficeCashbookEntry.inferEntryGroup(id: 'ASTCB-001', kind: 'BEBAN_PERUSAHAAN', category: 'Kulkas'),
+        'CAPEX_ASET',
+      );
+      expect(
+        OfficeCashbookEntry.inferEntryGroup(id: 'CB-1', kind: 'SETORAN_TOKO', category: 'Modal Awal Owner'),
+        'MODAL_OWNER',
+      );
+      expect(
+        OfficeCashbookEntry.inferEntryGroup(id: 'CB-2', kind: 'BEBAN_PERUSAHAAN', category: 'Tarik Untung Owner'),
+        'PRIVE_OWNER',
+      );
+      expect(
+        OfficeCashbookEntry.inferEntryGroup(id: 'CB-3', kind: 'BEBAN_PERUSAHAAN', category: 'Pelunasan Tempo Supplier'),
+        'PELUNASAN_HUTANG_SUPPLIER',
+      );
+      expect(
+        OfficeCashbookEntry.inferEntryGroup(id: 'CB-4', kind: 'SETORAN_TOKO', category: 'Cicilan Pinjaman Karyawan'),
+        'PELUNASAN_PIUTANG',
+      );
+
+      // Parser HR days dari durationLabel, Payroll base fallback, Attendance distanceLabel null
+      final hrReq = OfficeHrRequest.fromRow({
+        'id': 'HR-1',
+        'emp_name': 'Budi',
+        'req_type': 'Cuti',
+        'req_date': '2026-12-20',
+        'status': 'Disetujui',
+        'data': {'durationLabel': '3 Hari'},
+      });
+      expect(hrReq.days, 3);
+
+      final payEntry = OfficePayrollEntry.fromRow({
+        'id': '2026-12::Budi',
+        'ym': '2026-12',
+        'emp_name': 'Budi',
+        'data': {'base': 2200000, 'allowance': 250000},
+      });
+      expect(payEntry.baseSalary, 2200000);
+      expect(payEntry.allowance, 250000);
+
+      final attNoDist = OfficeAttendance.fromRow({
+        'id': 'ATT-1',
+        'employee_name': 'Budi',
+        'date_str': '2026-12-20',
+        'data': <String, dynamic>{},
+      });
+      expect(attNoDist.distanceMeters, isNull);
+      expect(attNoDist.distanceLabel, '- m');
+      expect(formatDateTimeStrId('2026-12-23T07:35:00Z'), contains('14:35 WIB'));
+    });
   });
 }
