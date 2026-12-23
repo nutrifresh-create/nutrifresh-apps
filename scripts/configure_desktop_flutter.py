@@ -95,7 +95,7 @@ def patch_windows(proj: Path, cfg: dict[str, str], ver_name: str) -> None:
     # 4. Generate Inno Setup Script (`windows/installer.iss`) untuk 1-File Installer `.exe` (tanpa wajib Admin)
     iss = f"""; NutriFresh Desktop Windows Installer ({cfg['display_name']} v{ver_name})
 [Setup]
-AppId={{{cfg['app_guid']}}}
+AppId={{{cfg['app_guid']}
 AppName={cfg['display_name']}
 AppVersion={ver_name}
 AppPublisher=NutriFresh Indonesia
