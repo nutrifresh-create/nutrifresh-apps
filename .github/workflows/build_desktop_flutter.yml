@@ -92,29 +92,8 @@ jobs:
           COMMIT_MSG: ${{ github.event.head_commit.message }}
           INPUT_NOTES: ${{ github.event.inputs.release_notes }}
         run: |
-          python - << 'PYEOF'
-          import datetime, json, os, re
-          from pathlib import Path
-
-          pub = Path("pubspec.yaml").read_text(encoding="utf-8")
-          m = re.search(r"^version:\s*([0-9.]+)\+(\d+)", pub, re.M)
-          ver_name = m.group(1) if m else "2.2.0"
-          ver_code = int(m.group(2)) if m else 20000002
-          repo = os.environ["GITHUB_REPOSITORY"]
-          notes = (os.environ.get("INPUT_NOTES") or "").strip() or ((os.environ.get("COMMIT_MSG") or "").strip().splitlines()[0] if (os.environ.get("COMMIT_MSG") or "").strip() else "")
-          out = {
-              "appRole": "${{ matrix.role }}",
-              "platform": "windows",
-              "versionCode": ver_code,
-              "versionName": ver_name,
-              "exeFileName": "${{ matrix.exe }}",
-              "downloadUrl": f"https://github.com/{repo}/releases/download/latest-desktop/${{ matrix.exe }}",
-              "notes": notes or f"v{ver_name} - ${{ matrix.display }} Native Windows Installer.",
-              "publishedAt": datetime.datetime.now(datetime.timezone.utc).isoformat()
-          }
-          Path("${{ matrix.manifest }}").write_text(json.dumps(out, indent=2, ensure_ascii=False), encoding="utf-8")
-          PYEOF
-
+          python ../../scripts/configure_desktop_flutter.py --manifest "." "${{ matrix.role }}" "${{ matrix.manifest }}"
+          $ErrorActionPreference = "Continue"
           gh release view latest-desktop *> $null
           if ($LASTEXITCODE -ne 0) {
             gh release create latest-desktop --title "NutriFresh Desktop (Windows .exe & MacBook .dmg)" --notes "Rilis otomatis NutriFresh POS & Office untuk Windows PC dan MacBook."
@@ -136,10 +115,11 @@ jobs:
 
   build-macos:
     name: MacBook (.dmg) — ${{ matrix.display }}
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 35
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         include:
           - role: pos
