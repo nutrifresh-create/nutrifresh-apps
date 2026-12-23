@@ -17,7 +17,7 @@ from pathlib import Path
 APPS = {
     "pos": {
         "display_name": "NutriFresh POS",
-        "window_title": "NutriFresh POS — Kasir & Operasional Toko",
+        "window_title": "NutriFresh POS - Kasir & Operasional Toko",
         "bundle_id": "id.my.nutrifresh.pos",
         "exe_name": "nutrifresh_pos",
         "installer_name": "NutriFresh_POS",
@@ -26,7 +26,7 @@ APPS = {
     },
     "office": {
         "display_name": "NutriFresh Office",
-        "window_title": "NutriFresh Office — Keuangan, HRD & Payroll",
+        "window_title": "NutriFresh Office - Keuangan, HRD & Payroll",
         "bundle_id": "id.my.nutrifresh.office",
         "exe_name": "nutrifresh_office",
         "installer_name": "NutriFresh_Office",
@@ -150,13 +150,25 @@ def patch_windows(proj: Path, role: str, cfg: dict[str, str], ver_name: str) -> 
         )
         main_cpp.write_text(txt, encoding="utf-8")
 
-    # 3. Runner.rc metadata
+    # 3. Runner.rc metadata (pakai lambda agar `\0` tetap literal 2-karakter `\0`, BUKAN null byte 0x00!)
     rc = win_dir / "runner" / "Runner.rc"
     if rc.is_file():
         rt = rc.read_text(encoding="utf-8", errors="ignore")
-        rt = re.sub(r'VALUE "CompanyName",\s*"[^"]*"', 'VALUE "CompanyName", "NutriFresh Indonesia\\0"', rt)
-        rt = re.sub(r'VALUE "FileDescription",\s*"[^"]*"', f'VALUE "FileDescription", "{cfg["window_title"]}\\0"', rt)
-        rt = re.sub(r'VALUE "ProductName",\s*"[^"]*"', f'VALUE "ProductName", "{cfg["display_name"]}\\0"', rt)
+        rt = re.sub(
+            r'VALUE "CompanyName",\s*"[^"]*"',
+            lambda _: 'VALUE "CompanyName", "NutriFresh Indonesia\\0"',
+            rt,
+        )
+        rt = re.sub(
+            r'VALUE "FileDescription",\s*"[^"]*"',
+            lambda _: f'VALUE "FileDescription", "{cfg["window_title"]}\\0"',
+            rt,
+        )
+        rt = re.sub(
+            r'VALUE "ProductName",\s*"[^"]*"',
+            lambda _: f'VALUE "ProductName", "{cfg["display_name"]}\\0"',
+            rt,
+        )
         rc.write_text(rt, encoding="utf-8")
 
     # 4. Generate Inno Setup Script (`windows/installer.iss`) untuk 1-File Installer `.exe` (tanpa wajib Admin)
