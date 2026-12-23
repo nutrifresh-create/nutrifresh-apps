@@ -84,6 +84,8 @@ class OfficeBranch {
         if (address.isNotEmpty) 'address': address,
         if (waNumber.isNotEmpty) 'waNumber': waNumber,
       };
+
+  Map<String, dynamic> toMap() => toJson();
 }
 
 class OfficeCustomRole {
@@ -97,6 +99,7 @@ class OfficeCustomRole {
       );
 
   Map<String, dynamic> toJson() => {'name': name, 'tabs': tabs};
+  Map<String, dynamic> toMap() => toJson();
 }
 
 /// Profil akun Google yang sedang login ke NutriFresh Office.

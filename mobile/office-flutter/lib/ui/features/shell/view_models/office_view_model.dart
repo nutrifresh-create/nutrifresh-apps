@@ -839,12 +839,17 @@ class OfficeViewModel extends ChangeNotifier {
   }
 
   /// Eksekusi 1-ketuk dari Antrean ACC & Transfer Bendahara (Payroll / Kasbon / Pinjaman).
-  Future<void> approveAndDisburseQueueItem(OfficeApprovalQueueItem item) async {
+  Future<void> approveAndDisburseQueueItem(
+    OfficeApprovalQueueItem item, {
+    String? transferRef,
+  }) async {
     if (!canManageFinance) {
       throw Exception('Hanya Owner atau Bendahara yang dapat menyetujui pencairan dana.');
     }
     final actor = profile?.name ?? 'Bendahara';
-    final ref = 'TF-${DateTime.now().millisecondsSinceEpoch % 1000000}';
+    final ref = (transferRef != null && transferRef.trim().isNotEmpty)
+        ? transferRef.trim()
+        : 'TF-${DateTime.now().millisecondsSinceEpoch % 1000000}';
     final empEmail = _findEmailByName(item.empName);
 
     if (item.kind == 'payroll') {

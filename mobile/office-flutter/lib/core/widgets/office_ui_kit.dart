@@ -476,13 +476,14 @@ class OfficeToast {
     String message, {
     bool isError = false,
     bool isWarning = false,
+    bool? isSuccess,
   }) {
     NfToast.show(
       context,
       message,
       isError: isError,
       isWarning: isWarning,
-      isSuccess: !isError && !isWarning,
+      isSuccess: isSuccess ?? (!isError && !isWarning),
       duration: Duration(milliseconds: isError ? 3800 : 2600),
     );
   }
