@@ -21,6 +21,9 @@ class OfficeViewModel extends ChangeNotifier {
 
   bool initializing = true;
   bool loadingData = false;
+  bool isOffline = false;
+  String? lastSyncError;
+  DateTime? lastSyncedAt;
   String? authError;
   OfficeProfile? profile;
 
@@ -34,6 +37,9 @@ class OfficeViewModel extends ChangeNotifier {
   /// Filter lokal Buku Kas.
   String cashbookScope = 'month'; // 'month' | 'all'
   String cashbookSearch = '';
+
+  /// Draft papan jadwal shift disimpan di ViewModel agar TIDAK hilang saat pindah tab utama!
+  final Map<String, ({OfficeSchedule? entry, String existingId, String branchLabel})> schedDrafts = {};
 
   DateTime? lastBackupAt;
   bool backupBannerDismissed = false;
@@ -67,6 +73,43 @@ class OfficeViewModel extends ChangeNotifier {
   RealtimeChannel? _rtChannel;
   Timer? _rtDebounce;
   StreamSubscription<RemoteMessage>? _fcmSub;
+  StreamSubscription<String>? _fcmTokenRefreshSub;
+  bool _verifyingSession = false;
+  bool _pendingRealtimeRefresh = false;
+  int _loadGeneration = 0;
+  final Set<String> _actionLocks = {};
+
+  /// Cegah double-submit / klik berulang pada aksi mutasi sensitif (1:1 `runWithActionLock` Web).
+  Future<T> runWithActionLock<T>(String key, Future<T> Function() fn) async {
+    if (_actionLocks.contains(key)) {
+      throw Exception('Sedang memproses aksi sebelumnya, mohon tunggu sebentar...');
+    }
+    _actionLocks.add(key);
+    try {
+      return await fn();
+    } finally {
+      _actionLocks.remove(key);
+    }
+  }
+
+  void setSchedDraft(
+    String key,
+    ({OfficeSchedule? entry, String existingId, String branchLabel}) value,
+  ) {
+    schedDrafts[key] = value;
+    notifyListeners();
+  }
+
+  void removeSchedDraft(String key) {
+    if (schedDrafts.remove(key) != null) notifyListeners();
+  }
+
+  void clearSchedDrafts() {
+    if (schedDrafts.isNotEmpty) {
+      schedDrafts.clear();
+      notifyListeners();
+    }
+  }
 
   bool get isAuthenticated => profile != null && profile!.isAuthorizedForOffice;
 
@@ -102,15 +145,50 @@ class OfficeViewModel extends ChangeNotifier {
   }
 
   bool canAccessMenu(String key) => allowedMenuKeys.contains(key);
+
+  bool get canAccessBeranda => canAccessMenu('ringkasan');
+  bool get canAccessKeuangan =>
+      canAccessMenu('ringkasan') || canAccessMenu('kewajiban') || canAccessMenu('aset');
+  bool get canAccessHr =>
+      canAccessMenu('hrd') ||
+      canAccessMenu('absensi_foto') ||
+      canAccessMenu('jadwal_shift') ||
+      canAccessMenu('cuti_pinjaman') ||
+      canAccessMenu('pengumuman') ||
+      canAccessMenu('karyawan');
+  bool get canAccessPayroll => canAccessMenu('payroll');
+
+  /// Daftar indeks pilar utama (0=Beranda, 1=Keuangan, 2=HR, 3=Gaji, 4=Atur) yang diizinkan RBAC.
+  List<int> get allowedPillarIndices => [
+        if (canAccessBeranda) 0,
+        if (canAccessKeuangan) 1,
+        if (canAccessHr) 2,
+        if (canAccessPayroll) 3,
+        4, // Atur selalu tersedia untuk Tema, Profil & Keluar
+      ];
+
+  /// Pilar awal sesuai peran (`HR -> HR & Tim`, `Owner/Bendahara -> Beranda`).
+  int get defaultPillarIndex {
+    final allowed = allowedPillarIndices;
+    if (effectiveRole == 'hr' && allowed.contains(2)) return 2;
+    return allowed.isNotEmpty ? allowed.first : 4;
+  }
+
   bool get canManageFinance =>
       isStrictOwner ||
-      effectiveRole == 'bendahara' ||
-      (profile?.hasBendahara == true && ownerRolePreview == null);
+      ((effectiveRole == 'bendahara' || (profile?.hasBendahara == true && ownerRolePreview == null)) &&
+          (canAccessKeuangan || canAccessPayroll));
   bool get canManageHr =>
       isStrictOwner ||
-      effectiveRole == 'hr' ||
-      (profile?.hasHr == true && ownerRolePreview == null);
+      ((effectiveRole == 'hr' || (profile?.hasHr == true && ownerRolePreview == null)) && canAccessHr);
   bool get canExportExcel => canAccessMenu('export_excel');
+  bool get canExportFinanceExcel => canExportExcel && canAccessKeuangan;
+  bool get canExportHrExcel =>
+      canExportExcel &&
+      (isStrictOwner ||
+          effectiveRole == 'hr' ||
+          (profile?.hasHr == true && ownerRolePreview == null)) &&
+      (canAccessMenu('hrd') || canAccessMenu('karyawan'));
 
   /// Daftar seluruh cabang (dari `store_settings` + cabang yang muncul di cashbook/debts).
   List<OfficeBranch> get allBranches {
@@ -163,14 +241,21 @@ class OfficeViewModel extends ChangeNotifier {
         serverCashSummary: serverCash,
       );
 
-  /// Perbandingan performa cabang (Fix Bug Web #1: menampilkan omset bulanan cabang yg akurat!).
+  /// Perbandingan performa cabang (Fix Bug Web #1: omset akurat + cabang baru tidak fallback ke SKU global!).
   List<({OfficeBranch branch, int activeSkuCount, int monthOmset, int monthNetProfit})>
       get branchComparisonRows {
     final out = <({OfficeBranch branch, int activeSkuCount, int monthOmset, int monthNetProfit})>[];
+    final anyBranchInv = branchInventory.isNotEmpty;
     for (final b in allBranches) {
+      final hasThisBranchRows = branchInventory.any((bi) => bi.branchId == b.id);
       final skuCount = branchInventory
           .where((bi) => bi.branchId == b.id && bi.active && bi.stock > 0)
           .length;
+      final effectiveSku = hasThisBranchRows
+          ? skuCount
+          : (!anyBranchInv && b.id == OfficeConfig.defaultBranchId
+              ? posInventory.where((p) => p.active && p.stock > 0).length
+              : 0);
       final fin = OfficeMonthlyFinancials.compute(
         ym: activeMonth,
         branchFilter: b.id,
@@ -185,7 +270,7 @@ class OfficeViewModel extends ChangeNotifier {
       );
       out.add((
         branch: b,
-        activeSkuCount: skuCount > 0 ? skuCount : posInventory.where((p) => p.active && p.stock > 0).length,
+        activeSkuCount: effectiveSku,
         monthOmset: fin.posOmset,
         monthNetProfit: fin.netProfit,
       ));
@@ -202,12 +287,20 @@ class OfficeViewModel extends ChangeNotifier {
     final items = <OfficeApprovalQueueItem>[];
     for (final p in payroll) {
       if (p.isPendingBendahara) {
+        final empObj = _findEmployeeByIdentity(p.employeeId, p.empName);
+        final liveCalc = empObj != null ? computePayrollForEmployee(empObj, p.ym) : null;
+        final liveAmount = liveCalc != null
+            ? liveCalc.netPay
+            : (p.netPay > 0 ? p.netPay : (p.baseSalary + p.allowance - p.kasbonDeducted).clamp(0, 999999999));
+        final liveKasbon = liveCalc?.kasbonRp ?? p.kasbonDeducted;
+        final sub = 'Diajukan oleh ${p.submittedBy.isNotEmpty ? p.submittedBy : 'HR'}'
+            '${liveKasbon > 0 ? ' • Pot. Kasbon ${formatRupiah(liveKasbon)}' : ''}';
         items.add(OfficeApprovalQueueItem(
           kind: 'payroll',
           refId: p.id,
           title: 'Gaji ${p.empName} (${formatYearMonthId(p.ym, short: true)})',
-          subtitle: 'Diajukan oleh ${p.submittedBy.isNotEmpty ? p.submittedBy : 'HR'}',
-          amount: p.netPay > 0 ? p.netPay : (p.baseSalary + p.allowance),
+          subtitle: sub,
+          amount: liveAmount,
           ym: p.ym,
           empName: p.empName,
         ));
@@ -238,6 +331,30 @@ class OfficeViewModel extends ChangeNotifier {
       }
     }
     return items;
+  }
+
+  /// Buku kas bulan aktif bersih (non-VOID, filter cabang saja, TIDAK terkontaminasi kotak cari UI!) untuk Ekspor Excel.
+  List<OfficeCashbookEntry> get cashbookForActiveMonthExport => cashbook
+      .where((e) =>
+          !e.isVoided &&
+          e.ym == activeMonth &&
+          (branchFilter == 'ALL' || e.branchId == branchFilter))
+      .toList();
+
+  /// Hitung pemakaian Cuti tahunan dinamis dari `hrRequests` (1:1 `web/staff.html:4459-4468`).
+  int computeUsedLeaveDays(OfficeEmployee emp, int year, {int storedUsedDays = 0}) {
+    final prefix = '$year-';
+    final eid = emp.id.trim();
+    final enm = emp.name.trim().toLowerCase();
+    var usedFromReq = 0;
+    for (final r in hrRequests) {
+      if (!r.isApproved || r.reqType != 'Cuti') continue;
+      if (!r.reqDate.startsWith(prefix)) continue;
+      final match = (eid.isNotEmpty && r.employeeId == eid) ||
+          (enm.isNotEmpty && r.empName.trim().toLowerCase() == enm);
+      if (match) usedFromReq += r.days.clamp(1, 31);
+    }
+    return usedFromReq > storedUsedDays ? usedFromReq : storedUsedDays;
   }
 
   int get pendingHrCount => hrRequests.where((r) => r.isPending).length;
@@ -317,6 +434,8 @@ class OfficeViewModel extends ChangeNotifier {
   }
 
   Future<void> _verifySessionAndLoad() async {
+    if (_verifyingSession) return;
+    _verifyingSession = true;
     initializing = true;
     authError = null;
     notifyListeners();
@@ -332,13 +451,17 @@ class OfficeViewModel extends ChangeNotifier {
 
       final prof = await _supa.fetchMyStaffProfileRpc();
       final isAuth = prof['is_authenticated'] == true;
+      final isStaffFlag = prof['is_staff'] == true;
       final ownerConfigured = prof['owner_configured'] != false;
       final isOwner = prof['is_owner'] == true || (!ownerConfigured && isAuth);
       final status = asStr(prof['status'], 'Aktif');
-      final roleStr = asStr(prof['role'], isOwner ? 'Owner' : '');
+      final roleStr = asStr(prof['role'], asStr(prof['role_key'], isOwner ? 'Owner' : ''));
       final roles = resolveOfficeRolesFromText(roleStr, isOwnerFlag: isOwner);
 
-      if (!isAuth || status.toLowerCase() == 'non-aktif' || roles.isEmpty) {
+      if (!isAuth ||
+          status.toLowerCase() == 'non-aktif' ||
+          (!isOwner && !isStaffFlag && roles.isEmpty) ||
+          roles.isEmpty) {
         await _supa.signOut();
         _resetSessionInMemory();
         authError =
@@ -365,8 +488,15 @@ class OfficeViewModel extends ChangeNotifier {
       _startRealtime();
       unawaited(_registerPushQuiet());
     } catch (e) {
-      authError = 'Gagal verifikasi akun Office: ${'$e'.replaceFirst('Exception: ', '')}';
+      final raw = '$e'.replaceFirst('Exception: ', '');
+      final low = raw.toLowerCase();
+      if (low.contains('socketexception') || low.contains('failed host lookup') || low.contains('network')) {
+        authError = 'Tidak ada koneksi internet. Periksa Wi-Fi/seluler Anda lalu coba masuk kembali.';
+      } else {
+        authError = 'Gagal verifikasi akun Office: $raw';
+      }
     } finally {
+      _verifyingSession = false;
       initializing = false;
       notifyListeners();
     }
@@ -400,63 +530,98 @@ class OfficeViewModel extends ChangeNotifier {
     branchInventory = const [];
     stockTransfers = const [];
     serverCash = const OfficeCashSummary();
+    schedDrafts.clear();
+    isOffline = false;
+    lastSyncError = null;
+    lastSyncedAt = null;
     _rtChannel?.unsubscribe();
     _rtChannel = null;
   }
 
   Future<void> refreshAllData() async {
     if (profile == null) return;
+    final gen = ++_loadGeneration;
+    final reqMonth = activeMonth;
+    final reqBranch = branchFilter;
     loadingData = true;
     notifyListeners();
     try {
-      final results = await Future.wait([
+      final results = await Future.wait<dynamic>([
         _supa.fetchStoreSettings(),
         _supa.fetchOfficeConfig(),
-        _supa.fetchServerCashSummary(branchFilter),
-        _supa.fetchCashbook(activeMonth),
+        _supa.fetchServerCashSummary(reqBranch),
+        _supa.fetchCashbook(reqMonth, branchFilter: reqBranch),
         _supa.fetchDebts(),
         _supa.fetchAssets(),
         _supa.fetchHrRequests(),
         _supa.fetchPayroll(),
         _supa.fetchLoans(),
         _supa.fetchEmployees(),
-        _supa.fetchAttendance(),
-        _supa.fetchSchedules(),
+        _supa.fetchAttendance(reqMonth),
+        _supa.fetchSchedules(reqMonth),
         _supa.fetchAnnouncements(),
         _supa.fetchLeaveQuotas(),
-        _supa.fetchDzikir(),
-        _supa.fetchPosTransactionsForMonth(activeMonth),
-        _supa.fetchPosWasteForMonth(activeMonth),
-        _supa.fetchPosExpensesForMonth(activeMonth),
+        _supa.fetchDzikir(reqMonth),
+        _supa.fetchPosTransactionsForMonth(reqMonth, branchFilter: reqBranch),
+        _supa.fetchPosWasteForMonth(reqMonth, branchFilter: reqBranch),
+        _supa.fetchPosExpensesForMonth(reqMonth, branchFilter: reqBranch),
         _supa.fetchPosInventory(),
         _supa.fetchBranchInventory(),
         _supa.fetchStockTransfers(),
       ]);
 
-      settings = results[0] as OfficeStoreSettings;
-      config = results[1] as OfficeConfigModel;
-      serverCash = results[2] as OfficeCashSummary;
-      cashbook = results[3] as List<OfficeCashbookEntry>;
-      debts = results[4] as List<OfficeDebt>;
-      assets = results[5] as List<OfficeAsset>;
-      hrRequests = results[6] as List<OfficeHrRequest>;
-      payroll = results[7] as List<OfficePayrollEntry>;
-      loans = results[8] as List<OfficeLoan>;
-      employees = results[9] as List<OfficeEmployee>;
-      attendance = results[10] as List<OfficeAttendance>;
-      schedules = results[11] as List<OfficeSchedule>;
-      announcements = results[12] as List<OfficeAnnouncement>;
-      leaveQuotas = results[13] as List<OfficeLeaveQuota>;
-      dzikir = results[14] as List<OfficeDzikir>;
-      posTransactions = results[15] as List<OfficePosTx>;
-      posWasteLogs = results[16] as List<OfficePosWaste>;
-      posExpenses = results[17] as List<OfficePosExpense>;
-      posInventory = results[18] as List<OfficePosProduct>;
-      branchInventory = results[19] as List<OfficeBranchStock>;
-      stockTransfers = results[20] as List<OfficeStockTransfer>;
+      // Abaikan hasil lama bila user sudah berpindah bulan/cabang lebih baru
+      if (gen != _loadGeneration) return;
+
+      var failedCount = 0;
+      void applyIfOk<T>(int idx, void Function(T val) assign) {
+        final v = results[idx];
+        if (v != null) {
+          assign(v as T);
+        } else {
+          failedCount++;
+        }
+      }
+
+      applyIfOk<OfficeStoreSettings>(0, (v) => settings = v);
+      applyIfOk<OfficeConfigModel>(1, (v) => config = v);
+      applyIfOk<OfficeCashSummary>(2, (v) => serverCash = v);
+      applyIfOk<List<OfficeCashbookEntry>>(3, (v) => cashbook = v);
+      applyIfOk<List<OfficeDebt>>(4, (v) => debts = v);
+      applyIfOk<List<OfficeAsset>>(5, (v) => assets = v);
+      applyIfOk<List<OfficeHrRequest>>(6, (v) => hrRequests = v);
+      applyIfOk<List<OfficePayrollEntry>>(7, (v) => payroll = v);
+      applyIfOk<List<OfficeLoan>>(8, (v) => loans = v);
+      applyIfOk<List<OfficeEmployee>>(9, (v) => employees = v);
+      applyIfOk<List<OfficeAttendance>>(10, (v) => attendance = v);
+      applyIfOk<List<OfficeSchedule>>(11, (v) => schedules = v);
+      applyIfOk<List<OfficeAnnouncement>>(12, (v) => announcements = v);
+      applyIfOk<List<OfficeLeaveQuota>>(13, (v) => leaveQuotas = v);
+      applyIfOk<List<OfficeDzikir>>(14, (v) => dzikir = v);
+      applyIfOk<List<OfficePosTx>>(15, (v) => posTransactions = v);
+      applyIfOk<List<OfficePosWaste>>(16, (v) => posWasteLogs = v);
+      applyIfOk<List<OfficePosExpense>>(17, (v) => posExpenses = v);
+      applyIfOk<List<OfficePosProduct>>(18, (v) => posInventory = v);
+      applyIfOk<List<OfficeBranchStock>>(19, (v) => branchInventory = v);
+      applyIfOk<List<OfficeStockTransfer>>(20, (v) => stockTransfers = v);
+
+      if (failedCount >= 6) {
+        isOffline = true;
+        lastSyncError = 'Koneksi ke server terganggu — menampilkan data terakhir tersimpan.';
+      } else {
+        isOffline = false;
+        lastSyncError = null;
+        lastSyncedAt = DateTime.now();
+      }
     } finally {
-      loadingData = false;
-      notifyListeners();
+      if (gen == _loadGeneration) {
+        loadingData = false;
+        notifyListeners();
+        if (_pendingRealtimeRefresh && profile != null) {
+          _pendingRealtimeRefresh = false;
+          unawaited(refreshAllData());
+        }
+      }
     }
   }
 
@@ -465,7 +630,10 @@ class OfficeViewModel extends ChangeNotifier {
     _rtChannel = _supa.subscribeOfficeChanges(() {
       _rtDebounce?.cancel();
       _rtDebounce = Timer(const Duration(milliseconds: 1200), () {
-        if (profile != null && !loadingData) {
+        if (profile == null) return;
+        if (loadingData) {
+          _pendingRealtimeRefresh = true;
+        } else {
           unawaited(refreshAllData());
         }
       });
@@ -479,6 +647,10 @@ class OfficeViewModel extends ChangeNotifier {
     if (!isMobile || profile == null) return;
     try {
       await OfficeNotifBridge.ensureChannel();
+      OfficeNotifBridge.listenTaps((_) => unawaited(refreshAllData()));
+      unawaited(OfficeNotifBridge.consumeInitialTap().then((tap) {
+        if (tap != null) unawaited(refreshAllData());
+      }));
       _fcmSub ??= FirebaseMessaging.onMessage.listen((msg) {
         unawaited(refreshAllData());
         final title = msg.notification?.title ?? asStr(msg.data['title']);
@@ -487,8 +659,17 @@ class OfficeViewModel extends ChangeNotifier {
           unawaited(OfficeNotifBridge.showLocal(
             title: title.isNotEmpty ? title : 'NutriFresh Office',
             body: body.isNotEmpty ? body : 'Ada pembaruan data Office.',
-            refId: asStr(msg.data['ref_id']),
+            refId: asStr(msg.data['ref_id'], asStr(msg.data['order_id'])),
             eventType: asStr(msg.data['event_type'], 'office'),
+          ));
+        }
+      });
+      _fcmTokenRefreshSub ??= FirebaseMessaging.instance.onTokenRefresh.listen((newTok) {
+        if (newTok.isNotEmpty && profile != null) {
+          unawaited(_supa.registerPushToken(
+            token: newTok,
+            email: profile!.email,
+            branchId: activeWriteBranchId,
           ));
         }
       });
@@ -519,8 +700,7 @@ class OfficeViewModel extends ChangeNotifier {
     branchFilter = branchId;
     await _store.saveBranchFilter(branchId);
     notifyListeners();
-    serverCash = await _supa.fetchServerCashSummary(branchFilter);
-    notifyListeners();
+    await refreshAllData();
   }
 
   void setOwnerRolePreview(String? role) {
@@ -805,10 +985,18 @@ class OfficeViewModel extends ChangeNotifier {
     );
     await _supa.upsertAsset(voided);
 
-    // Auto-void entri Buku Kas pembelian aset terkait agar saldo kas utama kembali normal!
+    // Auto-void entri Buku Kas pembelian aset terkait (termasuk fallback legacy ASTCB-!)
+    final assetNameLow = asset.name.trim().toLowerCase();
     for (final cb in cashbook) {
-      if (!cb.isVoided &&
-          ((asset.cashbookId.isNotEmpty && cb.id == asset.cashbookId) || cb.assetId == asset.id)) {
+      if (cb.isVoided) continue;
+      final exactMatch =
+          (asset.cashbookId.isNotEmpty && cb.id == asset.cashbookId) || cb.assetId == asset.id;
+      final legacyMatch = cb.id.startsWith('ASTCB-') &&
+          cb.date == asset.purchaseDate &&
+          cb.amount == asset.cost &&
+          assetNameLow.isNotEmpty &&
+          cb.note.toLowerCase().contains(assetNameLow);
+      if (exactMatch || legacyMatch) {
         final vCb = OfficeCashbookEntry(
           id: cb.id,
           branchId: cb.branchId,
@@ -822,7 +1010,12 @@ class OfficeViewModel extends ChangeNotifier {
           voidReason: 'Otomatis VOID aset: $cleanReason',
           voidedBy: profile?.name ?? 'Owner',
           assetId: cb.assetId,
+          sourceType: cb.sourceType,
           updatedBy: profile?.name ?? 'Owner',
+          rawData: {
+            ...cb.rawData,
+            'voidedAt': DateTime.now().toUtc().toIso8601String(),
+          },
         );
         await _supa.upsertCashbookEntry(vCb);
       }
@@ -841,7 +1034,7 @@ class OfficeViewModel extends ChangeNotifier {
     await refreshAllData();
   }
 
-  /// Eksekusi 1-ketuk dari Antrean ACC & Transfer Bendahara (Payroll / Kasbon / Pinjaman).
+  /// Eksekusi ACC & Transfer Bendahara (Payroll / Kasbon / Pinjaman) — 1 jalur aman dengan action-lock & guard privasi push!
   Future<void> approveAndDisburseQueueItem(
     OfficeApprovalQueueItem item, {
     String? transferRef,
@@ -849,166 +1042,142 @@ class OfficeViewModel extends ChangeNotifier {
     if (!canManageFinance) {
       throw Exception('Hanya Owner atau Bendahara yang dapat menyetujui pencairan dana.');
     }
-    final actor = profile?.name ?? 'Bendahara';
-    final ref = (transferRef != null && transferRef.trim().isNotEmpty)
-        ? transferRef.trim()
-        : 'TF-${DateTime.now().millisecondsSinceEpoch % 1000000}';
-    final empEmail = _findEmailByName(item.empName);
+    await runWithActionLock('disburse:${item.kind}:${item.refId}', () async {
+      final actor = profile?.name ?? (effectiveRole == 'bendahara' ? 'Bendahara' : 'Owner');
+      final ref = (transferRef != null && transferRef.trim().isNotEmpty)
+          ? transferRef.trim()
+          : 'Transfer Bank';
 
-    if (item.kind == 'payroll') {
-      final p = payroll.where((e) => e.id == item.refId).toList();
-      if (p.isEmpty) return;
-      final row = p.first;
-      final updated = OfficePayrollEntry(
-        id: row.id,
-        branchId: row.branchId,
-        ym: row.ym,
-        empName: row.empName,
-        baseSalary: row.baseSalary,
-        allowance: row.allowance,
-        isPaid: true,
-        paymentStatus: 'Dibayar',
-        submittedBy: row.submittedBy,
-        paidBy: actor,
-        transferRef: ref,
-        netPay: item.amount,
-        kasbonDeducted: row.kasbonDeducted,
-        employeeId: row.employeeId,
-        rawData: {
-          ...row.rawData,
-          'paidAt': DateTime.now().toUtc().toIso8601String(),
-        },
-      );
-      await _supa.upsertPayrollEntry(updated);
-
-      final safeKey = '${row.ym}-${row.empName.replaceAll(RegExp(r'[^A-Za-z0-9]'), '')}';
-      await _supa.upsertCashbookEntry(OfficeCashbookEntry(
-        id: 'PAY-$safeKey',
-        branchId: row.branchId,
-        date: todayStrWib(),
-        kind: 'BEBAN_PERUSAHAAN',
-        category: 'Payroll & Gaji',
-        note: 'Transfer Gaji ${row.empName} (${row.ym}) • Ref $ref',
-        amount: item.amount,
-        entryGroup: 'OPERASIONAL',
-        updatedBy: actor,
-      ));
-      if (row.kasbonDeducted > 0) {
+      if (item.kind == 'payroll') {
+        final found = payroll.where((e) => e.id == item.refId).toList();
+        if (found.isEmpty) return;
+        final row = found.first;
+        if (row.isPaid) return;
+        final empObj = _findEmployeeByIdentity(row.employeeId, row.empName) ??
+            OfficeEmployee(
+              id: row.employeeId,
+              branchId: row.branchId,
+              name: row.empName,
+              email: _findEmailByIdentity(row.employeeId, row.empName),
+              phone: '-',
+              role: '-',
+              branch: branchNameOf(row.branchId),
+              status: 'Aktif',
+            );
+        final calc = computePayrollForEmployee(empObj, row.ym);
+        await paySalaryRow(calc, transferRef: ref);
+        return;
+      } else if (item.kind == 'kasbon') {
+        final found = hrRequests.where((r) => r.id == item.refId).toList();
+        if (found.isEmpty) return;
+        final req = found.first;
+        if (req.disbursementStatus == 'Sudah Ditransfer') return;
+        if (req.cashAmount <= 0) throw Exception('Nominal kasbon tidak valid.');
+        await _supa.upsertHrRequest(OfficeHrRequest(
+          id: req.id,
+          branchId: req.branchId,
+          empName: req.empName,
+          reqType: req.reqType,
+          reqDate: req.reqDate,
+          status: req.status,
+          hours: req.hours,
+          cashAmount: req.cashAmount,
+          note: req.note,
+          disbursementStatus: 'Sudah Ditransfer',
+          disbursedBy: actor,
+          transferRef: ref,
+          employeeId: req.employeeId,
+          days: req.days,
+          swapWithEmpId: req.swapWithEmpId,
+          swapWithEmpName: req.swapWithEmpName,
+          rawData: {
+            ...req.rawData,
+            'disbursedAt': DateTime.now().toUtc().toIso8601String(),
+          },
+        ));
+        final cleanId = req.id.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+        final ksbId = 'KSB-${cleanId.length > 44 ? cleanId.substring(0, 44) : cleanId}';
         await _supa.upsertCashbookEntry(OfficeCashbookEntry(
-          id: 'PAYK-$safeKey-A',
-          branchId: row.branchId,
+          id: ksbId,
+          branchId: req.branchId,
           date: todayStrWib(),
-          kind: 'BEBAN_PERUSAHAAN',
-          category: 'Payroll & Gaji (Potongan Kasbon)',
-          note: 'Beban gaji kotor (potong kasbon) ${row.empName} (${row.ym})',
-          amount: row.kasbonDeducted,
-          entryGroup: 'OPERASIONAL',
+          kind: 'PIUTANG_KARYAWAN',
+          category: 'Kasbon Karyawan',
+          note: 'Transfer Kasbon ${req.empName}${req.note.isNotEmpty ? ' (${req.note})' : ''} • $ref • ACC/TF: $actor',
+          amount: req.cashAmount,
+          entryGroup: 'PIUTANG_KARYAWAN',
           updatedBy: actor,
         ));
+        final empEmail = _findEmailByIdentity(req.employeeId, req.empName);
+        if (empEmail.isNotEmpty) {
+          unawaited(_supa.sendStaffPushNotice(
+            title: '💸 Kasbon Telah Ditransfer!',
+            body: 'Kasbon sebesar ${formatRupiah(req.cashAmount)} ($ref) telah dicairkan oleh $actor.',
+            targetEmail: empEmail,
+            refId: req.id,
+            dedupeKey: 'kasbon:${req.id}:tf',
+          ));
+        }
+      } else if (item.kind == 'loan') {
+        final found = loans.where((l) => l.id == item.refId).toList();
+        if (found.isEmpty) return;
+        final loan = found.first;
+        if (!loan.isPendingDisbursement) return;
+        if (loan.totalAmount <= 0) throw Exception('Nominal pinjaman tidak valid.');
+        await _supa.upsertLoan(OfficeLoan(
+          id: loan.id,
+          branchId: loan.branchId,
+          employeeId: loan.employeeId,
+          employeeName: loan.employeeName,
+          loanDate: loan.loanDate,
+          totalAmount: loan.totalAmount,
+          paidAmount: loan.paidAmount,
+          monthlyInstallment: loan.monthlyInstallment,
+          status: 'Aktif',
+          note: loan.note,
+          disbursedBy: actor,
+          transferRef: ref,
+          rawData: {
+            ...loan.rawData,
+            'disbursedAt': DateTime.now().toUtc().toIso8601String(),
+          },
+        ));
+        final cleanId = loan.id.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+        final lndId = 'LND-${cleanId.length > 44 ? cleanId.substring(0, 44) : cleanId}';
         await _supa.upsertCashbookEntry(OfficeCashbookEntry(
-          id: 'PAYK-$safeKey-B',
-          branchId: row.branchId,
+          id: lndId,
+          branchId: loan.branchId,
           date: todayStrWib(),
-          kind: 'PELUNASAN_PIUTANG',
-          category: 'Pelunasan Kasbon via Gaji',
-          note: 'Pelunasan kasbon ${row.empName} (${row.ym})',
-          amount: row.kasbonDeducted,
-          entryGroup: 'PELUNASAN_PIUTANG',
+          kind: 'PIUTANG_KARYAWAN',
+          category: 'Pinjaman Karyawan',
+          note: 'Pencairan Pinjaman ${loan.employeeName}${loan.note.isNotEmpty && loan.note != '-' ? ' (${loan.note})' : ''} • $ref • ACC/TF: $actor',
+          amount: loan.totalAmount,
+          entryGroup: 'PIUTANG_KARYAWAN',
           updatedBy: actor,
         ));
+        final empEmail = _findEmailByIdentity(loan.employeeId, loan.employeeName);
+        if (empEmail.isNotEmpty) {
+          unawaited(_supa.sendStaffPushNotice(
+            title: '💸 Pinjaman Karyawan Dicairkan!',
+            body: 'Pinjaman sebesar ${formatRupiah(loan.totalAmount)} ($ref) telah ditransfer oleh $actor.',
+            targetEmail: empEmail,
+            refId: loan.id,
+            dedupeKey: 'loan:${loan.id}:tf',
+          ));
+        }
       }
-      unawaited(_supa.sendStaffPushNotice(
-        title: '💸 Gaji ${formatYearMonthId(row.ym, short: true)} Telah Ditransfer!',
-        body: 'Gaji bersih ${formatRupiah(item.amount)} telah dicairkan oleh $actor (Ref: $ref).',
-        targetEmail: empEmail,
-        refId: row.id,
-      ));
-    } else if (item.kind == 'kasbon') {
-      final found = hrRequests.where((r) => r.id == item.refId).toList();
-      if (found.isEmpty) return;
-      final req = found.first;
-      await _supa.upsertHrRequest(OfficeHrRequest(
-        id: req.id,
-        branchId: req.branchId,
-        empName: req.empName,
-        reqType: req.reqType,
-        reqDate: req.reqDate,
-        status: req.status,
-        hours: req.hours,
-        cashAmount: req.cashAmount,
-        note: req.note,
-        disbursementStatus: 'Sudah Ditransfer',
-        disbursedBy: actor,
-        transferRef: ref,
-        employeeId: req.employeeId,
-        days: req.days,
-        rawData: req.rawData,
-      ));
-      await _supa.upsertCashbookEntry(OfficeCashbookEntry(
-        id: 'KSB-${req.id}',
-        branchId: req.branchId,
-        date: todayStrWib(),
-        kind: 'PIUTANG_KARYAWAN',
-        category: 'Kasbon Karyawan',
-        note: 'Transfer Kasbon ${req.empName} • Ref $ref',
-        amount: req.cashAmount,
-        entryGroup: 'PIUTANG_KARYAWAN',
-        updatedBy: actor,
-      ));
-      unawaited(_supa.sendStaffPushNotice(
-        title: '💸 Kasbon Telah Ditransfer!',
-        body: 'Kasbon sebesar ${formatRupiah(req.cashAmount)} telah dicairkan oleh $actor.',
-        targetEmail: empEmail,
-        refId: req.id,
-      ));
-    } else if (item.kind == 'loan') {
-      final found = loans.where((l) => l.id == item.refId).toList();
-      if (found.isEmpty) return;
-      final loan = found.first;
-      await _supa.upsertLoan(OfficeLoan(
-        id: loan.id,
-        branchId: loan.branchId,
-        employeeId: loan.employeeId,
-        employeeName: loan.employeeName,
-        loanDate: loan.loanDate,
-        totalAmount: loan.totalAmount,
-        paidAmount: loan.paidAmount,
-        monthlyInstallment: loan.monthlyInstallment,
-        status: 'Aktif',
-        note: loan.note,
-        disbursedBy: actor,
-        transferRef: ref,
-        rawData: loan.rawData,
-      ));
-      await _supa.upsertCashbookEntry(OfficeCashbookEntry(
-        id: 'LND-${loan.id}',
-        branchId: loan.branchId,
-        date: todayStrWib(),
-        kind: 'PIUTANG_KARYAWAN',
-        category: 'Pinjaman Karyawan',
-        note: 'Pencairan Pinjaman ${loan.employeeName} • Ref $ref',
-        amount: loan.totalAmount,
-        entryGroup: 'PIUTANG_KARYAWAN',
-        updatedBy: actor,
-      ));
-      unawaited(_supa.sendStaffPushNotice(
-        title: '💸 Pinjaman Karyawan Dicairkan!',
-        body: 'Pinjaman sebesar ${formatRupiah(loan.totalAmount)} telah ditransfer oleh $actor.',
-        targetEmail: empEmail,
-        refId: loan.id,
-      ));
-    }
 
-    await refreshAllData();
+      await refreshAllData();
+    });
   }
 
   /// Backup penuh JSON database Supabase (khusus Strict Owner) -> simpan ke `Download/NutriFresh/`.
-  Future<({NfDownloadedFile file, Uint8List bytes})> downloadFullBackupJson() async {
+  Future<({NfDownloadedFile file, Uint8List bytes, int tableCount, int totalRows})> downloadFullBackupJson() async {
     if (!isStrictOwner) {
       throw Exception('Backup database penuh hanya dapat dilakukan oleh Strict Owner.');
     }
-    final jsonStr = await _supa.exportFullBackupJson();
-    final bytes = Uint8List.fromList(utf8.encode(jsonStr));
+    final res = await _supa.exportFullBackupJsonDetailed();
+    final bytes = Uint8List.fromList(utf8.encode(res.jsonStr));
     final file = await nfDownloadDocumentBytes(
       bytes,
       fileName: 'NutriFresh_FullBackup_${todayStrWib()}.json',
@@ -1017,7 +1186,7 @@ class OfficeViewModel extends ChangeNotifier {
     lastBackupAt = DateTime.now();
     await _store.saveLastBackupAt(lastBackupAt!);
     notifyListeners();
-    return (file: file, bytes: bytes);
+    return (file: file, bytes: bytes, tableCount: res.tableCount, totalRows: res.totalRows);
   }
 
   // =========================================================================
@@ -1275,19 +1444,20 @@ class OfficeViewModel extends ChangeNotifier {
         final empObj = _findEmployeeByIdentity(req.employeeId, req.empName);
         final empId = req.employeeId.isNotEmpty ? req.employeeId : (empObj?.id ?? '');
         final brLabel = req.branch.isNotEmpty ? req.branch : (empObj?.branch ?? 'Cabang 1 - Cilacap Tengah');
+        final effBranchId = _branchIdForEmployeeBranch(brLabel);
         final daysCount = req.days.clamp(1, 31);
         for (var i = 0; i < daysCount; i++) {
           final dt = addDaysIso(startDt, i);
           final sch = OfficeSchedule(
             id: scheduleCellKey(empId, req.empName, dt),
-            branchId: req.branchId,
+            branchId: effBranchId,
             schedDate: dt,
             employeeId: empId,
             employeeName: req.empName,
             shiftName: req.reqType,
             note: 'Otomatis ACC ${req.reqType} ($actorRole: $actor)',
           );
-          await _supa.upsertSchedule(sch, branchLabel: brLabel);
+          await _supa.upsertSchedule(sch, branchLabel: brLabel, autoFromHrId: req.id);
         }
       } else if (req.reqType == 'Tukar Shift' && req.swapWithEmpName.isNotEmpty) {
         final empA = _findEmployeeByIdentity(req.employeeId, req.empName);
@@ -1300,29 +1470,33 @@ class OfficeViewModel extends ChangeNotifier {
         final shiftB = schB?.shiftName.isNotEmpty == true
             ? schB!.shiftName
             : (shiftA == 'Shift 1' ? 'Shift 2' : 'Shift 1');
+        final brA = empA?.branch ?? 'Cabang 1 - Cilacap Tengah';
+        final brB = empB?.branch ?? 'Cabang 1 - Cilacap Tengah';
         await _supa.upsertSchedule(
           OfficeSchedule(
             id: schA?.id ?? scheduleCellKey(idA, req.empName, startDt),
-            branchId: req.branchId,
+            branchId: _branchIdForEmployeeBranch(brA),
             schedDate: startDt,
             employeeId: idA,
             employeeName: req.empName,
             shiftName: shiftB,
             note: 'Tukar shift dgn ${req.swapWithEmpName} (ACC $actor)',
           ),
-          branchLabel: empA?.branch ?? 'Cabang 1 - Cilacap Tengah',
+          branchLabel: brA,
+          autoFromHrId: req.id,
         );
         await _supa.upsertSchedule(
           OfficeSchedule(
             id: schB?.id ?? scheduleCellKey(idB, req.swapWithEmpName, startDt),
-            branchId: empB?.branchId ?? req.branchId,
+            branchId: _branchIdForEmployeeBranch(brB),
             schedDate: startDt,
             employeeId: idB,
             employeeName: req.swapWithEmpName,
             shiftName: shiftA,
             note: 'Tukar shift dgn ${req.empName} (ACC $actor)',
           ),
-          branchLabel: empB?.branch ?? 'Cabang 1 - Cilacap Tengah',
+          branchLabel: brB,
+          autoFromHrId: req.id,
         );
       }
     }
@@ -1334,6 +1508,7 @@ class OfficeViewModel extends ChangeNotifier {
         body: '${req.reqDate} • ${updated.durationLabel} diproses oleh $actor.',
         targetEmail: empEmail,
         refId: req.id,
+        dedupeKey: 'hr:${req.id}:$newStatus',
       ));
     }
 
@@ -1380,14 +1555,17 @@ class OfficeViewModel extends ChangeNotifier {
 
     await _supa.saveScheduleBatch(changes);
     final actor = profile?.name ?? 'HR / Owner';
+    final ts = DateTime.now().millisecondsSinceEpoch;
     for (final em in affectedEmails) {
       unawaited(_supa.sendStaffPushNotice(
         title: '📅 Jadwal Shift Diperbarui',
         body: 'Ada pembaruan jadwal shift oleh $actor. Buka NutriFresh Staff untuk detailnya.',
         eventType: 'schedule_update',
         targetEmail: em,
+        dedupeKey: 'schbatch:$ts:$em',
       ));
     }
+    schedDrafts.clear();
     await refreshAllData();
     return changes.length;
   }
@@ -1423,6 +1601,7 @@ class OfficeViewModel extends ChangeNotifier {
         'note': entry.note,
       },
     ]);
+    schedDrafts.remove(id);
     if (employee.email.isNotEmpty) {
       unawaited(_supa.sendStaffPushNotice(
         title: '📅 Jadwal Shift $dateStr',
@@ -1430,8 +1609,22 @@ class OfficeViewModel extends ChangeNotifier {
         eventType: 'schedule_update',
         targetEmail: employee.email,
         refId: id,
+        dedupeKey: 'sch:$id:${DateTime.now().millisecondsSinceEpoch}',
       ));
     }
+    await refreshAllData();
+  }
+
+  Future<void> deleteSingleSchedule({
+    required OfficeEmployee employee,
+    required String dateStr,
+  }) async {
+    if (!canManageHr) throw Exception('Hanya Owner atau HR yang dapat menghapus jadwal shift.');
+    final key = scheduleCellKey(employee.id, employee.name, dateStr);
+    final saved = findScheduleFor(employeeId: employee.id, employeeName: employee.name, dateStr: dateStr);
+    final targetId = saved?.id ?? key;
+    await _supa.deleteSchedule(targetId);
+    schedDrafts.remove(key);
     await refreshAllData();
   }
 
@@ -1442,7 +1635,7 @@ class OfficeViewModel extends ChangeNotifier {
     final emps = activeScheduleEmployees;
     final startLbl = shortDayMonthId(weekStart).dm;
     final endLbl = shortDayMonthId(addDaysIso(weekStart, 6)).dm;
-    final brTitle = branchFilter == 'ALL' ? 'Semua Cabang' : branchFilter;
+    final brTitle = branchNameOf(branchFilter);
     final lines = <String>[
       '*📅 JADWAL SHIFT NUTRIFRESH ($startLbl – $endLbl)*',
       'Cabang: $brTitle',
@@ -1587,8 +1780,10 @@ class OfficeViewModel extends ChangeNotifier {
     if (title.trim().isEmpty || body.trim().isEmpty) {
       throw Exception('Judul dan isi pengumuman wajib diisi.');
     }
+    final effBranch = branchFilter == 'ALL' ? OfficeConfig.defaultBranchId : branchFilter;
     final entry = OfficeAnnouncement(
       id: generateOfficeId('ANN'),
+      branchId: effBranch,
       title: title.trim(),
       body: body.trim(),
       priority: priority == 'urgent' ? 'urgent' : 'info',
@@ -1596,31 +1791,35 @@ class OfficeViewModel extends ChangeNotifier {
       createdBy: profile?.name ?? 'Owner',
       createdAt: DateTime.now().toUtc().toIso8601String(),
     );
-    await _supa.upsertAnnouncement(
-      entry,
-      branchId: branchFilter == 'ALL' ? OfficeConfig.defaultBranchId : branchFilter,
-    );
+    await _supa.upsertAnnouncement(entry, branchId: effBranch);
     unawaited(_supa.sendStaffPushNotice(
       title: '${entry.priority == 'urgent' ? '🚨 PENTING: ' : '📢 '}${entry.title}',
       body: entry.body,
       eventType: 'announcement',
       refId: entry.id,
+      dedupeKey: 'ann:${entry.id}',
     ));
     await refreshAllData();
   }
 
   Future<void> toggleAnnouncement(OfficeAnnouncement a) async {
     if (!canManageHr) throw Exception('Hanya Owner atau HR yang dapat mengubah pengumuman.');
-    await _supa.upsertAnnouncement(OfficeAnnouncement(
-      id: a.id,
-      title: a.title,
-      body: a.body,
-      priority: a.priority,
-      active: !a.active,
-      createdBy: a.createdBy,
-      createdAt: a.createdAt,
-    ));
-    await refreshAllData();
+    await runWithActionLock('ann:toggle:${a.id}', () async {
+      await _supa.upsertAnnouncement(
+        OfficeAnnouncement(
+          id: a.id,
+          branchId: a.branchId,
+          title: a.title,
+          body: a.body,
+          priority: a.priority,
+          active: !a.active,
+          createdBy: a.createdBy,
+          createdAt: a.createdAt,
+        ),
+        branchId: a.branchId,
+      );
+      await refreshAllData();
+    });
   }
 
   Future<void> deleteAnnouncement(String id) async {
@@ -1687,30 +1886,40 @@ class OfficeViewModel extends ChangeNotifier {
 
     await _supa.upsertEmployee(emp);
     if (cleanPin.isNotEmpty) {
-      await _supa.setEmployeePinRpc(employeeId: empId, pin: cleanPin);
+      try {
+        await _supa.setEmployeePinRpc(employeeId: empId, pin: cleanPin);
+      } catch (pinErr) {
+        await refreshAllData();
+        throw Exception(
+          'Data karyawan $cleanName sudah tersimpan, namun pengaturan PIN gagal: '
+          '${'$pinErr'.replaceFirst('Exception: ', '')}. Buka Edit untuk mengatur ulang PIN.',
+        );
+      }
     }
     await refreshAllData();
   }
 
   Future<void> toggleEmployeeStatus(OfficeEmployee emp) async {
     if (!canManageHr) throw Exception('Hanya Owner atau HR yang dapat mengubah status karyawan.');
-    await _supa.upsertEmployee(OfficeEmployee(
-      id: emp.id,
-      branchId: emp.branchId,
-      name: emp.name,
-      email: emp.email,
-      phone: emp.phone,
-      role: emp.role,
-      roles: emp.roles,
-      employmentType: emp.employmentType,
-      branch: emp.branch,
-      joinDate: emp.joinDate,
-      status: emp.isActive ? 'Non-Aktif' : 'Aktif',
-      address: emp.address,
-      emergencyContact: emp.emergencyContact,
-      rawData: emp.rawData,
-    ));
-    await refreshAllData();
+    await runWithActionLock('emp:toggle:${emp.id}', () async {
+      await _supa.upsertEmployee(OfficeEmployee(
+        id: emp.id,
+        branchId: emp.branchId,
+        name: emp.name,
+        email: emp.email,
+        phone: emp.phone,
+        role: emp.role,
+        roles: emp.roles,
+        employmentType: emp.employmentType,
+        branch: emp.branch,
+        joinDate: emp.joinDate,
+        status: emp.isActive ? 'Non-Aktif' : 'Aktif',
+        address: emp.address,
+        emergencyContact: emp.emergencyContact,
+        rawData: emp.rawData,
+      ));
+      await refreshAllData();
+    });
   }
 
   Future<void> deleteMasterEmployee(OfficeEmployee emp) async {
@@ -1835,7 +2044,16 @@ class OfficeViewModel extends ChangeNotifier {
       rawData: row.entry?.rawData ?? const {},
     );
     await _supa.upsertPayrollEntry(nextEntry);
-    await refreshAllData();
+    // Update cache lokal langsung agar tidak perlu 21-query storm saat HR mengedit banyak gaji!
+    final nextList = List<OfficePayrollEntry>.from(payroll);
+    final idx = nextList.indexWhere((p) => p.id == nextEntry.id);
+    if (idx >= 0) {
+      nextList[idx] = nextEntry;
+    } else {
+      nextList.insert(0, nextEntry);
+    }
+    payroll = nextList;
+    notifyListeners();
   }
 
   Future<void> submitPayrollToFinance(OfficePayrollCalc row) async {
@@ -1862,7 +2080,16 @@ class OfficeViewModel extends ChangeNotifier {
       },
     );
     await _supa.upsertPayrollEntry(nextEntry);
-    await refreshAllData();
+    // Update cache lokal langsung agar tidak perlu 21-query storm saat HR mengedit banyak gaji!
+    final nextList = List<OfficePayrollEntry>.from(payroll);
+    final idx = nextList.indexWhere((p) => p.id == nextEntry.id);
+    if (idx >= 0) {
+      nextList[idx] = nextEntry;
+    } else {
+      nextList.insert(0, nextEntry);
+    }
+    payroll = nextList;
+    notifyListeners();
   }
 
   Future<void> paySalaryRow(OfficePayrollCalc row, {required String transferRef}) async {
@@ -1942,6 +2169,7 @@ class OfficeViewModel extends ChangeNotifier {
         body: 'Sebesar ${formatRupiah(row.netPay)} ($ref) oleh $actor. Cek Slip Gaji Anda di Staff App.',
         targetEmail: row.employee.email,
         refId: row.key,
+        dedupeKey: 'pay:${row.key}',
       ));
     }
     await refreshAllData();
@@ -1961,12 +2189,13 @@ class OfficeViewModel extends ChangeNotifier {
     required String bankTransferInfo,
   }) async {
     if (!isStrictOwner) throw Exception('Hanya Owner yang dapat mengubah profil toko.');
+    final normChannel = OfficeStoreSettings.normalizeDeliveryChannel(defaultDeliveryChannel);
     settings = await _supa.patchStoreSettings(settings, {
       'waNumber': waNumber.trim(),
       'shopHours': shopHours.trim(),
       'shopAddress': shopAddress.trim(),
       'gmapsUrl': gmapsUrl.trim(),
-      'defaultDeliveryChannel': defaultDeliveryChannel,
+      'defaultDeliveryChannel': normChannel,
       'freeShippingMinOrder': freeShippingMinOrder.clamp(0, 999999999),
       'bankTransferInfo': bankTransferInfo.trim(),
     });
@@ -1975,22 +2204,24 @@ class OfficeViewModel extends ChangeNotifier {
 
   Future<void> addStoreBranch({required String code, required String name}) async {
     if (!isStrictOwner) throw Exception('Hanya Owner yang dapat menambah cabang baru.');
-    final cleanCode = code.trim().toLowerCase().replaceAll(RegExp(r'[^a-z0-9_-]'), '-');
-    final cleanName = name.trim();
-    if (cleanCode.length < 2 || cleanName.isEmpty) {
-      throw Exception('Isi kode cabang (mis. cabang-2) dan nama cabang.');
-    }
-    if (allBranches.any((b) => b.id == cleanCode)) {
-      throw Exception('Kode cabang "$cleanCode" sudah terdaftar.');
-    }
-    final nextList = [
-      ...allBranches,
-      OfficeBranch(id: cleanCode, name: cleanName),
-    ];
-    settings = await _supa.patchStoreSettings(settings, {
-      'branches': nextList.map((b) => b.toMap()).toList(),
+    await runWithActionLock('settings:addBranch', () async {
+      final cleanCode = code.trim().toLowerCase().replaceAll(RegExp(r'[^a-z0-9_-]'), '-');
+      final cleanName = name.trim();
+      if (cleanCode.length < 2 || cleanName.isEmpty) {
+        throw Exception('Isi kode cabang (mis. cabang-2) dan nama cabang.');
+      }
+      if (settings.branches.any((b) => b.id == cleanCode)) {
+        throw Exception('Kode cabang "$cleanCode" sudah terdaftar.');
+      }
+      final nextList = [
+        ...settings.branches,
+        OfficeBranch(id: cleanCode, name: cleanName),
+      ];
+      settings = await _supa.patchStoreSettings(settings, {
+        'branches': nextList.map((b) => b.toMap()).toList(),
+      });
+      notifyListeners();
     });
-    notifyListeners();
   }
 
   Future<void> saveGpsAndShift({
@@ -2017,8 +2248,11 @@ class OfficeViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  List<OfficeCustomRole> get effectiveCustomRoles =>
-      config.customRoles.isNotEmpty ? config.customRoles : settings.customRoles;
+  List<OfficeCustomRole> get effectiveCustomRoles {
+    if (config.hasExplicitCustomRoles && config.customRoles.isNotEmpty) return config.customRoles;
+    if (settings.hasExplicitCustomRoles && settings.customRoles.isNotEmpty) return settings.customRoles;
+    return kDefaultPosRoles;
+  }
 
   Future<void> saveCustomRole({
     int? editIndex,
@@ -2045,9 +2279,16 @@ class OfficeViewModel extends ChangeNotifier {
       lateDeductionRate: config.lateDeductionRate,
       menuAccess: config.menuAccess,
       customRoles: nextRoles,
+      hasExplicitCustomRoles: true,
       rawData: config.rawData,
     );
     await _supa.saveOfficeConfig(nextCfg);
+    // Dual-sync ke nf_settings/store_settings agar POS langsung membaca perubahan role!
+    try {
+      settings = await _supa.patchStoreSettings(settings, {
+        'customRoles': nextRoles.map((r) => r.toMap()).toList(),
+      });
+    } catch (_) {}
     config = nextCfg;
     notifyListeners();
   }
@@ -2063,9 +2304,16 @@ class OfficeViewModel extends ChangeNotifier {
       lateDeductionRate: config.lateDeductionRate,
       menuAccess: config.menuAccess,
       customRoles: nextRoles,
+      hasExplicitCustomRoles: true,
       rawData: config.rawData,
     );
     await _supa.saveOfficeConfig(nextCfg);
+    // Dual-sync ke nf_settings/store_settings agar POS langsung membaca penghapusan role!
+    try {
+      settings = await _supa.patchStoreSettings(settings, {
+        'customRoles': nextRoles.map((r) => r.toMap()).toList(),
+      });
+    } catch (_) {}
     config = nextCfg;
     notifyListeners();
   }
@@ -2157,6 +2405,7 @@ class OfficeViewModel extends ChangeNotifier {
   void dispose() {
     _authSub?.cancel();
     _fcmSub?.cancel();
+    _fcmTokenRefreshSub?.cancel();
     _rtDebounce?.cancel();
     _rtChannel?.unsubscribe();
     super.dispose();

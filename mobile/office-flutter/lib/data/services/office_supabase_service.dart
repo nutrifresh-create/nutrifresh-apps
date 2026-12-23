@@ -82,7 +82,7 @@ class OfficeSupabaseService {
   }
 
   /// Agregasi saldo Kas Utama, Kas Cadangan & Piutang Karyawan langsung dari PostgreSQL.
-  Future<OfficeCashSummary> fetchServerCashSummary(String branchFilter) async {
+  Future<OfficeCashSummary?> fetchServerCashSummary(String branchFilter) async {
     try {
       final res = await _db.rpc(
         'nf_get_office_cash_summary',
@@ -99,13 +99,16 @@ class OfficeSupabaseService {
           employeeReceivable: asInt(m['employee_receivable']),
           totalActiveRows: asInt(m['total_active_rows']),
           fromServer: true,
+          branchFilter: branchFilter,
         );
       }
-    } catch (_) {}
-    return const OfficeCashSummary();
+      return OfficeCashSummary(branchFilter: branchFilter);
+    } catch (_) {
+      return null;
+    }
   }
 
-  Future<OfficeStoreSettings> fetchStoreSettings() async {
+  Future<OfficeStoreSettings?> fetchStoreSettings() async {
     try {
       final res = await _db
           .from('nf_settings')
@@ -114,11 +117,13 @@ class OfficeSupabaseService {
           .eq('id', 'store_settings')
           .maybeSingle();
       if (res != null) return OfficeStoreSettings.fromRow(Map<String, dynamic>.from(res));
-    } catch (_) {}
-    return const OfficeStoreSettings();
+      return const OfficeStoreSettings();
+    } catch (_) {
+      return null;
+    }
   }
 
-  Future<OfficeConfigModel> fetchOfficeConfig() async {
+  Future<OfficeConfigModel?> fetchOfficeConfig() async {
     try {
       final res = await _db
           .from('nf_office_config')
@@ -127,115 +132,126 @@ class OfficeSupabaseService {
           .eq('id', 'main_config')
           .maybeSingle();
       if (res != null) return OfficeConfigModel.fromRow(Map<String, dynamic>.from(res));
-    } catch (_) {}
-    return const OfficeConfigModel();
+      return const OfficeConfigModel();
+    } catch (_) {
+      return null;
+    }
   }
 
-  Future<List<OfficeCashbookEntry>> fetchCashbook(String ym) async {
+  Future<List<OfficeCashbookEntry>?> fetchCashbook(String ym, {String branchFilter = 'ALL'}) async {
     final byId = <String, OfficeCashbookEntry>{};
+    var anyOk = false;
+    final endDate = monthEndDateStr(ym);
     try {
-      final latest = await _db
+      var q1 = _db
           .from('nf_office_cashbook')
           .select()
-          .eq('tenant_id', OfficeConfig.tenantId)
+          .eq('tenant_id', OfficeConfig.tenantId);
+      if (branchFilter != 'ALL') q1 = q1.eq('branch_id', branchFilter);
+      final latest = await q1
           .order('entry_date', ascending: false)
           .order('updated_at', ascending: false)
           .limit(500);
+      anyOk = true;
       for (final row in latest) {
         final e = OfficeCashbookEntry.fromRow(Map<String, dynamic>.from(row));
         if (e.id.isNotEmpty) byId[e.id] = e;
       }
     } catch (_) {}
     try {
-      final monthRows = await _db
+      var q2 = _db
           .from('nf_office_cashbook')
           .select()
-          .eq('tenant_id', OfficeConfig.tenantId)
+          .eq('tenant_id', OfficeConfig.tenantId);
+      if (branchFilter != 'ALL') q2 = q2.eq('branch_id', branchFilter);
+      final monthRows = await q2
           .gte('entry_date', '$ym-01')
-          .lte('entry_date', '$ym-31')
+          .lte('entry_date', endDate)
           .order('entry_date', ascending: false)
           .limit(1500);
+      anyOk = true;
       for (final row in monthRows) {
         final e = OfficeCashbookEntry.fromRow(Map<String, dynamic>.from(row));
         if (e.id.isNotEmpty) byId[e.id] = e;
       }
     } catch (_) {}
+    if (!anyOk) return null;
     final list = byId.values.toList()
       ..sort((a, b) => b.date.compareTo(a.date));
     return list;
   }
 
-  Future<List<OfficeDebt>> fetchDebts() async {
+  Future<List<OfficeDebt>?> fetchDebts() async {
     try {
       final rows = await _db
           .from('nf_office_debts')
           .select()
           .eq('tenant_id', OfficeConfig.tenantId)
           .order('updated_at', ascending: false)
-          .limit(300);
+          .limit(400);
       return rows.map((r) => OfficeDebt.fromRow(Map<String, dynamic>.from(r))).toList();
     } catch (_) {
-      return const [];
+      return null;
     }
   }
 
-  Future<List<OfficeAsset>> fetchAssets() async {
+  Future<List<OfficeAsset>?> fetchAssets() async {
     try {
       final rows = await _db
           .from('nf_office_assets')
           .select()
           .eq('tenant_id', OfficeConfig.tenantId)
           .order('purchase_date', ascending: false)
-          .limit(200);
+          .limit(300);
       return rows.map((r) => OfficeAsset.fromRow(Map<String, dynamic>.from(r))).toList();
     } catch (_) {
-      return const [];
+      return null;
     }
   }
 
-  Future<List<OfficeHrRequest>> fetchHrRequests() async {
+  Future<List<OfficeHrRequest>?> fetchHrRequests() async {
     try {
       final rows = await _db
           .from('nf_office_hr_requests')
           .select()
           .eq('tenant_id', OfficeConfig.tenantId)
           .order('req_date', ascending: false)
-          .limit(300);
+          .limit(500);
       return rows.map((r) => OfficeHrRequest.fromRow(Map<String, dynamic>.from(r))).toList();
     } catch (_) {
-      return const [];
+      return null;
     }
   }
 
-  Future<List<OfficePayrollEntry>> fetchPayroll() async {
+  Future<List<OfficePayrollEntry>?> fetchPayroll() async {
     try {
       final rows = await _db
           .from('nf_office_payroll')
           .select()
           .eq('tenant_id', OfficeConfig.tenantId)
           .order('ym', ascending: false)
-          .limit(500);
+          .limit(600);
       return rows.map((r) => OfficePayrollEntry.fromRow(Map<String, dynamic>.from(r))).toList();
     } catch (_) {
-      return const [];
+      return null;
     }
   }
 
-  Future<List<OfficeLoan>> fetchLoans() async {
+  Future<List<OfficeLoan>?> fetchLoans() async {
     try {
       final rows = await _db
           .from('nf_hr_loans')
           .select()
           .eq('tenant_id', OfficeConfig.tenantId)
           .order('updated_at', ascending: false)
-          .limit(150);
+          .limit(200);
       return rows.map((r) => OfficeLoan.fromRow(Map<String, dynamic>.from(r))).toList();
     } catch (_) {
-      return const [];
+      return null;
     }
   }
 
-  Future<List<OfficeEmployee>> fetchEmployees() async {
+  Future<List<OfficeEmployee>?> fetchEmployees() async {
     try {
       final rows = await _db
           .from('nf_employees')
@@ -245,168 +261,254 @@ class OfficeSupabaseService {
           .limit(300);
       return rows.map((r) => OfficeEmployee.fromRow(Map<String, dynamic>.from(r))).toList();
     } catch (_) {
-      return const [];
+      return null;
     }
   }
 
-  Future<List<OfficeAttendance>> fetchAttendance() async {
+  Future<List<OfficeAttendance>?> fetchAttendance(String ym) async {
+    final byId = <String, OfficeAttendance>{};
+    var anyOk = false;
+    final endDate = monthEndDateStr(ym);
     try {
-      final rows = await _db
+      final monthRows = await _db
+          .from('nf_attendance')
+          .select()
+          .eq('tenant_id', OfficeConfig.tenantId)
+          .gte('date_str', '$ym-01')
+          .lte('date_str', endDate)
+          .order('clock_in_time', ascending: false)
+          .limit(1200);
+      anyOk = true;
+      for (final r in monthRows) {
+        final a = OfficeAttendance.fromRow(Map<String, dynamic>.from(r));
+        if (a.id.isNotEmpty) byId[a.id] = a;
+      }
+    } catch (_) {}
+    try {
+      final latestRows = await _db
           .from('nf_attendance')
           .select()
           .eq('tenant_id', OfficeConfig.tenantId)
           .order('clock_in_time', ascending: false)
-          .limit(500);
-      return rows.map((r) => OfficeAttendance.fromRow(Map<String, dynamic>.from(r))).toList();
-    } catch (_) {
-      return const [];
-    }
+          .limit(300);
+      anyOk = true;
+      for (final r in latestRows) {
+        final a = OfficeAttendance.fromRow(Map<String, dynamic>.from(r));
+        if (a.id.isNotEmpty) byId[a.id] = a;
+      }
+    } catch (_) {}
+    if (!anyOk) return null;
+    final out = byId.values.toList()
+      ..sort((a, b) => b.clockInTime.compareTo(a.clockInTime));
+    return out;
   }
 
-  Future<List<OfficeSchedule>> fetchSchedules() async {
+  Future<List<OfficeSchedule>?> fetchSchedules(String ym) async {
+    final byId = <String, OfficeSchedule>{};
+    var anyOk = false;
+    final startPad = addDaysIso('$ym-01', -14);
+    final endPad = addDaysIso(monthEndDateStr(ym), 14);
     try {
-      final rows = await _db
+      final rangeRows = await _db
+          .from('nf_hr_schedules')
+          .select()
+          .eq('tenant_id', OfficeConfig.tenantId)
+          .gte('sched_date', startPad)
+          .lte('sched_date', endPad)
+          .order('sched_date', ascending: false)
+          .limit(1200);
+      anyOk = true;
+      for (final r in rangeRows) {
+        final s = OfficeSchedule.fromRow(Map<String, dynamic>.from(r));
+        if (s.id.isNotEmpty) byId[s.id] = s;
+      }
+    } catch (_) {}
+    try {
+      final latestRows = await _db
           .from('nf_hr_schedules')
           .select()
           .eq('tenant_id', OfficeConfig.tenantId)
           .order('sched_date', ascending: false)
-          .limit(200);
-      return rows.map((r) => OfficeSchedule.fromRow(Map<String, dynamic>.from(r))).toList();
-    } catch (_) {
-      return const [];
-    }
+          .limit(300);
+      anyOk = true;
+      for (final r in latestRows) {
+        final s = OfficeSchedule.fromRow(Map<String, dynamic>.from(r));
+        if (s.id.isNotEmpty) byId[s.id] = s;
+      }
+    } catch (_) {}
+    if (!anyOk) return null;
+    final out = byId.values.toList()
+      ..sort((a, b) => b.schedDate.compareTo(a.schedDate));
+    return out;
   }
 
-  Future<List<OfficeAnnouncement>> fetchAnnouncements() async {
+  Future<List<OfficeAnnouncement>?> fetchAnnouncements() async {
     try {
       final rows = await _db
           .from('nf_hr_announcements')
           .select()
           .eq('tenant_id', OfficeConfig.tenantId)
           .order('created_at', ascending: false)
-          .limit(30);
+          .limit(40);
       return rows.map((r) => OfficeAnnouncement.fromRow(Map<String, dynamic>.from(r))).toList();
     } catch (_) {
-      return const [];
+      return null;
     }
   }
 
-  Future<List<OfficeLeaveQuota>> fetchLeaveQuotas() async {
+  Future<List<OfficeLeaveQuota>?> fetchLeaveQuotas() async {
     try {
       final rows = await _db
           .from('nf_hr_leave_quotas')
           .select()
           .eq('tenant_id', OfficeConfig.tenantId)
-          .limit(150);
+          .limit(200);
       return rows.map((r) => OfficeLeaveQuota.fromRow(Map<String, dynamic>.from(r))).toList();
     } catch (_) {
-      return const [];
+      return null;
     }
   }
 
-  Future<List<OfficeDzikir>> fetchDzikir() async {
+  Future<List<OfficeDzikir>?> fetchDzikir(String ym) async {
+    final byId = <String, OfficeDzikir>{};
+    var anyOk = false;
+    final endDate = monthEndDateStr(ym);
     try {
-      final rows = await _db
+      final monthRows = await _db
+          .from('nf_hr_dzikir')
+          .select()
+          .eq('tenant_id', OfficeConfig.tenantId)
+          .gte('date_str', '$ym-01')
+          .lte('date_str', endDate)
+          .order('date_str', ascending: false)
+          .limit(600);
+      anyOk = true;
+      for (final r in monthRows) {
+        final dz = OfficeDzikir.fromRow(Map<String, dynamic>.from(r));
+        if (dz.id.isNotEmpty) byId[dz.id] = dz;
+      }
+    } catch (_) {}
+    try {
+      final latestRows = await _db
           .from('nf_hr_dzikir')
           .select()
           .eq('tenant_id', OfficeConfig.tenantId)
           .order('date_str', ascending: false)
           .limit(300);
-      return rows.map((r) => OfficeDzikir.fromRow(Map<String, dynamic>.from(r))).toList();
-    } catch (_) {
-      return const [];
-    }
+      anyOk = true;
+      for (final r in latestRows) {
+        final dz = OfficeDzikir.fromRow(Map<String, dynamic>.from(r));
+        if (dz.id.isNotEmpty) byId[dz.id] = dz;
+      }
+    } catch (_) {}
+    if (!anyOk) return null;
+    return byId.values.toList();
   }
 
   /// Ambil transaksi POS untuk bulan `ym` (WIB) agar Laba Rugi & Durian akurat penuh!
-  Future<List<OfficePosTx>> fetchPosTransactionsForMonth(String ym) async {
+  Future<List<OfficePosTx>?> fetchPosTransactionsForMonth(
+    String ym, {
+    String branchFilter = 'ALL',
+  }) async {
     final (startIso, endIso) = wibMonthUtcRange(ym);
     try {
-      final rows = await _db
+      var q = _db
           .from('nf_transactions')
           .select()
-          .eq('tenant_id', OfficeConfig.tenantId)
+          .eq('tenant_id', OfficeConfig.tenantId);
+      if (branchFilter != 'ALL') q = q.eq('branch_id', branchFilter);
+      final rows = await q
           .gte('tx_date', startIso)
           .lte('tx_date', endIso)
           .order('tx_date', ascending: false)
           .limit(3000);
       return rows.map((r) => OfficePosTx.fromRow(Map<String, dynamic>.from(r))).toList();
     } catch (_) {
-      return const [];
+      return null;
     }
   }
 
-  Future<List<OfficePosWaste>> fetchPosWasteForMonth(String ym) async {
+  Future<List<OfficePosWaste>?> fetchPosWasteForMonth(
+    String ym, {
+    String branchFilter = 'ALL',
+  }) async {
     final (startIso, endIso) = wibMonthUtcRange(ym);
     try {
-      final rows = await _db
+      var q = _db
           .from('nf_waste_logs')
           .select()
-          .eq('tenant_id', OfficeConfig.tenantId)
+          .eq('tenant_id', OfficeConfig.tenantId);
+      if (branchFilter != 'ALL') q = q.eq('branch_id', branchFilter);
+      final rows = await q
           .gte('waste_date', startIso)
           .lte('waste_date', endIso)
           .order('waste_date', ascending: false)
           .limit(1500);
       return rows.map((r) => OfficePosWaste.fromRow(Map<String, dynamic>.from(r))).toList();
     } catch (_) {
-      return const [];
+      return null;
     }
   }
 
-  Future<List<OfficePosExpense>> fetchPosExpensesForMonth(String ym) async {
+  Future<List<OfficePosExpense>?> fetchPosExpensesForMonth(
+    String ym, {
+    String branchFilter = 'ALL',
+  }) async {
     final (startIso, endIso) = wibMonthUtcRange(ym);
     try {
-      final rows = await _db
+      var q = _db
           .from('nf_expenses')
           .select()
-          .eq('tenant_id', OfficeConfig.tenantId)
+          .eq('tenant_id', OfficeConfig.tenantId);
+      if (branchFilter != 'ALL') q = q.eq('branch_id', branchFilter);
+      final rows = await q
           .gte('expense_date', startIso)
           .lte('expense_date', endIso)
           .order('expense_date', ascending: false)
           .limit(1500);
       return rows.map((r) => OfficePosExpense.fromRow(Map<String, dynamic>.from(r))).toList();
     } catch (_) {
-      return const [];
+      return null;
     }
   }
 
-  Future<List<OfficePosProduct>> fetchPosInventory() async {
+  Future<List<OfficePosProduct>?> fetchPosInventory() async {
     try {
       final rows = await _db
           .from('nf_inventory')
           .select()
           .eq('tenant_id', OfficeConfig.tenantId)
-          .limit(1000);
+          .limit(1500);
       return rows.map((r) => OfficePosProduct.fromRow(Map<String, dynamic>.from(r))).toList();
     } catch (_) {
-      return const [];
+      return null;
     }
   }
 
-  Future<List<OfficeBranchStock>> fetchBranchInventory() async {
+  Future<List<OfficeBranchStock>?> fetchBranchInventory() async {
     try {
       final rows = await _db
           .from('nf_branch_inventory')
           .select()
           .eq('tenant_id', OfficeConfig.tenantId)
-          .limit(2000);
+          .limit(5000);
       return rows.map((r) => OfficeBranchStock.fromRow(Map<String, dynamic>.from(r))).toList();
     } catch (_) {
-      return const [];
+      return null;
     }
   }
 
-  Future<List<OfficeStockTransfer>> fetchStockTransfers() async {
+  Future<List<OfficeStockTransfer>?> fetchStockTransfers() async {
     try {
       final rows = await _db
           .from('nf_stock_transfers')
           .select()
           .eq('tenant_id', OfficeConfig.tenantId)
           .order('updated_at', ascending: false)
-          .limit(60);
+          .limit(80);
       return rows.map((r) => OfficeStockTransfer.fromRow(Map<String, dynamic>.from(r))).toList();
     } catch (_) {
-      return const [];
+      return null;
     }
   }
 
@@ -601,6 +703,7 @@ class OfficeSupabaseService {
       'branchId': l.branchId,
       'employeeId': l.employeeId,
       'employeeName': l.employeeName,
+      'date': l.loanDate,
       'loanDate': l.loanDate,
       'totalAmount': l.totalAmount,
       'paidAmount': l.paidAmount,
@@ -632,7 +735,11 @@ class OfficeSupabaseService {
     );
   }
 
-  Future<void> upsertSchedule(OfficeSchedule s, {String branchLabel = ''}) async {
+  Future<void> upsertSchedule(
+    OfficeSchedule s, {
+    String branchLabel = '',
+    String autoFromHrId = '',
+  }) async {
     final dataJson = {
       'id': s.id,
       'branchId': s.branchId,
@@ -643,6 +750,7 @@ class OfficeSupabaseService {
       'branch': branchLabel.isNotEmpty ? branchLabel : s.branchId,
       'shiftName': s.shiftName,
       'note': s.note,
+      if (autoFromHrId.isNotEmpty) 'autoFromHrId': autoFromHrId,
     };
     await _db.from('nf_hr_schedules').upsert(
       {
@@ -711,9 +819,13 @@ class OfficeSupabaseService {
     }
   }
 
-  Future<void> upsertAnnouncement(OfficeAnnouncement a, {String branchId = OfficeConfig.defaultBranchId}) async {
+  Future<void> upsertAnnouncement(OfficeAnnouncement a, {String? branchId}) async {
+    final effBranch = (branchId != null && branchId.isNotEmpty)
+        ? branchId
+        : (a.branchId.isNotEmpty ? a.branchId : OfficeConfig.defaultBranchId);
     final dataJson = {
       'id': a.id,
+      'branchId': effBranch,
       'title': a.title,
       'body': a.body,
       'priority': a.priority,
@@ -724,7 +836,7 @@ class OfficeSupabaseService {
     await _db.from('nf_hr_announcements').upsert(
       {
         'tenant_id': OfficeConfig.tenantId,
-        'branch_id': branchId,
+        'branch_id': effBranch,
         'id': a.id,
         'title': a.title,
         'body': a.body,
@@ -928,20 +1040,48 @@ class OfficeSupabaseService {
         'send-push',
         body: {'action': 'cleanup_expired_media', 'days': cleanDays},
       );
+      if (edgeRes.status == 401 || edgeRes.status == 403) {
+        throw Exception('Akses pembersihan media ditolak (khusus Owner).');
+      }
       if (edgeRes.data is Map) {
         final ed = Map<String, dynamic>.from(edgeRes.data as Map);
         cleanedRows += asInt(ed['cleanedOrders']);
         deletedFiles += asInt(ed['deletedFiles']);
       }
-    } catch (_) {
+    } catch (e) {
+      if ('$e'.contains('ditolak')) rethrow;
       try {
-        await _db.rpc(
+        final rpcRes = await _db.rpc(
           'nf_cleanup_old_order_media',
           params: {'p_days': (cleanMonths * 30).clamp(7, 365), 'p_tenant_id': OfficeConfig.tenantId},
         );
+        if (rpcRes is Map) {
+          final rm = Map<String, dynamic>.from(rpcRes);
+          cleanedRows += asInt(rm['cleaned_orders'], asInt(rm['cleanedOrders']));
+        }
       } catch (_) {}
     }
     return (cleanedRows: cleanedRows, deletedFiles: deletedFiles);
+  }
+
+  /// Rekam error client ke tabel `nf_error_logs` via RPC `nf_log_client_error` (1:1 Web `installGlobalErrorTracker`).
+  Future<void> logClientError({
+    required String context,
+    required String message,
+    String stack = '',
+  }) async {
+    try {
+      await _db.rpc(
+        'nf_log_client_error',
+        params: {
+          'p_page': kIsWeb ? 'office-flutter-web' : 'office-flutter',
+          'p_context': context.length > 120 ? context.substring(0, 120) : context,
+          'p_message': message.length > 600 ? message.substring(0, 600) : message,
+          'p_stack': stack.length > 1800 ? stack.substring(0, 1800) : stack,
+          'p_tenant_id': OfficeConfig.tenantId,
+        },
+      );
+    } catch (_) {}
   }
 
   Future<List<OfficeErrorLog>> fetchErrorLogs({int limit = 50}) async {
@@ -992,8 +1132,12 @@ class OfficeSupabaseService {
     String eventType = 'hr_update',
     String targetEmail = '',
     String refId = '',
+    String dedupeKey = '',
   }) async {
     try {
+      final effDedupe = dedupeKey.trim().isNotEmpty
+          ? dedupeKey.trim()
+          : '$eventType:${refId.isNotEmpty ? refId : targetEmail.toLowerCase()}:${DateTime.now().millisecondsSinceEpoch}';
       await _db.functions.invoke(
         'send-push',
         body: {
@@ -1004,15 +1148,32 @@ class OfficeSupabaseService {
           'event_type': eventType,
           'title': title,
           'body': body,
-          if (refId.isNotEmpty) 'ref_id': refId,
+          if (refId.isNotEmpty) 'order_id': refId,
+          'dedupe_key': effDedupe,
         },
       );
     } catch (_) {}
   }
 
-  Future<String> exportFullBackupJson() async {
+  Future<({String jsonStr, int tableCount, int totalRows})> exportFullBackupJsonDetailed() async {
     final res = await _db.rpc('nf_export_full_backup');
-    return const JsonEncoder.withIndent('  ').convert(res ?? const {});
+    final map = res is Map ? Map<String, dynamic>.from(res) : const <String, dynamic>{};
+    var tableCount = 0;
+    var totalRows = 0;
+    final tablesObj = map['tables'] is Map ? Map<String, dynamic>.from(map['tables'] as Map) : map;
+    for (final e in tablesObj.entries) {
+      if (e.value is List) {
+        tableCount++;
+        totalRows += (e.value as List).length;
+      }
+    }
+    final jsonStr = const JsonEncoder.withIndent('  ').convert(map);
+    return (jsonStr: jsonStr, tableCount: tableCount, totalRows: totalRows);
+  }
+
+  Future<String> exportFullBackupJson() async {
+    final res = await exportFullBackupJsonDetailed();
+    return res.jsonStr;
   }
 
   Future<void> registerPushToken({
@@ -1021,6 +1182,9 @@ class OfficeSupabaseService {
     required String branchId,
   }) async {
     try {
+      final platform = kIsWeb
+          ? 'web'
+          : (defaultTargetPlatform == TargetPlatform.iOS ? 'ios_flutter' : 'android_flutter');
       await _db.rpc(
         'nf_register_push_device',
         params: {
@@ -1028,7 +1192,7 @@ class OfficeSupabaseService {
           'p_app_role': 'office',
           'p_user_email': email.toLowerCase(),
           'p_customer_phone': '',
-          'p_platform': kIsWeb ? 'web' : 'android_flutter',
+          'p_platform': platform,
           'p_tenant_id': OfficeConfig.tenantId,
           'p_branch_id': branchId,
         },
@@ -1048,11 +1212,17 @@ class OfficeSupabaseService {
       'nf_hr_schedules',
       'nf_hr_announcements',
       'nf_hr_leave_quotas',
+      'nf_hr_dzikir',
       'nf_employees',
       'nf_attendance',
       'nf_office_config',
       'nf_settings',
       'nf_transactions',
+      'nf_waste_logs',
+      'nf_expenses',
+      'nf_inventory',
+      'nf_branch_inventory',
+      'nf_stock_transfers',
     ]) {
       ch.onPostgresChanges(
         event: PostgresChangeEvent.all,

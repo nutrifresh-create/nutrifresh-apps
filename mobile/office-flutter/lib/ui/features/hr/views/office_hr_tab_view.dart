@@ -62,7 +62,7 @@ class _OfficeHrTabViewState extends State<OfficeHrTabView> {
       (idx: 5, key: 'karyawan', label: 'Karyawan', icon: Icons.groups_rounded, badge: 0),
     ];
     final filtered = all.where((t) => vm.canAccessMenu(t.key)).toList();
-    return filtered.isEmpty ? all : filtered;
+    return filtered;
   }
 
   Future<void> _handleHrAction(OfficeHrRequest req, String status) async {
@@ -196,6 +196,18 @@ class _OfficeHrTabViewState extends State<OfficeHrTabView> {
   Widget build(BuildContext context) {
     final vm = widget.vm;
     final tabs = _visibleSubTabs();
+    if (tabs.isEmpty) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(20),
+          child: OfficeEmptyCard(
+            icon: Icons.lock_rounded,
+            title: 'Akses HR & Tim Terbatas',
+            subtitle: 'Peran Anda saat ini tidak memiliki izin untuk membuka menu HR, Absensi, maupun Master Karyawan.',
+          ),
+        ),
+      );
+    }
     final activeIdx = tabs.any((t) => t.idx == _subTab) ? _subTab : tabs.first.idx;
     final isWide = MediaQuery.sizeOf(context).width >= 840;
 
@@ -643,7 +655,7 @@ class _OfficeHrTabViewState extends State<OfficeHrTabView> {
                   children: [
                     Text(a.employeeName, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900)),
                     Text(
-                      '${formatDateStrId(a.dateStr)} • ${a.shiftName.isNotEmpty ? a.shiftName : "Shift"} • ${a.distanceMeters} m',
+                      '${formatDateStrId(a.dateStr)} • ${a.shiftName.isNotEmpty ? a.shiftName : "Shift"} • ${a.distanceLabel}',
                       style: TextStyle(fontSize: 11.2, color: muted, fontWeight: FontWeight.w600),
                     ),
                   ],
@@ -705,7 +717,7 @@ class _OfficeHrTabViewState extends State<OfficeHrTabView> {
                         context,
                         imageUrl: a.photoInUrl,
                         title: 'Foto Masuk • ${a.employeeName}',
-                        subtitle: '${formatDateStrId(a.dateStr)} • ${formatIsoClockWib(a.clockInTime)} WIB (${a.distanceMeters} m)',
+                        subtitle: '${formatDateStrId(a.dateStr)} • ${formatIsoClockWib(a.clockInTime)} WIB (${a.distanceLabel})',
                       ),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: const Color(0xFF0284C7),

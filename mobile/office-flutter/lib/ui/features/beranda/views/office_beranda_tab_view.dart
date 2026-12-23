@@ -39,21 +39,25 @@ class _OfficeBerandaTabViewState extends State<OfficeBerandaTabView> {
   bool _backingUp = false;
 
   Future<void> _handleDisburse(OfficeApprovalQueueItem item) async {
-    final ok = await showOfficeConfirmSheet(
+    final transferRef = await showOfficeInputSheet(
       context,
       title: 'ACC & Transfer Dana?',
-      message: '${item.title}\nNominal: ${formatRupiah(item.amount)}\n\nOtomatis tercatat di Buku Kas Perusahaan & mengirim notifikasi ke aplikasi Staff.',
+      subtitle: '${item.title}\nNominal: ${formatRupiah(item.amount)}\n\nOtomatis tercatat di Buku Kas Perusahaan & mengirim notifikasi ke aplikasi Staff.',
+      labelText: 'No. Referensi / Keterangan Transfer',
+      hintText: 'Mis. TF BCA #1234 / Tunai',
+      initialValue: 'Transfer Bank',
       confirmLabel: 'Ya, ACC & Transfer',
       icon: Icons.verified_rounded,
       color: const Color(0xFF15803D),
+      requiredValue: false,
     );
-    if (!ok || !mounted) return;
+    if (transferRef == null || !mounted) return;
     setState(() => _busyQueueId = item.refId);
     try {
-      await widget.vm.approveAndDisburseQueueItem(item);
+      await widget.vm.approveAndDisburseQueueItem(item, transferRef: transferRef);
       if (mounted) {
         NfMotion.success();
-        OfficeToast.show(context, '${item.title} berhasil di-ACC & dicatat di Buku Kas!');
+        OfficeToast.show(context, '${item.title} berhasil di-ACC & dicatat di Buku Kas!', isSuccess: true);
       }
     } catch (e) {
       if (mounted) OfficeToast.show(context, '$e'.replaceFirst('Exception: ', ''), isError: true);
@@ -64,12 +68,17 @@ class _OfficeBerandaTabViewState extends State<OfficeBerandaTabView> {
 
   Future<void> _exportDurianExcel(OfficeMonthlyFinancials fin) async {
     if (_exportingDurian) return;
+    final vm = widget.vm;
+    if (!vm.canExportFinanceExcel) {
+      OfficeToast.show(context, 'Peran Anda tidak memiliki izin ekspor Excel Durian.', isWarning: true);
+      return;
+    }
     setState(() => _exportingDurian = true);
     try {
-      final vm = widget.vm;
       final bytes = OfficeReportExporter.buildDurianWorkbookBytes(
         ym: vm.activeMonth,
         branchLabel: vm.branchNameOf(vm.branchFilter),
+        roleLabel: vm.effectiveRole,
         recap: fin.durianRecap,
       );
       final fname = 'NutriFresh_Durian_Office_${vm.activeMonth}_${vm.effectiveRole}.xlsx';
@@ -102,8 +111,8 @@ class _OfficeBerandaTabViewState extends State<OfficeBerandaTabView> {
           context,
           file: res.file,
           bytes: res.bytes,
-          shareText: 'Backup Penuh Database NutriFresh (${todayStrWib()})',
-          title: 'Backup JSON Berhasil Diunduh!',
+          shareText: 'Backup Penuh Database NutriFresh (${todayStrWib()} • ${res.tableCount} tabel, ${res.totalRows} baris)',
+          title: 'Backup JSON (${res.tableCount} tabel • ${res.totalRows} baris) Diunduh!',
         );
       }
     } catch (e) {
@@ -128,11 +137,25 @@ class _OfficeBerandaTabViewState extends State<OfficeBerandaTabView> {
   @override
   Widget build(BuildContext context) {
     final vm = widget.vm;
+    if (!vm.canAccessBeranda) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(20),
+          child: OfficeEmptyCard(
+            icon: Icons.lock_rounded,
+            title: 'Akses Beranda Keuangan Terbatas',
+            subtitle: 'Peran Anda saat ini tidak memiliki izin menu Ringkasan & Laba Rugi.',
+          ),
+        ),
+      );
+    }
+
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final muted = isDark ? NfColors.mutedDark : NfColors.mutedLight;
     final fin = vm.monthlyFinancials;
     final queue = vm.bendaharaQueue;
     final branches = vm.branchComparisonRows;
+    final totalAllBranchesOmset = branches.fold<int>(0, (s, r) => s + r.monthOmset);
     final restockItems = vm.lowStockRequestedProducts;
 
     final wasteColor = fin.wasteRatioPct <= 3.0
@@ -176,7 +199,9 @@ class _OfficeBerandaTabViewState extends State<OfficeBerandaTabView> {
                               style: TextStyle(fontSize: 12.6, fontWeight: FontWeight.w900),
                             ),
                             Text(
-                              'Sudah lebih dari 7 hari belum unduh cadangan database JSON.',
+                              vm.lastBackupAt == null
+                                  ? 'Belum pernah mengunduh cadangan database JSON. Segera backup data toko Anda.'
+                                  : 'Terakhir backup ${DateTime.now().difference(vm.lastBackupAt!).inDays} hari lalu (${formatDateStrId(todayStrWib(vm.lastBackupAt))}).',
                               style: TextStyle(fontSize: 11.2, color: muted),
                             ),
                           ],
@@ -334,9 +359,22 @@ class _OfficeBerandaTabViewState extends State<OfficeBerandaTabView> {
                                 Row(
                                   children: [
                                     Expanded(
-                                      child: Text(
-                                        row.branch.name,
-                                        style: const TextStyle(fontSize: 12.6, fontWeight: FontWeight.w900),
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            row.branch.name,
+                                            style: const TextStyle(fontSize: 12.6, fontWeight: FontWeight.w900),
+                                          ),
+                                          Text(
+                                            '${row.branch.id} • Laba ${formatRupiah(row.monthNetProfit)}',
+                                            style: TextStyle(
+                                              fontSize: 10.6,
+                                              fontWeight: FontWeight.w700,
+                                              color: row.monthNetProfit >= 0 ? muted : NfColors.danger,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
                                     OfficeStatusBadge(
@@ -346,8 +384,8 @@ class _OfficeBerandaTabViewState extends State<OfficeBerandaTabView> {
                                     ),
                                     const SizedBox(width: 8),
                                     Text(
-                                      formatShortRupiah(row.monthOmset),
-                                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Color(0xFF0F766E)),
+                                      formatRupiah(row.monthOmset),
+                                      style: const TextStyle(fontSize: 12.4, fontWeight: FontWeight.w900, color: Color(0xFF0F766E)),
                                     ),
                                   ],
                                 ),
@@ -357,7 +395,9 @@ class _OfficeBerandaTabViewState extends State<OfficeBerandaTabView> {
                                   segments: [
                                     (weight: row.monthOmset.toDouble(), color: const Color(0xFF0F766E)),
                                     (
-                                      weight: (fin.posOmset - row.monthOmset).clamp(0, fin.posOmset).toDouble(),
+                                      weight: (totalAllBranchesOmset - row.monthOmset)
+                                          .clamp(0, totalAllBranchesOmset)
+                                          .toDouble(),
                                       color: isDark ? Colors.white12 : Colors.black.withValues(alpha: 0.06),
                                     ),
                                   ],
@@ -503,9 +543,24 @@ class _OfficeBerandaTabViewState extends State<OfficeBerandaTabView> {
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
-                  'Kas Perusahaan',
-                  style: TextStyle(fontSize: 11.4, color: muted, fontWeight: FontWeight.w800),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Kas Perusahaan',
+                      style: TextStyle(fontSize: 11.4, color: muted, fontWeight: FontWeight.w800),
+                    ),
+                    Text(
+                      widget.vm.serverCash.fromServer && widget.vm.serverCash.branchFilter == widget.vm.branchFilter
+                          ? 'Server RPC Live'
+                          : 'Kalkulasi Lokal',
+                      style: TextStyle(
+                        fontSize: 9.6,
+                        fontWeight: FontWeight.w800,
+                        color: widget.vm.serverCash.fromServer ? const Color(0xFF15803D) : muted,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -606,9 +661,9 @@ class _OfficeBerandaTabViewState extends State<OfficeBerandaTabView> {
             spacing: 8,
             runSpacing: 4,
             children: [
-              _miniDot('Tunai ${formatShortRupiah(fin.posOmsetTunai)}', const Color(0xFF15803D)),
-              _miniDot('QRIS ${formatShortRupiah(fin.posOmsetQris)}', const Color(0xFF0284C7)),
-              _miniDot('TF ${formatShortRupiah(fin.posOmsetTransfer)}', const Color(0xFF7C3AED)),
+              _miniDot('Tunai ${formatRupiah(fin.posOmsetTunai)}', const Color(0xFF15803D)),
+              _miniDot('QRIS ${formatRupiah(fin.posOmsetQris)}', const Color(0xFF0284C7)),
+              _miniDot('TF/EDC ${formatRupiah(fin.posOmsetTransfer)}', const Color(0xFF7C3AED)),
             ],
           ),
           const Divider(height: 18),
@@ -643,6 +698,11 @@ class _OfficeBerandaTabViewState extends State<OfficeBerandaTabView> {
             fin.netProfit >= 0 ? const Color(0xFF15803D) : NfColors.danger,
             bold: true,
             large: true,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Catatan akuntansi: Beli Aset (Capex), Modal & Prive Owner tidak memotong Laba (bebas dobel hitung).',
+            style: TextStyle(fontSize: 10.6, color: muted, fontStyle: FontStyle.italic),
           ),
         ],
       ),
@@ -684,16 +744,16 @@ class _OfficeBerandaTabViewState extends State<OfficeBerandaTabView> {
             spacing: 7,
             runSpacing: 7,
             children: [
-              OfficeStatusBadge(label: 'Capex Aset: ${formatShortRupiah(fin.monthCapex)}', color: const Color(0xFF7C3AED)),
-              OfficeStatusBadge(label: 'Modal Owner: ${formatShortRupiah(fin.monthModalIn)}', color: const Color(0xFF15803D)),
-              OfficeStatusBadge(label: 'Prive Owner: ${formatShortRupiah(fin.monthPrive)}', color: const Color(0xFFD97706)),
+              OfficeStatusBadge(label: 'Capex Aset: ${formatRupiah(fin.monthCapex)}', color: const Color(0xFF7C3AED)),
+              OfficeStatusBadge(label: 'Modal Owner: ${formatRupiah(fin.monthModalIn)}', color: const Color(0xFF15803D)),
+              OfficeStatusBadge(label: 'Prive Owner: ${formatRupiah(fin.monthPrive)}', color: const Color(0xFFD97706)),
             ],
           ),
           if (sortedCats.isNotEmpty) ...[
             const Divider(height: 20),
-            Text('Rincian Beban Kantor', style: TextStyle(fontSize: 11.4, fontWeight: FontWeight.w900, color: muted)),
+            Text('Rincian Beban Kantor (${sortedCats.length} kategori)', style: TextStyle(fontSize: 11.4, fontWeight: FontWeight.w900, color: muted)),
             const SizedBox(height: 8),
-            for (final e in sortedCats.take(6)) ...[
+            for (final e in sortedCats) ...[
               Padding(
                 padding: const EdgeInsets.only(bottom: 7),
                 child: Column(
@@ -738,24 +798,31 @@ class _OfficeBerandaTabViewState extends State<OfficeBerandaTabView> {
             title: 'Rekap Khusus Nutri Durian',
             subtitle: '${dur.txCount} nota (${dur.mixedTxCount} campur dipisah proporsional)',
             color: const Color(0xFFD97706),
-            trailing: OfficePillChip(
-              label: _exportingDurian ? 'Proses...' : 'Excel (.xlsx)',
-              icon: Icons.download_rounded,
-              selected: true,
-              compact: true,
-              color: const Color(0xFFD97706),
-              onTap: () => _exportDurianExcel(fin),
-            ),
+            trailing: widget.vm.canExportFinanceExcel
+                ? OfficePillChip(
+                    label: _exportingDurian ? 'Proses...' : 'Excel (.xlsx)',
+                    icon: Icons.download_rounded,
+                    selected: true,
+                    compact: true,
+                    color: const Color(0xFFD97706),
+                    onTap: () => _exportDurianExcel(fin),
+                  )
+                : null,
           ),
           const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
-                child: _miniMetricBox('Omset Durian', formatShortRupiah(dur.totalOmset), const Color(0xFFD97706), isDark),
+                child: _miniMetricBox('Omset Durian', formatRupiah(dur.totalOmset), const Color(0xFFD97706), isDark),
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: _miniMetricBox('Est. Laba Durian', formatShortRupiah(dur.totalProfit), const Color(0xFF15803D), isDark),
+                child: _miniMetricBox(
+                  dur.wasteLoss > 0 ? 'Laba Stlh Susut' : 'Est. Laba Durian',
+                  formatRupiah(dur.profitAfterWaste),
+                  dur.profitAfterWaste >= 0 ? const Color(0xFF15803D) : NfColors.danger,
+                  isDark,
+                ),
               ),
             ],
           ),
@@ -764,9 +831,12 @@ class _OfficeBerandaTabViewState extends State<OfficeBerandaTabView> {
             spacing: 6,
             runSpacing: 6,
             children: [
-              OfficeStatusBadge(label: 'Tunai ${formatShortRupiah(dur.cashOmset)}', color: const Color(0xFF15803D), compact: true),
-              OfficeStatusBadge(label: 'QRIS ${formatShortRupiah(dur.qrisOmset)}', color: const Color(0xFF0284C7), compact: true),
-              OfficeStatusBadge(label: 'TF ${formatShortRupiah(dur.transferOmset)}', color: const Color(0xFF7C3AED), compact: true),
+              OfficeStatusBadge(label: 'Tunai ${formatRupiah(dur.cashOmset)}', color: const Color(0xFF15803D), compact: true),
+              OfficeStatusBadge(label: 'QRIS ${formatRupiah(dur.qrisOmset)}', color: const Color(0xFF0284C7), compact: true),
+              OfficeStatusBadge(label: 'TF/EDC ${formatRupiah(dur.transferOmset)}', color: const Color(0xFF7C3AED), compact: true),
+              OfficeStatusBadge(label: 'Piutang ${formatRupiah(dur.piutangOmset)}', color: NfColors.danger, compact: true),
+              if (dur.wasteLoss > 0)
+                OfficeStatusBadge(label: 'Susut -${formatRupiah(dur.wasteLoss)}', color: NfColors.danger, compact: true),
               if (dur.totalGrams > 0)
                 OfficeStatusBadge(label: formatQtyUnit(dur.totalGrams, 'Gram'), color: const Color(0xFFD97706), compact: true),
               if (dur.totalPieces > 0)

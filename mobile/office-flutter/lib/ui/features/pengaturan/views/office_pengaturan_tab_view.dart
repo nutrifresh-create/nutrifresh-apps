@@ -481,12 +481,11 @@ class _OfficePengaturanTabViewState extends State<OfficePengaturanTabView> {
                 children: [
                   Expanded(
                     child: DropdownButtonFormField<String>(
-                      value: _deliveryChannel,
+                      value: OfficeStoreSettings.normalizeDeliveryChannel(_deliveryChannel),
                       decoration: const InputDecoration(labelText: 'Kurir Default'),
                       items: const [
-                        DropdownMenuItem(value: 'ojol', child: Text('Ojol / Maxim')),
-                        DropdownMenuItem(value: 'kurir_toko', child: Text('Kurir Toko')),
-                        DropdownMenuItem(value: 'ambil_toko', child: Text('Ambil Sendiri')),
+                        DropdownMenuItem(value: 'ojol', child: Text('Ojol / Maxim (Pihak Ketiga)')),
+                        DropdownMenuItem(value: 'staff', child: Text('Kurir Internal Staf')),
                       ],
                       onChanged: (v) {
                         if (v != null) setState(() => _deliveryChannel = v);

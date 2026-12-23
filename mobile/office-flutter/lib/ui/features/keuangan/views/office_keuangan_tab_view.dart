@@ -46,6 +46,9 @@ class _OfficeKeuanganTabViewState extends State<OfficeKeuanganTabView> {
   @override
   void didUpdateWidget(covariant OfficeKeuanganTabView oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.initialSubTab != oldWidget.initialSubTab) {
+      _subTab = widget.initialSubTab;
+    }
     if (_searchCtrl.text != widget.vm.cashbookSearch) {
       _searchCtrl.value = TextEditingValue(
         text: widget.vm.cashbookSearch,
@@ -365,7 +368,7 @@ class _OfficeKeuanganTabViewState extends State<OfficeKeuanganTabView> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Ada ${vm.otherMonthsActiveCashbookCount} mutasi aktif di bulan lain.',
+                      'Ada ${vm.otherMonthsActiveCashbookCount} mutasi aktif di bulan lain yang memengaruhi Saldo Kas Utama (${formatRupiah(fin.mainCash)}).',
                       style: const TextStyle(fontSize: 11.4, fontWeight: FontWeight.w700),
                     ),
                   ),
@@ -471,7 +474,7 @@ class _OfficeKeuanganTabViewState extends State<OfficeKeuanganTabView> {
                       const OfficeStatusBadge(label: 'PRIVE', color: Color(0xFFD97706), compact: true),
                     if (e.kind == 'PIUTANG_KARYAWAN')
                       const OfficeStatusBadge(label: 'PIUTANG KARYAWAN', color: Color(0xFF0284C7), compact: true),
-                    if (e.kind == 'PELUNASAN_PIUTANG')
+                    if (e.isDebtSettlement)
                       const OfficeStatusBadge(label: 'PELUNASAN', color: Color(0xFF15803D), compact: true),
                     if (e.isVoided)
                       OfficeStatusBadge(
@@ -571,84 +574,108 @@ class _OfficeKeuanganTabViewState extends State<OfficeKeuanganTabView> {
             )
           else
             for (final d in rows) ...[
-              OfficeCard(
-                padding: const EdgeInsets.all(13),
-                radius: 18,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    OfficeSquircleIcon(
-                      icon: d.isReceivable ? Icons.call_received_rounded : Icons.call_made_rounded,
-                      color: d.isPaid
-                          ? const Color(0xFF15803D)
-                          : (d.isReceivable ? const Color(0xFF0284C7) : NfColors.danger),
-                      size: 38,
-                      iconSize: 19,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(d.party, style: const TextStyle(fontSize: 13.2, fontWeight: FontWeight.w900)),
-                              ),
-                              Text(
-                                formatRupiah(d.amount),
-                                style: TextStyle(
-                                  fontSize: 13.4,
-                                  fontWeight: FontWeight.w900,
-                                  color: d.isPaid ? const Color(0xFF15803D) : (d.isReceivable ? const Color(0xFF0284C7) : NfColors.danger),
-                                ),
-                              ),
-                            ],
-                          ),
-                          if (d.note.isNotEmpty)
-                            Text(d.note, style: TextStyle(fontSize: 11.4, color: muted)),
-                          const SizedBox(height: 5),
-                          Wrap(
-                            spacing: 5,
-                            runSpacing: 5,
-                            children: [
-                              OfficeStatusBadge(
-                                label: d.isReceivable ? 'PIUTANG' : 'HUTANG',
-                                color: d.isReceivable ? const Color(0xFF0284C7) : NfColors.danger,
-                                compact: true,
-                              ),
-                              if (d.isFromPosPurchase)
-                                const OfficeStatusBadge(label: 'POS TEMPO', color: Color(0xFF0F766E), compact: true),
-                              OfficeStatusBadge(
-                                label: d.status,
-                                color: d.isPaid ? const Color(0xFF15803D) : const Color(0xFFD97706),
-                                compact: true,
-                              ),
-                              if (d.dueDate.isNotEmpty)
-                                Text(
-                                  'JT: ${formatDateStrId(d.dueDate)}',
-                                  style: TextStyle(fontSize: 10.6, color: muted, fontWeight: FontWeight.w700),
-                                ),
-                            ],
-                          ),
-                          if (d.isUnpaidActive && vm.canManageFinance) ...[
-                            const SizedBox(height: 8),
-                            Align(
-                              alignment: Alignment.centerRight,
-                              child: OfficePillChip(
-                                label: _busyId == d.id ? 'Melunasi...' : 'Tandai Lunas',
-                                icon: Icons.check_circle_outline_rounded,
-                                selected: true,
-                                compact: true,
-                                color: const Color(0xFF15803D),
-                                onTap: _busyId != null ? () {} : () => _settleDebt(d),
-                              ),
-                            ),
-                          ],
-                        ],
+              Opacity(
+                opacity: d.isVoided ? 0.55 : 1.0,
+                child: OfficeCard(
+                  padding: const EdgeInsets.all(13),
+                  radius: 18,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      OfficeSquircleIcon(
+                        icon: d.isVoided
+                            ? Icons.block_rounded
+                            : (d.isReceivable ? Icons.call_received_rounded : Icons.call_made_rounded),
+                        color: d.isVoided
+                            ? muted
+                            : (d.isPaid
+                                ? const Color(0xFF15803D)
+                                : (d.isReceivable ? const Color(0xFF0284C7) : NfColors.danger)),
+                        size: 38,
+                        iconSize: 19,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    d.party,
+                                    style: TextStyle(
+                                      fontSize: 13.2,
+                                      fontWeight: FontWeight.w900,
+                                      decoration: d.isVoided ? TextDecoration.lineThrough : null,
+                                      color: d.isVoided ? muted : null,
+                                    ),
+                                  ),
+                                ),
+                                Text(
+                                  formatRupiah(d.amount),
+                                  style: TextStyle(
+                                    fontSize: 13.4,
+                                    fontWeight: FontWeight.w900,
+                                    decoration: d.isVoided ? TextDecoration.lineThrough : null,
+                                    color: d.isVoided
+                                        ? muted
+                                        : (d.isPaid
+                                            ? const Color(0xFF15803D)
+                                            : (d.isReceivable ? const Color(0xFF0284C7) : NfColors.danger)),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            if (d.note.isNotEmpty)
+                              Text(d.note, style: TextStyle(fontSize: 11.4, color: muted)),
+                            const SizedBox(height: 5),
+                            Wrap(
+                              spacing: 5,
+                              runSpacing: 5,
+                              children: [
+                                OfficeStatusBadge(
+                                  label: d.isReceivable ? 'PIUTANG' : 'HUTANG',
+                                  color: d.isReceivable ? const Color(0xFF0284C7) : NfColors.danger,
+                                  compact: true,
+                                ),
+                                if (d.isFromPosPurchase)
+                                  const OfficeStatusBadge(label: 'POS TEMPO', color: Color(0xFF0F766E), compact: true),
+                                OfficeStatusBadge(
+                                  label: d.isVoided
+                                      ? 'VOID${d.voidReason.isNotEmpty ? ': ${d.voidReason}' : ''}'
+                                      : d.status,
+                                  color: d.isVoided
+                                      ? NfColors.danger
+                                      : (d.isPaid ? const Color(0xFF15803D) : const Color(0xFFD97706)),
+                                  compact: true,
+                                ),
+                                if (d.dueDate.isNotEmpty)
+                                  Text(
+                                    'JT: ${formatDateStrId(d.dueDate)}',
+                                    style: TextStyle(fontSize: 10.6, color: muted, fontWeight: FontWeight.w700),
+                                  ),
+                              ],
+                            ),
+                            if (d.isUnpaidActive && vm.canManageFinance) ...[
+                              const SizedBox(height: 8),
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: OfficePillChip(
+                                  label: _busyId == d.id ? 'Melunasi...' : 'Tandai Lunas',
+                                  icon: Icons.check_circle_outline_rounded,
+                                  selected: true,
+                                  compact: true,
+                                  color: const Color(0xFF15803D),
+                                  onTap: _busyId != null ? () {} : () => _settleDebt(d),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 8),
@@ -781,10 +808,10 @@ class _OfficeKeuanganTabViewState extends State<OfficeKeuanganTabView> {
                         spacing: 8,
                         runSpacing: 6,
                         children: [
-                          OfficeStatusBadge(label: 'Beli: ${formatShortRupiah(a.cost)}', color: const Color(0xFF0284C7), compact: true),
-                          OfficeStatusBadge(label: 'Susut/Bln: ${formatShortRupiah(dep.monthly)}', color: const Color(0xFFD97706), compact: true),
-                          OfficeStatusBadge(label: 'Akum: ${formatShortRupiah(dep.accumulated)}', color: muted, compact: true),
-                          OfficeStatusBadge(label: 'Nilai Buku: ${formatShortRupiah(dep.bookValue)}', color: const Color(0xFF15803D), compact: true),
+                          OfficeStatusBadge(label: 'Beli: ${formatRupiah(a.cost)}', color: const Color(0xFF0284C7), compact: true),
+                          OfficeStatusBadge(label: 'Susut/Bln: ${formatRupiah(dep.monthly)}', color: const Color(0xFFD97706), compact: true),
+                          OfficeStatusBadge(label: 'Akum: ${formatRupiah(dep.accumulated)}', color: muted, compact: true),
+                          OfficeStatusBadge(label: 'Nilai Buku: ${formatRupiah(dep.bookValue)}', color: const Color(0xFF15803D), compact: true),
                         ],
                       ),
                     ],

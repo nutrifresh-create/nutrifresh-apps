@@ -259,6 +259,18 @@ class _OfficePayrollTabViewState extends State<OfficePayrollTabView> {
   @override
   Widget build(BuildContext context) {
     final vm = widget.vm;
+    if (!vm.canAccessPayroll) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(20),
+          child: OfficeEmptyCard(
+            icon: Icons.lock_rounded,
+            title: 'Akses Payroll & Gaji Terbatas',
+            subtitle: 'Peran Anda saat ini tidak memiliki izin untuk membuka menu Gaji & Slip Gaji.',
+          ),
+        ),
+      );
+    }
     final rows = vm.payrollRowsForActiveMonth;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final muted = isDark ? NfColors.mutedDark : NfColors.mutedLight;

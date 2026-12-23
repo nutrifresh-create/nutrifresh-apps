@@ -104,12 +104,14 @@ class _OfficeShellViewState extends State<OfficeShellView> {
   ];
 
   int _tabIndex = 0;
+  String _keuanganSubTab = 'cashbook';
   bool _exportingExcel = false;
   DateTime? _lastBackPress;
 
   @override
   void initState() {
     super.initState();
+    _tabIndex = widget.vm.defaultPillarIndex;
     // Cek update OTA otomatis 4 detik setelah masuk (Android)
     Timer(const Duration(seconds: 4), _checkOtaQuiet);
   }
@@ -132,20 +134,24 @@ class _OfficeShellViewState extends State<OfficeShellView> {
     setState(() => _exportingExcel = true);
     try {
       final fin = vm.monthlyFinancials;
-      final includeFin = vm.canAccessMenu('ringkasan') || vm.canAccessMenu('kewajiban');
-      final includeHr = vm.canAccessMenu('hrd') || vm.canAccessMenu('payroll') || vm.canAccessMenu('karyawan');
+      final includeFin = vm.canExportFinanceExcel;
+      final includeHr = vm.canExportHrExcel;
+      final includePay = vm.canExportExcel && vm.canAccessPayroll;
       final bytes = OfficeReportExporter.buildOfficeCompleteWorkbookBytes(
         ym: vm.activeMonth,
         branchLabel: vm.branchNameOf(vm.branchFilter),
+        roleLabel: vm.effectiveRole,
         fin: fin,
-        cashbook: vm.filteredCashbook,
+        cashbook: vm.cashbookForActiveMonthExport,
         debts: vm.filteredDebts,
         assets: vm.filteredAssets,
         hrRequests: vm.hrRequests,
+        payrollCalcs: vm.payrollRowsForActiveMonth,
         payroll: vm.payroll,
         employees: vm.employees,
         includeFinance: includeFin,
         includeHr: includeHr,
+        includePayroll: includePay,
       );
       final fname = 'NutriFresh_Office_${vm.effectiveRole.toUpperCase()}_${vm.activeMonth}.xlsx';
       final saved = await OfficeReportExporter.downloadExcelBytes(bytes: bytes, fileName: fname);
@@ -176,11 +182,17 @@ class _OfficeShellViewState extends State<OfficeShellView> {
       vm: widget.vm,
       initialMode: 'out',
       onJumpToDebt: () {
-        setState(() => _tabIndex = 1);
+        setState(() {
+          _tabIndex = 1;
+          _keuanganSubTab = 'debts';
+        });
         OfficeAddDebtSheet.show(context, vm: widget.vm);
       },
       onJumpToAsset: () {
-        setState(() => _tabIndex = 1);
+        setState(() {
+          _tabIndex = 1;
+          _keuanganSubTab = 'assets';
+        });
         OfficeAddAssetSheet.show(context, vm: widget.vm);
       },
     );
@@ -271,6 +283,99 @@ class _OfficeShellViewState extends State<OfficeShellView> {
     );
   }
 
+  Future<void> _pickMonthYearSheet() async {
+    final vm = widget.vm;
+    final parts = vm.activeMonth.split('-');
+    var selectedYear = parts.isNotEmpty ? (int.tryParse(parts[0]) ?? nowWib().year) : nowWib().year;
+    final currentMonth = parts.length >= 2 ? (int.tryParse(parts[1]) ?? nowWib().month) : nowWib().month;
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    await NfMotion.showSmoothSheet<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setS) => Padding(
+          padding: const EdgeInsets.fromLTRB(18, 14, 18, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const OfficeSectionHeader(
+                title: 'Pilih Periode Bulan & Tahun',
+                subtitle: 'Lompat langsung ke periode laporan mana saja',
+                color: Color(0xFF0F766E),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  IconButton(
+                    onPressed: () => setS(() => selectedYear--),
+                    icon: const Icon(Icons.chevron_left_rounded),
+                  ),
+                  Text(
+                    '$selectedYear',
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+                  ),
+                  IconButton(
+                    onPressed: () => setS(() => selectedYear++),
+                    icon: const Icon(Icons.chevron_right_rounded),
+                  ),
+                  const SizedBox(width: 8),
+                  TextButton(
+                    onPressed: () {
+                      Navigator.of(ctx).pop();
+                      vm.setActiveMonth(currentYmWib());
+                    },
+                    child: const Text('Bulan Ini', style: TextStyle(fontWeight: FontWeight.w900)),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 4,
+                  mainAxisSpacing: 8,
+                  crossAxisSpacing: 8,
+                  childAspectRatio: 2.1,
+                ),
+                itemCount: 12,
+                itemBuilder: (_, idx) {
+                  final m = idx + 1;
+                  final ymVal = '$selectedYear-${m.toString().padLeft(2, '0')}';
+                  final isSel = ymVal == vm.activeMonth || (selectedYear == int.tryParse(parts[0]) && m == currentMonth && ymVal == vm.activeMonth);
+                  return OfficePillChip(
+                    label: months[idx],
+                    selected: isSel,
+                    color: const Color(0xFF0F766E),
+                    onTap: () {
+                      Navigator.of(ctx).pop();
+                      vm.setActiveMonth(ymVal);
+                    },
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _confirmLogout() async {
+    final ok = await showOfficeConfirmSheet(
+      context,
+      title: 'Keluar dari NutriFresh Office?',
+      message: 'Anda perlu masuk kembali menggunakan akun Google resmi tim inti untuk mengakses data keuangan & HR.',
+      confirmLabel: 'Ya, Keluar',
+      icon: Icons.logout_rounded,
+      color: NfColors.danger,
+    );
+    if (ok && mounted) {
+      await widget.onLogout();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final vm = widget.vm;
@@ -280,8 +385,9 @@ class _OfficeShellViewState extends State<OfficeShellView> {
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
-        if (_tabIndex != 0) {
-          setState(() => _tabIndex = 0);
+        final defIdx = vm.defaultPillarIndex;
+        if (_tabIndex != defIdx) {
+          setState(() => _tabIndex = defIdx);
           return;
         }
         final now = DateTime.now();
@@ -295,38 +401,66 @@ class _OfficeShellViewState extends State<OfficeShellView> {
       child: AnimatedBuilder(
         animation: vm,
         builder: (context, _) {
-          final mood = _moods[_tabIndex.clamp(0, _moods.length - 1)];
+          final allowedPillars = vm.allowedPillarIndices;
+          final effectiveTab = allowedPillars.contains(_tabIndex) ? _tabIndex : vm.defaultPillarIndex;
+          if (effectiveTab != _tabIndex) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted && _tabIndex != effectiveTab) {
+                setState(() => _tabIndex = effectiveTab);
+              }
+            });
+          }
+
+          final mood = _moods[effectiveTab.clamp(0, _moods.length - 1)];
           final bgCanvas = isDark ? mood.softDark : mood.softLight;
-          final dockItems = [
-            NfDockItem(
-              icon: Icons.space_dashboard_outlined,
-              activeIcon: Icons.space_dashboard_rounded,
-              label: 'Beranda',
-              badgeCount: vm.bendaharaQueue.length,
+          final allDockMeta = <({int pillarIdx, NfDockItem item})>[
+            (
+              pillarIdx: 0,
+              item: NfDockItem(
+                icon: Icons.space_dashboard_outlined,
+                activeIcon: Icons.space_dashboard_rounded,
+                label: 'Beranda',
+                badgeCount: vm.canManageFinance ? vm.bendaharaQueue.length : 0,
+              ),
             ),
-            const NfDockItem(
-              icon: Icons.account_balance_wallet_outlined,
-              activeIcon: Icons.account_balance_wallet_rounded,
-              label: 'Keuangan',
+            (
+              pillarIdx: 1,
+              item: const NfDockItem(
+                icon: Icons.account_balance_wallet_outlined,
+                activeIcon: Icons.account_balance_wallet_rounded,
+                label: 'Keuangan',
+              ),
             ),
-            NfDockItem(
-              icon: Icons.groups_outlined,
-              activeIcon: Icons.groups_rounded,
-              label: 'HR & Tim',
-              badgeCount: vm.pendingHrCount,
+            (
+              pillarIdx: 2,
+              item: NfDockItem(
+                icon: Icons.groups_outlined,
+                activeIcon: Icons.groups_rounded,
+                label: 'HR & Tim',
+                badgeCount: vm.canManageHr ? vm.pendingHrCount : 0,
+              ),
             ),
-            NfDockItem(
-              icon: Icons.payments_outlined,
-              activeIcon: Icons.payments_rounded,
-              label: 'Gaji',
-              badgeCount: vm.pendingPayrollCount,
+            (
+              pillarIdx: 3,
+              item: NfDockItem(
+                icon: Icons.payments_outlined,
+                activeIcon: Icons.payments_rounded,
+                label: 'Gaji',
+                badgeCount: vm.canAccessPayroll ? vm.pendingPayrollCount : 0,
+              ),
             ),
-            const NfDockItem(
-              icon: Icons.tune_outlined,
-              activeIcon: Icons.tune_rounded,
-              label: 'Atur',
+            (
+              pillarIdx: 4,
+              item: const NfDockItem(
+                icon: Icons.tune_outlined,
+                activeIcon: Icons.tune_rounded,
+                label: 'Atur',
+              ),
             ),
           ];
+          final visibleDock = allDockMeta.where((e) => allowedPillars.contains(e.pillarIdx)).toList();
+          final dockItems = visibleDock.map((e) => e.item).toList();
+          final activeDockPos = visibleDock.indexWhere((e) => e.pillarIdx == effectiveTab).clamp(0, dockItems.length - 1);
 
           return LayoutBuilder(
             builder: (context, constraints) {
@@ -340,42 +474,73 @@ class _OfficeShellViewState extends State<OfficeShellView> {
                   child: Column(
                     children: [
                       _buildLivingHeader(context, vm, mood),
+                      if (vm.isOffline && vm.lastSyncError != null)
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                          color: const Color(0xFFD97706),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.cloud_off_rounded, color: Colors.white, size: 15),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  vm.lastSyncError!,
+                                  style: const TextStyle(color: Colors.white, fontSize: 11.2, fontWeight: FontWeight.w800),
+                                ),
+                              ),
+                              InkWell(
+                                onTap: vm.refreshAllData,
+                                child: const Text(
+                                  'Coba Lagi',
+                                  style: TextStyle(color: Colors.white, fontSize: 11.2, fontWeight: FontWeight.w900, decoration: TextDecoration.underline),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       Expanded(
                         child: Row(
                           children: [
-                            if (isWide) _buildDesktopRail(dockItems, mood, isDark),
+                            if (isWide) _buildDesktopRail(visibleDock, effectiveTab, mood, isDark),
                             Expanded(
-                              child: Stack(
-                                children: [
-                                  AnimatedSwitcher(
-                                    duration: NfMotion.d(const Duration(milliseconds: 240)),
-                                    switchInCurve: NfMotion.glide,
-                                    child: KeyedSubtree(
-                                      key: ValueKey('office_tab_$_tabIndex'),
-                                      child: ColoredBox(
-                                        color: bgCanvas,
-                                        child: _buildActiveBody(vm, mood),
+                              child: Center(
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(maxWidth: 1480),
+                                  child: Stack(
+                                    children: [
+                                      AnimatedSwitcher(
+                                        duration: NfMotion.d(const Duration(milliseconds: 240)),
+                                        switchInCurve: NfMotion.glide,
+                                        child: KeyedSubtree(
+                                          key: ValueKey('office_tab_$effectiveTab'),
+                                          child: ColoredBox(
+                                            color: bgCanvas,
+                                            child: _buildActiveBody(vm, mood, effectiveTab),
+                                          ),
+                                        ),
                                       ),
-                                    ),
+                                      if (!isWide)
+                                        Positioned(
+                                          left: 0,
+                                          right: 0,
+                                          bottom: 0,
+                                          child: NfGlassBottomDock(
+                                            items: dockItems,
+                                            currentIndex: activeDockPos,
+                                            accentColor: mood.accent,
+                                            onSelect: (pos) {
+                                              final nextPillar = visibleDock[pos].pillarIdx;
+                                              if (nextPillar != _tabIndex) {
+                                                NfMotion.tap();
+                                                setState(() => _tabIndex = nextPillar);
+                                              }
+                                            },
+                                          ),
+                                        ),
+                                    ],
                                   ),
-                                  if (!isWide)
-                                    Positioned(
-                                      left: 0,
-                                      right: 0,
-                                      bottom: 0,
-                                      child: NfGlassBottomDock(
-                                        items: dockItems,
-                                        currentIndex: _tabIndex,
-                                        accentColor: mood.accent,
-                                        onSelect: (idx) {
-                                          if (idx != _tabIndex) {
-                                            NfMotion.tap();
-                                            setState(() => _tabIndex = idx);
-                                          }
-                                        },
-                                      ),
-                                    ),
-                                ],
+                                ),
                               ),
                             ),
                           ],
@@ -450,39 +615,64 @@ class _OfficeShellViewState extends State<OfficeShellView> {
                                   : Colors.white.withValues(alpha: 0.22),
                               borderRadius: BorderRadius.circular(99),
                             ),
-                            child: Text(
-                              vm.ownerRolePreview != null
-                                  ? 'PREVIEW: ${vm.effectiveRole.toUpperCase()}'
-                                  : vm.effectiveRole.toUpperCase(),
-                              style: const TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.w900),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  vm.ownerRolePreview != null
+                                      ? 'PREVIEW: ${vm.effectiveRole.toUpperCase()}'
+                                      : vm.effectiveRole.toUpperCase(),
+                                  style: const TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.w900),
+                                ),
+                                if (p?.isOwner == true)
+                                  const Icon(Icons.arrow_drop_down_rounded, color: Colors.white, size: 14),
+                              ],
                             ),
                           ),
                         ),
                       ],
                     ),
                     Text(
-                      'NutriFresh Office • ${mood.name}',
-                      style: TextStyle(color: Colors.white.withValues(alpha: 0.80), fontSize: 11, fontWeight: FontWeight.w600),
+                      '${p?.email ?? 'NutriFresh Office'} • ${mood.name}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: Colors.white.withValues(alpha: 0.80), fontSize: 10.6, fontWeight: FontWeight.w600),
                     ),
                   ],
                 ),
               ),
               if (vm.canManageFinance)
-                _headerActionBtn(Icons.add_circle_rounded, 'Catat', _openQuickFinance),
+                _headerActionBtn(Icons.add_circle_rounded, 'Catat Keuangan', _openQuickFinance),
               if (vm.canExportExcel)
                 _headerActionBtn(
                   _exportingExcel ? Icons.hourglass_top_rounded : Icons.table_view_rounded,
-                  'Excel',
+                  'Ekspor Excel (.xlsx)',
                   _exportOfficeExcel,
                 ),
-              _headerActionBtn(Icons.refresh_rounded, 'Sync', vm.refreshAllData),
+              _headerActionBtn(
+                widget.darkMode ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+                widget.darkMode ? 'Tema Terang' : 'Tema Gelap',
+                widget.onToggleTheme,
+              ),
+              _headerActionBtn(
+                vm.loadingData ? Icons.sync_rounded : Icons.refresh_rounded,
+                vm.loadingData ? 'Menyinkronkan...' : 'Sinkronkan Data',
+                vm.loadingData
+                    ? () {}
+                    : () async {
+                        await vm.refreshAllData();
+                        if (mounted && !vm.isOffline) {
+                          OfficeToast.show(context, 'Data Office tersinkronisasi!', isSuccess: true);
+                        }
+                      },
+              ),
             ],
           ),
           const SizedBox(height: 10),
           // Filter Konteks Global (Bulan + Cabang)
           Row(
             children: [
-              // Pemilih Bulan WIB
+              // Pemilih Bulan WIB (tap teks untuk lompat bulan/tahun!)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                 decoration: BoxDecoration(
@@ -499,11 +689,21 @@ class _OfficeShellViewState extends State<OfficeShellView> {
                         child: Icon(Icons.chevron_left_rounded, color: Colors.white, size: 18),
                       ),
                     ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: Text(
-                        formatYearMonthId(vm.activeMonth, short: true),
-                        style: const TextStyle(color: Colors.white, fontSize: 11.8, fontWeight: FontWeight.w900),
+                    InkWell(
+                      borderRadius: BorderRadius.circular(99),
+                      onTap: _pickMonthYearSheet,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              formatYearMonthId(vm.activeMonth, short: true),
+                              style: const TextStyle(color: Colors.white, fontSize: 11.8, fontWeight: FontWeight.w900),
+                            ),
+                            const Icon(Icons.arrow_drop_down_rounded, color: Colors.white70, size: 15),
+                          ],
+                        ),
                       ),
                     ),
                     InkWell(
@@ -574,9 +774,14 @@ class _OfficeShellViewState extends State<OfficeShellView> {
     );
   }
 
-  Widget _buildDesktopRail(List<NfDockItem> items, _OfficeMood mood, bool isDark) {
+  Widget _buildDesktopRail(
+    List<({int pillarIdx, NfDockItem item})> visibleDock,
+    int effectiveTab,
+    _OfficeMood mood,
+    bool isDark,
+  ) {
     return Container(
-      width: 210,
+      width: 214,
       margin: const EdgeInsets.fromLTRB(12, 12, 0, 12),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -599,33 +804,49 @@ class _OfficeShellViewState extends State<OfficeShellView> {
             ),
             const SizedBox(height: 12),
           ],
-          for (var i = 0; i < items.length; i++) ...[
+          for (final entry in visibleDock) ...[
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
               child: ListTile(
                 dense: true,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                selected: _tabIndex == i,
+                selected: effectiveTab == entry.pillarIdx,
                 selectedTileColor: mood.accent.withValues(alpha: isDark ? 0.24 : 0.12),
                 leading: Icon(
-                  _tabIndex == i ? items[i].activeIcon : items[i].icon,
-                  color: _tabIndex == i ? mood.accent : null,
+                  effectiveTab == entry.pillarIdx ? entry.item.activeIcon : entry.item.icon,
+                  color: effectiveTab == entry.pillarIdx ? mood.accent : null,
                 ),
                 title: Text(
-                  items[i].label,
+                  entry.item.label,
                   style: TextStyle(
-                    fontWeight: _tabIndex == i ? FontWeight.w900 : FontWeight.w700,
-                    color: _tabIndex == i ? mood.accent : null,
+                    fontWeight: effectiveTab == entry.pillarIdx ? FontWeight.w900 : FontWeight.w700,
+                    color: effectiveTab == entry.pillarIdx ? mood.accent : null,
                   ),
                 ),
-                trailing: items[i].badgeCount > 0
-                    ? OfficeStatusBadge(label: '${items[i].badgeCount}', color: NfColors.danger, compact: true)
+                trailing: entry.item.badgeCount > 0
+                    ? OfficeStatusBadge(label: '${entry.item.badgeCount}', color: NfColors.danger, compact: true)
                     : null,
-                onTap: () => setState(() => _tabIndex = i),
+                onTap: () => setState(() => _tabIndex = entry.pillarIdx),
               ),
             ),
           ],
           const Spacer(),
+          const Divider(height: 16),
+          ListTile(
+            dense: true,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            leading: const Icon(Icons.point_of_sale_rounded, size: 19, color: Color(0xFF0F766E)),
+            title: const Text('Buka POS Kasir', style: TextStyle(fontSize: 12.2, fontWeight: FontWeight.w800)),
+            onTap: () => nfOpenExternalUrl(context, OfficeConfig.posWebUrl),
+          ),
+          ListTile(
+            dense: true,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            leading: const Icon(Icons.logout_rounded, size: 19, color: NfColors.danger),
+            title: const Text('Keluar Akun', style: TextStyle(fontSize: 12.2, fontWeight: FontWeight.w800, color: NfColors.danger)),
+            onTap: _confirmLogout,
+          ),
+          const SizedBox(height: 6),
           Text(
             'Office v${OfficeConfig.appVersion}',
             textAlign: TextAlign.center,
@@ -636,10 +857,14 @@ class _OfficeShellViewState extends State<OfficeShellView> {
     );
   }
 
-  Widget _buildActiveBody(OfficeViewModel vm, _OfficeMood mood) {
-    switch (_tabIndex) {
+  Widget _buildActiveBody(OfficeViewModel vm, _OfficeMood mood, int effectiveTab) {
+    switch (effectiveTab) {
       case 1:
-        return OfficeKeuanganTabView(vm: vm, accentColor: mood.accent);
+        return OfficeKeuanganTabView(
+          vm: vm,
+          accentColor: mood.accent,
+          initialSubTab: _keuanganSubTab,
+        );
       case 2:
         return OfficeHrTabView(vm: vm);
       case 3:
@@ -649,7 +874,7 @@ class _OfficeShellViewState extends State<OfficeShellView> {
           vm: vm,
           darkMode: widget.darkMode,
           onToggleTheme: widget.onToggleTheme,
-          onLogout: widget.onLogout,
+          onLogout: _confirmLogout,
         );
       default:
         return OfficeBerandaTabView(

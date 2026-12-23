@@ -135,6 +135,15 @@ String shiftYm(String ym, int deltaMonths) {
   return (startUtc.toIso8601String(), endUtc.toIso8601String());
 }
 
+/// Tanggal terakhir aktual pada bulan `YYYY-MM` (mis. `2026-02-28`, `2026-04-30`, `2026-12-31`).
+String monthEndDateStr(String ym) {
+  final parts = ym.split('-');
+  final y = parts.isNotEmpty ? int.tryParse(parts[0]) ?? nowWib().year : nowWib().year;
+  final m = parts.length >= 2 ? (int.tryParse(parts[1]) ?? nowWib().month).clamp(1, 12) : nowWib().month;
+  final lastDay = DateTime.utc(y, m + 1, 0).day;
+  return '$y-${m.toString().padLeft(2, '0')}-${lastDay.toString().padLeft(2, '0')}';
+}
+
 String formatClockWib(DateTime dt, {bool withSeconds = false}) {
   final d = toWib(dt);
   final h = d.hour.toString().padLeft(2, '0');
@@ -185,6 +194,15 @@ String formatShortDateId(DateTime dt) {
 String formatDateTimeId(DateTime dt) {
   final d = toWib(dt);
   return '${d.day.toString().padLeft(2, '0')} ${_idMonthsShort[d.month - 1]} ${d.year} ${formatClockWib(dt)} WIB';
+}
+
+/// Format string ISO UTC/lokal menjadi tanggal & jam WIB (`23 Des 2026 14:35 WIB`).
+String formatDateTimeStrId(String raw) {
+  final s = raw.trim();
+  if (s.isEmpty) return '-';
+  final dt = DateTime.tryParse(s);
+  if (dt != null) return formatDateTimeId(dt);
+  return formatDateStrId(s);
 }
 
 /// Tambah/kurang hari pada string ISO tanggal `YYYY-MM-DD`.

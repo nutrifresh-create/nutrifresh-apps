@@ -383,4 +383,144 @@ void main() {
       expect(stats.proofsOlder6m, 12);
     });
   });
+
+  group('Deep Audit Waves 1 & 2 — Parity Regression Suite', () {
+    test('normalizes delivery channel, legacy hrd menu migration, & month end dates', () {
+      expect(OfficeStoreSettings.normalizeDeliveryChannel('maxim'), 'ojol');
+      expect(OfficeStoreSettings.normalizeDeliveryChannel('kurir_toko'), 'staff');
+      expect(OfficeStoreSettings.normalizeDeliveryChannel('staff'), 'staff');
+      expect(OfficeStoreSettings.normalizeDeliveryChannel(''), 'ojol');
+
+      expect(monthEndDateStr('2026-02'), '2026-02-28');
+      expect(monthEndDateStr('2024-02'), '2024-02-29');
+      expect(monthEndDateStr('2026-04'), '2026-04-30');
+      expect(monthEndDateStr('2026-12'), '2026-12-31');
+
+      final cfg = OfficeConfigModel.fromMap({
+        'menuAccess': {
+          'hr': ['hrd', 'karyawan'],
+          'bendahara': ['ringkasan'],
+        },
+      });
+      expect(
+        cfg.menuAccess['hr'],
+        containsAll(['hrd', 'absensi_foto', 'jadwal_shift', 'cuti_pinjaman', 'pengumuman', 'karyawan']),
+      );
+      expect(cfg.menuAccess['bendahara'], ['ringkasan']);
+
+      final attNull = OfficeAttendance.fromRow({
+        'id': 'ATT-1',
+        'data': {'empName': 'Siti', 'date': '2026-12-23'},
+      });
+      expect(attNull.distanceMeters, isNull);
+      expect(attNull.distanceLabel, '- m');
+    });
+
+    test('infers legacy cashbook entryGroup and recognizes Debit, Piutang Lunas, & Durian Waste', () {
+      expect(
+        OfficeCashbookEntry.inferEntryGroup(kind: 'BEBAN_PERUSAHAAN', category: 'Tarik Untung Owner'),
+        'PRIVE_OWNER',
+      );
+      expect(
+        OfficeCashbookEntry.inferEntryGroup(kind: 'BEBAN_PERUSAHAAN', category: 'Cicilan Bank BCA'),
+        'PELUNASAN_HUTANG',
+      );
+      expect(
+        OfficeCashbookEntry.inferEntryGroup(kind: 'BEBAN_PERUSAHAAN', category: 'Pelunasan Hutang Supplier'),
+        'PELUNASAN_HUTANG',
+      );
+      expect(
+        OfficeCashbookEntry.inferEntryGroup(kind: 'PEMASUKAN_LAIN', category: 'Pelunasan Piutang Mitra'),
+        'TERIMA_PIUTANG',
+      );
+      expect(
+        OfficeCashbookEntry.inferEntryGroup(kind: 'BEBAN_PERUSAHAAN', category: 'Beli Chiller Baru'),
+        'CAPEX_ASET',
+      );
+
+      final txs = [
+        const OfficePosTx(
+          id: 'TRX-DEBIT',
+          branchId: 'cabang-1',
+          dateStr: '2026-12-15T06:00:00Z',
+          cashier: 'Kasir A',
+          paymentMethod: 'Debit',
+          customerName: 'Andi',
+          total: 100000,
+          totalCost: 60000,
+          platformFee: 0,
+          status: 'success',
+          items: [
+            OfficePosTxItem(
+              id: 'dur-2',
+              name: 'Durian Musang King',
+              category: 'Durian',
+              unit: 'Gram',
+              qty: 500,
+              price: 200000,
+              subtotal: 100000,
+              totalLineCost: 60000,
+            ),
+          ],
+        ),
+        const OfficePosTx(
+          id: 'TRX-PIUTANG',
+          branchId: 'cabang-1',
+          dateStr: '2026-12-16T06:00:00Z',
+          cashier: 'Kasir A',
+          paymentMethod: 'Piutang',
+          customerName: 'Resto B',
+          total: 200000,
+          totalCost: 120000,
+          platformFee: 0,
+          status: 'success',
+          paid: true,
+          paidVia: '',
+        ),
+      ];
+
+      final waste = [
+        const OfficePosWaste(
+          id: 'W-DUR',
+          branchId: 'cabang-1',
+          dateStr: '2026-12-16T07:00:00Z',
+          productName: 'Durian Bawor Retak',
+          totalLoss: 15000,
+          status: 'active',
+          actionType: 'Buah Rusak',
+          logCategory: 'waste',
+        ),
+      ];
+
+      final fin = OfficeMonthlyFinancials.compute(
+        ym: '2026-12',
+        branchFilter: 'cabang-1',
+        transactions: txs,
+        wasteLogs: waste,
+        posExpenses: const [],
+        cashbook: const [],
+        debts: const [],
+        assets: const [],
+        inventory: const [],
+        branchInventory: const [],
+      );
+
+      expect(fin.posOmsetTransfer, 300000); // Debit 100k + Piutang Lunas default Transfer 200k
+      expect(fin.durianRecap.totalOmset, 100000);
+      expect(fin.durianRecap.wasteLoss, 15000);
+      expect(fin.durianRecap.profitAfterWaste, 25000);
+      expect(fin.durianRecap.itemRows.length, 1);
+
+      final durXlsx = OfficeReportExporter.buildDurianOnlyWorkbookBytes(
+        ym: '2026-12',
+        branchLabel: 'Cabang 1',
+        dur: fin.durianRecap,
+      );
+      expect(durXlsx.sublist(0, 4), [0x50, 0x4B, 0x03, 0x04]);
+      final durXml = utf8.decode(durXlsx, allowMalformed: true);
+      expect(durXml.contains('1_Ringkasan_Durian'), isTrue);
+      expect(durXml.contains('2_Penjualan_Durian_Murni'), isTrue);
+      expect(durXml.contains('xl/styles.xml'), isTrue);
+    });
+  });
 }

@@ -31,15 +31,15 @@ const Map<String, List<String>> kDefaultOfficeMenuAccess = {
   ],
 };
 
-/// 7 Jabatan POS bawaan (indeks 0..6 tidak dapat dihapus, indeks >= 7 adalah role kustom).
+/// 7 Jabatan POS bawaan (1:1 `web/office-classic.html:3990-3998` + dukungan tab `pesanan` POS Flutter).
 const List<OfficeCustomRole> kDefaultPosRoles = [
-  OfficeCustomRole(name: 'Kasir & Operasional', tabs: ['kasir', 'pesanan', 'stok', 'absensi']),
-  OfficeCustomRole(name: 'Kepala Toko', tabs: ['kasir', 'pesanan', 'stok', 'laporan', 'absensi']),
-  OfficeCustomRole(name: 'Operasional / Lapak Buah', tabs: ['stok', 'absensi']),
-  OfficeCustomRole(name: 'Dapur Jus & Buah Potong', tabs: ['stok', 'absensi']),
-  OfficeCustomRole(name: 'Kurir Pengantaran', tabs: ['pesanan', 'absensi']),
-  OfficeCustomRole(name: 'Bendahara', tabs: ['laporan', 'absensi']),
-  OfficeCustomRole(name: 'HR / Admin SDM', tabs: ['absensi']),
+  OfficeCustomRole(name: 'Kasir & Operasional', tabs: ['absensi', 'kasir', 'pesanan', 'stok', 'laporan', 'pengaturan']),
+  OfficeCustomRole(name: 'Kepala Toko', tabs: ['absensi', 'kasir', 'pesanan', 'stok', 'laporan', 'karyawan_absensi', 'member_promo', 'pengaturan']),
+  OfficeCustomRole(name: 'Operasional / Lapak Buah', tabs: ['absensi', 'stok']),
+  OfficeCustomRole(name: 'Dapur Jus & Buah Potong', tabs: ['absensi', 'stok']),
+  OfficeCustomRole(name: 'Kurir Pengantaran', tabs: ['absensi', 'pesanan']),
+  OfficeCustomRole(name: 'Bendahara', tabs: ['absensi', 'laporan']),
+  OfficeCustomRole(name: 'HR / Admin SDM', tabs: ['absensi', 'laporan']),
 ];
 
 /// Peta teks role/jabatan karyawan -> daftar peran Office (`owner`, `bendahara`, `hr`).
@@ -149,11 +149,11 @@ class OfficeStoreSettings {
     this.bankTransferInfo = '',
     this.storeLat = -7.7165,
     this.storeLng = 109.0155,
-    this.storeRadiusMeters = 100,
+    this.storeRadiusMeters = 50,
     this.shift1Start = '07:00',
-    this.shift1End = '15:00',
-    this.shift2Start = '13:00',
-    this.shift2End = '21:00',
+    this.shift1End = '14:30',
+    this.shift2Start = '14:00',
+    this.shift2End = '21:30',
     this.lateToleranceMinutes = 10,
     this.ownerEmail = '',
     this.googleMapsApiKey = '',
@@ -162,6 +162,7 @@ class OfficeStoreSettings {
       OfficeBranch(id: 'cabang-1', name: 'Cabang 1 - Cilacap Tengah'),
     ],
     this.customRoles = kDefaultPosRoles,
+    this.hasExplicitCustomRoles = false,
     this.rawData = const {},
   });
 
@@ -186,7 +187,15 @@ class OfficeStoreSettings {
   final String tomtomApiKey;
   final List<OfficeBranch> branches;
   final List<OfficeCustomRole> customRoles;
+  final bool hasExplicitCustomRoles;
   final Map<String, dynamic> rawData;
+
+  /// Normalisasi kanal pengiriman resmi NutriFresh (`ojol` | `staff`).
+  static String normalizeDeliveryChannel(String raw) {
+    final s = raw.trim().toLowerCase();
+    if (s == 'staff' || s == 'kurir_toko') return 'staff';
+    return 'ojol';
+  }
 
   factory OfficeStoreSettings.fromRow(Map<String, dynamic> row) {
     final d = row['data'] is Map ? asMap(row['data']) : row;
@@ -207,16 +216,16 @@ class OfficeStoreSettings {
       shopHours: asStr(d['shopHours'], asStr(d['openHours'], '07:00 - 21:00 WIB')),
       shopAddress: asStr(d['shopAddress'], asStr(d['storeAddress'])),
       gmapsUrl: asStr(d['gmapsUrl'], asStr(d['storeMapsUrl'])),
-      defaultDeliveryChannel: asStr(d['defaultDeliveryChannel'], 'ojol'),
+      defaultDeliveryChannel: normalizeDeliveryChannel(asStr(d['defaultDeliveryChannel'], 'ojol')),
       freeShippingMinOrder: asInt(d['freeShippingMinOrder']),
       bankTransferInfo: asStr(d['bankTransferInfo']),
       storeLat: asDouble(d['storeLat'], -7.7165),
       storeLng: asDouble(d['storeLng'], 109.0155),
-      storeRadiusMeters: asInt(d['storeRadiusMeters'], 100),
+      storeRadiusMeters: asInt(d['storeRadiusMeters'], 50),
       shift1Start: asStr(d['shift1Start'], '07:00'),
-      shift1End: asStr(d['shift1End'], '15:00'),
-      shift2Start: asStr(d['shift2Start'], '13:00'),
-      shift2End: asStr(d['shift2End'], '21:00'),
+      shift1End: asStr(d['shift1End'], '14:30'),
+      shift2Start: asStr(d['shift2Start'], '14:00'),
+      shift2End: asStr(d['shift2End'], '21:30'),
       lateToleranceMinutes: asInt(d['lateToleranceMinutes'], 10),
       ownerEmail: asStr(d['ownerEmail']),
       googleMapsApiKey: asStr(d['googleMapsApiKey']),
@@ -225,6 +234,7 @@ class OfficeStoreSettings {
           ? const [OfficeBranch(id: 'cabang-1', name: 'Cabang 1 - Cilacap Tengah')]
           : parsedBranches,
       customRoles: parsedRoles.isEmpty ? kDefaultPosRoles : parsedRoles,
+      hasExplicitCustomRoles: parsedRoles.isNotEmpty,
       rawData: Map<String, dynamic>.from(d),
     );
   }
@@ -237,6 +247,7 @@ class OfficeConfigModel {
     this.lateDeductionRate = 10000,
     this.menuAccess = kDefaultOfficeMenuAccess,
     this.customRoles = kDefaultPosRoles,
+    this.hasExplicitCustomRoles = false,
     this.rawData = const {},
   });
 
@@ -244,19 +255,31 @@ class OfficeConfigModel {
   final int lateDeductionRate;
   final Map<String, List<String>> menuAccess;
   final List<OfficeCustomRole> customRoles;
+  final bool hasExplicitCustomRoles;
   final Map<String, dynamic> rawData;
+
+  static List<String> _migrateLegacyHrKeys(List<String> keys) {
+    final set = keys.toSet();
+    const splitHrKeys = ['absensi_foto', 'jadwal_shift', 'cuti_pinjaman', 'pengumuman'];
+    if (set.contains('hrd') && !splitHrKeys.any(set.contains)) {
+      set.addAll(splitHrKeys);
+    }
+    return set.toList();
+  }
 
   factory OfficeConfigModel.fromRow(Map<String, dynamic> row) {
     final d = row['data'] is Map ? asMap(row['data']) : row;
     final rawAccess = asMap(d['officeMenuAccess']);
+    final bendaharaKeys = rawAccess['bendahara'] is List
+        ? _migrateLegacyHrKeys(asList(rawAccess['bendahara']).map((e) => '$e').toList())
+        : List<String>.from(kDefaultOfficeMenuAccess['bendahara']!);
+    final hrKeys = rawAccess['hr'] is List
+        ? _migrateLegacyHrKeys(asList(rawAccess['hr']).map((e) => '$e').toList())
+        : List<String>.from(kDefaultOfficeMenuAccess['hr']!);
     final access = <String, List<String>>{
       'owner': List<String>.from(kAllOfficeMenuKeys),
-      'bendahara': rawAccess['bendahara'] is List
-          ? asList(rawAccess['bendahara']).map((e) => '$e').toList()
-          : List<String>.from(kDefaultOfficeMenuAccess['bendahara']!),
-      'hr': rawAccess['hr'] is List
-          ? asList(rawAccess['hr']).map((e) => '$e').toList()
-          : List<String>.from(kDefaultOfficeMenuAccess['hr']!),
+      'bendahara': bendaharaKeys,
+      'hr': hrKeys,
     };
     final rawRoles = asList(d['customRoles']);
     final roles = rawRoles
@@ -269,6 +292,7 @@ class OfficeConfigModel {
       lateDeductionRate: asInt(d['lateDeductionRate'], 10000),
       menuAccess: access,
       customRoles: roles.isEmpty ? kDefaultPosRoles : roles,
+      hasExplicitCustomRoles: roles.isNotEmpty,
       rawData: Map<String, dynamic>.from(d),
     );
   }
@@ -313,26 +337,62 @@ class OfficeCashbookEntry {
   bool get isVoided => status.toLowerCase() == 'voided' || status.toUpperCase() == 'VOID';
   bool get isFromPos => sourceType == 'pos_shift' || sourceType == 'tempo_settlement';
   bool get isPrive =>
-      entryGroup == 'PRIVE_OWNER' || category.toLowerCase().contains('prive');
+      entryGroup == 'PRIVE_OWNER' ||
+      category.toLowerCase().contains('prive') ||
+      category.toLowerCase().contains('tarik untung');
   bool get isCapex => entryGroup == 'CAPEX_ASET';
   bool get isModalOwner => entryGroup == 'MODAL_OWNER';
+  bool get isDebtSettlement =>
+      entryGroup == 'PELUNASAN_PIUTANG' ||
+      entryGroup == 'PELUNASAN_HUTANG_SUPPLIER' ||
+      kind == 'PELUNASAN_PIUTANG';
   String get ym => wibYearMonthOf(date);
 
   bool get isInflowToMainCash =>
       kind == 'SETORAN_TOKO' || kind == 'PELUNASAN_PIUTANG' || kind == 'DARI_CADANGAN';
 
+  /// Klasifikasi grup kas 1:1 dengan `classifyCashbookGroup(row)` di `web/office-classic.html:5706-5717`.
+  static String inferEntryGroup({
+    required String id,
+    required String kind,
+    required String category,
+    String explicitGroup = '',
+  }) {
+    if (explicitGroup.trim().isNotEmpty) return explicitGroup.trim();
+    if (kind == 'PIUTANG_KARYAWAN') return 'PIUTANG_KARYAWAN';
+    if (kind == 'PELUNASAN_PIUTANG') return 'PELUNASAN_PIUTANG';
+    final cat = category.toLowerCase();
+    if (id.startsWith('ASTCB-') || cat.contains('pembelian aset')) return 'CAPEX_ASET';
+    if (cat.contains('pelunasan tempo') || cat.contains('hutang supplier')) {
+      return 'PELUNASAN_HUTANG_SUPPLIER';
+    }
+    if (cat.contains('pelunasan piutang') || cat.contains('cicilan pinjaman')) {
+      return 'PELUNASAN_PIUTANG';
+    }
+    if (cat.contains('modal awal') || cat.contains('suntik owner') || cat.contains('modal owner')) {
+      return 'MODAL_OWNER';
+    }
+    if (cat.contains('prive') || cat.contains('tarik untung')) return 'PRIVE_OWNER';
+    return 'OPERASIONAL';
+  }
+
   factory OfficeCashbookEntry.fromRow(Map<String, dynamic> row) {
     final d = row['data'] is Map ? asMap(row['data']) : const <String, dynamic>{};
+    final id = asStr(row['id'], asStr(d['id']));
+    final kind = asStr(row['kind'], asStr(d['kind'], 'BEBAN_PERUSAHAAN'));
     final cat = asStr(row['category'], asStr(d['category']));
     final rawGrp = asStr(d['entryGroup'], asStr(d['entry_group']));
-    final inferredGrp = rawGrp.isNotEmpty
-        ? rawGrp
-        : (cat.toLowerCase().contains('prive') ? 'PRIVE_OWNER' : 'OPERASIONAL');
+    final inferredGrp = inferEntryGroup(
+      id: id,
+      kind: kind,
+      category: cat,
+      explicitGroup: rawGrp,
+    );
     return OfficeCashbookEntry(
-      id: asStr(row['id'], asStr(d['id'])),
+      id: id,
       branchId: asStr(row['branch_id'], asStr(d['branchId'], OfficeConfig.defaultBranchId)),
       date: asStr(row['entry_date'], asStr(d['date'], todayStrWib())),
-      kind: asStr(row['kind'], asStr(d['kind'], 'BEBAN_PERUSAHAAN')),
+      kind: kind,
       category: cat,
       note: asStr(row['note'], asStr(d['note'])),
       amount: asInt(row['amount'], asInt(d['amount'])),
@@ -374,6 +434,7 @@ class OfficeCashSummary {
     this.employeeReceivable = 0,
     this.totalActiveRows = 0,
     this.fromServer = false,
+    this.branchFilter = 'ALL',
   });
 
   final int mainCash;
@@ -381,6 +442,7 @@ class OfficeCashSummary {
   final int employeeReceivable;
   final int totalActiveRows;
   final bool fromServer;
+  final String branchFilter;
 
   int get totalCash => mainCash + reserveCash;
 }
@@ -614,6 +676,13 @@ class OfficeHrRequest {
 
   factory OfficeHrRequest.fromRow(Map<String, dynamic> row) {
     final d = row['data'] is Map ? asMap(row['data']) : const <String, dynamic>{};
+    var parsedDays = d['days'] != null ? asInt(d['days'], 0) : 0;
+    if (parsedDays <= 0) {
+      final dl = asStr(d['durationLabel']);
+      final m = RegExp(r'(\d+)\s*(?:hari|hr)\b', caseSensitive: false).firstMatch(dl);
+      if (m != null) parsedDays = int.tryParse(m.group(1)!) ?? 1;
+    }
+    if (parsedDays <= 0) parsedDays = 1;
     return OfficeHrRequest(
       id: asStr(row['id'], asStr(d['id'])),
       branchId: asStr(row['branch_id'], asStr(d['branchId'], OfficeConfig.defaultBranchId)),
@@ -628,7 +697,7 @@ class OfficeHrRequest {
       disbursedBy: asStr(row['disbursed_by'], asStr(d['disbursedBy'])),
       transferRef: asStr(row['transfer_ref'], asStr(d['transferRef'])),
       employeeId: asStr(d['employeeId'], asStr(d['employee_id'])),
-      days: asInt(d['days'], 1),
+      days: parsedDays,
       swapWithEmpId: asStr(d['swapWithEmpId']),
       swapWithEmpName: asStr(d['swapWithEmpName']),
       rawData: Map<String, dynamic>.from(d),
@@ -681,7 +750,7 @@ class OfficePayrollEntry {
       branchId: asStr(row['branch_id'], asStr(d['branchId'], OfficeConfig.defaultBranchId)),
       ym: asStr(row['ym'], asStr(d['ym'])),
       empName: asStr(row['emp_name'], asStr(d['empName'])),
-      baseSalary: asInt(row['base_salary'], asInt(d['baseSalary'], 1500000)),
+      baseSalary: asInt(row['base_salary'], asInt(d['baseSalary'], asInt(d['base'], 1500000))),
       allowance: asInt(row['allowance'], asInt(d['allowance'])),
       isPaid: asBool(row['is_paid'], asBool(d['isPaid'])),
       paymentStatus: asStr(row['payment_status'], asStr(d['paymentStatus'], 'Draft')),
@@ -730,7 +799,7 @@ class OfficeEmployee {
   final String emergencyContact;
   final Map<String, dynamic> rawData;
 
-  bool get isActive => status.toLowerCase() == 'aktif';
+  bool get isActive => status.trim().toLowerCase() != 'non-aktif';
   bool get isDeviceAccount =>
       name.toLowerCase().contains('perangkat kasir') || email.toLowerCase().startsWith('kasir.');
   bool get isIntern =>
@@ -753,7 +822,7 @@ class OfficeEmployee {
       status: asStr(row['status'], asStr(d['status'], 'Aktif')),
       roles: rolesList.isNotEmpty
           ? rolesList
-          : roleStr.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList(),
+          : roleStr.split(RegExp(r'[,;|]+')).map((e) => e.trim()).where((e) => e.isNotEmpty).toList(),
       employmentType: asStr(d['employmentType'], 'tetap'),
       joinDate: asStr(d['joinDate']),
       address: asStr(d['address']),
@@ -805,7 +874,7 @@ class OfficeLoan {
       branchId: asStr(row['branch_id'], asStr(d['branchId'], OfficeConfig.defaultBranchId)),
       employeeId: asStr(row['employee_id'], asStr(d['employeeId'])),
       employeeName: asStr(row['employee_name'], asStr(d['employeeName'])),
-      loanDate: asStr(row['loan_date'], asStr(d['loanDate'], todayStrWib())),
+      loanDate: asStr(row['loan_date'], asStr(d['loanDate'], asStr(d['date'], todayStrWib()))),
       totalAmount: asInt(row['total_amount'], asInt(d['totalAmount'])),
       paidAmount: asInt(row['paid_amount'], asInt(d['paidAmount'])),
       monthlyInstallment: asInt(row['monthly_installment'], asInt(d['monthlyInstallment'])),
@@ -833,7 +902,7 @@ class OfficeAttendance {
     this.photoInUrl = '',
     this.photoOutUrl = '',
     this.durationText = '',
-    this.distanceMeters = 0,
+    this.distanceMeters,
     this.note = '',
   });
 
@@ -849,14 +918,16 @@ class OfficeAttendance {
   final String photoInUrl;
   final String photoOutUrl;
   final String durationText;
-  final int distanceMeters;
+  final int? distanceMeters;
   final String note;
 
   bool get isLate => status.toLowerCase().contains('terlambat');
+  String get distanceLabel => distanceMeters == null ? '- m' : '$distanceMeters m';
   String get ym => wibYearMonthOf(dateStr.isNotEmpty ? dateStr : clockInTime);
 
   factory OfficeAttendance.fromRow(Map<String, dynamic> row) {
     final d = row['data'] is Map ? asMap(row['data']) : const <String, dynamic>{};
+    final rawDist = d['distanceMeters'] ?? row['distance_meters'];
     return OfficeAttendance(
       id: asStr(row['id'], asStr(d['id'])),
       branchId: asStr(row['branch_id'], asStr(d['branchId'], OfficeConfig.defaultBranchId)),
@@ -870,7 +941,7 @@ class OfficeAttendance {
       photoInUrl: asStr(row['photo_in_url'], asStr(d['photoInUrl'])),
       photoOutUrl: asStr(row['photo_out_url'], asStr(d['photoOutUrl'])),
       durationText: asStr(d['durationText']),
-      distanceMeters: asInt(d['distanceMeters']),
+      distanceMeters: rawDist == null ? null : asInt(rawDist),
       note: asStr(d['note']),
     );
   }
@@ -901,7 +972,7 @@ class OfficeSchedule {
     return OfficeSchedule(
       id: asStr(row['id'], asStr(d['id'])),
       branchId: asStr(row['branch_id'], asStr(d['branchId'], OfficeConfig.defaultBranchId)),
-      schedDate: asStr(row['sched_date'], asStr(d['schedDate'])),
+      schedDate: asStr(row['sched_date'], asStr(d['schedDate'], asStr(d['date']))),
       employeeId: asStr(row['employee_id'], asStr(d['employeeId'])),
       employeeName: asStr(row['employee_name'], asStr(d['employeeName'])),
       shiftName: asStr(row['shift_name'], asStr(d['shiftName'])),
@@ -914,6 +985,7 @@ class OfficeSchedule {
 class OfficeAnnouncement {
   const OfficeAnnouncement({
     required this.id,
+    this.branchId = OfficeConfig.defaultBranchId,
     required this.title,
     required this.body,
     required this.priority,
@@ -923,6 +995,7 @@ class OfficeAnnouncement {
   });
 
   final String id;
+  final String branchId;
   final String title;
   final String body;
   final String priority; // info | urgent
@@ -934,6 +1007,7 @@ class OfficeAnnouncement {
     final d = row['data'] is Map ? asMap(row['data']) : const <String, dynamic>{};
     return OfficeAnnouncement(
       id: asStr(row['id'], asStr(d['id'])),
+      branchId: asStr(row['branch_id'], asStr(d['branchId'], OfficeConfig.defaultBranchId)),
       title: asStr(row['title'], asStr(d['title'])),
       body: asStr(row['body'], asStr(d['body'])),
       priority: asStr(row['priority'], asStr(d['priority'], 'info')),
@@ -1019,6 +1093,8 @@ class OfficePosTxItem {
     required this.price,
     required this.subtotal,
     required this.totalLineCost,
+    this.isCustomPrice = false,
+    this.itemDiscount = 0,
   });
 
   final String id;
@@ -1029,6 +1105,8 @@ class OfficePosTxItem {
   final int price;
   final int subtotal;
   final int totalLineCost;
+  final bool isCustomPrice;
+  final int itemDiscount;
 
   bool get isDurian => isDurianText(name, category);
 
@@ -1046,6 +1124,8 @@ class OfficePosTxItem {
       price: asInt(m['price']),
       subtotal: asInt(m['subtotal']),
       totalLineCost: asInt(m['totalLineCost'], asInt(m['total_line_cost'], fallbackCost)),
+      isCustomPrice: asBool(m['isCustomPrice'], asBool(m['customPrice'])),
+      itemDiscount: asInt(m['itemDiscount'], asInt(m['discount'])),
     );
   }
 }
@@ -1063,6 +1143,7 @@ class OfficePosTx {
     required this.platformFee,
     required this.status,
     required this.items,
+    this.buyerMode = 'Umum',
     this.splitCash = 0,
     this.splitQris = 0,
     this.splitTransfer = 0,
@@ -1081,6 +1162,7 @@ class OfficePosTx {
   final int platformFee;
   final String status;
   final List<OfficePosTxItem> items;
+  final String buyerMode;
   final int splitCash;
   final int splitQris;
   final int splitTransfer;
@@ -1109,6 +1191,7 @@ class OfficePosTx {
       platformFee: asInt(d['platformFee'], asInt(d['platform_fee'])),
       status: asStr(row['status'], asStr(d['status'], 'success')),
       items: itemsList,
+      buyerMode: asStr(d['buyerMode'], asStr(d['buyerType'], 'Umum')),
       splitCash: asInt(split['cash']),
       splitQris: asInt(split['qris']),
       splitTransfer: asInt(split['transfer']),
@@ -1325,6 +1408,7 @@ class OfficeDurianItemRecap {
     required this.qty,
     required this.omset,
     required this.cost,
+    this.fee = 0,
   });
 
   final String name;
@@ -1332,8 +1416,54 @@ class OfficeDurianItemRecap {
   final double qty;
   final int omset;
   final int cost;
+  final int fee;
 
-  int get profit => omset - cost;
+  int get profit => omset - cost - fee;
+}
+
+/// Rincian 17-kolom per-item penjualan Durian (1:1 `buildDurianExportSheets` di `web/pos-ops-suite.js`).
+class OfficeDurianSaleItemRow {
+  const OfficeDurianSaleItemRow({
+    required this.txId,
+    required this.dateStr,
+    required this.branchId,
+    required this.cashier,
+    required this.customerName,
+    required this.buyerMode,
+    required this.paymentMethod,
+    required this.isMixed,
+    required this.itemName,
+    required this.unit,
+    required this.qty,
+    required this.unitPrice,
+    required this.isCustomPrice,
+    required this.itemDiscount,
+    required this.itemNetOmset,
+    required this.itemCost,
+    required this.itemFee,
+    required this.origTxTotal,
+  });
+
+  final String txId;
+  final String dateStr;
+  final String branchId;
+  final String cashier;
+  final String customerName;
+  final String buyerMode;
+  final String paymentMethod;
+  final bool isMixed;
+  final String itemName;
+  final String unit;
+  final double qty;
+  final int unitPrice;
+  final bool isCustomPrice;
+  final int itemDiscount;
+  final int itemNetOmset;
+  final int itemCost;
+  final int itemFee;
+  final int origTxTotal;
+
+  int get itemProfit => itemNetOmset - itemCost - itemFee;
 }
 
 class OfficeDurianTxRecap {
@@ -1368,7 +1498,9 @@ class OfficeDurianRecap {
     this.mixedTxCount = 0,
     this.totalOmset = 0,
     this.totalCost = 0,
+    this.totalFee = 0,
     this.totalProfit = 0,
+    this.wasteLoss = 0,
     this.cashOmset = 0,
     this.qrisOmset = 0,
     this.transferOmset = 0,
@@ -1377,13 +1509,16 @@ class OfficeDurianRecap {
     this.totalPieces = 0,
     this.topItems = const [],
     this.txRows = const [],
+    this.itemRows = const [],
   });
 
   final int txCount;
   final int mixedTxCount;
   final int totalOmset;
   final int totalCost;
+  final int totalFee;
   final int totalProfit;
+  final int wasteLoss;
   final int cashOmset;
   final int qrisOmset;
   final int transferOmset;
@@ -1392,13 +1527,20 @@ class OfficeDurianRecap {
   final double totalPieces;
   final List<OfficeDurianItemRecap> topItems;
   final List<OfficeDurianTxRecap> txRows;
+  final List<OfficeDurianSaleItemRow> itemRows;
+
+  int get profitAfterWaste => totalProfit - wasteLoss;
 
   /// Isolasi proporsional item durian dari nota campur (1:1 `computeDurianRecap` di `pos-ops-suite.js`).
-  static OfficeDurianRecap compute(List<OfficePosTx> txs) {
+  static OfficeDurianRecap compute(
+    List<OfficePosTx> txs, {
+    List<OfficePosWaste> wasteLogs = const [],
+  }) {
     var txCount = 0;
     var mixedCount = 0;
     var totalOmset = 0;
     var totalCost = 0;
+    var totalFee = 0;
     var totalProfit = 0;
     var cash = 0;
     var qris = 0;
@@ -1406,8 +1548,9 @@ class OfficeDurianRecap {
     var piutang = 0;
     var grams = 0.0;
     var pcs = 0.0;
-    final byItem = <String, ({String name, String unit, double qty, int omset, int cost})>{};
+    final byItem = <String, ({String name, String unit, double qty, int omset, int cost, int fee})>{};
     final rows = <OfficeDurianTxRecap>[];
+    final itemRows = <OfficeDurianSaleItemRow>[];
 
     for (final tx in txs) {
       if (tx.isCancelled || tx.items.isEmpty) continue;
@@ -1429,26 +1572,45 @@ class OfficeDurianRecap {
 
       totalOmset += durNet;
       totalCost += durCost;
+      totalFee += durFee;
       totalProfit += durProfit;
 
       final mLow = tx.paymentMethod.toLowerCase();
       if (mLow.contains('split')) {
-        cash += (tx.splitCash * share).round();
-        qris += (tx.splitQris * share).round();
-        tf += (tx.splitTransfer * share).round();
+        final brkSum = tx.splitCash + tx.splitQris + tx.splitTransfer;
+        if (brkSum > 0) {
+          var sCash = (durNet * (tx.splitCash / brkSum)).round();
+          var sQris = (durNet * (tx.splitQris / brkSum)).round();
+          var sTf = (durNet * (tx.splitTransfer / brkSum)).round();
+          final diff = durNet - (sCash + sQris + sTf);
+          if (diff != 0) {
+            if (sCash >= sQris && sCash >= sTf) {
+              sCash += diff;
+            } else if (sQris >= sTf) {
+              sQris += diff;
+            } else {
+              sTf += diff;
+            }
+          }
+          cash += sCash;
+          qris += sQris;
+          tf += sTf;
+        } else {
+          cash += durNet;
+        }
       } else if (mLow.contains('qris')) {
         qris += durNet;
-      } else if (mLow.contains('transfer') || mLow.contains('edc')) {
+      } else if (mLow.contains('transfer') || mLow.contains('edc') || mLow.contains('debit')) {
         tf += durNet;
       } else if (mLow.contains('piutang')) {
         if (tx.piutangStatus.toLowerCase() == 'lunas') {
           final pm = tx.piutangPaidMethod.toLowerCase();
           if (pm.contains('qris')) {
             qris += durNet;
-          } else if (pm.contains('transfer')) {
-            tf += durNet;
-          } else {
+          } else if (pm.contains('tunai') || pm.contains('cash')) {
             cash += durNet;
+          } else {
+            tf += durNet;
           }
         } else {
           piutang += durNet;
@@ -1457,23 +1619,53 @@ class OfficeDurianRecap {
         cash += durNet;
       }
 
-      for (final it in durItems) {
+      var allocOmset = 0;
+      var allocFee = 0;
+      for (var idx = 0; idx < durItems.length; idx++) {
+        final it = durItems[idx];
+        final isLast = idx == durItems.length - 1;
         if (it.unit.toLowerCase() == 'gram') {
           grams += it.qty;
         } else {
           pcs += it.qty;
         }
+        final itemShare = durSub > 0 ? it.subtotal / durSub : (1.0 / durItems.length);
+        final itemOmset = isLast ? (durNet - allocOmset) : (durNet * itemShare).round();
+        final itemFee = isLast ? (durFee - allocFee) : (durFee * itemShare).round();
+        allocOmset += itemOmset;
+        allocFee += itemFee;
+
         final key = '${it.name}::${it.unit}';
         final prev = byItem[key];
-        final itemShare = durSub > 0 ? it.subtotal / durSub : 1.0;
-        final itemOmset = (durNet * itemShare).round();
         byItem[key] = (
           name: it.name,
           unit: it.unit,
           qty: (prev?.qty ?? 0) + it.qty,
           omset: (prev?.omset ?? 0) + itemOmset,
           cost: (prev?.cost ?? 0) + it.totalLineCost,
+          fee: (prev?.fee ?? 0) + itemFee,
         );
+
+        itemRows.add(OfficeDurianSaleItemRow(
+          txId: tx.id,
+          dateStr: tx.dateStr,
+          branchId: tx.branchId,
+          cashier: tx.cashier,
+          customerName: tx.customerName,
+          buyerMode: tx.buyerMode,
+          paymentMethod: tx.paymentMethod,
+          isMixed: isMixed,
+          itemName: it.name,
+          unit: it.unit,
+          qty: it.qty,
+          unitPrice: it.price,
+          isCustomPrice: it.isCustomPrice,
+          itemDiscount: it.itemDiscount,
+          itemNetOmset: itemOmset,
+          itemCost: it.totalLineCost,
+          itemFee: itemFee,
+          origTxTotal: tx.total,
+        ));
       }
 
       rows.add(OfficeDurianTxRecap(
@@ -1490,6 +1682,13 @@ class OfficeDurianRecap {
       ));
     }
 
+    var durianWasteLoss = 0;
+    for (final w in wasteLogs) {
+      if (w.isTrueWaste && isDurianText(w.productName)) {
+        durianWasteLoss += w.totalLoss;
+      }
+    }
+
     final sortedItems = byItem.values
         .map((e) => OfficeDurianItemRecap(
               name: e.name,
@@ -1497,6 +1696,7 @@ class OfficeDurianRecap {
               qty: e.qty,
               omset: e.omset,
               cost: e.cost,
+              fee: e.fee,
             ))
         .toList()
       ..sort((a, b) => b.omset.compareTo(a.omset));
@@ -1506,7 +1706,9 @@ class OfficeDurianRecap {
       mixedTxCount: mixedCount,
       totalOmset: totalOmset,
       totalCost: totalCost,
+      totalFee: totalFee,
       totalProfit: totalProfit,
+      wasteLoss: durianWasteLoss,
       cashOmset: cash,
       qrisOmset: qris,
       transferOmset: tf,
@@ -1515,6 +1717,7 @@ class OfficeDurianRecap {
       totalPieces: pcs,
       topItems: sortedItems,
       txRows: rows,
+      itemRows: itemRows,
     );
   }
 }
@@ -1624,22 +1827,27 @@ class OfficeMonthlyFinancials {
       posFee += tx.platformFee;
       final mLow = tx.paymentMethod.toLowerCase();
       if (mLow.contains('split')) {
-        omsetTunai += tx.splitCash;
-        omsetQris += tx.splitQris;
-        omsetTf += tx.splitTransfer;
+        final sSum = tx.splitCash + tx.splitQris + tx.splitTransfer;
+        if (sSum > 0) {
+          omsetTunai += tx.splitCash;
+          omsetQris += tx.splitQris;
+          omsetTf += tx.splitTransfer;
+        } else {
+          omsetTunai += tx.total;
+        }
       } else if (mLow.contains('qris')) {
         omsetQris += tx.total;
-      } else if (mLow.contains('transfer') || mLow.contains('edc')) {
+      } else if (mLow.contains('transfer') || mLow.contains('edc') || mLow.contains('debit')) {
         omsetTf += tx.total;
       } else if (mLow.contains('piutang')) {
         if (tx.piutangStatus.toLowerCase() == 'lunas') {
           final pm = tx.piutangPaidMethod.toLowerCase();
           if (pm.contains('qris')) {
             omsetQris += tx.total;
-          } else if (pm.contains('transfer')) {
-            omsetTf += tx.total;
-          } else {
+          } else if (pm.contains('tunai') || pm.contains('cash')) {
             omsetTunai += tx.total;
+          } else {
+            omsetTf += tx.total;
           }
         }
       } else {
@@ -1648,11 +1856,12 @@ class OfficeMonthlyFinancials {
     }
 
     // 2. Susut buah murni POS bulan aktif
+    final monthWasteLogs = wasteLogs
+        .where((w) => w.isTrueWaste && w.ym == ym && matchBranch(w.branchId))
+        .toList();
     var posWasteLoss = 0;
-    for (final w in wasteLogs) {
-      if (w.isTrueWaste && w.ym == ym && matchBranch(w.branchId)) {
-        posWasteLoss += w.totalLoss;
-      }
+    for (final w in monthWasteLogs) {
+      posWasteLoss += w.totalLoss;
     }
 
     // 3. Biaya laci kasir POS operasional (kecualikan prive & kulakan_cash)
@@ -1722,15 +1931,12 @@ class OfficeMonthlyFinancials {
       }
     }
 
-    final mainCash = serverCashSummary != null && serverCashSummary.fromServer
-        ? serverCashSummary.mainCash
-        : localMain;
-    final reserveCash = serverCashSummary != null && serverCashSummary.fromServer
-        ? serverCashSummary.reserveCash
-        : localReserve;
-    final empReceivable = serverCashSummary != null && serverCashSummary.fromServer
-        ? serverCashSummary.employeeReceivable
-        : localEmpRec;
+    final useServerCash = serverCashSummary != null &&
+        serverCashSummary.fromServer &&
+        serverCashSummary.branchFilter == branchFilter;
+    final mainCash = useServerCash ? serverCashSummary.mainCash : localMain;
+    final reserveCash = useServerCash ? serverCashSummary.reserveCash : localReserve;
+    final empReceivable = useServerCash ? serverCashSummary.employeeReceivable : localEmpRec;
 
     // 5. Aset & Penyusutan (fix Bug Web #2: konsisten filter cabang!)
     var monthDepTotal = 0;
@@ -1821,7 +2027,7 @@ class OfficeMonthlyFinancials {
       unpaidPay: unpaidPay,
       netWorth: netWorth,
       expenseByCategory: expByCat,
-      durianRecap: OfficeDurianRecap.compute(monthTxs),
+      durianRecap: OfficeDurianRecap.compute(monthTxs, wasteLogs: monthWasteLogs),
     );
   }
 }
