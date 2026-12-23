@@ -1047,7 +1047,7 @@ class PosViewModel extends ChangeNotifier {
     required int actualCash,
     required int depositToOffice,
     required String note,
-    required List<String> checkedChecklist,
+    List<String> checkedChecklist = const [],
   }) async {
     if (offlineQueue.isNotEmpty) {
       throw Exception(

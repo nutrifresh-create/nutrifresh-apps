@@ -2926,29 +2926,9 @@ export function initPosOpsSuite(app, ctx) {
         const sinceDate = sinceStr ? new Date(sinceStr) : null;
         renderDurianRecapWidget('shiftDurianRecapContainer', app.state.transactions || [], sinceDate, 'Rekap Nutri Durian Shift Ini');
 
-        // 2. Checklist Tutup Toko wajib di dalam modal Tutup Shift
+        // 2. Checklist Tutup Toko dihapus sesuai permintaan Owner
         const box = document.getElementById('shiftClosingChecklistBox');
-        if (!box) return;
-        const items = getClosingChecklistItems();
-        if (!app.state.closingChecklistState) app.state.closingChecklistState = {};
-        const doneCount = items.filter(it => !!app.state.closingChecklistState[it.id]).length;
-        box.innerHTML = `
-          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
-            <div class="flex items-center justify-between">
-              <h4 class="font-extrabold text-slate-800 text-[11.5px]"><i class="fa-solid fa-clipboard-check text-nutri-green mr-1"></i> Checklist Tutup Toko (SOP Wajib)</h4>
-              <span class="text-[10.5px] font-black px-2 py-0.5 rounded-full ${doneCount === items.length ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'}">${doneCount}/${items.length} dicek</span>
-            </div>
-            <div class="space-y-1.5">
-              ${items.map(it => {
-                  const checked = !!app.state.closingChecklistState[it.id];
-                  return `<label class="flex items-start gap-2 p-2 rounded-xl border cursor-pointer transition ${checked ? 'bg-emerald-50/70 border-emerald-200 text-emerald-950' : 'bg-white border-gray-200 text-gray-700'}">
-                    <input type="checkbox" ${checked ? 'checked' : ''} onchange="posOps.toggleClosingCheck('${escJs(it.id)}', this.checked)" class="mt-0.5 w-4 h-4 accent-emerald-600 flex-shrink-0">
-                    <span class="text-[11px] font-semibold leading-snug">${esc(it.label)}</span>
-                  </label>`;
-              }).join('')}
-            </div>
-          </div>
-        `;
+        if (box) box.innerHTML = '';
     }
 
     function toggleClosingCheck(id, val) {
@@ -2958,9 +2938,7 @@ export function initPosOpsSuite(app, ctx) {
     }
 
     function validateClosingChecklist() {
-        const items = getClosingChecklistItems();
-        const missing = items.filter(it => !app.state.closingChecklistState?.[it.id]);
-        return { ok: missing.length === 0, missing, total: items.length, checkedIds: items.filter(it => app.state.closingChecklistState?.[it.id]).map(it => it.label) };
+        return { ok: true, missing: [], total: 0, checkedIds: [] };
     }
 
     // --- DURIAN TITIP (KEEP) & RETUR GARANSI ---

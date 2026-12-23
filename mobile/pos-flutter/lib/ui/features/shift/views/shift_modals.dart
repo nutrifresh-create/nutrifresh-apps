@@ -9,8 +9,8 @@ import '../../../../core/widgets/nf_animations.dart';
 import '../../../../core/widgets/pos_ui_kit.dart';
 import '../../shell/view_models/pos_view_model.dart';
 
-/// Kumpulan modal Shift Kasir (Buka Shift, Kas Keluar/Masuk Manual, Tutup Shift + SOP Checklist
-/// 7 poin + Rekap Durian) dan Modal Kunci/Buka PIN Owner.
+/// Kumpulan modal Shift Kasir (Buka Shift, Kas Keluar/Masuk Manual, Tutup Shift + Rekap Durian)
+/// dan Modal Kunci/Buka PIN Owner.
 class PosShiftModals {
   PosShiftModals._();
 
@@ -332,7 +332,6 @@ class _CloseShiftSheetState extends State<_CloseShiftSheet> {
   final _noteCtrl = TextEditingController();
   bool _depositTouched = false;
   bool _saving = false;
-  final Set<int> _checked = {};
 
   @override
   void initState() {
@@ -362,15 +361,6 @@ class _CloseShiftSheetState extends State<_CloseShiftSheet> {
 
   Future<void> _submit() async {
     final vm = widget.vm;
-    final checklist = vm.settings.closingChecklistItems;
-    if (!vm.isStrictOwner && _checked.length < checklist.length) {
-      PosToast.show(
-        context,
-        'Centang seluruh ${checklist.length} poin SOP Tutup Shift terlebih dahulu.',
-        isWarning: true,
-      );
-      return;
-    }
     if (_actualCtrl.text.trim().isEmpty) {
       PosToast.show(
         context,
@@ -383,15 +373,10 @@ class _CloseShiftSheetState extends State<_CloseShiftSheet> {
     final dep = parseFormattedInt(_depositCtrl.text);
     setState(() => _saving = true);
     try {
-      final doneList = [
-        for (var i = 0; i < checklist.length; i++)
-          if (_checked.contains(i)) checklist[i],
-      ];
       final log = await vm.closeShift(
         actualCash: act,
         depositToOffice: dep,
         note: _noteCtrl.text.trim(),
-        checkedChecklist: doneList,
       );
       if (mounted) {
         Navigator.of(context).pop();
@@ -417,7 +402,6 @@ class _CloseShiftSheetState extends State<_CloseShiftSheet> {
     final vm = widget.vm;
     final live = vm.liveShiftComputed;
     final dur = vm.liveShiftDurianRecap;
-    final checklist = vm.settings.closingChecklistItems;
 
     final actual = int.tryParse(_actualCtrl.text.replaceAll(RegExp(r'\D'), '')) ?? 0;
     final diff = actual - live.expectedCash;
@@ -622,70 +606,6 @@ class _CloseShiftSheetState extends State<_CloseShiftSheet> {
             ),
           ),
 
-          const SizedBox(height: 18),
-          PosSectionHeader(
-            title: 'SOP Checklist Tutup Shift',
-            badge: '${_checked.length}/${checklist.length}',
-            subtitle: vm.isStrictOwner
-                ? 'Owner dapat melewati checklist bila mendesak'
-                : 'Wajib dicentang semua sebelum tutup shift',
-            color: const Color(0xFF15803D),
-          ),
-          const SizedBox(height: 10),
-          PosCard(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            child: Column(
-              children: [
-                for (var i = 0; i < checklist.length; i++)
-                  InkWell(
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: () {
-                      setState(() {
-                        if (_checked.contains(i)) {
-                          _checked.remove(i);
-                        } else {
-                          _checked.add(i);
-                        }
-                      });
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 7),
-                      child: Row(
-                        children: [
-                          NfSpringCheckbox(
-                            value: _checked.contains(i),
-                            activeColor: const Color(0xFF15803D),
-                            onChanged: () {
-                              setState(() {
-                                if (_checked.contains(i)) {
-                                  _checked.remove(i);
-                                } else {
-                                  _checked.add(i);
-                                }
-                              });
-                            },
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              checklist[i],
-                              style: TextStyle(
-                                fontSize: 12.2,
-                                fontWeight: FontWeight.w700,
-                                decoration: _checked.contains(i)
-                                    ? TextDecoration.lineThrough
-                                    : null,
-                                color: _checked.contains(i) ? muted : null,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
           const SizedBox(height: 18),
           PosGradientButton(
             label: 'Tutup Shift & Cetak Laporan',

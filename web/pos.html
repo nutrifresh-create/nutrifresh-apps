@@ -7480,7 +7480,7 @@ html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
             buildDurianExportSheets,
             buildStockFlowReport,
             isDurianItem
-        } from "./pos-ops-suite.js?v=164.1";
+        } from "./pos-ops-suite.js?v=164.2";
 
         installGlobalErrorTracker("pos.html");
         window.__nfRegisterPushToken = (tok) => {
@@ -20005,17 +20005,13 @@ Kirim PIN sementara ini ke WhatsApp pelanggan sekarang?`, () => {
                     return this.showAlert("TUTUP SHIFT DITAHAN!\n\nKoneksi internet sedang terputus. Sambungkan Wi-Fi atau hotspot HP sebentar agar laporan tutup shift & setoran ke NutriFresh Office tersimpan akurat.");
                 }
                 const raw = document.getElementById('shiftActualCashInput').value.trim(); if (raw === '') return this.showAlert("Isi uang fisik riil di laci!");
-                const chkRes = window.posOps?.validateClosingChecklist ? window.posOps.validateClosingChecklist() : { ok: true, missing: [], checkedIds: [] };
-                if (!chkRes.ok && !this.state.isOwnerUnlocked) {
-                    return this.showAlert(`CHECKLIST TUTUP TOKO BELUM LENGKAP (${chkRes.total - chkRes.missing.length}/${chkRes.total})!\n\nWajib cek & centang semua item SOP dulu sebelum tutup shift:\n• ${chkRes.missing.map(m => m.label).join('\n• ')}`);
-                }
                 const init = this.state.shift.initialCash || 0, sales = this.state.shift.cashSales || 0, exp = this.state.shift.cashExpenses || 0, expected = init + sales - exp, actual = this.parseRupiahInput(raw), diff = actual - expected;
                 const nowIso = new Date().toISOString();
                 const depositToOffice = Math.max(0, this.parseRupiahInput(document.getElementById('shiftDepositToOfficeInput')?.value));
                 const closeNote = document.getElementById('shiftCloseNoteInput').value.trim() || '-';
                 const sinceDate = this.state.shift.openedAt ? new Date(this.state.shift.openedAt) : null;
                 const durianRecap = computeDurianRecap(this.state.transactions || [], sinceDate);
-                const rec = { id: this.generateUniqueId('SHF'), openedAt: this.state.shift.openedAt || nowIso, closedAt: nowIso, cashierName: this.state.currentCashier, initialCash: init, cashSales: sales, cashExpenses: exp, expectedCash: expected, actualCash: actual, depositToOffice, discrepancy: diff, status: diff === 0 ? 'Klop' : (diff < 0 ? 'Kurang' : 'Lebih'), recordStatus: 'active', note: closeNote, durianRecap, closingChecklist: chkRes.checkedIds || [] };
+                const rec = { id: this.generateUniqueId('SHF'), openedAt: this.state.shift.openedAt || nowIso, closedAt: nowIso, cashierName: this.state.currentCashier, initialCash: init, cashSales: sales, cashExpenses: exp, expectedCash: expected, actualCash: actual, depositToOffice, discrepancy: diff, status: diff === 0 ? 'Klop' : (diff < 0 ? 'Kurang' : 'Lebih'), recordStatus: 'active', note: closeNote, durianRecap, closingChecklist: [] };
                 if (this.state.isOfflineMode) { this.state.shiftLogs.unshift(rec); this.saveOfflineState(); } else if (user) await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'shift_logs', rec.id), rec);
 
                 let bridgeNote = '';
