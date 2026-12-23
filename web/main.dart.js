@@ -37244,7 +37244,7 @@ q=a5
 s=1
 break}a5.d=!1
 p=$.bbJ()
-p.bf(B.fE,"Initialize Supabase v2.18.5",null,null)
+p.bf(B.fE,"Initialize Supabase v2.18.6",null,null)
 o=new A.aBj(new A.aX(new A.ae($.ao,t.D),t.h))
 o.GY()
 n=B.VH.aPN(o)
@@ -37278,7 +37278,7 @@ a2=A.cW($.bl6(),o,o)
 a2.K(0,b)
 b=new A.alV(new A.b_f(),i,a2,d,A.w(o,t.QK),a0,a,n.b,c,a1)
 b.y=!0
-a1.bf(B.fE,"Initialize GoTrueClient v2.27.3 with url: "+i+", autoRefreshToken: true, flowType: "+c.b+", tickDuration: "+B.lA.k(0)+", tickThreshold: 3",null,null)
+a1.bf(B.fE,"Initialize GoTrueClient v2.27.4 with url: "+i+", autoRefreshToken: true, flowType: "+c.b+", tickDuration: "+B.lA.k(0)+", tickThreshold: 3",null,null)
 a1.bf(B.bU,"Initialize with headers: "+a2.k(0),null,null)
 c=new A.alQ(i,a2,d)
 c.ga2w()
@@ -37340,7 +37340,7 @@ m.K(0,A.lQ(f,o,o))
 o=A.buL(j,B.hF,null,null,m,b,null,g,B.lA,null)
 e.ch!==$&&A.aF()
 e.ch=o
-l.bf(B.fE,"Initialize SupabaseClient v2.16.6 with no custom access token",null,null)
+l.bf(B.fE,"Initialize SupabaseClient v2.16.7 with no custom access token",null,null)
 e.aDb()
 a5.b=e
 a5.aJz()
@@ -144623,7 +144623,7 @@ s($,"bKb","bol",()=>B.a3.tZ(B.L,t.Cm).tZ(B.kO,t.N))
 s($,"bKc","bom",()=>A.ay("^(?<header>[^\\.\\s]+)\\.(?<payload>[^\\.\\s]+)\\.(?<signature>[^\\.\\s]+)$",!0,!1))
 s($,"bJf","bnR",()=>A.fz("supabase.auth"))
 s($,"bEz","bl6",()=>{var q=t.N
-return A.S(["X-Client-Info",A.DF("gotrue-dart","2.27.3",null)],q,q)})
+return A.S(["X-Client-Info",A.DF("gotrue-dart","2.27.4",null)],q,q)})
 s($,"bEi","bb1",()=>A.boW("2024-01-01",A.agD("2024-01-01T00:00:00.0Z")))
 s($,"bEn","acQ",()=>A.ay("^[\\w!#%&'*+\\-.^`|~]+$",!0,!1))
 s($,"bJl","b6J",()=>A.ay("\\r\\n|\\r|\\n",!0,!1))
@@ -144773,9 +144773,9 @@ return q})
 s($,"bEB","bl8",()=>{var q=t.N
 return A.S(["X-Client-Info",A.DF("storage-dart","2.8.1",null)],q,q)})
 s($,"bEC","bl5",()=>{var q=t.z,p=t.N
-return A.lQ(A.S(["X-Client-Info",A.DF("supabase-dart","2.16.6",A.bft(null,null,null))],q,q),p,p)})
+return A.lQ(A.S(["X-Client-Info",A.DF("supabase-dart","2.16.7",A.bft(null,null,null))],q,q),p,p)})
 s($,"bED","bl4",()=>{var q=t.z,p=t.N
-return A.lQ(A.S(["X-Client-Info",A.DF("supabase-flutter","2.18.5",A.bft(null,null,null))],q,q),p,p)})
+return A.lQ(A.S(["X-Client-Info",A.DF("supabase-flutter","2.18.6",A.bft(null,null,null))],q,q),p,p)})
 s($,"bJe","ad6",()=>A.X(A.X(A.oj(),"window"),"localStorage"))
 s($,"bJg","bbJ",()=>A.fz("supabase.supabase_flutter"))
 s($,"bHe","cb",()=>new A.a0B(B.uy,A.dj(null,t.H)))
