@@ -3,13 +3,147 @@
 <head>
   <base href="$FLUTTER_BASE_HREF">
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta http-equiv="X-UA-Compatible" content="IE=Edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>NutriFresh POS — Kasir, Stok &amp; Operasional</title>
+  <meta name="description" content="Aplikasi Kasir POS, Timbangan, Manajemen Stok, Pre-Order Parsel &amp; Laporan 14-Sheet NutriFresh.">
+
+  <!-- Theme & Apple iOS / Android PWA Standalone -->
   <meta name="theme-color" content="#0F766E">
-  <title>NutriFresh POS</title>
-  <link rel="icon" type="image/png" href="icons/Icon-192.png"/>
-  <link rel="manifest" href="manifest.json">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="NutriFresh POS">
+  <link rel="apple-touch-icon" href="/icon-pos.png">
+  <link rel="icon" type="image/png" href="/icon-pos.png">
+  <link rel="manifest" href="/manifest-pos.json">
+
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0F766E;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior: none;
+    }
+    #nf-pos-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      background: linear-gradient(155deg, #0D5C55 0%, #0F766E 50%, #15803D 100%);
+      transition: opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.36s ease;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    #nf-pos-splash.is-done {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .nf-sp-badge {
+      width: 96px;
+      height: 96px;
+      border-radius: 28px;
+      background: rgba(255, 255, 255, 0.96);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      box-sizing: border-box;
+      box-shadow: 0 22px 44px rgba(0, 0, 0, 0.28);
+      animation: nfPop 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .nf-sp-badge img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .nf-sp-title {
+      color: #FFFFFF;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin: 0;
+    }
+    .nf-sp-sub {
+      color: rgba(255, 255, 255, 0.80);
+      font-size: 12.5px;
+      font-weight: 600;
+      margin: -10px 0 0;
+    }
+    .nf-sp-bar {
+      width: 128px;
+      height: 4px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.22);
+      overflow: hidden;
+      position: relative;
+      margin-top: 4px;
+    }
+    .nf-sp-bar::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      width: 45%;
+      border-radius: 9999px;
+      background: #A3E635;
+      animation: nfLoad 1.15s ease-in-out infinite;
+    }
+    .nf-sp-classic {
+      position: fixed;
+      bottom: 24px;
+      color: rgba(255, 255, 255, 0.72);
+      font-size: 11.5px;
+      text-decoration: none;
+      padding: 6px 14px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.12);
+    }
+    @keyframes nfPop {
+      from { opacity: 0; transform: scale(0.86) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes nfLoad {
+      0% { transform: translateX(-110%); }
+      100% { transform: translateX(240%); }
+    }
+  </style>
 </head>
 <body>
+  <div id="nf-pos-splash" aria-label="Memuat NutriFresh POS">
+    <div class="nf-sp-badge">
+      <img src="/logo.png" alt="NutriFresh POS" onerror="this.onerror=null;this.src='/icon-pos.png';">
+    </div>
+    <p class="nf-sp-title">NutriFresh POS</p>
+    <p class="nf-sp-sub">Kasir • Stok • PO Parsel • Laporan</p>
+    <div class="nf-sp-bar" aria-hidden="true"></div>
+    <a class="nf-sp-classic" href="/pos-classic">Buka POS Klasik (HTML)</a>
+  </div>
+
+  <script>
+    (function () {
+      function hideSplash() {
+        var el = document.getElementById('nf-pos-splash');
+        if (!el || el.classList.contains('is-done')) return;
+        el.classList.add('is-done');
+        setTimeout(function () { if (el && el.parentNode) el.parentNode.removeChild(el); }, 420);
+      }
+      window.addEventListener('flutter-first-frame', hideSplash, { once: true });
+      setTimeout(hideSplash, 14000);
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then(function (regs) {
+          regs.forEach(function (r) { try { r.update(); } catch (_) {} });
+        }).catch(function () {});
+      }
+    })();
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

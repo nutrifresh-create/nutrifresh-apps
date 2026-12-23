@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -43,19 +44,21 @@ class _PosScannerPageState extends State<PosScannerPage> {
     });
 
     try {
-      var status = await Permission.camera.status;
-      if (!status.isGranted) {
-        status = await Permission.camera.request();
-      }
-      if (!mounted) return;
+      if (!kIsWeb) {
+        var status = await Permission.camera.status;
+        if (!status.isGranted) {
+          status = await Permission.camera.request();
+        }
+        if (!mounted) return;
 
-      if (!status.isGranted) {
-        setState(() {
-          _checkingPerm = false;
-          _permGranted = false;
-          _permPermanentlyDenied = status.isPermanentlyDenied;
-        });
-        return;
+        if (!status.isGranted) {
+          setState(() {
+            _checkingPerm = false;
+            _permGranted = false;
+            _permPermanentlyDenied = status.isPermanentlyDenied;
+          });
+          return;
+        }
       }
 
       await _ctrl?.dispose();

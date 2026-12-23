@@ -24,9 +24,10 @@ class PosSupabaseService {
   /// Mengembalikan `true` jika selesai secara native, `false` jika dibatalkan / lanjut via OAuth deep link.
   Future<bool> signInWithGoogle() async {
     if (kIsWeb) {
+      final webRedirect = '${Uri.base.origin}/pos/';
       await _db.auth.signInWithOAuth(
         OAuthProvider.google,
-        redirectTo: PosConfig.oauthRedirectUrl,
+        redirectTo: webRedirect,
         queryParams: const {'prompt': 'select_account'},
       );
       return false;
@@ -76,9 +77,11 @@ class PosSupabaseService {
             .eq('id', uid);
       }
     } catch (_) {}
-    try {
-      await GoogleSignIn().signOut();
-    } catch (_) {}
+    if (!kIsWeb) {
+      try {
+        await GoogleSignIn().signOut();
+      } catch (_) {}
+    }
     await _db.auth.signOut();
   }
 

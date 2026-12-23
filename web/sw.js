@@ -1,5 +1,5 @@
-const SW_VERSION = 'v166.0';
-const CACHE_NAME = 'nutrifresh-v166.0';
+const SW_VERSION = 'v167.0';
+const CACHE_NAME = 'nutrifresh-v167.0';
 const CDN_CACHE_NAME = 'nutrifresh-cdn-static-v1580';
 const CACHEABLE_CDN_HOSTS = [
   'cdn.tailwindcss.com',
@@ -12,7 +12,7 @@ const CACHEABLE_CDN_HOSTS = [
 ];
 const CORE_ASSETS = [
   '/',
-  '/pos.html',
+  '/pos-classic.html',
   '/office.html',
   '/staff.html',
   '/download.html',
@@ -70,6 +70,7 @@ async function toCleanResponse(response) {
 function getCanonicalCacheKey(pathname) {
   const p = String(pathname || '/').replace(/\/+$/, '') || '/';
   if (p === '/' || p === '/index' || p === '/index.html') return '/';
+  if (p === '/pos-classic' || p === '/pos-classic.html') return '/pos-classic.html';
   if (p === '/pos' || p === '/pos.html') return '/pos.html';
   if (p === '/office' || p === '/office.html') return '/office.html';
   if (p === '/staff' || p === '/staff.html') return '/staff.html';
@@ -167,8 +168,10 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Lewati cache SW untuk bundle runtime Flutter Web & iframe peta agar tidak pernah timeout / basi di iOS Safari
+  // Lewati cache SW untuk bundle runtime Flutter Web (Customer & POS /pos/) & iframe peta agar tidak pernah timeout / basi di iOS Safari
   if (
+    url.pathname === '/pos/' ||
+    url.pathname.startsWith('/pos/') ||
     url.pathname === '/main.dart.js' ||
     url.pathname === '/flutter.js' ||
     url.pathname === '/flutter_bootstrap.js' ||
