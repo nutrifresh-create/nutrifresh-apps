@@ -36,6 +36,8 @@ NF_UPDATER_PATHS_XML = '''<?xml version="1.0" encoding="utf-8"?>
 <paths>
     <cache-path name="apk_updates" path="updates/" />
     <external-cache-path name="ext_apk_updates" path="updates/" />
+    <external-path name="ext_downloads" path="Download/" />
+    <external-files-path name="ext_app_files" path="." />
 </paths>
 '''
 
@@ -192,17 +194,21 @@ import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothSocket
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioManager
+import android.media.MediaScannerConnection
 import android.media.ToneGenerator
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
+import android.provider.MediaStore
 import android.provider.Settings
 import android.util.Base64
 import androidx.core.app.ActivityCompat
@@ -223,6 +229,7 @@ class MainActivity : FlutterActivity() {
         private const val AUDIO_CHANNEL = "id.my.nutrifresh.pos/audio"
         private const val NOTIF_CHANNEL = "id.my.nutrifresh.pos/notif"
         private const val UPDATER_CHANNEL = "id.my.nutrifresh.pos/updater"
+        private const val FILES_CHANNEL = "id.my.nutrifresh.pos/files"
         private const val REQ_BT_PERMS = 9412
         private val SPP_UUID: UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
 
@@ -581,6 +588,122 @@ class MainActivity : FlutterActivity() {
                         result.success(true)
                     } catch (e: Throwable) {
                         result.error("INSTALL_ERR", e.message ?: "Gagal membuka pemasang APK", null)
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
+
+        // 5. Native Download ke Folder Publik Download/NutriFresh (MediaStore API 29+ tanpa izin runtime)
+        MethodChannel(messenger, FILES_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "saveToDownloads" -> {
+                    val bytes = call.argument<ByteArray>("bytes")
+                    val rawName = (call.argument<String>("fileName") ?: "NutriFresh_File.xlsx").trim()
+                    val mime = (call.argument<String>("mimeType") ?: "application/octet-stream").trim()
+                    val rawSub = (call.argument<String>("subFolder") ?: "NutriFresh").trim()
+                    if (bytes == null || bytes.isEmpty()) {
+                        result.error("EMPTY_BYTES", "Isi file kosong.", null)
+                        return@setMethodCallHandler
+                    }
+                    val safeName = rawName.replace(Regex("[^A-Za-z0-9._\\- ()]"), "_").ifBlank { "NutriFresh_File" }
+                    val cleanSub = rawSub.replace(Regex("[^A-Za-z0-9_\\-]"), "")
+                    printExecutor.execute {
+                        try {
+                            val outMap: Map<String, Any> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                                val relPath = if (cleanSub.isNotEmpty()) {
+                                    "${Environment.DIRECTORY_DOWNLOADS}/$cleanSub"
+                                } else {
+                                    Environment.DIRECTORY_DOWNLOADS
+                                }
+                                val values = ContentValues().apply {
+                                    put(MediaStore.Downloads.DISPLAY_NAME, safeName)
+                                    put(MediaStore.Downloads.MIME_TYPE, mime)
+                                    put(MediaStore.Downloads.RELATIVE_PATH, relPath)
+                                    put(MediaStore.Downloads.IS_PENDING, 1)
+                                }
+                                val resolver = contentResolver
+                                val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                                    ?: throw IllegalStateException("Gagal membuat berkas di folder Download.")
+                                try {
+                                    resolver.openOutputStream(uri)?.use { out ->
+                                        out.write(bytes)
+                                        out.flush()
+                                    } ?: throw IllegalStateException("Gagal menulis stream berkas.")
+                                    val doneVals = ContentValues().apply {
+                                        put(MediaStore.Downloads.IS_PENDING, 0)
+                                    }
+                                    resolver.update(uri, doneVals, null, null)
+                                    var finalName = safeName
+                                    try {
+                                        resolver.query(uri, arrayOf(MediaStore.Downloads.DISPLAY_NAME), null, null, null)?.use { c ->
+                                            if (c.moveToFirst()) {
+                                                val n = c.getString(0)
+                                                if (!n.isNullOrBlank()) finalName = n
+                                            }
+                                        }
+                                    } catch (_: Throwable) {}
+                                    mapOf(
+                                        "uri" to uri.toString(),
+                                        "displayPath" to "$relPath/$finalName",
+                                        "fileName" to finalName,
+                                        "savedDirectly" to true
+                                    )
+                                } catch (wErr: Throwable) {
+                                    try { resolver.delete(uri, null, null) } catch (_: Throwable) {}
+                                    throw wErr
+                                }
+                            } else {
+                                @Suppress("DEPRECATION")
+                                val pubDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+                                var targetDir = if (cleanSub.isNotEmpty()) File(pubDir, cleanSub) else pubDir
+                                if (!targetDir.exists()) targetDir.mkdirs()
+                                if (!targetDir.canWrite()) {
+                                    val appDl = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: cacheDir
+                                    targetDir = if (cleanSub.isNotEmpty()) File(appDl, cleanSub) else appDl
+                                    if (!targetDir.exists()) targetDir.mkdirs()
+                                }
+                                val outFile = File(targetDir, safeName)
+                                outFile.writeBytes(bytes)
+                                try {
+                                    MediaScannerConnection.scanFile(this, arrayOf(outFile.absolutePath), arrayOf(mime), null)
+                                } catch (_: Throwable) {}
+                                val uriStr = try {
+                                    FileProvider.getUriForFile(this, "$packageName.nf_updater_provider", outFile).toString()
+                                } catch (_: Throwable) {
+                                    Uri.fromFile(outFile).toString()
+                                }
+                                mapOf(
+                                    "uri" to uriStr,
+                                    "displayPath" to "Download/${if (cleanSub.isNotEmpty()) "$cleanSub/" else ""}$safeName",
+                                    "fileName" to safeName,
+                                    "savedDirectly" to true
+                                )
+                            }
+                            mainHandler.post { result.success(outMap) }
+                        } catch (e: Throwable) {
+                            mainHandler.post {
+                                result.error("SAVE_ERR", e.message ?: "Gagal menyimpan file ke Download", null)
+                            }
+                        }
+                    }
+                }
+                "openDownloadedUri" -> {
+                    val uriStr = (call.argument<String>("uri") ?: "").trim()
+                    val mime = (call.argument<String>("mimeType") ?: "*/*").trim()
+                    if (uriStr.isEmpty()) {
+                        result.success(false)
+                        return@setMethodCallHandler
+                    }
+                    try {
+                        val viewIntent = Intent(Intent.ACTION_VIEW).apply {
+                            setDataAndType(Uri.parse(uriStr), mime)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        startActivity(viewIntent)
+                        result.success(true)
+                    } catch (_: Throwable) {
+                        result.success(false)
                     }
                 }
                 else -> result.notImplemented()

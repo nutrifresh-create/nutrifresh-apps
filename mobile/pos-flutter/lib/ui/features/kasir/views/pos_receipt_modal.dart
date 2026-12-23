@@ -145,12 +145,24 @@ class _PosReceiptModalState extends State<PosReceiptModal> {
         settings: widget.vm.settings,
         branchName: widget.vm.activeBranch.name,
       );
-      await nfShareDocumentBytes(
+      final fname = 'Invoice_NutriFresh_${widget.tx.id}.pdf';
+      final shareText =
+          'Invoice Resmi ${widget.vm.settings.storeName} — #${widget.tx.id} (${formatRupiah(widget.tx.total)})';
+      final saved = await nfDownloadDocumentBytes(
         bytes,
-        fileName: 'Invoice_NutriFresh_${widget.tx.id}.pdf',
+        fileName: fname,
         mimeType: 'application/pdf',
-        text: 'Invoice Resmi ${widget.vm.settings.storeName} — #${widget.tx.id} (${formatRupiah(widget.tx.total)})',
       );
+      if (mounted) {
+        NfMotion.success();
+        await showPosDownloadSuccessSheet(
+          context,
+          file: saved,
+          bytes: bytes,
+          shareText: shareText,
+          title: 'Invoice A4 PDF Berhasil Diunduh!',
+        );
+      }
     } catch (e) {
       if (mounted) PosToast.show(context, 'Gagal buat Invoice A4 PDF: $e', isError: true);
     } finally {

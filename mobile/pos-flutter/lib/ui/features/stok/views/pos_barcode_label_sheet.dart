@@ -134,11 +134,24 @@ class _PosBarcodeLabelSheetState extends State<PosBarcodeLabelSheet> {
       final img = await boundary.toImage(pixelRatio: 3.0);
       final bd = await img.toByteData(format: ui.ImageByteFormat.png);
       if (bd == null) throw Exception('Gagal merender gambar stiker.');
-      await nfSharePngBytes(
-        bd.buffer.asUint8List(),
-        fileName: 'Stiker_${prod.name.replaceAll(RegExp(r'[^A-Za-z0-9]'), '_')}.png',
-        text: 'Stiker Harga & Barcode ${prod.name} (${formatRupiah(prod.price)}/${prod.displayUnitLabel})',
+      final bytes = bd.buffer.asUint8List();
+      final fname = 'Stiker_${prod.name.replaceAll(RegExp(r'[^A-Za-z0-9]'), '_')}.png';
+      final shareText = 'Stiker Harga & Barcode ${prod.name} (${formatRupiah(prod.price)}/${prod.displayUnitLabel})';
+      final saved = await nfDownloadDocumentBytes(
+        bytes,
+        fileName: fname,
+        mimeType: 'image/png',
       );
+      if (mounted) {
+        NfMotion.success();
+        await showPosDownloadSuccessSheet(
+          context,
+          file: saved,
+          bytes: bytes,
+          shareText: shareText,
+          title: 'Stiker PNG Berhasil Diunduh!',
+        );
+      }
     } catch (e) {
       if (mounted) PosToast.show(context, 'Gagal ekspor PNG: $e', isError: true);
     } finally {

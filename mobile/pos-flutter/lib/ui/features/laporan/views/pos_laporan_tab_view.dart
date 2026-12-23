@@ -185,12 +185,22 @@ class _PosLaporanTabViewState extends State<PosLaporanTabView> {
         members: vm.members,
         includeCost: vm.canSeeHpp,
       );
-      await PosReportExporter.shareExcelBytes(
+      final fname = 'NutriFresh_Laporan_Lengkap_${_period.key}_${todayStrWib()}.xlsx';
+      final shareText = 'Laporan Lengkap 14 Sheet NutriFresh (${_period.label}) — ${vm.activeBranch.name}';
+      final saved = await PosReportExporter.downloadExcelBytes(
         bytes: bytes,
-        fileName: 'NutriFresh_Laporan_Lengkap_${_period.key}_${todayStrWib()}.xlsx',
-        shareText: 'Laporan Lengkap 14 Sheet NutriFresh (${_period.label}) — ${vm.activeBranch.name}',
+        fileName: fname,
       );
-      if (mounted) PosToast.show(context, 'File Excel 14 Sheet (.xlsx) siap dibagikan!');
+      if (mounted) {
+        NfMotion.success();
+        await showPosDownloadSuccessSheet(
+          context,
+          file: saved,
+          bytes: bytes,
+          shareText: shareText,
+          title: 'Excel 14 Sheet Berhasil Diunduh!',
+        );
+      }
     } catch (e) {
       if (mounted) PosToast.show(context, 'Gagal ekspor Excel: $e', isError: true);
     } finally {
@@ -210,12 +220,22 @@ class _PosLaporanTabViewState extends State<PosLaporanTabView> {
         periodHolds: vm.durianHolds,
         includeCost: vm.canSeeHpp,
       );
-      await PosReportExporter.shareExcelBytes(
+      final fname = 'NutriFresh_Durian_${_period.key}_${todayStrWib()}.xlsx';
+      final shareText = 'Laporan Khusus Nutri Durian (${_period.label}) — ${vm.activeBranch.name}';
+      final saved = await PosReportExporter.downloadExcelBytes(
         bytes: bytes,
-        fileName: 'NutriFresh_Durian_${_period.key}_${todayStrWib()}.xlsx',
-        shareText: 'Laporan Khusus Nutri Durian (${_period.label}) — ${vm.activeBranch.name}',
+        fileName: fname,
       );
-      if (mounted) PosToast.show(context, 'File Excel Durian (.xlsx) siap dibagikan!');
+      if (mounted) {
+        NfMotion.success();
+        await showPosDownloadSuccessSheet(
+          context,
+          file: saved,
+          bytes: bytes,
+          shareText: shareText,
+          title: 'Excel Durian Berhasil Diunduh!',
+        );
+      }
     } catch (e) {
       if (mounted) PosToast.show(context, 'Gagal ekspor Durian: $e', isError: true);
     } finally {
@@ -234,12 +254,22 @@ class _PosLaporanTabViewState extends State<PosLaporanTabView> {
         flowRows: flowRows,
         serverLogs: _serverLogs,
       );
-      await PosReportExporter.shareExcelBytes(
+      final fname = 'NutriFresh_KeluarMasuk_${_period.key}_${todayStrWib()}.xlsx';
+      final shareText = 'Laporan Buah Keluar-Masuk (${_period.label}) — ${vm.activeBranch.name}';
+      final saved = await PosReportExporter.downloadExcelBytes(
         bytes: bytes,
-        fileName: 'NutriFresh_KeluarMasuk_${_period.key}_${todayStrWib()}.xlsx',
-        shareText: 'Laporan Buah Keluar-Masuk (${_period.label}) — ${vm.activeBranch.name}',
+        fileName: fname,
       );
-      if (mounted) PosToast.show(context, 'File Excel Keluar-Masuk (.xlsx) siap dibagikan!');
+      if (mounted) {
+        NfMotion.success();
+        await showPosDownloadSuccessSheet(
+          context,
+          file: saved,
+          bytes: bytes,
+          shareText: shareText,
+          title: 'Excel Keluar-Masuk Berhasil Diunduh!',
+        );
+      }
     } catch (e) {
       if (mounted) PosToast.show(context, 'Gagal ekspor Keluar-Masuk: $e', isError: true);
     } finally {

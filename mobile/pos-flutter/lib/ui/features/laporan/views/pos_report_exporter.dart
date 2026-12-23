@@ -1109,6 +1109,22 @@ class PosReportExporter {
     );
   }
 
+  /// Unduh langsung berkas `.xlsx` asli ke folder `Download/NutriFresh` di perangkat.
+  static Future<NfDownloadedFile> downloadExcelBytes({
+    required Uint8List bytes,
+    required String fileName,
+  }) async {
+    final safeName = fileName.endsWith('.xlsx')
+        ? fileName
+        : '${fileName.replaceAll(RegExp(r'\.xls$'), '')}.xlsx';
+    return nfDownloadDocumentBytes(
+      bytes,
+      fileName: safeName,
+      mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      subFolder: 'NutriFresh',
+    );
+  }
+
   /// Simpan sementara & bagikan berkas `.xlsx` asli melalui Android Share Sheet.
   static Future<void> shareExcelBytes({
     required Uint8List bytes,

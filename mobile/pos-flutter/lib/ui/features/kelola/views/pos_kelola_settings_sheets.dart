@@ -2781,14 +2781,24 @@ class _PosOwnerMaintenanceSheetState extends State<PosOwnerMaintenanceSheet> {
       final data = await widget.vm.fetchFullBackupPayload();
       final jsonStr = const JsonEncoder.withIndent('  ').convert(data);
       final bytes = Uint8List.fromList(utf8.encode(jsonStr));
-      await nfShareDocumentBytes(
+      final fname = 'Backup_NutriFresh_${todayStrWib()}.json';
+      final shareText = 'Backup penuh database NutriFresh (${todayStrWib()})';
+      final saved = await nfDownloadDocumentBytes(
         bytes,
-        fileName: 'Backup_NutriFresh_${todayStrWib()}.json',
+        fileName: fname,
         mimeType: 'application/json',
-        text: 'Backup penuh database NutriFresh (${todayStrWib()})',
       );
       await widget.vm.markBackupCompleted();
-      if (mounted) PosToast.show(context, 'Backup JSON selesai! Pengingat 7 hari direset.');
+      if (mounted) {
+        NfMotion.success();
+        await showPosDownloadSuccessSheet(
+          context,
+          file: saved,
+          bytes: bytes,
+          shareText: shareText,
+          title: 'Backup JSON Berhasil Diunduh!',
+        );
+      }
     } catch (e) {
       if (mounted) PosToast.show(context, 'Gagal unduh backup: $e', isError: true);
     } finally {

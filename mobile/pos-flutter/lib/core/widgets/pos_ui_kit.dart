@@ -1,8 +1,10 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
 import '../motion/nf_motion.dart';
+import '../services/nf_file_share.dart';
 import '../theme/nutrifresh_theme.dart';
 import 'nf_animations.dart';
 import 'nf_fruit_loader.dart';
@@ -1045,4 +1047,170 @@ Future<String?> showPosInputSheet(
   );
   ctrl.dispose();
   return res;
+}
+
+/// Sheet konfirmasi setelah berkas berhasil diunduh langsung ke folder `Download/NutriFresh`
+/// dengan tombol cepat **Buka File** dan **Bagikan** (opsional ke WA / Drive / Gmail).
+Future<void> showPosDownloadSuccessSheet(
+  BuildContext context, {
+  required NfDownloadedFile file,
+  required Uint8List bytes,
+  required String shareText,
+  String title = 'File Berhasil Diunduh!',
+}) async {
+  await NfMotion.showSmoothSheet<void>(
+    context: context,
+    builder: (ctx) {
+      final isDark = Theme.of(ctx).brightness == Brightness.dark;
+      final muted = isDark ? NfColors.mutedDark : NfColors.mutedLight;
+      final canOpen = file.savedDirectly && file.nativeUri.isNotEmpty;
+      return Padding(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          12,
+          20,
+          MediaQuery.viewInsetsOf(ctx).bottom + 24,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 42,
+                height: 4.5,
+                decoration: BoxDecoration(
+                  color: muted.withValues(alpha: 0.35),
+                  borderRadius: BorderRadius.circular(99),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Center(
+              child: PosSquircleIcon(
+                icon: Icons.download_done_rounded,
+                color: Color(0xFF15803D),
+                size: 54,
+                iconSize: 28,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 17.2, fontWeight: FontWeight.w900),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              file.savedDirectly
+                  ? 'Tersimpan permanen di penyimpanan HP Anda (bisa dilihat lewat File Manager → Download).'
+                  : 'Berkas siap dibuka atau dibagikan ke aplikasi lain.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: muted, height: 1.4),
+            ),
+            const SizedBox(height: 14),
+            PosCard(
+              padding: const EdgeInsets.all(12),
+              radius: 16,
+              tintColor: const Color(0xFF15803D).withValues(alpha: isDark ? 0.16 : 0.07),
+              borderColor: const Color(0xFF15803D).withValues(alpha: 0.28),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.insert_drive_file_rounded, size: 18, color: Color(0xFF15803D)),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          file.fileName,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12.6, fontWeight: FontWeight.w900),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      PosStatusBadge(
+                        label: file.formattedSize,
+                        color: const Color(0xFF0F766E),
+                        compact: true,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Icon(Icons.folder_rounded, size: 14, color: muted),
+                      const SizedBox(width: 5),
+                      Expanded(
+                        child: Text(
+                          file.displayPath,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 11, color: muted, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () async {
+                      Navigator.of(ctx).pop();
+                      await nfShareDocumentBytes(
+                        bytes,
+                        fileName: file.fileName,
+                        mimeType: file.mimeType,
+                        text: shareText,
+                      );
+                    },
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(48),
+                      foregroundColor: const Color(0xFF0F766E),
+                      side: BorderSide(color: const Color(0xFF0F766E).withValues(alpha: 0.45)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    ),
+                    icon: const Icon(Icons.share_rounded, size: 18),
+                    label: const Text('Bagikan', style: TextStyle(fontWeight: FontWeight.w900)),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  flex: 2,
+                  child: PosGradientButton(
+                    label: canOpen ? 'Buka File' : 'Selesai',
+                    icon: canOpen ? Icons.open_in_new_rounded : Icons.check_rounded,
+                    colors: const [Color(0xFF0F766E), Color(0xFF15803D)],
+                    height: 48,
+                    onTap: () async {
+                      if (!canOpen) {
+                        Navigator.of(ctx).pop();
+                        return;
+                      }
+                      final opened = await nfOpenDownloadedFile(file);
+                      if (ctx.mounted) {
+                        Navigator.of(ctx).pop();
+                      }
+                      if (!opened && context.mounted) {
+                        PosToast.show(
+                          context,
+                          'Tersimpan di ${file.displayPath}. Pasang Excel/Google Sheets untuk membuka atau ketuk Bagikan.',
+                          isWarning: true,
+                        );
+                      }
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+    },
+  );
 }

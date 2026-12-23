@@ -1606,12 +1606,24 @@ class _PosPesananTabViewState extends State<PosPesananTabView> {
                         branchName: vm.activeBranch.name,
                         staffName: vm.profile?.name ?? 'Kasir NutriFresh',
                       );
-                      await nfShareDocumentBytes(
+                      final fname = 'Invoice_PO_${po.orderCode}.pdf';
+                      final shareText =
+                          'Invoice PO Parsel ${vm.settings.storeName} — #${po.orderCode} (${formatRupiah(po.totalAmount)})';
+                      final saved = await nfDownloadDocumentBytes(
                         bytes,
-                        fileName: 'Invoice_PO_${po.orderCode}.pdf',
+                        fileName: fname,
                         mimeType: 'application/pdf',
-                        text: 'Invoice PO Parsel ${vm.settings.storeName} — #${po.orderCode} (${formatRupiah(po.totalAmount)})',
                       );
+                      if (mounted) {
+                        NfMotion.success();
+                        await showPosDownloadSuccessSheet(
+                          context,
+                          file: saved,
+                          bytes: bytes,
+                          shareText: shareText,
+                          title: 'Invoice PO PDF Berhasil Diunduh!',
+                        );
+                      }
                     } catch (e) {
                       if (mounted) PosToast.show(context, 'Gagal buat Invoice PDF: $e', isError: true);
                     }

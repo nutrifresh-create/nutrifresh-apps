@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nutrifresh_pos/core/config/pos_config.dart';
+import 'package:nutrifresh_pos/core/services/nf_file_share.dart';
 import 'package:nutrifresh_pos/core/utils/escpos_builder.dart';
 import 'package:nutrifresh_pos/core/utils/pos_input_formatters.dart';
 import 'package:nutrifresh_pos/core/utils/pos_wa_po_parser.dart';
@@ -1332,6 +1333,40 @@ Alamat: Jl. Rinjani 12
       final one = PosWaPoParser.parseBatch(singleOwner, nowRef: ref);
       expect(one.length, 1);
       expect(one.first.customerName, 'Bu Rina');
+    });
+  });
+
+  group('v2.8.3 — Direct File Download Metadata & Excel Save', () {
+    test('formats downloaded file sizes accurately and writes .xlsx bytes safely', () async {
+      const fB = NfDownloadedFile(
+        fileName: 'a.txt',
+        displayPath: 'Download/NutriFresh/a.txt',
+        mimeType: 'text/plain',
+        sizeBytes: 512,
+      );
+      const fKb = NfDownloadedFile(
+        fileName: 'b.xlsx',
+        displayPath: 'Download/NutriFresh/b.xlsx',
+        mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        sizeBytes: 15360,
+      );
+      const fMb = NfDownloadedFile(
+        fileName: 'c.json',
+        displayPath: 'Download/NutriFresh/c.json',
+        mimeType: 'application/json',
+        sizeBytes: 2 * 1024 * 1024,
+      );
+      expect(fB.formattedSize, '512 B');
+      expect(fKb.formattedSize, '15.0 KB');
+      expect(fMb.formattedSize, '2.00 MB');
+
+      final sampleBytes = Uint8List.fromList([0x50, 0x4B, 0x03, 0x04, 1, 2, 3, 4]);
+      final saved = await PosReportExporter.downloadExcelBytes(
+        bytes: sampleBytes,
+        fileName: 'Test_Laporan_NutriFresh.xls',
+      );
+      expect(saved.fileName.endsWith('.xlsx'), isTrue);
+      expect(saved.sizeBytes, sampleBytes.length);
     });
   });
 }
