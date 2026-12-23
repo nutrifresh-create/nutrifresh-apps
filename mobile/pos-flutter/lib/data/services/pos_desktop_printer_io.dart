@@ -20,7 +20,7 @@ Future<List<PosBluetoothPrinter>> posListDesktopPrinters() async {
         .split(RegExp(r'\r?\n'))
         .map((e) => e.trim())
         .where((e) => e.isNotEmpty)
-        .map((name) => PosBluetoothPrinter(name: name, address: 'DESKTOP::$name'))
+        .map((name) => PosBluetoothPrinter(name: name, address: 'DESKTOP::$name', majorClass: 1536))
         .toList();
   }
   if (Platform.isMacOS || Platform.isLinux) {
@@ -32,7 +32,7 @@ Future<List<PosBluetoothPrinter>> posListDesktopPrinters() async {
       if (clean.isEmpty) continue;
       final name = clean.split(RegExp(r'\s+')).first.trim();
       if (name.isNotEmpty) {
-        out.add(PosBluetoothPrinter(name: name, address: 'DESKTOP::$name'));
+        out.add(PosBluetoothPrinter(name: name, address: 'DESKTOP::$name', majorClass: 1536));
       }
     }
     return out;

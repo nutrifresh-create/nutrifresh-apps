@@ -133,28 +133,6 @@ Future<void> nfShareDocumentBytes(
   required String text,
 }) async {
   final safeName = fileName.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
-  // Desktop Windows / macOS / Linux: simpan langsung ke ~/Downloads/NutriFresh
-  if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
-    try {
-      final home = Platform.environment['USERPROFILE'] ?? Platform.environment['HOME'] ?? '';
-      if (home.isNotEmpty) {
-        final sep = Platform.pathSeparator;
-        final dir = Directory('$home${sep}Downloads$sep$subFolder');
-        if (!dir.existsSync()) dir.createSync(recursive: true);
-        final outFile = File('${dir.path}$sep$safeName');
-        await outFile.writeAsBytes(bytes, flush: true);
-        return NfDownloadedFile(
-          fileName: safeName,
-          displayPath: outFile.path,
-          mimeType: mimeType,
-          sizeBytes: bytes.length,
-          nativeUri: outFile.path,
-          savedDirectly: true,
-        );
-      }
-    } catch (_) {}
-  }
-
   final tmp = File('${Directory.systemTemp.path}/$safeName');
   await tmp.writeAsBytes(bytes, flush: true);
   await Share.shareXFiles(
