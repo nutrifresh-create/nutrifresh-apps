@@ -1,0 +1,185 @@
+name: Build NutriFresh Office Flutter (.apk & Web)
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'mobile/office-flutter/**'
+      - '.github/workflows/build_office_flutter.yml'
+  workflow_dispatch:
+    inputs:
+      release_notes:
+        description: 'Catatan rilis APK Office'
+        required: false
+        default: ''
+      force_update:
+        description: 'Wajibkan update (true/false)'
+        required: false
+        default: 'false'
+
+concurrency:
+  group: flutter-office-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build-office-flutter:
+    name: Analyze, Test & Build Office Flutter APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Flutter (stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Generate Android & iOS native shells
+        working-directory: mobile/office-flutter
+        run: |
+          flutter --version
+          if [ ! -d android ] || [ ! -d ios ]; then
+            TMP_DIR="$(mktemp -d)"
+            flutter create \
+              --org id.my.nutrifresh \
+              --project-name nutrifresh_office \
+              --platforms android,ios \
+              "$TMP_DIR/nf_office_shell"
+            if [ ! -d android ]; then cp -r "$TMP_DIR/nf_office_shell/android" ./android; fi
+            if [ ! -d ios ]; then cp -r "$TMP_DIR/nf_office_shell/ios" ./ios; fi
+            rm -rf "$TMP_DIR"
+          fi
+
+      - name: Install dependencies
+        working-directory: mobile/office-flutter
+        run: flutter pub get
+
+      - name: Generate Android & iOS launcher icons
+        working-directory: mobile/office-flutter
+        run: dart run flutter_launcher_icons
+
+      - name: Static analysis
+        working-directory: mobile/office-flutter
+        run: flutter analyze --no-fatal-infos
+
+      - name: Run unit tests
+        working-directory: mobile/office-flutter
+        run: flutter test
+
+      - name: Configure permanent signing, FCM, MediaStore & OTA Updater
+        working-directory: mobile/office-flutter
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          FIREBASE_GOOGLE_SERVICES_JSON: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON }}
+        run: |
+          python3 scripts/configure_android_signing.py .
+          python3 scripts/configure_android_office_native.py .
+
+      - name: Build Office Release APK (arm64)
+        working-directory: mobile/office-flutter
+        run: |
+          flutter build apk --release --target-platform android-arm64
+          cp build/app/outputs/flutter-apk/app-release.apk NutriFresh_Office.apk
+          ls -lh NutriFresh_Office.apk
+
+      - name: Publish Signed Office APK & update-office.json to GitHub Releases
+        working-directory: mobile/office-flutter
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+          INPUT_NOTES: ${{ github.event.inputs.release_notes }}
+          FORCE_UPDATE: ${{ github.event.inputs.force_update }}
+        run: |
+          if [ ! -f android/key.properties ]; then
+            echo "[release] Keystore secret not set — skipping Release publish."
+            exit 0
+          fi
+          python3 - << 'PYEOF'
+          import datetime, json, os, re
+          from pathlib import Path
+
+          pub = Path("pubspec.yaml").read_text(encoding="utf-8")
+          m = re.search(r"^version:\s*([0-9.]+)\+(\d+)", pub, re.M)
+          ver_name = m.group(1) if m else "2.1.0"
+          ver_code = int(m.group(2)) if m else 20000001
+          repo = os.environ["GITHUB_REPOSITORY"]
+          inp_notes = (os.environ.get("INPUT_NOTES") or "").strip()
+          cmsg = (os.environ.get("COMMIT_MSG") or "").strip().splitlines()[0] if (os.environ.get("COMMIT_MSG") or "").strip() else ""
+          out = {
+              "appRole": "office",
+              "packageId": "id.my.nutrifresh.office",
+              "versionCode": ver_code,
+              "versionName": ver_name,
+              "apkFileName": "NutriFresh_Office.apk",
+              "apkUrl": f"https://github.com/{repo}/releases/download/latest-apks/NutriFresh_Office.apk",
+              "notes": inp_notes or cmsg or f"v{ver_name} - NutriFresh Office Flutter Native Permanen.",
+              "force": str(os.environ.get("FORCE_UPDATE", "false")).lower() == "true",
+              "publishedAt": datetime.datetime.now(datetime.timezone.utc).isoformat()
+          }
+          Path("update-office.json").write_text(json.dumps(out, indent=2, ensure_ascii=False), encoding="utf-8")
+          PYEOF
+
+          gh release view latest-apks >/dev/null 2>&1 || gh release create latest-apks --title "NutriFresh Android APKs (Auto-Update)" --notes "Rilis otomatis APK NutriFresh." || true
+          uploaded=0
+          for i in 1 2 3 4 5; do
+            if gh release upload latest-apks "NutriFresh_Office.apk" "update-office.json" --clobber; then
+              uploaded=1
+              break
+            fi
+            sleep $((i * 4))
+          done
+          if [ "$uploaded" -ne 1 ]; then exit 1; fi
+
+      - name: Upload NutriFresh Office APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NutriFresh_Office_Flutter_APK
+          path: mobile/office-flutter/NutriFresh_Office.apk
+          retention-days: 30
+
+      - name: Build Flutter Web (otomatis aktif saat Gelombang 4 / office-classic.html siap)
+        working-directory: mobile/office-flutter
+        run: |
+          if [ ! -f ../../web/office-classic.html ]; then
+            echo "[web] Gelombang 1-2: web/office.html lama tetap aktif — skip build Office Flutter Web."
+            exit 0
+          fi
+          flutter config --enable-web
+          flutter build web --release --base-href "/office/" --pwa-strategy=none
+          python3 scripts/sync_flutter_web.py
+
+      - name: Publish Office Flutter Web to web/office/ (auto-deploys Cloudflare Pages)
+        run: |
+          if [ ! -f web/office-classic.html ]; then
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for p in web/office web/office-classic.html web/manifest-office.json; do
+            if [ -e "$p" ]; then git add -A "$p"; fi
+          done
+          git add -A web/office.html 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "[web] No Office Flutter Web bundle changes — skipping commit."
+          else
+            git commit -m "chore(web): build & publish Office Flutter Web (/office/)"
+            git pull --rebase --autostash origin main
+            git push origin main
+          fi
