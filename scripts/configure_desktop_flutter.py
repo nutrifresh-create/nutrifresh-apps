@@ -6,6 +6,9 @@ Pemakaian:
 """
 from __future__ import annotations
 
+import datetime
+import json
+import os
 import re
 import shutil
 import struct
@@ -309,9 +312,44 @@ def patch_macos(proj: Path, cfg: dict[str, str], ver_name: str) -> None:
     print(f"[desktop] Patched macOS Runner ({cfg['display_name']} v{ver_name})")
 
 
+def write_desktop_manifest(proj: Path, role: str, out_path: Path) -> int:
+    cfg = APPS[role]
+    ver_name, ver_code = read_pubspec_version(proj)
+    repo = os.environ.get("GITHUB_REPOSITORY", "nutrifresh-create/nutrifresh-apps").strip()
+    input_notes = (os.environ.get("INPUT_NOTES") or "").strip()
+    commit_msg = (os.environ.get("COMMIT_MSG") or "").strip()
+    first_line = commit_msg.splitlines()[0].strip() if commit_msg else ""
+    notes = input_notes or first_line or f"v{ver_name} - {cfg['display_name']} Native Windows Installer."
+    exe_name = f"{cfg['installer_name']}.exe"
+    payload = {
+        "appRole": role,
+        "platform": "windows",
+        "versionCode": ver_code,
+        "versionName": ver_name,
+        "exeFileName": exe_name,
+        "downloadUrl": f"https://github.com/{repo}/releases/download/latest-desktop/{exe_name}",
+        "notes": notes,
+        "publishedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+    }
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"[desktop] Wrote manifest {out_path} (v{ver_name}+{ver_code})")
+    return 0
+
+
 def main() -> int:
+    if len(sys.argv) >= 5 and sys.argv[1] == "--manifest" and sys.argv[3] in APPS:
+        proj = Path(sys.argv[2]).resolve()
+        role = sys.argv[3]
+        out_path = Path(sys.argv[4]).resolve()
+        return write_desktop_manifest(proj, role, out_path)
     if len(sys.argv) < 3 or sys.argv[2] not in APPS:
-        print("Usage: configure_desktop_flutter.py <flutter_project_dir> <pos|office>", file=sys.stderr)
+        print(
+            "Usage:\n"
+            "  configure_desktop_flutter.py <flutter_project_dir> <pos|office>\n"
+            "  configure_desktop_flutter.py --manifest <flutter_project_dir> <pos|office> <out_json>",
+            file=sys.stderr,
+        )
         return 1
     role = sys.argv[2]
     proj = Path(sys.argv[1]).resolve()
