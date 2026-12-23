@@ -68,7 +68,8 @@ def main() -> int:
     # 4. Pastikan semua halaman web lain tetap utuh 100%
     must_exist = [
         "bio.html",
-        "pos.html",
+        "pos/index.html",
+        "pos-classic.html",
         "staff.html",
         "office.html",
         "download.html",

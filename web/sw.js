@@ -1,5 +1,5 @@
-const SW_VERSION = 'v167.0';
-const CACHE_NAME = 'nutrifresh-v167.0';
+const SW_VERSION = 'v167.1';
+const CACHE_NAME = 'nutrifresh-v167.1';
 const CDN_CACHE_NAME = 'nutrifresh-cdn-static-v1580';
 const CACHEABLE_CDN_HOSTS = [
   'cdn.tailwindcss.com',
@@ -170,6 +170,8 @@ self.addEventListener('fetch', (event) => {
 
   // Lewati cache SW untuk bundle runtime Flutter Web (Customer & POS /pos/) & iframe peta agar tidak pernah timeout / basi di iOS Safari
   if (
+    url.pathname === '/pos' ||
+    url.pathname === '/pos.html' ||
     url.pathname === '/pos/' ||
     url.pathname.startsWith('/pos/') ||
     url.pathname === '/main.dart.js' ||

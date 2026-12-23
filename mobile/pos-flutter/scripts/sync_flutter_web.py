@@ -84,9 +84,10 @@ def main() -> int:
         replace_dir(assets_src, DEST_POS / "assets")
         print("  synced web/pos/assets/")
 
-    # 3. Alihkan web/pos.html ke /pos/ (menjaga kompatibilitas bookmark lama & customer sync check)
-    pos_html.write_text(REDIRECT_STUB_HTML, encoding="utf-8")
-    print("  updated web/pos.html -> instant redirect to /pos/")
+    # 3. Hapus web/pos.html agar Cloudflare Pages tidak 308-redirect /pos/ -> /pos (alihan /pos.html ada di web/_redirects)
+    if pos_html.is_file():
+        pos_html.unlink()
+        print("  removed web/pos.html (served cleanly by web/pos/index.html + web/_redirects)")
 
     # 4. Arahkan manifest-pos.json ke /pos/
     manifest_pos = DEST_WEB / "manifest-pos.json"
@@ -104,7 +105,7 @@ def main() -> int:
     # 5. Pastikan file web penting lain tetap utuh
     must_exist = [
         "index.html",
-        "pos.html",
+        "pos/index.html",
         "pos-classic.html",
         "bio.html",
         "staff.html",
