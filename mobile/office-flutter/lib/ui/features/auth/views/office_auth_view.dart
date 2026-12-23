@@ -150,7 +150,7 @@ class _OfficeAuthViewState extends State<OfficeAuthView> {
                         children: [
                           Expanded(
                             child: OutlinedButton.icon(
-                              onPressed: () => nfOpenExternalUrl(OfficeConfig.posWebUrl),
+                              onPressed: () => nfOpenExternalUrl(context, OfficeConfig.posWebUrl),
                               style: OutlinedButton.styleFrom(
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                               ),
@@ -161,7 +161,7 @@ class _OfficeAuthViewState extends State<OfficeAuthView> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: OutlinedButton.icon(
-                              onPressed: () => nfOpenExternalUrl('${OfficeConfig.webOrigin}/staff'),
+                              onPressed: () => nfOpenExternalUrl(context, '${OfficeConfig.webOrigin}/staff'),
                               style: OutlinedButton.styleFrom(
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                               ),

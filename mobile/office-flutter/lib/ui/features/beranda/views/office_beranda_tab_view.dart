@@ -202,7 +202,7 @@ class _OfficeBerandaTabViewState extends State<OfficeBerandaTabView> {
               ],
 
               // 2. 3 KARTU HERO EKSEKUTIF (ODOMETER ANIMATED)
-              NfStaggerItem(
+              NfStaggeredEntrance(
                 index: 0,
                 child: isWide
                     ? Row(
@@ -232,7 +232,7 @@ class _OfficeBerandaTabViewState extends State<OfficeBerandaTabView> {
               // 3. ANTREAN ACC & TRANSFER BENDAHARA (GAJI + KASBON + PINJAMAN)
               if (queue.isNotEmpty) ...[
                 const SizedBox(height: 16),
-                NfStaggerItem(
+                NfStaggeredEntrance(
                   index: 1,
                   child: OfficeCard(
                     tintColor: const Color(0xFF7C3AED).withValues(alpha: isDark ? 0.16 : 0.06),
@@ -310,7 +310,7 @@ class _OfficeBerandaTabViewState extends State<OfficeBerandaTabView> {
               // 4. PERBANDINGAN CABANG & MUTASI STOK (FIX BUG WEB: OMSET PER CABANG AKURAT!)
               if (branches.length >= 2 || vm.stockTransfers.isNotEmpty) ...[
                 const SizedBox(height: 16),
-                NfStaggerItem(
+                NfStaggeredEntrance(
                   index: 2,
                   child: OfficeCard(
                     child: Column(
@@ -374,7 +374,7 @@ class _OfficeBerandaTabViewState extends State<OfficeBerandaTabView> {
 
               // 5. LABA RUGI + NERACA MINI (2 KOLOM DI TABLET/PC, VERTIKAL DI HP)
               const SizedBox(height: 16),
-              NfStaggerItem(
+              NfStaggeredEntrance(
                 index: 3,
                 child: isWide
                     ? Row(
@@ -396,7 +396,7 @@ class _OfficeBerandaTabViewState extends State<OfficeBerandaTabView> {
 
               // 6. SOROTAN OPERASIONAL: REKAP NUTRI DURIAN & DAFTAR MINTA KULAKAN
               const SizedBox(height: 16),
-              NfStaggerItem(
+              NfStaggeredEntrance(
                 index: 4,
                 child: isWide
                     ? Row(

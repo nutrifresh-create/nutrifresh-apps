@@ -235,7 +235,7 @@ class _OfficeUpdateDialogState extends State<OfficeUpdateDialog> {
               icon: Icons.download_rounded,
               onTap: OfficeUpdateService.supportsNativeApkInstall
                   ? _startDownloadAndInstall
-                  : () => nfOpenExternalUrl(OfficeConfig.downloadPageUrl),
+                  : () => nfOpenExternalUrl(context, OfficeConfig.downloadPageUrl),
             ),
             if (!info.force) ...[
               const SizedBox(height: 8),

@@ -170,7 +170,7 @@ class _OfficePengaturanBasicViewState extends State<OfficePengaturanBasicView> {
               ),
               const SizedBox(height: 8),
               OutlinedButton.icon(
-                onPressed: () => nfOpenExternalUrl(OfficeConfig.posWebUrl),
+                onPressed: () => nfOpenExternalUrl(context, OfficeConfig.posWebUrl),
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size.fromHeight(44),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),

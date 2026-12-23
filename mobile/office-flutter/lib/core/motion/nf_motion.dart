@@ -59,6 +59,7 @@ abstract final class NfMotion {
     required WidgetBuilder builder,
     bool isScrollControlled = true,
     bool useSafeArea = true,
+    bool isDismissible = true,
     bool enableDrag = true,
     Color? barrierColor,
     Color? backgroundColor,
@@ -70,6 +71,7 @@ abstract final class NfMotion {
       context: context,
       isScrollControlled: isScrollControlled,
       useSafeArea: useSafeArea,
+      isDismissible: isDismissible,
       enableDrag: enableDrag,
       constraints: maxWidth != null ? BoxConstraints(maxWidth: maxWidth) : null,
       backgroundColor: backgroundColor ??
