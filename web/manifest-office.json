@@ -1,17 +1,21 @@
 {
-  "id": "/office.html",
+  "id": "/office/",
   "scope": "/",
   "name": "NutriFresh Office — HRD, Payroll & Keuangan",
   "short_name": "NF Office",
   "description": "Portal Executive Keuangan, Laba Rugi, Kas Perusahaan, HRD, Jadwal Shift & Payroll NutriFresh.",
-  "start_url": "/office.html",
+  "start_url": "/office/",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#0f172a",
   "theme_color": "#0f172a",
   "lang": "id",
   "dir": "ltr",
-  "categories": ["business", "finance", "productivity"],
+  "categories": [
+    "business",
+    "finance",
+    "productivity"
+  ],
   "icons": [
     {
       "src": "/icon-office.png",
