@@ -1,0 +1,272 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nutrifresh_office/core/config/office_config.dart';
+import 'package:nutrifresh_office/core/utils/terbilang.dart';
+import 'package:nutrifresh_office/domain/models/office_models.dart';
+import 'package:nutrifresh_office/ui/features/beranda/views/office_report_exporter.dart';
+
+void main() {
+  group('NutriFresh Office Config & RBAC Role Resolution', () {
+    test('uses permanent packageId & OTA manifest matching legacy Android upgrade path', () {
+      expect(OfficeConfig.packageId, 'id.my.nutrifresh.office');
+      expect(OfficeConfig.oauthRedirectUrl, 'id.my.nutrifresh.office://login-callback');
+      expect(OfficeConfig.buildNumber, greaterThan(16600116));
+      expect(OfficeConfig.updateManifestUrl.endsWith('/update-office.json'), isTrue);
+    });
+
+    test('resolves multi-role Tim Inti Office and rejects regular store staff', () {
+      expect(resolveOfficeRolesFromText('Owner'), contains('owner'));
+      expect(resolveOfficeRolesFromText('Bendahara, HR / Admin SDM'), containsAll(['bendahara', 'hr']));
+      expect(resolveOfficeRolesFromText('Kasir & Operasional'), isEmpty);
+      expect(resolveOfficeRolesFromText('Kurir Pengantaran'), isEmpty);
+      expect(resolveOfficeRolesFromText('Kepala Toko'), isEmpty);
+    });
+  });
+
+  group('Gelombang 1 & 2 — Accounting, Straight-Line Depreciation & Durian Isolation', () {
+    test('computes straight-line asset depreciation accurately across months', () {
+      const chiller = OfficeAsset(
+        id: 'AST-1',
+        branchId: 'cabang-1',
+        name: 'Showcase Chiller',
+        purchaseDate: '2026-01-10',
+        lifeMonths: 36,
+        cost: 3600000,
+        salvage: 0,
+      );
+      // Before purchase month
+      final before = chiller.calcDepreciationForMonth('2025-12');
+      expect(before.monthly, 0);
+      expect(before.accumulated, 0);
+      expect(before.bookValue, 3600000);
+
+      // Month 1 (Jan 2026) -> 100k/mo
+      final m1 = chiller.calcDepreciationForMonth('2026-01');
+      expect(m1.monthly, 100000);
+      expect(m1.accumulated, 100000);
+      expect(m1.bookValue, 3500000);
+
+      // Month 12 (Des 2026) -> 1.2jt accum, 2.4jt book value
+      final m12 = chiller.calcDepreciationForMonth('2026-12');
+      expect(m12.monthly, 100000);
+      expect(m12.accumulated, 1200000);
+      expect(m12.bookValue, 2400000);
+    });
+
+    test('computes monthly P&L, Balance Sheet & excludes Prive/CAPEX/Kitchen Production from Net Profit', () {
+      final txs = [
+        const OfficePosTx(
+          id: 'TRX-1',
+          branchId: 'cabang-1',
+          dateStr: '2026-12-10T05:00:00Z',
+          cashier: 'Kasir A',
+          paymentMethod: 'Split',
+          customerName: 'Budi',
+          total: 300000,
+          totalCost: 180000,
+          platformFee: 0,
+          status: 'success',
+          splitCash: 100000,
+          splitQris: 200000,
+          items: [
+            OfficePosTxItem(
+              id: 'dur-1',
+              name: 'Durian Bawor',
+              category: 'Durian',
+              unit: 'Gram',
+              qty: 1000,
+              price: 200000,
+              subtotal: 200000,
+              totalLineCost: 120000,
+            ),
+            OfficePosTxItem(
+              id: 'apl-1',
+              name: 'Apel Fuji',
+              category: 'Buah Impor',
+              unit: 'Gram',
+              qty: 2000,
+              price: 50000,
+              subtotal: 100000,
+              totalLineCost: 60000,
+            ),
+          ],
+        ),
+      ];
+
+      final waste = [
+        const OfficePosWaste(
+          id: 'W1',
+          branchId: 'cabang-1',
+          dateStr: '2026-12-11T05:00:00Z',
+          productName: 'Semangka',
+          totalLoss: 10000,
+          status: 'active',
+          actionType: 'Buah Rusak',
+          logCategory: 'waste',
+        ),
+        const OfficePosWaste(
+          id: 'W2',
+          branchId: 'cabang-1',
+          dateStr: '2026-12-11T05:00:00Z',
+          productName: 'Jus Mangga',
+          totalLoss: 50000,
+          status: 'active',
+          actionType: 'Produksi Jus',
+          logCategory: 'kitchen_production',
+        ),
+      ];
+
+      final posExp = [
+        const OfficePosExpense(
+          id: 'E1',
+          branchId: 'cabang-1',
+          dateStr: '2026-12-12T05:00:00Z',
+          description: 'Beli Plastik',
+          amount: 5000,
+          category: 'operasional',
+          status: 'active',
+        ),
+        const OfficePosExpense(
+          id: 'E2',
+          branchId: 'cabang-1',
+          dateStr: '2026-12-12T05:00:00Z',
+          description: 'Prive Owner',
+          amount: 50000,
+          category: 'prive',
+          status: 'active',
+        ),
+      ];
+
+      final cashbook = [
+        const OfficeCashbookEntry(
+          id: 'CB-1',
+          branchId: 'cabang-1',
+          date: '2026-12-01',
+          kind: 'SETORAN_TOKO',
+          category: 'Setoran Kas Toko',
+          note: 'Setoran',
+          amount: 1000000,
+        ),
+        const OfficeCashbookEntry(
+          id: 'CB-2',
+          branchId: 'cabang-1',
+          date: '2026-12-05',
+          kind: 'BEBAN_PERUSAHAAN',
+          category: 'Listrik & Air',
+          note: 'PLN',
+          amount: 25000,
+        ),
+        const OfficeCashbookEntry(
+          id: 'CB-3',
+          branchId: 'cabang-1',
+          date: '2026-12-06',
+          kind: 'BEBAN_PERUSAHAAN',
+          category: 'Prive / Tarik Untung Owner',
+          note: 'Tarik untung',
+          amount: 100000,
+          entryGroup: 'PRIVE_OWNER',
+        ),
+        const OfficeCashbookEntry(
+          id: 'CB-4',
+          branchId: 'cabang-1',
+          date: '2026-12-07',
+          kind: 'BEBAN_PERUSAHAAN',
+          category: 'Pembelian Aset',
+          note: 'Chiller',
+          amount: 360000,
+          entryGroup: 'CAPEX_ASET',
+        ),
+      ];
+
+      final assets = [
+        const OfficeAsset(
+          id: 'AST-1',
+          branchId: 'cabang-1',
+          name: 'Timbangan',
+          purchaseDate: '2026-12-01',
+          lifeMonths: 12,
+          cost: 120000,
+        ),
+      ];
+
+      final fin = OfficeMonthlyFinancials.compute(
+        ym: '2026-12',
+        branchFilter: 'cabang-1',
+        transactions: txs,
+        wasteLogs: waste,
+        posExpenses: posExp,
+        cashbook: cashbook,
+        debts: const [],
+        assets: assets,
+        inventory: const [],
+        branchInventory: const [],
+      );
+
+      // Omset 300k - HPP 180k - TrueWaste 10k = Gross 110k
+      // Ops: POS 5k + Office 25k + Dep 10k = 40k (Prive 100k & Capex 360k & Kitchen 50k TIDAK potong laba!)
+      // Net Profit = 110k - 40k = 70k
+      expect(fin.posOmset, 300000);
+      expect(fin.posOmsetTunai, 100000);
+      expect(fin.posOmsetQris, 200000);
+      expect(fin.posWasteLoss, 10000);
+      expect(fin.grossProfitAfterWaste, 110000);
+      expect(fin.monthOfficeOpExp, 25000);
+      expect(fin.monthDepTotal, 10000);
+      expect(fin.monthPrive, 100000);
+      expect(fin.monthCapex, 360000);
+      expect(fin.netProfit, 70000);
+
+      // Isolasi Durian dari nota campur (200k / 300k = 2/3)
+      expect(fin.durianRecap.txCount, 1);
+      expect(fin.durianRecap.mixedTxCount, 1);
+      expect(fin.durianRecap.totalOmset, 200000);
+      expect(fin.durianRecap.totalCost, 120000);
+      expect(fin.durianRecap.totalProfit, 80000);
+
+      // Ekspor OOXML .xlsx valid ZIP header (PK\x03\x04) & RBAC filtering
+      final ownerXlsx = OfficeReportExporter.buildOfficeCompleteWorkbookBytes(
+        ym: '2026-12',
+        branchLabel: 'Cabang 1',
+        fin: fin,
+        cashbook: cashbook,
+        debts: const [],
+        assets: assets,
+        hrRequests: const [],
+        payroll: const [],
+        employees: const [],
+        includeFinance: true,
+        includeHr: true,
+      );
+      expect(ownerXlsx.sublist(0, 4), [0x50, 0x4B, 0x03, 0x04]);
+      final ownerXml = utf8.decode(ownerXlsx, allowMalformed: true);
+      expect(ownerXml.contains('1_Laba_Rugi_Gabungan'), isTrue);
+      expect(ownerXml.contains('2_Nutri_Durian_Khusus'), isTrue);
+      expect(ownerXml.contains('8_Master_Karyawan'), isTrue);
+
+      final hrOnlyXlsx = OfficeReportExporter.buildOfficeCompleteWorkbookBytes(
+        ym: '2026-12',
+        branchLabel: 'Cabang 1',
+        fin: fin,
+        cashbook: cashbook,
+        debts: const [],
+        assets: assets,
+        hrRequests: const [],
+        payroll: const [],
+        employees: const [],
+        includeFinance: false,
+        includeHr: true,
+      );
+      final hrXml = utf8.decode(hrOnlyXlsx, allowMalformed: true);
+      expect(hrXml.contains('1_Laba_Rugi_Gabungan'), isFalse);
+      expect(hrXml.contains('7_Payroll_Bulanan'), isTrue);
+    });
+
+    test('converts Rupiah to Terbilang & WIB YearMonth cleanly', () {
+      expect(numberToTerbilang(1500000), 'Satu juta lima ratus ribu Rupiah');
+      expect(formatYearMonthId('2026-12'), 'Desember 2026');
+      expect(shiftYm('2026-12', 1), '2027-01');
+      expect(shiftYm('2026-01', -1), '2025-12');
+    });
+  });
+}

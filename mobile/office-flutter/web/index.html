@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="UTF-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=Edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>NutriFresh Office — Keuangan, HRD &amp; Payroll</title>
+  <meta name="description" content="Portal Manajemen Keuangan, Buku Kas, Aset, HRD, Jadwal Shift &amp; Payroll NutriFresh.">
+  <meta name="theme-color" content="#0F172A">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="NF Office">
+  <link rel="apple-touch-icon" href="/icon-office.png">
+  <link rel="icon" type="image/png" href="/icon-office.png">
+  <link rel="manifest" href="/manifest-office.json">
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0F172A; overscroll-behavior: none; }
+    #nf-off-splash {
+      position: fixed; inset: 0; z-index: 99999; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 18px;
+      background: linear-gradient(155deg, #0F172A 0%, #0F766E 55%, #15803D 100%);
+      transition: opacity 0.36s ease, visibility 0.36s ease;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    #nf-off-splash.is-done { opacity: 0; visibility: hidden; pointer-events: none; }
+    .nf-sp-badge { width: 92px; height: 92px; border-radius: 26px; background: rgba(255,255,255,0.96); display: flex; align-items: center; justify-content: center; padding: 14px; box-sizing: border-box; box-shadow: 0 22px 44px rgba(0,0,0,0.30); }
+    .nf-sp-badge img { width: 100%; height: 100%; object-fit: contain; }
+    .nf-sp-title { color: #FFF; font-size: 22px; font-weight: 800; margin: 0; }
+    .nf-sp-sub { color: rgba(255,255,255,0.78); font-size: 12.5px; font-weight: 600; margin: -10px 0 0; }
+    .nf-sp-bar { width: 128px; height: 4px; border-radius: 999px; background: rgba(255,255,255,0.22); overflow: hidden; position: relative; }
+    .nf-sp-bar::after { content: ''; position: absolute; inset: 0; width: 45%; border-radius: 999px; background: #38BDF8; animation: nfLoad 1.15s ease-in-out infinite; }
+    @keyframes nfLoad { 0% { transform: translateX(-110%); } 100% { transform: translateX(240%); } }
+  </style>
+</head>
+<body>
+  <div id="nf-off-splash" aria-label="Memuat NutriFresh Office">
+    <div class="nf-sp-badge"><img src="/logo.png" alt="NutriFresh Office" onerror="this.onerror=null;this.src='/icon-office.png';"></div>
+    <p class="nf-sp-title">NutriFresh Office</p>
+    <p class="nf-sp-sub">Keuangan • HRD • Payroll Eksekutif</p>
+    <div class="nf-sp-bar" aria-hidden="true"></div>
+  </div>
+  <script>
+    (function () {
+      function hideSplash() {
+        var el = document.getElementById('nf-off-splash');
+        if (!el || el.classList.contains('is-done')) return;
+        el.classList.add('is-done');
+        setTimeout(function () { if (el && el.parentNode) el.parentNode.removeChild(el); }, 420);
+      }
+      window.addEventListener('flutter-first-frame', hideSplash, { once: true });
+      setTimeout(hideSplash, 14000);
+    })();
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
